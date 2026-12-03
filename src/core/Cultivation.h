@@ -17,7 +17,7 @@ struct CultivationMethodState {
 };
 
 struct CultivationState {
-    std::string realmId{"first_rank"};
+    std::string realmId{"mortal_body_tempering"};
     int realmStage{0};
     double currentQi{0.0};
     double maximumQi{10.0};

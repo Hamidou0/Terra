@@ -79,7 +79,7 @@ bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core:
             const auto& state = character.attributes.at(definition.id);
             ImGui::TableNextRow();
             ImGui::TableNextColumn(); ImGui::TextUnformatted(state.name.c_str());
-            ImGui::TableNextColumn(); ImGui::Text("%.1f", state.value);
+            ImGui::TableNextColumn(); ImGui::Text("%.1f (base %.1f)", core::effectiveAttributeValue(character, definition.id), state.value);
             ImGui::TableNextColumn(); ImGui::TextUnformatted(state.potentialGrade.c_str());
             ImGui::TableNextColumn();
             const auto bonus = background.attributeBonuses.find(definition.id);
@@ -115,14 +115,32 @@ bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core:
     }
 
     ImGui::Separator();
-    ImGui::Text("Cultivation: %s | stage %d", character.cultivation.realmId.c_str(), character.cultivation.realmStage);
+    static std::string cultivationMessage{"Realm progression loaded from data/realms.json."};
+    const auto* currentRealmStage = systems::CultivationEngine::currentStage(character.cultivation, data.realms());
+    std::string realmName = character.cultivation.realmId;
+    const auto currentRealm = std::find_if(data.realms().begin(), data.realms().end(), [&character](const auto& realmDef) {
+        return realmDef.id == character.cultivation.realmId;
+    });
+    if (currentRealm != data.realms().end()) realmName = currentRealm->name;
+    ImGui::Text("Cultivation: %s | %s", realmName.c_str(), currentRealmStage ? currentRealmStage->name.c_str() : "Unknown stage");
     ImGui::Text("Current / Maximum Qi: %.3f / %.3f", character.cultivation.currentQi, character.cultivation.maximumQi);
+    if (const auto* next = systems::CultivationEngine::nextStage(character.cultivation, data.realms())) {
+        ImGui::Text("Next threshold: %.1f max Qi | Cost: %.1f current Qi", next->qiThreshold, next->breakthroughQiCost);
+    } else {
+        ImGui::TextDisabled("Final configured realm stage");
+    }
+    if (!cultivationMessage.empty()) ImGui::TextWrapped("%s", cultivationMessage.c_str());
     if (ImGui::Button("Meditate for one day")) {
-        systems::CultivationEngine::meditate(character, character.cultivation, 24.0, 1.0);
+        const auto result = systems::CultivationEngine::meditate(character, character.cultivation, 24.0, 1.0);
+        cultivationMessage = result.message;
     }
     ImGui::SameLine();
     if (ImGui::Button("Attempt breakthrough")) {
-        systems::CultivationEngine::attemptBreakthrough(character, character.cultivation, 1.0, 0.5);
+        const auto result = systems::CultivationEngine::attemptBreakthrough(character, character.cultivation, data.realms());
+        cultivationMessage = result.message;
+        if (result.success) {
+            cultivationMessage += " Max Qi +" + std::to_string(result.maximumQiGained) + ". Attribute gains: base plus active-method share.";
+        }
     }
     if (ImGui::CollapsingHeader("Inventory and item bank")) {
         ImGui::Text("Carried weight: %.1f / %.1f", character.inventory.weight(itemRegistry.items()), character.inventory.maximumWeight);

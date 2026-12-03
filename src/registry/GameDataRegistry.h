@@ -55,6 +55,26 @@ struct SpiritualRootRules {
     double maximumValue{};
 };
 
+struct RealmStageDefinition {
+    std::string id;
+    std::string name;
+    double qiThreshold{};
+    double breakthroughQiCost{};
+    double baseSuccessChance{};
+    double smallAttributeGain{};
+    double majorAttributeGain{};
+    double baseAttributeShare{};
+    bool requiresSpiritualRoot{};
+};
+
+struct RealmDefinition {
+    std::string id;
+    std::string name;
+    std::string realmGroup;
+    std::string description;
+    std::vector<RealmStageDefinition> stages;
+};
+
 class GameDataRegistry {
 public:
     bool load(const std::string& dataDirectory, std::string& error);
@@ -65,6 +85,7 @@ public:
     const std::vector<BackgroundDefinition>& backgrounds() const { return backgrounds_; }
     const std::vector<ElementDefinition>& elements() const { return elements_; }
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
+    const std::vector<RealmDefinition>& realms() const { return realms_; }
 
 private:
     std::vector<AttributeDefinition> attributes_;
@@ -73,6 +94,7 @@ private:
     std::vector<BackgroundDefinition> backgrounds_;
     std::vector<ElementDefinition> elements_;
     SpiritualRootRules spiritualRootRules_;
+    std::vector<RealmDefinition> realms_;
 };
 
 } // namespace terra::registry

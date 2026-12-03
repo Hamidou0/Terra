@@ -16,6 +16,9 @@ struct AttributeState {
     double experience{};
 };
 
+// Breakthrough gains tied to a cultivation method only count while that method is active.
+using MethodAttributeValues = std::unordered_map<std::string, std::unordered_map<std::string, double>>;
+
 struct AffinityState {
     std::string elementId;
     std::string grade;
@@ -44,11 +47,26 @@ struct Character {
     int age{18};
     int rerollsRemaining{3};
     std::unordered_map<std::string, AttributeState> attributes;
+    MethodAttributeValues cultivationMethodAttributeValues;
     std::unordered_map<std::string, AffinityState> affinities;
     SpiritualRootState spiritualRoot;
     CultivationState cultivation;
     Inventory inventory;
     std::vector<std::string> learnedCombatSkills;
 };
+
+inline double effectiveAttributeValue(const Character& character, const std::string& attributeId) {
+    const auto base = character.attributes.find(attributeId);
+    double value = base == character.attributes.end() ? 0.0 : base->second.value;
+    for (const auto& method : character.cultivation.methods) {
+        if (!method.activelyCultivated) continue;
+        const auto methodValues = character.cultivationMethodAttributeValues.find(method.id);
+        if (methodValues == character.cultivationMethodAttributeValues.end()) continue;
+        const auto contribution = methodValues->second.find(attributeId);
+        if (contribution != methodValues->second.end()) value += contribution->second;
+        break;
+    }
+    return value;
+}
 
 } // namespace terra::core

@@ -31,10 +31,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto backgroundsJson = readJson(dataDirectory + "/backgrounds.json");
         const auto elementsJson = readJson(dataDirectory + "/elements.json");
         const auto rootJson = readJson(dataDirectory + "/spiritual_root.json");
+        const auto realmsJson = readJson(dataDirectory + "/realms.json");
 
         if (attributesJson.value("schemaVersion", 0) != 1 || racesJson.value("schemaVersion", 0) != 1 ||
             backgroundsJson.value("schemaVersion", 0) != 1 || elementsJson.value("schemaVersion", 0) != 1 ||
-            rootJson.value("schemaVersion", 0) != 1)
+            rootJson.value("schemaVersion", 0) != 1 || realmsJson.value("schemaVersion", 0) != 1)
             throw std::runtime_error("Unsupported or missing data schemaVersion (expected 1)");
 
         std::vector<AttributeDefinition> attributes;
@@ -134,12 +135,55 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         rootRules.minimumValue = rootRange[0].get<double>();
         rootRules.maximumValue = rootRange[1].get<double>();
 
+        std::vector<RealmDefinition> realms;
+        const auto& realmDefaults = realmsJson.at("defaults");
+        std::set<std::string> realmIds;
+        for (const auto& item : realmsJson.at("realms")) {
+            RealmDefinition realm;
+            realm.id = item.at("id").get<std::string>();
+            requireUnique(realmIds, realm.id, "realm");
+            realm.name = item.at("name").get<std::string>();
+            realm.realmGroup = item.at("group").get<std::string>();
+            realm.description = item.at("description").get<std::string>();
+            std::set<std::string> stageIds;
+            std::size_t stageIndex = 0;
+            const double thresholdBase = item.value("qiThresholdBase", 0.0);
+            const double thresholdStep = item.value("qiThresholdStep", 0.0);
+            for (const auto& stageItem : item.at("stages")) {
+                RealmStageDefinition stage;
+                stage.id = stageItem.at("id").get<std::string>();
+                requireUnique(stageIds, stage.id, "stage in realm " + realm.id);
+                stage.name = stageItem.at("name").get<std::string>();
+                stage.qiThreshold = stageItem.value("qiThreshold", thresholdBase + thresholdStep * stageIndex);
+                stage.breakthroughQiCost = stageItem.value("breakthroughQiCost", item.value("breakthroughQiCost", realmDefaults.at("breakthroughQiCost").get<double>()));
+                stage.baseSuccessChance = stageItem.value("baseSuccessChance", item.value("baseSuccessChance", realmDefaults.at("baseSuccessChance").get<double>()));
+                stage.smallAttributeGain = stageItem.value("smallAttributeGain", item.value("smallAttributeGain", realmDefaults.at("smallAttributeGain").get<double>()));
+                stage.majorAttributeGain = stageItem.value("majorAttributeGain", item.value("majorAttributeGain", realmDefaults.at("majorAttributeGain").get<double>()));
+                stage.baseAttributeShare = stageItem.value("baseAttributeShare", item.value("baseAttributeShare", realmDefaults.at("baseAttributeShare").get<double>()));
+                stage.requiresSpiritualRoot = stageItem.value("requiresSpiritualRoot", item.value("requiresSpiritualRoot", false));
+                if (stage.qiThreshold < 0.0 || stage.breakthroughQiCost < 0.0 ||
+                    stage.baseSuccessChance < 0.0 || stage.baseSuccessChance > 1.0 ||
+                    stage.smallAttributeGain < 0.0 || stage.majorAttributeGain < stage.smallAttributeGain ||
+                    stage.baseAttributeShare < 0.0 || stage.baseAttributeShare > 1.0)
+                    throw std::runtime_error("Invalid breakthrough values for stage " + realm.id + "/" + stage.id);
+                if (!realm.stages.empty() && stage.qiThreshold < realm.stages.back().qiThreshold)
+                    throw std::runtime_error("Realm stage Qi thresholds must not decrease: " + realm.id);
+                realm.stages.push_back(std::move(stage));
+                ++stageIndex;
+            }
+            if (realm.stages.empty()) throw std::runtime_error("Realm has no stages: " + realm.id);
+            realms.push_back(std::move(realm));
+        }
+        if (realms.empty() || realms.front().id != "mortal_body_tempering")
+            throw std::runtime_error("Realm hierarchy must begin with mortal_body_tempering");
+
         attributes_ = std::move(attributes);
         grades_ = std::move(grades);
         races_ = std::move(races);
         backgrounds_ = std::move(backgrounds);
         elements_ = std::move(elements);
         spiritualRootRules_ = std::move(rootRules);
+        realms_ = std::move(realms);
         return true;
     } catch (const std::exception& exception) {
         error = exception.what();

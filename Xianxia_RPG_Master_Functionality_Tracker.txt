@@ -134,7 +134,9 @@ Current status: initial project/data/character-creation slice has been started. 
 [ ] Dynamic breakthrough thresholds modified by grade/potential, race, method, comprehension, root, and other configured factors.
 [ ] Low potential/Insight increases time/risk, never creates ordinary hard impossibility.
 [ ] Implement law/edict comprehension and thresholds for transcendent realms.
-[~] Implement realm hierarchy and configured lifespan/Qi changes (initial cultivation state and breakthrough stage/capacity transition implemented; realm registry and full requirements pending).
+[~] Load and validate the full Mortal/Lower, Middle, and Upper realm hierarchy and its stages from data/realms.json (realm/stage navigation, configured Qi thresholds/costs, and root gate implemented; dynamic race/root/method/comprehension threshold modifiers and lifespan changes pending).
+[~] Implement breakthrough current-Qi cost and maximum-Qi threshold reward without current-Qi restoration (success behavior implemented; failed-breakthrough/backlash balancing remains provisional).
+[~] Split successful breakthrough core-attribute gains into permanent base values and active-method-tied values (configured small same-realm vs major realm-entry gains and method-switch loss implemented; method acquisition/switch UI and comprehensive downstream derived-stat integration pending).
 [ ] Design and implement distinct major-breakthrough mini-encounter states (Dantian transition, soul baptism, etc.).
 [?] Exact realm thresholds, method transition costs, risk tables, breakthrough minigame designs.
 
