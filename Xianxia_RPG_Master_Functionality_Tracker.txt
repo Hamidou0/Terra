@@ -213,7 +213,7 @@ Current status: initial project/data/character-creation slice has been started. 
 
 9. NPCs, ECONOMY, FAMILIES, ORGANIZATIONS
 =========================================
-[ ] Implement approximately 200 named persistent NPCs per visited town; target ~10,000 across 50 towns.
+[~] Add persistent NPC identity/state and daily age/life-stage advancement, with detailed vs summarized simulation flags; town population generation, movement, family events, and full behavior remain pending.
 [ ] Persist NPC identity, traits, ancestry, age, attributes, methods/techniques, family, relationship history, possessions, organization, goals/state.
 [ ] Detailed simulation for nearby NPCs, known contacts, faction leaders; summarized daily simulation for distant NPCs.
 [ ] Support NPC migration/travel between towns and carry identity/family/relationship/history.

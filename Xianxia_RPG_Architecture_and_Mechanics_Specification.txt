@@ -281,4 +281,6 @@ The first code slice includes a cultivation state with realm stage, current/max 
 
 Combat prototype adds a platform-independent Combatant state, separate physical/soul damage and immediate defeat checks, reaction-based mitigation, and speed-check fleeing with a guaranteed critical hit on a catch. Its chance/mitigation values are provisional; the full simultaneous intent, anatomy targeting, stagger, AI, and UI pipeline remains pending.
 
+NPC prototype adds persistent identity/state containers and a daily simulation step. Age advances annually, life stage is refreshed, and callers can mark local/known NPCs for detailed simulation while all others receive a summarized update. Population generation, migration, families, economy, and autonomous goal behavior remain pending.
+
 END OF SPECIFICATION
