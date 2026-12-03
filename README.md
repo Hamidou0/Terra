@@ -1,0 +1,31 @@
+# Terra Xianxia RPG — first coding slice
+
+This repository starts with a data-driven character creation prototype. It currently includes the C++20/CMake project skeleton, vcpkg manifest, JSON registries, startup data validation, character generation, and an SDL3/Dear ImGui character creation screen.
+
+## Toolchain
+
+- Visual Studio 2022 Build Tools with **Desktop development with C++**
+- Git for Windows
+- CMake
+- VS Code extensions: Microsoft C/C++ and CMake Tools
+- vcpkg available through Visual Studio or a standalone installation
+
+The CMake preset reads `VCPKG_ROOT` and uses its `scripts/buildsystems/vcpkg.cmake` toolchain file. Set `VCPKG_ROOT` to the vcpkg checkout used by your Visual Studio installation if it is not already set in the VS Code process environment. Restart VS Code after changing Windows environment variables.
+
+## Configure and build (PowerShell)
+
+```powershell
+cmake --preset windows-msvc
+cmake --build --preset windows-msvc-debug
+```
+
+The vcpkg manifest installs SDL3, Dear ImGui with SDL3/SDL_Renderer3 bindings, and nlohmann/json. First configure may take several minutes while dependencies are built.
+
+## Current prototype scope
+
+- Loads `attributes.json`, `elements.json`, `races.json`, `backgrounds.json`, and `spiritual_root.json`.
+- Validates schema versions, required entries, unique IDs, ranges, and selected cross-references at startup.
+- Generates the nine initial core attributes, elemental affinities, and a Spiritual Root.
+- Lets the player select race, subrace, and background, view a generated profile, and reroll up to three times.
+
+Numeric ranges, grade odds/multipliers, and Spiritual Root composition odds in the starter JSON are provisional tuning values. The broader architecture and mechanics decisions are in `Xianxia_RPG_Architecture_and_Mechanics_Specification.txt`; remaining implementation work is in `Xianxia_RPG_Master_Functionality_Tracker.txt`.
