@@ -95,7 +95,7 @@ Current status: initial project/data/character-creation slice has been started. 
 [ ] Implement Physical Stamina costs and time regeneration.
 [ ] Implement current Qi vs maximum Qi separation; skill spends current Qi only.
 [ ] Implement maximum Qi as cultivation capacity; normal increase through cultivation/breakthrough.
-[ ] Implement Qi Recovery per-turn fixed base and modifiers from affinity, items, method; time/rest/cultivation recovery.
+[~] Implement shared cultivation/combat current-Qi pool and Qi Recovery from root, Qi Control, and method; passive daily and faster per-combat-round recovery implemented, affinity/item modifiers pending.
 [ ] Implement Divine Sense recovery over time/rest/cultivation and relevant combat rule.
 [ ] Implement max Qi loss from failed breakthroughs, incompatible methods, severe injury, curses, backlash.
 [ ] Trigger immediate realm regression if max Qi drops below threshold; during combat lock actions for two turns.
@@ -172,22 +172,23 @@ Current status: initial project/data/character-creation slice has been started. 
 
 7. COMBAT AND FLEE
 ==================
-[~] Implement combat state and core physical/soul hit resolution plus evade/parry/quick-defense reactions and fleeing/critical catch behavior; full session/intent UX and exact tunable rules pending.
+[~] Implement combat state, speed-ordered attacks, slower-fighter Phase 2 with Attack Through, defensive-only reaction choices, physical/soul damage, weighted anatomy health, evade/parry/Quick Defense, flee, editable sparring attributes, and separate fighter reports; full AI, comprehensive anatomy, scouting, and complete combat modes remain.
 [ ] Support six-slot quick-select deck and full grimoire access mid-fight.
 [~] Add five offense/five defense manual items, study-to-learn connection, and a training-dummy combat panel; full combat turn pipeline and deck remain pending.
 [ ] No cooldown model; balance via speed, Qi/stamina costs, vulnerability, interrupt/stagger.
 [ ] Implement Divine Sense/Insight scouting vs concealment and partial disclosure.
-[ ] Implement AI tiers Novice, Trained, Tactical, Genius and counter behavior.
+[~] Implement Novice combat AI random selection among affordable offensive/defensive skills in sparring; Trained, Tactical, and Genius tiers plus prediction/counter behavior are TODO.
 [ ] Implement technique Qi and stamina costs from data.
 [ ] Implement anatomy targeting factors and auto/manual target modes including unique species nodes.
-[ ] Implement speed ordering, momentum flip streak and speed-gap effect.
-[ ] Implement Attack vs Defense and Defense vs Defense resolution/recovery.
-[ ] Attack vs Defense gives defender 100% selected defensive technique stats and increments consecutiveDefenseTurns.
-[ ] Implement reactions: Evade, Parry/Deflect, Quick Defense, Endure; failure roll falls back to Endure.
-[ ] Evade avoids all physical/soul damage on success; Parry compares relevant stats; Quick Defense applies speed-based fraction; Endure takes full brunt.
-[ ] Apply physical and soul damage separately to defenses/anatomy and check death immediately after first strike.
-[ ] Implement stagger thresholds: gap >=3x or strength ratio <0.70 interrupts; otherwise attack proceeds with smooth damage reduction scaling up to 95% at >=2x strength ratio.
-[ ] Implement turn recovery for Qi/stamina, including Qi Recovery affinity/method/item modifiers.
+[~] Implement effective speed ordering and momentum carryover/decay; momentum flip streak remains pending.
+[~] Sparring Phase 1 supports learned defensive skills against the training dummy using full defensive stats; dummy's Novice AI randomly chooses an affordable offense/defense skill. General NPC AI integration and Defense vs Defense recovery remain pending.
+[~] Apply full selected defensive skill stats when defending in sparring; consecutiveDefenseTurns and generic opponent actions remain pending.
+[~] Implement Evade, Parry, Quick Defense, and Endure reactions; reactions do not deal damage to the attacker. Basic Defensive is a learned skill selectable with Quick Defense.
+[~] Evade success chance scales from 0% at half attacker Dexterity to 80% at equal Dexterity; success takes 30% of post-defense incoming damage. Parry requires >=80% Dexterity and >=70% Strength, has the same scaled chance, takes 10% damage on success, and grants momentum.
+[~] Apply physical and soul damage separately, anatomy-target physical hits with weighted global Physical HP, and check death after each strike; full anatomy catalog/functionality pending.
+[~] Stagger interrupts at >=3x effective speed or slower/faster Strength <0.70; otherwise slower damage scales from 35% at 0.70 to 95% at 2.0 Strength ratio.
+[~] Give all generated characters learned Basic Offense and Basic Defensive skills (0.001 Qi each); Qi-free Basic Attack remains available.
+[~] Implement combat round Qi recovery, Qi-free Basic Attack, learned offensive/defensive skills, speed-ordered attack/reaction phases with Phase 2 Attack Through, flee, editable sparring attributes, and damage reports; full turn pipeline and stamina recovery pending.
 [ ] Implement flee command at every action prompt, including prompt after failed attack.
 [ ] Flee speed check; failed-attack immediate flee gets speed debuff.
 [ ] If caught, enemy lands guaranteed critical hit; current exchange ends, combat restarts if player survives.

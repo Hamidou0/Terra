@@ -1,8 +1,11 @@
 #pragma once
 
 #include <string>
+#include <unordered_map>
 
 namespace terra::core {
+
+enum class CombatAITier { Novice, Trained, Tactical, Genius };
 
 struct Combatant {
     std::string name;
@@ -15,11 +18,37 @@ struct Combatant {
     double strength{5.0};
     double speed{5.0};
     double physicalStamina{100.0};
-    double currentQi{10.0};
+    double dexterity{5.0};
+    double momentum{};
+    int staggeredTurns{};
+    std::unordered_map<std::string, double> anatomyHealth;
+    std::string targetAnatomy{"torso"};
+    double* sharedCurrentQi{};
+    double qiRecoveryPerRound{1.0};
+    CombatAITier aiTier{CombatAITier::Novice};
     bool alive{true};
 };
 
-enum class CombatAction { Attack, Defend, Evade, Parry, QuickDefense, Endure, Flee };
+struct CombatSkill {
+    std::string id;
+    std::string name;
+    bool defensive{false};
+    double physicalDamage{};
+    double soulDamage{};
+    double physicalDefense{};
+    double soulDefense{};
+    double qiCost{};
+    double staminaCost{};
+    double speed{};
+    double quickDefenseAttributeRequirement{0.7};
+};
+
+struct CombatAIChoice {
+    CombatSkill skill;
+    bool valid{};
+};
+
+enum class CombatAction { Attack, AttackThrough, Defend, Evade, Parry, QuickDefense, Endure, Flee };
 
 struct CombatResult {
     std::string message;
@@ -28,5 +57,14 @@ struct CombatResult {
     bool combatEnded{};
     bool playerEscaped{};
 };
+
+struct CombatTurnState {
+    CombatAction selectedAction{CombatAction::Endure};
+    double pendingPhysicalDamage{};
+    double pendingSoulDamage{};
+    bool awaitingReaction{};
+};
+
+enum class AnatomyPart { Head, Torso, Arm, Leg };
 
 } // namespace terra::core
