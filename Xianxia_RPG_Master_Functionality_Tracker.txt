@@ -109,8 +109,8 @@ Current status: initial project/data/character-creation slice has been started. 
 
 5. CULTIVATION, METHODS, BREAKTHROUGHS
 ======================================
-[ ] Implement daily minuscule baseline cultivation growth even without special supports.
-[ ] Implement meditation/cultivation activity with stoppable duration and event interruption.
+[~] Implement daily minuscule baseline cultivation growth even without special supports (initial time-scaled meditation growth implemented; passive world-time scheduler pending).
+[~] Implement meditation/cultivation activity with stoppable duration and event interruption (one-day prototype action added; scheduler/interrupt flow pending).
 [ ] Allow very long meditation durations and strong accelerators (spirit spring example); balance by data.
 [ ] Apply environment ambient elemental density, Spiritual Root, affinity, race, method, attributes, and resources to growth.
 [ ] Implement method acquisition from books/manuals, teachers, libraries, observation, and other content.
@@ -134,7 +134,7 @@ Current status: initial project/data/character-creation slice has been started. 
 [ ] Dynamic breakthrough thresholds modified by grade/potential, race, method, comprehension, root, and other configured factors.
 [ ] Low potential/Insight increases time/risk, never creates ordinary hard impossibility.
 [ ] Implement law/edict comprehension and thresholds for transcendent realms.
-[ ] Implement realm hierarchy and configured lifespan/Qi changes.
+[~] Implement realm hierarchy and configured lifespan/Qi changes (initial cultivation state and breakthrough stage/capacity transition implemented; realm registry and full requirements pending).
 [ ] Design and implement distinct major-breakthrough mini-encounter states (Dantian transition, soul baptism, etc.).
 [?] Exact realm thresholds, method transition costs, risk tables, breakthrough minigame designs.
 

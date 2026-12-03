@@ -1,6 +1,7 @@
 #include "CharacterCreationScreen.h"
 
 #include "systems/CharacterGenerator.h"
+#include "systems/CultivationEngine.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -110,6 +111,17 @@ bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core:
             }
             ImGui::EndTable();
         }
+    }
+
+    ImGui::Separator();
+    ImGui::Text("Cultivation: %s | stage %d", character.cultivation.realmId.c_str(), character.cultivation.realmStage);
+    ImGui::Text("Current / Maximum Qi: %.3f / %.3f", character.cultivation.currentQi, character.cultivation.maximumQi);
+    if (ImGui::Button("Meditate for one day")) {
+        systems::CultivationEngine::meditate(character, character.cultivation, 24.0, 1.0);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Attempt breakthrough")) {
+        systems::CultivationEngine::attemptBreakthrough(character, character.cultivation, 1.0, 0.5);
     }
 
     if (character.rerollsRemaining > 0) {

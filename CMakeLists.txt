@@ -14,6 +14,7 @@ add_executable(TerraRPG
     src/main.cpp
     src/registry/GameDataRegistry.cpp
     src/systems/CharacterGenerator.cpp
+    src/systems/CultivationEngine.cpp
     src/ui/CharacterCreationScreen.cpp
     src/render/ImGuiSDLApp.cpp
 )
