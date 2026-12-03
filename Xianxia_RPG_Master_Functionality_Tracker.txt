@@ -223,7 +223,7 @@ Current status: initial project/data/character-creation slice has been started. 
 [?] Define life-stage boundaries for work, adulthood, marriage, and childbirth.
 [ ] Implement family lineage resources: methods, teachers, medicine, gear, safe areas, land, political favors.
 [ ] Access available while family member; action-driven standing/privilege gain/loss.
-[ ] Implement dynamic relationship links with named states for family/friends/enemies and event memory; relationships change through time.
+[~] Add relationship links with named states and event memory, plus organization task ledgers and affiliation discovery checks; family/clan/sect progression and diplomacy remain pending.
 [ ] Implement player marriage, children, family, lineage, property, and descendants in first playable version.
 [ ] Implement generated heirs as NPCs with own traits; heir mode continues world from parent death.
 [ ] Implement will updateable at any time; divide estate among heirs. Giving all to one can create sibling hatred.

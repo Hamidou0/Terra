@@ -17,6 +17,7 @@ add_executable(TerraRPG
     src/systems/CultivationEngine.cpp
     src/systems/CombatEngine.cpp
     src/systems/NpcSimulationEngine.cpp
+    src/systems/SocietyEngine.cpp
     src/ui/CharacterCreationScreen.cpp
     src/render/ImGuiSDLApp.cpp
 )
