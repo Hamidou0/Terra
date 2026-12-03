@@ -28,5 +28,6 @@ The vcpkg manifest installs SDL3, Dear ImGui with SDL3/SDL_Renderer3 bindings, a
 - Generates the nine initial core attributes, elemental affinities, and a Spiritual Root.
 - Lets the player select race, subrace, and background, view a generated profile, and reroll up to three times.
 - Adds an initial cultivation panel with meditation-based Qi growth and a probabilistic breakthrough action. The domain engine is separate from the UI; formulas are starter values and still need data-driven balance configuration.
+- Adds a pure combat rules prototype with separate Physical/Soul HP, defensive reactions, immediate defeat checks, speed-based escape, and the guaranteed critical hit when caught fleeing. Exact combat tuning and the interactive turn HUD remain future work.
 
 Numeric ranges, grade odds/multipliers, and Spiritual Root composition odds in the starter JSON are provisional tuning values. The broader architecture and mechanics decisions are in `Xianxia_RPG_Architecture_and_Mechanics_Specification.txt`; remaining implementation work is in `Xianxia_RPG_Master_Functionality_Tracker.txt`.

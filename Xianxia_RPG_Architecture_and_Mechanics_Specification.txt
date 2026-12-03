@@ -279,4 +279,6 @@ IMPLEMENTED PROTOTYPE NOTE (2026-12-02)
 ========================================
 The first code slice includes a cultivation state with realm stage, current/max Qi, Qi XP, method slots, and a rules engine for time-scaled meditation and probabilistic breakthrough. The character screen can trigger a one-day meditation or breakthrough. These are prototype formulas, not final balance values; passive clock integration, method data/compatibility, dynamic realm requirements, breakthrough encounters, and resource recovery schedules remain to implement.
 
+Combat prototype adds a platform-independent Combatant state, separate physical/soul damage and immediate defeat checks, reaction-based mitigation, and speed-check fleeing with a guaranteed critical hit on a catch. Its chance/mitigation values are provisional; the full simultaneous intent, anatomy targeting, stagger, AI, and UI pipeline remains pending.
+
 END OF SPECIFICATION
