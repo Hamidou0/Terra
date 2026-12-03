@@ -13,6 +13,8 @@ find_package(nlohmann_json CONFIG REQUIRED)
 add_executable(TerraRPG
     src/main.cpp
     src/registry/GameDataRegistry.cpp
+    src/registry/ItemRegistry.cpp
+    src/core/Inventory.cpp
     src/systems/CharacterGenerator.cpp
     src/systems/CultivationEngine.cpp
     src/systems/CombatEngine.cpp

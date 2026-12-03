@@ -1,0 +1,40 @@
+#include "ItemRegistry.h"
+
+#include <fstream>
+#include <nlohmann/json.hpp>
+
+namespace terra::registry {
+
+bool ItemRegistry::load(const std::string& path, std::string& error) {
+    try {
+        std::ifstream input(path);
+        if (!input) throw std::runtime_error("Unable to open item bank: " + path);
+        nlohmann::json root;
+        input >> root;
+        if (root.value("schemaVersion", 0) != 1) throw std::runtime_error("Unsupported item bank schemaVersion");
+        std::unordered_map<std::string, terra::core::ItemDefinition> loaded;
+        for (const auto& entry : root.at("items")) {
+            terra::core::ItemDefinition item;
+            item.id = entry.at("id").get<std::string>();
+            item.name = entry.at("name").get<std::string>();
+            item.category = entry.at("category").get<std::string>();
+            item.description = entry.at("description").get<std::string>();
+            item.stackLimit = entry.value("stackLimit", 1);
+            item.weight = entry.value("weight", 0.0);
+            item.value = entry.value("value", 0);
+            if (item.id.empty() || item.name.empty() || item.stackLimit <= 0 || item.weight < 0.0 || item.value < 0)
+                throw std::runtime_error("Invalid item definition: " + item.id);
+            if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
+            if (!loaded.emplace(item.id, std::move(item)).second)
+                throw std::runtime_error("Duplicate item id: " + entry.at("id").get<std::string>());
+        }
+        if (loaded.empty()) throw std::runtime_error("Item bank is empty");
+        items_ = std::move(loaded);
+        return true;
+    } catch (const std::exception& exception) {
+        error = exception.what();
+        return false;
+    }
+}
+
+} // namespace terra::registry

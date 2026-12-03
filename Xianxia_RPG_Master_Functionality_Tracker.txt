@@ -242,7 +242,7 @@ Current status: initial project/data/character-creation slice has been started. 
 
 10. CRAFTING AND EQUIPMENT
 ==========================
-[ ] Equipment inventory and 8 slots: MainHand, OffHand, Head, Chest, Hands, Legs, Accessory1, Accessory2.
+[~] Implement stack-based character inventory with weight capacity, add/remove/equip operations, and an item bank of five starter entries in each of six categories; equipment stat application and all eight slot rules remain pending.
 [ ] Item stats: durability, physical/soul damage/defense, elemental affinity multipliers, rune slots.
 [ ] Material quality affects alchemy and forging output.
 [ ] Alchemy ingredient timeline with slots 1–10,000.

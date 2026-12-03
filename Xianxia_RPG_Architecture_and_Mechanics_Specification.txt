@@ -285,4 +285,6 @@ NPC prototype adds persistent identity/state containers and a daily simulation s
 
 Society prototype adds lightweight relationship records with named states and remembered events, independent membership records for multiple organizations, task updates across service/reputation/contribution/loyalty, and concealed-affiliation detection inputs. Clan/sect rank ladders, diplomacy, family resource access, and event-driven social simulation remain pending.
 
+Inventory prototype adds a validated JSON item catalog, stack-based inventory with maximum carry weight, add/remove operations, basic weapon/armor equip validation, and character-screen access to the starter item bank. Current bank contains five sample items in each of six categories (armor, tools, weapons, pills, ingredients, materials). Applying item stats, durability, currency purchases, and all equipment-slot rules remain pending.
+
 END OF SPECIFICATION

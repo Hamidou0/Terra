@@ -7,7 +7,7 @@
 
 namespace terra::render {
 
-bool ImGuiSDLApp::run(const registry::GameDataRegistry& data) {
+bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::ItemRegistry& items) {
     if (!SDL_Init(SDL_INIT_VIDEO)) return false;
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
@@ -36,7 +36,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data) {
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
-        screen.draw(data, character);
+        screen.draw(data, character, items);
         ImGui::Render();
         SDL_SetRenderDrawColor(renderer, 15, 15, 20, 255);
         SDL_RenderClear(renderer);

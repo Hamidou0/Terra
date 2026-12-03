@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <vector>
 #include "core/Cultivation.h"
+#include "core/Inventory.h"
 
 namespace terra::core {
 
@@ -46,6 +47,7 @@ struct Character {
     std::unordered_map<std::string, AffinityState> affinities;
     SpiritualRootState spiritualRoot;
     CultivationState cultivation;
+    Inventory inventory;
 };
 
 } // namespace terra::core

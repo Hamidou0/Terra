@@ -1,5 +1,6 @@
 #include "registry/GameDataRegistry.h"
 #include "render/ImGuiSDLApp.h"
+#include "registry/ItemRegistry.h"
 
 #include <SDL3/SDL.h>
 #include <iostream>
@@ -12,8 +13,14 @@ int main() {
         return 1;
     }
 
+    terra::registry::ItemRegistry items;
+    if (!items.load(std::string(TERRA_DATA_DIR) + "/items.json", error)) {
+        std::cerr << "Item data validation failed: " << error << '\n';
+        return 1;
+    }
+
     terra::render::ImGuiSDLApp app;
-    if (!app.run(data)) {
+    if (!app.run(data, items)) {
         std::cerr << "Unable to initialize SDL3/ImGui: " << SDL_GetError() << '\n';
         return 1;
     }

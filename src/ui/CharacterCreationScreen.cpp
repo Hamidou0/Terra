@@ -16,7 +16,7 @@ int findIndex(const auto& items, const std::string& id) {
 }
 }
 
-bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core::Character& character) {
+bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core::Character& character, const registry::ItemRegistry& itemRegistry) {
     static int raceIndex = 0;
     static int subraceIndex = 0;
     static int backgroundIndex = 0;
@@ -122,6 +122,36 @@ bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core:
     ImGui::SameLine();
     if (ImGui::Button("Attempt breakthrough")) {
         systems::CultivationEngine::attemptBreakthrough(character, character.cultivation, 1.0, 0.5);
+    }
+    if (ImGui::CollapsingHeader("Inventory and item bank")) {
+        ImGui::Text("Carried weight: %.1f / %.1f", character.inventory.weight(itemRegistry.items()), character.inventory.maximumWeight);
+        if (ImGui::BeginTable("item-bank", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+            ImGui::TableSetupColumn("Item"); ImGui::TableSetupColumn("Category"); ImGui::TableSetupColumn("Weight"); ImGui::TableSetupColumn("Pack"); ImGui::TableHeadersRow();
+            for (const auto& [id, item] : itemRegistry.items()) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(item.name.c_str());
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(item.category.c_str());
+                ImGui::TableNextColumn(); ImGui::Text("%.1f", item.weight);
+                ImGui::TableNextColumn();
+                const std::string buttonId = "Add##" + id;
+                if (ImGui::SmallButton(buttonId.c_str())) character.inventory.add(item, 1);
+            }
+            ImGui::EndTable();
+        }
+        if (ImGui::BeginTable("inventory", 3, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+            ImGui::TableSetupColumn("Carried Item"); ImGui::TableSetupColumn("Count"); ImGui::TableSetupColumn("Remove"); ImGui::TableHeadersRow();
+            for (const auto& stack : character.inventory.stacks) {
+                const auto found = itemRegistry.items().find(stack.itemId);
+                if (found == itemRegistry.items().end()) continue;
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(found->second.name.c_str());
+                ImGui::TableNextColumn(); ImGui::Text("%d", stack.quantity);
+                ImGui::TableNextColumn();
+                const std::string buttonId = "Remove##" + stack.itemId;
+                if (ImGui::SmallButton(buttonId.c_str())) character.inventory.remove(stack.itemId, 1, found->second.weight);
+            }
+            ImGui::EndTable();
+        }
     }
 
     if (character.rerollsRemaining > 0) {
