@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "races": [
+    {
+      "id": "human",
+      "name": "Human",
+      "lifespanRangeYears": [60, 100],
+      "elementalLeanings": {},
+      "subraces": [
+        { "id": "common_human", "name": "Common Human", "attributeRanges": {}, "affinityGradeWeights": {} },
+        { "id": "mixed_heritage_human", "name": "Mixed-Heritage Human", "attributeRanges": {}, "affinityGradeWeights": {} }
+      ]
+    },
+    {
+      "id": "beastfolk",
+      "name": "Beastfolk",
+      "lifespanRangeYears": [60, 140],
+      "elementalLeanings": {},
+      "subraces": [
+        { "id": "wolfkin", "name": "Wolfkin", "attributeRanges": {}, "affinityGradeWeights": {} },
+        { "id": "foxkin", "name": "Foxkin", "attributeRanges": {}, "affinityGradeWeights": {} }
+      ]
+    },
+    {
+      "id": "spirit",
+      "name": "Spirit",
+      "lifespanRangeYears": [100, 300],
+      "elementalLeanings": {},
+      "subraces": [
+        { "id": "starlight_centor", "name": "StarLight Centor", "attributeRanges": {}, "affinityGradeWeights": { "fire": 1.5 } },
+        { "id": "cepter_people", "name": "Cepter People", "attributeRanges": {}, "affinityGradeWeights": { "water": 1.5 } }
+      ]
+    },
+    {
+      "id": "demon",
+      "name": "Demon",
+      "lifespanRangeYears": [80, 250],
+      "elementalLeanings": {},
+      "subraces": [
+        { "id": "ash_demon", "name": "Ash Demon", "attributeRanges": {}, "affinityGradeWeights": {} }
+      ]
+    },
+    {
+      "id": "spirit_beast",
+      "name": "Spirit Beast",
+      "lifespanRangeYears": [100, 400],
+      "elementalLeanings": {},
+      "subraces": [
+        { "id": "cloud_crane", "name": "Cloud Crane", "attributeRanges": {}, "affinityGradeWeights": {} }
+      ]
+    }
+  ]
+}

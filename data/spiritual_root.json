@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "compositionWeights": [70, 25, 4, 1],
+  "numericRange": [0.0, 10.0]
+}

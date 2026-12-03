@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "backgrounds": [
+    { "id": "village_commoner", "name": "Village Commoner", "description": "Raised among ordinary people.", "attributeBonuses": {} },
+    { "id": "clan_household", "name": "Clan Household", "description": "Raised within a family lineage.", "attributeBonuses": { "insight": 1.0 } },
+    { "id": "wandering_orphan", "name": "Wandering Orphan", "description": "Raised without a settled family home.", "attributeBonuses": { "constitution": 1.0 } },
+    { "id": "sect_attendant", "name": "Sect Attendant", "description": "Raised near a cultivation sect.", "attributeBonuses": { "qi_control": 1.0 } }
+  ]
+}

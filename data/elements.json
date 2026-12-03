@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "elements": [
+    { "id": "earth", "name": "Earth", "category": "elemental_law", "color": "#A98252" },
+    { "id": "wind", "name": "Wind", "category": "elemental_law", "color": "#85C6A3" },
+    { "id": "water", "name": "Water", "category": "elemental_law", "color": "#5B9BD5" },
+    { "id": "fire", "name": "Fire", "category": "elemental_law", "color": "#E56B45" },
+    { "id": "lightning", "name": "Lightning", "category": "elemental_law", "color": "#E8D45C" },
+    { "id": "light", "name": "Light", "category": "elemental_law", "color": "#F1E8B8" },
+    { "id": "darkness", "name": "Darkness", "category": "elemental_law", "color": "#765A9E" },
+    { "id": "life", "name": "Life", "category": "supreme_edict", "color": "#62B36F" },
+    { "id": "death", "name": "Death", "category": "supreme_edict", "color": "#6F6574" },
+    { "id": "destruction", "name": "Destruction", "category": "supreme_edict", "color": "#C84C4C" },
+    { "id": "fate", "name": "Fate", "category": "supreme_edict", "color": "#D5B45B" },
+    { "id": "metal", "name": "Metal", "category": "expanded", "color": "#A9B2BD" },
+    { "id": "wood", "name": "Wood", "category": "expanded", "color": "#4F8B57" },
+    { "id": "ice", "name": "Ice", "category": "expanded", "color": "#9BD6E8" },
+    { "id": "space", "name": "Space", "category": "expanded", "color": "#8071B1" },
+    { "id": "time", "name": "Time", "category": "expanded", "color": "#C1A36A" }
+  ]
+}

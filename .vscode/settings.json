@@ -1,0 +1,6 @@
+{
+  "cmake.configureOnOpen": true,
+  "cmake.configurePreset": "windows-msvc",
+  "cmake.buildPreset": "windows-msvc-debug",
+  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "terra-xianxia-rpg",
+  "version-string": "0.1.0",
+  "builtin-baseline": "1353b119a56cddfb19785e92c349caab65bfa466",
+  "dependencies": [
+    "sdl3",
+    "nlohmann-json",
+    {
+      "name": "imgui",
+      "features": [
+        "sdl3-binding",
+        "sdl3-renderer-binding"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "gradeOrder": ["D", "C", "B", "A", "S"],
+  "averageHumanNumericValue": 5.0,
+  "attributes": [
+    { "id": "strength", "name": "Strength", "baseRange": [1.0, 10.0] },
+    { "id": "dexterity", "name": "Dexterity", "baseRange": [1.0, 10.0] },
+    { "id": "constitution", "name": "Constitution", "baseRange": [1.0, 10.0] },
+    { "id": "spiritual_essence", "name": "Spiritual Essence", "baseRange": [1.0, 10.0] },
+    { "id": "divine_sense", "name": "Divine Sense", "baseRange": [1.0, 10.0] },
+    { "id": "qi_control", "name": "Qi Control", "baseRange": [1.0, 10.0] },
+    { "id": "physical_stamina", "name": "Physical Stamina", "baseRange": [1.0, 10.0] },
+    { "id": "qi_stamina", "name": "Qi Stamina", "baseRange": [1.0, 10.0] },
+    { "id": "insight", "name": "Insight", "baseRange": [1.0, 10.0] }
+  ],
+  "grades": {
+    "D": { "weight": 45, "growthMultiplier": 0.5, "maximumMultiplier": 0.6 },
+    "C": { "weight": 35, "growthMultiplier": 1.0, "maximumMultiplier": 1.0 },
+    "B": { "weight": 15, "growthMultiplier": 1.5, "maximumMultiplier": 1.5 },
+    "A": { "weight": 4, "growthMultiplier": 2.5, "maximumMultiplier": 2.5 },
+    "S": { "weight": 1, "growthMultiplier": 4.0, "maximumMultiplier": 4.0 }
+  }
+}

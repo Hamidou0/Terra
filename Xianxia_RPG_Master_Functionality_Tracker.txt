@@ -1,0 +1,322 @@
+XIANXIA RPG — MASTER FUNCTIONALITY TRACKER
+Implementation checklist and interaction ledger
+Version: Discussion consolidation, 2026-12-02
+
+PURPOSE
+=======
+This is the master implementation tracker for all mechanics in the architecture/mechanics specification and original mechanics notes. It is intentionally implementation-oriented. A checked item means implemented and reviewed, not merely designed. No items are currently marked complete.
+
+STATUS KEY
+==========
+[ ] Not implemented / not yet verified
+[~] Partially implemented
+[x] Implemented and verified
+[?] Needs a design decision before final implementation
+
+Current status: initial project/data/character-creation slice has been started. Build and runtime verification are still pending.
+
+0. PROJECT FOUNDATION AND ARCHITECTURE
+======================================
+[~] Create C++20/CMake/vcpkg/SDL3/Dear ImGui/nlohmann-json project skeleton for Windows native executable (skeleton and manifest added; configure/build not yet verified).
+[~] Enforce four-layer dependency boundaries: data/registry, pure core, systems, presentation/render (initial separation added).
+[ ] Ensure core headers never include SDL/ImGui/platform graphics headers.
+[ ] Establish JSON schema/versioning, identifier conventions, immutable registries, load validation, error reporting.
+[ ] Add configurable formula/balance layer; avoid game stats/rules hardcoded in .cpp.
+[ ] Define save format/version migration approach.
+[ ] Define domain command/event convention between UI, simulation, and save manager.
+[~] Establish data directories and registry loaders for initial character-creation definitions (remaining registries pending).
+[ ] Create application state machine: menu, character creation, overworld, city, combat, breakthrough, alchemy, forging, infiltration, life activities.
+[ ] Establish renderer/HUD layout and theme.
+
+1. DATA REGISTRIES AND VALIDATION
+=================================
+[ ] Elements registry: Seven Laws, four Supreme Edicts, expanded elements; colors, counters, synergies, profound mysteries.
+[ ] Race/subrace registry: starting numeric ranges, grade odds, lifespan range, anatomy, senses, movement, method/body compatibility, elemental leaning.
+[ ] Anatomy registry: shared nodes and species-specific extra nodes/effects; validate node references.
+[ ] Attribute-grade registry: D/C/B/A/S multipliers, ceilings, thresholds, shared grade semantics.
+[ ] Spiritual Root definition schema: grade/value, neutral or 1–3 fixed elemental leanings, rarity and spread parameters.
+[ ] Affinity profile/schema: every registered element receives grade, numeric value, XP, learning speed, resistance, comprehension.
+[ ] Realm registry: mortal and transcendent/divine hierarchy, thresholds, lifespan gains, comprehension requirements, regression thresholds.
+[ ] Cultivation methods registry and runtime-created methods schema: multipliers, requirements, tradeoffs, compatibility, mastery rank.
+[ ] Techniques registry and runtime-created technique schema: requirements, costs, speed, damage pools, targeting factors, rank, level, reactions.
+[ ] Utility skill registry: Appraisal, Spirit Eye, Charm, Illusion, stealth, Discover skills, scheduling, and future skills.
+[ ] Items/equipment/recipes/buildings/world templates registries.
+[ ] Organization/rank/task and relationship-state registries.
+[ ] Farming/business/job/activity definitions.
+[ ] Cross-reference validator for methods/techniques/elements/races/nodes/items/recipes/organizations.
+[ ] Validate missing IDs, duplicate IDs, invalid multipliers/ranges, incompatible requirement references, malformed recipes.
+[?] Final numeric schema for all multipliers, thresholds, quality grades, and formula parameters.
+
+2. CHARACTER MODEL AND CREATION
+===============================
+[ ] Implement persistent Character/NPC data model shared by player and NPCs.
+[ ] Implement identity, name, age, life stage, race, subrace, ancestry, dominant racial blend, and history.
+[~] Implement nine core attributes: Strength, Dexterity, Constitution, Spiritual Essence, Divine Sense, Qi Control, Physical Stamina, Qi Stamina, Insight (initial generation/display added; progression pending).
+[~] Implement Spiritual Root as a distinct tenth cultivation attribute with grade/value and fixed birth composition (initial generation/display added; cultivation/rare changes pending).
+[ ] Implement core attribute numeric values and D–S potential grades; C represents average human potential.
+[ ] Implement grade multipliers for growth and usual max; allow beyond-ceiling training/breakthrough at much slower rate.
+[ ] Implement action-based attribute XP meters; later levels cost more; fill gains depend on grade and current numeric value.
+[ ] Implement background selection affecting starting rolls, upbringing, connections/resources; allow up to three rerolls after background choice.
+[~] Implement character birth/stat generation from race/subrace ranges and parent ancestry (initial race/subrace generation added; inheritance pending).
+[~] Implement all-race playability and character-creation UI (starter content and screen added; full catalog/ancestry pending).
+[ ] Implement outlier rolls at overall-profile odds: small 1/10,000; big 1/1,000,000; heavenly 1/1,000,000,000.
+[ ] Implement trait inheritance: dominant ancestry blend first, per-trait parent influence can differ, parent high grades increase child high-grade odds, rare traits can skip generation with fixed chance.
+[ ] Implement race-pairing compatibility matrix; some pairings cannot produce children.
+[?] Determine exact grade distributions, numeric ranges, and outlier trait generation/rarity semantics.
+
+3. SPIRITUAL ROOT AND ELEMENTAL AFFINITIES
+==========================================
+[ ] Generate Spiritual Root at birth: D–S grade, numeric value, neutral/one/two/three elemental leaning.
+[ ] Make root composition immutable for life; rare encounter/item may change root grade and numeric value only.
+[ ] Apply rarity increase for roots with two/three leanings.
+[ ] Apply specialization balance: one-element root strongest per-element bonus; more elements spread weaker bonus; neutral root general/no elemental preference.
+[ ] Use Spiritual Root for general Qi sensing, absorption, refinement, and foundation stability; never hard-gate cultivation.
+[ ] Allow low-root cultivators to progress/break through more slowly and riskily.
+[ ] Generate affinity grade for every registered element; D remains usable but extremely weak absent high cultivation.
+[ ] Apply race/subrace shifts to affinity-grade probabilities; humans distribute more evenly.
+[ ] Track affinity current numeric strength, XP bar, learning speed, resistance, comprehension separately.
+[ ] Award affinity XP from element use, study, and matching environments.
+[ ] On affinity XP fill, raise numeric affinity by grade-dependent amount; later progression costs may increase.
+[ ] Apply affinity numeric value to matching technique output and Qi cost.
+[ ] Keep output/cost distinct from learning speed, resistance, comprehension; Qi Control broadly impacts technique precision.
+[ ] Injury can temporarily suppress affinity grade; healing restores effective grade. Rare item can alter birth grade.
+[ ] Implement Qi Recovery as its own affinity/profile with grade and numeric value.
+[ ] Apply root + affinity + method + ambient density to cultivation calculations without double-counting.
+[?] Define root and affinity formulas, grade ranges, XP gains, injury suppression, and Qi cost equations.
+
+4. ANATOMY, HEALTH, INJURY, AND AGING
+=====================================
+[ ] Implement anatomy graph with node HP/integrity, max, functional efficiency.
+[ ] Support baseline 11 nodes and arbitrary species-specific extra nodes from JSON.
+[ ] Map node function to attribute/action outputs (legs travel/evasion; arms attack/parry; meridians Qi regen; etc.).
+[ ] Allow unique race nodes to have active functions and be targeted in combat.
+[ ] Implement separate Physical HP and Soul HP; either at zero causes immediate death.
+[ ] Implement BodyDefense and DivineSenseDefense and separate physical/soul damage processing.
+[ ] Implement Physical Stamina costs and time regeneration.
+[ ] Implement current Qi vs maximum Qi separation; skill spends current Qi only.
+[ ] Implement maximum Qi as cultivation capacity; normal increase through cultivation/breakthrough.
+[ ] Implement Qi Recovery per-turn fixed base and modifiers from affinity, items, method; time/rest/cultivation recovery.
+[ ] Implement Divine Sense recovery over time/rest/cultivation and relevant combat rule.
+[ ] Implement max Qi loss from failed breakthroughs, incompatible methods, severe injury, curses, backlash.
+[ ] Trigger immediate realm regression if max Qi drops below threshold; during combat lock actions for two turns.
+[ ] Implement minor physical injuries, severe injuries/fractures, improper-healing risk, natural healing, clinic restoration.
+[ ] Implement soul injuries and soul nourishment/elixirs.
+[ ] Implement curses/Great Rotting Hexes, lifespan/stat drain, Heavenly Medicine/Saint cleansing cure.
+[ ] Implement sickness/toxins/miasma/venom/backlash and detox.
+[ ] Implement race-based lifespan ranges and predictable race-modified lifespan gains per breakthrough.
+[ ] Implement age advancement and age >= MaxLifespan death.
+[?] Define numeric life-stage boundaries, aging cadence, ailment lifespan deductions, and max-Qi regression lock timing.
+
+5. CULTIVATION, METHODS, BREAKTHROUGHS
+======================================
+[ ] Implement daily minuscule baseline cultivation growth even without special supports.
+[ ] Implement meditation/cultivation activity with stoppable duration and event interruption.
+[ ] Allow very long meditation durations and strong accelerators (spirit spring example); balance by data.
+[ ] Apply environment ambient elemental density, Spiritual Root, affinity, race, method, attributes, and resources to growth.
+[ ] Implement method acquisition from books/manuals, teachers, libraries, observation, and other content.
+[ ] Define source-quality ladder (Poor, Common, Good, Excellent, Profound, Heavenly) and subject relevance.
+[ ] Teacher source is easier than learning alone; quality affects amount learned.
+[ ] Allow bad sources to teach flawed/incomplete method or technique; player discovers flaw by practice, appraisal, or better instruction.
+[ ] Implement method study points independent of active cultivation.
+[ ] Implement method mastery ranks Novice, Initiate, Master; all require training and actual method use alongside training; permanent once achieved.
+[ ] Require method creation minimum mastery in contributing affinities and sufficient relevant skill XP.
+[ ] Implement method creation allocation UI similar to technique creation; creation reflects trained affinities/skills.
+[ ] Define method effects/multipliers for selected core attribute numeric growth/direct gradual gains, affinity training, max Qi, Qi Recovery, lifespan, breakthrough/comprehension, and supported outputs.
+[ ] Enforce method balance guidance: focus benefits rather than boosting too many core attributes at once; drawbacks optional but can buy stronger benefits.
+[ ] Created methods can be shared, taught, sold, or otherwise distributed.
+[ ] Store multiple methods in inventory; only actively cultivated method has effects; dormant method has no effect.
+[ ] Preserve gained attribute increases after method deactivation.
+[ ] Implement method compatibility estimation via Insight, appraisal/study, or teacher advice.
+[ ] Implement configurable hard gates for great methods requiring specific body/race/nature.
+[ ] Implement allowed mismatch penalties and mismatch risk proportional to degree; outcomes include injury, death, backlash, max Qi loss.
+[ ] Implement incompatible method debuff and rare Heavenly Medicine cure; rare complementary methods (Light/Dark example) can work together.
+[ ] Implement method-switch/abandon/attempt transition commands and costs.
+[ ] Dynamic breakthrough thresholds modified by grade/potential, race, method, comprehension, root, and other configured factors.
+[ ] Low potential/Insight increases time/risk, never creates ordinary hard impossibility.
+[ ] Implement law/edict comprehension and thresholds for transcendent realms.
+[ ] Implement realm hierarchy and configured lifespan/Qi changes.
+[ ] Design and implement distinct major-breakthrough mini-encounter states (Dantian transition, soul baptism, etc.).
+[?] Exact realm thresholds, method transition costs, risk tables, breakthrough minigame designs.
+
+6. LEARNING, TECHNIQUES, SKILLS, DISCOVERY
+==========================================
+[ ] Implement activity-specific learning formulas with Insight bonus (example Qi Control + Insight/30 for precise technique learning).
+[ ] Support variable formulas/divisors by activity; Insight shares numeric scale and improves XP only at configured thresholds.
+[ ] Implement learning through reading, listening, observing, teachers, study, and practice.
+[ ] Implement source quality determining learning amount and flawed-source outcomes.
+[ ] Implement watching combat/training: general understanding plus specific watched technique/element/reaction progress.
+[ ] Stronger observed fighter yields more potential learning but is harder to comprehend.
+[ ] Observation reveals technique name and visible effects first; separate study required to learn.
+[ ] Implement technique rank/version separately from mastery level.
+[ ] New technique begins at level 0; use/training raises mastery to level 10 and improves stats.
+[ ] Implement observed rank penalty (example Iron Strike -4: rank 4, all stats debuffed).
+[ ] Implement rank evolution rules, rank-2 use progression limit, manual requirement for higher ranks, and derivative technique pathway.
+[?] Resolve precise interpretation of rank 1/full technique vs observed rank notation and max rank without manual.
+[ ] Implement per-attribute/affinity skill XP meters for technique creation.
+[ ] Prompt creation when enough relevant points; allow defer until that same meter next advances.
+[ ] More accumulated meter allows stronger technique properties; next meter levels require more XP.
+[ ] Constrain created technique properties to creator training; allow player name, stat allocation, overlap with existing/native techniques.
+[ ] Derived technique can add selected properties to source technique.
+[ ] Allow sharing/teaching/selling created techniques.
+[ ] Let important NPCs create methods/techniques with same rules and share/sell/teach them.
+[ ] Implement Discover hidden score: base + relevant skill + Divine Sense contribution.
+[ ] Specialized discovery skills draw on Qi or Divine Sense as data specifies.
+[ ] Discovery at >=80% required score yields broad clues; below reveals nothing; repeated use does not stack chance.
+[ ] Failed discovery alerts target only if target Discover >=30% of user's value.
+[ ] Implement Insight and Divine Sense intent reading; concealment counters both.
+[ ] Implement Appraisal/Spirit Eye for items, quality, curse, price, method stats, hidden cultivation/race data.
+[ ] Keep method properties hidden by default; reveal through skill, appraisal, books, or teacher.
+[?] Define precise discovery score comparison, information tiers, item/target difficulty values and resource costs.
+
+7. COMBAT AND FLEE
+==================
+[ ] Implement combat session, simultaneous/secret intent selection, attack/defend, reaction prompt, and event resolution.
+[ ] Support six-slot quick-select deck and full grimoire access mid-fight.
+[ ] No cooldown model; balance via speed, Qi/stamina costs, vulnerability, interrupt/stagger.
+[ ] Implement Divine Sense/Insight scouting vs concealment and partial disclosure.
+[ ] Implement AI tiers Novice, Trained, Tactical, Genius and counter behavior.
+[ ] Implement technique Qi and stamina costs from data.
+[ ] Implement anatomy targeting factors and auto/manual target modes including unique species nodes.
+[ ] Implement speed ordering, momentum flip streak and speed-gap effect.
+[ ] Implement Attack vs Defense and Defense vs Defense resolution/recovery.
+[ ] Attack vs Defense gives defender 100% selected defensive technique stats and increments consecutiveDefenseTurns.
+[ ] Implement reactions: Evade, Parry/Deflect, Quick Defense, Endure; failure roll falls back to Endure.
+[ ] Evade avoids all physical/soul damage on success; Parry compares relevant stats; Quick Defense applies speed-based fraction; Endure takes full brunt.
+[ ] Apply physical and soul damage separately to defenses/anatomy and check death immediately after first strike.
+[ ] Implement stagger thresholds: gap >=3x or strength ratio <0.70 interrupts; otherwise attack proceeds with smooth damage reduction scaling up to 95% at >=2x strength ratio.
+[ ] Implement turn recovery for Qi/stamina, including Qi Recovery affinity/method/item modifiers.
+[ ] Implement flee command at every action prompt, including prompt after failed attack.
+[ ] Flee speed check; failed-attack immediate flee gets speed debuff.
+[ ] If caught, enemy lands guaranteed critical hit; current exchange ends, combat restarts if player survives.
+[ ] Implement two-turn action lock if max Qi regression occurs mid-combat.
+[?] Tune attack speed, momentum probability, failure chances, flee check/debuff, critical multiplier, stagger interpolation, AI matrices.
+
+8. OVERWORLD, SETTLEMENT, TIME, AND DISCOVERY
+=============================================
+[ ] Implement real-time world clock and player-controlled time-consuming activities.
+[ ] Support stopping meditation/learning at any time and interruption by events.
+[ ] Implement learnable scheduling skill.
+[?] Finalize whether UI/menu pausing freezes the simulation; “everything keeps moving” supersedes old strict stationary/menu pause rule.
+[ ] Implement isometric overworld map, km distance, speed km/h, pathfinding, auto-travel.
+[ ] Ground movement from Strength/Dexterity/leg efficiency; elemental movement from Qi Power, affinity, technique; Qi/hour drain and walking fallback.
+[ ] Implement fog of war, Divine Sense detection radius, party detection/chase/flee, relative-speed interception.
+[ ] Implement roaming bandits, sect patrols, beasts, caravans, NPC travel.
+[ ] Implement procedural world generator plus crafted-world startup hook.
+[ ] Implement camp/meditate anywhere.
+[ ] Implement walkable isometric settlements and interiors, interaction points, depth sorting/path display.
+[ ] Implement public/private doors and entry methods: open, brute force, Qi blast, silent skill.
+[ ] Brute force alerts; Qi blast damages structure/increases hostility/bounty; stealth/illusion/lock skills enable silent entry.
+[ ] Build facilities: tavern, auction, merchants, alchemy pavilion, forge, mission hall, clinic, inn, cultivation chamber; farming/business/job services.
+[ ] Implement utility arts: appraisal, charm, illusion/mirage, stealth, aura concealment, disguise, rumor/dialogue, beast pacification.
+[ ] Illusion can conceal visible race traits (skin/eyes/horns/fur), aura, and identity; it never changes physical stats/anatomy.
+[ ] Divine Sense/Insight/investigation/witnesses/records may expose true traits or secret affiliations based on capability.
+
+9. NPCs, ECONOMY, FAMILIES, ORGANIZATIONS
+=========================================
+[ ] Implement approximately 200 named persistent NPCs per visited town; target ~10,000 across 50 towns.
+[ ] Persist NPC identity, traits, ancestry, age, attributes, methods/techniques, family, relationship history, possessions, organization, goals/state.
+[ ] Detailed simulation for nearby NPCs, known contacts, faction leaders; summarized daily simulation for distant NPCs.
+[ ] Support NPC migration/travel between towns and carry identity/family/relationship/history.
+[ ] Population changes only through births, deaths, migration/arrivals; no artificial restock. World may generate new families when needed to keep population adequate.
+[ ] Generate children through NPC family relationships over time; children inherit grades/traits by ancestry.
+[ ] NPCs age and develop; cultivation can begin at age 6 when independently functional.
+[?] Define life-stage boundaries for work, adulthood, marriage, and childbirth.
+[ ] Implement family lineage resources: methods, teachers, medicine, gear, safe areas, land, political favors.
+[ ] Access available while family member; action-driven standing/privilege gain/loss.
+[ ] Implement dynamic relationship links with named states for family/friends/enemies and event memory; relationships change through time.
+[ ] Implement player marriage, children, family, lineage, property, and descendants in first playable version.
+[ ] Implement generated heirs as NPCs with own traits; heir mode continues world from parent death.
+[ ] Implement will updateable at any time; divide estate among heirs. Giving all to one can create sibling hatred.
+[ ] Implement clans and sects with distinct rank structures inspired by xianxia conventions.
+[ ] Track independent rank per organization and promotion tasks.
+[ ] Track task consequences separately: service, reputation, contribution, loyalty; one task may raise one and lower another.
+[ ] Allow membership in multiple organizations, including enemies, until affiliation detected.
+[ ] Organizations can change relation/status through events and diplomacy.
+[ ] Detection of hidden membership through witnesses, records, Divine Sense, investigation.
+[ ] Implement simulated settlement economy, supply/demand, stock/price, hiring, and migration effects.
+[ ] Currency: Gold Coins; Low/Mid/High/Supreme Spirit Stones; restricted exchange.
+[ ] Implement jobs: haul/carry, guard, ring fight, tend others' plants, additional work.
+[ ] Implement full farming: land, crops, seasons, soil/ambient spirit quality, planting/growth/harvest/use/sale.
+[ ] Implement full business: shop/trading, staff, goods/supply, networks, income/risks.
+[?] Define economy update frequency, exact farm/business choices, organization rank titles and task content.
+
+10. CRAFTING AND EQUIPMENT
+==========================
+[ ] Equipment inventory and 8 slots: MainHand, OffHand, Head, Chest, Hands, Legs, Accessory1, Accessory2.
+[ ] Item stats: durability, physical/soul damage/defense, elemental affinity multipliers, rune slots.
+[ ] Material quality affects alchemy and forging output.
+[ ] Alchemy ingredient timeline with slots 1–10,000.
+[ ] Alchemy focus-circle mouse tracking, difficulty based on player/pill-level gap, attributes Dexterity/Fire affinity/Qi Control/Alchemy level.
+[ ] Alchemy failure <50% focus time; success >=50%, quality from control + material quality.
+[ ] Unlock same-pill Auto-Craft after 10 successful crafts; efficiency improves with further crafts.
+[ ] Forging smelt/alloy timeline 1–10,000; Fire affinity/Qi Control govern.
+[ ] Forging rhythm hammering, impurity target zones; Strength widens targets/reduces hits; Dexterity/Forging level slow sweep.
+[ ] Rune engraving Qi channel hold and quench.
+[ ] Forging failure <50%; grade/stats scale >=50% from score/materials.
+[ ] Unlock same-schematic Auto-Forge after 10 crafts; efficiency improves afterward.
+[ ] Implement recipes/manual knowledge persistence rules: recipes do not survive ordinary death rollback unless checkpoint includes learned recipe state; remembered knowledge cannot include recipes.
+[?] Tune timeline precision, minigame grading curves, cauldron backlash, forge strikes/quench mechanics.
+
+11. SAVE, DEATH, CHECKPOINTS, LEGACY, HARDCORE
+==============================================
+[ ] Standard mode: manual save/load, multiple slots.
+[ ] Settlement arrival snapshots character state and possessions as checkpoint.
+[ ] Ordinary death restores only character state/possessions to checkpoint; loses post-checkpoint gains/items; world continues moving.
+[ ] Preserve remembered information only across ordinary death (e.g. locations and appraised methods); do not preserve recipes, techniques, skills, cultivation progress unless checkpointed.
+[ ] Age-limit death permanently deletes save in standard mode.
+[ ] Create legacy artifact recording discoveries, relationships, techniques, property, major events, great enemies killed, statistics/kills; future characters cannot find/use artifacts.
+[ ] Hardcore chosen at new game: disable manual saves, single exit autosave, delete save on character death; reconcile checkpoint behavior as permadeath override.
+[?] Decide whether Hardcore death generates legacy artifact.
+[ ] Implement separate heir mode: continue from parent's death in same world with generated selected heir and will-based inheritance.
+[?] Define no-eligible-child behavior and whether old-age heir succession is opt-in game mode vs automatic.
+[ ] Ensure saves serialize world, NPC simulation, player and NPC creations, lineage, relationships, knowledge, checkpoint, economy, and time.
+
+12. UI, PRESENTATION, AND PLAYER FEEDBACK
+=========================================
+[ ] Character creation: background, race/subrace, ancestry presentation as allowed, stats/rerolls, family context.
+[ ] Attribute/affinity/root screens distinguish current numeric value, potential grade, XP, and birth-fixed traits.
+[ ] HUD: Physical HP, Soul HP, stamina, current/max Qi, Divine Sense; clear separation of current Qi vs max Qi.
+[ ] Combat HUD: six quick slots, full grimoire, auto/manual anatomy targeting, reaction prompts, flee every prompt.
+[ ] Show technique rank penalty and mastery level distinctly.
+[ ] Show method active/inventory state, Novice/Initiate/Master, compatibility estimate where known, hidden data only after reveal.
+[ ] Hide Discover numeric value from player while presenting clues/results.
+[ ] Settlement UI for family/relationships, lineage resources, clan/sect ranks and contributions, jobs, farming/business, economy.
+[ ] Rumor/inquiry UI for major events and NPC knowledge.
+[ ] Isometric map/city HUD, fog, path, interaction cues, facility entry.
+[ ] Alchemy/forging interactive interfaces and auto-craft/auto-forge progression.
+[ ] Legacy artifact review screen and heir selection/will inheritance UI.
+
+13. CROSS-SYSTEM INTERACTION ACCEPTANCE CHECKLIST
+================================================
+[ ] Race/subrace -> starting attribute ranges, grade odds, anatomy, lifespan, senses, movement, affinity odds, cultivation thresholds.
+[ ] Parents/ancestry -> dominant racial blend -> per-trait grade/value inheritance -> possible skipped traits -> generated child.
+[ ] Spiritual Root + elemental composition + affinity + method + ambient density -> cultivation growth.
+[ ] Core numeric attributes + grade + XP + method + race + injury/equipment -> derived stats and action output.
+[ ] Current elemental affinity -> matching output and Qi cost; Qi Control -> broad precision; separate affinity learning/resistance/comprehension values -> specialized effects.
+[ ] Method study/source quality/Insight -> Method Skill -> method mastery/create method -> share/teach/NPC adoption.
+[ ] Technique observation/source quality/Insight -> revealed name/effects -> separate study -> rank/penalty/level progression -> derived/created technique.
+[ ] Anatomy node injury -> dependent attribute/action changes -> combat, travel, cultivation, clinic treatment, potential temporary grade suppression.
+[ ] Current Qi spend/recovery vs maximum Qi cultivation/regression -> combat lock and realm state.
+[ ] Combat action -> resource cost -> speed/reaction/stagger -> dual damage -> immediate death -> checkpoint or Hardcore consequence.
+[ ] Flee attempt -> speed check/debuff -> guaranteed critical if caught -> end exchange/re-engage if alive.
+[ ] Discover + skill + Divine Sense/Qi -> 80% broad clue or none; failed attempt alert at 30% target ratio; no repeated stacking.
+[ ] Illusion -> apparent race/affiliation/aura concealment; no stat/anatomy change; Divine Sense/Insight/investigation/witnesses/records counter.
+[ ] Settlement job/farming/business/economy -> income/resources/reputation/relationships/population/migration as configured.
+[ ] Organization task -> separate service/reputation/contribution/loyalty changes -> rank/privilege/access/enemy detection.
+[ ] NPC daily simulation -> travel, family, births/deaths, jobs, cultivation, relationships, economy and rumor data.
+[ ] Death checkpoint rollback -> restore character/possessions only, retain allowed remembered info, world continues.
+[ ] Old-age death -> permanent save deletion + run artifact; no artifact reuse.
+[ ] Heir mode -> world from parent death + will asset division + generated heir + sibling relationship impact.
+[ ] Recipes never persist as remembered knowledge across ordinary death; only checkpoint state may restore recipe possession/learning.
+
+14. MILESTONE SUGGESTION (NOT A SCOPE REDUCTION)
+================================================
+Milestone A — data schemas, registry validation, character/ancestry/attribute/root/affinity model.
+Milestone B — learning, methods, techniques, cultivation growth and breakthrough rules.
+Milestone C — NPC persistence, family/inheritance, organizations, daily simulation, settlement economy.
+Milestone D — overworld/city exploration, combat, injury, checkpoint/save behavior.
+Milestone E — farming/business, crafting minigames, polish and balance.
+
+Each milestone should implement the relevant cross-system checklist items rather than treating systems as isolated features. This ordering is only a planning aid; exact priorities can change.
+
+END OF MASTER TRACKER
