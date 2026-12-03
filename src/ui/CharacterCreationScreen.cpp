@@ -2,6 +2,7 @@
 
 #include "systems/CharacterGenerator.h"
 #include "systems/CultivationEngine.h"
+#include "systems/CombatEngine.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -135,6 +136,15 @@ bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core:
                 ImGui::TableNextColumn();
                 const std::string buttonId = "Add##" + id;
                 if (ImGui::SmallButton(buttonId.c_str())) character.inventory.add(item, 1);
+                if (item.category == "combat_skill") {
+                    ImGui::SameLine();
+                    const bool owned = std::any_of(character.inventory.stacks.begin(), character.inventory.stacks.end(), [&id](const auto& stack) { return stack.itemId == id && stack.quantity > 0; });
+                    const bool learned = std::find(character.learnedCombatSkills.begin(), character.learnedCombatSkills.end(), item.grantedSkillId) != character.learnedCombatSkills.end();
+                    ImGui::BeginDisabled(!owned || learned || item.grantedSkillId.empty());
+                    const std::string studyId = "Study##" + id;
+                    if (ImGui::SmallButton(studyId.c_str())) character.learnedCombatSkills.push_back(item.grantedSkillId);
+                    ImGui::EndDisabled();
+                }
             }
             ImGui::EndTable();
         }
@@ -152,6 +162,49 @@ bool CharacterCreationScreen::draw(const registry::GameDataRegistry& data, core:
             }
             ImGui::EndTable();
         }
+    }
+
+    if (ImGui::CollapsingHeader("Combat sparring")) {
+        static core::Combatant player{"Player"};
+        static core::Combatant opponent{"Training Dummy", 100, 100, 100, 100, 2, 2, 4, 3, 100, 100, true};
+        static std::string combatMessage{"Study a combat manual, then test the skill here."};
+        static int selectedReaction = 0;
+        static const char* reactions[] = {"Endure", "Evade", "Parry", "Quick Defense"};
+        ImGui::Text("You: Physical %.0f | Soul %.0f | Qi %.1f | Stamina %.1f", player.physicalHp, player.soulHp, player.currentQi, player.physicalStamina);
+        ImGui::Text("Dummy: Physical %.0f | Soul %.0f", opponent.physicalHp, opponent.soulHp);
+        ImGui::Combo("Reaction", &selectedReaction, reactions, 4);
+        if (ImGui::Button("Reset sparring")) { player = core::Combatant{"Player"}; opponent = core::Combatant{"Training Dummy", 100, 100, 100, 100, 2, 2, 4, 3, 100, 100, true}; }
+        for (const auto& skillId : character.learnedCombatSkills) {
+            const auto item = std::find_if(itemRegistry.items().begin(), itemRegistry.items().end(), [&skillId](const auto& pair) { return pair.second.grantedSkillId == skillId; });
+            if (item == itemRegistry.items().end()) continue;
+            const auto& def = item->second;
+            core::CombatSkill skill{skillId, def.name, def.skillRole == "defense",
+                def.stats.contains("physicalDamage") ? def.stats.at("physicalDamage") : 0.0,
+                def.stats.contains("soulDamage") ? def.stats.at("soulDamage") : 0.0,
+                def.stats.contains("physicalDefense") ? def.stats.at("physicalDefense") : 0.0,
+                def.stats.contains("soulDefense") ? def.stats.at("soulDefense") : 0.0,
+                def.stats.contains("qiCost") ? def.stats.at("qiCost") : 0.0,
+                def.stats.contains("staminaCost") ? def.stats.at("staminaCost") : 0.0,
+                def.stats.contains("speed") ? def.stats.at("speed") : 1.0};
+            skill.defensive = def.skillRole == "defense";
+            const std::string button = (skill.defensive ? "Use defense: " : "Use attack: ") + skill.name;
+            if (ImGui::Button(button.c_str())) {
+                if (skill.defensive) {
+                    const auto result = systems::CombatEngine::useDefensiveSkill(player, opponent, skill, 8.0, 3.0);
+                    combatMessage = result.message;
+                } else {
+                    const auto result = systems::CombatEngine::useOffensiveSkill(player, opponent, skill, core::CombatAction::Endure);
+                    combatMessage = result.message;
+                }
+            }
+        }
+        if (ImGui::Button("Dummy attacks (test selected reaction)")) {
+            const auto reaction = selectedReaction == 1 ? core::CombatAction::Evade : selectedReaction == 2 ? core::CombatAction::Parry : selectedReaction == 3 ? core::CombatAction::QuickDefense : core::CombatAction::Endure;
+            const auto result = systems::CombatEngine::resolveAttack(opponent, player, reaction, 8.0, 3.0);
+            combatMessage = result.message;
+        }
+        if (!character.learnedCombatSkills.empty()) ImGui::Text("Learned manuals unlock the matching combat actions above.");
+        ImGui::TextWrapped("%s", combatMessage.c_str());
     }
 
     if (character.rerollsRemaining > 0) {

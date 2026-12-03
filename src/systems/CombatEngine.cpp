@@ -55,4 +55,34 @@ terra::core::CombatResult CombatEngine::attemptFlee(terra::core::Combatant& runn
     return result;
 }
 
+terra::core::CombatResult CombatEngine::useOffensiveSkill(terra::core::Combatant& attacker,
+                                                           terra::core::Combatant& defender,
+                                                           const terra::core::CombatSkill& skill,
+                                                           terra::core::CombatAction reaction) {
+    if (skill.defensive || attacker.currentQi < skill.qiCost || attacker.physicalStamina < skill.staminaCost) {
+        return {"Skill unavailable: wrong type or insufficient resources.", 0.0, 0.0, false, false};
+    }
+    attacker.currentQi -= skill.qiCost;
+    attacker.physicalStamina -= skill.staminaCost;
+    return resolveAttack(attacker, defender, reaction, skill.physicalDamage, skill.soulDamage);
+}
+
+terra::core::CombatResult CombatEngine::useDefensiveSkill(terra::core::Combatant& defender,
+                                                           terra::core::Combatant& attacker,
+                                                           const terra::core::CombatSkill& skill,
+                                                           double incomingPhysicalDamage,
+                                                           double incomingSoulDamage) {
+    if (!skill.defensive || defender.currentQi < skill.qiCost || defender.physicalStamina < skill.staminaCost)
+        return {"Defense unavailable: wrong type or insufficient resources.", 0.0, 0.0, false, false};
+    defender.currentQi -= skill.qiCost;
+    defender.physicalStamina -= skill.staminaCost;
+    const double physical = std::max(0.0, incomingPhysicalDamage - defender.bodyDefense - skill.physicalDefense);
+    const double soul = std::max(0.0, incomingSoulDamage - defender.soulDefense - skill.soulDefense);
+    defender.physicalHp = std::max(0.0, defender.physicalHp - physical);
+    defender.soulHp = std::max(0.0, defender.soulHp - soul);
+    defender.alive = defender.physicalHp > 0.0 && defender.soulHp > 0.0;
+    return {defender.alive ? skill.name + " absorbs part of the attack." : defender.name + " is defeated.",
+            physical, soul, !defender.alive, false};
+}
+
 } // namespace terra::systems

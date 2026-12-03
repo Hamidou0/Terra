@@ -15,6 +15,8 @@ struct ItemDefinition {
     double weight{};
     int value{};
     std::unordered_map<std::string, double> stats;
+    std::string grantedSkillId;
+    std::string skillRole;
 };
 
 struct InventoryStack {

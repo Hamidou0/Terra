@@ -287,4 +287,6 @@ Society prototype adds lightweight relationship records with named states and re
 
 Inventory prototype adds a validated JSON item catalog, stack-based inventory with maximum carry weight, add/remove operations, basic weapon/armor equip validation, and character-screen access to the starter item bank. Current bank contains five sample items in each of six categories (armor, tools, weapons, pills, ingredients, materials). Applying item stats, durability, currency purchases, and all equipment-slot rules remain pending.
 
+Combat skill prototype adds ten JSON-backed manual items (five offense, five defense). Studying an owned manual adds its stable skill ID to the character's learned-skill list; the sparring panel exposes learned attacks, defensive skills, and reaction testing against a practice dummy. Item IDs remain stable strings in definitions/saves and are looked up through unordered maps; 10,000 entries are a reasonable scale for this pattern. The UI should add filtering/pagination if the catalog grows large. Numeric runtime handles may be introduced only if profiling shows string hashing to be a bottleneck.
+
 END OF SPECIFICATION

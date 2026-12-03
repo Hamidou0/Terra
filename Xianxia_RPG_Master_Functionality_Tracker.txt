@@ -172,6 +172,7 @@ Current status: initial project/data/character-creation slice has been started. 
 ==================
 [~] Implement combat state and core physical/soul hit resolution plus evade/parry/quick-defense reactions and fleeing/critical catch behavior; full session/intent UX and exact tunable rules pending.
 [ ] Support six-slot quick-select deck and full grimoire access mid-fight.
+[~] Add five offense/five defense manual items, study-to-learn connection, and a training-dummy combat panel; full combat turn pipeline and deck remain pending.
 [ ] No cooldown model; balance via speed, Qi/stamina costs, vulnerability, interrupt/stagger.
 [ ] Implement Divine Sense/Insight scouting vs concealment and partial disclosure.
 [ ] Implement AI tiers Novice, Trained, Tactical, Genius and counter behavior.

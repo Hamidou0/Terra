@@ -48,6 +48,7 @@ struct Character {
     SpiritualRootState spiritualRoot;
     CultivationState cultivation;
     Inventory inventory;
+    std::vector<std::string> learnedCombatSkills;
 };
 
 } // namespace terra::core
