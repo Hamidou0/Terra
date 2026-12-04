@@ -111,6 +111,10 @@
       "dao_ancestor": 0.01
     }
   },
+  "equipment": {
+    "repairMinimumCost": 1.0,
+    "repairValueDivisor": 20.0
+  },
   "injury": {
     "injuryThresholdFraction": 0.5,
     "criticalThresholdFraction": 0.25,

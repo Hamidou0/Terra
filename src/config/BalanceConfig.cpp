@@ -165,6 +165,14 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             if (value < 0.0) throw std::runtime_error("Invalid realm fatigue multiplier");
         }
 
+        const auto& equipmentJson = section(root, "equipment");
+        equipment.repairMinimumCost = read(equipmentJson, "repairMinimumCost",
+            equipment.repairMinimumCost);
+        equipment.repairValueDivisor = read(equipmentJson, "repairValueDivisor",
+            equipment.repairValueDivisor);
+        if (equipment.repairMinimumCost < 0.0 || equipment.repairValueDivisor <= 0.0)
+            throw std::runtime_error("Invalid equipment repair settings");
+
         const auto& injuryJson = section(root, "injury");
         injury.injuryThresholdFraction = read(injuryJson, "injuryThresholdFraction",
             injury.injuryThresholdFraction);

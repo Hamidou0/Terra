@@ -344,7 +344,17 @@ This file records the changes made during the current implementation session so 
 - Added tests for equal-Dexterity Head/Torso base chance, higher-Dexterity chance scaling, target speed multipliers, Head failure redirection to an arm, Torso generation on new characters, and destroyed-armor flat-defense removal.
 - Updated the architecture specification and functionality tracker for the new targeting and armor rules.
 
-## 25. Verification
+## 25. Equipment lifecycle and inventory UX
+
+- Added equipment repair with spirit-stone costs scaled by missing durability and item value. Repaired gear returns to maximum durability.
+- Broken gear can no longer be equipped until repaired.
+- Occupied equipment slots now require an explicit swap in the inventory UI instead of silently replacing the existing item.
+- Inventory tooltips show requirement failures, magical restrictions, effective weapon damage, and effective soul damage.
+- Weapon damage now scales with configured item elemental affinity in addition to requirements, limb condition, mastery, and technique affinity.
+- Added repair controls in both the item table and the equipped-slot list.
+- Added tests for repair cost, repair restoration, broken-item equip rejection, repaired re-equip, and explicit slot-swap enforcement.
+
+## 26. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

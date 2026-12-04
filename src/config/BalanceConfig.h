@@ -111,6 +111,12 @@ struct NeedsBalance {
     std::unordered_map<std::string, double> realmFatigueMultipliers;
 };
 
+struct EquipmentBalance {
+    // Repair cost = missing durability * max(minimum, item value / valueDivisor).
+    double repairMinimumCost{1.0};
+    double repairValueDivisor{20.0};
+};
+
 struct InjuryBalance {
     // A combat-hit anatomy node below this fraction of maximum integrity
     // creates a persistent injury.
@@ -230,6 +236,7 @@ struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
     NeedsBalance needs;
+    EquipmentBalance equipment;
     InjuryBalance injury;
     ActivityBalance activity;
     AffinityBalance affinity;

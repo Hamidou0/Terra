@@ -698,11 +698,14 @@ int main() {
         const auto vest = catalog.find("cloth_vest");
         const auto robe = catalog.find("jade_robe");
         const auto coat = catalog.find("scale_coat");
-        check(sword != catalog.end() && vest != catalog.end() && robe != catalog.end() && coat != catalog.end(),
+        const auto spear = catalog.find("spear");
+        check(sword != catalog.end() && vest != catalog.end() && robe != catalog.end() &&
+            coat != catalog.end() && spear != catalog.end(),
             "equipment items are registered");
         if (sword != catalog.end() && vest != catalog.end() && robe != catalog.end() && coat != catalog.end()) {
             check(equippedCharacter.inventory.add(sword->second, 1), "sword can be added");
             check(equippedCharacter.inventory.add(vest->second, 1), "vest can be added");
+            check(equippedCharacter.inventory.add(spear->second, 1), "spear can be added");
             terra::systems::EquipmentEngine equipment(data, fixture.items, fixture.balance);
 
             equippedCharacter.attributes["strength"].value = 5.0;
@@ -802,8 +805,34 @@ int main() {
                 check(hoodAfter < hoodBefore, "head-armor durability loss is persisted");
             }
 
+            equippedCharacter.spiritStones = 1000;
+            for (auto& stack : equippedCharacter.inventory.stacks)
+                if (stack.itemId == "spear") stack.durability = 10;
+            const int repairCost = equipment.repairCost(equippedCharacter, "spear");
+            check(repairCost > 0, "damaged gear has a repair cost");
+            const int stonesBeforeRepair = equippedCharacter.spiritStones;
+            std::string repairMessage;
+            check(equipment.repair(equippedCharacter, "spear", repairMessage),
+                "damaged gear can be repaired: " + repairMessage);
+            check(equippedCharacter.spiritStones < stonesBeforeRepair,
+                "repair deducts spirit stones");
+            for (const auto& stack : equippedCharacter.inventory.stacks)
+                if (stack.itemId == "spear")
+                    check(stack.durability == spear->second.maximumDurability,
+                        "repair restores maximum durability");
+
             check(equipment.unequip(equippedCharacter, "main_hand", equipError),
                 "weapon can be unequipped: " + equipError);
+            for (auto& stack : equippedCharacter.inventory.stacks)
+                if (stack.itemId == "spear") stack.durability = 0;
+            check(!equipment.equip(equippedCharacter, "main_hand", "spear", equipError),
+                "broken gear cannot be equipped");
+            check(equipment.repair(equippedCharacter, "spear", repairMessage),
+                "broken gear can be repaired");
+            check(equipment.equip(equippedCharacter, "main_hand", "spear", equipError),
+                "repaired gear can be equipped again: " + equipError);
+            check(!equipment.equip(equippedCharacter, "main_hand", "iron_sword", equipError),
+                "occupied slot requires an explicit swap");
         }
     }
 

@@ -37,6 +37,12 @@ public:
                                          const std::string& slot) const;
     double anatomyCondition(const core::Character& character,
                             const core::ItemDefinition& item) const;
+    int repairCost(const core::Character& character, const std::string& itemId) const;
+    bool repair(core::Character& character, const std::string& itemId, std::string& message) const;
+    double effectiveWeaponPhysical(const core::Character& character,
+                                   const core::ItemDefinition& item) const;
+    double effectiveWeaponSoul(const core::Character& character,
+                               const core::ItemDefinition& item) const;
 
     core::CombatSkill applyWeapon(const core::Character& character, core::CombatSkill skill) const;
     void applyArmor(const core::Character& character, core::Combatant& combatant) const;

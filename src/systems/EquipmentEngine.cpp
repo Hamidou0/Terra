@@ -73,12 +73,15 @@ bool EquipmentEngine::equip(core::Character& character, const std::string& slot,
         error = "That slot is not valid for " + found->second.name + ".";
         return false;
     }
-    const bool owned = std::any_of(character.inventory.stacks.begin(),
-        character.inventory.stacks.end(), [&itemId](const auto& stack) {
-            return stack.itemId == itemId && stack.quantity > 0;
-        });
-    if (!owned) {
-        error = "The item is not in the inventory.";
+    int durability = 0;
+    for (const auto& stack : character.inventory.stacks) {
+        if (stack.itemId == itemId && stack.quantity > 0) {
+            durability = stack.durability;
+            break;
+        }
+    }
+    if (durability <= 0) {
+        error = found->second.name + " is broken and must be repaired before use.";
         return false;
     }
     for (const auto& [equippedSlot, equippedId] : character.inventory.equipmentSlots) {
@@ -86,6 +89,11 @@ bool EquipmentEngine::equip(core::Character& character, const std::string& slot,
             error = "That item is already equipped in " + equippedSlot + ".";
             return false;
         }
+    }
+    const auto occupied = character.inventory.equipmentSlots.find(slot);
+    if (occupied != character.inventory.equipmentSlots.end() && occupied->second != itemId) {
+        error = "That slot already holds " + occupied->second + "; unequip it or use Swap first.";
+        return false;
     }
     if (evaluate(character, found->second).effectiveness == EquipmentEffectiveness::Unusable) {
         error = "The character cannot use " + found->second.name + ".";
@@ -132,6 +140,78 @@ double EquipmentEngine::anatomyCondition(const core::Character& character,
     return condition;
 }
 
+int EquipmentEngine::repairCost(const core::Character& character,
+                                const std::string& itemId) const {
+    const auto found = items_.items().find(itemId);
+    if (found == items_.items().end()) return 0;
+    int durability = 0;
+    for (const auto& stack : character.inventory.stacks) {
+        if (stack.itemId == itemId) { durability = stack.durability; break; }
+    }
+    const int missing = std::max(0, found->second.maximumDurability - durability);
+    if (missing <= 0) return 0;
+    const int perPoint = std::max(1, static_cast<int>(std::lround(
+        std::max(balance_.equipment.repairMinimumCost,
+            found->second.value / balance_.equipment.repairValueDivisor))));
+    return missing * perPoint;
+}
+
+bool EquipmentEngine::repair(core::Character& character, const std::string& itemId,
+                             std::string& message) const {
+    const auto found = items_.items().find(itemId);
+    if (found == items_.items().end()) {
+        message = "That item is not registered.";
+        return false;
+    }
+    const int cost = repairCost(character, itemId);
+    if (cost <= 0) {
+        message = found->second.name + " is already at full durability.";
+        return false;
+    }
+    if (character.spiritStones < cost) {
+        message = "Repair costs " + std::to_string(cost) + " spirit stones; not enough available.";
+        return false;
+    }
+    for (auto& stack : character.inventory.stacks) {
+        if (stack.itemId != itemId) continue;
+        character.spiritStones -= cost;
+        stack.durability = found->second.maximumDurability;
+        message = "Repaired " + found->second.name + " for " + std::to_string(cost) +
+            " spirit stones.";
+        return true;
+    }
+    message = "That item is not in the inventory.";
+    return false;
+}
+
+double EquipmentEngine::effectiveWeaponPhysical(const core::Character& character,
+                                                const core::ItemDefinition& item) const {
+    const auto evaluation = evaluate(character, item);
+    if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) return 0.0;
+    double multiplier = evaluation.multiplier * anatomyCondition(character, item);
+    if (!item.elementId.empty()) {
+        const auto affinity = character.affinities.find(item.elementId);
+        if (affinity != character.affinities.end())
+            multiplier *= 1.0 + std::max(0.0, affinity->second.currentValue) *
+                balance_.affinity.techniqueDamagePerPoint;
+    }
+    return weaponPhysical(item) * multiplier;
+}
+
+double EquipmentEngine::effectiveWeaponSoul(const core::Character& character,
+                                            const core::ItemDefinition& item) const {
+    const auto evaluation = evaluate(character, item);
+    if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) return 0.0;
+    double multiplier = evaluation.multiplier * anatomyCondition(character, item);
+    if (!item.elementId.empty()) {
+        const auto affinity = character.affinities.find(item.elementId);
+        if (affinity != character.affinities.end())
+            multiplier *= 1.0 + std::max(0.0, affinity->second.currentValue) *
+                balance_.affinity.techniqueDamagePerPoint;
+    }
+    return weaponSoul(item) * multiplier;
+}
+
 core::CombatSkill EquipmentEngine::applyWeapon(const core::Character& character,
                                                core::CombatSkill skill) const {
     const auto* weapon = equipped(character, "main_hand");
@@ -147,8 +227,8 @@ core::CombatSkill EquipmentEngine::applyWeapon(const core::Character& character,
         return skill;
     }
     skill.anatomyCondition = std::min(skill.anatomyCondition, condition);
-    skill.physicalDamage += weaponPhysical(*weapon) * evaluation.multiplier * condition;
-    skill.soulDamage += weaponSoul(*weapon) * evaluation.multiplier * condition;
+    skill.physicalDamage += effectiveWeaponPhysical(character, *weapon);
+    skill.soulDamage += effectiveWeaponSoul(character, *weapon);
     return skill;
 }
 
