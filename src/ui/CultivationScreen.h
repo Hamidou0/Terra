@@ -10,6 +10,7 @@ public:
 
 private:
     float meditationHours_{8.0f};
+    double masterQiAmount_{1000.0};
 };
 
 } // namespace terra::ui

@@ -1,9 +1,11 @@
 #include "CharacterSheetScreen.h"
 
+#include "systems/AttributeProgressionEngine.h"
 #include "systems/DerivedStatsEngine.h"
 
 #include <imgui.h>
 #include <algorithm>
+#include <vector>
 
 namespace terra::ui {
 namespace {
@@ -45,6 +47,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     const auto& data = session.data();
     const auto derived = session.derived().compute(character);
     const auto* stage = session.cultivation().currentStage(character.cultivation);
+    const auto* realm = session.cultivation().currentRealm(character.cultivation);
 
     ImGui::SetNextWindowSize(ImVec2(1080, 760), ImGuiCond_FirstUseEver);
     ImGui::Begin("Character Sheet");
@@ -56,8 +59,14 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     ImGui::TextDisabled("| %s / %s | %s | Age %d / %d | %s",
         character.raceName.c_str(), character.subraceName.c_str(), character.backgroundName.c_str(),
         character.age, character.maximumLifespan, character.lifeStage.c_str());
-    ImGui::Text("Realm: %s", stage ? stage->name.c_str() : character.cultivation.realmId.c_str());
-    ImGui::SameLine();
+    ImGui::Text("Realm: %s — %s", realm ? realm->name.c_str() : character.cultivation.realmId.c_str(),
+        stage ? stage->name.c_str() : "Unknown stage");
+    if (realm) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%s)", realm->realmGroup.c_str());
+    } else {
+        ImGui::SameLine();
+    }
     ImGui::TextDisabled("| Qi %.2f / %.2f | Recovery %.3f/day", character.cultivation.currentQi,
         character.cultivation.maximumQi, character.cultivation.qiRecoveryPerDay);
 
@@ -106,6 +115,145 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::TableNextColumn(); ImGui::Text("%.1f", found->second.experience);
                 }
                 ImGui::EndTable();
+            }
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Techniques")) {
+            std::vector<const registry::TechniqueDefinition*> known;
+            for (const auto& skillId : character.learnedCombatSkills) {
+                if (const auto* technique = data.technique(skillId)) known.push_back(technique);
+            }
+            if (known.empty()) {
+                ImGui::TextDisabled("No techniques are known.");
+            } else {
+                for (const auto* technique : known) {
+                    if (!ImGui::CollapsingHeader(technique->name.c_str())) continue;
+                    ImGui::TextDisabled("Role: %s | Qi %.3f | Stamina %.1f | Speed %.2f",
+                        technique->role.c_str(), technique->qiCost, technique->staminaCost, technique->speed);
+                    ImGui::TextWrapped("%s", technique->description.c_str());
+                    const auto rates = systems::techniqueXpRatesText(data, *technique);
+                    if (!rates.empty())
+                        ImGui::Text("Training rates: %s", rates.c_str());
+                    else
+                        ImGui::TextDisabled("No attribute XP rates are configured.");
+                    if (technique->role == "offense")
+                        ImGui::TextDisabled("Combat XP: 1 credited hour on a successful hit; "
+                            "%.0f h cap per attribute per encounter.",
+                            session.balance().cultivation.combatTechniqueXpAttributeHourCap);
+                    else if (technique->role == "defense")
+                        ImGui::TextDisabled("Combat XP: 1 credited hour when the defense meets an attack; "
+                            "%.0f h cap per attribute per encounter.",
+                            session.balance().cultivation.combatTechniqueXpAttributeHourCap);
+                }
+            }
+
+            ImGui::Separator();
+            ImGui::Text("Deliberate training");
+            std::vector<const registry::TechniqueDefinition*> training;
+            for (const auto* technique : known) {
+                if (technique->role == "training" && !technique->attributeXpPerHour.empty())
+                    training.push_back(technique);
+            }
+            if (training.empty()) {
+                ImGui::TextDisabled("Learn a training technique, such as Push-Ups, to train attributes.");
+            } else {
+                const registry::TechniqueDefinition* active = nullptr;
+                if (!activeTrainingTechniqueId_.empty()) {
+                    for (const auto* technique : training) {
+                        if (technique->id == activeTrainingTechniqueId_) { active = technique; break; }
+                    }
+                    if (!active) activeTrainingTechniqueId_.clear();
+                }
+
+                if (active) {
+                    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                        "Training in progress: %s (%d / %d h)", active->name.c_str(),
+                        activeTrainingCompletedHours_, activeTrainingTotalHours_);
+                    ImGui::Text("Rates: %s", systems::techniqueXpRatesText(data, *active).c_str());
+                    const int remaining = std::max(0,
+                        activeTrainingTotalHours_ - activeTrainingCompletedHours_);
+                    if (remaining > 0) {
+                        const auto projection = session.progression().estimateTechniqueTraining(
+                            character, active->id, static_cast<double>(remaining));
+                        if (projection.success)
+                            ImGui::Text("Projected for remaining %d h: %s", remaining,
+                                systems::AttributeProgressionEngine::formatGains(projection).c_str());
+                    }
+                    ImGui::BeginDisabled(remaining <= 0);
+                    if (ImGui::Button("Advance 1 hour")) {
+                        core::Command command;
+                        command.type = core::CommandType::TrainTechnique;
+                        command.targetId = active->id;
+                        command.amount = 1.0;
+                        const auto result = session.execute(command);
+                        if (result.success) ++activeTrainingCompletedHours_;
+                        lastTrainingMessage_ = result.message;
+                        session.setStatus(result.message);
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(remaining <= 0);
+                    if (ImGui::Button("Advance remaining")) {
+                        core::Command command;
+                        command.type = core::CommandType::TrainTechnique;
+                        command.targetId = active->id;
+                        command.amount = static_cast<double>(remaining);
+                        const auto result = session.execute(command);
+                        if (result.success) activeTrainingCompletedHours_ = activeTrainingTotalHours_;
+                        lastTrainingMessage_ = result.message;
+                        session.setStatus(result.message);
+                        if (activeTrainingCompletedHours_ >= activeTrainingTotalHours_)
+                            activeTrainingTechniqueId_.clear();
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    if (ImGui::Button("Stop training")) {
+                        lastTrainingMessage_ = "Stopped " + active->name + " after " +
+                            std::to_string(activeTrainingCompletedHours_) + " of " +
+                            std::to_string(activeTrainingTotalHours_) +
+                            " hours; earned gains are kept.";
+                        activeTrainingTechniqueId_.clear();
+                        session.setStatus(lastTrainingMessage_);
+                    }
+                    if (activeTrainingCompletedHours_ >= activeTrainingTotalHours_ &&
+                        !activeTrainingTechniqueId_.empty()) {
+                        lastTrainingMessage_ += " Training complete.";
+                        activeTrainingTechniqueId_.clear();
+                    }
+                } else {
+                    trainingTechniqueIndex_ = std::clamp(trainingTechniqueIndex_, 0,
+                        static_cast<int>(training.size()) - 1);
+                    std::vector<const char*> names;
+                    names.reserve(training.size());
+                    for (const auto* technique : training) names.push_back(technique->name.c_str());
+                    ImGui::SetNextItemWidth(260.0f);
+                    ImGui::Combo("Training technique", &trainingTechniqueIndex_, names.data(),
+                        static_cast<int>(names.size()));
+                    const auto* selected = training[static_cast<std::size_t>(trainingTechniqueIndex_)];
+                    ImGui::TextWrapped("%s", selected->description.c_str());
+                    ImGui::Text("Rates: %s", systems::techniqueXpRatesText(data, *selected).c_str());
+                    ImGui::SetNextItemWidth(160.0f);
+                    ImGui::InputInt("Duration (whole hours)", &trainingHours_);
+                    trainingHours_ = std::clamp(trainingHours_, 1, 168);
+                    const auto projection = session.progression().estimateTechniqueTraining(
+                        character, selected->id, static_cast<double>(trainingHours_));
+                    if (projection.success) {
+                        ImGui::Text("Projected for %d h: %s", trainingHours_,
+                            systems::AttributeProgressionEngine::formatGains(projection).c_str());
+                    } else {
+                        ImGui::TextDisabled("%s", projection.message.c_str());
+                    }
+                    if (ImGui::Button("Begin training")) {
+                        activeTrainingTechniqueId_ = selected->id;
+                        activeTrainingTotalHours_ = trainingHours_;
+                        activeTrainingCompletedHours_ = 0;
+                        lastTrainingMessage_ = "Started " + selected->name + " for " +
+                            std::to_string(trainingHours_) + " hours.";
+                        session.setStatus(lastTrainingMessage_);
+                    }
+                }
+                if (!lastTrainingMessage_.empty())
+                    ImGui::TextWrapped("%s", lastTrainingMessage_.c_str());
             }
             ImGui::EndTabItem();
         }

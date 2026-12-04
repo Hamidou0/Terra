@@ -24,7 +24,9 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.value = entry.value("value", 0);
             item.grantedSkillId = entry.value("grantedSkillId", std::string{});
             item.skillRole = entry.value("skillRole", std::string{});
-            if (item.id.empty() || item.name.empty() || item.stackLimit <= 0 || item.weight < 0.0 || item.value < 0)
+            item.breakthroughDifficultyReduction = entry.value("breakthroughDifficultyReduction", 0.0);
+            if (item.id.empty() || item.name.empty() || item.stackLimit <= 0 || item.weight < 0.0 || item.value < 0 ||
+                item.breakthroughDifficultyReduction < 0.0)
                 throw std::runtime_error("Invalid item definition: " + item.id);
             if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
             if (!loaded.emplace(item.id, std::move(item)).second)

@@ -115,7 +115,7 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
     if (physical > 0.0 || soul > 0.0) onAttackLanded(attacker, defender);
     else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
     return {defender.alive ? "Attack resolved." : defender.name + " is defeated.", physical, soul,
-            !defender.alive, false, physical > 0.0 || soul > 0.0};
+            !defender.alive, false, physical > 0.0 || soul > 0.0, true, false};
 }
 
 bool CombatEngine::canCatchFleeing(const terra::core::Combatant& runner,
@@ -190,7 +190,7 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
     if (physical > 0.0 || soul > 0.0) onAttackLanded(attacker, defender);
     else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
     return {defender.alive ? defense.name + " absorbs the attack." : defender.name + " is defeated.",
-            physical, soul, !defender.alive, false, physical > 0.0 || soul > 0.0};
+            physical, soul, !defender.alive, false, physical > 0.0 || soul > 0.0, true, true};
 }
 
 terra::core::CombatResult CombatEngine::useDefensiveSkill(terra::core::Combatant& defender,
@@ -209,7 +209,7 @@ terra::core::CombatResult CombatEngine::useDefensiveSkill(terra::core::Combatant
     else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
     return {defender.alive ? skill.name + " mitigates the incoming attack."
                            : defender.name + " is defeated.", physical, soul, !defender.alive, false,
-            physical <= 0.0 && soul <= 0.0};
+            physical <= 0.0 && soul <= 0.0, false, true};
 }
 
 terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& defender,
@@ -227,6 +227,8 @@ terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& 
         if (failed.physicalDamage > 0.0 || failed.soulDamage > 0.0) onAttackLanded(attacker, defender);
         else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
         failed.succeeded = false;
+        failed.attackConnected = true;
+        failed.defenseApplied = false;
         failed.message = "Quick Defense failed its Dexterity check; " + failed.message;
         return failed;
     }
@@ -238,7 +240,8 @@ terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& 
     applyDamage(defender, physical, soul, "torso");
     onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
     return {defender.alive ? "Quick Defense succeeded using " + skill.name + " at half strength."
-                           : defender.name + " is defeated.", physical, soul, !defender.alive, false, true};
+                           : defender.name + " is defeated.", physical, soul, !defender.alive, false, true,
+            true, true};
 }
 
 double CombatEngine::restoreQiAfterRound(terra::core::Combatant& fighter, double maximumQi) {
@@ -264,7 +267,8 @@ terra::core::CombatResult CombatEngine::performBasicDefense(terra::core::Combata
     const double soul = std::max(0.0, incomingSoulDamage - defender.soulDefense);
     applyDamage(defender, physical, soul, "torso");
     return {defender.alive ? "Basic defense takes the full attack against natural defenses."
-                           : defender.name + " is defeated.", physical, soul, !defender.alive, false};
+                           : defender.name + " is defeated.", physical, soul, !defender.alive, false, false,
+            true, false};
 }
 
 terra::core::CombatResult CombatEngine::resolveReaction(terra::core::Combatant& defender,
@@ -320,7 +324,7 @@ terra::core::CombatResult CombatEngine::resolveReaction(terra::core::Combatant& 
         onDefenseSucceeded(defender, balance_.combat.parryMomentumGain);
         return {defender.alive ? "Parry succeeded; momentum surged for the next exchange."
                                : defender.name + " is defeated.", takenPhysical, takenSoul,
-                !defender.alive, false, true};
+                !defender.alive, false, true, true, false};
     }
     if (reaction == terra::core::CombatAction::QuickDefense)
         return {"Choose a learned defensive technique for Quick Defense.", 0, 0, false, false, false};

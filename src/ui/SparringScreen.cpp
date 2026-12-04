@@ -1,5 +1,6 @@
 #include "SparringScreen.h"
 
+#include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 
 #include <imgui.h>
@@ -80,6 +81,7 @@ void SparringScreen::buildActions(app::GameSession& session) {
 
 void SparringScreen::reset(app::GameSession& session) {
     buildActions(session);
+    session.progression().beginCombatEncounter();
     player_ = session.derived().makeCombatant(session.character(), session.character().name + " (you)");
     opponent_ = session.derived().makeCombatant(session.character(), "Sparring Partner");
     opponent_.maximumPhysicalHp = std::max(20.0, player_.maximumPhysicalHp * 0.9);
@@ -200,6 +202,8 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
 
     const auto finish = [&](core::CombatResult result) {
         recordRaw(attacker, result);
+        awardCombatXp(session, attacker, &attack, result.attackConnected);
+        if (reaction) awardCombatXp(session, defender, reaction, result.defenseApplied);
         return result;
     };
 
@@ -243,6 +247,14 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
 
     return finish(session.combat().resolveAttack(attacker, defender, core::CombatAction::Attack,
         basePhysical, baseSoul, damageScale));
+}
+
+void SparringScreen::awardCombatXp(app::GameSession& session, const core::Combatant& user,
+                                   const ActionOption* action, bool connected) {
+    if (&user != &player_ || !action || !action->technique || !connected) return;
+    const auto award = session.progression().awardCombatTechnique(
+        session.character(), action->technique->id);
+    if (!award.gains.empty()) log(award.message, award.anyCapped);
 }
 
 void SparringScreen::recordRaw(const core::Combatant& attacker, const core::CombatResult& result) {
@@ -659,8 +671,8 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             intent_ = intentIndex == 0 ? Intent::Attack : intentIndex == 1 ? Intent::Defend : Intent::Flee;
         }
 
-        const auto drawOptions = [](const char* label, int& index,
-                                    const std::vector<ActionOption>& options) {
+        const auto drawOptions = [&session](const char* label, int& index,
+                                            const std::vector<ActionOption>& options) {
             std::vector<const char*> names;
             names.reserve(options.size());
             for (const auto& option : options) names.push_back(option.label.c_str());
@@ -682,6 +694,10 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             else
                 ImGui::TextDisabled("Defense: %.2f physical / %.2f soul", technique.physicalDefense,
                     technique.soulDefense);
+            const auto rates = systems::techniqueXpRatesText(session.data(), technique);
+            if (!rates.empty())
+                ImGui::TextDisabled("Training rates: %s | successful use credits 1 h (cap %g h/attribute).",
+                    rates.c_str(), session.balance().cultivation.combatTechniqueXpAttributeHourCap);
         };
 
         if (intent_ == Intent::Attack) {

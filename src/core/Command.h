@@ -12,6 +12,9 @@ enum class CommandType {
     StudyManual,
     AddItem,
     RemoveItem,
+    UseBreakthroughItem,
+    TrainTechnique,
+    MasterAdjustQi,
     Save,
     Load
 };

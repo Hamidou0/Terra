@@ -1,5 +1,6 @@
 #include "DebugCombatScreen.h"
 
+#include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 
 #include <imgui.h>
@@ -67,6 +68,7 @@ void DebugCombatScreen::buildActions(const app::GameSession& session) {
 }
 
 void DebugCombatScreen::resetFighters(app::GameSession& session) {
+    session.progression().beginCombatEncounter();
     fighterA_ = core::Combatant{};
     fighterA_.name = "Fighter A";
     fighterA_.physicalHp = fighterA_.maximumPhysicalHp = 100.0;
@@ -204,7 +206,7 @@ void DebugCombatScreen::drawActionCombo(const char* label, int& actionIndex,
     ImGui::Combo(label, &actionIndex, labels.data(), static_cast<int>(labels.size()));
 }
 
-void DebugCombatScreen::drawActionDetails(const ActionOption& option) const {
+void DebugCombatScreen::drawActionDetails(const app::GameSession& session, const ActionOption& option) const {
     if (option.kind == ActionKind::Flee) {
         ImGui::TextDisabled("Speed-based escape. The opponent chooses whether to pursue. A caught escapee "
                             "takes a critical hit and the fight resumes with a new round.");
@@ -225,9 +227,14 @@ void DebugCombatScreen::drawActionDetails(const ActionOption& option) const {
     else
         ImGui::TextDisabled("Defense: %.2f physical / %.2f soul", technique.physicalDefense,
             technique.soulDefense);
+    const auto rates = systems::techniqueXpRatesText(session.data(), technique);
+    if (!rates.empty())
+        ImGui::TextDisabled("Training rates: %s | successful use credits 1 h (cap %g h/attribute).",
+            rates.c_str(), session.balance().cultivation.combatTechniqueXpAttributeHourCap);
 }
 
-void DebugCombatScreen::drawFighterPanel(const char* id, core::Combatant& fighter, Intent& intent,
+void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const char* id,
+                                         core::Combatant& fighter, Intent& intent,
                                          int& attackIndex, int& defenseIndex, bool& aiControlled,
                                          int& aiTier, char* nameBuffer, char* targetBuffer,
                                          double& qi, double& maximumQi, bool actionsLocked) {
@@ -307,16 +314,16 @@ void DebugCombatScreen::drawFighterPanel(const char* id, core::Combatant& fighte
             ImGui::PushItemWidth(-1.0f);
             drawActionCombo("Attack technique", attackIndex, attackActions_);
             ImGui::PopItemWidth();
-            drawActionDetails(attackActions_[static_cast<std::size_t>(std::clamp(attackIndex, 0,
+            drawActionDetails(session, attackActions_[static_cast<std::size_t>(std::clamp(attackIndex, 0,
                 static_cast<int>(attackActions_.size()) - 1))]);
         } else if (intent == Intent::Defend) {
             ImGui::PushItemWidth(-1.0f);
             drawActionCombo("Defense technique", defenseIndex, defenseActions_);
             ImGui::PopItemWidth();
-            drawActionDetails(defenseActions_[static_cast<std::size_t>(std::clamp(defenseIndex, 0,
+            drawActionDetails(session, defenseActions_[static_cast<std::size_t>(std::clamp(defenseIndex, 0,
                 static_cast<int>(defenseActions_.size()) - 1))]);
         } else {
-            drawActionDetails({"Flee", ActionKind::Flee, core::CombatAction::Flee, nullptr});
+            drawActionDetails(session, {"Flee", ActionKind::Flee, core::CombatAction::Flee, nullptr});
         }
         ImGui::EndDisabled();
     }
@@ -406,6 +413,8 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
     const core::CombatSkill attackSkill = skillFrom(session, *attack.technique);
     const auto finish = [&](core::CombatResult result) {
         recordRaw(attacker, result);
+        awardCombatXp(session, attacker, &attack, result.attackConnected);
+        if (reaction) awardCombatXp(session, defender, reaction, result.defenseApplied);
         return result;
     };
 
@@ -451,6 +460,14 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
 
     return finish(session.combat().resolveAttack(attacker, defender, core::CombatAction::Attack,
         attackSkill.physicalDamage, attackSkill.soulDamage, damageScale));
+}
+
+void DebugCombatScreen::awardCombatXp(app::GameSession& session, const core::Combatant& user,
+                                      const ActionOption* action, bool connected) {
+    if (&user != &fighterA_ || !action || !action->technique || !connected) return;
+    const auto award = session.progression().awardCombatTechnique(
+        session.character(), action->technique->id);
+    if (!award.gains.empty()) log(award.message, award.anyCapped);
 }
 
 void DebugCombatScreen::recordRaw(const core::Combatant& attacker, const core::CombatResult& result) {
@@ -766,11 +783,11 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     if (ImGui::BeginTable("fighter-panels", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        drawFighterPanel("Fighter A", fighterA_, intentA_, attackIndexA_, defenseIndexA_, aiA_, aiTierA_,
-            nameA_, targetA_, qiA_, maxQiA_, phase_ != Phase::Phase1);
+        drawFighterPanel(session, "Fighter A", fighterA_, intentA_, attackIndexA_, defenseIndexA_, aiA_,
+            aiTierA_, nameA_, targetA_, qiA_, maxQiA_, phase_ != Phase::Phase1);
         ImGui::TableNextColumn();
-        drawFighterPanel("Fighter B", fighterB_, intentB_, attackIndexB_, defenseIndexB_, aiB_, aiTierB_,
-            nameB_, targetB_, qiB_, maxQiB_, phase_ != Phase::Phase1);
+        drawFighterPanel(session, "Fighter B", fighterB_, intentB_, attackIndexB_, defenseIndexB_, aiB_,
+            aiTierB_, nameB_, targetB_, qiB_, maxQiB_, phase_ != Phase::Phase1);
         ImGui::EndTable();
     }
 

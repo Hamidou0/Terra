@@ -64,6 +64,14 @@ struct CombatResult {
     // A successful Evade or Parry can still take chip damage, so callers must
     // not infer success from damage alone.
     bool succeeded{};
+    // True when an executed offensive technique connected with the target even
+    // if the target's defense reduced the resulting damage to zero. An avoided
+    // or interrupted attack is not connected.
+    bool attackConnected{};
+    // True when an executed defensive technique actually met an incoming
+    // attack. It remains true when some damage gets through, but false when the
+    // defense was not executed or fell back to a basic defense.
+    bool defenseApplied{};
 };
 
 struct CombatTurnState {

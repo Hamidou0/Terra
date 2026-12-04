@@ -10,14 +10,18 @@ namespace terra::ui {
 class CharacterCreationScreen {
 public:
     void draw(app::GameSession& session, app::AppScreen& screen);
+    // Resets the draft and selects normal character creation or Master Mode.
+    void startFresh(bool masterMode);
 
 private:
     void ensureInitialized(app::GameSession& session);
     void regenerate(app::GameSession& session, bool consumeReroll);
     void rollParents(app::GameSession& session);
+    void drawMasterEditor(app::GameSession& session);
     int rerollsRemaining() const;
 
     bool initialized_{false};
+    bool masterMode_{false};
     core::Character draft_;
     core::ParentProfile mother_;
     core::ParentProfile father_;

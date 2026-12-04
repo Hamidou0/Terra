@@ -63,6 +63,8 @@ private:
                                      core::Combatant& defender, const ActionOption& attack,
                                      const ActionOption* reaction, double damageScale);
     void recordRaw(const core::Combatant& attacker, const core::CombatResult& result);
+    void awardCombatXp(app::GameSession& session, const core::Combatant& user,
+                       const ActionOption* action, bool connected);
     void finishExchange(app::GameSession& session);
     void logExchange();
     void restoreAfterRound(app::GameSession& session);

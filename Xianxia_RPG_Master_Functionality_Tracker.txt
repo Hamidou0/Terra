@@ -13,7 +13,7 @@ STATUS KEY
 [x] Implemented and verified
 [?] Needs a design decision before final implementation
 
-Current status: Foundation and several domain prototypes are implemented. The smoke tests cover registry loading, character generation, selected cultivation/combat rules, derived stats, and save/load. SDL3/ImGui screens are not covered by automated UI tests, and the domain suite does not establish full feature completeness. NPC simulation, society, and world presentation are data/model prototypes rather than a complete living-world simulation.
+Current status: Foundation and several domain prototypes are implemented. The smoke tests cover registry loading, character generation, selected cultivation/combat rules (including method talent, scaled breakthrough costs, breakthrough difficulty, and realm Qi-growth/core-attribute multipliers), derived stats, and save/load. SDL3/ImGui screens are not covered by automated UI tests, and the domain suite does not establish full feature completeness. NPC simulation, society, and world presentation are data/model prototypes rather than a complete living-world simulation.
 
 0. PROJECT FOUNDATION AND ARCHITECTURE
 ======================================
@@ -70,7 +70,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Keep root composition fixed after generation; no mutation path currently exists, and rare encounter/item changes to grade/value are not implemented.
 [~] Configure composition weights for neutral and one/two/three leanings; this is data-driven, but the intended rarity curve has not been validated statistically.
 [ ] Apply specialization balance: one-element root strongest per-element bonus; more elements spread weaker bonus; neutral root general/no elemental preference.
-[~] Use Spiritual Root numeric value/grade in starting Qi, meditation, Qi recovery, and breakthrough chance; general sensing/refinement/foundation stability and broad non-hard-gate rules remain incomplete.
+[~] Use Spiritual Root numeric value/grade in starting Qi, meditation, Qi recovery, and breakthrough chance; meditation now also scales with Qi Control, Spiritual Essence, Constitution, Insight, Divine Sense, and active-method capacity/recovery multipliers. General sensing/refinement/foundation stability and broad non-hard-gate rules remain incomplete.
 [~] Low Spiritual Root influences cultivation through configured multipliers; a complete risk/time model is not implemented.
 [~] Generate grade and numeric value for every registered element affinity. Affinity growth/grade-dependent behavior is incomplete.
 [~] Apply race/subrace shifts to affinity-grade probabilities, including relatively even human odds; statistical balance remains to verify.
@@ -97,7 +97,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Treat maximum Qi as cultivation capacity and increase it through meditation/breakthrough; regression from crossing realm thresholds is not yet implemented.
 [~] Implement shared cultivation/combat current-Qi pool and Qi Recovery from root, Qi Control, and method; passive daily and faster per-round recovery work in the full-game Sparring screen. Debug Combat does not consistently restore Qi after each exchange; affinity/item modifiers remain pending.
 [ ] Implement Divine Sense recovery over time/rest/cultivation and relevant combat rule.
-[ ] Implement max Qi loss from failed breakthroughs, incompatible methods, severe injury, curses, backlash.
+[~] Implement max Qi loss from failed breakthroughs, incompatible methods, severe injury, curses, backlash (failed breakthroughs currently lose a fraction of the attempt cost; other sources pending).
 [ ] Trigger immediate realm regression if max Qi drops below threshold; during combat lock actions for two turns.
 [ ] Implement minor physical injuries, severe injuries/fractures, improper-healing risk, natural healing, clinic restoration.
 [ ] Implement soul injuries and soul nourishment/elixirs.
@@ -112,7 +112,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Implement daily minuscule baseline cultivation growth even without special supports (initial time-scaled meditation growth implemented; passive world-time scheduler pending).
 [~] Implement meditation/cultivation activity with stoppable duration and event interruption (one-day prototype action added; scheduler/interrupt flow pending).
 [ ] Allow very long meditation durations and strong accelerators (spirit spring example); balance by data.
-[ ] Apply environment ambient elemental density, Spiritual Root, affinity, race, method, attributes, and resources to growth.
+[~] Apply configured factors to meditation growth: ambient density, Spiritual Root grade/value, Qi Control, Spiritual Essence, Divine Sense, Constitution, Insight, active-method Qi Recovery/Qi Capacity multipliers, and the current major realm's Qi growth multiplier are used. Race, elemental affinity/composition, resources, and broader environment effects remain unconnected.
 [ ] Implement method acquisition from books/manuals, teachers, libraries, observation, and other content.
 [ ] Define source-quality ladder (Poor, Common, Good, Excellent, Profound, Heavenly) and subject relevance.
 [ ] Teacher source is easier than learning alone; quality affects amount learned.
@@ -121,27 +121,33 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Implement method mastery ranks Novice, Initiate, Master; all require training and actual method use alongside training; permanent once achieved.
 [ ] Require method creation minimum mastery in contributing affinities and sufficient relevant skill XP.
 [ ] Implement method creation allocation UI similar to technique creation; creation reflects trained affinities/skills.
-[ ] Define method effects/multipliers for selected core attribute numeric growth/direct gradual gains, affinity training, max Qi, Qi Recovery, lifespan, breakthrough/comprehension, and supported outputs.
-[ ] Enforce method balance guidance: focus benefits rather than boosting too many core attributes at once; drawbacks optional but can buy stronger benefits.
+[~] Define method effects/multipliers for selected core attribute numeric growth/direct gradual gains, affinity training, max Qi, Qi Recovery, lifespan, breakthrough/comprehension, and supported outputs (current schema covers attribute growth, Qi Capacity, Qi Recovery, and lifespan; broader outputs pending).
+[~] Enforce method balance guidance: focus benefits rather than boosting too many core attributes at once; drawbacks optional but can buy stronger benefits (grade talent ranges and specialization tradeoffs are configured; content-level validation remains light).
 [ ] Created methods can be shared, taught, sold, or otherwise distributed.
-[ ] Store multiple methods in inventory; only actively cultivated method has effects; dormant method has no effect.
-[ ] Preserve gained attribute increases after method deactivation.
-[ ] Implement method compatibility estimation via Insight, appraisal/study, or teacher advice.
+[~] Store multiple methods in inventory; only actively cultivated method has effects; dormant method has no effect (state and switching are implemented).
+[~] Preserve gained attribute increases after method deactivation.
+[~] Implement a permanent per-character talent roll for each learned method using grade ranges (D 0.05-0.25x, C 0.80-1.20x, B 1.50-2.50x, A 3.00-5.00x, S 8.00-12.00x); no active method uses 0.05x. Talent is saved and migrated deterministically for old saves.
+[~] Implement method compatibility estimation via Insight, appraisal/study, or teacher advice.
 [ ] Implement configurable hard gates for great methods requiring specific body/race/nature.
 [ ] Implement allowed mismatch penalties and mismatch risk proportional to degree; outcomes include injury, death, backlash, max Qi loss.
 [ ] Implement incompatible method debuff and rare Heavenly Medicine cure; rare complementary methods (Light/Dark example) can work together.
 [ ] Implement method-switch/abandon/attempt transition commands and costs.
-[ ] Dynamic breakthrough thresholds modified by grade/potential, race, method, comprehension, root, and other configured factors.
+[~] Dynamic breakthrough thresholds modified by grade/potential, race, method, comprehension, root, and other configured factors (method talent and root/Insight modifiers are applied to chance; capacity thresholds are still mostly realm-data driven).
 [ ] Low potential/Insight increases time/risk, never creates ordinary hard impossibility.
 [ ] Implement law/edict comprehension and thresholds for transcendent realms.
-[~] Load and validate the full Mortal/Lower, Middle, and Upper realm hierarchy and its stages from data/realms.json (realm/stage navigation, configured Qi thresholds/costs, and root gate implemented; dynamic race/root/method/comprehension threshold modifiers and lifespan changes pending).
-[~] Implement breakthrough current-Qi cost and maximum-Qi threshold reward without current-Qi restoration (success behavior implemented; failed-breakthrough/backlash balancing remains provisional).
-[~] Split successful breakthrough core-attribute gains into permanent base values and active-method-tied values (configured small same-realm vs major realm-entry gains and method-switch loss implemented; method acquisition/switch UI and comprehensive downstream derived-stat integration pending).
+[~] Load and validate the full Mortal/Lower, Middle, and Upper realm hierarchy and its stages from data/realms.json (realm/stage navigation, configured Qi thresholds/costs, root gate, per-stage cost multipliers, and per-stage breakthrough difficulty implemented; dynamic race/root/method/comprehension threshold modifiers and lifespan changes pending).
+[~] Implement breakthrough current-Qi cost and maximum-Qi threshold reward without current-Qi restoration (cost now scales 2x per minor stage, 10x per standard major realm entry, and 100x from Body Integration onward; failed-breakthrough backlash remains provisional).
+[~] Split successful breakthrough core-attribute gains into permanent base values and active-method-tied values (configured small same-realm vs major realm-entry gains, realm-wide core-attribute multiplication on major entry, and method-switch loss implemented; method acquisition/switch UI and comprehensive downstream derived-stat integration pending).
+[~] Implement persistent breakthrough difficulty (0-100) with an exponential saturation success curve, failure increases, and typed pill/treasure reductions; difficulty 0 is guaranteed and 100 is impossible until reduced.
 [ ] Design and implement distinct major-breakthrough mini-encounter states (Dantian transition, soul baptism, etc.).
-[?] Exact realm thresholds, method transition costs, risk tables, breakthrough minigame designs.
+[?] Exact realm thresholds, method transition costs, risk tables, breakthrough minigame designs (cost/difficulty values are now configurable but not balance-validated).
 
 6. LEARNING, TECHNIQUES, SKILLS, DISCOVERY
 ==========================================
+[~] Add `attributeXpPerHour` rates to techniques and validate registered core-attribute IDs/non-negative rates; rates exist for combat techniques and Push-Ups.
+[~] Deliberately train known training techniques for whole-hour durations using rate × hours; time advances, sessions can be advanced/completed/stopped, and earned XP is retained. Broader interruption/event behavior remains pending.
+[~] Award one credited hour per successfully executed combat technique use, capped at 10 hours per character/attribute/encounter; offence must connect (even if mitigated) and defense must actually meet an incoming attack. Encounter caps reset at encounter start; full-game and debug sparring award once per technique execution.
+[~] Apply training XP through attribute progression and potential-grade growth modifier; projections and feedback exist, but activity coverage and balance tuning remain.
 [ ] Implement activity-specific learning formulas with Insight bonus (example Qi Control + Insight/30 for precise technique learning).
 [ ] Support variable formulas/divisors by activity; Insight shares numeric scale and improves XP only at configured thresholds.
 [ ] Implement learning through reading, listening, observing, teachers, study, and practice.
@@ -277,7 +283,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 
 12. UI, PRESENTATION, AND PLAYER FEEDBACK
 =========================================
-[ ] Character creation: background, race/subrace, ancestry presentation as allowed, stats/rerolls, family context.
+[~] Character creation: background, race/subrace, ancestry presentation as allowed, stats/rerolls, family context; current screen supports race/subrace, background, parent lineage, rerolls, and draft review. Master Mode reuses the flow with editable attributes, potential grades, lifespan/movement, Spiritual Root, affinities, items, techniques, and methods before beginning.
 [ ] Attribute/affinity/root screens distinguish current numeric value, potential grade, XP, and birth-fixed traits.
 [ ] HUD: Physical HP, Soul HP, stamina, current/max Qi, Divine Sense; clear separation of current Qi vs max Qi.
 [ ] Combat HUD: six quick slots, full grimoire, auto/manual anatomy targeting, reaction prompts, flee every prompt.

@@ -58,6 +58,15 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         cultivation.meditationRootDivisor = read(cultivationJson, "meditationRootDivisor", cultivation.meditationRootDivisor);
         cultivation.meditationControlBaseline = read(cultivationJson, "meditationControlBaseline", cultivation.meditationControlBaseline);
         cultivation.meditationControlDivisor = read(cultivationJson, "meditationControlDivisor", cultivation.meditationControlDivisor);
+        cultivation.meditationEssenceBaseline = read(cultivationJson, "meditationEssenceBaseline", cultivation.meditationEssenceBaseline);
+        cultivation.meditationEssenceDivisor = read(cultivationJson, "meditationEssenceDivisor", cultivation.meditationEssenceDivisor);
+        cultivation.meditationInsightBaseline = read(cultivationJson, "meditationInsightBaseline", cultivation.meditationInsightBaseline);
+        cultivation.meditationInsightDivisor = read(cultivationJson, "meditationInsightDivisor", cultivation.meditationInsightDivisor);
+        cultivation.meditationDivineSenseBaseline = read(cultivationJson, "meditationDivineSenseBaseline", cultivation.meditationDivineSenseBaseline);
+        cultivation.meditationDivineSenseDivisor = read(cultivationJson, "meditationDivineSenseDivisor", cultivation.meditationDivineSenseDivisor);
+        cultivation.maximumQiGrowthBasePerHour = read(cultivationJson, "maximumQiGrowthBasePerHour", cultivation.maximumQiGrowthBasePerHour);
+        cultivation.maximumQiGrowthConstitutionBaseline = read(cultivationJson, "maximumQiGrowthConstitutionBaseline", cultivation.maximumQiGrowthConstitutionBaseline);
+        cultivation.maximumQiGrowthConstitutionDivisor = read(cultivationJson, "maximumQiGrowthConstitutionDivisor", cultivation.maximumQiGrowthConstitutionDivisor);
         cultivation.passiveQiExperiencePerDay = read(cultivationJson, "passiveQiExperiencePerDay", cultivation.passiveQiExperiencePerDay);
         cultivation.passiveEssenceBaseline = read(cultivationJson, "passiveEssenceBaseline", cultivation.passiveEssenceBaseline);
         cultivation.passiveEssenceDivisor = read(cultivationJson, "passiveEssenceDivisor", cultivation.passiveEssenceDivisor);
@@ -75,6 +84,34 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         cultivation.failedBreakthroughMaxQiLossFraction = read(cultivationJson, "failedBreakthroughMaxQiLossFraction", cultivation.failedBreakthroughMaxQiLossFraction);
         cultivation.attributeXpBasePerLevel = read(cultivationJson, "attributeXpBasePerLevel", cultivation.attributeXpBasePerLevel);
         cultivation.attributeXpValueScale = read(cultivationJson, "attributeXpValueScale", cultivation.attributeXpValueScale);
+        cultivation.combatTechniqueXpHoursPerUse = read(cultivationJson, "combatTechniqueXpHoursPerUse",
+            cultivation.combatTechniqueXpHoursPerUse);
+        cultivation.combatTechniqueXpAttributeHourCap = read(cultivationJson, "combatTechniqueXpAttributeHourCap",
+            cultivation.combatTechniqueXpAttributeHourCap);
+        cultivation.noActiveMethodCultivationMultiplier = read(cultivationJson, "noActiveMethodCultivationMultiplier",
+            cultivation.noActiveMethodCultivationMultiplier);
+        cultivation.startingBreakthroughQiCost = read(cultivationJson, "startingBreakthroughQiCost",
+            cultivation.startingBreakthroughQiCost);
+        cultivation.maximumBreakthroughQiCost = read(cultivationJson, "maximumBreakthroughQiCost",
+            cultivation.maximumBreakthroughQiCost);
+        cultivation.breakthroughDifficultyExponent = read(cultivationJson, "breakthroughDifficultyExponent",
+            cultivation.breakthroughDifficultyExponent);
+        cultivation.failedBreakthroughDifficultyIncrease = read(cultivationJson, "failedBreakthroughDifficultyIncrease",
+            cultivation.failedBreakthroughDifficultyIncrease);
+        cultivation.maximumPendingBreakthroughReduction = read(cultivationJson, "maximumPendingBreakthroughReduction",
+            cultivation.maximumPendingBreakthroughReduction);
+        if (cultivationJson.contains("methodTalentRanges")) {
+            cultivation.methodTalentRanges.clear();
+            for (const auto& [grade, range] : cultivationJson.at("methodTalentRanges").items()) {
+                if (!range.is_array() || range.size() != 2)
+                    throw std::runtime_error("Invalid method talent range for grade " + grade);
+                const double minimum = range[0].get<double>();
+                const double maximum = range[1].get<double>();
+                if (minimum < 0.0 || maximum < minimum)
+                    throw std::runtime_error("Invalid method talent range for grade " + grade);
+                cultivation.methodTalentRanges[grade] = {minimum, maximum};
+            }
+        }
 
         const auto& combatJson = section(root, "combat");
         combat.unarmedDamage = read(combatJson, "unarmedDamage", combat.unarmedDamage);
@@ -139,6 +176,20 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         if (cultivation.breakthroughMinimumChance < 0.0 || cultivation.breakthroughMaximumChance > 1.0 ||
             cultivation.breakthroughMaximumChance < cultivation.breakthroughMinimumChance)
             throw std::runtime_error("Invalid breakthrough chance bounds");
+        if (cultivation.noActiveMethodCultivationMultiplier < 0.0 ||
+            cultivation.startingBreakthroughQiCost < 0.0 ||
+            cultivation.maximumBreakthroughQiCost <= 0.0 ||
+            cultivation.breakthroughDifficultyExponent <= 0.0 ||
+            cultivation.failedBreakthroughDifficultyIncrease < 0.0 ||
+            cultivation.maximumPendingBreakthroughReduction < 0.0 ||
+            cultivation.combatTechniqueXpHoursPerUse < 0.0 ||
+            cultivation.combatTechniqueXpAttributeHourCap < 0.0)
+            throw std::runtime_error("Invalid cultivation breakthrough settings");
+        for (const auto& [grade, range] : cultivation.methodTalentRanges) {
+            (void)grade;
+            if (range.first < 0.0 || range.second < range.first)
+                throw std::runtime_error("Invalid method talent range");
+        }
         if (combat.staggerMinimumScale < 0.0 || combat.staggerMaximumScale < combat.staggerMinimumScale)
             throw std::runtime_error("Invalid stagger scale bounds");
         return true;

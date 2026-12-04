@@ -45,6 +45,7 @@ core::AffinityState affinityFromJson(const json& source) {
 json toJson(const core::CultivationMethodState& method) {
     return {{"id", method.id}, {"name", method.name}, {"masteryRank", method.masteryRank},
             {"activelyCultivated", method.activelyCultivated},
+            {"talentMultiplier", method.talentMultiplier},
             {"attributeGrowthMultipliers", method.attributeGrowthMultipliers},
             {"qiCapacityMultiplier", method.qiCapacityMultiplier},
             {"qiRecoveryMultiplier", method.qiRecoveryMultiplier}};
@@ -56,6 +57,7 @@ core::CultivationMethodState methodFromJson(const json& source) {
     method.name = source.value("name", method.id);
     method.masteryRank = source.value("masteryRank", 0);
     method.activelyCultivated = source.value("activelyCultivated", false);
+    method.talentMultiplier = source.value("talentMultiplier", 0.0);
     if (source.contains("attributeGrowthMultipliers"))
         method.attributeGrowthMultipliers = source.at("attributeGrowthMultipliers")
             .get<std::unordered_map<std::string, double>>();
@@ -235,6 +237,9 @@ json toJson(const core::Character& character) {
             {"qiExperience", character.cultivation.qiExperience},
             {"qiRecoveryPerDay", character.cultivation.qiRecoveryPerDay},
             {"breakthroughProgress", character.cultivation.breakthroughProgress},
+            {"lastBreakthroughQiCost", character.cultivation.lastBreakthroughQiCost},
+            {"breakthroughDifficulty", character.cultivation.breakthroughDifficulty},
+            {"pendingBreakthroughReduction", character.cultivation.pendingBreakthroughReduction},
             {"methods", methods}}},
         {"inventory", toJson(character.inventory)},
         {"anatomy", anatomy},
@@ -293,6 +298,10 @@ core::Character characterFromJson(const json& source) {
         character.cultivation.qiExperience = cultivation.value("qiExperience", 0.0);
         character.cultivation.qiRecoveryPerDay = cultivation.value("qiRecoveryPerDay", 0.0);
         character.cultivation.breakthroughProgress = cultivation.value("breakthroughProgress", 0.0);
+        character.cultivation.lastBreakthroughQiCost = cultivation.value("lastBreakthroughQiCost", 0.0);
+        character.cultivation.breakthroughDifficulty = cultivation.value("breakthroughDifficulty", 0.0);
+        character.cultivation.pendingBreakthroughReduction =
+            cultivation.value("pendingBreakthroughReduction", 0.0);
         if (cultivation.contains("methods")) {
             for (const auto& methodJson : cultivation.at("methods"))
                 character.cultivation.methods.push_back(methodFromJson(methodJson));
@@ -344,6 +353,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"schemaVersion", SchemaVersion},
             {"worldTemplateId", state.worldTemplateId},
             {"hasCharacter", state.hasCharacter},
+            {"masterMode", state.masterMode},
+            {"hoursIntoDay", state.hoursIntoDay},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}}
         };
@@ -370,6 +381,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         core::GameState loaded;
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
+        loaded.masterMode = root.value("masterMode", false);
+        loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("world")) {
             const auto& world = root.at("world");

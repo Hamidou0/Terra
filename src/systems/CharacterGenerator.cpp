@@ -1,6 +1,7 @@
 #include "CharacterGenerator.h"
 
 #include "systems/AncestryEngine.h"
+#include "systems/CultivationEngine.h"
 
 #include <algorithm>
 #include <cmath>
@@ -127,7 +128,7 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
     character.backgroundName = background.name;
     character.ancestry = ancestry;
     character.rerollsRemaining = std::clamp(rerollsRemaining, 0, balance_.character.rerollLimit);
-    character.learnedCombatSkills = {"basic_offense", "basic_defensive"};
+    character.learnedCombatSkills = {"basic_offense", "basic_defensive", "push_ups"};
     character.history = "Raised as a " + background.name + ". " + background.description;
 
     AncestryEngine ancestryEngine(data_, balance_);
@@ -242,6 +243,7 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
     character.cultivation.maximumQi = balance_.character.startingMaximumQiMinimum +
         (balance_.character.startingMaximumQiMaximum - balance_.character.startingMaximumQiMinimum) * qiFactor;
     character.cultivation.currentQi = character.cultivation.maximumQi;
+    character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
 
     // Anatomy nodes come from the race/subrace definition, defaulting to all registered nodes.
     std::vector<std::string> anatomyIds = race.baselineAnatomyNodeIds;
@@ -281,6 +283,7 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
             state.name = method->name;
             state.masteryRank = 1;
             state.activelyCultivated = true;
+            state.talentMultiplier = rollMethodTalent(balance_, method->grade);
             state.attributeGrowthMultipliers = method->attributeGrowthMultipliers;
             state.qiCapacityMultiplier = method->qiCapacityMultiplier;
             state.qiRecoveryMultiplier = method->qiRecoveryMultiplier;

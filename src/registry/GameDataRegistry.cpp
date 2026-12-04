@@ -267,6 +267,24 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             realm.name = item.at("name").get<std::string>();
             realm.realmGroup = item.at("group").get<std::string>();
             realm.description = item.at("description").get<std::string>();
+            realm.majorBreakthroughCostMultiplier = item.value("majorBreakthroughCostMultiplier",
+                realmDefaults.value("majorBreakthroughCostMultiplier", 10.0));
+            if (realm.majorBreakthroughCostMultiplier <= 0.0)
+                throw std::runtime_error("Invalid major breakthrough cost multiplier: " + realm.id);
+            realm.qiGrowthMultiplier = item.value("qiGrowthMultiplier",
+                realmDefaults.value("qiGrowthMultiplier", 1.0));
+            realm.coreAttributeMultiplier = item.value("coreAttributeMultiplier",
+                realmDefaults.value("coreAttributeMultiplier", 1.0));
+            if (realm.qiGrowthMultiplier < 0.0 || realm.coreAttributeMultiplier < 0.0)
+                throw std::runtime_error("Invalid realm progression multipliers: " + realm.id);
+            const double minorBreakthroughCostMultiplier = item.value("minorBreakthroughCostMultiplier",
+                realmDefaults.value("minorBreakthroughCostMultiplier", 2.0));
+            if (minorBreakthroughCostMultiplier <= 0.0)
+                throw std::runtime_error("Invalid minor breakthrough cost multiplier: " + realm.id);
+            const double difficultyBase = item.value("breakthroughDifficultyBase",
+                realmDefaults.value("breakthroughDifficultyBase", 0.0));
+            const double difficultyStep = item.value("breakthroughDifficultyStep",
+                realmDefaults.value("breakthroughDifficultyStep", 2.0));
             std::set<std::string> stageIds;
             std::size_t stageIndex = 0;
             const double thresholdBase = item.value("qiThresholdBase", 0.0);
@@ -279,6 +297,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 stage.qiThreshold = stageItem.value("qiThreshold", thresholdBase + thresholdStep * stageIndex);
                 stage.breakthroughQiCost = stageItem.value("breakthroughQiCost",
                     item.value("breakthroughQiCost", realmDefaults.at("breakthroughQiCost").get<double>()));
+                stage.breakthroughCostMultiplier = stageItem.value("breakthroughCostMultiplier",
+                    minorBreakthroughCostMultiplier);
+                stage.breakthroughDifficulty = stageItem.value("breakthroughDifficulty",
+                    difficultyBase + difficultyStep * static_cast<double>(stageIndex));
                 stage.baseSuccessChance = stageItem.value("baseSuccessChance",
                     item.value("baseSuccessChance", realmDefaults.at("baseSuccessChance").get<double>()));
                 stage.smallAttributeGain = stageItem.value("smallAttributeGain",
@@ -290,6 +312,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 stage.requiresSpiritualRoot = stageItem.value("requiresSpiritualRoot",
                     item.value("requiresSpiritualRoot", false));
                 if (stage.qiThreshold < 0.0 || stage.breakthroughQiCost < 0.0 ||
+                    stage.breakthroughCostMultiplier <= 0.0 ||
+                    stage.breakthroughDifficulty < 0.0 || stage.breakthroughDifficulty > 100.0 ||
                     stage.baseSuccessChance < 0.0 || stage.baseSuccessChance > 1.0 ||
                     stage.smallAttributeGain < 0.0 || stage.majorAttributeGain < stage.smallAttributeGain ||
                     stage.baseAttributeShare < 0.0 || stage.baseAttributeShare > 1.0)
@@ -344,8 +368,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             requireUnique(techniqueIds, technique.id, "technique");
             technique.name = item.at("name").get<std::string>();
             technique.role = item.at("role").get<std::string>();
-            if (technique.role != "offense" && technique.role != "defense")
-                throw std::runtime_error("Technique role must be offense or defense: " + technique.id);
+            if (technique.role != "offense" && technique.role != "defense" &&
+                technique.role != "training")
+                throw std::runtime_error("Technique role must be offense, defense, or training: " + technique.id);
             technique.description = item.value("description", std::string{});
             technique.elementId = optionalString(item, "elementId");
             technique.qiCost = optionalDouble(item, "qiCost", 0.0);
@@ -357,9 +382,24 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             technique.soulDefense = optionalDouble(item, "soulDefense", 0.0);
             technique.rank = optionalInt(item, "rank", 1);
             technique.maxLevel = optionalInt(item, "maxLevel", 10);
+            if (item.contains("attributeXpPerHour")) {
+                if (!item.at("attributeXpPerHour").is_object())
+                    throw std::runtime_error("Technique attributeXpPerHour must be an object: " + technique.id);
+                for (const auto& [attributeId, rate] : item.at("attributeXpPerHour").items()) {
+                    const double value = rate.get<double>();
+                    if (value < 0.0)
+                        throw std::runtime_error("Technique attribute XP rate must be non-negative: " +
+                            technique.id + " / " + attributeId);
+                    technique.attributeXpPerHour.emplace(attributeId, value);
+                }
+            }
             if (technique.qiCost < 0.0 || technique.staminaCost < 0.0 || technique.speed <= 0.0 ||
                 technique.rank < 1 || technique.maxLevel < 1)
                 throw std::runtime_error("Invalid technique values: " + technique.id);
+            if (technique.role == "training" &&
+                (technique.physicalDamage > 0.0 || technique.soulDamage > 0.0 ||
+                 technique.physicalDefense > 0.0 || technique.soulDefense > 0.0))
+                throw std::runtime_error("Training techniques cannot deal damage or defend: " + technique.id);
             if (item.contains("requirements")) {
                 const auto& requirements = item.at("requirements");
                 if (requirements.contains("attributes")) {
@@ -545,6 +585,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
             for (const auto& elementId : technique.requirements.elements) requireKnown(elementIds, elementId, "technique element");
             for (const auto& nodeId : technique.requirements.anatomyNodes) requireKnown(anatomyNodeIds, nodeId, "technique anatomy");
+            for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
+                (void)rate;
+                requireKnown(attributeIds, attributeId, "technique XP attribute");
+            }
         }
         for (const auto& skill : utilitySkills) requireKnown(attributeIds, skill.attribute, "utility skill attribute");
         for (const auto& activity : activities) {

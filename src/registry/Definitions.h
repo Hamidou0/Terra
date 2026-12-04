@@ -86,7 +86,12 @@ struct RealmStageDefinition {
     std::string name;
     double qiThreshold{};
     double breakthroughQiCost{};
+    // Multiplier applied to the previous breakthrough cost when entering this
+    // stage from another stage in the same realm.
+    double breakthroughCostMultiplier{2.0};
     double baseSuccessChance{};
+    // Base difficulty (0-100) to enter this stage before accumulated penalties.
+    double breakthroughDifficulty{};
     double smallAttributeGain{};
     double majorAttributeGain{};
     double baseAttributeShare{};
@@ -98,6 +103,15 @@ struct RealmDefinition {
     std::string name;
     std::string realmGroup;
     std::string description;
+    // Multiplier applied to the previous breakthrough cost when entering this
+    // realm from the preceding realm.
+    double majorBreakthroughCostMultiplier{10.0};
+    // Multiplies meditation Qi intake and passive Qi recovery while this realm
+    // is the character's current realm. Minor-stage breakthroughs retain it.
+    double qiGrowthMultiplier{1.0};
+    // Permanent multiplier applied to base and method-tied core attributes
+    // when entering this realm from the preceding realm.
+    double coreAttributeMultiplier{1.0};
     std::vector<RealmStageDefinition> stages;
 };
 
@@ -129,7 +143,7 @@ struct TechniqueRequirements {
 struct TechniqueDefinition {
     std::string id;
     std::string name;
-    std::string role; // offense, defense
+    std::string role; // offense, defense, training
     std::string description;
     std::string elementId;
     double qiCost{};
@@ -141,6 +155,10 @@ struct TechniqueDefinition {
     double soulDefense{};
     int rank{1};
     int maxLevel{10};
+    // Attribute XP credited per hour of deliberate training. The same rates
+    // apply to successful combat uses, which are credited as one hour each.
+    // Keyed by core attribute ID.
+    std::unordered_map<std::string, double> attributeXpPerHour;
     TechniqueRequirements requirements;
 };
 

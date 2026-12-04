@@ -2,6 +2,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace terra::config {
 
@@ -32,6 +33,17 @@ struct CultivationBalance {
     double meditationRootDivisor{10.0};
     double meditationControlBaseline{0.5};
     double meditationControlDivisor{10.0};
+    double meditationEssenceBaseline{0.5};
+    double meditationEssenceDivisor{10.0};
+    double meditationInsightBaseline{0.5};
+    double meditationInsightDivisor{10.0};
+    double meditationDivineSenseBaseline{0.5};
+    double meditationDivineSenseDivisor{10.0};
+    // Capacity growth per meditation hour before root, essence, constitution,
+    // insight, and active-method multipliers are applied.
+    double maximumQiGrowthBasePerHour{0.004};
+    double maximumQiGrowthConstitutionBaseline{0.5};
+    double maximumQiGrowthConstitutionDivisor{10.0};
     double passiveQiExperiencePerDay{0.0001};
     double passiveEssenceBaseline{1.0};
     double passiveEssenceDivisor{10.0};
@@ -46,9 +58,37 @@ struct CultivationBalance {
     double breakthroughRootDivisor{20.0};
     double breakthroughMinimumChance{0.01};
     double breakthroughMaximumChance{0.99};
+    // Retained for save/config compatibility. The difficulty-based curve uses
+    // an explicit 0-1 clamp so difficulty 0 is guaranteed and 100 is impossible.
     double failedBreakthroughMaxQiLossFraction{0.05};
     double attributeXpBasePerLevel{10.0};
     double attributeXpValueScale{10.0};
+    // Each successful combat technique use is credited as this many hours of
+    // attribute XP. Per-attribute credit is capped for the whole encounter.
+    double combatTechniqueXpHoursPerUse{1.0};
+    double combatTechniqueXpAttributeHourCap{10.0};
+
+    // A character with no active method cultivates at this fraction of a
+    // baseline (C-grade) method. C-grade talent is around 1.0.
+    double noActiveMethodCultivationMultiplier{0.05};
+    // Anchor for the first breakthrough cost before transition multipliers.
+    double startingBreakthroughQiCost{1.0};
+    // Safety cap so repeated multiplier growth cannot overflow a double.
+    double maximumBreakthroughQiCost{1.0e300};
+    // Success chance is (1 - difficulty / 100) ^ exponent.
+    double breakthroughDifficultyExponent{3.0};
+    double failedBreakthroughDifficultyIncrease{5.0};
+    // Safety cap on banked pill/treasure difficulty reduction.
+    double maximumPendingBreakthroughReduction{200.0};
+
+    // Permanent method talent roll per grade: {minimum, maximum}.
+    std::unordered_map<std::string, std::pair<double, double>> methodTalentRanges{
+        {"D", {0.05, 0.25}},
+        {"C", {0.80, 1.20}},
+        {"B", {1.50, 2.50}},
+        {"A", {3.00, 5.00}},
+        {"S", {8.00, 12.00}}
+    };
 };
 
 struct CombatBalance {

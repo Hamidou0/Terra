@@ -15,6 +15,8 @@ struct ItemDefinition {
     double weight{};
     int value{};
     std::unordered_map<std::string, double> stats;
+    // Typed breakthrough aid: reduces the next breakthrough's difficulty.
+    double breakthroughDifficultyReduction{0.0};
     std::string grantedSkillId;
     std::string skillRole;
 };

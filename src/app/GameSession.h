@@ -6,6 +6,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
 #include "systems/CultivationEngine.h"
@@ -44,10 +45,15 @@ public:
     systems::CultivationEngine& cultivation() { return cultivation_; }
     systems::CombatEngine& combat() { return combat_; }
     systems::DerivedStatsEngine& derived() { return derived_; }
+    systems::AttributeProgressionEngine& progression() { return progression_; }
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
-    void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier");
+    void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
+                      bool masterMode = false);
     core::CommandResult execute(const core::Command& command);
+    // Advances the in-game clock by whole hours, rolling complete days through
+    // the normal day-advance path.
+    void advanceHours(double hours);
     void recordEvent(core::DomainEventType type, const std::string& message);
 
     const std::vector<core::DomainEvent>& events() const { return events_; }
@@ -69,6 +75,7 @@ private:
     systems::CultivationEngine cultivation_;
     systems::CombatEngine combat_;
     systems::DerivedStatsEngine derived_;
+    systems::AttributeProgressionEngine progression_;
     std::vector<core::DomainEvent> events_;
     std::string savePath_;
     std::string status_;

@@ -24,6 +24,9 @@
     {"id":"focus_pill","name":"Clear-Mind Pill","category":"pill","description":"Supports concentration and study.","stackLimit":20,"weight":0.05,"value":24,"stats":{"insight":1}},
     {"id":"detox_pill","name":"Detoxification Pill","category":"pill","description":"Counters common toxins.","stackLimit":20,"weight":0.05,"value":15,"stats":{"detox":1}},
     {"id":"soul_nourish_pill","name":"Soul-Nourishing Pill","category":"pill","description":"A basic remedy for soul fatigue.","stackLimit":10,"weight":0.05,"value":55,"stats":{"soulHealing":8}},
+    {"id":"breakthrough_pill","name":"Breakthrough Pill","category":"pill","description":"Smooths the meridians and eases the next breakthrough.","stackLimit":10,"weight":0.05,"value":120,"breakthroughDifficultyReduction":10},
+    {"id":"spirit_condensation_pill","name":"Spirit-Condensation Pill","category":"pill","description":"Condenses stray Qi and lowers the next breakthrough's difficulty.","stackLimit":10,"weight":0.05,"value":260,"breakthroughDifficultyReduction":20},
+    {"id":"heavenly_breakthrough_talisman","name":"Heavenly Breakthrough Talisman","category":"treasure","description":"A rare talisman that suppresses heavenly tribulation pressure.","stackLimit":5,"weight":0.1,"value":900,"breakthroughDifficultyReduction":35},
 
     {"id":"spirit_ginseng","name":"Spirit Ginseng","category":"ingredient","description":"A Qi-rich root used in pills.","stackLimit":50,"weight":0.1,"value":8,"stats":{"materialQuality":1}},
     {"id":"fire_pepper","name":"Fire Pepper","category":"ingredient","description":"A warming herb used in fire recipes.","stackLimit":50,"weight":0.05,"value":4,"stats":{"fireAffinity":0.2}},
@@ -46,6 +49,7 @@
     {"id":"skill_water_veil","name":"Water Veil Manual","category":"combat_skill","description":"A flowing defense that turns aside force.","stackLimit":1,"weight":0.2,"value":32,"grantedSkillId":"water_veil","skillRole":"defense","stats":{"physicalDefense":4,"soulDefense":4,"qiCost":4,"staminaCost":2,"speed":1.2}},
     {"id":"skill_soul_lantern","name":"Soul Lantern Manual","category":"combat_skill","description":"A ward against attacks on the soul.","stackLimit":1,"weight":0.2,"value":50,"grantedSkillId":"soul_lantern","skillRole":"defense","stats":{"physicalDefense":1,"soulDefense":9,"qiCost":6,"staminaCost":1,"speed":0.8}},
     {"id":"skill_wind_step","name":"Wind Step Manual","category":"combat_skill","description":"A defensive movement technique.","stackLimit":1,"weight":0.2,"value":34,"grantedSkillId":"wind_step","skillRole":"defense","stats":{"physicalDefense":3,"soulDefense":2,"qiCost":3,"staminaCost":5,"speed":1.5}},
-    {"id":"skill_mirror_aegis","name":"Mirror Aegis Manual","category":"combat_skill","description":"Reflect a portion of incoming force.","stackLimit":1,"weight":0.2,"value":68,"grantedSkillId":"mirror_aegis","skillRole":"defense","stats":{"physicalDefense":6,"soulDefense":6,"qiCost":8,"staminaCost":3,"speed":0.7}}
+    {"id":"skill_mirror_aegis","name":"Mirror Aegis Manual","category":"combat_skill","description":"Reflect a portion of incoming force.","stackLimit":1,"weight":0.2,"value":68,"grantedSkillId":"mirror_aegis","skillRole":"defense","stats":{"physicalDefense":6,"soulDefense":6,"qiCost":8,"staminaCost":3,"speed":0.7}},
+    {"id":"skill_push_ups","name":"Push-Ups Manual","category":"training_manual","description":"A simple conditioning routine. Reading it teaches the Push-Ups training technique.","stackLimit":1,"weight":0.2,"value":5,"grantedSkillId":"push_ups","skillRole":"training","stats":{}}
   ]
 }

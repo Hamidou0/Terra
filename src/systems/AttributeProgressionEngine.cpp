@@ -1,0 +1,242 @@
+#include "AttributeProgressionEngine.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+namespace terra::systems {
+namespace {
+std::string attributeName(const registry::GameDataRegistry& data, const std::string& attributeId) {
+    for (const auto& attribute : data.attributes()) {
+        if (attribute.id == attributeId) return attribute.name;
+    }
+    return attributeId;
+}
+
+std::string fixed(double value, int precision = 2) {
+    std::ostringstream stream;
+    stream.setf(std::ios::fixed);
+    stream.precision(precision);
+    stream << value;
+    return stream.str();
+}
+} // namespace
+
+AttributeProgressionEngine::AttributeProgressionEngine(const registry::GameDataRegistry& data,
+                                                       const config::BalanceConfig& balance)
+    : data_(data), balance_(balance), cultivation_(data, balance) {}
+
+double AttributeProgressionEngine::potentialGrowthMultiplier(const core::Character& character,
+                                                             const std::string& attributeId) const {
+    const auto found = character.attributes.find(attributeId);
+    if (found == character.attributes.end()) return 1.0;
+    const auto* grade = data_.grade(found->second.potentialGrade);
+    return grade ? std::max(0.0, grade->growthMultiplier) : 1.0;
+}
+
+double AttributeProgressionEngine::estimateValueGain(const core::AttributeState& state,
+                                                     double experienceApplied) const {
+    if (!std::isfinite(experienceApplied) || experienceApplied <= 0.0) return 0.0;
+    double value = state.value;
+    double experience = state.experience + experienceApplied;
+    double gained = 0.0;
+    while (true) {
+        const double threshold = balance_.cultivation.attributeXpBasePerLevel +
+            value * balance_.cultivation.attributeXpValueScale;
+        if (threshold <= 0.0 || experience < threshold) break;
+        experience -= threshold;
+        value += 1.0;
+        gained += 1.0;
+    }
+    return gained;
+}
+
+void AttributeProgressionEngine::appendEstimate(const registry::TechniqueDefinition& technique,
+                                                double hours, const core::Character& character,
+                                                AttributeProgressionResult& result) const {
+    for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
+        if (rate <= 0.0) continue;
+        const auto found = character.attributes.find(attributeId);
+        if (found == character.attributes.end()) continue;
+        AttributeXpGain gain;
+        gain.attributeId = attributeId;
+        gain.attributeName = attributeName(data_, attributeId);
+        gain.creditedHours = hours;
+        gain.rawExperience = rate * hours;
+        gain.experienceApplied = gain.rawExperience * potentialGrowthMultiplier(character, attributeId);
+        gain.valueGained = estimateValueGain(found->second, gain.experienceApplied);
+        result.gains.push_back(std::move(gain));
+    }
+}
+
+AttributeProgressionResult AttributeProgressionEngine::estimateTechniqueTraining(
+    const core::Character& character, const std::string& techniqueId, double hours) const {
+    AttributeProgressionResult result;
+    const auto* technique = data_.technique(techniqueId);
+    if (!technique) {
+        result.message = "Unknown technique: " + techniqueId + ".";
+        return result;
+    }
+    if (technique->role != "training") {
+        result.message = technique->name + " is not a deliberate training technique.";
+        return result;
+    }
+    if (!std::isfinite(hours) || hours <= 0.0) {
+        result.message = "Choose a positive training duration.";
+        return result;
+    }
+    appendEstimate(*technique, hours, character, result);
+    if (result.gains.empty()) {
+        result.message = technique->name + " has no configured attribute XP rates.";
+        return result;
+    }
+    result.success = true;
+    result.message = technique->name + " for " + fixed(hours, 0) + " h projects " +
+        formatGains(result) + ".";
+    return result;
+}
+
+AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
+    core::Character& character, const std::string& techniqueId, double hours) {
+    AttributeProgressionResult result;
+    const auto* technique = data_.technique(techniqueId);
+    if (!technique) {
+        result.message = "Unknown technique: " + techniqueId + ".";
+        return result;
+    }
+    if (technique->role != "training") {
+        result.message = technique->name + " is not a deliberate training technique.";
+        return result;
+    }
+    if (!std::isfinite(hours) || hours <= 0.0) {
+        result.message = "Choose a positive training duration.";
+        return result;
+    }
+
+    for (const auto& [attributeId, rate] : technique->attributeXpPerHour) {
+        if (rate <= 0.0) continue;
+        const auto found = character.attributes.find(attributeId);
+        if (found == character.attributes.end()) continue;
+        AttributeXpGain gain;
+        gain.attributeId = attributeId;
+        gain.attributeName = attributeName(data_, attributeId);
+        gain.creditedHours = hours;
+        gain.rawExperience = rate * hours;
+        const double multiplier = potentialGrowthMultiplier(character, attributeId);
+        gain.experienceApplied = gain.rawExperience * multiplier;
+        gain.valueGained = cultivation_.trainAttribute(character, attributeId,
+            gain.rawExperience, multiplier);
+        result.gains.push_back(std::move(gain));
+    }
+
+    if (result.gains.empty()) {
+        result.message = technique->name + " has no configured attribute XP rates.";
+        return result;
+    }
+    result.success = true;
+    result.message = "Trained " + technique->name + " for " + fixed(hours, 0) + " h: " +
+        formatGains(result) + ".";
+    return result;
+}
+
+void AttributeProgressionEngine::beginCombatEncounter() {
+    combatHoursByAttribute_.clear();
+}
+
+AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
+    core::Character& character, const std::string& techniqueId) {
+    AttributeProgressionResult result;
+    const auto* technique = data_.technique(techniqueId);
+    if (!technique) {
+        result.message = "Unknown technique: " + techniqueId + ".";
+        return result;
+    }
+    if (technique->role != "offense" && technique->role != "defense") {
+        result.message = technique->name + " does not earn combat technique XP.";
+        return result;
+    }
+
+    const double hoursPerUse = std::max(0.0, balance_.cultivation.combatTechniqueXpHoursPerUse);
+    const double cap = std::max(0.0, balance_.cultivation.combatTechniqueXpAttributeHourCap);
+    if (hoursPerUse <= 0.0 || cap <= 0.0) {
+        result.message = "Combat technique XP is disabled by balance configuration.";
+        return result;
+    }
+
+    for (const auto& [attributeId, rate] : technique->attributeXpPerHour) {
+        if (rate <= 0.0) continue;
+        const auto found = character.attributes.find(attributeId);
+        if (found == character.attributes.end()) continue;
+        const double creditedBefore = combatHoursByAttribute_[attributeId];
+        const double remaining = std::max(0.0, cap - creditedBefore);
+        const double credited = std::min(hoursPerUse, remaining);
+
+        AttributeXpGain gain;
+        gain.attributeId = attributeId;
+        gain.attributeName = attributeName(data_, attributeId);
+        gain.creditedHours = credited;
+        gain.rawExperience = rate * credited;
+        if (credited > 0.0) {
+            const double multiplier = potentialGrowthMultiplier(character, attributeId);
+            gain.experienceApplied = gain.rawExperience * multiplier;
+            gain.valueGained = cultivation_.trainAttribute(character, attributeId,
+                gain.rawExperience, multiplier);
+            combatHoursByAttribute_[attributeId] = creditedBefore + credited;
+        }
+        gain.capped = credited < hoursPerUse;
+        result.anyCapped = result.anyCapped || gain.capped;
+        result.gains.push_back(std::move(gain));
+    }
+
+    if (result.gains.empty()) {
+        result.message = technique->name + " has no configured attribute XP rates.";
+        return result;
+    }
+    result.success = true;
+    result.message = "Combat XP from " + technique->name + ": " + formatGains(result) + ".";
+    if (result.anyCapped)
+        result.message += " Encounter cap: " + fixed(cap, 0) + " credited hours per attribute.";
+    return result;
+}
+
+double AttributeProgressionEngine::creditedCombatHours(const std::string& attributeId) const {
+    const auto found = combatHoursByAttribute_.find(attributeId);
+    return found == combatHoursByAttribute_.end() ? 0.0 : found->second;
+}
+
+double AttributeProgressionEngine::remainingCombatHours(const std::string& attributeId) const {
+    return std::max(0.0, combatHourCap() - creditedCombatHours(attributeId));
+}
+
+std::string AttributeProgressionEngine::formatGains(const AttributeProgressionResult& result) {
+    std::ostringstream stream;
+    bool first = true;
+    for (const auto& gain : result.gains) {
+        if (!first) stream << ", ";
+        first = false;
+        stream << gain.attributeName << " +" << fixed(gain.experienceApplied);
+        if (gain.creditedHours > 0.0 && gain.creditedHours != 1.0)
+            stream << " (" << fixed(gain.creditedHours, 0) << " h)";
+        stream << " XP";
+        if (gain.valueGained > 0.0)
+            stream << " [+" << fixed(gain.valueGained, 0) << " value]";
+        if (gain.capped) stream << " [encounter cap]";
+    }
+    return stream.str();
+}
+
+std::string techniqueXpRatesText(const registry::GameDataRegistry& data,
+                                 const registry::TechniqueDefinition& technique) {
+    std::ostringstream stream;
+    bool first = true;
+    for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
+        if (rate <= 0.0) continue;
+        if (!first) stream << ", ";
+        first = false;
+        stream << attributeName(data, attributeId) << " " << fixed(rate) << " XP/h";
+    }
+    return stream.str();
+}
+
+} // namespace terra::systems

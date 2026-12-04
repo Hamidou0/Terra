@@ -1,5 +1,7 @@
 #include "DerivedStatsEngine.h"
 
+#include "CultivationEngine.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -14,11 +16,19 @@ double gradeMultiplier(const registry::GameDataRegistry& data, const std::string
     return 1.0;
 }
 
-double methodRecoveryMultiplier(const core::CultivationState& state) {
+double methodRecoveryMultiplier(const registry::GameDataRegistry& data,
+                                const config::BalanceConfig& balance,
+                                const core::CultivationState& state) {
     for (const auto& method : state.methods) {
-        if (method.activelyCultivated) return method.qiRecoveryMultiplier;
+        if (!method.activelyCultivated) continue;
+        double talent = method.talentMultiplier;
+        if (talent <= 0.0) {
+            const auto* definition = data.method(method.id);
+            talent = definition ? methodTalentFallback(balance, definition->grade) : 1.0;
+        }
+        return talent * method.qiRecoveryMultiplier;
     }
-    return 1.0;
+    return balance.cultivation.noActiveMethodCultivationMultiplier;
 }
 }
 
@@ -93,7 +103,7 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
     const double control = balance.cultivation.qiRecoveryControlBaseline +
         std::max(0.0, qiControl) / std::max(0.001, balance.cultivation.qiRecoveryControlDivisor);
     const double perDay = rootPotential * control *
-        methodRecoveryMultiplier(character.cultivation) *
+        methodRecoveryMultiplier(data, balance, character.cultivation) *
         std::max(0.0, 1.0 + character.anatomy.effect("qiRecovery", false));
     stats.qiRecoveryPerRound = perDay * balance.cultivation.combatRecoveryFactor;
     return stats;

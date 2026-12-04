@@ -4,6 +4,7 @@
 #include "systems/SaveManager.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace terra::app {
 namespace {
@@ -20,14 +21,28 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
                          const config::BalanceConfig& balance)
     : data_(data), items_(items), balance_(balance),
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
-      savePath_(defaultSavePath()) {}
+      progression_(data, balance), savePath_(defaultSavePath()) {}
 
-void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId) {
+void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
+                               bool masterMode) {
     state_ = core::GameState{};
     events_.clear();
+    progression_.beginCombatEncounter();
     state_.hasCharacter = true;
+    state_.masterMode = masterMode;
     state_.worldTemplateId = worldTemplateId;
     state_.character = std::move(character);
+    for (auto& method : state_.character.cultivation.methods) {
+        if (method.talentMultiplier <= 0.0) {
+            const auto* definition = data_.method(method.id);
+            method.talentMultiplier = systems::methodTalentFallback(
+                balance_, definition ? definition->grade : "C");
+        }
+    }
+    if (state_.character.cultivation.lastBreakthroughQiCost <= 0.0)
+        state_.character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
+    state_.character.cultivation.qiRecoveryPerDay =
+        cultivation_.calculateQiRecoveryPerDay(state_.character);
     recordEvent(core::DomainEventType::CharacterCreated,
         state_.character.name + " begins a new journey as a " + state_.character.subraceName + ".");
 }
@@ -53,7 +68,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (meditation.success)
                 recordEvent(core::DomainEventType::Meditation,
                     "Meditated for " + std::to_string(command.amount) + " hours; Qi +" +
-                    std::to_string(meditation.qiGained) + ".");
+                    std::to_string(meditation.qiGained) + ", max Qi +" +
+                    std::to_string(meditation.maximumQiGained) + ".");
             return result;
         }
         case core::CommandType::AttemptBreakthrough: {
@@ -74,6 +90,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::AdvanceDay: {
+            state_.hoursIntoDay = 0.0;
             advanceDay();
             result.success = true;
             result.message = "One day passes; the world continues moving.";
@@ -128,6 +145,69 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::UseBreakthroughItem: {
+            const auto item = items_.items().find(command.targetId);
+            if (item == items_.items().end() || item->second.breakthroughDifficultyReduction <= 0.0) {
+                result.message = "That item does not aid breakthroughs.";
+                return result;
+            }
+            if (!character().inventory.remove(command.targetId, 1, item->second.weight)) {
+                result.message = "The item is not in the character's inventory.";
+                return result;
+            }
+            character().cultivation.pendingBreakthroughReduction =
+                std::min(balance_.cultivation.maximumPendingBreakthroughReduction,
+                    character().cultivation.pendingBreakthroughReduction +
+                        item->second.breakthroughDifficultyReduction);
+            result.success = true;
+            result.message = "Used " + item->second.name + "; the next breakthrough is " +
+                std::to_string(item->second.breakthroughDifficultyReduction) + " difficulty easier.";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::TrainTechnique: {
+            const auto* technique = data_.technique(command.targetId);
+            if (!technique || technique->role != "training") {
+                result.message = "That technique cannot be used for deliberate training.";
+                return result;
+            }
+            if (std::find(character().learnedCombatSkills.begin(), character().learnedCombatSkills.end(),
+                command.targetId) == character().learnedCombatSkills.end()) {
+                result.message = "The character has not learned " + technique->name + ".";
+                return result;
+            }
+            const double hours = command.amount;
+            if (!std::isfinite(hours) || hours <= 0.0 || hours != std::floor(hours)) {
+                result.message = "Choose a positive whole-hour training duration.";
+                return result;
+            }
+            const auto training = progression_.trainTechnique(character(), command.targetId, hours);
+            result.success = training.success;
+            result.message = training.message;
+            if (training.success) {
+                advanceHours(hours);
+                recordEvent(core::DomainEventType::Training, training.message);
+            }
+            return result;
+        }
+        case core::CommandType::MasterAdjustQi: {
+            if (!state_.masterMode) {
+                result.message = "Qi adjustment is only available in Master Mode.";
+                return result;
+            }
+            if (!std::isfinite(command.amount) || command.amount <= 0.0) {
+                result.message = "Enter a positive Qi amount to add.";
+                return result;
+            }
+            auto& cultivation = character().cultivation;
+            cultivation.currentQi += command.amount;
+            cultivation.maximumQi += command.amount;
+            result.success = true;
+            result.message = "Master Mode: added " + std::to_string(command.amount) +
+                " Qi to both current and maximum Qi.";
+            recordEvent(core::DomainEventType::Custom, result.message);
+            return result;
+        }
         case core::CommandType::Save:
             if (save(result.message)) { result.success = true; return result; }
             return result;
@@ -137,6 +217,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
     }
     result.message = "Unknown command.";
     return result;
+}
+
+void GameSession::advanceHours(double hours) {
+    if (!std::isfinite(hours) || hours <= 0.0) return;
+    state_.hoursIntoDay += hours;
+    while (state_.hoursIntoDay >= 24.0) {
+        state_.hoursIntoDay -= 24.0;
+        advanceDay();
+    }
 }
 
 void GameSession::advanceDay() {
@@ -175,6 +264,18 @@ bool GameSession::load(std::string& message) {
         message = "Load failed: " + error;
         return false;
     }
+    progression_.beginCombatEncounter();
+    for (auto& method : state_.character.cultivation.methods) {
+        if (method.talentMultiplier <= 0.0) {
+            const auto* definition = data_.method(method.id);
+            method.talentMultiplier = systems::methodTalentFallback(
+                balance_, definition ? definition->grade : "C");
+        }
+    }
+    if (state_.character.cultivation.lastBreakthroughQiCost <= 0.0)
+        state_.character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
+    state_.character.cultivation.qiRecoveryPerDay =
+        cultivation_.calculateQiRecoveryPerDay(state_.character);
     events_.clear();
     message = "Game loaded from " + savePath_ + ".";
     recordEvent(core::DomainEventType::Load, message);

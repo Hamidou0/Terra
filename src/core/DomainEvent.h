@@ -9,6 +9,7 @@ enum class DomainEventType {
     Meditation,
     Breakthrough,
     MethodChanged,
+    Training,
     Combat,
     Item,
     World,

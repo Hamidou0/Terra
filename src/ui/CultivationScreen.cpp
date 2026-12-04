@@ -12,10 +12,18 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     }
     auto& character = session.character();
     const auto& data = session.data();
-    const auto* stage = session.cultivation().currentStage(character.cultivation);
-    const auto* next = session.cultivation().nextStage(character.cultivation);
+    auto& engine = session.cultivation();
+    const auto* stage = engine.currentStage(character.cultivation);
+    const auto* realm = engine.currentRealm(character.cultivation);
+    std::string nextRealmId;
+    const auto* next = engine.nextStage(character.cultivation, &nextRealmId);
+    const auto* nextRealm = next ? engine.realmFor(nextRealmId) : nullptr;
+    const double nextCost = engine.nextBreakthroughCost(character.cultivation);
+    const double difficulty = engine.effectiveBreakthroughDifficulty(character.cultivation);
+    const double chance = engine.breakthroughChance(character, character.cultivation);
+    const auto perHour = engine.estimateMeditation(character, character.cultivation, 1.0, 1.0);
 
-    ImGui::SetNextWindowSize(ImVec2(1000, 720), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(1000, 760), ImGuiCond_FirstUseEver);
     ImGui::Begin("Cultivation");
     if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
     ImGui::SameLine();
@@ -28,36 +36,49 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::Separator();
 
-    ImGui::Text("Current realm: %s", stage ? stage->name.c_str() : character.cultivation.realmId.c_str());
-    ImGui::Text("Qi: %.3f / %.3f", character.cultivation.currentQi, character.cultivation.maximumQi);
-    ImGui::Text("Qi experience: %.3f | Recovery: %.4f / day", character.cultivation.qiExperience,
-        character.cultivation.qiRecoveryPerDay);
-    if (next)
-        ImGui::TextDisabled("Next stage: %s | Cost %.2f Qi | Base success %.0f%%", next->name.c_str(),
-            next->breakthroughQiCost, next->baseSuccessChance * 100.0);
-    else
-        ImGui::TextDisabled("No further configured stage.");
+    ImGui::Text("Realm: %s — %s", realm ? realm->name.c_str() : character.cultivation.realmId.c_str(),
+        stage ? stage->name.c_str() : "Unknown stage");
+    if (realm) ImGui::TextDisabled("%s", realm->realmGroup.c_str());
+    ImGui::Text("Qi: %.3f / %.3f | Qi experience: %.3f", character.cultivation.currentQi,
+        character.cultivation.maximumQi, character.cultivation.qiExperience);
+    ImGui::Text("Passive recovery: %.4f / day", character.cultivation.qiRecoveryPerDay);
+    ImGui::Text("Current realm Qi growth multiplier: %.2fx",
+        engine.currentQiGrowthMultiplier(character.cultivation));
+    ImGui::Text("Meditation per hour: Qi +%.4f potential | Max Qi +%.4f",
+        perHour.qiPotential, perHour.maximumQiGained);
 
     ImGui::Separator();
     ImGui::Text("Active method");
-    const registry::MethodDefinition* active = nullptr;
+    const core::CultivationMethodState* activeState = nullptr;
     for (const auto& method : character.cultivation.methods) {
-        if (method.activelyCultivated) {
-            active = data.method(method.id);
-            break;
-        }
+        if (method.activelyCultivated) { activeState = &method; break; }
     }
-    if (active) ImGui::Text("%s (%s grade)", active->name.c_str(), active->grade.c_str());
-    else ImGui::TextDisabled("No method is actively cultivated.");
-    if (active && !active->description.empty()) ImGui::TextWrapped("%s", active->description.c_str());
+    const registry::MethodDefinition* activeDefinition =
+        activeState ? data.method(activeState->id) : nullptr;
+    if (activeState) {
+        const char* grade = activeDefinition ? activeDefinition->grade.c_str() : "?";
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s",
+            activeDefinition ? activeDefinition->name.c_str() : activeState->name.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%s grade)", grade);
+        ImGui::Text("Talent %.2fx | Recovery spec %.2fx | Capacity spec %.2fx",
+            activeState->talentMultiplier, activeState->qiRecoveryMultiplier,
+            activeState->qiCapacityMultiplier);
+        if (activeDefinition && !activeDefinition->description.empty())
+            ImGui::TextWrapped("%s", activeDefinition->description.c_str());
+    } else {
+        ImGui::TextDisabled("No method is actively cultivated. Cultivation is only %.0f%% effective.",
+            session.balance().cultivation.noActiveMethodCultivationMultiplier * 100.0);
+    }
 
     const auto& methods = character.cultivation.methods;
     if (methods.empty()) {
         ImGui::TextDisabled("The character has not learned a cultivation method yet.");
-    } else if (ImGui::BeginTable("methods-table", 4,
+    } else if (ImGui::BeginTable("methods-table", 5,
         ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("Method");
         ImGui::TableSetupColumn("Grade");
+        ImGui::TableSetupColumn("Talent");
         ImGui::TableSetupColumn("Mastery");
         ImGui::TableSetupColumn("Active");
         ImGui::TableHeadersRow();
@@ -67,6 +88,9 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(definition ? definition->name.c_str() : method.name.c_str());
             ImGui::TableNextColumn(); ImGui::TextUnformatted(definition ? definition->grade.c_str() : "—");
+            ImGui::TableNextColumn();
+            if (method.talentMultiplier > 0.0) ImGui::Text("%.2fx", method.talentMultiplier);
+            else ImGui::TextDisabled("—");
             ImGui::TableNextColumn(); ImGui::Text("%d", method.masteryRank);
             ImGui::TableNextColumn();
             ImGui::BeginDisabled(method.activelyCultivated);
@@ -85,6 +109,9 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::Separator();
     ImGui::Text("Meditation");
     ImGui::SliderFloat("Hours", &meditationHours_, 1.0f, 72.0f, "%.0f h");
+    const auto preview = engine.estimateMeditation(character, character.cultivation, meditationHours_, 1.0);
+    ImGui::Text("Expected: Qi +%.3f (potential %.3f) | Max Qi +%.3f", preview.qiGained,
+        preview.qiPotential, preview.maximumQiGained);
     if (ImGui::Button("Meditate")) {
         core::Command command;
         command.type = core::CommandType::Meditate;
@@ -94,21 +121,103 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     }
     ImGui::SameLine();
     if (ImGui::Button("Restore Qi (24h)")) {
-        const double restored = session.cultivation().restoreQi(character, 24.0, false);
+        const double restored = engine.restoreQi(character, 24.0, false);
         session.setStatus("Restored " + std::to_string(restored) + " Qi over a day of rest.");
     }
 
     ImGui::Separator();
-    ImGui::Text("Progression");
-    ImGui::BeginDisabled(!next || character.cultivation.currentQi < next->breakthroughQiCost);
-    if (ImGui::Button("Attempt breakthrough")) {
-        core::Command command;
-        command.type = core::CommandType::AttemptBreakthrough;
-        const auto result = session.execute(command);
-        session.setStatus(result.message);
+    ImGui::Text("Breakthrough");
+    if (next) {
+        ImGui::Text("Next: %s — %s",
+            nextRealm ? nextRealm->name.c_str() : nextRealmId.c_str(), next->name.c_str());
+        ImGui::Text("Qi cost: %.2f | Difficulty: %.1f / 100", nextCost, difficulty);
+        const bool majorNext = nextRealmId != character.cultivation.realmId;
+        ImGui::Text("Qi growth multiplier after success: %.2fx%s",
+            engine.nextQiGrowthMultiplier(character.cultivation),
+            majorNext ? "" : " (current realm retained)");
+        ImGui::Text("Core-attribute multiplier after success: %.2fx%s",
+            engine.nextCoreAttributeMultiplier(character.cultivation),
+            majorNext ? "" : " (minor stage: no realm-wide multiplication)");
+        if (character.cultivation.pendingBreakthroughReduction > 0.0) {
+            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
+                "Pending pill/treasure reduction: -%.1f difficulty", character.cultivation.pendingBreakthroughReduction);
+        }
+        if (difficulty >= 100.0) {
+            ImGui::TextColored(ImVec4(0.90f, 0.40f, 0.35f, 1.0f),
+                "This breakthrough is impossible until difficulty is reduced.");
+        } else if (difficulty <= 0.0) {
+            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "Success chance: 100.0%%");
+        } else {
+            ImGui::Text("Success chance: %.1f%%", chance * 100.0);
+        }
+        ImGui::TextDisabled("Chance uses (1 - difficulty/100)^%.1f, then Insight, Spiritual Root, and method talent.",
+            session.balance().cultivation.breakthroughDifficultyExponent);
+        if (character.cultivation.breakthroughDifficulty > 0.0)
+            ImGui::TextDisabled("Accumulated failure penalty: +%.1f difficulty",
+                character.cultivation.breakthroughDifficulty);
+        ImGui::BeginDisabled(character.cultivation.currentQi < nextCost);
+        if (ImGui::Button("Attempt breakthrough")) {
+            core::Command command;
+            command.type = core::CommandType::AttemptBreakthrough;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::EndDisabled();
+        if (character.cultivation.currentQi < nextCost) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("Not enough current Qi.");
+        }
+        if (nextCost > character.cultivation.maximumQi) {
+            ImGui::TextDisabled(
+                "This breakthrough costs more than your current maximum Qi; meditate to deepen your Dantian first.");
+        }
+    } else {
+        ImGui::TextDisabled("No further configured stage.");
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
+
+    ImGui::Separator();
+    ImGui::Text("Breakthrough aids");
+    bool listedAid = false;
+    for (const auto& stack : character.inventory.stacks) {
+        const auto found = session.items().items().find(stack.itemId);
+        if (found == session.items().items().end() || found->second.breakthroughDifficultyReduction <= 0.0 ||
+            stack.quantity <= 0) continue;
+        listedAid = true;
+        ImGui::PushID(("aid-" + stack.itemId).c_str());
+        ImGui::Text("%s x%d — difficulty -%.1f", found->second.name.c_str(), stack.quantity,
+            found->second.breakthroughDifficultyReduction);
+        ImGui::SameLine();
+        if (ImGui::Button("Use")) {
+            core::Command command;
+            command.type = core::CommandType::UseBreakthroughItem;
+            command.targetId = stack.itemId;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::PopID();
+    }
+    if (!listedAid) ImGui::TextDisabled("No breakthrough pills or treasures in the pack.");
+
+    if (session.state().masterMode) {
+        ImGui::Separator();
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Master Mode — Qi Sandbox");
+        ImGui::TextDisabled("Add an arbitrary amount to both current and maximum Qi.");
+        ImGui::SetNextItemWidth(240.0f);
+        ImGui::InputDouble("Amount", &masterQiAmount_, 100.0, 10000.0, "%.3f");
+        if (ImGui::Button("Add to Qi & Max Qi")) {
+            core::Command command;
+            command.type = core::CommandType::MasterAdjustQi;
+            command.amount = masterQiAmount_;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("Current: %.3f / %.3f", character.cultivation.currentQi,
+            character.cultivation.maximumQi);
+    }
+
+    ImGui::Separator();
+    ImGui::Text("Progression");
     if (ImGui::Button("Advance one day")) {
         core::Command command;
         command.type = core::CommandType::AdvanceDay;

@@ -50,11 +50,12 @@ private:
     void ensureInitialized(app::GameSession& session);
     void buildActions(const app::GameSession& session);
     void resetFighters(app::GameSession& session);
-    void drawFighterPanel(const char* id, core::Combatant& fighter, Intent& intent, int& attackIndex,
-                          int& defenseIndex, bool& aiControlled, int& aiTier, char* nameBuffer,
-                          char* targetBuffer, double& qi, double& maximumQi, bool actionsLocked);
+    void drawFighterPanel(const app::GameSession& session, const char* id, core::Combatant& fighter,
+                          Intent& intent, int& attackIndex, int& defenseIndex, bool& aiControlled,
+                          int& aiTier, char* nameBuffer, char* targetBuffer, double& qi,
+                          double& maximumQi, bool actionsLocked);
     void drawActionCombo(const char* label, int& index, const std::vector<ActionOption>& options);
-    void drawActionDetails(const ActionOption& option) const;
+    void drawActionDetails(const app::GameSession& session, const ActionOption& option) const;
     void drawPhase2Panel(app::GameSession& session);
     void drawFleePanel(app::GameSession& session);
     ActionOption aiAction(app::GameSession& session, const core::Combatant& fighter) const;
@@ -72,6 +73,8 @@ private:
                                      core::Combatant& defender, const ActionOption& attack,
                                      const ActionOption* reaction, double damageScale);
     void recordRaw(const core::Combatant& attacker, const core::CombatResult& result);
+    void awardCombatXp(app::GameSession& session, const core::Combatant& user,
+                       const ActionOption* action, bool connected);
     void finishExchange(app::GameSession& session);
     void logExchange();
     void log(const std::string& line, bool failure = false, bool header = false);

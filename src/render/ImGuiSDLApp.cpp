@@ -57,7 +57,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
 
         switch (screen) {
             case app::AppScreen::MainMenu:
-                mainMenu.draw(session, screen, running);
+                mainMenu.draw(session, screen, running, characterCreation);
                 break;
             case app::AppScreen::CharacterCreation:
                 characterCreation.draw(session, screen);

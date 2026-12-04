@@ -1,9 +1,11 @@
 #include "CharacterCreationScreen.h"
 
 #include "systems/AncestryEngine.h"
+#include "systems/CultivationEngine.h"
 
 #include <imgui.h>
 #include <algorithm>
+#include <cstdio>
 #include <stdexcept>
 #include <vector>
 
@@ -16,6 +18,56 @@ const char* gradeColor(const std::string& grade) {
     if (grade == "C") return "#D7D2C4";
     return "#8D8A82";
 }
+
+bool knowsTechnique(const core::Character& character, const std::string& techniqueId) {
+    return std::find(character.learnedCombatSkills.begin(), character.learnedCombatSkills.end(),
+               techniqueId) != character.learnedCombatSkills.end();
+}
+
+bool knowsMethod(const core::Character& character, const std::string& methodId) {
+    return std::any_of(character.cultivation.methods.begin(), character.cultivation.methods.end(),
+        [&methodId](const auto& method) { return method.id == methodId; });
+}
+
+void learnTechnique(core::Character& character, const registry::TechniqueDefinition& technique) {
+    if (!knowsTechnique(character, technique.id))
+        character.learnedCombatSkills.push_back(technique.id);
+}
+
+void learnMethod(core::Character& character, const registry::MethodDefinition& method,
+                 const config::BalanceConfig& balance) {
+    if (knowsMethod(character, method.id)) return;
+    core::CultivationMethodState state;
+    state.id = method.id;
+    state.name = method.name;
+    state.masteryRank = 1;
+    state.talentMultiplier = systems::rollMethodTalent(balance, method.grade);
+    state.attributeGrowthMultipliers = method.attributeGrowthMultipliers;
+    state.qiCapacityMultiplier = method.qiCapacityMultiplier;
+    state.qiRecoveryMultiplier = method.qiRecoveryMultiplier;
+    state.activelyCultivated = std::none_of(character.cultivation.methods.begin(),
+        character.cultivation.methods.end(), [](const auto& known) { return known.activelyCultivated; });
+    character.cultivation.methods.push_back(std::move(state));
+}
+}
+
+void CharacterCreationScreen::startFresh(bool masterMode) {
+    initialized_ = false;
+    masterMode_ = masterMode;
+    useParents_ = false;
+    raceIndex_ = 0;
+    subraceIndex_ = 0;
+    backgroundIndex_ = 0;
+    templateIndex_ = 0;
+    motherRaceIndex_ = 0;
+    motherSubraceIndex_ = 0;
+    fatherRaceIndex_ = 0;
+    fatherSubraceIndex_ = 0;
+    mother_ = core::ParentProfile{};
+    father_ = core::ParentProfile{};
+    draft_ = core::Character{};
+    message_.clear();
+    std::snprintf(name_, sizeof(name_), "New Cultivator");
 }
 
 void CharacterCreationScreen::ensureInitialized(app::GameSession& session) {
@@ -91,8 +143,225 @@ void CharacterCreationScreen::regenerate(app::GameSession& session, bool consume
     }
 }
 
+void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
+    const auto& data = session.data();
+    // Master Mode ignores encumbrance so any item can be granted before play.
+    double catalogWeight = 0.0;
+    for (const auto& [id, item] : session.items().items()) {
+        (void)id;
+        catalogWeight += item.weight;
+    }
+    draft_.inventory.maximumWeight = std::max(draft_.inventory.maximumWeight, catalogWeight + 100.0);
+
+    ImGui::Separator();
+    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Master Mode");
+    ImGui::TextDisabled("Edit the draft before beginning. Changing race, background, or lineage rerolls and "
+                        "overwrites these edits.");
+
+    std::vector<const char*> gradeNames;
+    for (const auto& grade : data.grades()) gradeNames.push_back(grade.id.c_str());
+    const auto gradeCombo = [&](const char* label, std::string& grade) {
+        if (gradeNames.empty()) return;
+        int index = 0;
+        for (std::size_t i = 0; i < data.grades().size(); ++i) {
+            if (data.grades()[i].id == grade) { index = static_cast<int>(i); break; }
+        }
+        ImGui::SetNextItemWidth(90.0f);
+        if (ImGui::Combo(label, &index, gradeNames.data(), static_cast<int>(gradeNames.size())))
+            grade = data.grades()[static_cast<std::size_t>(index)].id;
+    };
+
+    if (ImGui::CollapsingHeader("Attributes and identity", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::InputInt("Age", &draft_.age);
+        if (draft_.age < 0) draft_.age = 0;
+        ImGui::InputInt("Maximum lifespan", &draft_.maximumLifespan);
+        if (draft_.maximumLifespan < 1) draft_.maximumLifespan = 1;
+        ImGui::DragScalar("Movement multiplier", ImGuiDataType_Double, &draft_.movementMultiplier, 0.01f,
+            nullptr, nullptr, "%.2f");
+        if (draft_.movementMultiplier < 0.0) draft_.movementMultiplier = 0.0;
+
+        ImGui::Separator();
+        for (const auto& definition : data.attributes()) {
+            const auto found = draft_.attributes.find(definition.id);
+            if (found == draft_.attributes.end()) continue;
+            auto& state = found->second;
+            ImGui::PushID(definition.id.c_str());
+            ImGui::SetNextItemWidth(160.0f);
+            ImGui::DragScalar(definition.name.c_str(), ImGuiDataType_Double, &state.value, 1.0f,
+                &definition.minimum, &definition.maximum, "%.1f");
+            ImGui::SameLine();
+            gradeCombo("Potential", state.potentialGrade);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(110.0f);
+            ImGui::DragScalar("XP", ImGuiDataType_Double, &state.experience, 1.0f, nullptr, nullptr, "%.1f");
+            ImGui::PopID();
+        }
+    }
+
+    if (ImGui::CollapsingHeader("Spiritual root and affinities", ImGuiTreeNodeFlags_DefaultOpen)) {
+        gradeCombo("Root grade", draft_.spiritualRoot.grade);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(150.0f);
+        ImGui::DragScalar("Root value", ImGuiDataType_Double, &draft_.spiritualRoot.currentValue, 0.1f,
+            nullptr, nullptr, "%.2f");
+        ImGui::Checkbox("Neutral root", &draft_.spiritualRoot.neutral);
+
+        if (ImGui::BeginTable("master-affinities", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+            ImGui::TableSetupColumn("Element");
+            ImGui::TableSetupColumn("Grade");
+            ImGui::TableSetupColumn("Value");
+            ImGui::TableSetupColumn("Learning");
+            ImGui::TableSetupColumn("Resistance");
+            ImGui::TableSetupColumn("Comprehension");
+            ImGui::TableHeadersRow();
+            for (const auto& element : data.elements()) {
+                const auto found = draft_.affinities.find(element.id);
+                if (found == draft_.affinities.end()) continue;
+                auto& affinity = found->second;
+                ImGui::PushID(element.id.c_str());
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(element.name.c_str());
+                ImGui::TableNextColumn(); gradeCombo("##grade", affinity.grade);
+                ImGui::TableNextColumn();
+                ImGui::SetNextItemWidth(90.0f);
+                ImGui::DragScalar("##value", ImGuiDataType_Double, &affinity.currentValue, 0.1f, nullptr,
+                    nullptr, "%.1f");
+                ImGui::TableNextColumn();
+                ImGui::SetNextItemWidth(90.0f);
+                ImGui::DragScalar("##learning", ImGuiDataType_Double, &affinity.learningSpeed, 0.01f, nullptr,
+                    nullptr, "%.2f");
+                ImGui::TableNextColumn();
+                ImGui::SetNextItemWidth(90.0f);
+                ImGui::DragScalar("##resist", ImGuiDataType_Double, &affinity.resistance, 0.01f, nullptr,
+                    nullptr, "%.2f");
+                ImGui::TableNextColumn();
+                ImGui::SetNextItemWidth(90.0f);
+                ImGui::DragScalar("##comp", ImGuiDataType_Double, &affinity.comprehension, 0.01f, nullptr,
+                    nullptr, "%.2f");
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    }
+
+    if (ImGui::CollapsingHeader("Cultivation methods")) {
+        if (ImGui::Button("Learn every method")) {
+            for (const auto& method : data.methods()) learnMethod(draft_, method, session.balance());
+            message_ = "Learned every configured cultivation method.";
+        }
+        if (ImGui::BeginTable("master-methods", 3,
+            ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("Method");
+            ImGui::TableSetupColumn("Grade");
+            ImGui::TableSetupColumn("Action");
+            ImGui::TableHeadersRow();
+            for (const auto& method : data.methods()) {
+                ImGui::PushID(method.id.c_str());
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(method.name.c_str());
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(method.grade.c_str());
+                ImGui::TableNextColumn();
+                if (knowsMethod(draft_, method.id)) {
+                    ImGui::TextDisabled("Known");
+                } else if (ImGui::Button("Learn")) {
+                    learnMethod(draft_, method, session.balance());
+                    message_ = "Learned " + method.name + ".";
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    }
+
+    if (ImGui::CollapsingHeader("Combat techniques")) {
+        if (ImGui::Button("Learn every technique")) {
+            for (const auto& technique : data.techniques()) learnTechnique(draft_, technique);
+            message_ = "Learned every configured combat technique.";
+        }
+        if (ImGui::BeginTable("master-techniques", 4,
+            ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("Technique");
+            ImGui::TableSetupColumn("Role");
+            ImGui::TableSetupColumn("Qi / Stamina");
+            ImGui::TableSetupColumn("Action");
+            ImGui::TableHeadersRow();
+            for (const auto& technique : data.techniques()) {
+                ImGui::PushID(technique.id.c_str());
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(technique.name.c_str());
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(technique.role.c_str());
+                ImGui::TableNextColumn(); ImGui::Text("%.3f / %.1f", technique.qiCost,
+                    technique.staminaCost);
+                ImGui::TableNextColumn();
+                if (knowsTechnique(draft_, technique.id)) {
+                    ImGui::TextDisabled("Known");
+                } else if (ImGui::Button("Learn")) {
+                    learnTechnique(draft_, technique);
+                    message_ = "Learned " + technique.name + ".";
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    }
+
+    if (ImGui::CollapsingHeader("Inventory items")) {
+        if (ImGui::Button("Add every item")) {
+            int added = 0;
+            for (const auto& [id, item] : session.items().items()) {
+                (void)id;
+                if (draft_.inventory.add(item, 1)) ++added;
+            }
+            message_ = "Added " + std::to_string(added) + " item(s) to the pack.";
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("Carry weight is uncapped in Master Mode.");
+
+        std::vector<const core::ItemDefinition*> catalog;
+        for (const auto& [id, item] : session.items().items()) {
+            (void)id;
+            catalog.push_back(&item);
+        }
+        std::sort(catalog.begin(), catalog.end(),
+            [](const auto* left, const auto* right) { return left->name < right->name; });
+
+        if (ImGui::BeginChild("master-item-list", ImVec2(0.0f, 280.0f), ImGuiChildFlags_Borders)) {
+            if (ImGui::BeginTable("master-items", 4,
+                ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+                ImGui::TableSetupColumn("Item");
+                ImGui::TableSetupColumn("Category");
+                ImGui::TableSetupColumn("Owned");
+                ImGui::TableSetupColumn("Action");
+                ImGui::TableHeadersRow();
+                for (const auto* item : catalog) {
+                    int owned = 0;
+                    for (const auto& stack : draft_.inventory.stacks) {
+                        if (stack.itemId == item->id) owned += stack.quantity;
+                    }
+                    ImGui::PushID(item->id.c_str());
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn(); ImGui::TextUnformatted(item->name.c_str());
+                    ImGui::TableNextColumn(); ImGui::TextUnformatted(item->category.c_str());
+                    ImGui::TableNextColumn(); ImGui::Text("%d", owned);
+                    ImGui::TableNextColumn();
+                    if (ImGui::Button("Add")) {
+                        if (draft_.inventory.add(*item, 1))
+                            message_ = "Added " + item->name + ".";
+                        else
+                            message_ = "Could not add " + item->name + ". Raise the carry weight.";
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndTable();
+            }
+        }
+        ImGui::EndChild();
+    }
+}
+
 void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ensureInitialized(session);
+
     const auto& data = session.data();
     const auto& races = data.races();
     const auto& backgrounds = data.backgrounds();
@@ -103,9 +372,15 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     }
 
     ImGui::SetNextWindowSize(ImVec2(1080, 760), ImGuiCond_FirstUseEver);
-    ImGui::Begin("Character Creation — First Cultivation");
-    ImGui::TextWrapped("Choose an origin and background. Numeric attributes and potential grades are rolled separately; "
-                       "lineage can pass grades, ranges, anatomy, senses, and rare outliers.");
+    ImGui::Begin(masterMode_ ? "Master Mode — Character Creation" : "Character Creation — First Cultivation");
+    if (masterMode_) {
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+            "Master Mode: roll or choose an origin, then freely edit attributes, characteristics, items, "
+            "techniques, and methods before beginning.");
+    } else {
+        ImGui::TextWrapped("Choose an origin and background. Numeric attributes and potential grades are rolled separately; "
+                           "lineage can pass grades, ranges, anatomy, senses, and rare outliers.");
+    }
     ImGui::Separator();
 
     bool regenerateRequested = false;
@@ -278,6 +553,8 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
         }
     }
 
+    if (masterMode_) drawMasterEditor(session);
+
     ImGui::Separator();
     if (!message_.empty()) ImGui::TextWrapped("%s", message_.c_str());
     if (rerollsRemaining() > 0) {
@@ -288,12 +565,16 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(draft_.attributes.empty());
-    if (ImGui::Button("Begin Journey")) {
+    if (ImGui::Button(masterMode_ ? "Begin Journey (Master Mode)" : "Begin Journey")) {
         const std::string templateId = templates.empty()
             ? "frontier" : templates[static_cast<std::size_t>(templateIndex_)].id;
         draft_.name = name_;
-        session.beginNewGame(draft_, templateId);
-        session.setStatus("The journey begins. Review the character sheet, then explore the world.");
+        session.beginNewGame(draft_, templateId, masterMode_);
+        session.setStatus(masterMode_
+            ? "The Master Mode journey begins with your edited character."
+            : "The journey begins. Review the character sheet, then explore the world.");
+        initialized_ = false;
+        masterMode_ = false;
         screen = app::AppScreen::CharacterSheet;
     }
     ImGui::EndDisabled();

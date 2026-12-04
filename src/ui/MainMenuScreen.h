@@ -4,9 +4,12 @@
 
 namespace terra::ui {
 
+class CharacterCreationScreen;
+
 class MainMenuScreen {
 public:
-    void draw(app::GameSession& session, app::AppScreen& screen, bool& quitRequested);
+    void draw(app::GameSession& session, app::AppScreen& screen, bool& quitRequested,
+              CharacterCreationScreen& characterCreation);
 };
 
 } // namespace terra::ui

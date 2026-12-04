@@ -1,6 +1,6 @@
 # Terra — Session Change Log
 
-This file records the changes made during the current implementation session so they can be reviewed and tracked. It covers the Milestone A foundation work plus the combat sandbox / two-phase combat work.
+This file records the changes made during the current implementation session so they can be reviewed and tracked. It covers the Milestone A foundation work, the combat sandbox / two-phase combat work, Master Mode character setup, and the cultivation realm/talent/cost/difficulty overhaul.
 
 ## 1. Build, project structure, and tooling
 
@@ -138,7 +138,84 @@ This file records the changes made during the current implementation session so 
 - Defense-versus-defense exchanges recover 5% more (`defenseVsDefenseStaminaBonus`), i.e. 5.25% of maximum.
 - Applied the recovery in both the full-game Sparring screen and the Debug Combat Sandbox.
 
-## 9. Verification
+## 9. Master Mode
+
+- Added **Debug Tools → Master Mode** to the main menu. It uses the same character-creation flow as New Game.
+- Master Mode starts a fresh draft and exposes editable setup controls before the journey begins:
+  - core attribute numeric values, potential grades, and experience
+  - age, maximum lifespan, and movement multiplier
+  - Spiritual Root grade, value, and neutrality
+  - elemental affinity grades, values, learning speed, resistance, and comprehension
+- Added setup-time grants:
+  - learn every configured cultivation method, or individual methods
+  - learn every configured combat technique, or individual techniques
+  - add every configured item, or individual items
+- Master Mode raises the draft's carry capacity enough to hold the full item catalog, so all grants can be taken before play.
+- Added `CharacterCreationScreen::startFresh(bool masterMode)` so New Game and Master Mode both reset stale creation state.
+- Beginning a Master Mode journey starts the normal game with the edited character while retaining the Master Mode flag for in-game sandbox controls.
+- Master Mode is recorded on `GameState::masterMode` and persisted in saves, so the flag survives the journey and is restored on load.
+- Added a **Master Mode — Qi Sandbox** section to the Cultivation screen: an arbitrary-amount field plus a button that issues `MasterAdjustQi` to add the entered value to both current Qi and maximum Qi. The command rejects non-positive amounts and is unavailable outside Master Mode.
+- Extended the save/load round-trip test to cover the persisted Master Mode flag.
+- Updated `README.md`, the mechanics specification, and the functionality tracker for Master Mode.
+
+## 10. Meditation and maximum-Qi scaling
+
+- Meditation Qi intake now multiplies the configured ambient rate by Spiritual Root grade (registry growth multiplier) and value, Qi Control, Spiritual Essence, Divine Sense, and the active method's Qi Recovery multiplier.
+- Maximum-Qi growth is now a visible per-hour gain (`maximumQiGrowthBasePerHour`, default 0.004) scaled by Spiritual Root grade/value, Spiritual Essence, Constitution, Insight, and the active method's Qi Capacity multiplier. Previously it was roughly 0.00005 per 8-hour session and did not depend on root, body stats, or the method.
+- Capacity growth is applied before Qi intake, so meditating at full capacity still increases both maximum and current Qi.
+- The meditation event log now reports maximum Qi gained alongside current Qi gained.
+- Added tunables to `BalanceConfig` and `data/balance.json`: `meditationEssenceBaseline/Divisor`, `meditationInsightBaseline/Divisor`, `meditationDivineSenseBaseline/Divisor`, `maximumQiGrowthBasePerHour`, and `maximumQiGrowthConstitutionBaseline/Divisor`.
+- Added regression checks for root/attribute scaling, active-method scaling, and full-capacity meditation growth.
+
+## 11. Cultivation realm display, method talent, cost scaling, and breakthrough difficulty
+
+- Realm display now shows the parent realm name plus the stage in both the Character Sheet and the Cultivation screen (for example, `Foundation Establishment - Middle`), with the realm group shown alongside it.
+- Added a permanent per-character talent roll to every learned cultivation method. A method's talent is drawn once from its grade range and stored on `CultivationMethodState::talentMultiplier`; it is rolled during background starting-method creation, Master Mode grants, and manual learning.
+- Added grade talent ranges to `BalanceConfig` / `data/balance.json`: D `0.05-0.25`, C `0.80-1.20`, B `1.50-2.50`, A `3.00-5.00`, S `8.00-12.00`. C averages 1.0, so S averages 10x C.
+- Cultivating without an active method now uses `noActiveMethodCultivationMultiplier` (default `0.05`), making it 5% as effective as baseline C-grade cultivation for both Qi intake and maximum-Qi growth.
+- Meditation applies `rolled talent x method specialization` separately to current-Qi intake (Qi Recovery) and maximum-Qi growth (Qi Capacity). Passive Qi recovery and the derived-stat recovery estimate use the same method contribution.
+- Breakthrough Qi costs now scale from the cost of the last successful transition. Minor stages within a realm use `minorBreakthroughCostMultiplier` (default 2x); entering another realm uses that realm's `majorBreakthroughCostMultiplier` (default 10x; later immortal realms use 100x). Costs are capped by `maximumBreakthroughQiCost` and displayed before an attempt.
+- A failed attempt no longer advances cost scaling, so retrying the same stage costs the same amount until a success.
+- Added persistent `breakthroughDifficulty` (0-100), configured per realm/stage in `data/realms.json` with `breakthroughDifficultyBase` and `breakthroughDifficultyStep`. Failed attempts add `failedBreakthroughDifficultyIncrease`; successful attempts reset it.
+- Success chance uses `(1 - difficulty / 100) ^ breakthroughDifficultyExponent` before Insight, Spiritual Root, and method modifiers. Difficulty 0 is a guaranteed success; difficulty 100 is impossible until reduced.
+- Added typed item field `breakthroughDifficultyReduction` and three aids in `data/items.json`: Breakthrough Pill (-10), Spirit-Condensation Pill (-20), and Heavenly Breakthrough Talisman (-35). Reductions accumulate in `pendingBreakthroughReduction` up to `maximumPendingBreakthroughReduction` (default 200) and are spent by the next attempt.
+- Added `UseBreakthroughItem` to the command model and the Cultivation screen, along with previews of pending reductions, effective difficulty, success chance, and the actual Qi cost.
+- Saves now persist method talent rolls, the last successful breakthrough cost anchor, persistent breakthrough difficulty, and pending item reduction. Older saves receive a deterministic grade-midpoint talent fallback and a zero failure penalty.
+- Added regression tests for realm-grade talent ratios (no method/C/S), cost multipliers (2x/10x/100x), the exponential difficulty curve, item reductions, difficulty clamps, typed item data, and save round trips for the new fields.
+
+## 12. Realm progression multipliers
+
+- Extended destination-realm config in `data/realms.json` with `qiGrowthMultiplier` and `coreAttributeMultiplier`; cost, Qi-growth, and core-attribute multipliers stay separate and data-driven. `GameDataRegistry` parses them and rejects negative values.
+- Set the 100x breakthrough-cost tier from Body Integration onward: Body Integration, Grand Ascension, True Immortal, Golden Immortal, Taiyi Jade Immortal, and Dao Ancestor. Earlier destination realms use the standard 10x tier.
+- Standard 10x major realms use `qiGrowthMultiplier` 7x and `coreAttributeMultiplier` 3x. Body Integration and later 100x realms use 50x and 10x respectively.
+- The current major realm's Qi growth multiplier now scales meditation current-Qi intake, meditation maximum-Qi growth, and passive Qi recovery. It does not multiply stored current Qi, maximum Qi, realm thresholds, or breakthrough costs. Minor-stage breakthroughs retain the current realm multiplier.
+- Successful major-realm entry permanently multiplies both the base numeric value and all method-tied numeric values of every core attribute by the destination's `coreAttributeMultiplier`. The configured breakthrough attribute gain is applied afterward, preserving the existing base-versus-method-tied split. Minor breakthroughs apply no realm-wide attribute multiplication.
+- `CultivationEngine` now exposes current/next Qi growth and next core-attribute multiplier previews. The Cultivation screen shows the current realm multiplier plus the after-success Qi growth and core-attribute multipliers alongside the actual cost, difficulty, and success chance.
+- Successful-breakthrough feedback reports the applied or retained Qi growth multiplier and the core-attribute multiplier.
+- Passive Qi recovery is recalculated immediately after a successful breakthrough so the UI reflects the new realm multiplier.
+- Added regression coverage for loaded realm multipliers, 50x meditation/passive-recovery scaling, minor-versus-major previews, base and method-tied attribute multiplication before gain, no multiplication on minor stages, and multiplier feedback text.
+
+## 13. Technique attribute XP and deliberate training
+
+- Added `attributeXpPerHour` to `TechniqueDefinition` and `data/techniques.json`, keyed by registered core attribute ID. Rates are non-negative and validated against the attribute registry. Manual items still only grant the technique; XP rates live on the technique.
+- Added rates to every existing offensive and defensive technique, plus a non-damaging `push_ups` training technique with Strength and Physical Stamina rates. Push-Ups is in the default known-technique set, and a training manual is available in the item bank.
+- Added `AttributeProgressionEngine`:
+  - deliberate training awards `attributeXpPerHour x hours` through the existing `CultivationEngine::trainAttribute` level-up rules
+  - potential-grade growth multipliers are preserved
+  - training projections show attributed XP and expected value gains before starting
+  - combat credit is tracked separately for every attribute and reset by `beginCombatEncounter`
+- Combat technique credits one hour per successful use, capped at 10 credited hours per attribute per encounter. The cap values are data-driven in `balance.json` (`combatTechniqueXpHoursPerUse`, `combatTechniqueXpAttributeHourCap`).
+- Extended `CombatResult` with `attackConnected` and `defenseApplied` flags:
+  - an offensive technique connects even when the target's defense reduces damage to zero
+  - a defensive technique counts when it actually meets an incoming attack, even if chip damage gets through
+  - evaded or interrupted attacks, failed Quick Defenses, unaffordable actions, and defenses chosen without an incoming attack do not award XP
+  - each executed technique is awarded once, including Phase 2 and Attack Through resolutions
+- Added `TrainTechnique` to the command model. Training advances the in-game clock through `GameSession::advanceHours`, which accumulates whole hours and rolls complete days through the normal day/age/passive-recovery path. `GameState::hoursIntoDay` is saved and loaded.
+- Character Sheet now has a Techniques tab that lists training rates, shows projected training XP for a chosen whole-hour duration, and reports actual gains. A started session can be advanced one hour at a time, completed in one step, or stopped mid-session with earned gains kept. Sparring and Debug Combat technique details also show training rates and the combat cap rule.
+- Combat XP messages report gains per attribute and mark awards limited by the encounter cap.
+- Added regression coverage for technique rate data, Push-Ups safety, training XP and potential-grade scaling, level-ups feeding effective attributes, combat-hour caps, per-attribute independence, encounter resets, and the new combat result flags.
+
+## 14. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

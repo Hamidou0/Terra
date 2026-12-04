@@ -2,6 +2,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
 #include "systems/CultivationEngine.h"
@@ -129,6 +130,438 @@ int main() {
     const auto badMeditation = cultivation.meditate(character, character.cultivation, -1.0, 1.0);
     check(!badMeditation.success, "negative meditation hours rejected");
 
+    // Meditation must respond to root quality, attributes, constitution, and method choice.
+    {
+        auto low = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        auto high = low;
+        low.cultivation.currentQi = 0.0;
+        high.cultivation.currentQi = 0.0;
+        low.cultivation.maximumQi = 100.0;
+        high.cultivation.maximumQi = 100.0;
+        low.cultivation.methods.clear();
+        high.cultivation.methods.clear();
+        low.spiritualRoot.grade = "D";
+        high.spiritualRoot.grade = "S";
+        low.spiritualRoot.currentValue = 0.0;
+        high.spiritualRoot.currentValue = 10.0;
+        for (const char* id : {"constitution", "spiritual_essence", "qi_control", "insight", "divine_sense"}) {
+            if (low.attributes.contains(id)) low.attributes[id].value = 1.0;
+            if (high.attributes.contains(id)) high.attributes[id].value = 10.0;
+        }
+        const auto lowMeditation = cultivation.meditate(low, low.cultivation, 24.0, 1.0);
+        const auto highMeditation = cultivation.meditate(high, high.cultivation, 24.0, 1.0);
+        check(highMeditation.qiGained > lowMeditation.qiGained * 2.0,
+            "meditation Qi gain scales with root and attributes");
+        check(highMeditation.maximumQiGained > lowMeditation.maximumQiGained * 2.0,
+            "meditation max Qi growth scales with root, essence, and constitution");
+
+        auto methodUser = high;
+        methodUser.cultivation = low.cultivation;
+        methodUser.cultivation.currentQi = 0.0;
+        methodUser.cultivation.maximumQi = 100.0;
+        terra::core::CultivationMethodState method;
+        method.id = "test_method";
+        method.activelyCultivated = true;
+        method.qiCapacityMultiplier = 2.0;
+        method.qiRecoveryMultiplier = 2.0;
+        methodUser.cultivation.methods.push_back(method);
+        const auto methodMeditation = cultivation.meditate(methodUser, methodUser.cultivation, 24.0, 1.0);
+        check(methodMeditation.qiGained > highMeditation.qiGained * 1.5,
+            "active method recovery multiplier raises meditation Qi gain");
+        check(methodMeditation.maximumQiGained > highMeditation.maximumQiGained * 1.5,
+            "active method capacity multiplier raises max Qi growth");
+    }
+
+    // Meditating at full capacity must still deepen the Dantian visibly.
+    {
+        auto full = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        full.cultivation.currentQi = full.cultivation.maximumQi;
+        const double beforeMaximumQi = full.cultivation.maximumQi;
+        const auto fullMeditation = cultivation.meditate(full, full.cultivation, 8.0, 1.0);
+        check(fullMeditation.maximumQiGained > 0.0, "full-capacity meditation grows max Qi");
+        check(full.cultivation.maximumQi > beforeMaximumQi, "max Qi increased from full-capacity meditation");
+        check(fullMeditation.qiGained > 0.0, "full-capacity meditation fills the new capacity room");
+    }
+
+    // Method grade talent: S is ten times C, and no method is 5% of C.
+    {
+        auto baseline = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        baseline.cultivation.currentQi = 0.0;
+        baseline.cultivation.maximumQi = 1.0e9;
+        baseline.cultivation.methods.clear();
+        baseline.spiritualRoot.currentValue = 5.0;
+        for (const char* id : {"constitution", "spiritual_essence", "qi_control", "insight", "divine_sense"}) {
+            if (baseline.attributes.contains(id)) baseline.attributes[id].value = 5.0;
+        }
+        auto withTalent = [&](double talent) {
+            auto user = baseline;
+            terra::core::CultivationMethodState method;
+            method.id = "talent_test_method";
+            method.activelyCultivated = true;
+            method.talentMultiplier = talent;
+            method.qiCapacityMultiplier = 1.0;
+            method.qiRecoveryMultiplier = 1.0;
+            user.cultivation.methods.push_back(method);
+            return cultivation.estimateMeditation(user, user.cultivation, 24.0, 1.0);
+        };
+        const auto cGrade = withTalent(1.0);
+        const auto sGrade = withTalent(10.0);
+        const auto noMethod = cultivation.estimateMeditation(baseline, baseline.cultivation, 24.0, 1.0);
+        checkNear(sGrade.qiPotential / cGrade.qiPotential, 10.0, 1.0e-6,
+            "S-grade method talent is 10x C-grade Qi intake");
+        checkNear(sGrade.maximumQiGained / cGrade.maximumQiGained, 10.0, 1.0e-6,
+            "S-grade method talent is 10x C-grade max-Qi growth");
+        checkNear(noMethod.qiPotential / cGrade.qiPotential,
+            fixture.balance.cultivation.noActiveMethodCultivationMultiplier, 1.0e-6,
+            "no active method cultivates at 5% of baseline");
+        checkNear(noMethod.maximumQiGained / cGrade.maximumQiGained,
+            fixture.balance.cultivation.noActiveMethodCultivationMultiplier, 1.0e-6,
+            "no active method grows max Qi at 5% of baseline");
+
+        for (const auto& [grade, range] : fixture.balance.cultivation.methodTalentRanges) {
+            for (int roll = 0; roll < 64; ++roll) {
+                const double talent = terra::systems::rollMethodTalent(fixture.balance, grade);
+                check(talent >= range.first && talent <= range.second,
+                    "method talent roll stays inside grade range " + grade);
+            }
+        }
+    }
+
+    // Breakthrough costs scale 2x for minor stages and 10x/100x for major entries.
+    {
+        auto costState = generator.generate("human", "common_human", data.backgrounds().front().id, 0).cultivation;
+        costState.realmId = "mortal_body_tempering";
+        costState.realmStage = 0;
+        costState.lastBreakthroughQiCost = 1.0;
+        checkNear(cultivation.nextBreakthroughCost(costState), 10.0, 1.0e-9,
+            "entering the first major realm costs 10x the starting anchor");
+        costState.realmId = "qi_condensation";
+        costState.realmStage = 0;
+        costState.lastBreakthroughQiCost = 10.0;
+        checkNear(cultivation.nextBreakthroughCost(costState), 20.0, 1.0e-9,
+            "minor stage breakthrough costs 2x the previous cost");
+        costState.realmStage = 12;
+        costState.lastBreakthroughQiCost = 40960.0;
+        checkNear(cultivation.nextBreakthroughCost(costState), 409600.0, 1.0e-3,
+            "entering a new realm costs 10x the previous cost");
+        costState.realmId = "grand_ascension";
+        costState.realmStage = 3;
+        costState.lastBreakthroughQiCost = 2000.0;
+        checkNear(cultivation.nextBreakthroughCost(costState), 200000.0, 1.0e-3,
+            "later realms can use a 100x major breakthrough multiplier");
+    }
+
+    // Realm Qi-growth and core-attribute multipliers are loaded from data.
+    {
+        const auto* standard = cultivation.realmFor("spatial_tempering");
+        const auto* advanced = cultivation.realmFor("body_integration");
+        check(standard != nullptr, "standard realm is registered");
+        check(advanced != nullptr, "advanced realm is registered");
+        if (standard) {
+            checkNear(standard->majorBreakthroughCostMultiplier, 10.0, 1.0e-9,
+                "standard realm uses the 10x breakthrough-cost tier");
+            checkNear(standard->qiGrowthMultiplier, 7.0, 1.0e-9,
+                "standard realm has a 7x Qi growth multiplier");
+            checkNear(standard->coreAttributeMultiplier, 3.0, 1.0e-9,
+                "standard realm has a 3x core-attribute multiplier");
+        }
+        if (advanced) {
+            checkNear(advanced->majorBreakthroughCostMultiplier, 100.0, 1.0e-9,
+                "Body Integration uses the 100x breakthrough-cost tier");
+            checkNear(advanced->qiGrowthMultiplier, 50.0, 1.0e-9,
+                "Body Integration has a 50x Qi growth multiplier");
+            checkNear(advanced->coreAttributeMultiplier, 10.0, 1.0e-9,
+                "Body Integration has a 10x core-attribute multiplier");
+        }
+        for (const auto& realm : data.realms()) {
+            check(realm.qiGrowthMultiplier >= 0.0 && realm.coreAttributeMultiplier >= 0.0,
+                "realm progression multipliers are non-negative: " + realm.id);
+        }
+    }
+
+    // The current realm's Qi growth multiplier scales meditation and passive recovery.
+    {
+        auto lowRealm = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        lowRealm.cultivation.realmId = "mortal_body_tempering";
+        lowRealm.cultivation.realmStage = 0;
+        lowRealm.cultivation.methods.clear();
+        lowRealm.cultivation.currentQi = 0.0;
+        lowRealm.cultivation.maximumQi = 1.0e9;
+        lowRealm.spiritualRoot.currentValue = 5.0;
+        for (const char* id : {"constitution", "spiritual_essence", "qi_control", "insight", "divine_sense"}) {
+            if (lowRealm.attributes.contains(id)) lowRealm.attributes[id].value = 5.0;
+        }
+        auto advancedRealm = lowRealm;
+        advancedRealm.cultivation.realmId = "body_integration";
+        advancedRealm.cultivation.realmStage = 0;
+        const auto lowMeditation = cultivation.estimateMeditation(lowRealm, lowRealm.cultivation, 24.0, 1.0);
+        const auto advancedMeditation = cultivation.estimateMeditation(
+            advancedRealm, advancedRealm.cultivation, 24.0, 1.0);
+        checkNear(advancedMeditation.qiPotential / lowMeditation.qiPotential, 50.0, 1.0e-6,
+            "realm multiplier scales meditation Qi intake");
+        checkNear(advancedMeditation.maximumQiGained / lowMeditation.maximumQiGained, 50.0, 1.0e-6,
+            "realm multiplier scales meditation max-Qi growth");
+        checkNear(cultivation.calculateQiRecoveryPerDay(advancedRealm) /
+            cultivation.calculateQiRecoveryPerDay(lowRealm), 50.0, 1.0e-6,
+            "realm multiplier scales passive Qi recovery");
+    }
+
+    // Preview helpers retain the current realm on minor stages and report the
+    // destination's multipliers on major entries.
+    {
+        auto preview = generator.generate("human", "common_human", data.backgrounds().front().id, 0).cultivation;
+        preview.realmId = "spatial_tempering";
+        preview.realmStage = 0;
+        checkNear(cultivation.currentQiGrowthMultiplier(preview), 7.0, 1.0e-9,
+            "current realm Qi growth multiplier is reported");
+        checkNear(cultivation.nextQiGrowthMultiplier(preview), 7.0, 1.0e-9,
+            "minor stage retains the current Qi growth multiplier");
+        checkNear(cultivation.nextCoreAttributeMultiplier(preview), 1.0, 1.0e-9,
+            "minor stage has no core-attribute multiplier");
+        preview.realmStage = 3;
+        checkNear(cultivation.nextQiGrowthMultiplier(preview), 50.0, 1.0e-9,
+            "major entry previews the destination Qi growth multiplier");
+        checkNear(cultivation.nextCoreAttributeMultiplier(preview), 10.0, 1.0e-9,
+            "major entry previews the destination core-attribute multiplier");
+    }
+
+    // Major entry multiplies stored base and method-tied attributes before gain.
+    {
+        auto majorCharacter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        majorCharacter.cultivation.realmId = "spatial_tempering";
+        majorCharacter.cultivation.realmStage = 3;
+        majorCharacter.cultivation.currentQi = 6000.0;
+        majorCharacter.cultivation.maximumQi = 6000.0;
+        majorCharacter.cultivation.lastBreakthroughQiCost = 1.0;
+        majorCharacter.cultivation.pendingBreakthroughReduction = 1000.0;
+        majorCharacter.cultivation.methods.clear();
+        terra::core::CultivationMethodState majorMethod;
+        majorMethod.id = "major_method";
+        majorMethod.activelyCultivated = true;
+        majorMethod.talentMultiplier = 1.0;
+        majorCharacter.cultivation.methods.push_back(majorMethod);
+        check(majorCharacter.attributes.contains("constitution"), "constitution attribute exists");
+        majorCharacter.attributes["constitution"].value = 10.0;
+        majorCharacter.cultivationMethodAttributeValues["major_method"]["constitution"] = 4.0;
+        const auto majorAttempt = cultivation.attemptBreakthrough(majorCharacter, majorCharacter.cultivation);
+        check(majorAttempt.success, "guaranteed major breakthrough succeeds");
+        check(majorCharacter.cultivation.realmId == "body_integration",
+            "major breakthrough enters the destination realm");
+        checkNear(majorCharacter.cultivation.maximumQi, 40000.0, 1.0e-9,
+            "major entry uses the realm threshold without multiplying stored max Qi");
+        checkNear(majorCharacter.cultivation.lastBreakthroughQiCost, 6000.0, 1.0e-9,
+            "major entry cost uses the 100x tier and stage floor");
+        checkNear(majorCharacter.attributes["constitution"].value, 100.25, 1.0e-9,
+            "major entry multiplies base attributes before adding gain");
+        checkNear(majorCharacter.cultivationMethodAttributeValues["major_method"]["constitution"],
+            40.75, 1.0e-9, "major entry multiplies method-tied attributes before adding gain");
+        check(majorAttempt.message.find("x50.00") != std::string::npos &&
+            majorAttempt.message.find("x10.00") != std::string::npos,
+            "major breakthrough feedback reports applied multipliers");
+    }
+
+    // Minor stages add the configured gain without realm-wide multiplication.
+    {
+        auto minorCharacter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        minorCharacter.cultivation.realmId = "qi_condensation";
+        minorCharacter.cultivation.realmStage = 0;
+        minorCharacter.cultivation.currentQi = 1.0e6;
+        minorCharacter.cultivation.maximumQi = 1.0e6;
+        minorCharacter.cultivation.lastBreakthroughQiCost = 10.0;
+        minorCharacter.cultivation.pendingBreakthroughReduction = 100.0;
+        minorCharacter.cultivation.methods.clear();
+        terra::core::CultivationMethodState minorMethod;
+        minorMethod.id = "minor_method";
+        minorMethod.activelyCultivated = true;
+        minorMethod.talentMultiplier = 1.0;
+        minorCharacter.cultivation.methods.push_back(minorMethod);
+        check(minorCharacter.attributes.contains("constitution"), "constitution attribute exists");
+        minorCharacter.attributes["constitution"].value = 10.0;
+        minorCharacter.cultivationMethodAttributeValues["minor_method"]["constitution"] = 4.0;
+        const auto minorAttempt = cultivation.attemptBreakthrough(minorCharacter, minorCharacter.cultivation);
+        check(minorAttempt.success, "guaranteed minor breakthrough succeeds");
+        checkNear(minorCharacter.attributes["constitution"].value, 10.025, 1.0e-9,
+            "minor stage does not multiply base attributes");
+        checkNear(minorCharacter.cultivationMethodAttributeValues["minor_method"]["constitution"],
+            4.075, 1.0e-9, "minor stage does not multiply method-tied attributes");
+        check(minorAttempt.message.find("retained") != std::string::npos,
+            "minor breakthrough feedback reports retained Qi growth multiplier");
+    }
+
+    // Only a successful breakthrough advances the cost anchor and spends aids.
+    {
+        auto successCharacter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        successCharacter.cultivation.realmId = "qi_condensation";
+        successCharacter.cultivation.realmStage = 0;
+        successCharacter.cultivation.lastBreakthroughQiCost = 10.0;
+        successCharacter.cultivation.currentQi = 1000.0;
+        successCharacter.cultivation.maximumQi = 1000.0;
+        successCharacter.cultivation.pendingBreakthroughReduction = 200.0;
+        successCharacter.cultivation.methods.clear();
+        const auto successAttempt = cultivation.attemptBreakthrough(successCharacter, successCharacter.cultivation);
+        check(successAttempt.success, "guaranteed breakthrough succeeds");
+        check(successCharacter.cultivation.realmStage == 1, "successful breakthrough advances the stage");
+        checkNear(successCharacter.cultivation.lastBreakthroughQiCost, 20.0, 1.0e-9,
+            "successful breakthrough advances the cost anchor");
+        checkNear(successCharacter.cultivation.pendingBreakthroughReduction, 0.0, 1.0e-9,
+            "pending breakthrough aid is spent by the attempt");
+
+        auto failureCharacter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        failureCharacter.cultivation.realmId = "qi_condensation";
+        failureCharacter.cultivation.realmStage = 0;
+        failureCharacter.cultivation.lastBreakthroughQiCost = 10.0;
+        failureCharacter.cultivation.currentQi = 1000.0;
+        failureCharacter.cultivation.maximumQi = 1000.0;
+        failureCharacter.cultivation.breakthroughDifficulty = 100.0;
+        failureCharacter.cultivation.methods.clear();
+        const auto failureAttempt = cultivation.attemptBreakthrough(failureCharacter, failureCharacter.cultivation);
+        check(!failureAttempt.success, "impossible breakthrough fails");
+        check(failureCharacter.cultivation.realmStage == 0, "failed breakthrough does not advance the stage");
+        checkNear(failureCharacter.cultivation.lastBreakthroughQiCost, 10.0, 1.0e-9,
+            "failed breakthrough does not advance the cost anchor");
+    }
+
+    // Breakthrough difficulty uses the exponential saturation curve and aids reduce it.
+    {
+        auto chanceCharacter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        chanceCharacter.cultivation.realmId = "qi_condensation";
+        chanceCharacter.cultivation.realmStage = 12; // next: Foundation Establishment, base difficulty 30
+        chanceCharacter.cultivation.breakthroughDifficulty = 0.0;
+        chanceCharacter.cultivation.pendingBreakthroughReduction = 0.0;
+        chanceCharacter.cultivation.methods.clear();
+        chanceCharacter.spiritualRoot.currentValue = 5.0;
+        if (chanceCharacter.attributes.contains("insight")) chanceCharacter.attributes["insight"].value = 5.0;
+        checkNear(cultivation.effectiveBreakthroughDifficulty(chanceCharacter.cultivation), 30.0, 1.0e-9,
+            "destination stage supplies base breakthrough difficulty");
+        checkNear(cultivation.breakthroughChance(chanceCharacter, chanceCharacter.cultivation),
+            std::pow(0.7, 3.0), 1.0e-9, "difficulty 30 follows the exponential curve");
+
+        chanceCharacter.cultivation.pendingBreakthroughReduction = 20.0;
+        checkNear(cultivation.effectiveBreakthroughDifficulty(chanceCharacter.cultivation), 10.0, 1.0e-9,
+            "pills and treasures reduce breakthrough difficulty");
+        checkNear(cultivation.breakthroughChance(chanceCharacter, chanceCharacter.cultivation),
+            std::pow(0.9, 3.0), 1.0e-9, "reduced difficulty raises success chance");
+
+        chanceCharacter.cultivation.pendingBreakthroughReduction = 40.0;
+        checkNear(cultivation.breakthroughChance(chanceCharacter, chanceCharacter.cultivation), 1.0, 1.0e-9,
+            "zero difficulty guarantees a breakthrough");
+
+        chanceCharacter.cultivation.breakthroughDifficulty = 80.0;
+        chanceCharacter.cultivation.pendingBreakthroughReduction = 10.0;
+        checkNear(cultivation.effectiveBreakthroughDifficulty(chanceCharacter.cultivation), 100.0, 1.0e-9,
+            "effective difficulty is clamped to 100");
+        checkNear(cultivation.breakthroughChance(chanceCharacter, chanceCharacter.cultivation), 0.0, 1.0e-9,
+            "difficulty 100 makes the breakthrough impossible");
+    }
+
+    // Typed breakthrough aid definitions are loaded from data.
+    {
+        const auto found = fixture.items.items().find("breakthrough_pill");
+        check(found != fixture.items.items().end(), "breakthrough pill is registered");
+        if (found != fixture.items.items().end())
+            checkNear(found->second.breakthroughDifficultyReduction, 10.0, 1.0e-9,
+                "breakthrough pill has a typed difficulty reduction");
+    }
+
+    // Technique attribute XP rates are data-driven and validated.
+    {
+        const auto* pushUps = data.technique("push_ups");
+        check(pushUps != nullptr, "Push-Ups training technique is registered");
+        if (pushUps) {
+            check(pushUps->role == "training", "Push-Ups has the training role");
+            check(pushUps->physicalDamage == 0.0 && pushUps->soulDamage == 0.0,
+                "Push-Ups deals no damage");
+            check(pushUps->physicalDefense == 0.0 && pushUps->soulDefense == 0.0,
+                "Push-Ups does not defend");
+            checkNear(pushUps->attributeXpPerHour.at("strength"), 1.0, 1.0e-9,
+                "Push-Ups trains Strength at 1.0 XP/hour");
+            checkNear(pushUps->attributeXpPerHour.at("physical_stamina"), 0.5, 1.0e-9,
+                "Push-Ups trains Physical Stamina at 0.5 XP/hour");
+        }
+        const auto* ironStrike = data.technique("iron_strike");
+        check(ironStrike != nullptr && ironStrike->attributeXpPerHour.contains("strength"),
+            "offensive techniques carry attribute XP rates");
+        bool allTechniquesHaveRates = true;
+        for (const auto& technique : data.techniques()) {
+            if (technique.attributeXpPerHour.empty()) allTechniquesHaveRates = false;
+            for (const auto& [attributeId, rate] : technique.attributeXpPerHour)
+                check(rate >= 0.0, "technique XP rate is non-negative: " + technique.id + " / " + attributeId);
+        }
+        check(allTechniquesHaveRates, "every configured technique has attribute XP rates");
+    }
+
+    // Deliberate training uses the existing attribute XP and level-up rules,
+    // including the potential-grade growth multiplier.
+    {
+        auto trainee = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        trainee.attributes["strength"].value = 1.0;
+        trainee.attributes["strength"].experience = 0.0;
+        trainee.attributes["strength"].potentialGrade = "C";
+        trainee.attributes["physical_stamina"].value = 1.0;
+        trainee.attributes["physical_stamina"].experience = 0.0;
+        trainee.attributes["physical_stamina"].potentialGrade = "C";
+        terra::systems::AttributeProgressionEngine progression(data, fixture.balance);
+        const auto projection = progression.estimateTechniqueTraining(trainee, "push_ups", 2.0);
+        check(projection.success, "training projection succeeds");
+        bool projectedStrength = false;
+        for (const auto& gain : projection.gains) {
+            if (gain.attributeId != "strength") continue;
+            projectedStrength = true;
+            checkNear(gain.experienceApplied, 2.0, 1.0e-9,
+                "projection applies hours x rate for Strength");
+        }
+        check(projectedStrength, "training projection lists every configured attribute");
+        const auto trained = progression.trainTechnique(trainee, "push_ups", 2.0);
+        check(trained.success, "deliberate training succeeds");
+        checkNear(trainee.attributes["strength"].experience, 2.0, 1.0e-9,
+            "training awards Strength XP as rate x hours");
+        checkNear(trainee.attributes["physical_stamina"].experience, 1.0, 1.0e-9,
+            "training awards Physical Stamina XP as rate x hours");
+
+        auto gifted = trainee;
+        gifted.attributes["strength"].experience = 19.5;
+        gifted.attributes["strength"].potentialGrade = "S";
+        const auto levelUp = progression.trainTechnique(gifted, "push_ups", 1.0);
+        check(levelUp.success, "training a potential-grade attribute succeeds");
+        checkNear(gifted.attributes["strength"].experience, 3.5, 1.0e-9,
+            "S-grade potential multiplies training XP and rolls over the level threshold");
+        checkNear(gifted.attributes["strength"].value, 2.0, 1.0e-9,
+            "training XP raises the normal attribute value");
+        checkNear(terra::core::effectiveAttributeValue(gifted, "strength"), 2.0, 1.0e-9,
+            "trained attributes feed the effective attribute value");
+    }
+
+    // Combat XP credits one hour per use, capped separately per attribute and
+    // reset when a new encounter begins.
+    {
+        auto fighter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        fighter.attributes["strength"].value = 1.0;
+        fighter.attributes["strength"].experience = 0.0;
+        fighter.attributes["strength"].potentialGrade = "C";
+        fighter.attributes["physical_stamina"].value = 1.0;
+        fighter.attributes["physical_stamina"].experience = 0.0;
+        fighter.attributes["physical_stamina"].potentialGrade = "C";
+        terra::systems::AttributeProgressionEngine progression(data, fixture.balance);
+        progression.beginCombatEncounter();
+        int cappedAwards = 0;
+        for (int use = 0; use < 12; ++use) {
+            const auto award = progression.awardCombatTechnique(fighter, "iron_strike");
+            if (award.anyCapped) ++cappedAwards;
+        }
+        checkNear(progression.creditedCombatHours("strength"), 10.0, 1.0e-9,
+            "Strength combat credit caps at 10 hours");
+        checkNear(progression.creditedCombatHours("physical_stamina"), 10.0, 1.0e-9,
+            "Physical Stamina combat credit caps independently at 10 hours");
+        checkNear(fighter.attributes["strength"].experience, 10.0, 1.0e-9,
+            "capped combat XP awards only ten hours of Strength XP");
+        checkNear(fighter.attributes["physical_stamina"].experience, 5.0, 1.0e-9,
+            "capped combat XP applies each attribute's own rate");
+        check(cappedAwards >= 2, "combat feedback reports cap-limited awards");
+        progression.beginCombatEncounter();
+        checkNear(progression.creditedCombatHours("strength"), 0.0, 1.0e-9,
+            "a new encounter resets combat XP caps");
+    }
+
     // Combat momentum, mitigation, and flee-speed rules.
     terra::systems::CombatEngine combat(fixture.balance);
     terra::core::Combatant attacker;
@@ -156,9 +589,52 @@ int main() {
     const auto blocked = combat.resolveAttack(attacker, defender, terra::core::CombatAction::Attack,
         0.0, 0.0, 1.0);
     check(!blocked.succeeded, "fully mitigated attack reports no success");
+    check(blocked.attackConnected, "offensive technique still counts as a hit at zero damage");
+    check(!blocked.defenseApplied, "natural defense is not a defensive technique use");
     checkNear(attacker.momentum, 0.0, 1e-9, "mitigated attack does not drain attacker momentum");
     checkNear(defender.momentum, fixture.balance.combat.momentumDefenseGain, 1e-9,
         "successful natural defense gains defender momentum");
+
+    // Technique-versus-technique exchanges flag both participants exactly once.
+    {
+        terra::core::Combatant techniqueAttacker;
+        terra::core::Combatant techniqueDefender;
+        double attackQi = 100.0;
+        double defenseQi = 100.0;
+        techniqueAttacker.sharedCurrentQi = &attackQi;
+        techniqueDefender.sharedCurrentQi = &defenseQi;
+        techniqueAttacker.strength = 1.0;
+        techniqueDefender.bodyDefense = 1.0e6;
+        techniqueDefender.soulDefense = 1.0e6;
+        terra::core::CombatSkill attackSkill;
+        attackSkill.name = "Test Attack";
+        attackSkill.physicalDamage = 1.0;
+        attackSkill.qiCost = 1.0;
+        terra::core::CombatSkill defenseSkill;
+        defenseSkill.name = "Test Defense";
+        defenseSkill.defensive = true;
+        defenseSkill.physicalDefense = 10.0;
+        defenseSkill.soulDefense = 10.0;
+        defenseSkill.qiCost = 1.0;
+        const auto exchange = combat.resolveAttackAgainstDefense(techniqueAttacker, techniqueDefender,
+            attackSkill, defenseSkill, 1.0);
+        check(exchange.attackConnected, "technique attack connects even when fully absorbed");
+        check(exchange.defenseApplied, "defensive technique counts as applied even with zero damage");
+
+        techniqueAttacker.dexterity = 100.0;
+        techniqueDefender.dexterity = 1.0;
+        defenseSkill.quickDefenseAttributeRequirement = 0.7;
+        const auto quickFailure = combat.useQuickDefense(techniqueDefender, techniqueAttacker,
+            defenseSkill, 1.0, 0.0);
+        check(quickFailure.attackConnected, "quick-defense failure still records the incoming hit");
+        check(!quickFailure.defenseApplied, "failed quick defense does not award defensive XP");
+
+        defenseQi = 100.0;
+        defenseSkill.quickDefenseAttributeRequirement = 0.0;
+        const auto quickSuccess = combat.useQuickDefense(techniqueDefender, techniqueAttacker,
+            defenseSkill, 1.0, 0.0);
+        check(quickSuccess.defenseApplied, "successful quick defense awards defensive XP");
+    }
 
     attacker.speed = 100.0;
     defender.speed = 10.0;
@@ -182,9 +658,20 @@ int main() {
     // Save / load round trip.
     terra::core::GameState state;
     state.hasCharacter = true;
+    state.masterMode = true;
     state.character = character;
     state.character.name = "Round Trip";
+    state.character.cultivation.lastBreakthroughQiCost = 12345.0;
+    state.character.cultivation.breakthroughDifficulty = 42.0;
+    state.character.cultivation.pendingBreakthroughReduction = 12.5;
+    terra::core::CultivationMethodState savedMethod;
+    savedMethod.id = "round_trip_method";
+    savedMethod.name = "Round Trip Method";
+    savedMethod.activelyCultivated = true;
+    savedMethod.talentMultiplier = 7.5;
+    state.character.cultivation.methods.push_back(savedMethod);
     state.world.day = 42;
+    state.hoursIntoDay = 7.25;
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
     std::string saveError;
     check(terra::systems::SaveManager::save(state, savePath, saveError), "save succeeds: " + saveError);
@@ -192,10 +679,23 @@ int main() {
     std::string loadError;
     check(terra::systems::SaveManager::load(loaded, savePath, loadError), "load succeeds: " + loadError);
     check(loaded.hasCharacter, "loaded has character");
+    check(loaded.masterMode, "loaded Master Mode flag");
     check(loaded.character.name == "Round Trip", "loaded character name");
     check(loaded.character.attributes.size() == character.attributes.size(), "loaded attributes");
     check(loaded.character.anatomy.nodes.size() == character.anatomy.nodes.size(), "loaded anatomy");
+    checkNear(loaded.character.cultivation.lastBreakthroughQiCost, 12345.0, 1.0e-9,
+        "loaded breakthrough cost anchor");
+    checkNear(loaded.character.cultivation.breakthroughDifficulty, 42.0, 1.0e-9,
+        "loaded breakthrough difficulty");
+    checkNear(loaded.character.cultivation.pendingBreakthroughReduction, 12.5, 1.0e-9,
+        "loaded pending breakthrough reduction");
+    check(loaded.character.cultivation.methods.size() == state.character.cultivation.methods.size(),
+        "loaded cultivation methods");
+    if (!loaded.character.cultivation.methods.empty())
+        checkNear(loaded.character.cultivation.methods.back().talentMultiplier, 7.5, 1.0e-9,
+            "loaded method talent roll");
     check(loaded.world.day == 42, "loaded world day");
+    checkNear(loaded.hoursIntoDay, 7.25, 1.0e-9, "loaded hours inside the current day");
     std::error_code ignored;
     std::filesystem::remove(savePath, ignored);
 
