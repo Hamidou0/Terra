@@ -38,7 +38,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [x] Affinity profile/schema: every registered element receives grade, numeric value, XP, learning speed, resistance, comprehension.
 [~] Realm registry: mortal and transcendent/divine hierarchy, thresholds, lifespan gains, comprehension requirements, regression thresholds (hierarchy/thresholds/costs exist; lifespan/comprehension/regression fields remain).
 [~] Cultivation methods registry and runtime-created methods schema: multipliers, requirements, tradeoffs, compatibility, mastery rank (static registry and active-method state exist; runtime creation remains).
-[~] Techniques registry and runtime-created technique schema: requirements, costs, speed, damage pools, targeting factors, rank, level, reactions (static registry and sparring use exist; runtime creation and targeting factors remain).
+[~] Techniques registry and runtime-created technique schema: requirements, costs, speed, damage pools, targeting factors, rank, level, reactions (static registry, sparring use, auto/manual anatomy targeting, and per-node damage modifiers exist; runtime creation and finer targeting penalties remain).
 [x] Utility skill registry: Appraisal, Spirit Eye, Charm, Illusion, stealth, Discover skills, scheduling, and future skills.
 [x] Items/equipment/recipes/buildings/world templates registries.
 [x] Organization/rank/task and relationship-state registries.
@@ -86,10 +86,10 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 
 4. ANATOMY, HEALTH, INJURY, AND AGING
 =====================================
-[~] Implement character anatomy graph with node integrity/max/efficiency and data-driven effects; combat damage uses a separate Combatant copy, so injuries do not yet persist back to the character.
+[~] Implement character anatomy graph with node integrity/max/efficiency and data-driven effects; player anatomy damage in sparring is written back and can create persistent injuries. General NPC combat and all combat modes are not yet connected to persistent anatomy/injury state.
 [~] Load shared and species-specific anatomy nodes from JSON. Several nodes are defined, but complete baseline coverage and all species nodes/effects need audit.
 [~] Apply anatomy effects to selected derived stats (including physical/soul efficiency, speed, movement, defenses, and Qi recovery); all node-to-action effects remain incomplete.
-[~] Generate race-specific nodes and allow combat targeting by node ID; unique-node combat function and full targeting factors remain incomplete.
+[~] Generate race-specific nodes and allow combat targeting by node ID, with data-driven auto-target scoring, per-node damage/speed modifiers, and Dexterity-scaled Head/Torso hit chance; unique-node special functions remain incomplete.
 [~] Compute separate Physical HP and Soul HP in derived stats and combat; combat checks defeat when either reaches zero. Persistent gameplay-wide death handling remains unimplemented.
 [~] Compute BodyDefense and Soul defense and process physical/soul damage separately in combat; full Divine Sense defense naming/integration remains incomplete.
 [~] Combat techniques spend Physical Stamina and combat exchanges restore stamina (5% base, 5% additional multiplier on defense-vs-defense); out-of-combat time regeneration is pending.
@@ -99,7 +99,8 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Implement Divine Sense recovery over time/rest/cultivation and relevant combat rule.
 [~] Implement max Qi loss from failed breakthroughs, incompatible methods, severe injury, curses, backlash (failed breakthroughs currently lose a fraction of the attempt cost; other sources pending).
 [ ] Trigger immediate realm regression if max Qi drops below threshold; during combat lock actions for two turns.
-[ ] Implement minor physical injuries, severe injuries/fractures, improper-healing risk, natural healing, clinic restoration.
+[~] Persist player injuries from sparring anatomy damage, advance configured healing hours, and allow Minor Healing Pill treatment. Anatomy effects use current integrity; required-limb conditions scale weapon/technique contribution and block use below 10%. NPC injury integration, clinic/physician treatment, soul injuries, and stabilization-only conditions remain pending.
+[~] Track player hunger, sleep need, and separate physical/mental fatigue; activities change these values, sleep and food reduce needs, and configured realm multipliers suppress need/fatigue rates. Fatigue debuffs are applied below threshold. NPC needs, forced sleep, starvation/health consequences, and a fully specified realm progression curve remain pending.
 [ ] Implement soul injuries and soul nourishment/elixirs.
 [ ] Implement curses/Great Rotting Hexes, lifespan/stat drain, Heavenly Medicine/Saint cleansing cure.
 [ ] Implement sickness/toxins/miasma/venom/backlash and detox.
@@ -110,7 +111,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 5. CULTIVATION, METHODS, BREAKTHROUGHS
 ======================================
 [~] Implement daily minuscule baseline cultivation growth even without special supports (initial time-scaled meditation growth implemented; passive world-time scheduler pending).
-[~] Implement meditation/cultivation activity with stoppable duration and event interruption (one-day prototype action added; scheduler/interrupt flow pending).
+[~] Implement meditation/cultivation activity through the shared stoppable activity system; explicit interruption hook exists, but automatic world-event interruption is pending.
 [ ] Allow very long meditation durations and strong accelerators (spirit spring example); balance by data.
 [~] Apply configured factors to meditation growth: ambient density, Spiritual Root grade/value, Qi Control, Spiritual Essence, Divine Sense, Constitution, Insight, active-method Qi Recovery/Qi Capacity multipliers, and the current major realm's Qi growth multiplier are used. Race, elemental affinity/composition, resources, and broader environment effects remain unconnected.
 [ ] Implement method acquisition from books/manuals, teachers, libraries, observation, and other content.
@@ -178,20 +179,20 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 
 7. COMBAT AND FLEE
 ==================
-[~] Implement combat state, speed-ordered attacks, slower-fighter Phase 2 with Attack Through, defensive-only reaction choices, physical/soul damage, weighted anatomy health, evade/parry/Quick Defense, flee, editable sparring attributes, and separate fighter reports; full AI, comprehensive anatomy, scouting, and complete combat modes remain.
+[~] Implement combat state, speed-ordered attacks, slower-fighter Phase 2 with Attack Through, defensive-only reaction choices, physical/soul damage, critical-organ-capped global Physical HP, evade/parry/Quick Defense, flee, editable sparring attributes, and separate fighter reports; full AI, comprehensive anatomy effects, scouting, and complete combat modes remain.
 [ ] Support six-slot quick-select deck and full grimoire access mid-fight.
 [~] Add five offense/five defense manual items, study-to-learn connection, and a training-dummy combat panel; full combat turn pipeline and deck remain pending.
 [ ] No cooldown model; balance via speed, Qi/stamina costs, vulnerability, interrupt/stagger.
 [ ] Implement Divine Sense/Insight scouting vs concealment and partial disclosure.
 [~] Implement Novice combat AI random selection among affordable skills in sparring/debug combat; Trained, Tactical, and Genius tiers plus prediction/counter behavior are TODO. If no listed skill is affordable, the UI falls back to its basic action.
 [ ] Implement technique Qi and stamina costs from data.
-[ ] Implement anatomy targeting factors and auto/manual target modes including unique species nodes.
+[~] Implement manual body-part targeting from actual physical anatomy nodes, reject invalid/soul-only targets, provide auto-target scoring, per-node damage modifiers, per-node speed multipliers, and Dexterity-scaled Head/Torso hit chance with arm redirection on failure. Unique-node special functions and broader accuracy systems remain pending.
 [~] Implement effective speed ordering and momentum carryover/decay; momentum flip streak remains pending.
 [~] Sparring Phase 1 uses separate Attack/Defend/Flee intent and attack/defense technique selectors, with full defensive stats for defending. The sparring partner's Novice AI randomly chooses an affordable offense/defense skill. General NPC AI integration remains pending.
 [~] Apply full selected defensive skill stats when defending in sparring; consecutiveDefenseTurns remains pending.
 [~] Implement Evade, Parry, Quick Defense, and Endure reactions; reactions do not deal damage to the attacker. Basic Defense is a learned Phase 1 defensive technique selectable with Quick Defense.
 [~] Evade success chance scales from 0% at half attacker Dexterity to 80% at equal Dexterity; success takes 30% of post-defense incoming damage. Parry requires >=80% Dexterity and >=70% Strength; success is 20% at the requirement floor, 40% at 100%/100%, and 60% at 200%/200%, interpolated, with future passives able to raise it. Success takes 10% damage and grants momentum.
-[~] Apply physical and soul damage separately, anatomy-target physical hits with weighted global Physical HP, and check death after each strike; full anatomy catalog/functionality pending.
+[~] Apply physical and soul damage separately, anatomy-target physical hits with critical-organ vital factors plus non-critical body factors, and check death after each strike; full anatomy catalog/functionality pending.
 [~] Stagger interrupts at >=3x effective speed or slower/faster Strength <0.70; otherwise slower damage scales from 35% at 0.70 to 95% at 2.0 Strength ratio.
 [~] Give all generated characters learned Basic Punch and Basic Defense skills (Basic Punch is Qi-free; Basic Defense costs 0.001 Qi); there is no separate Basic Attack action.
 [~] Implement learned offensive/defensive skills, separate Phase 1 attack/defense selection, speed-ordered two-phase attack/reaction flow with pending faster strike, flee pursuit, a compact three-line log cleared every two rounds, optional raw damage readout, editable sparring attributes, and damage reports. Full-game Sparring restores Qi and Stamina after exchanges; Debug Combat restores Stamina but does not consistently restore Qi after all exchange types. Stamina recovers 5% of maximum per exchange, with defense-versus-defense exchanges restoring 5% more.
@@ -203,8 +204,8 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 
 8. OVERWORLD, SETTLEMENT, TIME, AND DISCOVERY
 =============================================
-[ ] Implement real-time world clock and player-controlled time-consuming activities.
-[ ] Support stopping meditation/learning at any time and interruption by events.
+[~] Implement a shared in-game clock advanced by explicit player actions; activity sessions for meditation, technique training, affinity study, generic activity/jobs, wait, and sleep advance whole hours and days through the same path. This is action-driven time, not continuously ticking real time.
+[~] Allow stopping activities and explicit interruption through a GameSession hook while preserving earned gains. Automatic event-triggered interruption is not implemented; the configured per-hour chance is currently unused.
 [ ] Implement learnable scheduling skill.
 [?] Finalize whether UI/menu pausing freezes the simulation; “everything keeps moving” supersedes old strict stationary/menu pause rule.
 [ ] Implement isometric overworld map, km distance, speed km/h, pathfinding, auto-travel.
@@ -216,16 +217,16 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Implement walkable isometric settlements and interiors, interaction points, depth sorting/path display.
 [ ] Implement public/private doors and entry methods: open, brute force, Qi blast, silent skill.
 [ ] Brute force alerts; Qi blast damages structure/increases hostility/bounty; stealth/illusion/lock skills enable silent entry.
-[ ] Build facilities: tavern, auction, merchants, alchemy pavilion, forge, mission hall, clinic, inn, cultivation chamber; farming/business/job services.
+[~] Add two menu-selected starter-town service rosters with general store, armorer, weaponsmith, library, and tavern; these are service panels, not walkable facilities. Each town has five service NPCs and two residents whose identities are generated once and saved (14 total); service availability follows work schedules. Current library stock includes combat-technique manuals, not ordinary books or cultivation-method manuals. Other facilities and farming/business/job services remain pending.
 [ ] Implement utility arts: appraisal, charm, illusion/mirage, stealth, aura concealment, disguise, rumor/dialogue, beast pacification.
 [ ] Illusion can conceal visible race traits (skin/eyes/horns/fur), aura, and identity; it never changes physical stats/anatomy.
 [ ] Divine Sense/Insight/investigation/witnesses/records may expose true traits or secret affiliations based on capability.
 
 9. NPCs, ECONOMY, FAMILIES, ORGANIZATIONS
 =========================================
-[~] Add persistent NPC identity/state and daily age/life-stage advancement, with detailed vs summarized simulation flags; town population generation, movement, family events, and full behavior remain pending.
+[~] Persist 14 configured starter-town NPC identities and their generated character state; update age/life stage by day, and update home/work locations from schedules. Detailed/summarized flags exist, but daily autonomous behavior, NPC needs, population change, inter-town migration, family events, jobs, and full simulation remain pending.
 [ ] Persist NPC identity, traits, ancestry, age, attributes, methods/techniques, family, relationship history, possessions, organization, goals/state.
-[ ] Detailed simulation for nearby NPCs, known contacts, faction leaders; summarized daily simulation for distant NPCs.
+[~] Update NPC service locations from schedules on clock advances; daily simulation currently only ages NPCs and adds a tiny placeholder cultivation-progress increment (different for detailed/distant flags). Detailed decisions and summarized distant behavior remain TODO.
 [ ] Support NPC migration/travel between towns and carry identity/family/relationship/history.
 [ ] Population changes only through births, deaths, migration/arrivals; no artificial restock. World may generate new families when needed to keep population adequate.
 [ ] Generate children through NPC family relationships over time; children inherit grades/traits by ancestry.
@@ -243,7 +244,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Allow membership in multiple organizations, including enemies, until affiliation detected.
 [ ] Organizations can change relation/status through events and diplomacy.
 [ ] Detection of hidden membership through witnesses, records, Divine Sense, investigation.
-[ ] Implement simulated settlement economy, supply/demand, stock/price, hiring, and migration effects.
+[~] Implement fixed initial town stock with persistent quantities, spirit-stone purchases, and half-listed-value sales. Dynamic supply/demand, restocking from sales, hiring, and migration effects remain pending. Tavern meals directly charge and reduce hunger (the configured meal item is not transferred); lodging charges and starts a sleep activity.
 [ ] Currency: Gold Coins; Low/Mid/High/Supreme Spirit Stones; restricted exchange.
 [ ] Implement jobs: haul/carry, guard, ring fight, tend others' plants, additional work.
 [ ] Implement full farming: land, crops, seasons, soil/ambient spirit quality, planting/growth/harvest/use/sale.
@@ -252,8 +253,8 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 
 10. CRAFTING AND EQUIPMENT
 ==========================
-[~] Implement stack-based character inventory with weight capacity, add/remove/equip operations, and an item bank of five starter entries in each of six categories; equipment stat application and all eight slot rules remain pending.
-[ ] Item stats: durability, physical/soul damage/defense, elemental affinity multipliers, rune slots.
+[~] Implement stack-based inventory, weight capacity, item add/remove, equipment slots, requirements, weapon base damage, armor flat defenses/percent mitigation, absorption caps, and durability loss/destruction. Physical items can operate at one-third effectiveness when every unmet requirement is at least half met; magical items or requirements below half are unusable. Durability loss is tracked per equipped armor slot, and flat/percent/cap defense is recomputed from surviving layers. Item affinity scaling and attached item skills are unused, and multi-slot item rules remain incomplete.
+[~] Typed item stats include durability, physical/soul damage/defense, reduction percentages, absorption cap, requirements, required anatomy, two-handed flag, magical flag, and element. Elemental/affinity scaling, rune slots, attribute-based weapon scaling, and item-granted Qi skills are not implemented.
 [ ] Material quality affects alchemy and forging output.
 [ ] Alchemy ingredient timeline with slots 1–10,000.
 [ ] Alchemy focus-circle mouse tracking, difficulty based on player/pill-level gap, attributes Dexterity/Fire affinity/Qi Control/Alchemy level.
@@ -279,7 +280,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [?] Decide whether Hardcore death generates legacy artifact.
 [ ] Implement separate heir mode: continue from parent's death in same world with generated selected heir and will-based inheritance.
 [?] Define no-eligible-child behavior and whether old-age heir succession is opt-in game mode vs automatic.
-[ ] Ensure saves serialize world, NPC simulation, player and NPC creations, lineage, relationships, knowledge, checkpoint, economy, and time.
+[~] Saves serialize the current player activity/clock, needs/injuries, inventory/equipment durability, town stock, and configured NPC identity/schedule/location state with migration defaults. Full NPC simulation, dynamic economy, checkpoint/death/legacy, family, and heir state are not implemented.
 
 12. UI, PRESENTATION, AND PLAYER FEEDBACK
 =========================================

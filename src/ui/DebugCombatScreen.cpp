@@ -99,6 +99,10 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
     qiB_ = qiA_;
     maxQiB_ = maxQiA_;
     fighterB_.sharedCurrentQi = &qiB_;
+    if (!session.combat().validAnatomyTarget(fighterA_, fighterA_.targetAnatomy))
+        fighterA_.targetAnatomy = session.combat().deterministicAnatomyTarget(fighterA_);
+    if (!session.combat().validAnatomyTarget(fighterB_, fighterB_.targetAnatomy))
+        fighterB_.targetAnatomy = session.combat().deterministicAnatomyTarget(fighterB_);
 
     std::snprintf(nameA_, sizeof(nameA_), "%s", fighterA_.name.c_str());
     std::snprintf(nameB_, sizeof(nameB_), "%s", fighterB_.name.c_str());
@@ -227,6 +231,9 @@ void DebugCombatScreen::drawActionDetails(const app::GameSession& session, const
     else
         ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
             skill.soulDefense);
+    if (!skill.anatomyUsable)
+        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s",
+            skill.anatomyBlockReason.c_str());
     const auto rates = systems::techniqueXpRatesText(session.data(), technique);
     if (!rates.empty())
         ImGui::TextDisabled("Training rates: %s | successful use credits 1 h (cap %g h/attribute).",
@@ -288,6 +295,13 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
         ImGui::Checkbox("Alive", &fighter.alive);
         if (ImGui::InputText("Target anatomy", targetBuffer, 32))
             fighter.targetAnatomy = targetBuffer[0] == '\0' ? std::string{"torso"} : targetBuffer;
+        if (session.combat().validAnatomyTarget(fighter, fighter.targetAnatomy)) {
+            ImGui::TextDisabled("Target hit chance %.1f%% | speed x%.2f",
+                session.combat().targetedHitChance(fighter, fighter, fighter.targetAnatomy) * 100.0,
+                session.combat().targetingSpeedMultiplier(fighter, fighter.targetAnatomy));
+        } else {
+            ImGui::TextDisabled("Target is invalid; attacks will be rejected.");
+        }
         if (ImGui::Button("Restore resources")) {
             fighter.physicalHp = fighter.maximumPhysicalHp;
             fighter.soulHp = fighter.maximumSoulHp;
@@ -336,6 +350,9 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
     ImGui::TextDisabled("Body Def %.1f | Soul Def %.1f | Str %.1f | Dex %.1f | Speed %.1f | Momentum %.2f",
         fighter.bodyDefense, fighter.soulDefense, fighter.strength, fighter.dexterity, fighter.speed,
         fighter.momentum);
+    for (const auto& layer : fighter.armorLayers)
+        ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
+            layer.maximumDurability);
     ImGui::PopID();
 }
 
@@ -411,15 +428,33 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
         return {"No attack.", 0, 0, false, false, false};
 
     const core::CombatSkill attackSkill = skillFrom(session, *attack.technique);
+    if (!session.combat().validAnatomyTarget(defender, attacker.targetAnatomy))
+        return {"Invalid target: " + attacker.targetAnatomy +
+            " is not a physical anatomy node of " + defender.name + ".", 0, 0, false, false, false};
+    if (!attackSkill.anatomyUsable)
+        return {attackSkill.anatomyBlockReason, 0, 0, false, false, false};
     const auto finish = [&](core::CombatResult result) {
         recordRaw(attacker, result);
         awardCombatXp(session, attacker, &attack, result.attackConnected);
         if (reaction) awardCombatXp(session, defender, reaction, result.defenseApplied);
+        if (result.message.find("instead") != std::string::npos ||
+            result.message.find("Invalid target") != std::string::npos ||
+            result.message.find("cannot be used") != std::string::npos)
+            log(result.message, true);
         return result;
     };
 
     if (reaction && reaction->kind == ActionKind::DefensiveTechnique && reaction->technique) {
         const core::CombatSkill defenseSkill = skillFrom(session, *reaction->technique);
+        if (!defenseSkill.anatomyUsable) {
+            if (!session.combat().spendSkillCost(attacker, attackSkill))
+                return {"Skill unavailable: insufficient Qi or stamina.", 0, 0, false, false, false};
+            auto result = session.combat().reactToAttack(defender, attacker,
+                core::CombatAction::Endure, attackSkill.physicalDamage, attackSkill.soulDamage);
+            result.message = defenseSkill.anatomyBlockReason +
+                " Natural defense only. " + result.message;
+            return finish(result);
+        }
         if (session.combat().canAfford(attacker, attackSkill) &&
             session.combat().canAfford(defender, defenseSkill)) {
             return finish(session.combat().resolveAttackAgainstDefense(attacker, defender, attackSkill,
@@ -439,6 +474,13 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
 
     if (reaction && reaction->kind == ActionKind::QuickDefense && reaction->technique) {
         const core::CombatSkill defenseSkill = skillFrom(session, *reaction->technique);
+        if (!defenseSkill.anatomyUsable) {
+            auto result = session.combat().reactToAttack(defender, attacker,
+                core::CombatAction::Endure, attackSkill.physicalDamage, attackSkill.soulDamage);
+            result.message = defenseSkill.anatomyBlockReason +
+                " Natural defense only. " + result.message;
+            return finish(result);
+        }
         if (!session.combat().canAfford(defender, defenseSkill)) {
             auto result = session.combat().reactToAttack(defender, attacker, core::CombatAction::Endure,
                 attackSkill.physicalDamage, attackSkill.soulDamage);
@@ -612,8 +654,15 @@ void DebugCombatScreen::resolvePhase1(app::GameSession& session, bool forceBothA
     const bool bAttacks = isOffensive(roundActionB_);
 
     if (aAttacks && bAttacks) {
-        const double speedA = fighterA_.speed + fighterA_.momentum;
-        const double speedB = fighterB_.speed + fighterB_.momentum;
+        const auto actionSpeed = [&session](const ActionOption& action, const core::Combatant& fighter) {
+            double skillSpeed = 1.0;
+            if (action.technique) skillSpeed = session.combatSkill(session.character(),
+                *action.technique).speed;
+            return (fighter.speed + fighter.momentum) * skillSpeed *
+                session.combat().targetingSpeedMultiplier(fighter, fighter.targetAnatomy);
+        };
+        const double speedA = actionSpeed(roundActionA_, fighterA_);
+        const double speedB = actionSpeed(roundActionB_, fighterB_);
         pendingFaster_ = speedA >= speedB ? 0 : 1;
         pendingSlower_ = 1 - pendingFaster_;
         phase_ = Phase::Phase2;
@@ -735,7 +784,11 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
         session.combat().restoreStaminaAfterRound(fighterA_, defenseVsDefense);
         session.combat().restoreStaminaAfterRound(fighterB_, defenseVsDefense);
     }
-    if (fighterA_.pendingArmorDurabilityLoss > 0 && session.hasCharacter()) {
+    if (session.hasCharacter() && !fighterA_.pendingArmorDurabilityLossBySlot.empty()) {
+        session.equipment().applyDurabilityLoss(session.character(),
+            fighterA_.pendingArmorDurabilityLossBySlot);
+        fighterA_.pendingArmorDurabilityLossBySlot.clear();
+    } else if (session.hasCharacter() && fighterA_.pendingArmorDurabilityLoss > 0) {
         session.equipment().applyDurabilityLoss(session.character(),
             fighterA_.pendingArmorDurabilityLoss);
         fighterA_.pendingArmorDurabilityLoss = 0;

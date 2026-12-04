@@ -18,6 +18,9 @@ struct ItemDefinition {
     // Typed equipment data. Legacy stats remain supported for simple bonuses.
     std::vector<std::string> equipmentSlots;
     std::unordered_map<std::string, double> attributeRequirements;
+    // Limb dependency for weapons and anatomy-gated gear.
+    std::vector<std::string> requiredAnatomy;
+    bool twoHanded{false};
     bool magical{false};
     std::string elementId;
     double physicalDamage{0.0};

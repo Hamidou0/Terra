@@ -162,6 +162,17 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             node.category = item.at("category").get<std::string>();
             node.weight = item.value("weight", 1.0);
             node.soulNode = item.value("soul", false);
+            node.critical = item.value("critical", false);
+            node.targetingFactor = item.value("targetingFactor", 1.0);
+            node.targetingDamageMultiplier = item.value("targetingDamageMultiplier", 1.0);
+            node.targetingHitChance = item.value("targetingHitChance", 1.0);
+            node.targetingSpeedMultiplier = item.value("targetingSpeedMultiplier", 1.0);
+            if (node.targetingFactor < 0.0 || node.targetingDamageMultiplier < 0.0 ||
+                node.targetingHitChance < 0.0 || node.targetingHitChance > 1.0 ||
+                node.targetingSpeedMultiplier < 0.0)
+                throw std::runtime_error("Invalid anatomy targeting values: " + node.id);
+            if (node.soulNode && node.critical)
+                throw std::runtime_error("Soul anatomy node cannot be a physical critical organ: " + node.id);
             if (node.weight <= 0.0) throw std::runtime_error("Anatomy node weight must be positive: " + node.id);
             if (item.contains("effects")) {
                 for (const auto& [stat, value] : item.at("effects").items())
@@ -411,6 +422,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 technique.requirements.elements = stringArray(requirements, "elements");
                 technique.requirements.anatomyNodes = stringArray(requirements, "anatomy");
             }
+            technique.combatAnatomyNodes = stringArray(item, "combatAnatomy");
             techniques.push_back(std::move(technique));
         }
 
@@ -568,11 +580,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             requireUnique(townIds, town.id, "town");
             town.name = item.at("name").get<std::string>();
             town.description = item.value("description", std::string{});
-            std::set<std::string> buildingIds;
+            std::set<std::string> townBuildingIds;
             for (const auto& buildingJson : item.at("buildings")) {
                 TownBuildingDefinition building;
                 building.id = buildingJson.at("id").get<std::string>();
-                requireUnique(buildingIds, building.id, "town building");
+                requireUnique(townBuildingIds, building.id, "town building");
                 building.buildingId = buildingJson.at("buildingId").get<std::string>();
                 building.name = buildingJson.at("name").get<std::string>();
                 building.serviceType = buildingJson.at("serviceType").get<std::string>();
@@ -660,6 +672,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
             for (const auto& elementId : technique.requirements.elements) requireKnown(elementIds, elementId, "technique element");
             for (const auto& nodeId : technique.requirements.anatomyNodes) requireKnown(anatomyNodeIds, nodeId, "technique anatomy");
+            for (const auto& nodeId : technique.combatAnatomyNodes) requireKnown(anatomyNodeIds, nodeId, "technique combat anatomy");
             for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
                 (void)rate;
                 requireKnown(attributeIds, attributeId, "technique XP attribute");
@@ -742,6 +755,8 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
         for (const auto& attribute : attributes_) knownAttributes.insert(attribute.id);
         std::set<std::string> knownElements;
         for (const auto& element : elements_) knownElements.insert(element.id);
+        std::set<std::string> knownAnatomy;
+        for (const auto& node : anatomyNodes_) knownAnatomy.insert(node.id);
         for (const auto& town : towns_) {
             for (const auto& building : town.buildings) {
                 for (const auto& itemId : building.stockItemIds) {
@@ -762,6 +777,8 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             }
             for (const auto& slot : item.equipmentSlots)
                 requireKnown(equipmentSlotIds, slot, "item equipment slot");
+            for (const auto& nodeId : item.requiredAnatomy)
+                requireKnown(knownAnatomy, nodeId, "item anatomy requirement");
             requireKnown(knownElements, item.elementId, "item element");
         }
         return true;

@@ -6,7 +6,7 @@
       "name": "Green River Town",
       "description": "A river-valley town of irrigated fields, quiet ferries, and a patient market.",
       "buildings": [
-        { "id": "green_river_general", "buildingId": "general_store", "name": "Green River General Store", "serviceType": "general_store", "npcId": "green_river_merchant", "stockItemIds": ["travel_ration", "cloth_vest", "herb_knife", "field_hoe"] },
+        { "id": "green_river_general", "buildingId": "general_store", "name": "Green River General Store", "serviceType": "general_store", "npcId": "green_river_merchant", "stockItemIds": ["travel_ration", "padded_hood", "cloth_vest", "herb_knife", "field_hoe"] },
         { "id": "green_river_armory", "buildingId": "armorer", "name": "Riverwatch Armory", "serviceType": "armorer", "npcId": "green_river_armorer", "stockItemIds": ["leather_vest", "scale_coat"] },
         { "id": "green_river_forge", "buildingId": "weaponsmith", "name": "River Forge", "serviceType": "weaponsmith", "npcId": "green_river_weaponsmith", "stockItemIds": ["wooden_sword", "iron_sword", "spear"] },
         { "id": "green_river_library", "buildingId": "library", "name": "River Archive", "serviceType": "library", "npcId": "green_river_librarian", "stockItemIds": ["skill_iron_strike", "skill_rising_spear", "skill_push_ups"] },

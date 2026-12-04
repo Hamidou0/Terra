@@ -51,6 +51,7 @@ public:
     const config::BalanceConfig& balance() const { return balance_; }
     systems::CultivationEngine& cultivation() { return cultivation_; }
     systems::CombatEngine& combat() { return combat_; }
+    const systems::CombatEngine& combat() const { return combat_; }
     systems::DerivedStatsEngine& derived() { return derived_; }
     systems::AttributeProgressionEngine& progression() { return progression_; }
     systems::TechniqueProgressionEngine& techniques() { return techniqueProgression_; }
@@ -68,6 +69,9 @@ public:
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
                       bool masterMode = false);
+    // Clear the live run before character creation so a new game cannot inherit
+    // the previous run's world, NPCs, clock, activity, or events.
+    void resetForNewGame();
     core::CommandResult execute(const core::Command& command);
     // Advances the in-game clock by whole hours, rolling complete days through
     // the normal day-advance path.

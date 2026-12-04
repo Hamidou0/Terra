@@ -37,6 +37,17 @@ struct AnatomyNodeDefinition {
     std::string category;
     double weight{1.0};
     bool soulNode{false};
+    // Critical physical organs multiply into global Physical HP; non-critical
+    // nodes contribute through a weighted body factor.
+    bool critical{false};
+    // Auto-target score and per-node outgoing damage multiplier.
+    double targetingFactor{1.0};
+    double targetingDamageMultiplier{1.0};
+    // Harder targets such as head/torso can be attempted with a low success
+    // chance; failed attempts are redirected to an arm.
+    double targetingHitChance{1.0};
+    // Multiplies the attacker's effective speed when selecting this target.
+    double targetingSpeedMultiplier{1.0};
     std::unordered_map<std::string, double> effects;
 };
 
@@ -159,6 +170,9 @@ struct TechniqueDefinition {
     // apply to successful combat uses, which are credited as one hour each.
     // Keyed by core attribute ID.
     std::unordered_map<std::string, double> attributeXpPerHour;
+    // Limb/soul-node dependencies for using the technique in combat. This is
+    // separate from requirements.anatomyNodes, which are learning prerequisites.
+    std::vector<std::string> combatAnatomyNodes;
     TechniqueRequirements requirements;
 };
 

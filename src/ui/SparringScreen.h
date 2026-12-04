@@ -87,6 +87,9 @@ private:
     int attackIndex_{0};
     int defenseIndex_{0};
     int phase2Index_{0};
+    int targetNodeIndex_{0};
+    std::vector<std::string> targetNodeIds_;
+    std::vector<std::string> targetNodeNames_;
     int round_{0};
     Phase phase_{Phase::Phase1};
     int pendingFaster_{-1};

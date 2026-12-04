@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <string>
 #include <unordered_map>
 
@@ -52,7 +53,9 @@ struct AnatomyState {
             if (node.soulNode != soulNodes) continue;
             const auto found = node.effects.find(stat);
             if (found == node.effects.end()) continue;
-            total += found->second * (1.0 - node.efficiency);
+            const double condition = node.maximumIntegrity > 0.0
+                ? std::clamp(node.integrity / node.maximumIntegrity, 0.0, 1.0) : 0.0;
+            total += found->second * (1.0 - condition);
         }
         return total;
     }

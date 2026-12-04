@@ -22,6 +22,7 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
     ImGui::Dummy(ImVec2(0.0f, 30.0f));
 
     if (ImGui::Button("New Game", ImVec2(240.0f, 38.0f))) {
+        session.resetForNewGame();
         characterCreation.startFresh(false);
         session.setStatus("Choose an origin and background.");
         screen = app::AppScreen::CharacterCreation;
@@ -51,6 +52,7 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
             screen = app::AppScreen::DebugCombat;
         ImGui::TextDisabled("Edit two fighters, choose each side's action, or let the AI fight.");
         if (ImGui::Button("Master Mode", ImVec2(240.0f, 32.0f))) {
+            session.resetForNewGame();
             characterCreation.startFresh(true);
             session.setStatus("Master Mode: edit attributes, affinities, items, techniques, and methods before starting.");
             screen = app::AppScreen::CharacterCreation;

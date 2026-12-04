@@ -6,7 +6,7 @@
       "id": "human",
       "name": "Human",
       "lifespanRangeYears": [60, 100],
-      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "baselineAnatomyNodeIds": ["head", "torso", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
       "incompatibleRaceIds": [],
       "subraces": [
         {
@@ -43,7 +43,7 @@
       "id": "beastfolk",
       "name": "Beastfolk",
       "lifespanRangeYears": [60, 140],
-      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "baselineAnatomyNodeIds": ["head", "torso", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
       "incompatibleRaceIds": [],
       "subraces": [
         {
@@ -80,7 +80,7 @@
       "id": "spirit",
       "name": "Spirit",
       "lifespanRangeYears": [100, 300],
-      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "baselineAnatomyNodeIds": ["head", "torso", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
       "incompatibleRaceIds": ["demon"],
       "subraces": [
         {
@@ -117,7 +117,7 @@
       "id": "demon",
       "name": "Demon",
       "lifespanRangeYears": [80, 250],
-      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "baselineAnatomyNodeIds": ["head", "torso", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
       "incompatibleRaceIds": ["spirit", "spirit_beast"],
       "subraces": [
         {
@@ -140,7 +140,7 @@
       "id": "spirit_beast",
       "name": "Spirit Beast",
       "lifespanRangeYears": [100, 400],
-      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "baselineAnatomyNodeIds": ["head", "torso", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
       "incompatibleRaceIds": ["demon"],
       "subraces": [
         {

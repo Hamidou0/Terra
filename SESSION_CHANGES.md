@@ -306,7 +306,45 @@ This file records the changes made during the current implementation session so 
 - Added town stock persistence and save/load support for NPC schedules and dialogue.
 - Added regression coverage for town data, service schedules, purchases, sales, new-game NPC generation, stock initialization, and save/load of town/NPC state.
 
-## 22. Verification
+## 22. Global clock, new-run reset, anatomy targeting, and limb-dependent equipment
+
+- Added a global Day/HH:MM clock overlay plus active-activity progress. It reflects shared-clock time advancing only through timed activities and explicit waits.
+- Added `GameSession::resetForNewGame()` and call it from New Game and Master Mode so a new run cannot inherit the previous run's world, NPCs, town stock, clock, activity, or events.
+- Added data-driven `critical` anatomy flags. Critical physical nodes are Head, Heart, Lungs, and Lower Dantian; Soul Sea and Third Eye remain soul-only.
+- Reworked global Physical HP to `Maximum Physical HP x vitalFactor x bodyFactor`, where `vitalFactor` is the product of critical-node conditions and `bodyFactor` is the weighted average condition of non-critical physical nodes. Destroying a critical organ reduces Physical HP to zero.
+- Sparring now has a body-part dropdown populated from actual physical opponent anatomy nodes, with readable names and stable IDs. Invalid and soul-only targets are rejected with a clear message; the old unordered-map fallback is removed.
+- `AnatomyState::effect` now derives penalties from current integrity, so persistent injuries affect derived stats immediately.
+- Added data-driven required anatomy to weapons and techniques. Weapon contribution scales with the weakest required limb; two-handed weapons use both arms; a required limb below 10% blocks the weapon/technique with explicit feedback. Healing restores effectiveness automatically.
+- Added technique/weapon anatomy gate fields to `CombatSkill`, with Sparring and Debug Combat falling back to natural defense or rejecting the action when a required limb is too injured.
+- Added visual feedback for invalid targets and disabled techniques/weapons, plus tests for critical-organ HP capping, additional critical/non-critical damage, destruction, deterministic target validation, one-handed and two-handed limb scaling, the 10% block threshold, and healing recovery.
+- Updated the architecture specification and master functionality tracker for the new anatomy/equipment decisions.
+
+## 23. Anatomy/equipment limitation follow-up
+
+- Internal damage paths now receive a `DamageApplication` result and append an explicit message when a requested node such as `torso` is absent and a deterministic fallback was used.
+- Armor durability is tracked per equipped slot through `CombatArmorLayer` and pending per-slot loss maps. The armor layer that absorbs the relevant physical/soul damage takes durability loss, and all equipped armor slots persist independently.
+- Added a head armor item so non-body durability is exercised in play and tests.
+- Separated technique learning prerequisites (`requirements.anatomy`) from combat limb dependencies (`combatAnatomy`). `TechniqueProgressionEngine` now scales/blocks only from `combatAnatomy`.
+- Added data-driven `targetingFactor` and `targetingDamageMultiplier` to anatomy definitions. Derived combatants carry these values; Sparring has an Auto Target button and the shared damage path applies per-node outgoing damage modifiers.
+- Added `CombatEngine::recommendedAnatomyTarget` and surfaced internal fallback messages through combat results.
+- Added regression coverage for internal fallback reporting, auto-target scoring, per-node damage modifiers, non-body armor durability, and the split between learning and combat anatomy data.
+- Updated the architecture specification and tracker for per-slot durability, auto-targeting, per-node modifiers, and separated anatomy lists.
+
+## 24. Targeted attack speed, Head/Torso hit rolls, and flat-armor cleanup
+
+- Added a baseline non-critical Torso node to anatomy data and every race baseline. Older saves receive a Torso node on load if it is missing.
+- Added data-driven anatomy targeting fields:
+  - `targetingHitChance`
+  - `targetingSpeedMultiplier`
+- Head and Torso have low base hit chances. The chance increases or decreases with attacker Dexterity relative to the defender using the configured `targetedDexterityChanceScale`.
+- Failed Head/Torso strikes are redirected to the right arm, then the left arm, then a deterministic physical node. Combat feedback names both the intended and actual target.
+- Target selection now multiplies effective attack speed during both-attack initiative ordering. The Sparring target panel shows hit chance and speed multiplier; Debug Combat exposes the same information.
+- Recomputed flat armor defense from surviving armor layers after durability loss. Destroyed armor no longer keeps contributing flat defense for the rest of the encounter.
+- Internal non-player damage paths continue to use deterministic fallback, now with explicit feedback in combat messages.
+- Added tests for equal-Dexterity Head/Torso base chance, higher-Dexterity chance scaling, target speed multipliers, Head failure redirection to an arm, Torso generation on new characters, and destroyed-armor flat-defense removal.
+- Updated the architecture specification and functionality tracker for the new targeting and armor rules.
+
+## 25. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

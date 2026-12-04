@@ -2,10 +2,24 @@
 
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace terra::core {
 
 enum class CombatAITier { Novice, Trained, Tactical, Genius };
+
+struct CombatArmorLayer {
+    std::string slot;
+    std::string itemId;
+    int durability{0};
+    int maximumDurability{0};
+    double physicalReductionPercent{0.0};
+    double physicalAbsorptionCap{0.0};
+    double soulReductionPercent{0.0};
+    double soulAbsorptionCap{0.0};
+    double physicalFlatDefense{0.0};
+    double soulFlatDefense{0.0};
+};
 
 struct Combatant {
     std::string name;
@@ -26,6 +40,12 @@ struct Combatant {
     std::unordered_map<std::string, double> anatomyMaximumHealth;
     std::unordered_map<std::string, double> anatomyWeights;
     std::unordered_map<std::string, bool> anatomySoulNodes;
+    std::unordered_map<std::string, bool> anatomyCritical;
+    std::unordered_map<std::string, std::string> anatomyNames;
+    std::unordered_map<std::string, double> anatomyTargetingFactor;
+    std::unordered_map<std::string, double> anatomyTargetDamageMultiplier;
+    std::unordered_map<std::string, double> anatomyTargetHitChance;
+    std::unordered_map<std::string, double> anatomyTargetSpeedMultiplier;
     std::string targetAnatomy{"torso"};
     double* sharedCurrentQi{};
     double qiRecoveryPerRound{1.0};
@@ -36,7 +56,11 @@ struct Combatant {
     double armorSoulAbsorptionCap{};
     int armorDurability{};
     int armorMaximumDurability{};
+    double armorFlatPhysicalDefense{};
+    double armorFlatSoulDefense{};
     int pendingArmorDurabilityLoss{};
+    std::vector<CombatArmorLayer> armorLayers;
+    std::unordered_map<std::string, int> pendingArmorDurabilityLossBySlot;
     CombatAITier aiTier{CombatAITier::Novice};
     bool alive{true};
 };
@@ -53,6 +77,12 @@ struct CombatSkill {
     double staminaCost{};
     double speed{};
     double quickDefenseAttributeRequirement{0.7};
+    // Anatomy gate: below the configured limb threshold the technique/weapon
+    // cannot be used. Effective stats may also be scaled by the weakest
+    // required limb's condition.
+    bool anatomyUsable{true};
+    double anatomyCondition{1.0};
+    std::string anatomyBlockReason;
 };
 
 struct CombatAIChoice {

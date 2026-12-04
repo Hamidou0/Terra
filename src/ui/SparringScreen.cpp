@@ -101,6 +101,28 @@ void SparringScreen::reset(app::GameSession& session) {
     opponentQi_ = opponentMaximumQi_;
     opponent_.sharedCurrentQi = &opponentQi_;
 
+    targetNodeIds_.clear();
+    targetNodeNames_.clear();
+    for (const auto& [id, health] : player_.anatomyHealth) {
+        (void)health;
+        if (player_.anatomySoulNodes.contains(id) && player_.anatomySoulNodes.at(id)) continue;
+        targetNodeIds_.push_back(id);
+    }
+    std::sort(targetNodeIds_.begin(), targetNodeIds_.end());
+    for (const auto& id : targetNodeIds_) {
+        const auto node = session.character().anatomy.nodes.find(id);
+        targetNodeNames_.push_back(node == session.character().anatomy.nodes.end()
+            ? id : node->second.name);
+    }
+    targetNodeIndex_ = 0;
+    for (std::size_t i = 0; i < targetNodeIds_.size(); ++i) {
+        if (targetNodeIds_[i] == player_.targetAnatomy) targetNodeIndex_ = static_cast<int>(i);
+    }
+    const std::string defaultTarget = targetNodeIds_.empty()
+        ? std::string{} : targetNodeIds_[static_cast<std::size_t>(targetNodeIndex_)];
+    player_.targetAnatomy = defaultTarget;
+    opponent_.targetAnatomy = defaultTarget;
+
     log_.clear();
     intent_ = Intent::Attack;
     attackIndex_ = defenseIndex_ = phase2Index_ = 0;
@@ -192,15 +214,34 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
         return {"No attack.", 0, 0, false, false, false};
     }
 
+    if (!session.combat().validAnatomyTarget(defender, attacker.targetAnatomy))
+        return {"Invalid target: " + attacker.targetAnatomy +
+            " is not a physical anatomy node of " + defender.name + ".", 0, 0, false, false, false};
+    if (hasAttackSkill && !attackSkill.anatomyUsable)
+        return {attackSkill.anatomyBlockReason, 0, 0, false, false, false};
+
     const auto finish = [&](core::CombatResult result) {
         recordRaw(attacker, result);
         awardCombatXp(session, attacker, &attack, result.attackConnected);
         if (reaction) awardCombatXp(session, defender, reaction, result.defenseApplied);
+        if (result.message.find("instead") != std::string::npos ||
+            result.message.find("Invalid target") != std::string::npos ||
+            result.message.find("cannot be used") != std::string::npos)
+            log(result.message, true);
         return result;
     };
 
     if (reaction && reaction->kind == ActionKind::DefensiveTechnique && reaction->technique) {
         const core::CombatSkill defenseSkill = skillFromTechnique(session, *reaction->technique);
+        if (!defenseSkill.anatomyUsable) {
+            if (hasAttackSkill && !session.combat().spendSkillCost(attacker, attackSkill))
+                return {"Skill unavailable: insufficient Qi or stamina.", 0, 0, false, false, false};
+            auto result = session.combat().reactToAttack(defender, attacker,
+                core::CombatAction::Endure, basePhysical, baseSoul);
+            result.message = defenseSkill.anatomyBlockReason +
+                " Natural defense only. " + result.message;
+            return finish(result);
+        }
         if (hasAttackSkill && session.combat().canAfford(attacker, attackSkill) &&
             session.combat().canAfford(defender, defenseSkill)) {
             return finish(session.combat().resolveAttackAgainstDefense(attacker, defender, attackSkill,
@@ -219,6 +260,13 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
 
     if (reaction && reaction->kind == ActionKind::QuickDefense && reaction->technique) {
         const core::CombatSkill defenseSkill = skillFromTechnique(session, *reaction->technique);
+        if (!defenseSkill.anatomyUsable) {
+            auto result = session.combat().reactToAttack(defender, attacker,
+                core::CombatAction::Endure, basePhysical, baseSoul);
+            result.message = defenseSkill.anatomyBlockReason +
+                " Natural defense only. " + result.message;
+            return finish(result);
+        }
         if (!session.combat().canAfford(defender, defenseSkill)) {
             auto result = session.combat().reactToAttack(defender, attacker, core::CombatAction::Endure,
                 basePhysical, baseSoul);
@@ -380,8 +428,15 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
     const bool opponentAttacks = roundActionOpponent_.kind == ActionKind::OffensiveTechnique;
 
     if (playerAttacks && opponentAttacks) {
-        const double speedPlayer = player_.speed + player_.momentum;
-        const double speedOpponent = opponent_.speed + opponent_.momentum;
+        const auto actionSpeed = [&session](const ActionOption& action, const core::Combatant& fighter) {
+            double skillSpeed = 1.0;
+            if (action.technique)
+                skillSpeed = session.combatSkill(session.character(), *action.technique).speed;
+            return (fighter.speed + fighter.momentum) * skillSpeed *
+                session.combat().targetingSpeedMultiplier(fighter, fighter.targetAnatomy);
+        };
+        const double speedPlayer = actionSpeed(roundActionPlayer_, player_);
+        const double speedOpponent = actionSpeed(roundActionOpponent_, opponent_);
         pendingFaster_ = speedPlayer >= speedOpponent ? 0 : 1;
         pendingSlower_ = 1 - pendingFaster_;
         phase_ = Phase::Phase2;
@@ -512,7 +567,11 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
         roundActionOpponent_.kind == ActionKind::DefensiveTechnique;
     session.combat().restoreStaminaAfterRound(player_, defenseVsDefense);
     session.combat().restoreStaminaAfterRound(opponent_, defenseVsDefense);
-    if (player_.pendingArmorDurabilityLoss > 0) {
+    if (!player_.pendingArmorDurabilityLossBySlot.empty()) {
+        session.equipment().applyDurabilityLoss(session.character(),
+            player_.pendingArmorDurabilityLossBySlot);
+        player_.pendingArmorDurabilityLossBySlot.clear();
+    } else if (player_.pendingArmorDurabilityLoss > 0) {
         session.equipment().applyDurabilityLoss(session.character(),
             player_.pendingArmorDurabilityLoss);
         player_.pendingArmorDurabilityLoss = 0;
@@ -647,12 +706,18 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         bar("Soul", player_.soulHp, player_.maximumSoulHp);
         ImGui::TextDisabled("Stamina %.1f | Qi %.2f | Momentum %.2f", player_.physicalStamina,
             player_.sharedCurrentQi ? *player_.sharedCurrentQi : 0.0, player_.momentum);
+        for (const auto& layer : player_.armorLayers)
+            ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
+                layer.maximumDurability);
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(opponent_.name.c_str());
         bar("Physical", opponent_.physicalHp, opponent_.maximumPhysicalHp);
         bar("Soul", opponent_.soulHp, opponent_.maximumSoulHp);
         ImGui::TextDisabled("Stamina %.1f | Qi %.2f | Momentum %.2f", opponent_.physicalStamina,
             opponentQi_, opponent_.momentum);
+        for (const auto& layer : opponent_.armorLayers)
+            ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
+                layer.maximumDurability);
         ImGui::EndTable();
     }
 
@@ -701,6 +766,9 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             else
                 ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
                     skill.soulDefense);
+            if (!skill.anatomyUsable)
+                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s",
+                    skill.anatomyBlockReason.c_str());
             const auto rates = systems::techniqueXpRatesText(session.data(), technique);
             if (!rates.empty())
                 ImGui::TextDisabled("Training rates: %s | successful use credits 1 h (cap %g h/attribute).",
@@ -709,6 +777,47 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
 
         if (intent_ == Intent::Attack) {
             drawOptions("Attack technique", attackIndex_, attackActions_);
+            if (!targetNodeIds_.empty()) {
+                targetNodeIndex_ = std::clamp(targetNodeIndex_, 0,
+                    static_cast<int>(targetNodeIds_.size()) - 1);
+                std::vector<const char*> targetNames;
+                targetNames.reserve(targetNodeNames_.size());
+                for (const auto& name : targetNodeNames_) targetNames.push_back(name.c_str());
+                ImGui::SetNextItemWidth(320.0f);
+                if (ImGui::Combo("Body part", &targetNodeIndex_, targetNames.data(),
+                    static_cast<int>(targetNames.size()))) {
+                    player_.targetAnatomy = targetNodeIds_[static_cast<std::size_t>(targetNodeIndex_)];
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Auto target")) {
+                    const auto recommended = session.combat().recommendedAnatomyTarget(opponent_);
+                    if (!recommended.empty()) {
+                        player_.targetAnatomy = recommended;
+                        for (std::size_t i = 0; i < targetNodeIds_.size(); ++i)
+                            if (targetNodeIds_[i] == recommended) targetNodeIndex_ = static_cast<int>(i);
+                    }
+                }
+                if (session.combat().validAnatomyTarget(opponent_, player_.targetAnatomy)) {
+                    const double chance = session.combat().targetedHitChance(
+                        player_, opponent_, player_.targetAnatomy);
+                    const double speed = session.combat().targetingSpeedMultiplier(
+                        opponent_, player_.targetAnatomy);
+                    const auto node = opponent_.anatomyNames.find(player_.targetAnatomy);
+                    const auto damage = opponent_.anatomyTargetDamageMultiplier.find(player_.targetAnatomy);
+                    const bool critical = opponent_.anatomyCritical.contains(player_.targetAnatomy) &&
+                        opponent_.anatomyCritical.at(player_.targetAnatomy);
+                    ImGui::TextDisabled("Target: %s | Hit %.1f%% | Speed x%.2f | Damage x%.2f%s",
+                        node == opponent_.anatomyNames.end() ? player_.targetAnatomy.c_str()
+                                                             : node->second.c_str(),
+                        chance * 100.0, speed,
+                        damage == opponent_.anatomyTargetDamageMultiplier.end() ? 1.0 : damage->second,
+                        critical ? " | CRITICAL" : "");
+                } else {
+                    ImGui::TextDisabled("Choose a physical body part of the opponent.");
+                }
+            } else {
+                ImGui::TextDisabled("The opponent has no physical anatomy targets.");
+            }
         } else if (intent_ == Intent::Defend) {
             drawOptions("Defense technique", defenseIndex_, defenseActions_);
         } else {

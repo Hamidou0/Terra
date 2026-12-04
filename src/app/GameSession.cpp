@@ -28,6 +28,15 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       needsEngine_(balance), townEngine_(data, items, balance),
       savePath_(defaultSavePath()) {}
 
+void GameSession::resetForNewGame() {
+    state_ = core::GameState{};
+    events_.clear();
+    status_.clear();
+    activityInterruptRequested_ = false;
+    activityInterruptReason_.clear();
+    progression_.beginCombatEncounter();
+}
+
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
     state_ = core::GameState{};
@@ -536,6 +545,21 @@ bool GameSession::load(std::string& message) {
     if (!systems::SaveManager::load(state_, savePath_, error)) {
         message = "Load failed: " + error;
         return false;
+    }
+    if (!state_.character.anatomy.nodes.contains("torso")) {
+        if (const auto* torso = data_.anatomyNode("torso")) {
+            core::AnatomyNodeState node;
+            node.id = torso->id;
+            node.name = torso->name;
+            node.category = torso->category;
+            node.weight = torso->weight;
+            node.soulNode = torso->soulNode;
+            node.integrity = 100.0;
+            node.maximumIntegrity = 100.0;
+            node.efficiency = 1.0;
+            node.effects = torso->effects;
+            state_.character.anatomy.nodes.emplace(node.id, std::move(node));
+        }
     }
     progression_.beginCombatEncounter();
     for (auto& method : state_.character.cultivation.methods) {

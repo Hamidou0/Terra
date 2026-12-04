@@ -7,6 +7,7 @@
 #include "registry/ItemRegistry.h"
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace terra::systems {
@@ -34,10 +35,14 @@ public:
     bool unequip(core::Character& character, const std::string& slot, std::string& error) const;
     const core::ItemDefinition* equipped(const core::Character& character,
                                          const std::string& slot) const;
+    double anatomyCondition(const core::Character& character,
+                            const core::ItemDefinition& item) const;
 
     core::CombatSkill applyWeapon(const core::Character& character, core::CombatSkill skill) const;
     void applyArmor(const core::Character& character, core::Combatant& combatant) const;
     void applyDurabilityLoss(core::Character& character, int loss) const;
+    void applyDurabilityLoss(core::Character& character,
+                             const std::unordered_map<std::string, int>& lossBySlot) const;
 
 private:
     double itemStat(const core::ItemDefinition& item, const char* key) const;

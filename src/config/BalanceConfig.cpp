@@ -178,6 +178,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             injury.criticalHealingHours);
         injury.treatmentHealingFraction = read(injuryJson, "treatmentHealingFraction",
             injury.treatmentHealingFraction);
+        injury.minimumLimbCondition = read(injuryJson, "minimumLimbCondition",
+            injury.minimumLimbCondition);
         if (injury.injuryThresholdFraction <= 0.0 || injury.injuryThresholdFraction > 1.0 ||
             injury.criticalThresholdFraction < 0.0 ||
             injury.severeThresholdFraction < 0.0 ||
@@ -185,7 +187,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             injury.severeThresholdFraction > injury.criticalThresholdFraction ||
             injury.minorHealingHours < 0.0 || injury.severeHealingHours < 0.0 ||
             injury.criticalHealingHours < 0.0 ||
-            injury.treatmentHealingFraction < 0.0 || injury.treatmentHealingFraction > 1.0)
+            injury.treatmentHealingFraction < 0.0 || injury.treatmentHealingFraction > 1.0 ||
+            injury.minimumLimbCondition < 0.0 || injury.minimumLimbCondition > 1.0)
             throw std::runtime_error("Invalid injury settings");
 
         const auto& activityJson = section(root, "activity");
@@ -269,6 +272,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         combat.fleeCatchChanceFloor = read(combatJson, "fleeCatchChanceFloor", combat.fleeCatchChanceFloor);
         combat.staminaRecoveryFraction = read(combatJson, "staminaRecoveryFraction", combat.staminaRecoveryFraction);
         combat.defenseVsDefenseStaminaBonus = read(combatJson, "defenseVsDefenseStaminaBonus", combat.defenseVsDefenseStaminaBonus);
+        combat.targetedDexterityChanceScale = read(combatJson, "targetedDexterityChanceScale",
+            combat.targetedDexterityChanceScale);
 
         const auto& derivedJson = section(root, "derived");
         derived.physicalHpBase = read(derivedJson, "physicalHpBase", derived.physicalHpBase);
@@ -312,8 +317,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             if (range.first < 0.0 || range.second < range.first)
                 throw std::runtime_error("Invalid method talent range");
         }
-        if (combat.staggerMinimumScale < 0.0 || combat.staggerMaximumScale < combat.staggerMinimumScale)
-            throw std::runtime_error("Invalid stagger scale bounds");
+        if (combat.staggerMinimumScale < 0.0 || combat.staggerMaximumScale < combat.staggerMinimumScale ||
+            combat.targetedDexterityChanceScale < 0.0)
+            throw std::runtime_error("Invalid combat targeting settings");
         return true;
     } catch (const std::exception& exception) {
         error = exception.what();

@@ -6,6 +6,13 @@
 
 namespace terra::systems {
 
+struct DamageApplication {
+    double physicalApplied{0.0};
+    double soulApplied{0.0};
+    std::string node;
+    bool fallback{false};
+};
+
 class CombatEngine {
 public:
     explicit CombatEngine(const config::BalanceConfig& balance) : balance_(balance) {}
@@ -67,10 +74,27 @@ public:
                                             double incomingSoulDamage);
     double slowerAttackDamageScale(const terra::core::Combatant& faster,
                                    const terra::core::Combatant& slower);
+    bool validAnatomyTarget(const terra::core::Combatant& target,
+                            const std::string& nodeId) const;
+    std::string deterministicAnatomyTarget(const terra::core::Combatant& target) const;
+    std::string recommendedAnatomyTarget(const terra::core::Combatant& target) const;
+    double targetingSpeedMultiplier(const terra::core::Combatant& target,
+                                    const std::string& nodeId) const;
+    double targetedHitChance(const terra::core::Combatant& attacker,
+                             const terra::core::Combatant& defender,
+                             const std::string& nodeId) const;
+    // Deterministic testing hook for targeting/evasion/parry rolls.
+    void seedRandom(unsigned int seed);
 
 private:
-    void applyDamage(terra::core::Combatant& target, double physical, double soul,
-                     const std::string& anatomyNode);
+    DamageApplication applyDamage(terra::core::Combatant& target, double physical, double soul,
+                                  const std::string& anatomyNode);
+    std::string resolveTargetedNode(terra::core::Combatant& attacker,
+                                    const terra::core::Combatant& defender,
+                                    const std::string& requested, bool& redirected) const;
+    std::string anatomyName(const terra::core::Combatant& target, const std::string& nodeId) const;
+    double totalBodyDefense(const terra::core::Combatant& target) const;
+    double totalSoulDefense(const terra::core::Combatant& target) const;
     double incomingPhysical(const terra::core::Combatant& attacker, double base) const;
     double evadeChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;
     double parryChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;

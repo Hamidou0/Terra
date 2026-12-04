@@ -118,7 +118,8 @@
     "minorHealingHours": 24.0,
     "severeHealingHours": 72.0,
     "criticalHealingHours": 168.0,
-    "treatmentHealingFraction": 0.5
+    "treatmentHealingFraction": 0.5,
+    "minimumLimbCondition": 0.10
   },
   "activity": {
     "interruptionChancePerHour": 0.0
@@ -176,7 +177,8 @@
     "fleeCatchSpeedFloor": 0.1,
     "fleeCatchChanceFloor": 0.1,
     "staminaRecoveryFraction": 0.05,
-    "defenseVsDefenseStaminaBonus": 0.05
+    "defenseVsDefenseStaminaBonus": 0.05,
+    "targetedDexterityChanceScale": 0.35
   },
   "derived": {
     "physicalHpBase": 50.0,

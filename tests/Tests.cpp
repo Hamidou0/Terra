@@ -88,6 +88,8 @@ int main() {
                 check(character.attributes.size() == data.attributes().size(),
                     "every attribute generated for " + subrace.id);
                 check(!character.anatomy.nodes.empty(), "anatomy generated for " + subrace.id);
+                check(character.anatomy.nodes.contains("torso"),
+                    "baseline torso anatomy generated for " + subrace.id);
                 check(!character.spiritualRoot.grade.empty(), "spiritual root grade for " + subrace.id);
                 check(!character.affinities.empty(), "affinities generated for " + subrace.id);
                 check(character.cultivation.maximumQi > 0.0, "starting maximum Qi for " + subrace.id);
@@ -736,6 +738,8 @@ int main() {
             check(armored.armorPhysicalReductionPercent > 0.0,
                 "equipped armor supplies physical reduction");
             check(armored.armorDurability > 0, "equipped armor supplies durability");
+            check(armored.armorFlatPhysicalDefense > 0.0,
+                "equipped armor supplies flat defense through the armor layer");
 
             terra::systems::CombatEngine equipmentCombat(fixture.balance);
             terra::core::Combatant attacker;
@@ -744,6 +748,10 @@ int main() {
             auto unarmored = armored;
             unarmored.armorPhysicalReductionPercent = 0.0;
             unarmored.armorPhysicalAbsorptionCap = 0.0;
+            unarmored.armorLayers.clear();
+            unarmored.armorDurability = 0;
+            unarmored.armorFlatPhysicalDefense = 0.0;
+            unarmored.armorFlatSoulDefense = 0.0;
             terra::core::Combatant armoredTarget = armored;
             equipmentCombat.resolveAttack(attacker, unarmored,
                 terra::core::CombatAction::Attack, 20.0, 0.0, 1.0);
@@ -751,18 +759,49 @@ int main() {
                 terra::core::CombatAction::Attack, 20.0, 0.0, 1.0);
             check(armoredTarget.physicalHp > unarmored.physicalHp,
                 "armor reduces physical HP loss");
-            check(armoredTarget.pendingArmorDurabilityLoss > 0,
+            check(!armoredTarget.pendingArmorDurabilityLossBySlot.empty(),
                 "heavy hits damage equipped armor durability");
+            checkNear(armoredTarget.armorFlatPhysicalDefense, 0.0, 1.0e-9,
+                "destroyed armor stops contributing flat defense");
             int durabilityBefore = 0;
             for (const auto& stack : equippedCharacter.inventory.stacks)
                 if (stack.itemId == "cloth_vest") { durabilityBefore = stack.durability; break; }
             equipment.applyDurabilityLoss(equippedCharacter,
-                armoredTarget.pendingArmorDurabilityLoss);
+                armoredTarget.pendingArmorDurabilityLossBySlot);
             int durabilityAfter = 0;
             for (const auto& stack : equippedCharacter.inventory.stacks)
                 if (stack.itemId == "cloth_vest") { durabilityAfter = stack.durability; break; }
             check(durabilityAfter < durabilityBefore,
                 "armor durability loss is applied to the inventory");
+
+            const auto hood = catalog.find("padded_hood");
+            check(hood != catalog.end(), "head armor is registered");
+            if (hood != catalog.end()) {
+                equippedCharacter.inventory.add(hood->second, 1);
+                check(equipment.equip(equippedCharacter, "head", "padded_hood", equipError),
+                    "head armor equips: " + equipError);
+                terra::core::Combatant headTarget;
+                headTarget.maximumPhysicalHp = headTarget.physicalHp = 1000.0;
+                equipment.applyArmor(equippedCharacter, headTarget);
+                attacker.strength = 1.0;
+                attacker.targetAnatomy = "head";
+                equipmentCombat.resolveAttack(attacker, headTarget,
+                    terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
+                check(headTarget.pendingArmorDurabilityLossBySlot.contains("head"),
+                    "damage is assigned to the non-body armor slot that absorbed it");
+                checkNear(headTarget.armorFlatPhysicalDefense, 0.0, 1.0e-9,
+                    "destroyed head armor stops contributing flat defense");
+                int hoodBefore = 0;
+                for (const auto& stack : equippedCharacter.inventory.stacks)
+                    if (stack.itemId == "padded_hood") { hoodBefore = stack.durability; break; }
+                equipment.applyDurabilityLoss(equippedCharacter,
+                    headTarget.pendingArmorDurabilityLossBySlot);
+                int hoodAfter = 0;
+                for (const auto& stack : equippedCharacter.inventory.stacks)
+                    if (stack.itemId == "padded_hood") { hoodAfter = stack.durability; break; }
+                check(hoodAfter < hoodBefore, "head-armor durability loss is persisted");
+            }
+
             check(equipment.unequip(equippedCharacter, "main_hand", equipError),
                 "weapon can be unequipped: " + equipError);
         }
@@ -914,6 +953,227 @@ int main() {
         buy.targetId = "travel_ration";
         const auto purchase = session.execute(buy);
         check(purchase.success, "session buy command completes a town purchase: " + purchase.message);
+        session.advanceHours(24.0);
+        check(session.state().world.day > 0, "session clock advances world days");
+        session.resetForNewGame();
+        check(!session.hasCharacter(), "new-game reset clears the previous character");
+        check(session.state().world.day == 0 && session.state().world.npcs.empty() &&
+            session.state().hoursIntoDay == 0.0,
+            "new-game reset clears previous world, NPCs, and clock state");
+    }
+
+    // Critical-organ global Physical HP and anatomy targeting.
+    {
+        terra::systems::CombatEngine anatomyCombat(fixture.balance);
+        const auto makeTarget = []() {
+            terra::core::Combatant target;
+            target.name = "Anatomy Target";
+            target.maximumPhysicalHp = target.physicalHp = 1000.0;
+            target.maximumSoulHp = target.soulHp = 1000.0;
+            target.bodyDefense = 0.0;
+            target.soulDefense = 0.0;
+            target.anatomyHealth = {{"head", 100.0}, {"heart", 100.0}, {"lungs", 100.0},
+                {"lower_dantian", 100.0}, {"left_arm", 100.0}, {"right_arm", 100.0},
+                {"left_leg", 100.0}, {"right_leg", 100.0}};
+            target.anatomyMaximumHealth = target.anatomyHealth;
+            target.anatomyWeights = {{"head", 2.0}, {"heart", 1.0}, {"lungs", 1.0},
+                {"lower_dantian", 1.0}, {"left_arm", 0.5}, {"right_arm", 0.5},
+                {"left_leg", 0.5}, {"right_leg", 0.5}};
+            target.anatomySoulNodes = {{"head", false}, {"heart", false}, {"lungs", false},
+                {"lower_dantian", false}, {"left_arm", false}, {"right_arm", false},
+                {"left_leg", false}, {"right_leg", false}};
+            target.anatomyCritical = {{"head", true}, {"heart", true}, {"lungs", true},
+                {"lower_dantian", true}, {"left_arm", false}, {"right_arm", false},
+                {"left_leg", false}, {"right_leg", false}};
+            return target;
+        };
+        terra::core::Combatant attacker;
+        attacker.name = "Attacker";
+        attacker.strength = 0.0;
+
+        auto target = makeTarget();
+        attacker.targetAnatomy = "heart";
+        anatomyCombat.resolveAttack(attacker, target, terra::core::CombatAction::Attack,
+            50.0, 0.0, 1.0);
+        checkNear(target.physicalHp / target.maximumPhysicalHp, 0.5, 1.0e-9,
+            "a critical organ at 50 percent caps global Physical HP at 50 percent");
+
+        const double afterHeart = target.physicalHp;
+        attacker.targetAnatomy = "left_arm";
+        anatomyCombat.resolveAttack(attacker, target, terra::core::CombatAction::Attack,
+            25.0, 0.0, 1.0);
+        check(target.physicalHp < afterHeart,
+            "non-critical part damage lowers global Physical HP further");
+
+        attacker.targetAnatomy = "lungs";
+        anatomyCombat.resolveAttack(attacker, target, terra::core::CombatAction::Attack,
+            50.0, 0.0, 1.0);
+        check(target.physicalHp < afterHeart,
+            "additional critical-organ damage lowers global Physical HP further");
+
+        auto destroyed = makeTarget();
+        attacker.targetAnatomy = "heart";
+        anatomyCombat.resolveAttack(attacker, destroyed, terra::core::CombatAction::Attack,
+            100.0, 0.0, 1.0);
+        checkNear(destroyed.physicalHp, 0.0, 1.0e-9,
+            "a destroyed critical organ reduces Physical HP to zero");
+        check(!destroyed.alive, "critical-organ destruction ends combat");
+
+        auto invalidTarget = makeTarget();
+        attacker.targetAnatomy = "torso";
+        const auto invalid = anatomyCombat.resolveAttack(attacker, invalidTarget,
+            terra::core::CombatAction::Attack, 50.0, 0.0, 1.0);
+        check(invalid.message.find("Invalid target") != std::string::npos,
+            "invalid anatomy targets are rejected with a clear message");
+        checkNear(invalidTarget.physicalHp, 1000.0, 1.0e-9,
+            "invalid targeting does not damage the target");
+        attacker.targetAnatomy = "heart";
+        const auto valid = anatomyCombat.resolveAttack(attacker, invalidTarget,
+            terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
+        check(valid.message.find("Invalid target") == std::string::npos,
+            "actual anatomy nodes are valid targets");
+
+        auto fallbackTarget = makeTarget();
+        const auto fallback = anatomyCombat.performBasicDefense(fallbackTarget, 5.0, 0.0);
+        check(fallback.message.find("instead") != std::string::npos,
+            "internal damage paths report deterministic target fallback");
+
+        auto targeting = makeTarget();
+        targeting.anatomyTargetingFactor = {{"head", 0.5}, {"heart", 0.4}, {"lungs", 0.5},
+            {"lower_dantian", 0.6}, {"left_arm", 1.0}, {"right_arm", 1.0},
+            {"left_leg", 0.9}, {"right_leg", 0.9}};
+        check(anatomyCombat.recommendedAnatomyTarget(targeting) == "left_arm",
+            "auto-target selects the highest-scoring physical node");
+        auto normalHeart = targeting;
+        normalHeart.anatomyTargetDamageMultiplier["heart"] = 1.0;
+        auto vulnerableHeart = targeting;
+        vulnerableHeart.anatomyTargetDamageMultiplier["heart"] = 2.0;
+        attacker.targetAnatomy = "heart";
+        anatomyCombat.resolveAttack(attacker, normalHeart, terra::core::CombatAction::Attack,
+            10.0, 0.0, 1.0);
+        anatomyCombat.resolveAttack(attacker, vulnerableHeart, terra::core::CombatAction::Attack,
+            10.0, 0.0, 1.0);
+        check(vulnerableHeart.physicalHp < normalHeart.physicalHp,
+            "per-node targeting damage modifiers affect the hit");
+
+        auto chanceTarget = makeTarget();
+        chanceTarget.anatomyHealth["torso"] = 100.0;
+        chanceTarget.anatomyMaximumHealth["torso"] = 100.0;
+        chanceTarget.anatomyWeights["torso"] = 3.0;
+        chanceTarget.anatomySoulNodes["torso"] = false;
+        chanceTarget.anatomyCritical["torso"] = false;
+        chanceTarget.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20},
+            {"heart", 1.0}, {"lungs", 1.0}, {"lower_dantian", 1.0}, {"left_arm", 1.0},
+            {"right_arm", 1.0}, {"left_leg", 1.0}, {"right_leg", 1.0}};
+        chanceTarget.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75},
+            {"left_arm", 1.0}, {"right_arm", 1.0}};
+        attacker.dexterity = 5.0;
+        chanceTarget.dexterity = 5.0;
+        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "head"), 0.15, 1.0e-9,
+            "head has a low base hit chance at equal Dexterity");
+        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "torso"), 0.20, 1.0e-9,
+            "torso has a low base hit chance at equal Dexterity");
+        attacker.dexterity = 10.0;
+        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "head"), 0.50, 1.0e-9,
+            "higher attacker Dexterity raises head hit chance");
+        checkNear(anatomyCombat.targetingSpeedMultiplier(chanceTarget, "head"), 0.65, 1.0e-9,
+            "head targeting slows the attack speed multiplier");
+
+        chanceTarget.anatomyTargetHitChance["head"] = 0.0;
+        attacker.dexterity = 1.0;
+        chanceTarget.dexterity = 100.0;
+        attacker.targetAnatomy = "head";
+        auto redirected = chanceTarget;
+        const auto redirectResult = anatomyCombat.resolveAttack(attacker, redirected,
+            terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
+        check(redirectResult.message.find("right_arm") != std::string::npos,
+            "failed head strike is redirected to an arm");
+        check(redirected.anatomyHealth["right_arm"] < 100.0,
+            "redirected blow damages the arm");
+        checkNear(redirected.anatomyHealth["head"], 100.0, 1.0e-9,
+            "failed head strike does not damage the head");
+
+        auto leftArmTarget = chanceTarget;
+        leftArmTarget.anatomyHealth.erase("right_arm");
+        leftArmTarget.anatomyMaximumHealth.erase("right_arm");
+        leftArmTarget.anatomyWeights.erase("right_arm");
+        attacker.dexterity = 1.0;
+        attacker.targetAnatomy = "head";
+        const auto leftRedirect = anatomyCombat.resolveAttack(attacker, leftArmTarget,
+            terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
+        check(leftRedirect.message.find("left_arm") != std::string::npos,
+            "failed head strike falls back to the left arm when the right arm is unavailable");
+    }
+
+    // Weapons and techniques scale with required-limb condition.
+    {
+        auto anatomyCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0);
+        anatomyCharacter.attributes["strength"].value = 10.0;
+        anatomyCharacter.attributes["dexterity"].value = 10.0;
+        const auto& catalog = fixture.items.items();
+        const auto sword = catalog.find("iron_sword");
+        const auto spear = catalog.find("spear");
+        check(sword != catalog.end() && spear != catalog.end(), "anatomy weapons are registered");
+        if (sword != catalog.end() && spear != catalog.end()) {
+            terra::systems::EquipmentEngine equipment(data, fixture.items, fixture.balance);
+            terra::systems::TechniqueProgressionEngine techniques(data, fixture.balance);
+            anatomyCharacter.inventory.add(sword->second, 1);
+            anatomyCharacter.inventory.add(spear->second, 1);
+            anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity;
+            anatomyCharacter.anatomy.nodes["left_arm"].integrity =
+                anatomyCharacter.anatomy.nodes["left_arm"].maximumIntegrity;
+            std::string equipError;
+            check(equipment.equip(anatomyCharacter, "main_hand", "iron_sword", equipError),
+                "one-handed weapon equips with a healthy arm: " + equipError);
+            terra::core::CombatSkill baseSkill;
+            const auto full = equipment.applyWeapon(anatomyCharacter, baseSkill);
+            anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.5;
+            const auto half = equipment.applyWeapon(anatomyCharacter, baseSkill);
+            checkNear(half.physicalDamage, full.physicalDamage * 0.5, 1.0e-9,
+                "one-handed weapon damage scales with required arm condition");
+            anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.05;
+            const auto blocked = equipment.applyWeapon(anatomyCharacter, baseSkill);
+            check(!blocked.anatomyUsable,
+                "a required arm below ten percent prevents wielding the weapon");
+            anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity;
+            const auto healedWeapon = equipment.applyWeapon(anatomyCharacter, baseSkill);
+            checkNear(healedWeapon.physicalDamage, full.physicalDamage, 1.0e-9,
+                "healing restores weapon effectiveness automatically");
+
+            anatomyCharacter.inventory.equipmentSlots.erase("main_hand");
+            check(equipment.equip(anatomyCharacter, "main_hand", "spear", equipError),
+                "two-handed weapon equips with healthy arms: " + equipError);
+            anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.6;
+            const auto twoHanded = equipment.applyWeapon(anatomyCharacter, baseSkill);
+            checkNear(twoHanded.physicalDamage, 6.0 * 0.6, 1.0e-9,
+                "two-handed weapons use the weaker required arm");
+
+            const auto* ironStrike = data.technique("iron_strike");
+            check(ironStrike != nullptr, "anatomy-dependent technique is registered");
+            if (ironStrike) {
+                anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                    anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.5;
+                const auto halfTechnique = techniques.combatSkill(anatomyCharacter, *ironStrike);
+                checkNear(halfTechnique.physicalDamage, ironStrike->physicalDamage * 0.5, 1.0e-9,
+                    "technique damage scales with its required anatomy");
+                anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                    anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.05;
+                const auto blockedTechnique = techniques.combatSkill(anatomyCharacter, *ironStrike);
+                check(!blockedTechnique.anatomyUsable,
+                    "a required arm below ten percent blocks the technique");
+                anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                    anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity;
+                const auto healedTechnique = techniques.combatSkill(anatomyCharacter, *ironStrike);
+                checkNear(healedTechnique.physicalDamage, ironStrike->physicalDamage, 1.0e-9,
+                    "healing restores anatomy-dependent technique effectiveness");
+            }
+        }
     }
 
     // Combat momentum, mitigation, and flee-speed rules.

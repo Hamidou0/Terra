@@ -42,6 +42,11 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
                 for (const auto& [attributeId, value] : entry.at("requirements").items())
                     item.attributeRequirements[attributeId] = value.get<double>();
             }
+            if (entry.contains("requiredAnatomy")) {
+                for (const auto& node : entry.at("requiredAnatomy"))
+                    item.requiredAnatomy.push_back(node.get<std::string>());
+            }
+            item.twoHanded = entry.value("twoHanded", false);
             if (item.id.empty() || item.name.empty() || item.stackLimit <= 0 || item.weight < 0.0 || item.value < 0 ||
                 item.breakthroughDifficultyReduction < 0.0 || item.physicalDamage < 0.0 ||
                 item.soulDamage < 0.0 || item.physicalReductionPercent < 0.0 ||

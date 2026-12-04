@@ -77,17 +77,43 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
         }
     }
 
+    double anatomyCondition = 1.0;
+    std::string blockedNode;
+    if (!technique.combatAnatomyNodes.empty()) {
+        for (const auto& nodeId : technique.combatAnatomyNodes) {
+            const auto node = character.anatomy.nodes.find(nodeId);
+            const double condition = node == character.anatomy.nodes.end()
+                ? 0.0
+                : std::clamp(node->second.integrity /
+                    std::max(0.001, node->second.maximumIntegrity), 0.0, 1.0);
+            if (condition < anatomyCondition) {
+                anatomyCondition = condition;
+                blockedNode = nodeId;
+            }
+        }
+    }
+    const bool anatomyUsable = anatomyCondition >= balance_.injury.minimumLimbCondition;
+
     core::CombatSkill skill;
     skill.id = technique.id;
     skill.name = technique.name;
     skill.defensive = technique.role == "defense";
-    skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier;
-    skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier;
-    skill.physicalDefense = technique.physicalDefense * statMultiplier * elementMultiplier;
-    skill.soulDefense = technique.soulDefense * statMultiplier * elementMultiplier;
+    skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier * anatomyCondition;
+    skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier * anatomyCondition;
+    skill.physicalDefense = technique.physicalDefense * statMultiplier * elementMultiplier * anatomyCondition;
+    skill.soulDefense = technique.soulDefense * statMultiplier * elementMultiplier * anatomyCondition;
     skill.qiCost = technique.qiCost * qiCostMultiplier;
     skill.staminaCost = technique.staminaCost;
     skill.speed = technique.speed * speedMultiplier;
+    skill.anatomyUsable = anatomyUsable;
+    skill.anatomyCondition = anatomyCondition;
+    if (!anatomyUsable) {
+        const auto* node = data_.anatomyNode(blockedNode);
+        skill.anatomyBlockReason = technique.name + " cannot be used: " +
+            (node ? node->name : blockedNode) + " is below " +
+            std::to_string(static_cast<int>(balance_.injury.minimumLimbCondition * 100.0)) +
+            "% integrity.";
+    }
     return skill;
 }
 

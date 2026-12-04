@@ -122,6 +122,9 @@ struct InjuryBalance {
     double criticalHealingHours{168.0};
     // Treatment removes this fraction of the remaining healing time.
     double treatmentHealingFraction{0.5};
+    // Below this limb condition a required arm cannot wield a weapon or use an
+    // anatomy-dependent technique.
+    double minimumLimbCondition{0.10};
 };
 
 struct ActivityBalance {
@@ -195,6 +198,9 @@ struct CombatBalance {
     // When both fighters defend, recovery is raised by the bonus fraction.
     double staminaRecoveryFraction{0.05};
     double defenseVsDefenseStaminaBonus{0.05};
+    // Head/torso targeted strikes gain this much hit chance for each full point
+    // of attacker Dexterity above defender Dexterity.
+    double targetedDexterityChanceScale{0.35};
 };
 
 struct DerivedStatBalance {

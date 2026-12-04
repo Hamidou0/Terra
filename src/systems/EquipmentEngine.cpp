@@ -91,6 +91,10 @@ bool EquipmentEngine::equip(core::Character& character, const std::string& slot,
         error = "The character cannot use " + found->second.name + ".";
         return false;
     }
+    if (anatomyCondition(character, found->second) < balance_.injury.minimumLimbCondition) {
+        error = found->second.name + " cannot be wielded: a required limb is too injured.";
+        return false;
+    }
     character.inventory.equipmentSlots[slot] = itemId;
     return true;
 }
@@ -114,14 +118,37 @@ const core::ItemDefinition* EquipmentEngine::equipped(const core::Character& cha
     return item == items_.items().end() ? nullptr : &item->second;
 }
 
+double EquipmentEngine::anatomyCondition(const core::Character& character,
+                                         const core::ItemDefinition& item) const {
+    if (item.requiredAnatomy.empty()) return 1.0;
+    double condition = 1.0;
+    for (const auto& nodeId : item.requiredAnatomy) {
+        const auto node = character.anatomy.nodes.find(nodeId);
+        if (node == character.anatomy.nodes.end()) return 0.0;
+        const double maximum = std::max(0.001, node->second.maximumIntegrity);
+        condition = std::min(condition,
+            std::clamp(node->second.integrity / maximum, 0.0, 1.0));
+    }
+    return condition;
+}
+
 core::CombatSkill EquipmentEngine::applyWeapon(const core::Character& character,
                                                core::CombatSkill skill) const {
     const auto* weapon = equipped(character, "main_hand");
     if (!weapon) return skill;
     const auto evaluation = evaluate(character, *weapon);
     if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) return skill;
-    skill.physicalDamage += weaponPhysical(*weapon) * evaluation.multiplier;
-    skill.soulDamage += weaponSoul(*weapon) * evaluation.multiplier;
+    const double condition = anatomyCondition(character, *weapon);
+    if (condition < balance_.injury.minimumLimbCondition) {
+        skill.anatomyUsable = false;
+        skill.anatomyBlockReason = weapon->name + " cannot be wielded: a required limb is below " +
+            std::to_string(static_cast<int>(balance_.injury.minimumLimbCondition * 100.0)) +
+            "% integrity.";
+        return skill;
+    }
+    skill.anatomyCondition = std::min(skill.anatomyCondition, condition);
+    skill.physicalDamage += weaponPhysical(*weapon) * evaluation.multiplier * condition;
+    skill.soulDamage += weaponSoul(*weapon) * evaluation.multiplier * condition;
     return skill;
 }
 
@@ -133,9 +160,11 @@ void EquipmentEngine::applyArmor(const core::Character& character,
     combatant.armorSoulAbsorptionCap = 0.0;
     combatant.armorDurability = 0;
     combatant.armorMaximumDurability = 0;
+    combatant.armorFlatPhysicalDefense = 0.0;
+    combatant.armorFlatSoulDefense = 0.0;
+    combatant.armorLayers.clear();
 
     for (const auto& [slot, itemId] : character.inventory.equipmentSlots) {
-        (void)slot;
         const auto item = items_.items().find(itemId);
         if (item == items_.items().end() || item->second.category != "armor") continue;
         const auto evaluation = evaluate(character, item->second);
@@ -148,8 +177,10 @@ void EquipmentEngine::applyArmor(const core::Character& character,
         if (durability <= 0) continue;
 
         const double multiplier = evaluation.multiplier;
-        combatant.bodyDefense += itemStat(item->second, "physicalDefense") * multiplier;
-        combatant.soulDefense += itemStat(item->second, "soulDefense") * multiplier;
+        const double physicalFlat = itemStat(item->second, "physicalDefense") * multiplier;
+        const double soulFlat = itemStat(item->second, "soulDefense") * multiplier;
+        combatant.armorFlatPhysicalDefense += physicalFlat;
+        combatant.armorFlatSoulDefense += soulFlat;
         combatant.armorPhysicalReductionPercent += item->second.physicalReductionPercent * multiplier;
         combatant.armorSoulReductionPercent += item->second.soulReductionPercent * multiplier;
         combatant.armorPhysicalAbsorptionCap += item->second.absorptionCap * multiplier;
@@ -157,6 +188,18 @@ void EquipmentEngine::applyArmor(const core::Character& character,
         combatant.armorDurability = std::max(combatant.armorDurability, durability);
         combatant.armorMaximumDurability = std::max(combatant.armorMaximumDurability,
             item->second.maximumDurability);
+        core::CombatArmorLayer layer;
+        layer.slot = slot;
+        layer.itemId = itemId;
+        layer.durability = durability;
+        layer.maximumDurability = item->second.maximumDurability;
+        layer.physicalReductionPercent = item->second.physicalReductionPercent * multiplier;
+        layer.physicalAbsorptionCap = item->second.absorptionCap * multiplier;
+        layer.soulReductionPercent = item->second.soulReductionPercent * multiplier;
+        layer.soulAbsorptionCap = item->second.absorptionCap * multiplier;
+        layer.physicalFlatDefense = physicalFlat;
+        layer.soulFlatDefense = soulFlat;
+        combatant.armorLayers.push_back(std::move(layer));
     }
     combatant.armorPhysicalReductionPercent = std::clamp(
         combatant.armorPhysicalReductionPercent, 0.0, 0.95);
@@ -166,14 +209,23 @@ void EquipmentEngine::applyArmor(const core::Character& character,
 
 void EquipmentEngine::applyDurabilityLoss(core::Character& character, int loss) const {
     if (loss <= 0) return;
-    auto slot = character.inventory.equipmentSlots.find("body");
-    if (slot == character.inventory.equipmentSlots.end()) return;
-    const std::string itemId = slot->second;
-    for (auto& stack : character.inventory.stacks) {
-        if (stack.itemId != itemId) continue;
-        stack.durability = std::max(0, stack.durability - loss);
-        if (stack.durability == 0) character.inventory.equipmentSlots.erase(slot);
-        return;
+    std::unordered_map<std::string, int> bySlot{{"body", loss}};
+    applyDurabilityLoss(character, bySlot);
+}
+
+void EquipmentEngine::applyDurabilityLoss(core::Character& character,
+                                          const std::unordered_map<std::string, int>& lossBySlot) const {
+    for (const auto& [slot, loss] : lossBySlot) {
+        if (loss <= 0) continue;
+        auto equipped = character.inventory.equipmentSlots.find(slot);
+        if (equipped == character.inventory.equipmentSlots.end()) continue;
+        const std::string itemId = equipped->second;
+        for (auto& stack : character.inventory.stacks) {
+            if (stack.itemId != itemId) continue;
+            stack.durability = std::max(0, stack.durability - loss);
+            if (stack.durability == 0) character.inventory.equipmentSlots.erase(equipped);
+            break;
+        }
     }
 }
 
