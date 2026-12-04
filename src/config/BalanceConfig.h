@@ -231,6 +231,9 @@ struct CombatBalance {
     // Head/torso targeted strikes gain this much hit chance for each full point
     // of attacker Dexterity above defender Dexterity.
     double targetedDexterityChanceScale{0.35};
+    // Elemental resistance reduces matching elemental damage.
+    double elementResistanceScale{0.05};
+    double elementMinimumDamageMultiplier{0.5};
 };
 
 struct DerivedStatBalance {

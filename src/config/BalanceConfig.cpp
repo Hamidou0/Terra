@@ -322,6 +322,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         combat.defenseVsDefenseStaminaBonus = read(combatJson, "defenseVsDefenseStaminaBonus", combat.defenseVsDefenseStaminaBonus);
         combat.targetedDexterityChanceScale = read(combatJson, "targetedDexterityChanceScale",
             combat.targetedDexterityChanceScale);
+        combat.elementResistanceScale = read(combatJson, "elementResistanceScale",
+            combat.elementResistanceScale);
+        combat.elementMinimumDamageMultiplier = read(combatJson, "elementMinimumDamageMultiplier",
+            combat.elementMinimumDamageMultiplier);
 
         const auto& derivedJson = section(root, "derived");
         derived.physicalHpBase = read(derivedJson, "physicalHpBase", derived.physicalHpBase);
@@ -366,7 +370,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
                 throw std::runtime_error("Invalid method talent range");
         }
         if (combat.staggerMinimumScale < 0.0 || combat.staggerMaximumScale < combat.staggerMinimumScale ||
-            combat.targetedDexterityChanceScale < 0.0)
+            combat.targetedDexterityChanceScale < 0.0 ||
+            combat.elementResistanceScale < 0.0 ||
+            combat.elementMinimumDamageMultiplier < 0.0 ||
+            combat.elementMinimumDamageMultiplier > 1.0)
             throw std::runtime_error("Invalid combat targeting settings");
         return true;
     } catch (const std::exception& exception) {

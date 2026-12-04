@@ -501,7 +501,7 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
     }
 
     return finish(session.combat().resolveAttack(attacker, defender, core::CombatAction::Attack,
-        attackSkill.physicalDamage, attackSkill.soulDamage, damageScale));
+        attackSkill.physicalDamage, attackSkill.soulDamage, damageScale, attackSkill.elementId));
 }
 
 void DebugCombatScreen::awardCombatXp(app::GameSession& session, const core::Combatant& user,

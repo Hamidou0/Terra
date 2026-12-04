@@ -391,7 +391,16 @@ This file records the changes made during the current implementation session so 
 - Added a compact condition summary to the Character Sheet overview.
 - Added tests for perception thresholds, power concealment, internal anatomy flags, AI tier selection, and leg-injury escape behavior.
 
-## 30. Verification
+## 30. Elemental resistance, attached skills, repeat activity, and reputation pricing
+
+- Elemental techniques now use the defender's matching affinity resistance to reduce physical and soul damage, with a configured minimum multiplier.
+- Items can define an attached combat technique; equipped attached skills appear in Sparring without requiring manual learning.
+- The global clock offers a Repeat last activity action after a completed activity.
+- Town buy/sell prices use the character's best organization reputation, with configured per-point discount and cap.
+- Added tests for elemental resistance, perception thresholds, AI tiers, and leg-injury escape behavior.
+- Updated the specification and functionality tracker.
+
+## 31. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

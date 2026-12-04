@@ -188,6 +188,8 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75}, {"arm", 1.0}, {"leg", 1.0}};
     }
+    for (const auto& [elementId, affinity] : character.affinities)
+        combatant.elementalResistance[elementId] = affinity.resistance;
     combatant.powerRating = combatant.maximumPhysicalHp + combatant.maximumSoulHp +
         combatant.bodyDefense * 10.0 + combatant.soulDefense * 10.0 +
         combatant.maximumPhysicalStamina * 0.5 + combatant.strength * 5.0 +

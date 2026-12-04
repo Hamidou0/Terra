@@ -45,6 +45,7 @@ struct Combatant {
     std::unordered_map<std::string, std::string> anatomyNames;
     // Relative combat strength used by perception/concealment checks.
     double powerRating{0.0};
+    std::unordered_map<std::string, double> elementalResistance;
     std::unordered_map<std::string, double> anatomyTargetingFactor;
     std::unordered_map<std::string, double> anatomyTargetDamageMultiplier;
     std::unordered_map<std::string, double> anatomyTargetHitChance;
@@ -79,6 +80,7 @@ struct CombatSkill {
     double qiCost{};
     double staminaCost{};
     double speed{};
+    std::string elementId;
     double quickDefenseAttributeRequirement{0.7};
     // Anatomy gate: below the configured limb threshold the technique/weapon
     // cannot be used. Effective stats may also be scaled by the weakest

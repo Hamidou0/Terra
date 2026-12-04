@@ -201,7 +201,9 @@
     "fleeCatchChanceFloor": 0.1,
     "staminaRecoveryFraction": 0.05,
     "defenseVsDefenseStaminaBonus": 0.05,
-    "targetedDexterityChanceScale": 0.35
+    "targetedDexterityChanceScale": 0.35,
+    "elementResistanceScale": 0.05,
+    "elementMinimumDamageMultiplier": 0.5
   },
   "derived": {
     "physicalHpBase": 50.0,

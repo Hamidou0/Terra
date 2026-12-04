@@ -256,6 +256,15 @@ double CombatEngine::legsCondition(const terra::core::Combatant& target) const {
     return (nodeCondition(target, "left_leg") + nodeCondition(target, "right_leg")) * 0.5;
 }
 
+double CombatEngine::elementalDamageMultiplier(const terra::core::Combatant& target,
+                                               const std::string& elementId) const {
+    if (elementId.empty()) return 1.0;
+    const auto found = target.elementalResistance.find(elementId);
+    if (found == target.elementalResistance.end()) return 1.0;
+    return std::clamp(1.0 - found->second * balance_.combat.elementResistanceScale,
+        balance_.combat.elementMinimumDamageMultiplier, 1.0);
+}
+
 bool CombatEngine::validAnatomyTarget(const terra::core::Combatant& target,
                                       const std::string& nodeId) const {
     // Legacy/synthetic combatants without anatomy are initialized to the
@@ -331,7 +340,8 @@ void CombatEngine::onDefenseSucceeded(terra::core::Combatant& defender, double g
 
 terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& attacker,
         terra::core::Combatant& defender, terra::core::CombatAction,
-        double basePhysicalDamage, double baseSoulDamage, double damageScale) {
+        double basePhysicalDamage, double baseSoulDamage, double damageScale,
+        const std::string& elementId) {
     if (!attacker.alive || !defender.alive) return {"Combatant is already defeated.", 0, 0, true, false};
     if (!validAnatomyTarget(defender, attacker.targetAnatomy))
         return {"Invalid target: " + attacker.targetAnatomy + " is not a physical anatomy node of " +
@@ -345,10 +355,12 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
+    const double elementMultiplier = elementalDamageMultiplier(defender, elementId);
     const double physical = std::max(0.0, basePhysicalDamage + attacker.strength -
-        totalBodyDefense(defender)) * std::clamp(damageScale, 0.0, 1.0) * (1.0 + momentumBonus);
+        totalBodyDefense(defender)) * std::clamp(damageScale, 0.0, 1.0) *
+        (1.0 + momentumBonus) * elementMultiplier;
     const double soul = std::max(0.0, baseSoulDamage - totalSoulDefense(defender)) *
-        std::clamp(damageScale, 0.0, 1.0) * (1.0 + momentumBonus);
+        std::clamp(damageScale, 0.0, 1.0) * (1.0 + momentumBonus) * elementMultiplier;
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
     else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
@@ -407,7 +419,8 @@ terra::core::CombatResult CombatEngine::useOffensiveSkill(terra::core::Combatant
         return {"Invalid target: " + attacker.targetAnatomy + " is not a physical anatomy node of " +
             defender.name + ".", 0, 0, false, false};
     spendSkillCost(attacker, skill);
-    return resolveAttack(attacker, defender, reaction, skill.physicalDamage, skill.soulDamage, damageScale);
+    return resolveAttack(attacker, defender, reaction, skill.physicalDamage, skill.soulDamage,
+        damageScale, skill.elementId);
 }
 
 bool CombatEngine::canAfford(const terra::core::Combatant& user, const terra::core::CombatSkill& skill) const {
@@ -448,11 +461,13 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
+    const double elementMultiplier = elementalDamageMultiplier(defender, attack.elementId);
     const double physical = std::max(0.0,
         attack.physicalDamage + attacker.strength - totalBodyDefense(defender) -
-        defense.physicalDefense) * scale;
+        defense.physicalDefense) * scale * elementMultiplier;
     const double soul = std::max(0.0,
-        attack.soulDamage - totalSoulDefense(defender) - defense.soulDefense) * scale;
+        attack.soulDamage - totalSoulDefense(defender) - defense.soulDefense) * scale *
+        elementMultiplier;
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
     else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);

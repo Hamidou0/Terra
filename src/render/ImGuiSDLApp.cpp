@@ -105,6 +105,16 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             if (state.activity.active) {
                 ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),
                     state.activity.completedHours, state.activity.totalHours);
+            } else if (state.activity.kind != core::ActivityKind::None &&
+                       state.activity.totalHours > 0) {
+                if (ImGui::SmallButton("Repeat last activity")) {
+                    core::Command repeat;
+                    repeat.type = core::CommandType::BeginActivity;
+                    repeat.activityKind = state.activity.kind;
+                    repeat.targetId = state.activity.targetId;
+                    repeat.amount = static_cast<double>(state.activity.totalHours);
+                    session.execute(repeat);
+                }
             }
             ImGui::End();
         }

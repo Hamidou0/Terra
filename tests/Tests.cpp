@@ -1352,6 +1352,30 @@ int main() {
             "injured legs prevent a clean escape");
     }
 
+    // Elemental resistance reduces matching elemental damage.
+    {
+        terra::systems::CombatEngine elementalCombat(fixture.balance);
+        terra::core::Combatant attacker;
+        attacker.strength = 5.0;
+        auto resistant = [](double resistance) {
+            terra::core::Combatant target;
+            target.maximumPhysicalHp = target.physicalHp = 1000.0;
+            target.maximumSoulHp = target.soulHp = 1000.0;
+            target.bodyDefense = 0.0;
+            target.soulDefense = 0.0;
+            if (resistance > 0.0) target.elementalResistance["fire"] = resistance;
+            return target;
+        };
+        auto normal = resistant(0.0);
+        auto warded = resistant(2.0);
+        elementalCombat.resolveAttack(attacker, normal, terra::core::CombatAction::Attack,
+            10.0, 0.0, 1.0, "fire");
+        elementalCombat.resolveAttack(attacker, warded, terra::core::CombatAction::Attack,
+            10.0, 0.0, 1.0, "fire");
+        check(warded.physicalHp > normal.physicalHp,
+            "elemental resistance reduces matching elemental damage");
+    }
+
     // Combat momentum, mitigation, and flee-speed rules.
     terra::systems::CombatEngine combat(fixture.balance);
     terra::core::Combatant attacker;

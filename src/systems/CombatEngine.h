@@ -22,7 +22,8 @@ public:
                                             terra::core::CombatAction reaction,
                                             double basePhysicalDamage,
                                             double baseSoulDamage,
-                                            double damageScale = 1.0);
+                                            double damageScale = 1.0,
+                                            const std::string& elementId = {});
     bool canCatchFleeing(const terra::core::Combatant& runner,
                          const terra::core::Combatant& pursuer) const;
     double fleeCatchChance(const terra::core::Combatant& runner,
@@ -98,6 +99,8 @@ private:
     double nodeCondition(const terra::core::Combatant& target, const std::string& nodeId) const;
     double armsCondition(const terra::core::Combatant& target) const;
     double legsCondition(const terra::core::Combatant& target) const;
+    double elementalDamageMultiplier(const terra::core::Combatant& target,
+                                     const std::string& elementId) const;
     double incomingPhysical(const terra::core::Combatant& attacker, double base) const;
     double evadeChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;
     double parryChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;

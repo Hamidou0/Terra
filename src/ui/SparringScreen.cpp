@@ -306,7 +306,7 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
     }
 
     return finish(session.combat().resolveAttack(attacker, defender, core::CombatAction::Attack,
-        basePhysical, baseSoul, damageScale));
+        basePhysical, baseSoul, damageScale, attackSkill.elementId));
 }
 
 void SparringScreen::awardCombatXp(app::GameSession& session, const core::Combatant& user,
