@@ -414,6 +414,34 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
                 ImGui::EndTable();
             }
+            ImGui::Separator();
+            ImGui::Text("Injuries");
+            if (character.injuries.empty()) {
+                ImGui::TextDisabled("No active injuries.");
+            } else {
+                for (const auto& injury : character.injuries) {
+                    ImGui::PushID(injury.id.c_str());
+                    const auto node = character.anatomy.nodes.find(injury.anatomyNode);
+                    ImGui::Text("%s — %s (%s)", injury.description.c_str(),
+                        core::injurySeverityId(injury.severity),
+                        node == character.anatomy.nodes.end() ? injury.anatomyNode.c_str()
+                                                              : node->second.name.c_str());
+                    ImGui::TextDisabled("Recovery: %.1f / %.1f h%s", injury.healingHoursRemaining,
+                        injury.totalHealingHours,
+                        injury.requiresTreatment && !injury.treated ? " | treatment required" : "");
+                    if (injury.requiresTreatment && !injury.treated) {
+                        ImGui::SameLine();
+                        if (ImGui::Button("Treat (Minor Healing Pill)")) {
+                            core::Command command;
+                            command.type = core::CommandType::TreatInjury;
+                            command.targetId = injury.id;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                    }
+                    ImGui::PopID();
+                }
+            }
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Society")) {

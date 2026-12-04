@@ -270,7 +270,19 @@ This file records the changes made during the current implementation session so 
 - Updated the starter weapon/armor data with typed requirements, reductions, absorption caps, and durability values.
 - Added regression coverage for requirement effectiveness, magical requirements, weapon damage, armor HP mitigation, and durability loss.
 
-## 19. Verification
+## 19. Persistent injuries and recovery
+
+- Added persistent `Injury` state with type, anatomy node, severity, remaining/total healing hours, treatment requirement, treated state, and description.
+- Combat anatomy damage now writes back to the character after each exchange and creates persistent injuries below configured integrity thresholds.
+- Injury state reduces anatomy integrity, which already feeds derived-stat efficiency.
+- Added `InjuryEngine` for combat writeback, shared-clock healing, natural recovery, treatment, and injury removal.
+- Critical injuries require treatment; Minor/Severe injuries heal naturally. Treatment consumes a Minor Healing Pill and reduces remaining recovery time.
+- Character Sheet's Anatomy tab lists active injuries, recovery progress, treatment requirements, and a Treat action.
+- Added injury rates/thresholds to `data/balance.json` and `BalanceConfig`.
+- Injuries are saved and loaded; migration supplies an empty list for older saves.
+- Added regression coverage for combat injury creation, anatomy efficiency loss, treatment-gated recovery, healing, integrity restoration, and save/load.
+
+## 20. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

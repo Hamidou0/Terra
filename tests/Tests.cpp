@@ -10,6 +10,7 @@
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
+#include "systems/InjuryEngine.h"
 #include "systems/SaveManager.h"
 #include "systems/TechniqueProgressionEngine.h"
 
@@ -764,6 +765,41 @@ int main() {
         }
     }
 
+    // Persistent injuries write back from combat, affect anatomy, and heal on
+    // the shared clock.
+    {
+        auto injured = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        terra::systems::InjuryEngine injuries(data, fixture.balance);
+        terra::systems::DerivedStatsEngine injuryDerived(data, fixture.balance);
+        check(!injured.anatomy.nodes.empty(), "injury test character has anatomy");
+        if (!injured.anatomy.nodes.empty()) {
+            auto& node = injured.anatomy.nodes.begin()->second;
+            const double baselineEfficiency = injured.anatomy.efficiency(node.soulNode);
+            terra::core::Combatant combatant = injuryDerived.makeCombatant(injured, "Injured");
+            combatant.anatomyHealth[node.id] = node.maximumIntegrity *
+                fixture.balance.injury.injuryThresholdFraction * 0.5;
+            injuries.syncFromCombat(injured, combatant);
+            check(!injured.injuries.empty(), "combat damage creates a persistent injury");
+            check(injured.anatomy.nodes[node.id].integrity < node.maximumIntegrity,
+                "injury reduces anatomy integrity");
+            check(injured.anatomy.efficiency(node.soulNode) < baselineEfficiency,
+                "injury reduces anatomy efficiency used by derived stats");
+
+            const auto serious = injured.injuries.front();
+            if (serious.requiresTreatment) {
+                injuries.advanceHours(injured, 24.0);
+                check(!injured.injuries.empty(), "untreated serious injuries do not heal away");
+                check(injuries.treat(injured, injured.injuries.front().id),
+                    "serious injuries can be treated");
+            }
+            const int healed = injuries.advanceHours(injured, 10000.0);
+            check(healed >= 1, "time heals persistent injuries");
+            check(injured.injuries.empty(), "healed injuries are removed");
+            checkNear(injured.anatomy.nodes[node.id].integrity, node.maximumIntegrity, 1.0e-9,
+                "healing restores anatomy integrity");
+        }
+    }
+
     // Combat momentum, mitigation, and flee-speed rules.
     terra::systems::CombatEngine combat(fixture.balance);
     terra::core::Combatant attacker;
@@ -886,6 +922,14 @@ int main() {
     state.activity.targetId = "study";
     state.activity.totalHours = 5;
     state.activity.completedHours = 2;
+    terra::core::Injury savedInjury;
+    savedInjury.id = "injury_round_trip";
+    savedInjury.type = "combat_minor_wound";
+    savedInjury.anatomyNode = "torso";
+    savedInjury.severity = terra::core::InjurySeverity::Minor;
+    savedInjury.healingHoursRemaining = 12.0;
+    savedInjury.totalHealingHours = 24.0;
+    state.character.injuries.push_back(savedInjury);
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
     std::string saveError;
     check(terra::systems::SaveManager::save(state, savePath, saveError), "save succeeds: " + saveError);
@@ -923,6 +967,9 @@ int main() {
         "loaded active activity identity");
     check(loaded.activity.completedHours == 2 && loaded.activity.totalHours == 5,
         "loaded activity progress");
+    check(loaded.character.injuries.size() == 1 &&
+        loaded.character.injuries.front().anatomyNode == "torso",
+        "loaded persistent injuries");
     std::error_code ignored;
     std::filesystem::remove(savePath, ignored);
 

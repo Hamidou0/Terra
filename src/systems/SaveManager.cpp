@@ -59,6 +59,7 @@ void migrateV1ToV2(json& root) {
     ensureObject(character, "attributes");
     ensureArray(character, "learnedCombatSkills");
     ensureObject(character, "techniqueMastery");
+    ensureArray(character, "injuries");
     ensureArray(character, "rememberedKnowledge");
     if (!character.contains("spiritStones") || !character.at("spiritStones").is_number_integer())
         character["spiritStones"] = 0;
@@ -107,6 +108,29 @@ json toJson(const core::AffinityState& affinity) {
     return {{"elementId", affinity.elementId}, {"grade", affinity.grade}, {"currentValue", affinity.currentValue},
             {"experience", affinity.experience}, {"learningSpeed", affinity.learningSpeed},
             {"resistance", affinity.resistance}, {"comprehension", affinity.comprehension}};
+}
+
+json toJson(const core::Injury& injury) {
+    return {{"id", injury.id}, {"type", injury.type}, {"anatomyNode", injury.anatomyNode},
+            {"severity", core::injurySeverityId(injury.severity)},
+            {"healingHoursRemaining", injury.healingHoursRemaining},
+            {"totalHealingHours", injury.totalHealingHours},
+            {"requiresTreatment", injury.requiresTreatment}, {"treated", injury.treated},
+            {"description", injury.description}};
+}
+
+core::Injury injuryFromJson(const json& source) {
+    core::Injury injury;
+    injury.id = source.value("id", std::string{});
+    injury.type = source.value("type", std::string{});
+    injury.anatomyNode = source.value("anatomyNode", std::string{});
+    injury.severity = core::injurySeverityFromId(source.value("severity", std::string{"minor"}));
+    injury.healingHoursRemaining = std::max(0.0, source.value("healingHoursRemaining", 0.0));
+    injury.totalHealingHours = std::max(0.0, source.value("totalHealingHours", 0.0));
+    injury.requiresTreatment = source.value("requiresTreatment", false);
+    injury.treated = source.value("treated", false);
+    injury.description = source.value("description", std::string{});
+    return injury;
 }
 
 json toJson(const core::TechniqueMasteryState& mastery) {
@@ -309,6 +333,8 @@ json toJson(const core::Character& character) {
     json techniqueMastery = json::object();
     for (const auto& [id, mastery] : character.techniqueMastery)
         techniqueMastery[id] = toJson(mastery);
+    json injuries = json::array();
+    for (const auto& injury : character.injuries) injuries.push_back(toJson(injury));
     json anatomy = json::object();
     for (const auto& [id, node] : character.anatomy.nodes) anatomy[id] = toJson(node);
 
@@ -329,6 +355,7 @@ json toJson(const core::Character& character) {
             {"neutral", character.spiritualRoot.neutral},
             {"elementalLeanings", character.spiritualRoot.elementalLeanings}}},
         {"techniqueMastery", techniqueMastery},
+        {"injuries", injuries},
         {"cultivation", {{"realmId", character.cultivation.realmId},
             {"realmStage", character.cultivation.realmStage},
             {"currentQi", character.cultivation.currentQi},
@@ -422,6 +449,10 @@ core::Character characterFromJson(const json& source) {
             if (mastery.techniqueId.empty()) mastery.techniqueId = id;
             character.techniqueMastery[id] = std::move(mastery);
         }
+    }
+    if (source.contains("injuries")) {
+        for (const auto& injuryJson : source.at("injuries"))
+            character.injuries.push_back(injuryFromJson(injuryJson));
     }
     if (source.contains("rememberedKnowledge"))
         character.rememberedKnowledge = source.at("rememberedKnowledge").get<std::vector<std::string>>();

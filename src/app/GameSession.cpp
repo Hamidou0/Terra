@@ -23,7 +23,8 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
       progression_(data, balance), techniqueProgression_(data, balance),
       affinityProgression_(data, balance), activityEngine_(data, balance),
-      equipmentEngine_(data, items, balance), savePath_(defaultSavePath()) {}
+      equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
+      savePath_(defaultSavePath()) {}
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
@@ -305,6 +306,26 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Training, result.message);
             return result;
         }
+        case core::CommandType::TreatInjury: {
+            const auto item = items_.items().find("healing_pill");
+            if (item == items_.items().end()) {
+                result.message = "No healing medicine is available.";
+                return result;
+            }
+            if (!character().inventory.remove("healing_pill", 1, item->second.weight)) {
+                result.message = "A Minor Healing Pill is required to treat that injury.";
+                return result;
+            }
+            if (!injuryEngine_.treat(character(), command.targetId)) {
+                character().inventory.add(item->second, 1);
+                result.message = "That injury could not be treated.";
+                return result;
+            }
+            result.success = true;
+            result.message = "Treated the injury; remaining recovery time was reduced.";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -347,6 +368,7 @@ void GameSession::interruptActivity(const std::string& reason) {
 
 void GameSession::advanceHours(double hours) {
     if (!std::isfinite(hours) || hours <= 0.0) return;
+    injuryEngine_.advanceHours(character(), hours);
     state_.hoursIntoDay += hours;
     while (state_.hoursIntoDay >= 24.0) {
         state_.hoursIntoDay -= 24.0;

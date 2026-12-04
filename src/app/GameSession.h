@@ -14,6 +14,7 @@
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
+#include "systems/InjuryEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 
 #include <string>
@@ -55,6 +56,7 @@ public:
     systems::AffinityProgressionEngine& affinities() { return affinityProgression_; }
     systems::ActivityEngine& activities() { return activityEngine_; }
     systems::EquipmentEngine& equipment() { return equipmentEngine_; }
+    systems::InjuryEngine& injuries() { return injuryEngine_; }
     // Technique stats with mastery, affinity, and equipped-weapon effects.
     core::CombatSkill combatSkill(const core::Character& character,
                                   const registry::TechniqueDefinition& technique) const;
@@ -95,6 +97,7 @@ private:
     systems::AffinityProgressionEngine affinityProgression_;
     systems::ActivityEngine activityEngine_;
     systems::EquipmentEngine equipmentEngine_;
+    systems::InjuryEngine injuryEngine_;
     std::vector<core::DomainEvent> events_;
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;

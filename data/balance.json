@@ -66,6 +66,15 @@
       "S": [8.00, 12.00]
     }
   },
+  "injury": {
+    "injuryThresholdFraction": 0.5,
+    "criticalThresholdFraction": 0.25,
+    "severeThresholdFraction": 0.10,
+    "minorHealingHours": 24.0,
+    "severeHealingHours": 72.0,
+    "criticalHealingHours": 168.0,
+    "treatmentHealingFraction": 0.5
+  },
   "activity": {
     "interruptionChancePerHour": 0.0
   },

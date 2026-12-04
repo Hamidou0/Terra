@@ -740,6 +740,7 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
             fighterA_.pendingArmorDurabilityLoss);
         fighterA_.pendingArmorDurabilityLoss = 0;
     }
+    if (session.hasCharacter()) session.injuries().syncFromCombat(session.character(), fighterA_);
     ++round_;
     phase_ = Phase::Phase1;
     pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;

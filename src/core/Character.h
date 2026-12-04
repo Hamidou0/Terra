@@ -6,6 +6,7 @@
 #include "core/Anatomy.h"
 #include "core/Ancestry.h"
 #include "core/Cultivation.h"
+#include "core/Injury.h"
 #include "core/Inventory.h"
 #include "core/Society.h"
 
@@ -77,6 +78,7 @@ struct Character {
     SocialProfile society;
     std::vector<std::string> learnedCombatSkills;
     std::unordered_map<std::string, TechniqueMasteryState> techniqueMastery;
+    std::vector<Injury> injuries;
     std::vector<std::string> rememberedKnowledge;
 };
 

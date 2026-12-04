@@ -91,6 +91,19 @@ struct CultivationBalance {
     };
 };
 
+struct InjuryBalance {
+    // A combat-hit anatomy node below this fraction of maximum integrity
+    // creates a persistent injury.
+    double injuryThresholdFraction{0.5};
+    double criticalThresholdFraction{0.25};
+    double severeThresholdFraction{0.10};
+    double minorHealingHours{24.0};
+    double severeHealingHours{72.0};
+    double criticalHealingHours{168.0};
+    // Treatment removes this fraction of the remaining healing time.
+    double treatmentHealingFraction{0.5};
+};
+
 struct ActivityBalance {
     // Per-hour chance for a configured world-event interruption. Zero keeps
     // activities deterministic unless an explicit event interrupt is raised.
@@ -190,6 +203,7 @@ struct DerivedStatBalance {
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
+    InjuryBalance injury;
     ActivityBalance activity;
     AffinityBalance affinity;
     TechniqueBalance technique;

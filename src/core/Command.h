@@ -20,6 +20,7 @@ enum class CommandType {
     BeginActivity,
     AdvanceActivity,
     StopActivity,
+    TreatInjury,
     MasterAdjustQi,
     Save,
     Load

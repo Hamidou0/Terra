@@ -113,6 +113,29 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             }
         }
 
+        const auto& injuryJson = section(root, "injury");
+        injury.injuryThresholdFraction = read(injuryJson, "injuryThresholdFraction",
+            injury.injuryThresholdFraction);
+        injury.criticalThresholdFraction = read(injuryJson, "criticalThresholdFraction",
+            injury.criticalThresholdFraction);
+        injury.severeThresholdFraction = read(injuryJson, "severeThresholdFraction",
+            injury.severeThresholdFraction);
+        injury.minorHealingHours = read(injuryJson, "minorHealingHours", injury.minorHealingHours);
+        injury.severeHealingHours = read(injuryJson, "severeHealingHours", injury.severeHealingHours);
+        injury.criticalHealingHours = read(injuryJson, "criticalHealingHours",
+            injury.criticalHealingHours);
+        injury.treatmentHealingFraction = read(injuryJson, "treatmentHealingFraction",
+            injury.treatmentHealingFraction);
+        if (injury.injuryThresholdFraction <= 0.0 || injury.injuryThresholdFraction > 1.0 ||
+            injury.criticalThresholdFraction < 0.0 ||
+            injury.severeThresholdFraction < 0.0 ||
+            injury.criticalThresholdFraction > injury.injuryThresholdFraction ||
+            injury.severeThresholdFraction > injury.criticalThresholdFraction ||
+            injury.minorHealingHours < 0.0 || injury.severeHealingHours < 0.0 ||
+            injury.criticalHealingHours < 0.0 ||
+            injury.treatmentHealingFraction < 0.0 || injury.treatmentHealingFraction > 1.0)
+            throw std::runtime_error("Invalid injury settings");
+
         const auto& activityJson = section(root, "activity");
         activity.interruptionChancePerHour = read(activityJson, "interruptionChancePerHour",
             activity.interruptionChancePerHour);

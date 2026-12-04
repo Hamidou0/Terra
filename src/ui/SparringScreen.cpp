@@ -517,6 +517,7 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
             player_.pendingArmorDurabilityLoss);
         player_.pendingArmorDurabilityLoss = 0;
     }
+    session.injuries().syncFromCombat(session.character(), player_);
 }
 
 bool SparringScreen::checkBoutEnd() {
