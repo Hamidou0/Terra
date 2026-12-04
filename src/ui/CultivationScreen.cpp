@@ -1,6 +1,7 @@
 #include "CultivationScreen.h"
 
 #include <imgui.h>
+#include <algorithm>
 #include <string>
 
 namespace terra::ui {
@@ -108,21 +109,84 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
 
     ImGui::Separator();
     ImGui::Text("Meditation");
-    ImGui::SliderFloat("Hours", &meditationHours_, 1.0f, 72.0f, "%.0f h");
-    const auto preview = engine.estimateMeditation(character, character.cultivation, meditationHours_, 1.0);
-    ImGui::Text("Expected: Qi +%.3f (potential %.3f) | Max Qi +%.3f", preview.qiGained,
-        preview.qiPotential, preview.maximumQiGained);
-    if (ImGui::Button("Meditate")) {
-        core::Command command;
-        command.type = core::CommandType::Meditate;
-        command.amount = meditationHours_;
-        const auto result = session.execute(command);
-        session.setStatus(result.message);
+    auto& meditationActivity = session.state().activity;
+    if (meditationActivity.active && meditationActivity.kind == core::ActivityKind::Meditation) {
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+            "Meditating (%d / %d h)", meditationActivity.completedHours,
+            meditationActivity.totalHours);
+        const int remaining = std::max(0,
+            meditationActivity.totalHours - meditationActivity.completedHours);
+        if (remaining > 0) {
+            const auto remainingPreview = engine.estimateMeditation(character, character.cultivation,
+                static_cast<double>(remaining), 1.0);
+            ImGui::Text("Projected for remaining %d h: Qi +%.3f | Max Qi +%.3f", remaining,
+                remainingPreview.qiGained, remainingPreview.maximumQiGained);
+        }
+        ImGui::BeginDisabled(remaining <= 0);
+        if (ImGui::Button("Advance meditation 1 hour")) {
+            core::Command command;
+            command.type = core::CommandType::AdvanceActivity;
+            command.amount = 1.0;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(remaining <= 0);
+        if (ImGui::Button("Complete meditation")) {
+            core::Command command;
+            command.type = core::CommandType::AdvanceActivity;
+            command.amount = static_cast<double>(remaining);
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Stop meditation")) {
+            core::Command command;
+            command.type = core::CommandType::StopActivity;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        if (!meditationActivity.lastMessage.empty())
+            ImGui::TextWrapped("%s", meditationActivity.lastMessage.c_str());
+    } else if (meditationActivity.active) {
+        ImGui::TextDisabled("Another activity is in progress (%s, %d / %d h).",
+            core::activityKindId(meditationActivity.kind), meditationActivity.completedHours,
+            meditationActivity.totalHours);
+        if (ImGui::Button("Stop current activity")) {
+            core::Command command;
+            command.type = core::CommandType::StopActivity;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+    } else {
+        ImGui::SliderFloat("Hours", &meditationHours_, 1.0f, 72.0f, "%.0f h");
+        const auto preview = engine.estimateMeditation(character, character.cultivation,
+            meditationHours_, 1.0);
+        ImGui::Text("Expected: Qi +%.3f (potential %.3f) | Max Qi +%.3f", preview.qiGained,
+            preview.qiPotential, preview.maximumQiGained);
+        if (ImGui::Button("Begin meditation")) {
+            core::Command command;
+            command.type = core::CommandType::BeginActivity;
+            command.activityKind = core::ActivityKind::Meditation;
+            command.amount = meditationHours_;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Meditate now")) {
+            core::Command command;
+            command.type = core::CommandType::Meditate;
+            command.amount = meditationHours_;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
     }
-    ImGui::SameLine();
     if (ImGui::Button("Restore Qi (24h)")) {
         const double restored = engine.restoreQi(character, 24.0, false);
         session.setStatus("Restored " + std::to_string(restored) + " Qi over a day of rest.");
+        session.advanceHours(24.0);
     }
 
     ImGui::Separator();

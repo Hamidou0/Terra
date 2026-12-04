@@ -10,6 +10,24 @@ namespace terra::systems {
 namespace {
 using json = nlohmann::json;
 
+json toJson(const core::ActivityState& activity) {
+    return {{"active", activity.active}, {"kind", core::activityKindId(activity.kind)},
+            {"targetId", activity.targetId}, {"totalHours", activity.totalHours},
+            {"completedHours", activity.completedHours}, {"lastMessage", activity.lastMessage}};
+}
+
+core::ActivityState activityFromJson(const json& source) {
+    core::ActivityState activity;
+    activity.active = source.value("active", false);
+    activity.kind = core::activityKindFromId(source.value("kind", std::string{"none"}));
+    activity.targetId = source.value("targetId", std::string{});
+    activity.totalHours = std::max(0, source.value("totalHours", 0));
+    activity.completedHours = std::max(0, source.value("completedHours", 0));
+    activity.lastMessage = source.value("lastMessage", std::string{});
+    if (activity.completedHours >= activity.totalHours) activity.active = false;
+    return activity;
+}
+
 void ensureObject(json& parent, const char* key) {
     if (!parent.contains(key) || !parent.at(key).is_object()) parent[key] = json::object();
 }
@@ -30,6 +48,7 @@ void migrateV1ToV2(json& root) {
         root["masterMode"] = false;
     if (!root.contains("hoursIntoDay") || !root.at("hoursIntoDay").is_number())
         root["hoursIntoDay"] = 0.0;
+    ensureObject(root, "activity");
     ensureObject(root, "world");
     if (!root.at("world").contains("day") || !root.at("world").at("day").is_number())
         root["world"]["day"] = 0;
@@ -41,6 +60,8 @@ void migrateV1ToV2(json& root) {
     ensureArray(character, "learnedCombatSkills");
     ensureObject(character, "techniqueMastery");
     ensureArray(character, "rememberedKnowledge");
+    if (!character.contains("spiritStones") || !character.at("spiritStones").is_number_integer())
+        character["spiritStones"] = 0;
     ensureObject(character, "cultivation");
     auto& cultivation = character.at("cultivation");
     if (!cultivation.contains("realmId") || !cultivation.at("realmId").is_string())
@@ -299,6 +320,7 @@ json toJson(const core::Character& character) {
         {"age", character.age}, {"elapsedDaysInYear", character.elapsedDaysInYear},
         {"lifespanYears", character.lifespanYears},
         {"maximumLifespan", character.maximumLifespan}, {"rerollsRemaining", character.rerollsRemaining},
+        {"spiritStones", character.spiritStones},
         {"movementMultiplier", character.movementMultiplier},
         {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
         {"affinities", affinities},
@@ -344,6 +366,7 @@ core::Character characterFromJson(const json& source) {
     character.lifespanYears = source.value("lifespanYears", 80);
     character.maximumLifespan = source.value("maximumLifespan", character.lifespanYears);
     character.rerollsRemaining = source.value("rerollsRemaining", 0);
+    character.spiritStones = std::max(0, source.value("spiritStones", 0));
     character.movementMultiplier = source.value("movementMultiplier", 1.0);
     if (source.contains("attributes")) {
         for (const auto& [id, attributeJson] : source.at("attributes").items())
@@ -439,6 +462,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
             {"hoursIntoDay", state.hoursIntoDay},
+            {"activity", toJson(state.activity)},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}}
         };
@@ -470,6 +494,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);
         loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
+        if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("world")) {
             const auto& world = root.at("world");

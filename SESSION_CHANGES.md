@@ -247,7 +247,19 @@ This file records the changes made during the current implementation session so 
 - Added affinity progression tunables to `data/balance.json` and `BalanceConfig`.
 - Added regression coverage for study projections, level thresholds, grade-scaled XP, elemental combat XP, and affinity effects on technique damage and Qi cost.
 
-## 17. Verification
+## 17. Shared world clock, activities, jobs, and training execution
+
+- Added a shared `ActivityState` and `ActivityEngine` for meditation, technique training, affinity study, generic activities/jobs, and explicit waits.
+- Activities are applied one hour at a time, so advancing, completing, stopping, or interrupting keeps already-earned gains and cannot replay a completed hour.
+- Added `BeginActivity`, `AdvanceActivity`, and `StopActivity` commands. The active activity and its progress are persisted in saves and resume after load.
+- Every activity hour flows through `GameSession::advanceHours`, which advances the clock, character age, passive Qi recovery, world day, and NPC simulation through the same path.
+- Added a `GameSession::interruptActivity` hook and an `activity.interruptionChancePerHour` balance setting for future world-event interruptions.
+- Meditation, Character Sheet training, affinity study, and World activities now use the shared activity controls instead of screen-local timers.
+- Added activity `attributeXpPerHour`, spirit-stone rewards, optional organization credit, and validation to `data/activities.json` and the registry.
+- Added `Character::spiritStones`, persisted it, and displayed it in the World screen.
+- Added regression coverage for one-hour activity gains, stopping with gains kept, job rewards, completion, unknown activities, and save/load of activity progress and spirit stones.
+
+## 18. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

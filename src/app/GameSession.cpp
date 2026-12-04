@@ -22,7 +22,8 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
     : data_(data), items_(items), balance_(balance),
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
       progression_(data, balance), techniqueProgression_(data, balance),
-      affinityProgression_(data, balance), savePath_(defaultSavePath()) {}
+      affinityProgression_(data, balance), activityEngine_(data, balance),
+      savePath_(defaultSavePath()) {}
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
@@ -66,11 +67,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 command.amount, 1.0);
             result.success = meditation.success;
             result.message = meditation.message;
-            if (meditation.success)
+            if (meditation.success) {
+                advanceHours(command.amount);
                 recordEvent(core::DomainEventType::Meditation,
                     "Meditated for " + std::to_string(command.amount) + " hours; Qi +" +
                     std::to_string(meditation.qiGained) + ", max Qi +" +
                     std::to_string(meditation.maximumQiGained) + ".");
+            }
             return result;
         }
         case core::CommandType::AttemptBreakthrough: {
@@ -217,6 +220,91 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             return result;
         }
+        case core::CommandType::BeginActivity: {
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before starting another.";
+                return result;
+            }
+            const int hours = static_cast<int>(std::floor(command.amount));
+            std::string activityError;
+            if (!activityEngine_.start(state_.activity, character(), command.activityKind,
+                command.targetId, hours, activityError)) {
+                result.message = activityError;
+                return result;
+            }
+            result.success = true;
+            result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
+                " for " + std::to_string(hours) + " hours.";
+            recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
+        case core::CommandType::AdvanceActivity: {
+            if (!state_.activity.active) {
+                result.message = "No activity is in progress.";
+                return result;
+            }
+            int requested = static_cast<int>(std::floor(command.amount));
+            if (requested <= 0) requested = state_.activity.totalHours - state_.activity.completedHours;
+            const int remaining = std::max(0,
+                state_.activity.totalHours - state_.activity.completedHours);
+            const int toAdvance = std::min(requested, remaining);
+            int advanced = 0;
+            std::string lastMessage = state_.activity.lastMessage;
+            bool interrupted = false;
+            std::string interruptionReason;
+            for (int hour = 0; hour < toAdvance; ++hour) {
+                if (activityInterruptRequested_) {
+                    interrupted = true;
+                    interruptionReason = activityInterruptReason_;
+                    activityInterruptRequested_ = false;
+                    activityInterruptReason_.clear();
+                    break;
+                }
+                const auto step = activityEngine_.advanceHour(character(), state_.activity, 1.0);
+                if (!step.success) {
+                    result.message = "Activity stopped: " + step.message;
+                    state_.activity.active = false;
+                    return result;
+                }
+                lastMessage = step.message;
+                ++advanced;
+                advanceHours(1.0);
+                if (!state_.activity.active) break;
+            }
+            result.success = true;
+            if (interrupted) {
+                state_.activity.active = false;
+                result.message = "Interrupted after " + std::to_string(state_.activity.completedHours) +
+                    " of " + std::to_string(state_.activity.totalHours) + " hours: " +
+                    interruptionReason + " Earned gains are kept. Last: " + lastMessage;
+            } else if (!state_.activity.active) {
+                result.message = "Completed " + std::to_string(state_.activity.completedHours) +
+                    " of " + std::to_string(state_.activity.totalHours) + " hours. Last: " + lastMessage;
+            } else {
+                result.message = "Advanced " + std::to_string(advanced) + " h; " +
+                    std::to_string(state_.activity.completedHours) + "/" +
+                    std::to_string(state_.activity.totalHours) + " complete. Last: " + lastMessage;
+            }
+            state_.activity.lastMessage = result.message;
+            recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
+        case core::CommandType::StopActivity: {
+            if (!state_.activity.active) {
+                result.message = "No activity is in progress.";
+                return result;
+            }
+            const int completed = state_.activity.completedHours;
+            const int total = state_.activity.totalHours;
+            const auto kind = state_.activity.kind;
+            state_.activity = core::ActivityState{};
+            result.success = true;
+            result.message = "Stopped " + std::string(core::activityKindId(kind)) + " after " +
+                std::to_string(completed) + " of " + std::to_string(total) +
+                " hours; earned gains are kept.";
+            recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -244,6 +332,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
     }
     result.message = "Unknown command.";
     return result;
+}
+
+void GameSession::interruptActivity(const std::string& reason) {
+    activityInterruptRequested_ = true;
+    activityInterruptReason_ = reason;
 }
 
 void GameSession::advanceHours(double hours) {

@@ -164,27 +164,26 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 if (technique->role == "training" && !technique->attributeXpPerHour.empty())
                     training.push_back(technique);
             }
+            auto& activity = session.state().activity;
             if (training.empty()) {
                 ImGui::TextDisabled("Learn a training technique, such as Push-Ups, to train attributes.");
             } else {
-                const registry::TechniqueDefinition* active = nullptr;
-                if (!activeTrainingTechniqueId_.empty()) {
+                const registry::TechniqueDefinition* activeTraining = nullptr;
+                if (activity.active && activity.kind == core::ActivityKind::TechniqueTraining) {
                     for (const auto* technique : training) {
-                        if (technique->id == activeTrainingTechniqueId_) { active = technique; break; }
+                        if (technique->id == activity.targetId) { activeTraining = technique; break; }
                     }
-                    if (!active) activeTrainingTechniqueId_.clear();
                 }
 
-                if (active) {
+                if (activeTraining) {
                     ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
-                        "Training in progress: %s (%d / %d h)", active->name.c_str(),
-                        activeTrainingCompletedHours_, activeTrainingTotalHours_);
-                    ImGui::Text("Rates: %s", systems::techniqueXpRatesText(data, *active).c_str());
-                    const int remaining = std::max(0,
-                        activeTrainingTotalHours_ - activeTrainingCompletedHours_);
+                        "Training in progress: %s (%d / %d h)", activeTraining->name.c_str(),
+                        activity.completedHours, activity.totalHours);
+                    ImGui::Text("Rates: %s", systems::techniqueXpRatesText(data, *activeTraining).c_str());
+                    const int remaining = std::max(0, activity.totalHours - activity.completedHours);
                     if (remaining > 0) {
                         const auto projection = session.progression().estimateTechniqueTraining(
-                            character, active->id, static_cast<double>(remaining));
+                            character, activeTraining->id, static_cast<double>(remaining));
                         if (projection.success)
                             ImGui::Text("Projected for remaining %d h: %s", remaining,
                                 systems::AttributeProgressionEngine::formatGains(projection).c_str());
@@ -192,12 +191,9 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::BeginDisabled(remaining <= 0);
                     if (ImGui::Button("Advance 1 hour")) {
                         core::Command command;
-                        command.type = core::CommandType::TrainTechnique;
-                        command.targetId = active->id;
+                        command.type = core::CommandType::AdvanceActivity;
                         command.amount = 1.0;
                         const auto result = session.execute(command);
-                        if (result.success) ++activeTrainingCompletedHours_;
-                        lastTrainingMessage_ = result.message;
                         session.setStatus(result.message);
                     }
                     ImGui::EndDisabled();
@@ -205,30 +201,29 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::BeginDisabled(remaining <= 0);
                     if (ImGui::Button("Advance remaining")) {
                         core::Command command;
-                        command.type = core::CommandType::TrainTechnique;
-                        command.targetId = active->id;
+                        command.type = core::CommandType::AdvanceActivity;
                         command.amount = static_cast<double>(remaining);
                         const auto result = session.execute(command);
-                        if (result.success) activeTrainingCompletedHours_ = activeTrainingTotalHours_;
-                        lastTrainingMessage_ = result.message;
                         session.setStatus(result.message);
-                        if (activeTrainingCompletedHours_ >= activeTrainingTotalHours_)
-                            activeTrainingTechniqueId_.clear();
                     }
                     ImGui::EndDisabled();
                     ImGui::SameLine();
                     if (ImGui::Button("Stop training")) {
-                        lastTrainingMessage_ = "Stopped " + active->name + " after " +
-                            std::to_string(activeTrainingCompletedHours_) + " of " +
-                            std::to_string(activeTrainingTotalHours_) +
-                            " hours; earned gains are kept.";
-                        activeTrainingTechniqueId_.clear();
-                        session.setStatus(lastTrainingMessage_);
+                        core::Command command;
+                        command.type = core::CommandType::StopActivity;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
                     }
-                    if (activeTrainingCompletedHours_ >= activeTrainingTotalHours_ &&
-                        !activeTrainingTechniqueId_.empty()) {
-                        lastTrainingMessage_ += " Training complete.";
-                        activeTrainingTechniqueId_.clear();
+                    if (!activity.lastMessage.empty())
+                        ImGui::TextWrapped("%s", activity.lastMessage.c_str());
+                } else if (activity.active) {
+                    ImGui::TextDisabled("Another activity is in progress (%s, %d / %d h).",
+                        core::activityKindId(activity.kind), activity.completedHours, activity.totalHours);
+                    if (ImGui::Button("Stop current activity")) {
+                        core::Command command;
+                        command.type = core::CommandType::StopActivity;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
                     }
                 } else {
                     trainingTechniqueIndex_ = std::clamp(trainingTechniqueIndex_, 0,
@@ -254,16 +249,15 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         ImGui::TextDisabled("%s", projection.message.c_str());
                     }
                     if (ImGui::Button("Begin training")) {
-                        activeTrainingTechniqueId_ = selected->id;
-                        activeTrainingTotalHours_ = trainingHours_;
-                        activeTrainingCompletedHours_ = 0;
-                        lastTrainingMessage_ = "Started " + selected->name + " for " +
-                            std::to_string(trainingHours_) + " hours.";
-                        session.setStatus(lastTrainingMessage_);
+                        core::Command command;
+                        command.type = core::CommandType::BeginActivity;
+                        command.activityKind = core::ActivityKind::TechniqueTraining;
+                        command.targetId = selected->id;
+                        command.amount = static_cast<double>(trainingHours_);
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
                     }
                 }
-                if (!lastTrainingMessage_.empty())
-                    ImGui::TextWrapped("%s", lastTrainingMessage_.c_str());
             }
             ImGui::EndTabItem();
         }
@@ -316,8 +310,61 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             for (const auto& element : data.elements()) {
                 if (character.affinities.contains(element.id)) affinityElements.push_back(&element);
             }
+            auto& affinityActivity = session.state().activity;
             if (affinityElements.empty()) {
                 ImGui::TextDisabled("No affinity profiles are available.");
+            } else if (affinityActivity.active &&
+                       affinityActivity.kind == core::ActivityKind::AffinityStudy) {
+                const auto* element = data.element(affinityActivity.targetId);
+                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                    "Studying %s (%d / %d h)", element ? element->name.c_str() : affinityActivity.targetId.c_str(),
+                    affinityActivity.completedHours, affinityActivity.totalHours);
+                const int remaining = std::max(0,
+                    affinityActivity.totalHours - affinityActivity.completedHours);
+                if (remaining > 0) {
+                    const auto projection = session.affinities().estimateStudy(character,
+                        affinityActivity.targetId, static_cast<double>(remaining));
+                    if (projection.success)
+                        ImGui::Text("Projected: %s", projection.message.c_str());
+                }
+                ImGui::BeginDisabled(remaining <= 0);
+                if (ImGui::Button("Advance study 1 hour")) {
+                    core::Command command;
+                    command.type = core::CommandType::AdvanceActivity;
+                    command.amount = 1.0;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                ImGui::BeginDisabled(remaining <= 0);
+                if (ImGui::Button("Advance remaining")) {
+                    core::Command command;
+                    command.type = core::CommandType::AdvanceActivity;
+                    command.amount = static_cast<double>(remaining);
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button("Stop study")) {
+                    core::Command command;
+                    command.type = core::CommandType::StopActivity;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                if (!affinityActivity.lastMessage.empty())
+                    ImGui::TextWrapped("%s", affinityActivity.lastMessage.c_str());
+            } else if (affinityActivity.active) {
+                ImGui::TextDisabled("Another activity is in progress (%s, %d / %d h).",
+                    core::activityKindId(affinityActivity.kind), affinityActivity.completedHours,
+                    affinityActivity.totalHours);
+                if (ImGui::Button("Stop current activity")) {
+                    core::Command command;
+                    command.type = core::CommandType::StopActivity;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
             } else {
                 affinityStudyIndex_ = std::clamp(affinityStudyIndex_, 0,
                     static_cast<int>(affinityElements.size()) - 1);
@@ -335,17 +382,15 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     static_cast<double>(affinityStudyHours_));
                 if (projection.success)
                     ImGui::Text("Projected: %s", projection.message.c_str());
-                if (ImGui::Button("Study affinity")) {
+                if (ImGui::Button("Begin affinity study")) {
                     core::Command command;
-                    command.type = core::CommandType::StudyAffinity;
+                    command.type = core::CommandType::BeginActivity;
+                    command.activityKind = core::ActivityKind::AffinityStudy;
                     command.targetId = element->id;
                     command.amount = static_cast<double>(affinityStudyHours_);
                     const auto result = session.execute(command);
-                    lastAffinityMessage_ = result.message;
                     session.setStatus(result.message);
                 }
-                if (!lastAffinityMessage_.empty())
-                    ImGui::TextWrapped("%s", lastAffinityMessage_.c_str());
             }
             ImGui::EndTabItem();
         }

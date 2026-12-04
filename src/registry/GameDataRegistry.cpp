@@ -483,6 +483,27 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             activity.description = item.value("description", std::string{});
             activity.attributeIds = stringArray(item, "attributeIds");
             activity.baseHours = optionalDouble(item, "baseHours", 1.0);
+            activity.spiritStoneRewardPerHour = optionalDouble(item, "spiritStoneRewardPerHour", 0.0);
+            activity.organizationId = optionalString(item, "organizationId");
+            activity.servicePerHour = optionalDouble(item, "servicePerHour", 0.0);
+            activity.reputationPerHour = optionalDouble(item, "reputationPerHour", 0.0);
+            activity.contributionPerHour = optionalDouble(item, "contributionPerHour", 0.0);
+            activity.loyaltyPerHour = optionalDouble(item, "loyaltyPerHour", 0.0);
+            if (item.contains("attributeXpPerHour")) {
+                if (!item.at("attributeXpPerHour").is_object())
+                    throw std::runtime_error("Activity attributeXpPerHour must be an object: " + activity.id);
+                for (const auto& [attributeId, rate] : item.at("attributeXpPerHour").items()) {
+                    const double value = rate.get<double>();
+                    if (value < 0.0)
+                        throw std::runtime_error("Activity attribute XP rate must be non-negative: " +
+                            activity.id + " / " + attributeId);
+                    activity.attributeXpPerHour.emplace(attributeId, value);
+                }
+            }
+            if (activity.baseHours <= 0.0 || activity.spiritStoneRewardPerHour < 0.0 ||
+                activity.servicePerHour < 0.0 || activity.reputationPerHour < 0.0 ||
+                activity.contributionPerHour < 0.0 || activity.loyaltyPerHour < 0.0)
+                throw std::runtime_error("Invalid activity values: " + activity.id);
             activities.push_back(std::move(activity));
         }
 
@@ -593,6 +614,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         for (const auto& skill : utilitySkills) requireKnown(attributeIds, skill.attribute, "utility skill attribute");
         for (const auto& activity : activities) {
             for (const auto& attributeId : activity.attributeIds) requireKnown(attributeIds, attributeId, "activity attribute");
+            for (const auto& [attributeId, rate] : activity.attributeXpPerHour) {
+                (void)rate;
+                requireKnown(attributeIds, attributeId, "activity XP attribute");
+            }
+            requireKnown(organizationIds, activity.organizationId, "activity organization");
         }
         for (const auto& building : buildings) {
             for (const auto& activityId : building.serviceActivityIds) requireKnown(activityIds, activityId, "building service activity");

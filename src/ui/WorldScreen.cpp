@@ -2,6 +2,8 @@
 
 #include <imgui.h>
 #include <algorithm>
+#include <string>
+#include <vector>
 
 namespace terra::ui {
 
@@ -44,8 +46,9 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     } else {
         ImGui::Text("World template: %s", state.worldTemplateId.c_str());
     }
-    ImGui::Text("Day %lld | Character age %d | %d simulated NPCs", state.world.day, character.age,
-        static_cast<int>(state.world.npcs.size()));
+    ImGui::Text("Day %lld | Character age %d | %d simulated NPCs | Spirit Stones %d",
+        state.world.day, character.age, static_cast<int>(state.world.npcs.size()),
+        character.spiritStones);
     if (!session.status().empty()) {
         ImGui::TextWrapped("%s", session.status().c_str());
     }
@@ -88,14 +91,114 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Activities")) {
+            auto& active = session.state().activity;
+            if (data.activities().empty()) {
+                ImGui::TextDisabled("No activities are configured.");
+            } else {
+                activityIndex_ = std::clamp(activityIndex_, 0,
+                    static_cast<int>(data.activities().size()) - 1);
+                if (active.active && active.kind == core::ActivityKind::Activity) {
+                    const auto definition = std::find_if(data.activities().begin(),
+                        data.activities().end(), [&active](const auto& entry) {
+                            return entry.id == active.targetId;
+                        });
+                    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                        "Activity in progress: %s (%d / %d h)",
+                        definition == data.activities().end() ? active.targetId.c_str()
+                                                              : definition->name.c_str(),
+                        active.completedHours, active.totalHours);
+                    const int remaining = std::max(0, active.totalHours - active.completedHours);
+                    if (definition != data.activities().end() && remaining > 0) {
+                        const auto projection = session.progression().estimateRates(character,
+                            definition->attributeXpPerHour, static_cast<double>(remaining));
+                        if (projection.success)
+                            ImGui::Text("Projected for remaining %d h: %s", remaining,
+                                systems::AttributeProgressionEngine::formatGains(projection).c_str());
+                    }
+                    ImGui::BeginDisabled(remaining <= 0);
+                    if (ImGui::Button("Advance 1 hour")) {
+                        core::Command command;
+                        command.type = core::CommandType::AdvanceActivity;
+                        command.amount = 1.0;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(remaining <= 0);
+                    if (ImGui::Button("Advance remaining")) {
+                        core::Command command;
+                        command.type = core::CommandType::AdvanceActivity;
+                        command.amount = static_cast<double>(remaining);
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    if (ImGui::Button("Stop activity")) {
+                        core::Command command;
+                        command.type = core::CommandType::StopActivity;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    if (!active.lastMessage.empty())
+                        ImGui::TextWrapped("%s", active.lastMessage.c_str());
+                } else if (active.active) {
+                    ImGui::TextDisabled("Another activity is in progress (%s, %d / %d h).",
+                        core::activityKindId(active.kind), active.completedHours, active.totalHours);
+                    if (ImGui::Button("Stop current activity")) {
+                        core::Command command;
+                        command.type = core::CommandType::StopActivity;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                } else {
+                    std::vector<const char*> names;
+                    names.reserve(data.activities().size());
+                    for (const auto& activity : data.activities()) names.push_back(activity.name.c_str());
+                    ImGui::SetNextItemWidth(300.0f);
+                    ImGui::Combo("Activity", &activityIndex_, names.data(),
+                        static_cast<int>(names.size()));
+                    const auto& selected = data.activities()[static_cast<std::size_t>(activityIndex_)];
+                    ImGui::TextWrapped("%s", selected.description.c_str());
+                    ImGui::TextDisabled("Category: %s | Base %.0f h", selected.category.c_str(),
+                        selected.baseHours);
+                    if (!selected.attributeXpPerHour.empty()) {
+                        std::string rateText;
+                        for (const auto& [attributeId, rate] : selected.attributeXpPerHour) {
+                            if (!rateText.empty()) rateText += ", ";
+                            rateText += attributeId + " " + std::to_string(rate) + " XP/h";
+                        }
+                        ImGui::Text("Attribute XP: %s", rateText.c_str());
+                    }
+                    if (selected.spiritStoneRewardPerHour > 0.0)
+                        ImGui::Text("Spirit stones: %.0f / hour", selected.spiritStoneRewardPerHour);
+                    if (!selected.organizationId.empty())
+                        ImGui::TextDisabled("Credits organization: %s", selected.organizationId.c_str());
+                    ImGui::SetNextItemWidth(160.0f);
+                    ImGui::InputInt("Duration (whole hours)", &activityHours_);
+                    activityHours_ = std::clamp(activityHours_, 1, 168);
+                    const auto projection = session.progression().estimateRates(character,
+                        selected.attributeXpPerHour, static_cast<double>(activityHours_));
+                    if (projection.success)
+                        ImGui::Text("Projected for %d h: %s", activityHours_,
+                            systems::AttributeProgressionEngine::formatGains(projection).c_str());
+                    if (ImGui::Button("Begin activity")) {
+                        core::Command command;
+                        command.type = core::CommandType::BeginActivity;
+                        command.activityKind = core::ActivityKind::Activity;
+                        command.targetId = selected.id;
+                        command.amount = static_cast<double>(activityHours_);
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                }
+            }
+            ImGui::Separator();
             for (const auto& activity : data.activities()) {
                 ImGui::BulletText("%s (%s) — base %.0f h", activity.name.c_str(), activity.category.c_str(),
                     activity.baseHours);
                 ImGui::TextDisabled("  %s", activity.description.c_str());
-                if (!activity.attributeIds.empty()) {
-                    ImGui::SameLine();
-                    ImGui::TextDisabled("| trains %d attributes", static_cast<int>(activity.attributeIds.size()));
-                }
             }
             ImGui::EndTabItem();
         }

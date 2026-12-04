@@ -1,0 +1,46 @@
+#pragma once
+
+#include <string>
+
+namespace terra::core {
+
+enum class ActivityKind {
+    None,
+    Meditation,
+    TechniqueTraining,
+    AffinityStudy,
+    Activity,
+    Wait
+};
+
+struct ActivityState {
+    bool active{false};
+    ActivityKind kind{ActivityKind::None};
+    std::string targetId;
+    int totalHours{0};
+    int completedHours{0};
+    std::string lastMessage;
+};
+
+inline const char* activityKindId(ActivityKind kind) {
+    switch (kind) {
+    case ActivityKind::Meditation: return "meditation";
+    case ActivityKind::TechniqueTraining: return "technique_training";
+    case ActivityKind::AffinityStudy: return "affinity_study";
+    case ActivityKind::Activity: return "activity";
+    case ActivityKind::Wait: return "wait";
+    case ActivityKind::None: break;
+    }
+    return "none";
+}
+
+inline ActivityKind activityKindFromId(const std::string& id) {
+    if (id == "meditation") return ActivityKind::Meditation;
+    if (id == "technique_training") return ActivityKind::TechniqueTraining;
+    if (id == "affinity_study") return ActivityKind::AffinityStudy;
+    if (id == "activity") return ActivityKind::Activity;
+    if (id == "wait") return ActivityKind::Wait;
+    return ActivityKind::None;
+}
+
+} // namespace terra::core

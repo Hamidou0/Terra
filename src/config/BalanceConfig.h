@@ -91,6 +91,12 @@ struct CultivationBalance {
     };
 };
 
+struct ActivityBalance {
+    // Per-hour chance for a configured world-event interruption. Zero keeps
+    // activities deterministic unless an explicit event interrupt is raised.
+    double interruptionChancePerHour{0.0};
+};
+
 struct AffinityBalance {
     double xpBasePerLevel{10.0};
     double xpValueScale{10.0};
@@ -184,6 +190,7 @@ struct DerivedStatBalance {
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
+    ActivityBalance activity;
     AffinityBalance affinity;
     TechniqueBalance technique;
     CombatBalance combat;

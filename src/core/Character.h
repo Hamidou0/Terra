@@ -64,6 +64,7 @@ struct Character {
     int lifespanYears{80};
     int maximumLifespan{80};
     int rerollsRemaining{3};
+    int spiritStones{0};
     double movementMultiplier{1.0};
     std::unordered_map<std::string, AttributeState> attributes;
     MethodAttributeValues cultivationMethodAttributeValues;

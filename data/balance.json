@@ -66,6 +66,9 @@
       "S": [8.00, 12.00]
     }
   },
+  "activity": {
+    "interruptionChancePerHour": 0.0
+  },
   "affinity": {
     "xpBasePerLevel": 10.0,
     "xpValueScale": 10.0,

@@ -113,6 +113,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             }
         }
 
+        const auto& activityJson = section(root, "activity");
+        activity.interruptionChancePerHour = read(activityJson, "interruptionChancePerHour",
+            activity.interruptionChancePerHour);
+        if (activity.interruptionChancePerHour < 0.0 || activity.interruptionChancePerHour > 1.0)
+            throw std::runtime_error("Invalid activity interruption chance");
+
         const auto& affinityJson = section(root, "affinity");
         affinity.xpBasePerLevel = read(affinityJson, "xpBasePerLevel", affinity.xpBasePerLevel);
         affinity.xpValueScale = read(affinityJson, "xpValueScale", affinity.xpValueScale);

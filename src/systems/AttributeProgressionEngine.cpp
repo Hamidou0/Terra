@@ -145,6 +145,68 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
     return result;
 }
 
+AttributeProgressionResult AttributeProgressionEngine::estimateRates(
+    const core::Character& character, const std::unordered_map<std::string, double>& rates,
+    double hours) const {
+    AttributeProgressionResult result;
+    if (!std::isfinite(hours) || hours <= 0.0) {
+        result.message = "Choose a positive duration.";
+        return result;
+    }
+    for (const auto& [attributeId, rate] : rates) {
+        if (rate <= 0.0) continue;
+        const auto found = character.attributes.find(attributeId);
+        if (found == character.attributes.end()) continue;
+        AttributeXpGain gain;
+        gain.attributeId = attributeId;
+        gain.attributeName = attributeName(data_, attributeId);
+        gain.creditedHours = hours;
+        gain.rawExperience = rate * hours;
+        gain.experienceApplied = gain.rawExperience * potentialGrowthMultiplier(character, attributeId);
+        gain.valueGained = estimateValueGain(found->second, gain.experienceApplied);
+        result.gains.push_back(std::move(gain));
+    }
+    if (result.gains.empty()) {
+        result.message = "No attribute XP rates are configured.";
+        return result;
+    }
+    result.success = true;
+    result.message = "Projected for " + fixed(hours, 0) + " h: " + formatGains(result) + ".";
+    return result;
+}
+
+AttributeProgressionResult AttributeProgressionEngine::trainRates(
+    core::Character& character, const std::unordered_map<std::string, double>& rates,
+    double hours) {
+    AttributeProgressionResult result;
+    if (!std::isfinite(hours) || hours <= 0.0) {
+        result.message = "Choose a positive duration.";
+        return result;
+    }
+    for (const auto& [attributeId, rate] : rates) {
+        if (rate <= 0.0) continue;
+        const auto found = character.attributes.find(attributeId);
+        if (found == character.attributes.end()) continue;
+        AttributeXpGain gain;
+        gain.attributeId = attributeId;
+        gain.attributeName = attributeName(data_, attributeId);
+        gain.creditedHours = hours;
+        gain.rawExperience = rate * hours;
+        const double multiplier = potentialGrowthMultiplier(character, attributeId);
+        gain.experienceApplied = gain.rawExperience * multiplier;
+        gain.valueGained = cultivation_.trainAttribute(character, attributeId,
+            gain.rawExperience, multiplier);
+        result.gains.push_back(std::move(gain));
+    }
+    if (result.gains.empty()) {
+        result.message = "No attribute XP rates are configured.";
+        return result;
+    }
+    result.success = true;
+    result.message = "Trained for " + fixed(hours, 0) + " h: " + formatGains(result) + ".";
+    return result;
+}
+
 void AttributeProgressionEngine::beginCombatEncounter() {
     combatHoursByAttribute_.clear();
 }

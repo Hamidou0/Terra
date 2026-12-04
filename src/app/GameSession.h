@@ -6,6 +6,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/ActivityEngine.h"
 #include "systems/AffinityProgressionEngine.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
@@ -51,6 +52,7 @@ public:
     systems::TechniqueProgressionEngine& techniques() { return techniqueProgression_; }
     const systems::TechniqueProgressionEngine& techniques() const { return techniqueProgression_; }
     systems::AffinityProgressionEngine& affinities() { return affinityProgression_; }
+    systems::ActivityEngine& activities() { return activityEngine_; }
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
@@ -59,6 +61,9 @@ public:
     // Advances the in-game clock by whole hours, rolling complete days through
     // the normal day-advance path.
     void advanceHours(double hours);
+    // Queues an interruption for the active timed activity. The next activity
+    // hour stops before applying, so completed hours are never replayed.
+    void interruptActivity(const std::string& reason);
     void recordEvent(core::DomainEventType type, const std::string& message);
 
     const std::vector<core::DomainEvent>& events() const { return events_; }
@@ -83,7 +88,10 @@ private:
     systems::AttributeProgressionEngine progression_;
     systems::TechniqueProgressionEngine techniqueProgression_;
     systems::AffinityProgressionEngine affinityProgression_;
+    systems::ActivityEngine activityEngine_;
     std::vector<core::DomainEvent> events_;
+    bool activityInterruptRequested_{false};
+    std::string activityInterruptReason_;
     std::string savePath_;
     std::string status_;
 };

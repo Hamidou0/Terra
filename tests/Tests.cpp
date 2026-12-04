@@ -2,6 +2,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/ActivityEngine.h"
 #include "systems/AffinityProgressionEngine.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
@@ -646,6 +647,41 @@ int main() {
         }
     }
 
+    // Shared one-hour activity steps, stopping, and generic job rewards.
+    {
+        auto worker = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        worker.attributes["strength"].value = 1.0;
+        worker.attributes["strength"].experience = 0.0;
+        worker.attributes["strength"].potentialGrade = "C";
+        terra::systems::ActivityEngine activities(data, fixture.balance);
+        terra::core::ActivityState training;
+        std::string error;
+        check(activities.start(training, worker, terra::core::ActivityKind::TechniqueTraining,
+            "push_ups", 2, error), "shared activity starts technique training: " + error);
+        check(activities.advanceHour(worker, training).success, "training activity advances one hour");
+        checkNear(worker.attributes["strength"].experience, 1.0, 1.0e-9,
+            "one activity hour awards one hour of technique XP");
+        check(training.completedHours == 1 && training.active,
+            "activity records completed hours and remains active");
+        training.active = false;
+        const auto keptExperience = worker.attributes["strength"].experience;
+        checkNear(keptExperience, 1.0, 1.0e-9, "stopping an activity keeps earned gains");
+
+        terra::core::ActivityState hauling;
+        check(activities.start(hauling, worker, terra::core::ActivityKind::Activity,
+            "hauling", 2, error), "shared activity starts a job: " + error);
+        const int stonesBefore = worker.spiritStones;
+        check(activities.advanceHour(worker, hauling).success, "job activity advances one hour");
+        check(activities.advanceHour(worker, hauling).success, "job activity advances a second hour");
+        checkNear(worker.spiritStones, stonesBefore + 4.0, 1.0e-9,
+            "job activity awards configured spirit stones per hour");
+        check(!hauling.active, "activity deactivates when its duration completes");
+
+        terra::core::ActivityState invalid;
+        check(!activities.start(invalid, worker, terra::core::ActivityKind::Activity,
+            "missing_activity", 1, error), "unknown activities are rejected");
+    }
+
     // Combat momentum, mitigation, and flee-speed rules.
     terra::systems::CombatEngine combat(fixture.balance);
     terra::core::Combatant attacker;
@@ -762,6 +798,12 @@ int main() {
     state.character.techniqueMastery["iron_strike"] = savedMastery;
     state.world.day = 42;
     state.hoursIntoDay = 7.25;
+    state.character.spiritStones = 17;
+    state.activity.active = true;
+    state.activity.kind = terra::core::ActivityKind::Activity;
+    state.activity.targetId = "study";
+    state.activity.totalHours = 5;
+    state.activity.completedHours = 2;
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
     std::string saveError;
     check(terra::systems::SaveManager::save(state, savePath, saveError), "save succeeds: " + saveError);
@@ -794,6 +836,11 @@ int main() {
     }
     check(loaded.world.day == 42, "loaded world day");
     checkNear(loaded.hoursIntoDay, 7.25, 1.0e-9, "loaded hours inside the current day");
+    check(loaded.character.spiritStones == 17, "loaded spirit stones");
+    check(loaded.activity.active && loaded.activity.targetId == "study",
+        "loaded active activity identity");
+    check(loaded.activity.completedHours == 2 && loaded.activity.totalHours == 5,
+        "loaded activity progress");
     std::error_code ignored;
     std::filesystem::remove(savePath, ignored);
 

@@ -209,7 +209,16 @@ struct ActivityDefinition {
     std::string category;
     std::string description;
     std::vector<std::string> attributeIds;
+    // Attribute XP rates for one hour of this activity.
+    std::unordered_map<std::string, double> attributeXpPerHour;
     double baseHours{1.0};
+    double spiritStoneRewardPerHour{0.0};
+    // Optional organization task credit, awarded only to members.
+    std::string organizationId;
+    double servicePerHour{0.0};
+    double reputationPerHour{0.0};
+    double contributionPerHour{0.0};
+    double loyaltyPerHour{0.0};
 };
 
 struct RecipeIngredient {

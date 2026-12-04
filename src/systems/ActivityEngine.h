@@ -1,0 +1,42 @@
+#pragma once
+
+#include "config/BalanceConfig.h"
+#include "core/Activity.h"
+#include "core/Character.h"
+#include "registry/GameDataRegistry.h"
+#include "systems/AffinityProgressionEngine.h"
+#include "systems/AttributeProgressionEngine.h"
+#include "systems/CultivationEngine.h"
+
+#include <string>
+
+namespace terra::systems {
+
+struct ActivityStepResult {
+    bool success{false};
+    std::string message;
+};
+
+// Shared one-hour activity step used by the game clock. Every timed activity
+// applies exactly one hour of effects per call, so stopping or interrupting can
+// never replay a completed hour.
+class ActivityEngine {
+public:
+    ActivityEngine(const registry::GameDataRegistry& data,
+                   const config::BalanceConfig& balance);
+
+    bool start(core::ActivityState& state, const core::Character& character,
+               core::ActivityKind kind, const std::string& targetId, int totalHours,
+               std::string& error) const;
+    ActivityStepResult advanceHour(core::Character& character, core::ActivityState& state,
+                                   double ambientQiDensity = 1.0);
+
+private:
+    const registry::GameDataRegistry& data_;
+    const config::BalanceConfig& balance_;
+    CultivationEngine cultivation_;
+    AttributeProgressionEngine progression_;
+    AffinityProgressionEngine affinities_;
+};
+
+} // namespace terra::systems

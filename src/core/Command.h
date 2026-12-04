@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Activity.h"
+
 #include <string>
 
 namespace terra::core {
@@ -15,6 +17,9 @@ enum class CommandType {
     UseBreakthroughItem,
     TrainTechnique,
     StudyAffinity,
+    BeginActivity,
+    AdvanceActivity,
+    StopActivity,
     MasterAdjustQi,
     Save,
     Load
@@ -24,6 +29,7 @@ struct Command {
     CommandType type{CommandType::AdvanceDay};
     std::string targetId;
     double amount{1.0};
+    ActivityKind activityKind{ActivityKind::None};
 };
 
 struct CommandResult {

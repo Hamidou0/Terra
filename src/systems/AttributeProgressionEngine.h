@@ -52,6 +52,13 @@ public:
     AttributeProgressionResult trainTechnique(core::Character& character,
                                               const std::string& techniqueId,
                                               double hours);
+    // Generic activity XP application using a rate map.
+    AttributeProgressionResult trainRates(core::Character& character,
+                                          const std::unordered_map<std::string, double>& rates,
+                                          double hours);
+    AttributeProgressionResult estimateRates(const core::Character& character,
+                                             const std::unordered_map<std::string, double>& rates,
+                                             double hours) const;
 
     // Start a new combat encounter, resetting every attribute's credit cap.
     void beginCombatEncounter();

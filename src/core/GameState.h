@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/Activity.h"
 #include "core/Character.h"
 #include "core/WorldSimulation.h"
 
@@ -15,6 +16,7 @@ struct GameState {
     // other timed activities advance this accumulator and roll over into
     // advanceDay when it reaches 24 hours.
     double hoursIntoDay{0.0};
+    ActivityState activity;
     Character character;
     WorldSimulation world;
 };
