@@ -26,7 +26,7 @@ bool Inventory::add(const ItemDefinition& item, int quantity) {
     }
     while (remaining > 0) {
         const int amount = std::min(remaining, item.stackLimit);
-        stacks.push_back({item.id, amount, 100});
+        stacks.push_back({item.id, amount, std::max(1, item.maximumDurability)});
         remaining -= amount;
     }
     carriedWeight += item.weight * quantity;

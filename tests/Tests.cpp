@@ -9,6 +9,7 @@
 #include "systems/CombatEngine.h"
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
+#include "systems/EquipmentEngine.h"
 #include "systems/SaveManager.h"
 #include "systems/TechniqueProgressionEngine.h"
 
@@ -680,6 +681,87 @@ int main() {
         terra::core::ActivityState invalid;
         check(!activities.start(invalid, worker, terra::core::ActivityKind::Activity,
             "missing_activity", 1, error), "unknown activities are rejected");
+    }
+
+    // Equipment requirements, weapon damage, armor mitigation, and durability.
+    {
+        auto equippedCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0);
+        const auto& catalog = fixture.items.items();
+        const auto sword = catalog.find("iron_sword");
+        const auto vest = catalog.find("cloth_vest");
+        const auto robe = catalog.find("jade_robe");
+        const auto coat = catalog.find("scale_coat");
+        check(sword != catalog.end() && vest != catalog.end() && robe != catalog.end() && coat != catalog.end(),
+            "equipment items are registered");
+        if (sword != catalog.end() && vest != catalog.end() && robe != catalog.end() && coat != catalog.end()) {
+            check(equippedCharacter.inventory.add(sword->second, 1), "sword can be added");
+            check(equippedCharacter.inventory.add(vest->second, 1), "vest can be added");
+            terra::systems::EquipmentEngine equipment(data, fixture.items, fixture.balance);
+
+            equippedCharacter.attributes["strength"].value = 5.0;
+            check(equipment.evaluate(equippedCharacter, sword->second).effectiveness ==
+                terra::systems::EquipmentEffectiveness::Full, "met physical requirements are full strength");
+            equippedCharacter.attributes["strength"].value = 2.0;
+            check(equipment.evaluate(equippedCharacter, sword->second).effectiveness ==
+                terra::systems::EquipmentEffectiveness::Reduced,
+                "physical equipment at half requirement is reduced to one third");
+            equippedCharacter.attributes["strength"].value = 1.0;
+            check(equipment.evaluate(equippedCharacter, sword->second).effectiveness ==
+                terra::systems::EquipmentEffectiveness::Unusable,
+                "physical equipment below half requirement is unusable");
+            equippedCharacter.attributes["spiritual_essence"].value = 1.0;
+            check(equipment.evaluate(equippedCharacter, robe->second).effectiveness ==
+                terra::systems::EquipmentEffectiveness::Unusable,
+                "magical equipment requires every listed attribute");
+
+            equippedCharacter.attributes["strength"].value = 10.0;
+            std::string equipError;
+            check(equipment.equip(equippedCharacter, "main_hand", "iron_sword", equipError),
+                "weapon can be equipped: " + equipError);
+            check(equipment.equip(equippedCharacter, "body", "cloth_vest", equipError),
+                "armor can be equipped: " + equipError);
+            terra::core::CombatSkill bare;
+            bare.physicalDamage = 10.0;
+            const auto armed = equipment.applyWeapon(equippedCharacter, bare);
+            check(armed.physicalDamage > bare.physicalDamage,
+                "equipped weapon adds attack damage");
+            terra::core::Combatant armored;
+            armored.maximumPhysicalHp = armored.physicalHp = 1000.0;
+            equipment.applyArmor(equippedCharacter, armored);
+            check(armored.armorPhysicalReductionPercent > 0.0,
+                "equipped armor supplies physical reduction");
+            check(armored.armorDurability > 0, "equipped armor supplies durability");
+
+            terra::systems::CombatEngine equipmentCombat(fixture.balance);
+            terra::core::Combatant attacker;
+            attacker.strength = 5.0;
+            attacker.momentum = 0.0;
+            auto unarmored = armored;
+            unarmored.armorPhysicalReductionPercent = 0.0;
+            unarmored.armorPhysicalAbsorptionCap = 0.0;
+            terra::core::Combatant armoredTarget = armored;
+            equipmentCombat.resolveAttack(attacker, unarmored,
+                terra::core::CombatAction::Attack, 20.0, 0.0, 1.0);
+            equipmentCombat.resolveAttack(attacker, armoredTarget,
+                terra::core::CombatAction::Attack, 20.0, 0.0, 1.0);
+            check(armoredTarget.physicalHp > unarmored.physicalHp,
+                "armor reduces physical HP loss");
+            check(armoredTarget.pendingArmorDurabilityLoss > 0,
+                "heavy hits damage equipped armor durability");
+            int durabilityBefore = 0;
+            for (const auto& stack : equippedCharacter.inventory.stacks)
+                if (stack.itemId == "cloth_vest") { durabilityBefore = stack.durability; break; }
+            equipment.applyDurabilityLoss(equippedCharacter,
+                armoredTarget.pendingArmorDurabilityLoss);
+            int durabilityAfter = 0;
+            for (const auto& stack : equippedCharacter.inventory.stacks)
+                if (stack.itemId == "cloth_vest") { durabilityAfter = stack.durability; break; }
+            check(durabilityAfter < durabilityBefore,
+                "armor durability loss is applied to the inventory");
+            check(equipment.unequip(equippedCharacter, "main_hand", equipError),
+                "weapon can be unequipped: " + equipError);
+        }
     }
 
     // Combat momentum, mitigation, and flee-speed rules.

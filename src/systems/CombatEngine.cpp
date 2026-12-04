@@ -12,7 +12,31 @@ bool check(double chance) { return std::bernoulli_distribution(std::clamp(chance
 
 void CombatEngine::applyDamage(terra::core::Combatant& target, double physical, double soul,
                                const std::string& anatomyNode) {
-    target.soulHp = std::clamp(target.soulHp - std::max(0.0, soul), 0.0, target.maximumSoulHp);
+    const double prePhysical = std::max(0.0, physical);
+    const double preSoul = std::max(0.0, soul);
+    double appliedPhysical = prePhysical;
+    double appliedSoul = preSoul;
+    if (target.armorDurability > 0) {
+        const auto mitigate = [&target](double damage, double percent, double cap, bool physicalHit) {
+            if (damage <= 0.0 || percent <= 0.0 || cap <= 0.0) return damage;
+            const double reduction = std::min(damage * std::clamp(percent, 0.0, 1.0), cap);
+            if (reduction <= 0.0) return damage;
+            if (damage >= cap * 2.0) {
+                target.armorDurability = 0;
+                target.pendingArmorDurabilityLoss = std::max(target.pendingArmorDurabilityLoss,
+                    target.armorMaximumDurability);
+            } else if (damage > cap) {
+                ++target.pendingArmorDurabilityLoss;
+            }
+            (void)physicalHit;
+            return std::max(0.0, damage - reduction);
+        };
+        appliedPhysical = mitigate(prePhysical, target.armorPhysicalReductionPercent,
+            target.armorPhysicalAbsorptionCap, true);
+        appliedSoul = mitigate(preSoul, target.armorSoulReductionPercent,
+            target.armorSoulAbsorptionCap, false);
+    }
+    target.soulHp = std::clamp(target.soulHp - appliedSoul, 0.0, target.maximumSoulHp);
     if (target.anatomyHealth.empty()) {
         target.anatomyHealth = {{"head", 100.0}, {"torso", 100.0}, {"arm", 100.0}, {"leg", 100.0}};
         target.anatomyMaximumHealth = target.anatomyHealth;
@@ -29,7 +53,7 @@ void CombatEngine::applyDamage(terra::core::Combatant& target, double physical, 
         }
         if (node.empty()) node = target.anatomyHealth.begin()->first;
     }
-    const auto applied = std::max(0.0, physical);
+    const auto applied = std::max(0.0, appliedPhysical);
     const double maximum = target.anatomyMaximumHealth.contains(node)
         ? std::max(0.001, target.anatomyMaximumHealth.at(node)) : 100.0;
     target.anatomyHealth[node] = std::max(0.0, target.anatomyHealth[node] - applied);

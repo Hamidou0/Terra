@@ -23,7 +23,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
       progression_(data, balance), techniqueProgression_(data, balance),
       affinityProgression_(data, balance), activityEngine_(data, balance),
-      savePath_(defaultSavePath()) {}
+      equipmentEngine_(data, items, balance), savePath_(defaultSavePath()) {}
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
@@ -332,6 +332,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
     }
     result.message = "Unknown command.";
     return result;
+}
+
+core::CombatSkill GameSession::combatSkill(const core::Character& character,
+                                           const registry::TechniqueDefinition& technique) const {
+    return equipmentEngine_.applyWeapon(character,
+        techniqueProgression_.combatSkill(character, technique));
 }
 
 void GameSession::interruptActivity(const std::string& reason) {

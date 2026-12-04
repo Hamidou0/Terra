@@ -666,10 +666,24 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                     throw std::runtime_error("Unknown recipe ingredient: " + ingredient.itemId);
             }
         }
+        const std::set<std::string> equipmentSlotIds = {
+            "main_hand", "off_hand", "body", "head", "accessory", "trinket"
+        };
+        std::set<std::string> knownAttributes;
+        for (const auto& attribute : attributes_) knownAttributes.insert(attribute.id);
+        std::set<std::string> knownElements;
+        for (const auto& element : elements_) knownElements.insert(element.id);
         for (const auto& [itemId, item] : items.items()) {
             (void)itemId;
             if (!item.grantedSkillId.empty() && !technique(item.grantedSkillId))
                 throw std::runtime_error("Item references unknown technique: " + item.grantedSkillId);
+            for (const auto& [attributeId, value] : item.attributeRequirements) {
+                (void)value;
+                requireKnown(knownAttributes, attributeId, "item requirement");
+            }
+            for (const auto& slot : item.equipmentSlots)
+                requireKnown(equipmentSlotIds, slot, "item equipment slot");
+            requireKnown(knownElements, item.elementId, "item element");
         }
         return true;
     } catch (const std::exception& exception) {

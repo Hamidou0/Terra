@@ -84,6 +84,8 @@ void SparringScreen::reset(app::GameSession& session) {
     session.progression().beginCombatEncounter();
     player_ = session.derived().makeCombatant(session.character(), session.character().name + " (you)");
     opponent_ = session.derived().makeCombatant(session.character(), "Sparring Partner");
+    session.equipment().applyArmor(session.character(), player_);
+    session.equipment().applyArmor(session.character(), opponent_);
     opponent_.maximumPhysicalHp = std::max(20.0, player_.maximumPhysicalHp * 0.9);
     opponent_.physicalHp = opponent_.maximumPhysicalHp;
     opponent_.maximumSoulHp = std::max(20.0, player_.maximumSoulHp * 0.9);
@@ -115,7 +117,7 @@ void SparringScreen::reset(app::GameSession& session) {
 
 core::CombatSkill SparringScreen::skillFromTechnique(
     const app::GameSession& session, const registry::TechniqueDefinition& technique) const {
-    return session.techniques().combatSkill(session.character(), technique);
+    return session.combatSkill(session.character(), technique);
 }
 
 SparringScreen::ActionOption SparringScreen::actionFor(int fighterIndex) const {
@@ -510,6 +512,11 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
         roundActionOpponent_.kind == ActionKind::DefensiveTechnique;
     session.combat().restoreStaminaAfterRound(player_, defenseVsDefense);
     session.combat().restoreStaminaAfterRound(opponent_, defenseVsDefense);
+    if (player_.pendingArmorDurabilityLoss > 0) {
+        session.equipment().applyDurabilityLoss(session.character(),
+            player_.pendingArmorDurabilityLoss);
+        player_.pendingArmorDurabilityLoss = 0;
+    }
 }
 
 bool SparringScreen::checkBoutEnd() {
@@ -675,7 +682,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 return;
             }
             const auto& technique = *option.technique;
-            const auto skill = session.techniques().combatSkill(session.character(), technique);
+            const auto skill = session.combatSkill(session.character(), technique);
             const auto mastery = session.techniques().masteryFor(session.character(), technique);
             ImGui::TextWrapped("%s", technique.description.c_str());
             ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f | Mastery Lv %d | Rank %d",

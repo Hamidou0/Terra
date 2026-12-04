@@ -28,6 +28,7 @@ add_library(TerraDomain STATIC
     src/systems/CombatEngine.cpp
     src/systems/CultivationEngine.cpp
     src/systems/DerivedStatsEngine.cpp
+    src/systems/EquipmentEngine.cpp
     src/systems/NpcSimulationEngine.cpp
     src/systems/SaveManager.cpp
     src/systems/SocietyEngine.cpp

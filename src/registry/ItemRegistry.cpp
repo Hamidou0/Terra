@@ -25,8 +25,27 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.grantedSkillId = entry.value("grantedSkillId", std::string{});
             item.skillRole = entry.value("skillRole", std::string{});
             item.breakthroughDifficultyReduction = entry.value("breakthroughDifficultyReduction", 0.0);
+            item.magical = entry.value("magical", false);
+            item.elementId = entry.value("elementId", std::string{});
+            item.physicalDamage = entry.value("physicalDamage", 0.0);
+            item.soulDamage = entry.value("soulDamage", 0.0);
+            item.physicalReductionPercent = entry.value("physicalReductionPercent", 0.0);
+            item.soulReductionPercent = entry.value("soulReductionPercent", 0.0);
+            item.absorptionCap = entry.value("absorptionCap", 0.0);
+            item.maximumDurability = entry.value("maximumDurability", 100);
+            if (entry.contains("equipmentSlots")) {
+                for (const auto& slot : entry.at("equipmentSlots"))
+                    item.equipmentSlots.push_back(slot.get<std::string>());
+            }
+            if (entry.contains("requirements")) {
+                for (const auto& [attributeId, value] : entry.at("requirements").items())
+                    item.attributeRequirements[attributeId] = value.get<double>();
+            }
             if (item.id.empty() || item.name.empty() || item.stackLimit <= 0 || item.weight < 0.0 || item.value < 0 ||
-                item.breakthroughDifficultyReduction < 0.0)
+                item.breakthroughDifficultyReduction < 0.0 || item.physicalDamage < 0.0 ||
+                item.soulDamage < 0.0 || item.physicalReductionPercent < 0.0 ||
+                item.soulReductionPercent < 0.0 || item.absorptionCap < 0.0 ||
+                item.maximumDurability <= 0)
                 throw std::runtime_error("Invalid item definition: " + item.id);
             if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
             if (!loaded.emplace(item.id, std::move(item)).second)

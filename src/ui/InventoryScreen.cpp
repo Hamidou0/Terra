@@ -35,12 +35,13 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     std::string toRemove;
     if (character.inventory.stacks.empty()) {
         ImGui::TextDisabled("The pack is empty.");
-    } else if (ImGui::BeginTable("inventory-table", 5,
+    } else if (ImGui::BeginTable("inventory-table", 6,
         ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("Item");
         ImGui::TableSetupColumn("Category");
         ImGui::TableSetupColumn("Qty");
         ImGui::TableSetupColumn("Weight");
+        ImGui::TableSetupColumn("Durability");
         ImGui::TableSetupColumn("Actions");
         ImGui::TableHeadersRow();
         for (const auto& stack : character.inventory.stacks) {
@@ -53,6 +54,12 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             if (ImGui::IsItemHovered() && ImGui::BeginTooltip()) {
                 ImGui::PushTextWrapPos(360.0f);
                 ImGui::TextUnformatted(item.description.c_str());
+                if (!item.attributeRequirements.empty()) {
+                    ImGui::Separator();
+                    for (const auto& [attributeId, value] : item.attributeRequirements)
+                        ImGui::Text("%s requires %.1f", attributeId.c_str(), value);
+                }
+                if (item.magical) ImGui::TextDisabled("Magical item: all requirements must be met.");
                 ImGui::PopTextWrapPos();
                 ImGui::EndTooltip();
             }
@@ -60,11 +67,45 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::TableNextColumn(); ImGui::Text("%d", stack.quantity);
             ImGui::TableNextColumn(); ImGui::Text("%.2f", item.weight * stack.quantity);
             ImGui::TableNextColumn();
+            if (item.category == "weapon" || item.category == "armor")
+                ImGui::Text("%d / %d", stack.durability, item.maximumDurability);
+            else
+                ImGui::TextDisabled("—");
+            ImGui::TableNextColumn();
             if (!item.grantedSkillId.empty()) {
                 ImGui::BeginDisabled(item.grantedSkillId.empty());
                 if (ImGui::Button(("Study##" + stack.itemId).c_str()))
                     toRemove = "study:" + stack.itemId;
                 ImGui::EndDisabled();
+                ImGui::SameLine();
+            }
+            const auto itemSlots = session.equipment().slotsFor(item);
+            bool isEquipped = false;
+            for (const auto& [slot, equippedId] : character.inventory.equipmentSlots) {
+                (void)slot;
+                if (equippedId == item.id) { isEquipped = true; break; }
+            }
+            if (!itemSlots.empty()) {
+                if (isEquipped) {
+                    if (ImGui::Button(("Unequip##" + stack.itemId).c_str())) {
+                        const auto slot = character.inventory.equipmentSlots.find(itemSlots.front());
+                        if (slot != character.inventory.equipmentSlots.end()) {
+                            std::string equipError;
+                            if (!session.equipment().unequip(character, itemSlots.front(), equipError))
+                                session.setStatus(equipError);
+                            else
+                                session.setStatus(item.name + " unequipped.");
+                        }
+                    }
+                } else {
+                    if (ImGui::Button(("Equip##" + stack.itemId).c_str())) {
+                        std::string equipError;
+                        if (session.equipment().equip(character, itemSlots.front(), item.id, equipError))
+                            session.setStatus(item.name + " equipped in " + itemSlots.front() + ".");
+                        else
+                            session.setStatus(equipError);
+                    }
+                }
                 ImGui::SameLine();
             }
             if (ImGui::Button(("Drop##" + stack.itemId).c_str()))
@@ -101,7 +142,21 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         if (character.inventory.equipmentSlots.empty()) ImGui::TextDisabled("Nothing equipped.");
         for (const auto& [slot, itemId] : character.inventory.equipmentSlots) {
             const auto item = catalog.find(itemId);
-            ImGui::Text("%s: %s", slot.c_str(), item == catalog.end() ? itemId.c_str() : item->second.name.c_str());
+            int durability = 0;
+            for (const auto& stack : character.inventory.stacks)
+                if (stack.itemId == itemId) { durability = stack.durability; break; }
+            ImGui::PushID(("equipped-" + slot).c_str());
+            ImGui::Text("%s: %s (durability %d)", slot.c_str(),
+                item == catalog.end() ? itemId.c_str() : item->second.name.c_str(), durability);
+            ImGui::SameLine();
+            if (ImGui::Button("Unequip")) {
+                std::string equipError;
+                if (session.equipment().unequip(character, slot, equipError))
+                    session.setStatus("Unequipped " + itemId + ".");
+                else
+                    session.setStatus(equipError);
+            }
+            ImGui::PopID();
         }
     }
     if (ImGui::CollapsingHeader("Readable manuals in the world")) {

@@ -85,6 +85,7 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
 
     if (session.hasCharacter()) {
         fighterA_ = session.derived().makeCombatant(session.character(), "Fighter A");
+        session.equipment().applyArmor(session.character(), fighterA_);
         qiA_ = session.character().cultivation.currentQi;
         maxQiA_ = std::max(1.0, session.character().cultivation.maximumQi);
     }
@@ -143,7 +144,7 @@ std::string DebugCombatScreen::attackOutcome(const core::CombatResult& result) {
 
 core::CombatSkill DebugCombatScreen::skillFrom(const app::GameSession& session,
                                                const registry::TechniqueDefinition& technique) const {
-    auto skill = session.techniques().combatSkill(session.character(), technique);
+    auto skill = session.combatSkill(session.character(), technique);
     skill.quickDefenseAttributeRequirement = session.balance().combat.quickDefenseDexRatio;
     return skill;
 }
@@ -208,7 +209,7 @@ void DebugCombatScreen::drawActionDetails(const app::GameSession& session, const
     }
 
     const auto& technique = *option.technique;
-    const auto skill = session.techniques().combatSkill(session.character(), technique);
+    const auto skill = session.combatSkill(session.character(), technique);
     const auto mastery = session.techniques().masteryFor(session.character(), technique);
     ImGui::TextWrapped("%s", technique.description.c_str());
     ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f | Mastery Lv %d | Rank %d",
@@ -733,6 +734,11 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
             roundActionB_.kind == ActionKind::DefensiveTechnique;
         session.combat().restoreStaminaAfterRound(fighterA_, defenseVsDefense);
         session.combat().restoreStaminaAfterRound(fighterB_, defenseVsDefense);
+    }
+    if (fighterA_.pendingArmorDurabilityLoss > 0 && session.hasCharacter()) {
+        session.equipment().applyDurabilityLoss(session.character(),
+            fighterA_.pendingArmorDurabilityLoss);
+        fighterA_.pendingArmorDurabilityLoss = 0;
     }
     ++round_;
     phase_ = Phase::Phase1;

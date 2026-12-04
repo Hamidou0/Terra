@@ -15,6 +15,17 @@ struct ItemDefinition {
     double weight{};
     int value{};
     std::unordered_map<std::string, double> stats;
+    // Typed equipment data. Legacy stats remain supported for simple bonuses.
+    std::vector<std::string> equipmentSlots;
+    std::unordered_map<std::string, double> attributeRequirements;
+    bool magical{false};
+    std::string elementId;
+    double physicalDamage{0.0};
+    double soulDamage{0.0};
+    double physicalReductionPercent{0.0};
+    double soulReductionPercent{0.0};
+    double absorptionCap{0.0};
+    int maximumDurability{100};
     // Typed breakthrough aid: reduces the next breakthrough's difficulty.
     double breakthroughDifficultyReduction{0.0};
     std::string grantedSkillId;

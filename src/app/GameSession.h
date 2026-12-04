@@ -13,6 +13,7 @@
 #include "systems/CombatEngine.h"
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
+#include "systems/EquipmentEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 
 #include <string>
@@ -53,6 +54,10 @@ public:
     const systems::TechniqueProgressionEngine& techniques() const { return techniqueProgression_; }
     systems::AffinityProgressionEngine& affinities() { return affinityProgression_; }
     systems::ActivityEngine& activities() { return activityEngine_; }
+    systems::EquipmentEngine& equipment() { return equipmentEngine_; }
+    // Technique stats with mastery, affinity, and equipped-weapon effects.
+    core::CombatSkill combatSkill(const core::Character& character,
+                                  const registry::TechniqueDefinition& technique) const;
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
@@ -89,6 +94,7 @@ private:
     systems::TechniqueProgressionEngine techniqueProgression_;
     systems::AffinityProgressionEngine affinityProgression_;
     systems::ActivityEngine activityEngine_;
+    systems::EquipmentEngine equipmentEngine_;
     std::vector<core::DomainEvent> events_;
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;

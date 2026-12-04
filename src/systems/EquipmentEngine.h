@@ -1,0 +1,52 @@
+#pragma once
+
+#include "config/BalanceConfig.h"
+#include "core/Character.h"
+#include "core/Combat.h"
+#include "registry/GameDataRegistry.h"
+#include "registry/ItemRegistry.h"
+
+#include <string>
+#include <vector>
+
+namespace terra::systems {
+
+enum class EquipmentEffectiveness { Unusable, Reduced, Full };
+
+struct EquipmentEvaluation {
+    EquipmentEffectiveness effectiveness{EquipmentEffectiveness::Full};
+    double multiplier{1.0};
+    std::string reason;
+};
+
+// Applies typed equipment requirements, weapon damage, armor mitigation, and
+// durability to the shared character and combat models.
+class EquipmentEngine {
+public:
+    EquipmentEngine(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
+                    const config::BalanceConfig& balance);
+
+    std::vector<std::string> slotsFor(const core::ItemDefinition& item) const;
+    EquipmentEvaluation evaluate(const core::Character& character,
+                                 const core::ItemDefinition& item) const;
+    bool equip(core::Character& character, const std::string& slot, const std::string& itemId,
+               std::string& error) const;
+    bool unequip(core::Character& character, const std::string& slot, std::string& error) const;
+    const core::ItemDefinition* equipped(const core::Character& character,
+                                         const std::string& slot) const;
+
+    core::CombatSkill applyWeapon(const core::Character& character, core::CombatSkill skill) const;
+    void applyArmor(const core::Character& character, core::Combatant& combatant) const;
+    void applyDurabilityLoss(core::Character& character, int loss) const;
+
+private:
+    double itemStat(const core::ItemDefinition& item, const char* key) const;
+    double weaponPhysical(const core::ItemDefinition& item) const;
+    double weaponSoul(const core::ItemDefinition& item) const;
+
+    const registry::GameDataRegistry& data_;
+    const registry::ItemRegistry& items_;
+    const config::BalanceConfig& balance_;
+};
+
+} // namespace terra::systems

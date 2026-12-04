@@ -29,6 +29,14 @@ struct Combatant {
     std::string targetAnatomy{"torso"};
     double* sharedCurrentQi{};
     double qiRecoveryPerRound{1.0};
+    // Equipment-derived combat values, populated from the character loadout.
+    double armorPhysicalReductionPercent{};
+    double armorPhysicalAbsorptionCap{};
+    double armorSoulReductionPercent{};
+    double armorSoulAbsorptionCap{};
+    int armorDurability{};
+    int armorMaximumDurability{};
+    int pendingArmorDurabilityLoss{};
     CombatAITier aiTier{CombatAITier::Novice};
     bool alive{true};
 };

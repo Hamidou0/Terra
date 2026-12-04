@@ -259,7 +259,18 @@ This file records the changes made during the current implementation session so 
 - Added `Character::spiritStones`, persisted it, and displayed it in the World screen.
 - Added regression coverage for one-hour activity gains, stopping with gains kept, job rewards, completion, unknown activities, and save/load of activity progress and spirit stones.
 
-## 18. Verification
+## 18. Equipment, armor, and weapons
+
+- Added typed equipment fields to item definitions: equipment slots, attribute requirements, magical flag, element, typed weapon damage, physical/soul reduction percentages, absorption cap, and maximum durability.
+- Added `EquipmentEngine` for slot resolution, requirement evaluation, equip/unequip, weapon damage, armor mitigation, and durability loss.
+- Physical items work at full value when requirements are met, at one-third value when every required attribute is at least half, and are unusable below half. Magical items require every listed attribute.
+- Equipped weapons add typed damage to effective techniques. Equipped armor adds flat defense plus configured percentage mitigation and an absorption cap.
+- Combat damage now applies armor after defenses. Hits above the absorption cap remove one durability; hits at least twice the cap destroy the armor after protecting against that hit. Durability is persisted through inventory stacks.
+- Inventory now shows weapon/armor durability, requirement tooltips, equip/unequip actions, and the equipped loadout.
+- Updated the starter weapon/armor data with typed requirements, reductions, absorption caps, and durability values.
+- Added regression coverage for requirement effectiveness, magical requirements, weapon damage, armor HP mitigation, and durability loss.
+
+## 19. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
