@@ -362,7 +362,15 @@ This file records the changes made during the current implementation session so 
 - Healing completion records a world event instead of silently removing the injury.
 - Added regression coverage for minor versus critical injury severity penalties.
 
-## 27. Verification
+## 27. Activity interruption, clock phases, and resume feedback
+
+- Consumed the configured `activity.interruptionChancePerHour` in the activity loop. A world-event roll stops before awarding the next hour.
+- Inactive/stopped activity hours are never awarded twice.
+- Loading an active activity now reports a clearly worded resume message and records it in the event log.
+- The global clock now shows Night/Dawn/Day/Dusk alongside Day and HH:MM.
+- Added tests for configured interruption (zero progress when interrupted) and save/load activity resume.
+
+## 28. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

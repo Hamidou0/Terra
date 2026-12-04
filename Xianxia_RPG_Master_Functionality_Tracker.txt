@@ -111,7 +111,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 5. CULTIVATION, METHODS, BREAKTHROUGHS
 ======================================
 [~] Implement daily minuscule baseline cultivation growth even without special supports (initial time-scaled meditation growth implemented; passive world-time scheduler pending).
-[~] Implement meditation/cultivation activity through the shared stoppable activity system; explicit interruption hook exists, but automatic world-event interruption is pending.
+[~] Implement meditation/cultivation activity through the shared stoppable activity system with explicit and configured world-event interruption, resume feedback, and persisted progress; richer authored interruption events remain pending.
 [ ] Allow very long meditation durations and strong accelerators (spirit spring example); balance by data.
 [~] Apply configured factors to meditation growth: ambient density, Spiritual Root grade/value, Qi Control, Spiritual Essence, Divine Sense, Constitution, Insight, active-method Qi Recovery/Qi Capacity multipliers, and the current major realm's Qi growth multiplier are used. Race, elemental affinity/composition, resources, and broader environment effects remain unconnected.
 [ ] Implement method acquisition from books/manuals, teachers, libraries, observation, and other content.
@@ -205,7 +205,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 8. OVERWORLD, SETTLEMENT, TIME, AND DISCOVERY
 =============================================
 [~] Implement a shared in-game clock advanced by explicit player actions; activity sessions for meditation, technique training, affinity study, generic activity/jobs, wait, and sleep advance whole hours and days through the same path. This is action-driven time, not continuously ticking real time.
-[~] Allow stopping activities and explicit interruption through a GameSession hook while preserving earned gains. Automatic event-triggered interruption is not implemented; the configured per-hour chance is currently unused.
+[~] Allow stopping activities and explicit interruption through a GameSession hook while preserving earned gains. The configured per-hour world-event interruption chance is consumed, and resumed activity progress is reported after load; richer authored events and activity queues remain pending.
 [ ] Implement learnable scheduling skill.
 [?] Finalize whether UI/menu pausing freezes the simulation; “everything keeps moving” supersedes old strict stationary/menu pause rule.
 [ ] Implement isometric overworld map, km distance, speed km/h, pathfinding, auto-travel.

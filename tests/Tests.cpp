@@ -1000,6 +1000,46 @@ int main() {
         buy.targetId = "travel_ration";
         const auto purchase = session.execute(buy);
         check(purchase.success, "session buy command completes a town purchase: " + purchase.message);
+
+        terra::core::Command beginActivity;
+        beginActivity.type = terra::core::CommandType::BeginActivity;
+        beginActivity.activityKind = terra::core::ActivityKind::TechniqueTraining;
+        beginActivity.targetId = "push_ups";
+        beginActivity.amount = 2.0;
+        check(session.execute(beginActivity).success, "session starts a timed activity");
+        terra::core::Command advanceOne;
+        advanceOne.type = terra::core::CommandType::AdvanceActivity;
+        advanceOne.amount = 1.0;
+        session.execute(advanceOne);
+        const auto activitySavePath = (std::filesystem::temp_directory_path() /
+            "terra_activity_resume.json").string();
+        session.setSavePath(activitySavePath);
+        std::string activitySaveMessage;
+        check(session.save(activitySaveMessage), "activity state saves");
+        terra::app::GameSession resumedSession(data, fixture.items, fixture.balance);
+        resumedSession.setSavePath(activitySavePath);
+        std::string activityLoadMessage;
+        check(resumedSession.load(activityLoadMessage), "activity state loads");
+        check(resumedSession.state().activity.active &&
+            resumedSession.state().activity.completedHours == 1,
+            "loaded activity resumes at its completed hour");
+        check(activityLoadMessage.find("Resumed") != std::string::npos,
+            "load feedback reports the resumed activity");
+        std::error_code activityFileError;
+        std::filesystem::remove(activitySavePath, activityFileError);
+
+        auto interruptionBalance = fixture.balance;
+        interruptionBalance.activity.interruptionChancePerHour = 1.0;
+        terra::app::GameSession interruptionSession(data, fixture.items, interruptionBalance);
+        interruptionSession.beginNewGame(hero);
+        terra::core::Command interruptBegin = beginActivity;
+        interruptionSession.execute(interruptBegin);
+        const auto interrupted = interruptionSession.execute(advanceOne);
+        check(interrupted.message.find("Interrupted") != std::string::npos,
+            "configured world-event interruption stops an activity");
+        check(interruptionSession.state().activity.completedHours == 0,
+            "interrupted hour is not awarded");
+
         session.advanceHours(24.0);
         check(session.state().world.day > 0, "session clock advances world days");
         session.resetForNewGame();

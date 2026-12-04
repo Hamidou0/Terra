@@ -6,9 +6,15 @@
 #include <algorithm>
 #include <cmath>
 #include <exception>
+#include <random>
 
 namespace terra::app {
 namespace {
+std::mt19937& activityRng() {
+    static std::mt19937 engine{std::random_device{}()};
+    return engine;
+}
+
 std::string defaultSavePath() {
 #ifdef TERRA_SAVE_DIR
     return std::string(TERRA_SAVE_DIR) + "/slot1.json";
@@ -265,12 +271,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             std::string lastMessage = state_.activity.lastMessage;
             bool interrupted = false;
             std::string interruptionReason;
+            const double interruptionChance = std::clamp(
+                balance_.activity.interruptionChancePerHour, 0.0, 1.0);
             for (int hour = 0; hour < toAdvance; ++hour) {
                 if (activityInterruptRequested_) {
                     interrupted = true;
                     interruptionReason = activityInterruptReason_;
                     activityInterruptRequested_ = false;
                     activityInterruptReason_.clear();
+                    break;
+                }
+                if (interruptionChance > 0.0 &&
+                    std::bernoulli_distribution(interruptionChance)(activityRng())) {
+                    interrupted = true;
+                    interruptionReason = "A world event interrupts the activity.";
                     break;
                 }
                 const auto step = activityEngine_.advanceHour(character(), state_.activity, 1.0);
@@ -582,6 +596,13 @@ bool GameSession::load(std::string& message) {
     events_.clear();
     message = "Game loaded from " + savePath_ + ".";
     recordEvent(core::DomainEventType::Load, message);
+    if (state_.activity.active) {
+        const std::string resume = "Resumed " + std::string(core::activityKindId(state_.activity.kind)) +
+            " at " + std::to_string(state_.activity.completedHours) + "/" +
+            std::to_string(state_.activity.totalHours) + " hours.";
+        message += " " + resume;
+        recordEvent(core::DomainEventType::World, resume);
+    }
     return true;
 }
 

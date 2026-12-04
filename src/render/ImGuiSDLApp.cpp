@@ -99,6 +99,9 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav);
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Day %lld  %02d:%02d",
                 state.world.day, hour, minute);
+            const char* phase = hour < 5 ? "Night" : hour < 8 ? "Dawn" :
+                hour < 17 ? "Day" : hour < 20 ? "Dusk" : "Night";
+            ImGui::TextDisabled("%s", phase);
             if (state.activity.active) {
                 ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),
                     state.activity.completedHours, state.activity.totalHours);
