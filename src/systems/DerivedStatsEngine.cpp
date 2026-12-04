@@ -97,6 +97,19 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
         attribute(character, "physical_stamina") * balance.derived.physicalStaminaMultiplier);
     stats.anatomyEfficiency = physicalEfficiency;
 
+    const double fatigueThreshold = balance.needs.fatigueDebuffThreshold;
+    double fatigueMultiplier = 1.0;
+    if (fatigueThreshold > 0.0 && character.needs.limitingFatigue() < fatigueThreshold) {
+        const double fraction = std::clamp(character.needs.limitingFatigue() / fatigueThreshold, 0.0, 1.0);
+        fatigueMultiplier = std::clamp(1.0 - (1.0 - fraction) * balance.needs.fatigueDebuffScale,
+            0.05, 1.0);
+    }
+    stats.bodyDefense *= fatigueMultiplier;
+    stats.soulDefense *= fatigueMultiplier;
+    stats.attackSpeed = std::max(0.1, stats.attackSpeed * fatigueMultiplier);
+    stats.movementSpeed = std::max(0.1, stats.movementSpeed * fatigueMultiplier);
+    stats.physicalStamina = std::max(1.0, stats.physicalStamina * fatigueMultiplier);
+
     const double rootPotential = gradeMultiplier(data, character.spiritualRoot.grade) *
         (balance.cultivation.qiRecoveryRootBase +
          std::max(0.0, character.spiritualRoot.currentValue) * balance.cultivation.qiRecoveryRootValueScale);

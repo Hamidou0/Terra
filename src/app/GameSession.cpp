@@ -24,7 +24,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       progression_(data, balance), techniqueProgression_(data, balance),
       affinityProgression_(data, balance), activityEngine_(data, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
-      savePath_(defaultSavePath()) {}
+      needsEngine_(balance), savePath_(defaultSavePath()) {}
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
@@ -95,8 +95,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::AdvanceDay: {
-            state_.hoursIntoDay = 0.0;
-            advanceDay();
+            advanceHours(24.0);
             result.success = true;
             result.message = "One day passes; the world continues moving.";
             return result;
@@ -326,6 +325,23 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::Eat: {
+            const auto item = items_.items().find(command.targetId);
+            if (item == items_.items().end() || item->second.hungerReduction <= 0.0) {
+                result.message = "That item is not food.";
+                return result;
+            }
+            if (!character().inventory.remove(command.targetId, 1, item->second.weight)) {
+                result.message = "That food is not in the inventory.";
+                return result;
+            }
+            needsEngine_.eat(character(), item->second.hungerReduction);
+            result.success = true;
+            result.message = "Ate " + item->second.name + "; hunger reduced by " +
+                std::to_string(item->second.hungerReduction) + ".";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -369,6 +385,7 @@ void GameSession::interruptActivity(const std::string& reason) {
 void GameSession::advanceHours(double hours) {
     if (!std::isfinite(hours) || hours <= 0.0) return;
     injuryEngine_.advanceHours(character(), hours);
+    needsEngine_.advanceHours(character(), hours, state_.activity.kind);
     state_.hoursIntoDay += hours;
     while (state_.hoursIntoDay >= 24.0) {
         state_.hoursIntoDay -= 24.0;

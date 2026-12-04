@@ -8,6 +8,7 @@
 #include "core/Cultivation.h"
 #include "core/Injury.h"
 #include "core/Inventory.h"
+#include "core/Needs.h"
 #include "core/Society.h"
 
 namespace terra::core {
@@ -66,6 +67,7 @@ struct Character {
     int maximumLifespan{80};
     int rerollsRemaining{3};
     int spiritStones{0};
+    NeedsState needs;
     double movementMultiplier{1.0};
     std::unordered_map<std::string, AttributeState> attributes;
     MethodAttributeValues cultivationMethodAttributeValues;

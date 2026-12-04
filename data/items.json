@@ -19,6 +19,7 @@
     {"id":"short_bow","name":"Hunting Bow","category":"weapon","description":"A compact bow for hunting.","stackLimit":1,"weight":2.0,"value":26,"stats":{"physicalDamage":5,"range":2},"equipmentSlots":["main_hand"],"requirements":{"dexterity":4},"physicalDamage":5,"maximumDurability":100},
     {"id":"jade_fan","name":"Jade-Inlaid Fan","category":"weapon","description":"A light fan suited to precise Qi techniques.","stackLimit":1,"weight":1.0,"value":90,"stats":{"physicalDamage":3,"qiControl":2},"equipmentSlots":["main_hand"],"requirements":{"qi_control":4},"magical":true,"elementId":"light","physicalDamage":3,"soulDamage":2,"maximumDurability":100},
 
+    {"id":"travel_ration","name":"Travel Ration","category":"food","description":"Dense bread, dried fruit, and nuts. Reduces hunger.","stackLimit":20,"weight":0.2,"value":3,"hungerReduction":30},
     {"id":"healing_pill","name":"Minor Healing Pill","category":"pill","description":"Restores a small amount of physical vitality.","stackLimit":20,"weight":0.05,"value":10,"stats":{"healing":15}},
     {"id":"qi_pill","name":"Qi Recovery Pill","category":"pill","description":"Restores current Qi.","stackLimit":20,"weight":0.05,"value":18,"stats":{"qiRestore":10}},
     {"id":"focus_pill","name":"Clear-Mind Pill","category":"pill","description":"Supports concentration and study.","stackLimit":20,"weight":0.05,"value":24,"stats":{"insight":1}},

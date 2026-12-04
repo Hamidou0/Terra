@@ -319,6 +319,8 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         const auto item = items_.items().find(itemId);
         if (item != items_.items().end()) character.inventory.add(item->second, 1);
     }
+    if (const auto ration = items_.items().find("travel_ration"); ration != items_.items().end())
+        character.inventory.add(ration->second, 2);
 
     if (character.ancestry.parentRoll)
         character.history += " Born to " + character.ancestry.mother.name + " and " + character.ancestry.father.name + ".";

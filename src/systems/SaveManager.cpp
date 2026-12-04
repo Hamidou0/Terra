@@ -60,6 +60,7 @@ void migrateV1ToV2(json& root) {
     ensureArray(character, "learnedCombatSkills");
     ensureObject(character, "techniqueMastery");
     ensureArray(character, "injuries");
+    ensureObject(character, "needs");
     ensureArray(character, "rememberedKnowledge");
     if (!character.contains("spiritStones") || !character.at("spiritStones").is_number_integer())
         character["spiritStones"] = 0;
@@ -108,6 +109,20 @@ json toJson(const core::AffinityState& affinity) {
     return {{"elementId", affinity.elementId}, {"grade", affinity.grade}, {"currentValue", affinity.currentValue},
             {"experience", affinity.experience}, {"learningSpeed", affinity.learningSpeed},
             {"resistance", affinity.resistance}, {"comprehension", affinity.comprehension}};
+}
+
+json toJson(const core::NeedsState& needs) {
+    return {{"hunger", needs.hunger}, {"sleepNeed", needs.sleepNeed},
+            {"physicalFatigue", needs.physicalFatigue}, {"mentalFatigue", needs.mentalFatigue}};
+}
+
+core::NeedsState needsFromJson(const json& source) {
+    core::NeedsState needs;
+    needs.hunger = std::clamp(source.value("hunger", 0.0), 0.0, 100.0);
+    needs.sleepNeed = std::clamp(source.value("sleepNeed", 0.0), 0.0, 100.0);
+    needs.physicalFatigue = std::clamp(source.value("physicalFatigue", 100.0), 0.0, 100.0);
+    needs.mentalFatigue = std::clamp(source.value("mentalFatigue", 100.0), 0.0, 100.0);
+    return needs;
 }
 
 json toJson(const core::Injury& injury) {
@@ -347,6 +362,7 @@ json toJson(const core::Character& character) {
         {"lifespanYears", character.lifespanYears},
         {"maximumLifespan", character.maximumLifespan}, {"rerollsRemaining", character.rerollsRemaining},
         {"spiritStones", character.spiritStones},
+        {"needs", toJson(character.needs)},
         {"movementMultiplier", character.movementMultiplier},
         {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
         {"affinities", affinities},
@@ -394,6 +410,7 @@ core::Character characterFromJson(const json& source) {
     character.maximumLifespan = source.value("maximumLifespan", character.lifespanYears);
     character.rerollsRemaining = source.value("rerollsRemaining", 0);
     character.spiritStones = std::max(0, source.value("spiritStones", 0));
+    if (source.contains("needs")) character.needs = needsFromJson(source.at("needs"));
     character.movementMultiplier = source.value("movementMultiplier", 1.0);
     if (source.contains("attributes")) {
         for (const auto& [id, attributeJson] : source.at("attributes").items())

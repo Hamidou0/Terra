@@ -282,7 +282,19 @@ This file records the changes made during the current implementation session so 
 - Injuries are saved and loaded; migration supplies an empty list for older saves.
 - Added regression coverage for combat injury creation, anatomy efficiency loss, treatment-gated recovery, healing, integrity restoration, and save/load.
 
-## 20. Verification
+## 20. Needs and fatigue
+
+- Added persistent needs state: hunger, sleep need, physical fatigue, and mental fatigue. Fatigue values are remaining capacity; the lower value is the limiting display.
+- Added `NeedsEngine` for shared-clock need growth, activity fatigue, passive recovery, eating, sleeping, realm need suppression, and the fatigue debuff multiplier.
+- Activities now consume fatigue through the shared clock; meditation drains mental fatigue; sleep restores sleep and both fatigue pools.
+- Hunger and sleep growth fall to 5% at Foundation Establishment and zero at Core Formation and higher. Fatigue accumulation continues at much smaller realm-scaled rates.
+- Added fatigue debuffs to derived defenses, attack speed, movement, and stamina below the configured threshold.
+- Added a Travel Ration food item and `Eat` command; `Sleep` is a shared activity with per-hour/complete/wake controls.
+- Added a Character Sheet Condition tab showing needs, limiting fatigue, the current debuff multiplier, warnings, eating, and sleep controls.
+- Needs are saved, loaded, and migrated with safe defaults.
+- Added regression coverage for need growth, activity fatigue, fatigue debuffs, eating, sleeping, high-realm suppression, and save/load.
+
+## 21. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

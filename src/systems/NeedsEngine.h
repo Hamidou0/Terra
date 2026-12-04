@@ -1,0 +1,26 @@
+#pragma once
+
+#include "config/BalanceConfig.h"
+#include "core/Activity.h"
+#include "core/Character.h"
+
+namespace terra::systems {
+
+// Tracks hunger, sleep need, and physical/mental fatigue. Fatigue values are
+// remaining capacity; the lower of the two is the limiting display value.
+class NeedsEngine {
+public:
+    explicit NeedsEngine(const config::BalanceConfig& balance) : balance_(balance) {}
+
+    void advanceHours(core::Character& character, double hours,
+                      core::ActivityKind kind) const;
+    void eat(core::Character& character, double hungerReduction) const;
+    double fatigueMultiplier(const core::Character& character) const;
+    double realmNeedMultiplier(const core::Character& character) const;
+    double realmFatigueMultiplier(const core::Character& character) const;
+
+private:
+    const config::BalanceConfig& balance_;
+};
+
+} // namespace terra::systems

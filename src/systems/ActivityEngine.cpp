@@ -47,6 +47,7 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
         }
         break;
     case core::ActivityKind::Wait:
+    case core::ActivityKind::Sleep:
         break;
     case core::ActivityKind::None:
         error = "Choose an activity.";
@@ -125,6 +126,10 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
     case core::ActivityKind::Wait:
         result.success = true;
         result.message = "Waited for 1 h.";
+        break;
+    case core::ActivityKind::Sleep:
+        result.success = true;
+        result.message = "Slept for 1 h.";
         break;
     case core::ActivityKind::None:
         result.message = "No activity is in progress.";

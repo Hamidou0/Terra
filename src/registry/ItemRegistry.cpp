@@ -33,6 +33,7 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.soulReductionPercent = entry.value("soulReductionPercent", 0.0);
             item.absorptionCap = entry.value("absorptionCap", 0.0);
             item.maximumDurability = entry.value("maximumDurability", 100);
+            item.hungerReduction = entry.value("hungerReduction", 0.0);
             if (entry.contains("equipmentSlots")) {
                 for (const auto& slot : entry.at("equipmentSlots"))
                     item.equipmentSlots.push_back(slot.get<std::string>());
@@ -45,7 +46,7 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
                 item.breakthroughDifficultyReduction < 0.0 || item.physicalDamage < 0.0 ||
                 item.soulDamage < 0.0 || item.physicalReductionPercent < 0.0 ||
                 item.soulReductionPercent < 0.0 || item.absorptionCap < 0.0 ||
-                item.maximumDurability <= 0)
+                item.maximumDurability <= 0 || item.hungerReduction < 0.0)
                 throw std::runtime_error("Invalid item definition: " + item.id);
             if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
             if (!loaded.emplace(item.id, std::move(item)).second)

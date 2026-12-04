@@ -113,6 +113,58 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             }
         }
 
+        const auto& needsJson = section(root, "needs");
+        needs.hungerPerHour = read(needsJson, "hungerPerHour", needs.hungerPerHour);
+        needs.sleepPerHour = read(needsJson, "sleepPerHour", needs.sleepPerHour);
+        needs.passivePhysicalRecoveryPerHour = read(needsJson, "passivePhysicalRecoveryPerHour",
+            needs.passivePhysicalRecoveryPerHour);
+        needs.passiveMentalRecoveryPerHour = read(needsJson, "passiveMentalRecoveryPerHour",
+            needs.passiveMentalRecoveryPerHour);
+        needs.activityPhysicalCostPerHour = read(needsJson, "activityPhysicalCostPerHour",
+            needs.activityPhysicalCostPerHour);
+        needs.activityMentalCostPerHour = read(needsJson, "activityMentalCostPerHour",
+            needs.activityMentalCostPerHour);
+        needs.studyMentalCostPerHour = read(needsJson, "studyMentalCostPerHour",
+            needs.studyMentalCostPerHour);
+        needs.meditationMentalCostPerHour = read(needsJson, "meditationMentalCostPerHour",
+            needs.meditationMentalCostPerHour);
+        needs.sleepSleepRecoveryPerHour = read(needsJson, "sleepSleepRecoveryPerHour",
+            needs.sleepSleepRecoveryPerHour);
+        needs.sleepPhysicalRecoveryPerHour = read(needsJson, "sleepPhysicalRecoveryPerHour",
+            needs.sleepPhysicalRecoveryPerHour);
+        needs.sleepMentalRecoveryPerHour = read(needsJson, "sleepMentalRecoveryPerHour",
+            needs.sleepMentalRecoveryPerHour);
+        needs.fatigueDebuffThreshold = read(needsJson, "fatigueDebuffThreshold",
+            needs.fatigueDebuffThreshold);
+        needs.fatigueDebuffScale = read(needsJson, "fatigueDebuffScale", needs.fatigueDebuffScale);
+        if (needsJson.contains("realmNeedMultipliers")) {
+            needs.realmNeedMultipliers.clear();
+            for (const auto& [realmId, value] : needsJson.at("realmNeedMultipliers").items())
+                needs.realmNeedMultipliers[realmId] = value.get<double>();
+        }
+        if (needsJson.contains("realmFatigueMultipliers")) {
+            needs.realmFatigueMultipliers.clear();
+            for (const auto& [realmId, value] : needsJson.at("realmFatigueMultipliers").items())
+                needs.realmFatigueMultipliers[realmId] = value.get<double>();
+        }
+        if (needs.hungerPerHour < 0.0 || needs.sleepPerHour < 0.0 ||
+            needs.passivePhysicalRecoveryPerHour < 0.0 || needs.passiveMentalRecoveryPerHour < 0.0 ||
+            needs.activityPhysicalCostPerHour < 0.0 || needs.activityMentalCostPerHour < 0.0 ||
+            needs.studyMentalCostPerHour < 0.0 || needs.meditationMentalCostPerHour < 0.0 ||
+            needs.sleepSleepRecoveryPerHour < 0.0 || needs.sleepPhysicalRecoveryPerHour < 0.0 ||
+            needs.sleepMentalRecoveryPerHour < 0.0 || needs.fatigueDebuffThreshold < 0.0 ||
+            needs.fatigueDebuffThreshold > 100.0 || needs.fatigueDebuffScale < 0.0 ||
+            needs.fatigueDebuffScale > 1.0)
+            throw std::runtime_error("Invalid needs settings");
+        for (const auto& [realmId, value] : needs.realmNeedMultipliers) {
+            (void)realmId;
+            if (value < 0.0) throw std::runtime_error("Invalid realm need multiplier");
+        }
+        for (const auto& [realmId, value] : needs.realmFatigueMultipliers) {
+            (void)realmId;
+            if (value < 0.0) throw std::runtime_error("Invalid realm fatigue multiplier");
+        }
+
         const auto& injuryJson = section(root, "injury");
         injury.injuryThresholdFraction = read(injuryJson, "injuryThresholdFraction",
             injury.injuryThresholdFraction);

@@ -118,6 +118,74 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             }
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem("Condition")) {
+            ImGui::Text("Hunger: %.1f / 100", character.needs.hunger);
+            ImGui::Text("Sleep need: %.1f / 100", character.needs.sleepNeed);
+            ImGui::Text("Physical fatigue: %.1f / 100 remaining", character.needs.physicalFatigue);
+            ImGui::Text("Mental fatigue: %.1f / 100 remaining", character.needs.mentalFatigue);
+            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                "Limiting fatigue: %.1f / 100", character.needs.limitingFatigue());
+            ImGui::TextDisabled("Current fatigue multiplier: %.2fx",
+                session.needs().fatigueMultiplier(character));
+            if (character.needs.hunger >= 80.0)
+                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
+                    "Severe hunger. Eat soon to avoid collapse.");
+            if (character.needs.limitingFatigue() < session.balance().needs.fatigueDebuffThreshold)
+                ImGui::TextColored(ImVec4(1.0f, 0.70f, 0.35f, 1.0f),
+                    "Fatigue is below 50%%; combat and movement are reduced.");
+
+            if (ImGui::Button("Eat Travel Ration")) {
+                core::Command command;
+                command.type = core::CommandType::Eat;
+                command.targetId = "travel_ration";
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::Separator();
+            auto& rest = session.state().activity;
+            if (rest.active && rest.kind == core::ActivityKind::Sleep) {
+                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                    "Sleeping (%d / %d h)", rest.completedHours, rest.totalHours);
+                const int remaining = std::max(0, rest.totalHours - rest.completedHours);
+                ImGui::BeginDisabled(remaining <= 0);
+                if (ImGui::Button("Sleep 1 more hour")) {
+                    core::Command command;
+                    command.type = core::CommandType::AdvanceActivity;
+                    command.amount = 1.0;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                ImGui::BeginDisabled(remaining <= 0);
+                if (ImGui::Button("Finish sleep")) {
+                    core::Command command;
+                    command.type = core::CommandType::AdvanceActivity;
+                    command.amount = static_cast<double>(remaining);
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button("Wake up")) {
+                    core::Command command;
+                    command.type = core::CommandType::StopActivity;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+            } else if (rest.active) {
+                ImGui::TextDisabled("Another activity is in progress (%s).",
+                    core::activityKindId(rest.kind));
+            } else if (ImGui::Button("Sleep for 8 hours")) {
+                core::Command command;
+                command.type = core::CommandType::BeginActivity;
+                command.activityKind = core::ActivityKind::Sleep;
+                command.amount = 8.0;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Techniques")) {
             std::vector<const registry::TechniqueDefinition*> known;
             for (const auto& skillId : character.learnedCombatSkills) {

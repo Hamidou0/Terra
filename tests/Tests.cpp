@@ -11,6 +11,7 @@
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
 #include "systems/InjuryEngine.h"
+#include "systems/NeedsEngine.h"
 #include "systems/SaveManager.h"
 #include "systems/TechniqueProgressionEngine.h"
 
@@ -800,6 +801,48 @@ int main() {
         }
     }
 
+    // Needs, fatigue, eating, sleep, and realm suppression.
+    {
+        auto resting = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        terra::systems::NeedsEngine needs(fixture.balance);
+        terra::systems::DerivedStatsEngine needsDerived(data, fixture.balance);
+        const auto freshStats = needsDerived.compute(resting);
+        needs.advanceHours(resting, 10.0, terra::core::ActivityKind::Activity);
+        check(resting.needs.hunger > 0.0 && resting.needs.sleepNeed > 0.0,
+            "time increases hunger and sleep need");
+        check(resting.needs.physicalFatigue < 100.0,
+            "mundane activity reduces remaining physical fatigue");
+        check(resting.needs.mentalFatigue < 100.0,
+            "activity reduces remaining mental fatigue");
+
+        auto exhausted = resting;
+        exhausted.needs.physicalFatigue = 0.0;
+        exhausted.needs.mentalFatigue = 0.0;
+        const auto fatiguedStats = needsDerived.compute(exhausted);
+        check(fatiguedStats.physicalStamina < freshStats.physicalStamina,
+            "low fatigue applies a derived-stat debuff");
+
+        const double hungerBefore = resting.needs.hunger;
+        needs.eat(resting, 30.0);
+        check(resting.needs.hunger < hungerBefore, "eating reduces hunger");
+
+        auto sleeper = resting;
+        sleeper.needs.sleepNeed = 80.0;
+        sleeper.needs.physicalFatigue = 20.0;
+        sleeper.needs.mentalFatigue = 30.0;
+        needs.advanceHours(sleeper, 8.0, terra::core::ActivityKind::Sleep);
+        check(sleeper.needs.sleepNeed < 80.0, "sleep reduces sleep need");
+        check(sleeper.needs.physicalFatigue > 20.0, "sleep restores physical fatigue");
+        check(sleeper.needs.mentalFatigue > 30.0, "sleep restores mental fatigue");
+
+        auto advanced = resting;
+        advanced.cultivation.realmId = "core_formation";
+        const double hungerBeforeAdvanced = advanced.needs.hunger;
+        needs.advanceHours(advanced, 24.0, terra::core::ActivityKind::None);
+        checkNear(advanced.needs.hunger, hungerBeforeAdvanced, 1.0e-9,
+            "Golden Core and later realms do not accumulate hunger");
+    }
+
     // Combat momentum, mitigation, and flee-speed rules.
     terra::systems::CombatEngine combat(fixture.balance);
     terra::core::Combatant attacker;
@@ -930,6 +973,10 @@ int main() {
     savedInjury.healingHoursRemaining = 12.0;
     savedInjury.totalHealingHours = 24.0;
     state.character.injuries.push_back(savedInjury);
+    state.character.needs.hunger = 37.0;
+    state.character.needs.sleepNeed = 44.0;
+    state.character.needs.physicalFatigue = 55.0;
+    state.character.needs.mentalFatigue = 66.0;
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
     std::string saveError;
     check(terra::systems::SaveManager::save(state, savePath, saveError), "save succeeds: " + saveError);
@@ -970,6 +1017,10 @@ int main() {
     check(loaded.character.injuries.size() == 1 &&
         loaded.character.injuries.front().anatomyNode == "torso",
         "loaded persistent injuries");
+    checkNear(loaded.character.needs.hunger, 37.0, 1.0e-9, "loaded hunger");
+    checkNear(loaded.character.needs.sleepNeed, 44.0, 1.0e-9, "loaded sleep need");
+    checkNear(loaded.character.needs.physicalFatigue, 55.0, 1.0e-9, "loaded physical fatigue");
+    checkNear(loaded.character.needs.mentalFatigue, 66.0, 1.0e-9, "loaded mental fatigue");
     std::error_code ignored;
     std::filesystem::remove(savePath, ignored);
 

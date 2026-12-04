@@ -26,6 +26,8 @@ struct ItemDefinition {
     double soulReductionPercent{0.0};
     double absorptionCap{0.0};
     int maximumDurability{100};
+    // Food reduces hunger by this amount.
+    double hungerReduction{0.0};
     // Typed breakthrough aid: reduces the next breakthrough's difficulty.
     double breakthroughDifficultyReduction{0.0};
     std::string grantedSkillId;

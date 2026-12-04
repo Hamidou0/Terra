@@ -10,7 +10,8 @@ enum class ActivityKind {
     TechniqueTraining,
     AffinityStudy,
     Activity,
-    Wait
+    Wait,
+    Sleep
 };
 
 struct ActivityState {
@@ -29,6 +30,7 @@ inline const char* activityKindId(ActivityKind kind) {
     case ActivityKind::AffinityStudy: return "affinity_study";
     case ActivityKind::Activity: return "activity";
     case ActivityKind::Wait: return "wait";
+    case ActivityKind::Sleep: return "sleep";
     case ActivityKind::None: break;
     }
     return "none";
@@ -40,6 +42,7 @@ inline ActivityKind activityKindFromId(const std::string& id) {
     if (id == "affinity_study") return ActivityKind::AffinityStudy;
     if (id == "activity") return ActivityKind::Activity;
     if (id == "wait") return ActivityKind::Wait;
+    if (id == "sleep") return ActivityKind::Sleep;
     return ActivityKind::None;
 }
 

@@ -66,6 +66,51 @@
       "S": [8.00, 12.00]
     }
   },
+  "needs": {
+    "hungerPerHour": 0.2,
+    "sleepPerHour": 0.25,
+    "passivePhysicalRecoveryPerHour": 0.5,
+    "passiveMentalRecoveryPerHour": 0.4,
+    "activityPhysicalCostPerHour": 1.0,
+    "activityMentalCostPerHour": 0.3,
+    "studyMentalCostPerHour": 0.5,
+    "meditationMentalCostPerHour": 0.8,
+    "sleepSleepRecoveryPerHour": 8.0,
+    "sleepPhysicalRecoveryPerHour": 8.0,
+    "sleepMentalRecoveryPerHour": 8.0,
+    "fatigueDebuffThreshold": 50.0,
+    "fatigueDebuffScale": 0.2,
+    "realmNeedMultipliers": {
+      "mortal_body_tempering": 1.0,
+      "qi_condensation": 1.0,
+      "foundation_establishment": 0.05,
+      "core_formation": 0.0,
+      "nascent_soul": 0.0,
+      "deity_transformation": 0.0,
+      "spatial_tempering": 0.0,
+      "body_integration": 0.0,
+      "grand_ascension": 0.0,
+      "true_immortal": 0.0,
+      "golden_immortal": 0.0,
+      "taiyi_jade_immortal": 0.0,
+      "dao_ancestor": 0.0
+    },
+    "realmFatigueMultipliers": {
+      "mortal_body_tempering": 1.0,
+      "qi_condensation": 1.0,
+      "foundation_establishment": 0.25,
+      "core_formation": 0.05,
+      "nascent_soul": 0.03,
+      "deity_transformation": 0.02,
+      "spatial_tempering": 0.02,
+      "body_integration": 0.01,
+      "grand_ascension": 0.01,
+      "true_immortal": 0.01,
+      "golden_immortal": 0.01,
+      "taiyi_jade_immortal": 0.01,
+      "dao_ancestor": 0.01
+    }
+  },
   "injury": {
     "injuryThresholdFraction": 0.5,
     "criticalThresholdFraction": 0.25,

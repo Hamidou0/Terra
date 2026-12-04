@@ -91,6 +91,26 @@ struct CultivationBalance {
     };
 };
 
+struct NeedsBalance {
+    double hungerPerHour{0.2};
+    double sleepPerHour{0.25};
+    double passivePhysicalRecoveryPerHour{0.5};
+    double passiveMentalRecoveryPerHour{0.4};
+    double activityPhysicalCostPerHour{1.0};
+    double activityMentalCostPerHour{0.3};
+    double studyMentalCostPerHour{0.5};
+    double meditationMentalCostPerHour{0.8};
+    double sleepSleepRecoveryPerHour{8.0};
+    double sleepPhysicalRecoveryPerHour{8.0};
+    double sleepMentalRecoveryPerHour{8.0};
+    double fatigueDebuffThreshold{50.0};
+    double fatigueDebuffScale{0.2};
+    // Realm ID -> multiplier for hunger/sleep growth. Missing IDs use 1.0.
+    std::unordered_map<std::string, double> realmNeedMultipliers;
+    // Realm ID -> multiplier for activity fatigue accumulation.
+    std::unordered_map<std::string, double> realmFatigueMultipliers;
+};
+
 struct InjuryBalance {
     // A combat-hit anatomy node below this fraction of maximum integrity
     // creates a persistent injury.
@@ -203,6 +223,7 @@ struct DerivedStatBalance {
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
+    NeedsBalance needs;
     InjuryBalance injury;
     ActivityBalance activity;
     AffinityBalance affinity;
