@@ -1001,6 +1001,23 @@ int main() {
         const auto purchase = session.execute(buy);
         check(purchase.success, "session buy command completes a town purchase: " + purchase.message);
 
+        terra::core::Command travel;
+        travel.type = terra::core::CommandType::TravelToTown;
+        travel.locationId = "cloudstep_market";
+        const auto travelResult = session.execute(travel);
+        check(travelResult.success, "town travel succeeds: " + travelResult.message);
+        check(session.state().currentTownId == "cloudstep_market",
+            "town travel updates the current town");
+        session.state().townStock["green_river_town"]["green_river_general:travel_ration"] = 0;
+        for (int day = 0; day < fixture.balance.town.restockIntervalDays; ++day) {
+            terra::core::Command advanceDay;
+            advanceDay.type = terra::core::CommandType::AdvanceDay;
+            session.execute(advanceDay);
+        }
+        check(session.state().townStock["green_river_town"]["green_river_general:travel_ration"] >=
+            fixture.balance.town.restockQuantity,
+            "town stock restocks after the configured interval");
+
         terra::core::Command beginActivity;
         beginActivity.type = terra::core::CommandType::BeginActivity;
         beginActivity.activityKind = terra::core::ActivityKind::TechniqueTraining;

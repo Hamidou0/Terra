@@ -50,6 +50,10 @@ void migrateV1ToV2(json& root) {
         root["hoursIntoDay"] = 0.0;
     ensureObject(root, "activity");
     ensureObject(root, "townStock");
+    if (!root.contains("currentTownId") || !root.at("currentTownId").is_string())
+        root["currentTownId"] = "green_river_town";
+    if (!root.contains("townLastRestockDay") || !root.at("townLastRestockDay").is_number_integer())
+        root["townLastRestockDay"] = 0;
     ensureObject(root, "world");
     if (!root.at("world").contains("day") || !root.at("world").at("day").is_number())
         root["world"]["day"] = 0;
@@ -524,6 +528,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"masterMode", state.masterMode},
             {"hoursIntoDay", state.hoursIntoDay},
             {"activity", toJson(state.activity)},
+            {"currentTownId", state.currentTownId},
+            {"townLastRestockDay", state.townLastRestockDay},
             {"townStock", townStock},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}}
@@ -557,6 +563,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.masterMode = root.value("masterMode", false);
         loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
         if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));
+        loaded.currentTownId = root.value("currentTownId", std::string{"green_river_town"});
+        loaded.townLastRestockDay = root.value("townLastRestockDay", 0);
         if (root.contains("townStock")) {
             for (const auto& [townId, stockJson] : root.at("townStock").items())
                 loaded.townStock[townId] =

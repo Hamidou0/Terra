@@ -2,6 +2,8 @@
 
 #include "app/GameSession.h"
 
+#include <string>
+
 namespace terra::ui {
 
 class WorldScreen {
@@ -12,6 +14,7 @@ private:
     int activityIndex_{0};
     int activityHours_{1};
     int townIndex_{0};
+    std::string lastTownId_;
 };
 
 } // namespace terra::ui

@@ -44,6 +44,24 @@ void TownEngine::ensureStock(core::GameState& state) const {
     }
 }
 
+bool TownEngine::restockIfDue(core::GameState& state) const {
+    if (balance_.town.restockIntervalDays <= 0) return false;
+    if (state.world.day - state.townLastRestockDay < balance_.town.restockIntervalDays)
+        return false;
+    ensureStock(state);
+    for (const auto& town : data_.towns()) {
+        auto& townStock = state.townStock[town.id];
+        for (const auto& building : town.buildings) {
+            for (const auto& itemId : building.stockItemIds) {
+                int& quantity = townStock[stockKey(building.id, itemId)];
+                quantity = std::max(quantity, balance_.town.restockQuantity);
+            }
+        }
+    }
+    state.townLastRestockDay = static_cast<int>(state.world.day);
+    return true;
+}
+
 int TownEngine::currentHour(const core::GameState& state) const {
     double hours = std::fmod(state.hoursIntoDay, 24.0);
     if (hours < 0.0) hours += 24.0;
@@ -71,6 +89,7 @@ bool TownEngine::serviceAvailable(const core::GameState& state, const registry::
     if (!available) {
         reason = npc->character.name + " is away; expected back at " +
             std::to_string(npc->workStartHour) + ":00.";
+        if (!npc->dialogue.empty()) reason += " \"" + npc->dialogue + "\"";
         return false;
     }
     return true;

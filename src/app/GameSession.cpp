@@ -415,6 +415,29 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
+        case core::CommandType::TravelToTown: {
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before traveling.";
+                return result;
+            }
+            if (!townEngine_.town(command.locationId)) {
+                result.message = "Unknown destination town.";
+                return result;
+            }
+            if (state_.currentTownId == command.locationId) {
+                result.message = "You are already in that town.";
+                return result;
+            }
+            state_.currentTownId = command.locationId;
+            advanceHours(4.0);
+            updateNpcLocations();
+            const auto* town = townEngine_.town(state_.currentTownId);
+            result.success = true;
+            result.message = "Traveled to " + (town ? town->name : state_.currentTownId) +
+                " in 4 hours.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -530,6 +553,8 @@ void GameSession::ensureTownContent() {
 
 void GameSession::advanceDay() {
     systems::NpcSimulationEngine::advanceDay(state_.world);
+    if (townEngine_.restockIfDue(state_))
+        recordEvent(core::DomainEventType::World, "Town merchants restocked their shelves.");
     auto& player = character();
     ++player.elapsedDaysInYear;
     if (player.elapsedDaysInYear >= 365) {

@@ -111,6 +111,11 @@ struct NeedsBalance {
     std::unordered_map<std::string, double> realmFatigueMultipliers;
 };
 
+struct TownBalance {
+    int restockIntervalDays{7};
+    int restockQuantity{3};
+};
+
 struct EquipmentBalance {
     // Repair cost = missing durability * max(minimum, item value / valueDivisor).
     double repairMinimumCost{1.0};
@@ -241,6 +246,7 @@ struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
     NeedsBalance needs;
+    TownBalance town;
     EquipmentBalance equipment;
     InjuryBalance injury;
     ActivityBalance activity;

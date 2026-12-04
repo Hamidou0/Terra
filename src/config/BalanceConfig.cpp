@@ -165,6 +165,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             if (value < 0.0) throw std::runtime_error("Invalid realm fatigue multiplier");
         }
 
+        const auto& townJson = section(root, "town");
+        town.restockIntervalDays = readInt(townJson, "restockIntervalDays", town.restockIntervalDays);
+        town.restockQuantity = readInt(townJson, "restockQuantity", town.restockQuantity);
+        if (town.restockIntervalDays <= 0 || town.restockQuantity < 0)
+            throw std::runtime_error("Invalid town restock settings");
+
         const auto& equipmentJson = section(root, "equipment");
         equipment.repairMinimumCost = read(equipmentJson, "repairMinimumCost",
             equipment.repairMinimumCost);

@@ -206,6 +206,12 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             if (data.towns().empty()) {
                 ImGui::TextDisabled("No towns are configured.");
             } else {
+                if (lastTownId_ != state.currentTownId) {
+                    lastTownId_ = state.currentTownId;
+                    for (std::size_t i = 0; i < data.towns().size(); ++i)
+                        if (data.towns()[i].id == state.currentTownId)
+                            townIndex_ = static_cast<int>(i);
+                }
                 townIndex_ = std::clamp(townIndex_, 0, static_cast<int>(data.towns().size()) - 1);
                 std::vector<const char*> townNames;
                 for (const auto& town : data.towns()) townNames.push_back(town.name.c_str());
@@ -213,6 +219,20 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::Combo("Town", &townIndex_, townNames.data(), static_cast<int>(townNames.size()));
                 const auto& town = data.towns()[static_cast<std::size_t>(townIndex_)];
                 ImGui::TextWrapped("%s", town.description.c_str());
+                const auto currentTown = std::find_if(data.towns().begin(), data.towns().end(),
+                    [&state](const auto& entry) { return entry.id == state.currentTownId; });
+                ImGui::Text("Current town: %s", currentTown == data.towns().end()
+                    ? state.currentTownId.c_str() : currentTown->name.c_str());
+                if (town.id != state.currentTownId) {
+                    ImGui::SameLine();
+                    if (ImGui::Button(("Travel here (4h)##" + town.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::TravelToTown;
+                        command.locationId = town.id;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                }
                 ImGui::Text("Local hour: %02d:00 | Spirit stones: %d", session.towns().currentHour(state),
                     character.spiritStones);
                 for (const auto& building : town.buildings) {

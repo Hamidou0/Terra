@@ -26,6 +26,7 @@ enum class CommandType {
     SellItem,
     TavernMeal,
     TavernLodge,
+    TravelToTown,
     MasterAdjustQi,
     Save,
     Load

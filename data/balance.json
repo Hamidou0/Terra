@@ -111,6 +111,10 @@
       "dao_ancestor": 0.01
     }
   },
+  "town": {
+    "restockIntervalDays": 7,
+    "restockQuantity": 3
+  },
   "equipment": {
     "repairMinimumCost": 1.0,
     "repairValueDivisor": 20.0

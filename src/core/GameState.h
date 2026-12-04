@@ -19,6 +19,8 @@ struct GameState {
     // advanceDay when it reaches 24 hours.
     double hoursIntoDay{0.0};
     ActivityState activity;
+    std::string currentTownId{"green_river_town"};
+    int townLastRestockDay{0};
     // townId -> "buildingId:itemId" -> remaining stock.
     std::unordered_map<std::string, std::unordered_map<std::string, int>> townStock;
     Character character;

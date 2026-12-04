@@ -370,7 +370,16 @@ This file records the changes made during the current implementation session so 
 - The global clock now shows Night/Dawn/Day/Dusk alongside Day and HH:MM.
 - Added tests for configured interruption (zero progress when interrupted) and save/load activity resume.
 
-## 28. Verification
+## 28. Town travel, restocking, and service feedback
+
+- Added direct town travel. Traveling costs four shared-clock hours, updates `currentTownId`, persists it, and refreshes NPC schedule locations.
+- Added configured town restocking at an interval of days. Stock is restored to the configured quantity when due, with a world event.
+- Town stock and last restock day are saved and migrated with defaults.
+- Unavailable service NPCs now include their authored dialogue line alongside the next return time.
+- The Towns panel tracks the current town, allows browsing another town, and exposes a Travel here action.
+- Added regression coverage for travel state/time, restock timing, and existing town purchase behavior.
+
+## 29. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

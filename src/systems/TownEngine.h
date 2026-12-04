@@ -16,6 +16,7 @@ public:
 
     const registry::TownDefinition* town(const std::string& townId) const;
     void ensureStock(core::GameState& state) const;
+    bool restockIfDue(core::GameState& state) const;
     int currentHour(const core::GameState& state) const;
     bool serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
                           const std::string& buildingId, std::string& reason) const;
