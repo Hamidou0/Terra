@@ -17,6 +17,7 @@
 #include "systems/InjuryEngine.h"
 #include "systems/NeedsEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
+#include "systems/TownEngine.h"
 
 #include <string>
 #include <vector>
@@ -59,6 +60,7 @@ public:
     systems::EquipmentEngine& equipment() { return equipmentEngine_; }
     systems::InjuryEngine& injuries() { return injuryEngine_; }
     systems::NeedsEngine& needs() { return needsEngine_; }
+    systems::TownEngine& towns() { return townEngine_; }
     // Technique stats with mastery, affinity, and equipped-weapon effects.
     core::CombatSkill combatSkill(const core::Character& character,
                                   const registry::TechniqueDefinition& technique) const;
@@ -86,6 +88,8 @@ public:
 
 private:
     void advanceDay();
+    void ensureTownContent();
+    void updateNpcLocations();
 
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
@@ -101,6 +105,7 @@ private:
     systems::EquipmentEngine equipmentEngine_;
     systems::InjuryEngine injuryEngine_;
     systems::NeedsEngine needsEngine_;
+    systems::TownEngine townEngine_;
     std::vector<core::DomainEvent> events_;
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;

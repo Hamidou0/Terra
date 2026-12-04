@@ -11,6 +11,7 @@ enum class DomainEventType {
     MethodChanged,
     Training,
     AffinityStudy,
+    Food,
     Combat,
     Item,
     World,

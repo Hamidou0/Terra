@@ -11,6 +11,7 @@ public:
 private:
     int activityIndex_{0};
     int activityHours_{1};
+    int townIndex_{0};
 };
 
 } // namespace terra::ui

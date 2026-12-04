@@ -294,7 +294,19 @@ This file records the changes made during the current implementation session so 
 - Needs are saved, loaded, and migrated with safe defaults.
 - Added regression coverage for need growth, activity fatigue, fatigue debuffs, eating, sleeping, high-realm suppression, and save/load.
 
-## 21. Verification
+## 21. Starter towns, services, and persistent NPCs
+
+- Added `data/towns.json` with Green River Town and Cloudstep Market. Each has a general store, armorer, weaponsmith, library, and tavern.
+- Added `TownDefinition`, town building/service data, schedules, NPC identities/dialogue, fixed stock, meal, and lodging configuration. Registry parsing validates service types, references, stock items, and schedules.
+- Added `TownEngine` for service availability by local hour, stock initialization and depletion, buying at listed value, selling at half value, tavern meals, and paid lodging.
+- Added the Towns tab to the World screen with shop stock, buy/sell panels, tavern meal/lodging, and a town roster.
+- Buying respects spirit stones and inventory capacity. Selling rejects equipped items. Buying a manual only adds the item; study remains the existing learning path.
+- Added 14 persistent service/resident NPCs generated once through the character generator and stored in the world. Schedules use the shared clock; service NPCs become unavailable outside work hours with a next-return notice.
+- Extended NPC persistence with workplace, home, schedule, dialogue, and current location. Location updates on clock advances.
+- Added town stock persistence and save/load support for NPC schedules and dialogue.
+- Added regression coverage for town data, service schedules, purchases, sales, new-game NPC generation, stock initialization, and save/load of town/NPC state.
+
+## 22. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

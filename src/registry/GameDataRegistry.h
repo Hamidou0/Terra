@@ -33,6 +33,7 @@ public:
     const std::vector<RecipeDefinition>& recipes() const { return recipes_; }
     const std::vector<BuildingDefinition>& buildings() const { return buildings_; }
     const std::vector<WorldTemplateDefinition>& worldTemplates() const { return worldTemplates_; }
+    const std::vector<TownDefinition>& towns() const { return towns_; }
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
 
@@ -60,6 +61,7 @@ private:
     std::vector<RecipeDefinition> recipes_;
     std::vector<BuildingDefinition> buildings_;
     std::vector<WorldTemplateDefinition> worldTemplates_;
+    std::vector<TownDefinition> towns_;
     SpiritualRootRules spiritualRootRules_;
     std::vector<RealmDefinition> realms_;
 };

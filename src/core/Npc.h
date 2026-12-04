@@ -12,6 +12,12 @@ struct Npc {
     Character character;
     std::string settlementId;
     std::string occupation;
+    std::string workplaceId;
+    std::string homeId;
+    std::string dialogue;
+    int workStartHour{8};
+    int workEndHour{20};
+    std::string currentLocationId;
     std::string lifeStage{"adult"};
     int elapsedDaysInYear{0};
     std::vector<std::string> rememberedEvents;

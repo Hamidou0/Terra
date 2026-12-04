@@ -4,6 +4,8 @@
 #include "core/Character.h"
 #include "core/WorldSimulation.h"
 
+#include <unordered_map>
+
 namespace terra::core {
 
 struct GameState {
@@ -17,6 +19,8 @@ struct GameState {
     // advanceDay when it reaches 24 hours.
     double hoursIntoDay{0.0};
     ActivityState activity;
+    // townId -> "buildingId:itemId" -> remaining stock.
+    std::unordered_map<std::string, std::unordered_map<std::string, int>> townStock;
     Character character;
     WorldSimulation world;
 };

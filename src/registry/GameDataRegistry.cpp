@@ -76,6 +76,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto recipesJson = readJson(dataDirectory + "/recipes.json");
         const auto buildingsJson = readJson(dataDirectory + "/buildings.json");
         const auto templatesJson = readJson(dataDirectory + "/world_templates.json");
+        const auto townsJson = readJson(dataDirectory + "/towns.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -92,6 +93,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(recipesJson, "recipes.json");
         requireSchema(buildingsJson, "buildings.json");
         requireSchema(templatesJson, "world_templates.json");
+        requireSchema(townsJson, "towns.json");
 
         std::vector<AttributeDefinition> attributes;
         std::vector<GradeDefinition> grades;
@@ -558,6 +560,58 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             worldTemplates.push_back(std::move(worldTemplate));
         }
 
+        std::vector<TownDefinition> towns;
+        std::set<std::string> townIds;
+        for (const auto& item : townsJson.at("towns")) {
+            TownDefinition town;
+            town.id = item.at("id").get<std::string>();
+            requireUnique(townIds, town.id, "town");
+            town.name = item.at("name").get<std::string>();
+            town.description = item.value("description", std::string{});
+            std::set<std::string> buildingIds;
+            for (const auto& buildingJson : item.at("buildings")) {
+                TownBuildingDefinition building;
+                building.id = buildingJson.at("id").get<std::string>();
+                requireUnique(buildingIds, building.id, "town building");
+                building.buildingId = buildingJson.at("buildingId").get<std::string>();
+                building.name = buildingJson.at("name").get<std::string>();
+                building.serviceType = buildingJson.at("serviceType").get<std::string>();
+                building.npcId = buildingJson.value("npcId", std::string{});
+                building.stockItemIds = stringArray(buildingJson, "stockItemIds");
+                building.mealItemId = buildingJson.value("mealItemId", std::string{});
+                building.mealPrice = buildingJson.value("mealPrice", 0.0);
+                building.mealHungerReduction = buildingJson.value("mealHungerReduction", 0.0);
+                building.lodgingPrice = buildingJson.value("lodgingPrice", 0.0);
+                building.lodgingHours = buildingJson.value("lodgingHours", 8);
+                if (building.serviceType != "general_store" && building.serviceType != "armorer" &&
+                    building.serviceType != "weaponsmith" && building.serviceType != "library" &&
+                    building.serviceType != "tavern")
+                    throw std::runtime_error("Unknown town service type: " + building.serviceType);
+                if (building.mealPrice < 0.0 || building.mealHungerReduction < 0.0 ||
+                    building.lodgingPrice < 0.0 || building.lodgingHours <= 0)
+                    throw std::runtime_error("Invalid town service values: " + building.id);
+                town.buildings.push_back(std::move(building));
+            }
+            std::set<std::string> npcIds;
+            for (const auto& npcJson : item.at("npcs")) {
+                TownNpcDefinition npc;
+                npc.id = npcJson.at("id").get<std::string>();
+                requireUnique(npcIds, npc.id, "town npc");
+                npc.name = npcJson.at("name").get<std::string>();
+                npc.occupation = npcJson.at("occupation").get<std::string>();
+                npc.buildingId = npcJson.value("buildingId", std::string{});
+                npc.homeId = npcJson.value("homeId", std::string{});
+                npc.workStartHour = npcJson.value("workStartHour", 8);
+                npc.workEndHour = npcJson.value("workEndHour", 20);
+                npc.dialogue = npcJson.value("dialogue", std::string{});
+                if (npc.workStartHour < 0 || npc.workStartHour > 24 ||
+                    npc.workEndHour < 0 || npc.workEndHour > 24)
+                    throw std::runtime_error("Invalid town NPC schedule: " + npc.id);
+                town.npcs.push_back(std::move(npc));
+            }
+            towns.push_back(std::move(town));
+        }
+
         // Internal cross-reference validation.
         for (const auto& element : elements) {
             for (const auto& counter : element.counters) requireKnown(elementIds, counter, "element counter");
@@ -626,6 +680,20 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         for (const auto& worldTemplate : worldTemplates) {
             for (const auto& raceId : worldTemplate.raceIds) requireKnown(raceIds, raceId, "world template race");
         }
+        std::set<std::string> buildingDefinitionIds;
+        for (const auto& building : buildings) buildingDefinitionIds.insert(building.id);
+        for (const auto& town : towns) {
+            std::set<std::string> townNpcIds;
+            for (const auto& npc : town.npcs) townNpcIds.insert(npc.id);
+            std::set<std::string> townBuildingIds;
+            for (const auto& building : town.buildings) {
+                townBuildingIds.insert(building.id);
+                requireKnown(buildingDefinitionIds, building.buildingId, "town building definition");
+                requireKnown(townNpcIds, building.npcId, "town service NPC");
+            }
+            for (const auto& npc : town.npcs)
+                if (!npc.buildingId.empty()) requireKnown(townBuildingIds, npc.buildingId, "town NPC building");
+        }
         attributes_ = std::move(attributes);
         grades_ = std::move(grades);
         races_ = std::move(races);
@@ -641,6 +709,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         recipes_ = std::move(recipes);
         buildings_ = std::move(buildings);
         worldTemplates_ = std::move(worldTemplates);
+        towns_ = std::move(towns);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         return true;
@@ -673,6 +742,16 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
         for (const auto& attribute : attributes_) knownAttributes.insert(attribute.id);
         std::set<std::string> knownElements;
         for (const auto& element : elements_) knownElements.insert(element.id);
+        for (const auto& town : towns_) {
+            for (const auto& building : town.buildings) {
+                for (const auto& itemId : building.stockItemIds) {
+                    if (!items.items().contains(itemId))
+                        throw std::runtime_error("Unknown town stock item: " + itemId);
+                }
+                if (!building.mealItemId.empty() && !items.items().contains(building.mealItemId))
+                    throw std::runtime_error("Unknown town meal item: " + building.mealItemId);
+            }
+        }
         for (const auto& [itemId, item] : items.items()) {
             (void)itemId;
             if (!item.grantedSkillId.empty() && !technique(item.grantedSkillId))

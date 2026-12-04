@@ -22,6 +22,10 @@ enum class CommandType {
     StopActivity,
     TreatInjury,
     Eat,
+    BuyItem,
+    SellItem,
+    TavernMeal,
+    TavernLodge,
     MasterAdjustQi,
     Save,
     Load
@@ -30,6 +34,8 @@ enum class CommandType {
 struct Command {
     CommandType type{CommandType::AdvanceDay};
     std::string targetId;
+    std::string locationId;
+    std::string buildingId;
     double amount{1.0};
     ActivityKind activityKind{ActivityKind::None};
 };

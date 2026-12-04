@@ -244,6 +244,39 @@ struct BuildingDefinition {
     std::vector<std::string> serviceActivityIds;
 };
 
+struct TownBuildingDefinition {
+    std::string id;
+    std::string buildingId;
+    std::string name;
+    std::string serviceType; // general_store, armorer, weaponsmith, library, tavern
+    std::string npcId;
+    std::vector<std::string> stockItemIds;
+    std::string mealItemId;
+    double mealPrice{0.0};
+    double mealHungerReduction{0.0};
+    double lodgingPrice{0.0};
+    int lodgingHours{8};
+};
+
+struct TownNpcDefinition {
+    std::string id;
+    std::string name;
+    std::string occupation;
+    std::string buildingId;
+    std::string homeId;
+    int workStartHour{8};
+    int workEndHour{20};
+    std::string dialogue;
+};
+
+struct TownDefinition {
+    std::string id;
+    std::string name;
+    std::string description;
+    std::vector<TownBuildingDefinition> buildings;
+    std::vector<TownNpcDefinition> npcs;
+};
+
 struct WorldTemplateDefinition {
     std::string id;
     std::string name;

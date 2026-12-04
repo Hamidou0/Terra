@@ -202,6 +202,136 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             }
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem("Towns")) {
+            if (data.towns().empty()) {
+                ImGui::TextDisabled("No towns are configured.");
+            } else {
+                townIndex_ = std::clamp(townIndex_, 0, static_cast<int>(data.towns().size()) - 1);
+                std::vector<const char*> townNames;
+                for (const auto& town : data.towns()) townNames.push_back(town.name.c_str());
+                ImGui::SetNextItemWidth(300.0f);
+                ImGui::Combo("Town", &townIndex_, townNames.data(), static_cast<int>(townNames.size()));
+                const auto& town = data.towns()[static_cast<std::size_t>(townIndex_)];
+                ImGui::TextWrapped("%s", town.description.c_str());
+                ImGui::Text("Local hour: %02d:00 | Spirit stones: %d", session.towns().currentHour(state),
+                    character.spiritStones);
+                for (const auto& building : town.buildings) {
+                    ImGui::Separator();
+                    std::string availability;
+                    const bool available = session.towns().serviceAvailable(state, town,
+                        building.id, availability);
+                    ImGui::TextColored(available ? ImVec4(0.55f, 0.85f, 0.60f, 1.0f)
+                                                 : ImVec4(0.90f, 0.55f, 0.35f, 1.0f),
+                        "%s — %s", building.name.c_str(), building.serviceType.c_str());
+                    if (!available) {
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("(%s)", availability.c_str());
+                    }
+                    if (building.serviceType == "tavern") {
+                        ImGui::TextDisabled("Meal: %.0f stones, hunger -%.0f | Lodging: %.0f stones / %d h",
+                            building.mealPrice, building.mealHungerReduction, building.lodgingPrice,
+                            building.lodgingHours);
+                        ImGui::BeginDisabled(!available);
+                        if (ImGui::Button(("Buy meal##" + building.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::TavernMeal;
+                            command.locationId = town.id;
+                            command.buildingId = building.id;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::Button(("Rent room##" + building.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::TavernLodge;
+                            command.locationId = town.id;
+                            command.buildingId = building.id;
+                            command.amount = building.lodgingHours;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                        ImGui::EndDisabled();
+                        continue;
+                    }
+                    if (!building.stockItemIds.empty()) {
+                        if (ImGui::BeginTable(("stock-" + building.id).c_str(), 4,
+                            ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+                            ImGui::TableSetupColumn("Stock");
+                            ImGui::TableSetupColumn("Price");
+                            ImGui::TableSetupColumn("Remaining");
+                            ImGui::TableSetupColumn("Action");
+                            ImGui::TableHeadersRow();
+                            for (const auto& itemId : building.stockItemIds) {
+                                const auto item = session.items().items().find(itemId);
+                                if (item == session.items().items().end()) continue;
+                                const auto stockTown = state.townStock.find(town.id);
+                                int remaining = 0;
+                                if (stockTown != state.townStock.end()) {
+                                    const auto stock = stockTown->second.find(building.id + ":" + itemId);
+                                    if (stock != stockTown->second.end()) remaining = stock->second;
+                                }
+                                ImGui::TableNextRow();
+                                ImGui::TableNextColumn(); ImGui::TextUnformatted(item->second.name.c_str());
+                                ImGui::TableNextColumn(); ImGui::Text("%d", item->second.value);
+                                ImGui::TableNextColumn(); ImGui::Text("%d", remaining);
+                                ImGui::TableNextColumn();
+                                ImGui::BeginDisabled(!available || remaining <= 0);
+                                if (ImGui::Button(("Buy##" + building.id + itemId).c_str())) {
+                                    core::Command command;
+                                    command.type = core::CommandType::BuyItem;
+                                    command.locationId = town.id;
+                                    command.buildingId = building.id;
+                                    command.targetId = itemId;
+                                    const auto result = session.execute(command);
+                                    session.setStatus(result.message);
+                                }
+                                ImGui::EndDisabled();
+                            }
+                            ImGui::EndTable();
+                        }
+                    }
+                }
+
+                ImGui::Separator();
+                ImGui::Text("Sell from pack");
+                if (character.inventory.stacks.empty()) {
+                    ImGui::TextDisabled("Nothing to sell.");
+                } else {
+                    for (const auto& stack : character.inventory.stacks) {
+                        const auto item = session.items().items().find(stack.itemId);
+                        if (item == session.items().items().end()) continue;
+                        ImGui::PushID(("sell-" + stack.itemId).c_str());
+                        ImGui::Text("%s x%d — %.0f stones each (half value)", item->second.name.c_str(),
+                            stack.quantity, std::max(0, item->second.value / 2));
+                        ImGui::SameLine();
+                        if (ImGui::Button("Sell 1")) {
+                            core::Command command;
+                            command.type = core::CommandType::SellItem;
+                            command.targetId = stack.itemId;
+                            command.amount = 1.0;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                        ImGui::PopID();
+                    }
+                }
+
+                ImGui::Separator();
+                ImGui::Text("People");
+                for (const auto& npc : state.world.npcs) {
+                    if (npc.settlementId != town.id) continue;
+                    const bool working = npc.workStartHour <= npc.workEndHour
+                        ? session.towns().currentHour(state) >= npc.workStartHour &&
+                          session.towns().currentHour(state) < npc.workEndHour
+                        : session.towns().currentHour(state) >= npc.workStartHour ||
+                          session.towns().currentHour(state) < npc.workEndHour;
+                    ImGui::BulletText("%s — %s (%s)", npc.character.name.c_str(),
+                        npc.occupation.c_str(), working ? "working" : "away");
+                    if (!npc.dialogue.empty()) ImGui::TextDisabled("  \"%s\"", npc.dialogue.c_str());
+                }
+            }
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Buildings")) {
             for (const auto& building : data.buildings()) {
                 ImGui::BulletText("%s (%s)", building.name.c_str(), building.facilityType.c_str());

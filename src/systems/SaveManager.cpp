@@ -49,6 +49,7 @@ void migrateV1ToV2(json& root) {
     if (!root.contains("hoursIntoDay") || !root.at("hoursIntoDay").is_number())
         root["hoursIntoDay"] = 0.0;
     ensureObject(root, "activity");
+    ensureObject(root, "townStock");
     ensureObject(root, "world");
     if (!root.at("world").contains("day") || !root.at("world").at("day").is_number())
         root["world"]["day"] = 0;
@@ -478,7 +479,11 @@ core::Character characterFromJson(const json& source) {
 
 json toJson(const core::Npc& npc) {
     return {{"persistentId", npc.persistentId}, {"settlementId", npc.settlementId},
-            {"occupation", npc.occupation}, {"lifeStage", npc.lifeStage},
+            {"occupation", npc.occupation}, {"workplaceId", npc.workplaceId},
+            {"homeId", npc.homeId}, {"dialogue", npc.dialogue},
+            {"workStartHour", npc.workStartHour}, {"workEndHour", npc.workEndHour},
+            {"currentLocationId", npc.currentLocationId},
+            {"lifeStage", npc.lifeStage},
             {"elapsedDaysInYear", npc.elapsedDaysInYear}, {"rememberedEvents", npc.rememberedEvents},
             {"detailedSimulation", npc.detailedSimulation}, {"alive", npc.alive},
             {"character", toJson(npc.character)}};
@@ -489,6 +494,12 @@ core::Npc npcFromJson(const json& source) {
     npc.persistentId = source.value("persistentId", std::string{});
     npc.settlementId = source.value("settlementId", std::string{});
     npc.occupation = source.value("occupation", std::string{});
+    npc.workplaceId = source.value("workplaceId", std::string{});
+    npc.homeId = source.value("homeId", std::string{});
+    npc.dialogue = source.value("dialogue", std::string{});
+    npc.workStartHour = source.value("workStartHour", 8);
+    npc.workEndHour = source.value("workEndHour", 20);
+    npc.currentLocationId = source.value("currentLocationId", std::string{});
     npc.lifeStage = source.value("lifeStage", std::string{"adult"});
     npc.elapsedDaysInYear = source.value("elapsedDaysInYear", 0);
     if (source.contains("rememberedEvents"))
@@ -504,6 +515,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
     try {
         json npcs = json::array();
         for (const auto& npc : state.world.npcs) npcs.push_back(toJson(npc));
+        json townStock = json::object();
+        for (const auto& [townId, stock] : state.townStock) townStock[townId] = stock;
         json root = {
             {"schemaVersion", SchemaVersion},
             {"worldTemplateId", state.worldTemplateId},
@@ -511,6 +524,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"masterMode", state.masterMode},
             {"hoursIntoDay", state.hoursIntoDay},
             {"activity", toJson(state.activity)},
+            {"townStock", townStock},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}}
         };
@@ -543,6 +557,11 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.masterMode = root.value("masterMode", false);
         loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
         if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));
+        if (root.contains("townStock")) {
+            for (const auto& [townId, stockJson] : root.at("townStock").items())
+                loaded.townStock[townId] =
+                    stockJson.get<std::unordered_map<std::string, int>>();
+        }
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("world")) {
             const auto& world = root.at("world");

@@ -1,0 +1,39 @@
+#pragma once
+
+#include "config/BalanceConfig.h"
+#include "core/GameState.h"
+#include "registry/GameDataRegistry.h"
+#include "registry/ItemRegistry.h"
+
+#include <string>
+
+namespace terra::systems {
+
+class TownEngine {
+public:
+    TownEngine(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
+               const config::BalanceConfig& balance);
+
+    const registry::TownDefinition* town(const std::string& townId) const;
+    void ensureStock(core::GameState& state) const;
+    int currentHour(const core::GameState& state) const;
+    bool serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
+                          const std::string& buildingId, std::string& reason) const;
+    bool buy(core::GameState& state, const std::string& townId, const std::string& buildingId,
+             const std::string& itemId, std::string& message) const;
+    bool sell(core::Character& character, const std::string& itemId, int quantity,
+              std::string& message) const;
+    bool buyMeal(core::GameState& state, const std::string& townId,
+                 const std::string& buildingId, std::string& message) const;
+    bool buyLodging(core::GameState& state, const std::string& townId,
+                    const std::string& buildingId, int hours, std::string& message) const;
+
+private:
+    const core::ItemDefinition* item(const std::string& itemId) const;
+
+    const registry::GameDataRegistry& data_;
+    const registry::ItemRegistry& items_;
+    const config::BalanceConfig& balance_;
+};
+
+} // namespace terra::systems

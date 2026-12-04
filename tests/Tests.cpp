@@ -1,3 +1,4 @@
+#include "app/GameSession.h"
 #include "config/BalanceConfig.h"
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
@@ -14,6 +15,7 @@
 #include "systems/NeedsEngine.h"
 #include "systems/SaveManager.h"
 #include "systems/TechniqueProgressionEngine.h"
+#include "systems/TownEngine.h"
 
 #include <cmath>
 #include <filesystem>
@@ -843,6 +845,77 @@ int main() {
             "Golden Core and later realms do not accumulate hunger");
     }
 
+    // Town data, service schedules, buying, selling, meals, and lodging.
+    {
+        check(data.towns().size() == 2, "two starter towns are loaded");
+        if (!data.towns().empty()) {
+            terra::core::GameState townState;
+            townState.hasCharacter = true;
+            townState.character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 0);
+            townState.character.spiritStones = 100;
+            townState.hoursIntoDay = 12.0;
+            const auto& town = data.towns().front();
+            check(!town.buildings.empty() && !town.npcs.empty(),
+                "town has buildings and persistent residents");
+            terra::systems::TownEngine towns(data, fixture.items, fixture.balance);
+            terra::core::Npc merchant;
+            merchant.persistentId = town.buildings.front().npcId;
+            merchant.character.name = "Test Merchant";
+            merchant.settlementId = town.id;
+            merchant.workStartHour = 8;
+            merchant.workEndHour = 18;
+            townState.world.npcs.push_back(merchant);
+            std::string reason;
+            check(towns.serviceAvailable(townState, town, town.buildings.front().id, reason),
+                "service is available during work hours: " + reason);
+            townState.hoursIntoDay = 2.0;
+            check(!towns.serviceAvailable(townState, town, town.buildings.front().id, reason),
+                "service is unavailable outside work hours");
+            townState.hoursIntoDay = 12.0;
+
+            towns.ensureStock(townState);
+            const auto itemId = town.buildings.front().stockItemIds.front();
+            const auto item = fixture.items.items().find(itemId);
+            check(item != fixture.items.items().end(), "town stock item is registered");
+            if (item != fixture.items.items().end()) {
+                const int beforeStones = townState.character.spiritStones;
+                std::string message;
+                check(towns.buy(townState, town.id, town.buildings.front().id, itemId, message),
+                    "town purchase succeeds: " + message);
+                check(townState.character.spiritStones == beforeStones - item->second.value,
+                    "purchase deducts the listed price");
+                check(towns.sell(townState.character, itemId, 1, message),
+                    "town sale succeeds: " + message);
+                check(townState.character.spiritStones > beforeStones - item->second.value,
+                    "sale grants half value");
+            }
+        }
+    }
+
+    // Game session initializes towns, persistent NPCs, and town stock.
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        session.beginNewGame(hero);
+        check(session.state().world.npcs.size() == 14,
+            "new game spawns fourteen persistent town NPCs");
+        check(session.state().townStock.size() == 2, "new game initializes both town stocks");
+        session.state().hoursIntoDay = 12.0;
+        session.character().spiritStones = 100;
+        bool foundNpc = false;
+        for (const auto& npc : session.state().world.npcs)
+            if (npc.persistentId == "green_river_merchant") foundNpc = true;
+        check(foundNpc, "town service NPC identity is persistent");
+        terra::core::Command buy;
+        buy.type = terra::core::CommandType::BuyItem;
+        buy.locationId = "green_river_town";
+        buy.buildingId = "green_river_general";
+        buy.targetId = "travel_ration";
+        const auto purchase = session.execute(buy);
+        check(purchase.success, "session buy command completes a town purchase: " + purchase.message);
+    }
+
     // Combat momentum, mitigation, and flee-speed rules.
     terra::systems::CombatEngine combat(fixture.balance);
     terra::core::Combatant attacker;
@@ -977,6 +1050,17 @@ int main() {
     state.character.needs.sleepNeed = 44.0;
     state.character.needs.physicalFatigue = 55.0;
     state.character.needs.mentalFatigue = 66.0;
+    state.townStock["green_river_town"]["green_river_general:travel_ration"] = 2;
+    terra::core::Npc savedNpc;
+    savedNpc.persistentId = "round_trip_npc";
+    savedNpc.settlementId = "green_river_town";
+    savedNpc.occupation = "Test Keeper";
+    savedNpc.workplaceId = "green_river_general";
+    savedNpc.workStartHour = 9;
+    savedNpc.workEndHour = 17;
+    savedNpc.dialogue = "Round trip.";
+    savedNpc.character.name = "Round Trip NPC";
+    state.world.npcs.push_back(savedNpc);
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
     std::string saveError;
     check(terra::systems::SaveManager::save(state, savePath, saveError), "save succeeds: " + saveError);
@@ -1021,6 +1105,11 @@ int main() {
     checkNear(loaded.character.needs.sleepNeed, 44.0, 1.0e-9, "loaded sleep need");
     checkNear(loaded.character.needs.physicalFatigue, 55.0, 1.0e-9, "loaded physical fatigue");
     checkNear(loaded.character.needs.mentalFatigue, 66.0, 1.0e-9, "loaded mental fatigue");
+    check(loaded.townStock["green_river_town"]["green_river_general:travel_ration"] == 2,
+        "loaded town stock changes");
+    check(loaded.world.npcs.size() == 1 && loaded.world.npcs.front().workStartHour == 9 &&
+        loaded.world.npcs.front().dialogue == "Round trip.",
+        "loaded NPC schedule and dialogue");
     std::error_code ignored;
     std::filesystem::remove(savePath, ignored);
 

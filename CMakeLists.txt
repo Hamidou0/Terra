@@ -35,6 +35,7 @@ add_library(TerraDomain STATIC
     src/systems/SaveManager.cpp
     src/systems/SocietyEngine.cpp
     src/systems/TechniqueProgressionEngine.cpp
+    src/systems/TownEngine.cpp
 )
 target_include_directories(TerraDomain PUBLIC src)
 target_compile_definitions(TerraDomain PUBLIC
@@ -68,6 +69,7 @@ target_compile_definitions(TerraRPG PRIVATE
 
 add_executable(TerraTests
     tests/Tests.cpp
+    src/app/GameSession.cpp
 )
 target_link_libraries(TerraTests PRIVATE TerraDomain)
 

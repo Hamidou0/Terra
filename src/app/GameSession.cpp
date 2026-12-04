@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
 
 namespace terra::app {
 namespace {
@@ -24,7 +25,8 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       progression_(data, balance), techniqueProgression_(data, balance),
       affinityProgression_(data, balance), activityEngine_(data, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
-      needsEngine_(balance), savePath_(defaultSavePath()) {}
+      needsEngine_(balance), townEngine_(data, items, balance),
+      savePath_(defaultSavePath()) {}
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
@@ -46,6 +48,8 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
         state_.character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
     state_.character.cultivation.qiRecoveryPerDay =
         cultivation_.calculateQiRecoveryPerDay(state_.character);
+    ensureTownContent();
+    updateNpcLocations();
     recordEvent(core::DomainEventType::CharacterCreated,
         state_.character.name + " begins a new journey as a " + state_.character.subraceName + ".");
 }
@@ -342,6 +346,52 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::BuyItem: {
+            std::string message;
+            result.success = townEngine_.buy(state_, command.locationId, command.buildingId,
+                command.targetId, message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::Item, message);
+            return result;
+        }
+        case core::CommandType::SellItem: {
+            std::string message;
+            const int quantity = std::max(1, static_cast<int>(command.amount));
+            result.success = townEngine_.sell(character(), command.targetId, quantity, message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::Item, message);
+            return result;
+        }
+        case core::CommandType::TavernMeal: {
+            std::string message;
+            result.success = townEngine_.buyMeal(state_, command.locationId, command.buildingId,
+                message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::Food, message);
+            return result;
+        }
+        case core::CommandType::TavernLodge: {
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before renting a room.";
+                return result;
+            }
+            std::string message;
+            const int hours = command.amount > 0.0 ? static_cast<int>(command.amount) : 8;
+            if (!townEngine_.buyLodging(state_, command.locationId, command.buildingId, hours, message)) {
+                result.message = message;
+                return result;
+            }
+            std::string activityError;
+            if (!activityEngine_.start(state_.activity, character(), core::ActivityKind::Sleep,
+                std::string{}, hours, activityError)) {
+                result.message = message + " " + activityError;
+                return result;
+            }
+            result.success = true;
+            result.message = message + " Sleep activity started.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -390,6 +440,64 @@ void GameSession::advanceHours(double hours) {
     while (state_.hoursIntoDay >= 24.0) {
         state_.hoursIntoDay -= 24.0;
         advanceDay();
+    }
+    updateNpcLocations();
+}
+
+void GameSession::updateNpcLocations() {
+    const int hour = static_cast<int>(std::floor(std::fmod(state_.hoursIntoDay, 24.0)));
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.alive) continue;
+        const bool working = npc.workStartHour <= npc.workEndHour
+            ? hour >= npc.workStartHour && hour < npc.workEndHour
+            : hour >= npc.workStartHour || hour < npc.workEndHour;
+        npc.currentLocationId = working ? npc.workplaceId : npc.homeId;
+    }
+}
+
+void GameSession::ensureTownContent() {
+    if (!state_.hasCharacter) return;
+    townEngine_.ensureStock(state_);
+    if (data_.towns().empty() || data_.races().empty() || data_.backgrounds().empty()) return;
+
+    const registry::RaceDefinition* race = &data_.races().front();
+    for (const auto& candidate : data_.races()) {
+        if (candidate.id == "human") { race = &candidate; break; }
+    }
+    if (race->subraces.empty()) return;
+    const registry::SubraceDefinition* subrace = &race->subraces.front();
+    for (const auto& candidate : race->subraces) {
+        if (candidate.id == "common_human") { subrace = &candidate; break; }
+    }
+    const std::string backgroundId = data_.backgrounds().front().id;
+    auto characterGenerator = generator();
+    for (const auto& town : data_.towns()) {
+        for (const auto& definition : town.npcs) {
+            const bool exists = std::any_of(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&definition](const auto& npc) { return npc.persistentId == definition.id; });
+            if (exists) continue;
+            core::Npc npc;
+            try {
+                npc.character = characterGenerator.generate(race->id, subrace->id, backgroundId, 0);
+            } catch (const std::exception&) {
+                npc.character.name = definition.name;
+            }
+            npc.character.name = definition.name;
+            npc.persistentId = definition.id;
+            npc.settlementId = town.id;
+            npc.occupation = definition.occupation;
+            npc.workplaceId = definition.buildingId;
+            npc.homeId = definition.homeId;
+            npc.dialogue = definition.dialogue;
+            npc.workStartHour = definition.workStartHour;
+            npc.workEndHour = definition.workEndHour;
+            npc.currentLocationId = definition.buildingId.empty() ? definition.homeId
+                                                                  : definition.buildingId;
+            npc.detailedSimulation = false;
+            npc.lifeStage = npc.character.age < 16 ? "youth" :
+                npc.character.age < 60 ? "adult" : "elder";
+            state_.world.npcs.push_back(std::move(npc));
+        }
     }
 }
 
@@ -441,6 +549,8 @@ bool GameSession::load(std::string& message) {
         state_.character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
     state_.character.cultivation.qiRecoveryPerDay =
         cultivation_.calculateQiRecoveryPerDay(state_.character);
+    ensureTownContent();
+    updateNpcLocations();
     events_.clear();
     message = "Game loaded from " + savePath_ + ".";
     recordEvent(core::DomainEventType::Load, message);
