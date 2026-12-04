@@ -26,7 +26,7 @@ std::string fixed(double value, int precision = 2) {
 AttributeProgressionEngine::AttributeProgressionEngine(const registry::GameDataRegistry& data,
                                                        const config::BalanceConfig& balance)
     : data_(data), balance_(balance), cultivation_(data, balance),
-      techniqueProgression_(data, balance) {}
+      techniqueProgression_(data, balance), affinityProgression_(data, balance) {}
 
 double AttributeProgressionEngine::potentialGrowthMultiplier(const core::Character& character,
                                                              const std::string& attributeId) const {
@@ -140,6 +140,8 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
         formatGains(result) + ".";
     const auto mastery = techniqueProgression_.awardTraining(character, techniqueId, hours);
     if (mastery.success) result.message += " " + mastery.message;
+    const auto affinity = affinityProgression_.awardCombatUse(character, *technique);
+    if (affinity.success) result.message += " " + affinity.message;
     return result;
 }
 
@@ -202,6 +204,8 @@ AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
         result.message += " Encounter cap: " + fixed(cap, 0) + " credited hours per attribute.";
     const auto mastery = techniqueProgression_.awardUse(character, techniqueId);
     if (mastery.success) result.message += " " + mastery.message;
+    const auto affinity = affinityProgression_.awardCombatUse(character, *technique);
+    if (affinity.success) result.message += " " + affinity.message;
     return result;
 }
 

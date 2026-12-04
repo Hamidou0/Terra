@@ -22,7 +22,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
     : data_(data), items_(items), balance_(balance),
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
       progression_(data, balance), techniqueProgression_(data, balance),
-      savePath_(defaultSavePath()) {}
+      affinityProgression_(data, balance), savePath_(defaultSavePath()) {}
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
@@ -194,6 +194,26 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (training.success) {
                 advanceHours(hours);
                 recordEvent(core::DomainEventType::Training, training.message);
+            }
+            return result;
+        }
+        case core::CommandType::StudyAffinity: {
+            const auto* element = data_.element(command.targetId);
+            if (!element) {
+                result.message = "That element is not registered.";
+                return result;
+            }
+            const double hours = command.amount;
+            if (!std::isfinite(hours) || hours <= 0.0 || hours != std::floor(hours)) {
+                result.message = "Choose a positive whole-hour study duration.";
+                return result;
+            }
+            const auto study = affinityProgression_.study(character(), command.targetId, hours);
+            result.success = study.success;
+            result.message = study.message;
+            if (study.success) {
+                advanceHours(hours);
+                recordEvent(core::DomainEventType::AffinityStudy, study.message);
             }
             return result;
         }

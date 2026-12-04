@@ -10,6 +10,7 @@ enum class DomainEventType {
     Breakthrough,
     MethodChanged,
     Training,
+    AffinityStudy,
     Combat,
     Item,
     World,

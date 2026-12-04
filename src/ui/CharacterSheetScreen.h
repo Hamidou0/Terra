@@ -17,6 +17,9 @@ private:
     int activeTrainingTotalHours_{0};
     int activeTrainingCompletedHours_{0};
     std::string lastTrainingMessage_;
+    int affinityStudyIndex_{0};
+    int affinityStudyHours_{1};
+    std::string lastAffinityMessage_;
 };
 
 } // namespace terra::ui

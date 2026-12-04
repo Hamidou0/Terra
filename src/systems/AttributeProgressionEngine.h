@@ -3,6 +3,7 @@
 #include "config/BalanceConfig.h"
 #include "core/Character.h"
 #include "registry/GameDataRegistry.h"
+#include "systems/AffinityProgressionEngine.h"
 #include "systems/CultivationEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 
@@ -74,6 +75,7 @@ private:
     const config::BalanceConfig& balance_;
     CultivationEngine cultivation_;
     TechniqueProgressionEngine techniqueProgression_;
+    AffinityProgressionEngine affinityProgression_;
     std::unordered_map<std::string, double> combatHoursByAttribute_;
 };
 

@@ -91,6 +91,19 @@ struct CultivationBalance {
     };
 };
 
+struct AffinityBalance {
+    double xpBasePerLevel{10.0};
+    double xpValueScale{10.0};
+    double xpPerCombatUse{1.0};
+    double xpPerStudyHour{1.0};
+    double valueMaximum{10.0};
+    // Current numeric affinity scales matching-element technique output and
+    // reduces its Qi cost, with a configurable floor on the cost multiplier.
+    double techniqueDamagePerPoint{0.02};
+    double techniqueQiCostReductionPerPoint{0.01};
+    double techniqueMinimumQiCostMultiplier{0.5};
+};
+
 struct TechniqueBalance {
     // Mastery XP needed for the next level: base + current level * scale.
     double masteryXpBasePerLevel{5.0};
@@ -171,6 +184,7 @@ struct DerivedStatBalance {
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
+    AffinityBalance affinity;
     TechniqueBalance technique;
     CombatBalance combat;
     DerivedStatBalance derived;

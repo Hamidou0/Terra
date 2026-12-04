@@ -237,7 +237,17 @@ This file records the changes made during the current implementation session so 
 - Added mastery tunables to `data/balance.json` and `BalanceConfig`.
 - Added regression coverage for initial state, combat/training mastery XP, maximum-level rank evolution, effective stat growth, and save/load round trips.
 
-## 16. Verification
+## 16. Elemental affinity progression
+
+- Added `AffinityProgressionEngine` for affinity XP, numeric value growth, and grade-based ceilings.
+- Successful use of an elemental technique awards affinity XP; deliberate study awards XP per hour. Both apply the affinity grade's growth multiplier.
+- Affinity XP thresholds use the current numeric value, so later points cost more. Grade maximum multipliers raise the usual ceiling.
+- Current elemental affinity now scales matching technique output and reduces matching technique Qi cost through the shared effective-technique calculation.
+- Character Sheet's Spiritual Root tab shows affinity XP toward the next value and provides projected/awarded deliberate study controls.
+- Added affinity progression tunables to `data/balance.json` and `BalanceConfig`.
+- Added regression coverage for study projections, level thresholds, grade-scaled XP, elemental combat XP, and affinity effects on technique damage and Qi cost.
+
+## 17. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

@@ -65,15 +65,27 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     const double speedMultiplier = std::max(0.0,
         1.0 + state.masteryLevel * balance_.technique.masterySpeedPerLevel);
 
+    double elementMultiplier = 1.0;
+    double qiCostMultiplier = 1.0;
+    if (!technique.elementId.empty()) {
+        const auto affinity = character.affinities.find(technique.elementId);
+        if (affinity != character.affinities.end()) {
+            const double value = std::max(0.0, affinity->second.currentValue);
+            elementMultiplier = 1.0 + value * balance_.affinity.techniqueDamagePerPoint;
+            qiCostMultiplier = std::max(balance_.affinity.techniqueMinimumQiCostMultiplier,
+                1.0 - value * balance_.affinity.techniqueQiCostReductionPerPoint);
+        }
+    }
+
     core::CombatSkill skill;
     skill.id = technique.id;
     skill.name = technique.name;
     skill.defensive = technique.role == "defense";
-    skill.physicalDamage = technique.physicalDamage * statMultiplier;
-    skill.soulDamage = technique.soulDamage * statMultiplier;
-    skill.physicalDefense = technique.physicalDefense * statMultiplier;
-    skill.soulDefense = technique.soulDefense * statMultiplier;
-    skill.qiCost = technique.qiCost;
+    skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier;
+    skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier;
+    skill.physicalDefense = technique.physicalDefense * statMultiplier * elementMultiplier;
+    skill.soulDefense = technique.soulDefense * statMultiplier * elementMultiplier;
+    skill.qiCost = technique.qiCost * qiCostMultiplier;
     skill.staminaCost = technique.staminaCost;
     skill.speed = technique.speed * speedMultiplier;
     return skill;

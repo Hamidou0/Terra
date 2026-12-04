@@ -282,10 +282,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
             }
             ImGui::Separator();
-            if (ImGui::BeginTable("root-affinities", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+            if (ImGui::BeginTable("root-affinities", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
                 ImGui::TableSetupColumn("Element");
                 ImGui::TableSetupColumn("Grade");
                 ImGui::TableSetupColumn("Value");
+                ImGui::TableSetupColumn("XP");
                 ImGui::TableSetupColumn("Learning");
                 ImGui::TableSetupColumn("Resist / Comp.");
                 ImGui::TableHeadersRow();
@@ -296,11 +297,55 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(element.name.c_str());
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(found->second.grade.c_str());
                     ImGui::TableNextColumn(); ImGui::Text("%.1f", found->second.currentValue);
+                    ImGui::TableNextColumn();
+                    const double nextValue = session.affinities().experienceToNextValue(found->second);
+                    if (nextValue > 0.0)
+                        ImGui::Text("%.1f / %.1f", found->second.experience, nextValue);
+                    else
+                        ImGui::TextDisabled("%.1f / max", found->second.experience);
                     ImGui::TableNextColumn(); ImGui::Text("%.2f", found->second.learningSpeed);
                     ImGui::TableNextColumn(); ImGui::Text("%.2f / %.2f",
                         found->second.resistance, found->second.comprehension);
                 }
                 ImGui::EndTable();
+            }
+
+            ImGui::Separator();
+            ImGui::Text("Deliberate affinity study");
+            std::vector<const registry::ElementDefinition*> affinityElements;
+            for (const auto& element : data.elements()) {
+                if (character.affinities.contains(element.id)) affinityElements.push_back(&element);
+            }
+            if (affinityElements.empty()) {
+                ImGui::TextDisabled("No affinity profiles are available.");
+            } else {
+                affinityStudyIndex_ = std::clamp(affinityStudyIndex_, 0,
+                    static_cast<int>(affinityElements.size()) - 1);
+                std::vector<const char*> names;
+                names.reserve(affinityElements.size());
+                for (const auto* element : affinityElements) names.push_back(element->name.c_str());
+                ImGui::SetNextItemWidth(240.0f);
+                ImGui::Combo("Affinity", &affinityStudyIndex_, names.data(),
+                    static_cast<int>(names.size()));
+                const auto* element = affinityElements[static_cast<std::size_t>(affinityStudyIndex_)];
+                ImGui::SetNextItemWidth(160.0f);
+                ImGui::InputInt("Study hours", &affinityStudyHours_);
+                affinityStudyHours_ = std::clamp(affinityStudyHours_, 1, 168);
+                const auto projection = session.affinities().estimateStudy(character, element->id,
+                    static_cast<double>(affinityStudyHours_));
+                if (projection.success)
+                    ImGui::Text("Projected: %s", projection.message.c_str());
+                if (ImGui::Button("Study affinity")) {
+                    core::Command command;
+                    command.type = core::CommandType::StudyAffinity;
+                    command.targetId = element->id;
+                    command.amount = static_cast<double>(affinityStudyHours_);
+                    const auto result = session.execute(command);
+                    lastAffinityMessage_ = result.message;
+                    session.setStatus(result.message);
+                }
+                if (!lastAffinityMessage_.empty())
+                    ImGui::TextWrapped("%s", lastAffinityMessage_.c_str());
             }
             ImGui::EndTabItem();
         }

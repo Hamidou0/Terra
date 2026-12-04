@@ -2,6 +2,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/AffinityProgressionEngine.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
@@ -592,6 +593,56 @@ int main() {
             check(training.success, "deliberate training awards technique mastery");
             checkNear(afterTraining.masteryExperience - beforeTraining.masteryExperience, 3.0, 1.0e-9,
                 "training mastery XP uses the configured hourly rate");
+        }
+    }
+
+    // Elemental affinity study and matching-technique effects.
+    {
+        auto affinityCharacter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        auto& fire = affinityCharacter.affinities["fire"];
+        fire.grade = "C";
+        fire.currentValue = 1.0;
+        fire.experience = 19.5;
+        terra::systems::AffinityProgressionEngine affinities(data, fixture.balance);
+        const auto projection = affinities.estimateStudy(affinityCharacter, "fire", 1.0);
+        check(projection.success, "affinity study projection succeeds");
+        const auto study = affinities.study(affinityCharacter, "fire", 1.0);
+        check(study.success, "affinity study succeeds");
+        checkNear(fire.currentValue, 2.0, 1.0e-9, "affinity study raises numeric value at the threshold");
+        checkNear(fire.experience, 0.5, 1.0e-9, "affinity study rolls over remaining XP");
+
+        auto fast = affinityCharacter;
+        fast.affinities["fire"].grade = "S";
+        fast.affinities["fire"].currentValue = 1.0;
+        fast.affinities["fire"].experience = 0.0;
+        affinities.study(fast, "fire", 1.0);
+        checkNear(fast.affinities["fire"].experience, 4.0, 1.0e-9,
+            "higher affinity grade multiplies study XP");
+
+        auto fighter = affinityCharacter;
+        fighter.affinities["fire"].grade = "C";
+        fighter.affinities["fire"].currentValue = 0.0;
+        fighter.affinities["fire"].experience = 0.0;
+        terra::systems::AttributeProgressionEngine progression(data, fixture.balance);
+        progression.beginCombatEncounter();
+        progression.awardCombatTechnique(fighter, "flame_palm");
+        checkNear(fighter.affinities["fire"].experience, 1.0, 1.0e-9,
+            "successful elemental combat use awards affinity XP");
+
+        terra::systems::TechniqueProgressionEngine techniques(data, fixture.balance);
+        const auto* flamePalm = data.technique("flame_palm");
+        check(flamePalm != nullptr, "Flame Palm is registered");
+        if (flamePalm) {
+            auto low = fighter;
+            low.affinities["fire"].currentValue = 0.0;
+            auto high = fighter;
+            high.affinities["fire"].currentValue = 10.0;
+            const auto lowSkill = techniques.combatSkill(low, *flamePalm);
+            const auto highSkill = techniques.combatSkill(high, *flamePalm);
+            check(highSkill.physicalDamage > lowSkill.physicalDamage,
+                "affinity value increases matching technique output");
+            check(highSkill.qiCost < lowSkill.qiCost,
+                "affinity value reduces matching technique Qi cost");
         }
     }
 

@@ -6,6 +6,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/AffinityProgressionEngine.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
@@ -49,6 +50,7 @@ public:
     systems::AttributeProgressionEngine& progression() { return progression_; }
     systems::TechniqueProgressionEngine& techniques() { return techniqueProgression_; }
     const systems::TechniqueProgressionEngine& techniques() const { return techniqueProgression_; }
+    systems::AffinityProgressionEngine& affinities() { return affinityProgression_; }
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
@@ -80,6 +82,7 @@ private:
     systems::DerivedStatsEngine derived_;
     systems::AttributeProgressionEngine progression_;
     systems::TechniqueProgressionEngine techniqueProgression_;
+    systems::AffinityProgressionEngine affinityProgression_;
     std::vector<core::DomainEvent> events_;
     std::string savePath_;
     std::string status_;

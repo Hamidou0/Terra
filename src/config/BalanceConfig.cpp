@@ -113,6 +113,26 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             }
         }
 
+        const auto& affinityJson = section(root, "affinity");
+        affinity.xpBasePerLevel = read(affinityJson, "xpBasePerLevel", affinity.xpBasePerLevel);
+        affinity.xpValueScale = read(affinityJson, "xpValueScale", affinity.xpValueScale);
+        affinity.xpPerCombatUse = read(affinityJson, "xpPerCombatUse", affinity.xpPerCombatUse);
+        affinity.xpPerStudyHour = read(affinityJson, "xpPerStudyHour", affinity.xpPerStudyHour);
+        affinity.valueMaximum = read(affinityJson, "valueMaximum", affinity.valueMaximum);
+        affinity.techniqueDamagePerPoint = read(affinityJson, "techniqueDamagePerPoint",
+            affinity.techniqueDamagePerPoint);
+        affinity.techniqueQiCostReductionPerPoint = read(affinityJson, "techniqueQiCostReductionPerPoint",
+            affinity.techniqueQiCostReductionPerPoint);
+        affinity.techniqueMinimumQiCostMultiplier = read(affinityJson, "techniqueMinimumQiCostMultiplier",
+            affinity.techniqueMinimumQiCostMultiplier);
+        if (affinity.xpBasePerLevel < 0.0 || affinity.xpValueScale < 0.0 ||
+            affinity.xpPerCombatUse < 0.0 || affinity.xpPerStudyHour < 0.0 ||
+            affinity.valueMaximum < 0.0 || affinity.techniqueDamagePerPoint < 0.0 ||
+            affinity.techniqueQiCostReductionPerPoint < 0.0 ||
+            affinity.techniqueMinimumQiCostMultiplier < 0.0 ||
+            affinity.techniqueMinimumQiCostMultiplier > 1.0)
+            throw std::runtime_error("Invalid affinity progression settings");
+
         const auto& techniqueJson = section(root, "technique");
         technique.masteryXpBasePerLevel = read(techniqueJson, "masteryXpBasePerLevel",
             technique.masteryXpBasePerLevel);

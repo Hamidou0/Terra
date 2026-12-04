@@ -66,6 +66,16 @@
       "S": [8.00, 12.00]
     }
   },
+  "affinity": {
+    "xpBasePerLevel": 10.0,
+    "xpValueScale": 10.0,
+    "xpPerCombatUse": 1.0,
+    "xpPerStudyHour": 1.0,
+    "valueMaximum": 10.0,
+    "techniqueDamagePerPoint": 0.02,
+    "techniqueQiCostReductionPerPoint": 0.01,
+    "techniqueMinimumQiCostMultiplier": 0.5
+  },
   "technique": {
     "masteryXpBasePerLevel": 5.0,
     "masteryXpLevelScale": 5.0,
