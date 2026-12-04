@@ -215,7 +215,14 @@ This file records the changes made during the current implementation session so 
 - Combat XP messages report gains per attribute and mark awards limited by the encounter cap.
 - Added regression coverage for technique rate data, Push-Ups safety, training XP and potential-grade scaling, level-ups feeding effective attributes, combat-hour caps, per-attribute independence, encounter resets, and the new combat result flags.
 
-## 14. Verification
+## 14. Save schema migrations
+
+- Bumped the save schema to version 2 and added an explicit migration chain instead of accepting only the current version.
+- Added a v1-to-v2 migration that supplies the clock (`hoursIntoDay`), Master Mode flag, world containers, character containers, learned/remembered lists, and cultivation defaults when older files omit them.
+- Saves from a newer unsupported schema are rejected with a clear error; older supported saves are transformed before parsing.
+- Added regression coverage that loads a minimal schema-v1 save, verifies migrated defaults and character data, and rejects a future schema version.
+
+## 15. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

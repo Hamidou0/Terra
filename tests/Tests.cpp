@@ -11,7 +11,9 @@
 
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <nlohmann/json.hpp>
 #include <string>
 
 namespace {
@@ -698,6 +700,47 @@ int main() {
     checkNear(loaded.hoursIntoDay, 7.25, 1.0e-9, "loaded hours inside the current day");
     std::error_code ignored;
     std::filesystem::remove(savePath, ignored);
+
+    // Legacy schema-v1 saves migrate forward before parsing.
+    {
+        nlohmann::json legacy = {
+            {"schemaVersion", 1},
+            {"hasCharacter", true},
+            {"character", {
+                {"name", "Legacy Cultivator"},
+                {"attributes", nlohmann::json::object()},
+                {"cultivation", nlohmann::json::object()}
+            }}
+        };
+        const auto migrationPath = (std::filesystem::temp_directory_path() /
+            "terra_test_legacy_save.json").string();
+        {
+            std::ofstream output(migrationPath);
+            output << legacy.dump(2);
+        }
+        terra::core::GameState migrated;
+        std::string migrationError;
+        check(terra::systems::SaveManager::load(migrated, migrationPath, migrationError),
+            "schema-v1 save migrates and loads: " + migrationError);
+        check(migrated.hasCharacter, "migration preserves character presence");
+        check(migrated.character.name == "Legacy Cultivator", "migration preserves character data");
+        checkNear(migrated.hoursIntoDay, 0.0, 1.0e-9, "migration supplies the hours-in-day field");
+        check(migrated.character.cultivation.realmId == "mortal_body_tempering",
+            "migration supplies the starting realm");
+        checkNear(migrated.character.cultivation.maximumQi, 1.0, 1.0e-9,
+            "migration supplies a safe maximum Qi default");
+
+        legacy["schemaVersion"] = 999;
+        {
+            std::ofstream output(migrationPath);
+            output << legacy.dump(2);
+        }
+        terra::core::GameState rejected;
+        std::string rejectedError;
+        check(!terra::systems::SaveManager::load(rejected, migrationPath, rejectedError),
+            "saves from a newer unsupported schema are rejected");
+        std::filesystem::remove(migrationPath, ignored);
+    }
 
     if (failures == 0) {
         std::cout << "All Terra domain tests passed.\n";

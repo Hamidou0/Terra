@@ -9,6 +9,62 @@ namespace terra::systems {
 namespace {
 using json = nlohmann::json;
 
+void ensureObject(json& parent, const char* key) {
+    if (!parent.contains(key) || !parent.at(key).is_object()) parent[key] = json::object();
+}
+
+void ensureArray(json& parent, const char* key) {
+    if (!parent.contains(key) || !parent.at(key).is_array()) parent[key] = json::array();
+}
+
+void migrateV1ToV2(json& root) {
+    // Version 1 tolerated missing optional fields. Version 2 makes the clock,
+    // Master Mode flag, character containers, and cultivation anchor explicit
+    // so later migrations can rely on them.
+    if (!root.contains("worldTemplateId") || !root.at("worldTemplateId").is_string())
+        root["worldTemplateId"] = "frontier";
+    if (!root.contains("hasCharacter") || !root.at("hasCharacter").is_boolean())
+        root["hasCharacter"] = false;
+    if (!root.contains("masterMode") || !root.at("masterMode").is_boolean())
+        root["masterMode"] = false;
+    if (!root.contains("hoursIntoDay") || !root.at("hoursIntoDay").is_number())
+        root["hoursIntoDay"] = 0.0;
+    ensureObject(root, "world");
+    if (!root.at("world").contains("day") || !root.at("world").at("day").is_number())
+        root["world"]["day"] = 0;
+    ensureArray(root.at("world"), "npcs");
+
+    ensureObject(root, "character");
+    auto& character = root.at("character");
+    ensureObject(character, "attributes");
+    ensureArray(character, "learnedCombatSkills");
+    ensureArray(character, "rememberedKnowledge");
+    ensureObject(character, "cultivation");
+    auto& cultivation = character.at("cultivation");
+    if (!cultivation.contains("realmId") || !cultivation.at("realmId").is_string())
+        cultivation["realmId"] = "mortal_body_tempering";
+    if (!cultivation.contains("realmStage") || !cultivation.at("realmStage").is_number_integer())
+        cultivation["realmStage"] = 0;
+    for (const char* key : {"currentQi", "maximumQi", "qiExperience", "qiRecoveryPerDay",
+                            "breakthroughProgress", "lastBreakthroughQiCost", "breakthroughDifficulty",
+                            "pendingBreakthroughReduction"}) {
+        if (!cultivation.contains(key) || !cultivation.at(key).is_number())
+            cultivation[key] = key == std::string("maximumQi") ? 1.0 : 0.0;
+    }
+    ensureArray(cultivation, "methods");
+}
+
+void migrate(json& root, int fromVersion, int toVersion) {
+    for (int version = fromVersion; version < toVersion; ++version) {
+        switch (version) {
+            case 1: migrateV1ToV2(root); break;
+            default: throw std::runtime_error("No save migration from schema version " +
+                std::to_string(version));
+        }
+        root["schemaVersion"] = version + 1;
+    }
+}
+
 json toJson(const core::AttributeState& attribute) {
     return {{"id", attribute.id}, {"name", attribute.name}, {"value", attribute.value},
             {"potentialGrade", attribute.potentialGrade}, {"experience", attribute.experience}};
@@ -376,8 +432,11 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (!input) throw std::runtime_error("Unable to open save file: " + path);
         json root;
         input >> root;
-        if (root.value("schemaVersion", 0) != SchemaVersion)
+        const int version = root.value("schemaVersion", 0);
+        if (version < 1 || version > SchemaVersion)
             throw std::runtime_error("Unsupported save schemaVersion");
+        if (version < SchemaVersion)
+            migrate(root, version, SchemaVersion);
         core::GameState loaded;
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
