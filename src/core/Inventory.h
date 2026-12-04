@@ -34,6 +34,8 @@ struct ItemDefinition {
     // Typed breakthrough aid: reduces the next breakthrough's difficulty.
     double breakthroughDifficultyReduction{0.0};
     std::string grantedSkillId;
+    // Weapon/armor skill available while the item is equipped.
+    std::string attachedSkillId;
     std::string skillRole;
 };
 

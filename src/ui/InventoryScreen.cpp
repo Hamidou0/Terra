@@ -69,6 +69,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         session.equipment().effectiveWeaponPhysical(character, item),
                         session.equipment().effectiveWeaponSoul(character, item));
                 }
+                if (!item.attachedSkillId.empty()) {
+                    const auto* technique = data.technique(item.attachedSkillId);
+                    ImGui::TextDisabled("Attached skill: %s",
+                        technique ? technique->name.c_str() : item.attachedSkillId.c_str());
+                }
                 ImGui::PopTextWrapPos();
                 ImGui::EndTooltip();
             }

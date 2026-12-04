@@ -111,9 +111,23 @@ struct NeedsBalance {
     std::unordered_map<std::string, double> realmFatigueMultipliers;
 };
 
+struct PerceptionBalance {
+    int enemyHpInsight{5};
+    int externalAnatomyInsight{4};
+    int internalAnatomyInsight{7};
+    int internalDivineSense{4};
+    int techniqueInsight{6};
+    int magicalInsight{4};
+    double magicalDivineSenseWeight{0.5};
+    double powerHideRatio{1.5};
+};
+
 struct TownBalance {
     int restockIntervalDays{7};
     int restockQuantity{3};
+    // Best organization reputation reduces buy prices and improves sale value.
+    double reputationDiscountPerPoint{0.002};
+    double maximumReputationDiscount{0.20};
 };
 
 struct EquipmentBalance {
@@ -246,6 +260,7 @@ struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
     NeedsBalance needs;
+    PerceptionBalance perception;
     TownBalance town;
     EquipmentBalance equipment;
     InjuryBalance injury;

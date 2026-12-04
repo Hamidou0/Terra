@@ -40,6 +40,8 @@ struct AnatomyNodeDefinition {
     // Critical physical organs multiply into global Physical HP; non-critical
     // nodes contribute through a weighted body factor.
     bool critical{false};
+    // Internal nodes are concealed from low-Insight observers.
+    bool internal{false};
     // Auto-target score and per-node outgoing damage multiplier.
     double targetingFactor{1.0};
     double targetingDamageMultiplier{1.0};

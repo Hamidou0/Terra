@@ -95,6 +95,9 @@ private:
     std::string anatomyName(const terra::core::Combatant& target, const std::string& nodeId) const;
     double totalBodyDefense(const terra::core::Combatant& target) const;
     double totalSoulDefense(const terra::core::Combatant& target) const;
+    double nodeCondition(const terra::core::Combatant& target, const std::string& nodeId) const;
+    double armsCondition(const terra::core::Combatant& target) const;
+    double legsCondition(const terra::core::Combatant& target) const;
     double incomingPhysical(const terra::core::Combatant& attacker, double base) const;
     double evadeChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;
     double parryChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;

@@ -238,6 +238,24 @@ double CombatEngine::totalSoulDefense(const terra::core::Combatant& target) cons
     return target.soulDefense + target.armorFlatSoulDefense;
 }
 
+double CombatEngine::nodeCondition(const terra::core::Combatant& target,
+                                   const std::string& nodeId) const {
+    const auto health = target.anatomyHealth.find(nodeId);
+    if (health == target.anatomyHealth.end()) return 1.0;
+    const auto maximum = target.anatomyMaximumHealth.find(nodeId);
+    const double maxHealth = maximum == target.anatomyMaximumHealth.end()
+        ? 100.0 : std::max(0.001, maximum->second);
+    return std::clamp(health->second / maxHealth, 0.0, 1.0);
+}
+
+double CombatEngine::armsCondition(const terra::core::Combatant& target) const {
+    return (nodeCondition(target, "left_arm") + nodeCondition(target, "right_arm")) * 0.5;
+}
+
+double CombatEngine::legsCondition(const terra::core::Combatant& target) const {
+    return (nodeCondition(target, "left_leg") + nodeCondition(target, "right_leg")) * 0.5;
+}
+
 bool CombatEngine::validAnatomyTarget(const terra::core::Combatant& target,
                                       const std::string& nodeId) const {
     // Legacy/synthetic combatants without anatomy are initialized to the
@@ -269,8 +287,9 @@ double CombatEngine::evadeChance(const terra::core::Combatant& defender,
                                  const terra::core::Combatant& attacker) const {
     const double dexRatio = defender.dexterity / std::max(0.01, attacker.dexterity);
     const double span = std::max(0.001, 1.0 - balance_.combat.evadeMinimumDexRatio);
-    return std::clamp((dexRatio - balance_.combat.evadeMinimumDexRatio) / span *
+    const double raw = std::clamp((dexRatio - balance_.combat.evadeMinimumDexRatio) / span *
         balance_.combat.evadeMaximumChance, 0.0, balance_.combat.evadeMaximumChance);
+    return raw * legsCondition(defender);
 }
 
 double CombatEngine::parryChance(const terra::core::Combatant& defender,
@@ -280,6 +299,7 @@ double CombatEngine::parryChance(const terra::core::Combatant& defender,
     if (dexRatio < balance_.combat.parryMinimumDexRatio ||
         strengthRatio < balance_.combat.parryMinimumStrengthRatio)
         return 0.0;
+    const double limbFactor = armsCondition(defender);
 
     // Parry scales from the weaker of the two qualifying ratios:
     // 80% Dex / 70% Str -> 20%, 100% / 100% -> 40%, 200% / 200% -> 60%.
@@ -290,13 +310,13 @@ double CombatEngine::parryChance(const terra::core::Combatant& defender,
     if (effective <= midRatio) {
         const double span = std::max(0.001, midRatio - floorRatio);
         const double t = std::clamp((effective - floorRatio) / span, 0.0, 1.0);
-        return balance_.combat.parryChanceFloor +
-            (balance_.combat.parryChanceMid - balance_.combat.parryChanceFloor) * t;
+        return (balance_.combat.parryChanceFloor +
+            (balance_.combat.parryChanceMid - balance_.combat.parryChanceFloor) * t) * limbFactor;
     }
     const double span = std::max(0.001, maxRatio - midRatio);
     const double t = std::clamp((effective - midRatio) / span, 0.0, 1.0);
-    return balance_.combat.parryChanceMid +
-        (balance_.combat.parryChanceMax - balance_.combat.parryChanceMid) * t;
+    return (balance_.combat.parryChanceMid +
+        (balance_.combat.parryChanceMax - balance_.combat.parryChanceMid) * t) * limbFactor;
 }
 
 void CombatEngine::onAttackLanded(terra::core::Combatant& attacker, terra::core::Combatant& defender) {
@@ -343,15 +363,17 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
 
 bool CombatEngine::canCatchFleeing(const terra::core::Combatant& runner,
                                    const terra::core::Combatant& pursuer) const {
-    const double runnerSpeed = runner.speed + runner.momentum;
-    const double pursuerSpeed = pursuer.speed + pursuer.momentum;
+    const double runnerSpeed = (runner.speed + runner.momentum) * legsCondition(runner);
+    const double pursuerSpeed = (pursuer.speed + pursuer.momentum) * legsCondition(pursuer);
     return runnerSpeed < pursuerSpeed * balance_.combat.fleeUncatchableSpeedRatio;
 }
 
 double CombatEngine::fleeCatchChance(const terra::core::Combatant& runner,
                                      const terra::core::Combatant& pursuer) const {
-    const double runnerSpeed = std::max(0.0, runner.speed + runner.momentum);
-    const double pursuerSpeed = std::max(0.0, pursuer.speed + pursuer.momentum);
+    const double runnerSpeed = std::max(0.0,
+        (runner.speed + runner.momentum) * legsCondition(runner));
+    const double pursuerSpeed = std::max(0.0,
+        (pursuer.speed + pursuer.momentum) * legsCondition(pursuer));
     const double denominator = std::max(balance_.combat.fleeCatchSpeedFloor, runnerSpeed + pursuerSpeed);
     return std::clamp(pursuerSpeed / denominator, balance_.combat.fleeCatchChanceFloor, 1.0);
 }

@@ -379,7 +379,19 @@ This file records the changes made during the current implementation session so 
 - The Towns panel tracks the current town, allows browsing another town, and exposes a Travel here action.
 - Added regression coverage for travel state/time, restock timing, and existing town purchase behavior.
 
-## 29. Verification
+## 29. Perception-gated combat foresight and follow-up mechanics
+
+- Added `PerceptionEngine` and configurable thresholds. Insight gates enemy HP, external anatomy, and technique analysis; Divine Sense contributes to Qi/magic detail and combines with Insight for internal anatomy. Much stronger opponents remain fully concealed.
+- Sparring now hides enemy HP bars at low perception, conceals internal anatomy, hides Qi costs without magical perception, and gates hit/speed/damage/critical forecasts behind Insight.
+- Injured external anatomy is displayed as condition bars even at low perception; internal nodes stay hidden until the threshold is met.
+- Implemented Trained, Tactical, and Genius combat AI behavior over affordable skills.
+- Arm and leg conditions now scale parry, evade, pursuit, and flee checks.
+- Equipped items can contribute attached offensive/defensive techniques to Sparring.
+- Town buy/sell prices now respond to organization reputation, with configured discounts and caps.
+- Added a compact condition summary to the Character Sheet overview.
+- Added tests for perception thresholds, power concealment, internal anatomy flags, AI tier selection, and leg-injury escape behavior.
+
+## 30. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

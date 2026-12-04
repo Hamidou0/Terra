@@ -16,6 +16,7 @@
 #include "systems/EquipmentEngine.h"
 #include "systems/InjuryEngine.h"
 #include "systems/NeedsEngine.h"
+#include "systems/PerceptionEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 
@@ -61,6 +62,7 @@ public:
     systems::EquipmentEngine& equipment() { return equipmentEngine_; }
     systems::InjuryEngine& injuries() { return injuryEngine_; }
     systems::NeedsEngine& needs() { return needsEngine_; }
+    systems::PerceptionEngine& perception() { return perceptionEngine_; }
     systems::TownEngine& towns() { return townEngine_; }
     // Technique stats with mastery, affinity, and equipped-weapon effects.
     core::CombatSkill combatSkill(const core::Character& character,
@@ -109,6 +111,7 @@ private:
     systems::EquipmentEngine equipmentEngine_;
     systems::InjuryEngine injuryEngine_;
     systems::NeedsEngine needsEngine_;
+    systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
     std::vector<core::DomainEvent> events_;
     bool activityInterruptRequested_{false};

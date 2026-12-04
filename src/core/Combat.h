@@ -41,7 +41,10 @@ struct Combatant {
     std::unordered_map<std::string, double> anatomyWeights;
     std::unordered_map<std::string, bool> anatomySoulNodes;
     std::unordered_map<std::string, bool> anatomyCritical;
+    std::unordered_map<std::string, bool> anatomyInternal;
     std::unordered_map<std::string, std::string> anatomyNames;
+    // Relative combat strength used by perception/concealment checks.
+    double powerRating{0.0};
     std::unordered_map<std::string, double> anatomyTargetingFactor;
     std::unordered_map<std::string, double> anatomyTargetDamageMultiplier;
     std::unordered_map<std::string, double> anatomyTargetHitChance;

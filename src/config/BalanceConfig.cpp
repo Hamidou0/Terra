@@ -165,10 +165,37 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             if (value < 0.0) throw std::runtime_error("Invalid realm fatigue multiplier");
         }
 
+        const auto& perceptionJson = section(root, "perception");
+        perception.enemyHpInsight = readInt(perceptionJson, "enemyHpInsight", perception.enemyHpInsight);
+        perception.externalAnatomyInsight = readInt(perceptionJson, "externalAnatomyInsight",
+            perception.externalAnatomyInsight);
+        perception.internalAnatomyInsight = readInt(perceptionJson, "internalAnatomyInsight",
+            perception.internalAnatomyInsight);
+        perception.internalDivineSense = readInt(perceptionJson, "internalDivineSense",
+            perception.internalDivineSense);
+        perception.techniqueInsight = readInt(perceptionJson, "techniqueInsight",
+            perception.techniqueInsight);
+        perception.magicalInsight = readInt(perceptionJson, "magicalInsight",
+            perception.magicalInsight);
+        perception.magicalDivineSenseWeight = read(perceptionJson, "magicalDivineSenseWeight",
+            perception.magicalDivineSenseWeight);
+        perception.powerHideRatio = read(perceptionJson, "powerHideRatio", perception.powerHideRatio);
+        if (perception.enemyHpInsight < 0 || perception.externalAnatomyInsight < 0 ||
+            perception.internalAnatomyInsight < 0 || perception.internalDivineSense < 0 ||
+            perception.techniqueInsight < 0 || perception.magicalInsight < 0 ||
+            perception.magicalDivineSenseWeight < 0.0 || perception.powerHideRatio < 0.0)
+            throw std::runtime_error("Invalid perception settings");
+
         const auto& townJson = section(root, "town");
         town.restockIntervalDays = readInt(townJson, "restockIntervalDays", town.restockIntervalDays);
         town.restockQuantity = readInt(townJson, "restockQuantity", town.restockQuantity);
-        if (town.restockIntervalDays <= 0 || town.restockQuantity < 0)
+        town.reputationDiscountPerPoint = read(townJson, "reputationDiscountPerPoint",
+            town.reputationDiscountPerPoint);
+        town.maximumReputationDiscount = read(townJson, "maximumReputationDiscount",
+            town.maximumReputationDiscount);
+        if (town.restockIntervalDays <= 0 || town.restockQuantity < 0 ||
+            town.reputationDiscountPerPoint < 0.0 || town.maximumReputationDiscount < 0.0 ||
+            town.maximumReputationDiscount > 1.0)
             throw std::runtime_error("Invalid town restock settings");
 
         const auto& equipmentJson = section(root, "equipment");

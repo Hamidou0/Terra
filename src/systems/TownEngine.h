@@ -18,6 +18,9 @@ public:
     void ensureStock(core::GameState& state) const;
     bool restockIfDue(core::GameState& state) const;
     int currentHour(const core::GameState& state) const;
+    double reputationDiscount(const core::Character& character) const;
+    int buyPrice(const core::Character& character, const core::ItemDefinition& item) const;
+    int sellPrice(const core::Character& character, const core::ItemDefinition& item) const;
     bool serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
                           const std::string& buildingId, std::string& reason) const;
     bool buy(core::GameState& state, const std::string& townId, const std::string& buildingId,

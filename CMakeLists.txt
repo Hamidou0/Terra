@@ -32,6 +32,7 @@ add_library(TerraDomain STATIC
     src/systems/InjuryEngine.cpp
     src/systems/NeedsEngine.cpp
     src/systems/NpcSimulationEngine.cpp
+    src/systems/PerceptionEngine.cpp
     src/systems/SaveManager.cpp
     src/systems/SocietyEngine.cpp
     src/systems/TechniqueProgressionEngine.cpp

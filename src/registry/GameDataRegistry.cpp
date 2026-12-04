@@ -163,6 +163,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             node.weight = item.value("weight", 1.0);
             node.soulNode = item.value("soul", false);
             node.critical = item.value("critical", false);
+            node.internal = item.value("internal", node.category == "vital" ||
+                node.category == "cultivation" || node.category == "soul");
             node.targetingFactor = item.value("targetingFactor", 1.0);
             node.targetingDamageMultiplier = item.value("targetingDamageMultiplier", 1.0);
             node.targetingHitChance = item.value("targetingHitChance", 1.0);
@@ -771,6 +773,9 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             (void)itemId;
             if (!item.grantedSkillId.empty() && !technique(item.grantedSkillId))
                 throw std::runtime_error("Item references unknown technique: " + item.grantedSkillId);
+            if (!item.attachedSkillId.empty() && !technique(item.attachedSkillId))
+                throw std::runtime_error("Item references unknown attached technique: " +
+                    item.attachedSkillId);
             for (const auto& [attributeId, value] : item.attributeRequirements) {
                 (void)value;
                 requireKnown(knownAttributes, attributeId, "item requirement");

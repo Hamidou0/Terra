@@ -111,9 +111,21 @@
       "dao_ancestor": 0.01
     }
   },
+  "perception": {
+    "enemyHpInsight": 5,
+    "externalAnatomyInsight": 4,
+    "internalAnatomyInsight": 7,
+    "internalDivineSense": 4,
+    "techniqueInsight": 6,
+    "magicalInsight": 4,
+    "magicalDivineSenseWeight": 0.5,
+    "powerHideRatio": 1.5
+  },
   "town": {
     "restockIntervalDays": 7,
-    "restockQuantity": 3
+    "restockQuantity": 3,
+    "reputationDiscountPerPoint": 0.002,
+    "maximumReputationDiscount": 0.20
   },
   "equipment": {
     "repairMinimumCost": 1.0,

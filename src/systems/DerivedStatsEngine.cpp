@@ -168,6 +168,7 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomyNames[id] = node.name;
         if (const auto* definition = data_.anatomyNode(id)) {
             combatant.anatomyCritical[id] = definition->critical;
+            combatant.anatomyInternal[id] = definition->internal;
             combatant.anatomyTargetingFactor[id] = definition->targetingFactor;
             combatant.anatomyTargetDamageMultiplier[id] = definition->targetingDamageMultiplier;
             combatant.anatomyTargetHitChance[id] = definition->targetingHitChance;
@@ -180,12 +181,17 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomyWeights = {{"head", 2.0}, {"torso", 1.0}, {"arm", 0.5}, {"leg", 0.5}};
         combatant.anatomySoulNodes = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyCritical = {{"head", true}, {"torso", false}, {"arm", false}, {"leg", false}};
+        combatant.anatomyInternal = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyNames = {{"head", "Head"}, {"torso", "Torso"}, {"arm", "Arm"}, {"leg", "Leg"}};
         combatant.anatomyTargetingFactor = {{"head", 0.5}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetDamageMultiplier = {{"head", 1.2}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75}, {"arm", 1.0}, {"leg", 1.0}};
     }
+    combatant.powerRating = combatant.maximumPhysicalHp + combatant.maximumSoulHp +
+        combatant.bodyDefense * 10.0 + combatant.soulDefense * 10.0 +
+        combatant.maximumPhysicalStamina * 0.5 + combatant.strength * 5.0 +
+        combatant.dexterity * 5.0 + combatant.speed * 5.0;
     return combatant;
 }
 

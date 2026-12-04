@@ -8,8 +8,8 @@ namespace terra::systems {
 
 class CombatAIEngine {
 public:
-    // Novice is the only implemented tier: choose uniformly from affordable skills.
-    // Higher tiers are reserved for later behavior (prediction, counters, and tactics).
+    // Novice picks randomly; Trained favors efficient output; Tactical reacts to
+    // low resources; Genius uses stronger cost/speed/defense weighting.
     static terra::core::CombatAIChoice chooseAction(const std::vector<terra::core::CombatSkill>& skills,
                                                      terra::core::CombatAITier tier,
                                                      double currentQi,

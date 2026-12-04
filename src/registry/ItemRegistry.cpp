@@ -23,6 +23,7 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.weight = entry.value("weight", 0.0);
             item.value = entry.value("value", 0);
             item.grantedSkillId = entry.value("grantedSkillId", std::string{});
+            item.attachedSkillId = entry.value("attachedSkillId", std::string{});
             item.skillRole = entry.value("skillRole", std::string{});
             item.breakthroughDifficultyReduction = entry.value("breakthroughDifficultyReduction", 0.0);
             item.magical = entry.value("magical", false);

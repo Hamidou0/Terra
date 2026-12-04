@@ -31,7 +31,8 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       progression_(data, balance), techniqueProgression_(data, balance),
       affinityProgression_(data, balance), activityEngine_(data, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
-      needsEngine_(balance), townEngine_(data, items, balance),
+      needsEngine_(balance), perceptionEngine_(data, balance),
+      townEngine_(data, items, balance),
       savePath_(defaultSavePath()) {}
 
 void GameSession::resetForNewGame() {

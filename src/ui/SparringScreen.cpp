@@ -55,6 +55,26 @@ void SparringScreen::buildActions(app::GameSession& session) {
                 core::CombatAction::Defend, technique});
         }
     }
+    for (const auto& [slot, itemId] : session.character().inventory.equipmentSlots) {
+        (void)slot;
+        const auto item = session.items().items().find(itemId);
+        if (item == session.items().items().end() || item->second.attachedSkillId.empty()) continue;
+        const auto* technique = session.data().technique(item->second.attachedSkillId);
+        if (!technique) continue;
+        const bool already = std::any_of(attackActions_.begin(), attackActions_.end(),
+            [technique](const auto& action) {
+                return action.technique && action.technique->id == technique->id;
+            });
+        if (technique->role == "offense") {
+            if (!already)
+                attackActions_.push_back({"Attack: " + technique->name, ActionKind::OffensiveTechnique,
+                    core::CombatAction::Attack, technique});
+        } else if (technique->role == "defense") {
+            if (!already)
+                defenseActions_.push_back({"Defend: " + technique->name, ActionKind::DefensiveTechnique,
+                    core::CombatAction::Defend, technique});
+        }
+    }
     if (attackActions_.empty()) {
         for (const auto& technique : session.data().techniques()) {
             if (technique.role == "offense")
@@ -693,6 +713,8 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
 
+    const auto perception = session.perception().evaluate(session.character(),
+        player_.powerRating, opponent_);
     auto bar = [](const char* label, double current, double maximum) {
         ImGui::Text("%s %.1f / %.1f", label, current, maximum);
         const float fraction = maximum > 0.0 ? static_cast<float>(current / maximum) : 0.0f;
@@ -711,15 +733,43 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 layer.maximumDurability);
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(opponent_.name.c_str());
-        bar("Physical", opponent_.physicalHp, opponent_.maximumPhysicalHp);
-        bar("Soul", opponent_.soulHp, opponent_.maximumSoulHp);
-        ImGui::TextDisabled("Stamina %.1f | Qi %.2f | Momentum %.2f", opponent_.physicalStamina,
-            opponentQi_, opponent_.momentum);
+        if (perception.seeEnemyHp) {
+            bar("Physical", opponent_.physicalHp, opponent_.maximumPhysicalHp);
+            bar("Soul", opponent_.soulHp, opponent_.maximumSoulHp);
+        } else {
+            ImGui::TextDisabled("Physical: concealed");
+            ImGui::TextDisabled("Soul: concealed");
+        }
+        ImGui::TextDisabled("Stamina %.1f | Momentum %.2f", opponent_.physicalStamina,
+            opponent_.momentum);
+        if (perception.seeMagicalDetails)
+            ImGui::TextDisabled("Qi %.2f", opponentQi_);
+        else
+            ImGui::TextDisabled("Qi: concealed");
         for (const auto& layer : opponent_.armorLayers)
             ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
                 layer.maximumDurability);
+        if (!perception.outclassed) {
+            for (const auto& [id, health] : opponent_.anatomyHealth) {
+                const bool internal = opponent_.anatomyInternal.contains(id) &&
+                    opponent_.anatomyInternal.at(id);
+                if (internal && !perception.seeInternalAnatomy) continue;
+                if (!internal && !perception.seeExternalAnatomy && health >=
+                    (opponent_.anatomyMaximumHealth.contains(id)
+                        ? opponent_.anatomyMaximumHealth.at(id) : 100.0)) continue;
+                const double maximum = opponent_.anatomyMaximumHealth.contains(id)
+                    ? std::max(0.001, opponent_.anatomyMaximumHealth.at(id)) : 100.0;
+                const float fraction = static_cast<float>(std::clamp(health / maximum, 0.0, 1.0));
+                const auto name = opponent_.anatomyNames.find(id);
+                ImGui::TextDisabled("%s %.0f%%", name == opponent_.anatomyNames.end()
+                    ? id.c_str() : name->second.c_str(), fraction * 100.0);
+                ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f));
+            }
+        }
         ImGui::EndTable();
     }
+    ImGui::TextDisabled("Insight %d | Divine Sense %d%s", perception.insight, perception.divineSense,
+        perception.outclassed ? " | opponent obscured by a vast power gap" : "");
 
     ImGui::Separator();
     ImGui::Text("Round %d — %s", round_,
@@ -734,8 +784,8 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             intent_ = intentIndex == 0 ? Intent::Attack : intentIndex == 1 ? Intent::Defend : Intent::Flee;
         }
 
-        const auto drawOptions = [&session](const char* label, int& index,
-                                            const std::vector<ActionOption>& options) {
+        const auto drawOptions = [&session, &perception](const char* label, int& index,
+                                                          const std::vector<ActionOption>& options) {
             std::vector<const char*> names;
             names.reserve(options.size());
             for (const auto& option : options) names.push_back(option.label.c_str());
@@ -748,12 +798,21 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 return;
             }
             const auto& technique = *option.technique;
+            ImGui::TextWrapped("%s", technique.description.c_str());
+            if (!perception.seeTechniqueDetails) {
+                ImGui::TextDisabled("%s | analysis requires higher Insight", technique.role.c_str());
+                return;
+            }
             const auto skill = session.combatSkill(session.character(), technique);
             const auto mastery = session.techniques().masteryFor(session.character(), technique);
-            ImGui::TextWrapped("%s", technique.description.c_str());
-            ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f | Mastery Lv %d | Rank %d",
-                technique.role.c_str(), skill.qiCost, skill.staminaCost, skill.speed,
-                mastery.masteryLevel, mastery.rank);
+            if (perception.seeMagicalDetails)
+                ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f | Mastery Lv %d | Rank %d",
+                    technique.role.c_str(), skill.qiCost, skill.staminaCost, skill.speed,
+                    mastery.masteryLevel, mastery.rank);
+            else
+                ImGui::TextDisabled("%s | Qi concealed | Stamina %.1f | Speed %.2f | Mastery Lv %d | Rank %d",
+                    technique.role.c_str(), skill.staminaCost, skill.speed,
+                    mastery.masteryLevel, mastery.rank);
             const double masteryNext = session.techniques().experienceToNextLevel(
                 session.character(), mastery, technique.maxLevel);
             if (masteryNext > 0.0)
@@ -798,20 +857,28 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     }
                 }
                 if (session.combat().validAnatomyTarget(opponent_, player_.targetAnatomy)) {
-                    const double chance = session.combat().targetedHitChance(
-                        player_, opponent_, player_.targetAnatomy);
-                    const double speed = session.combat().targetingSpeedMultiplier(
-                        opponent_, player_.targetAnatomy);
                     const auto node = opponent_.anatomyNames.find(player_.targetAnatomy);
-                    const auto damage = opponent_.anatomyTargetDamageMultiplier.find(player_.targetAnatomy);
-                    const bool critical = opponent_.anatomyCritical.contains(player_.targetAnatomy) &&
-                        opponent_.anatomyCritical.at(player_.targetAnatomy);
-                    ImGui::TextDisabled("Target: %s | Hit %.1f%% | Speed x%.2f | Damage x%.2f%s",
-                        node == opponent_.anatomyNames.end() ? player_.targetAnatomy.c_str()
-                                                             : node->second.c_str(),
-                        chance * 100.0, speed,
-                        damage == opponent_.anatomyTargetDamageMultiplier.end() ? 1.0 : damage->second,
-                        critical ? " | CRITICAL" : "");
+                    const char* targetName = node == opponent_.anatomyNames.end()
+                        ? player_.targetAnatomy.c_str() : node->second.c_str();
+                    if (!perception.seeTechniqueDetails) {
+                        ImGui::TextDisabled("Target: %s | deeper analysis requires higher Insight",
+                            targetName);
+                    } else {
+                        const double chance = session.combat().targetedHitChance(
+                            player_, opponent_, player_.targetAnatomy);
+                        const double speed = session.combat().targetingSpeedMultiplier(
+                            opponent_, player_.targetAnatomy);
+                        const auto damage = opponent_.anatomyTargetDamageMultiplier.find(
+                            player_.targetAnatomy);
+                        const bool critical = opponent_.anatomyCritical.contains(
+                            player_.targetAnatomy) && opponent_.anatomyCritical.at(
+                            player_.targetAnatomy);
+                        ImGui::TextDisabled("Target: %s | Hit %.1f%% | Speed x%.2f | Damage x%.2f%s",
+                            targetName, chance * 100.0, speed,
+                            damage == opponent_.anatomyTargetDamageMultiplier.end()
+                                ? 1.0 : damage->second,
+                            critical ? " | CRITICAL" : "");
+                    }
                 } else {
                     ImGui::TextDisabled("Choose a physical body part of the opponent.");
                 }

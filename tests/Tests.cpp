@@ -12,7 +12,9 @@
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
 #include "systems/InjuryEngine.h"
+#include "systems/CombatAIEngine.h"
 #include "systems/NeedsEngine.h"
+#include "systems/PerceptionEngine.h"
 #include "systems/SaveManager.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
@@ -966,15 +968,16 @@ int main() {
             check(item != fixture.items.items().end(), "town stock item is registered");
             if (item != fixture.items.items().end()) {
                 const int beforeStones = townState.character.spiritStones;
+                const int expectedPrice = towns.buyPrice(townState.character, item->second);
                 std::string message;
                 check(towns.buy(townState, town.id, town.buildings.front().id, itemId, message),
                     "town purchase succeeds: " + message);
-                check(townState.character.spiritStones == beforeStones - item->second.value,
-                    "purchase deducts the listed price");
+                check(townState.character.spiritStones == beforeStones - expectedPrice,
+                    "purchase deducts the reputation-adjusted price");
                 check(towns.sell(townState.character, itemId, 1, message),
                     "town sale succeeds: " + message);
-                check(townState.character.spiritStones > beforeStones - item->second.value,
-                    "sale grants half value");
+                check(townState.character.spiritStones > beforeStones - expectedPrice,
+                    "sale grants adjusted value");
             }
         }
     }
@@ -1278,6 +1281,75 @@ int main() {
                     "healing restores anatomy-dependent technique effectiveness");
             }
         }
+    }
+
+    // Insight/Divine Sense conceal enemy HP, anatomy, and magical detail.
+    {
+        auto observer = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        terra::systems::PerceptionEngine perception(data, fixture.balance);
+        terra::systems::DerivedStatsEngine perceptionDerived(data, fixture.balance);
+        auto target = perceptionDerived.makeCombatant(observer, "Target");
+        observer.attributes["insight"].value = 0.0;
+        observer.attributes["divine_sense"].value = 0.0;
+        auto profile = perception.evaluate(observer, target.powerRating, target);
+        check(!profile.seeEnemyHp, "low Insight hides enemy HP");
+        check(!profile.seeInternalAnatomy, "low Insight hides internal anatomy");
+        observer.attributes["insight"].value = 10.0;
+        observer.attributes["divine_sense"].value = 10.0;
+        profile = perception.evaluate(observer, target.powerRating, target);
+        check(profile.seeEnemyHp, "high Insight reveals enemy HP");
+        check(profile.seeInternalAnatomy, "high Insight and Divine Sense reveal internal anatomy");
+        auto farStronger = target;
+        farStronger.powerRating = target.powerRating * 3.0;
+        profile = perception.evaluate(observer, target.powerRating, farStronger);
+        check(!profile.seeEnemyHp && !profile.seeInternalAnatomy,
+            "vastly stronger opponents remain concealed");
+        check(target.anatomyInternal.contains("heart") && target.anatomyInternal.at("heart"),
+            "heart is marked as internal anatomy");
+    }
+
+    // Higher combat-AI tiers choose sensible skills from the same input.
+    {
+        terra::core::CombatSkill lightDefense;
+        lightDefense.name = "Light Defense";
+        lightDefense.defensive = true;
+        lightDefense.physicalDefense = 8.0;
+        lightDefense.qiCost = 2.0;
+        terra::core::CombatSkill heavyStrike;
+        heavyStrike.name = "Heavy Strike";
+        heavyStrike.physicalDamage = 20.0;
+        heavyStrike.qiCost = 10.0;
+        heavyStrike.staminaCost = 10.0;
+        const std::vector<terra::core::CombatSkill> skills{lightDefense, heavyStrike};
+        const auto trained = terra::systems::CombatAIEngine::chooseAction(skills,
+            terra::core::CombatAITier::Trained, 100.0, 100.0);
+        check(trained.valid, "Trained AI chooses an affordable skill");
+        const auto tactical = terra::systems::CombatAIEngine::chooseAction(skills,
+            terra::core::CombatAITier::Tactical, 5.0, 10.0);
+        check(tactical.valid && tactical.skill.defensive,
+            "Tactical AI favors defense under low resources");
+        const auto genius = terra::systems::CombatAIEngine::chooseAction(skills,
+            terra::core::CombatAITier::Genius, 100.0, 100.0);
+        check(genius.valid, "Genius AI chooses an affordable skill");
+    }
+
+    // Leg condition affects escape ability.
+    {
+        terra::core::Combatant runner;
+        terra::core::Combatant pursuer;
+        runner.speed = 20.0;
+        pursuer.speed = 10.0;
+        runner.anatomyHealth = {{"left_leg", 100.0}, {"right_leg", 100.0}};
+        runner.anatomyMaximumHealth = runner.anatomyHealth;
+        pursuer.anatomyHealth = runner.anatomyHealth;
+        pursuer.anatomyMaximumHealth = runner.anatomyMaximumHealth;
+        terra::systems::CombatEngine fleeCombat(fixture.balance);
+        check(!fleeCombat.canCatchFleeing(runner, pursuer),
+            "healthy equal-speed runner is not caught");
+        runner.anatomyHealth["left_leg"] = 0.0;
+        runner.anatomyHealth["right_leg"] = 0.0;
+        check(fleeCombat.canCatchFleeing(runner, pursuer),
+            "injured legs prevent a clean escape");
     }
 
     // Combat momentum, mitigation, and flee-speed rules.

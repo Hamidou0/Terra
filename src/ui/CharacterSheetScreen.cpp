@@ -81,6 +81,9 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 derived.attackSpeed, derived.movementSpeed, derived.qiPower, derived.soulPower);
             ImGui::Text("Physical Stamina %.0f | Qi Recovery / round %.3f | Anatomy efficiency %.2f",
                 derived.physicalStamina, derived.qiRecoveryPerRound, derived.anatomyEfficiency);
+            ImGui::TextDisabled("Condition: hunger %.0f | sleep %.0f | limiting fatigue %.0f | injuries %d",
+                character.needs.hunger, character.needs.sleepNeed, character.needs.limitingFatigue(),
+                static_cast<int>(character.injuries.size()));
 
             ImGui::Separator();
             ImGui::Text("Ancestry");

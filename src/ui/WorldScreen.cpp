@@ -292,7 +292,8 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                                 }
                                 ImGui::TableNextRow();
                                 ImGui::TableNextColumn(); ImGui::TextUnformatted(item->second.name.c_str());
-                                ImGui::TableNextColumn(); ImGui::Text("%d", item->second.value);
+                                ImGui::TableNextColumn(); ImGui::Text("%d",
+                                    session.towns().buyPrice(character, item->second));
                                 ImGui::TableNextColumn(); ImGui::Text("%d", remaining);
                                 ImGui::TableNextColumn();
                                 ImGui::BeginDisabled(!available || remaining <= 0);
@@ -321,8 +322,8 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         const auto item = session.items().items().find(stack.itemId);
                         if (item == session.items().items().end()) continue;
                         ImGui::PushID(("sell-" + stack.itemId).c_str());
-                        ImGui::Text("%s x%d — %.0f stones each (half value)", item->second.name.c_str(),
-                            stack.quantity, std::max(0, item->second.value / 2));
+                        ImGui::Text("%s x%d — %d stones each", item->second.name.c_str(),
+                            stack.quantity, session.towns().sellPrice(character, item->second));
                         ImGui::SameLine();
                         if (ImGui::Button("Sell 1")) {
                             core::Command command;

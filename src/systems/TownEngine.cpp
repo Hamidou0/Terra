@@ -62,6 +62,26 @@ bool TownEngine::restockIfDue(core::GameState& state) const {
     return true;
 }
 
+double TownEngine::reputationDiscount(const core::Character& character) const {
+    double best = 0.0;
+    for (const auto& membership : character.society.memberships)
+        best = std::max(best, membership.reputation);
+    return std::clamp(best * balance_.town.reputationDiscountPerPoint,
+        0.0, balance_.town.maximumReputationDiscount);
+}
+
+int TownEngine::buyPrice(const core::Character& character,
+                         const core::ItemDefinition& item) const {
+    return std::max(0, static_cast<int>(std::lround(
+        item.value * (1.0 - reputationDiscount(character)))));
+}
+
+int TownEngine::sellPrice(const core::Character& character,
+                          const core::ItemDefinition& item) const {
+    return std::max(0, static_cast<int>(std::lround(
+        (item.value / 2.0) * (1.0 + reputationDiscount(character)))));
+}
+
 int TownEngine::currentHour(const core::GameState& state) const {
     double hours = std::fmod(state.hoursIntoDay, 24.0);
     if (hours < 0.0) hours += 24.0;
@@ -126,7 +146,8 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         message = definition->name + " is out of stock.";
         return false;
     }
-    if (state.character.spiritStones < definition->value) {
+    const int price = buyPrice(state.character, *definition);
+    if (state.character.spiritStones < price) {
         message = "Not enough spirit stones.";
         return false;
     }
@@ -134,9 +155,9 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         message = "The pack cannot hold " + definition->name + ".";
         return false;
     }
-    state.character.spiritStones -= definition->value;
+    state.character.spiritStones -= price;
     --available;
-    message = "Bought " + definition->name + " for " + std::to_string(definition->value) +
+    message = "Bought " + definition->name + " for " + std::to_string(price) +
         " spirit stones.";
     return true;
 }
@@ -163,7 +184,7 @@ bool TownEngine::sell(core::Character& character, const std::string& itemId, int
         message = "Not enough of that item to sell.";
         return false;
     }
-    const int gained = std::max(0, definition->value / 2) * quantity;
+    const int gained = sellPrice(character, *definition) * quantity;
     character.spiritStones += gained;
     message = "Sold " + std::to_string(quantity) + "x " + definition->name + " for " +
         std::to_string(gained) + " spirit stones.";
