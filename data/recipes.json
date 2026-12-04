@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "recipes": [
+    {
+      "id": "minor_healing_pill_recipe",
+      "name": "Minor Healing Pill",
+      "category": "alchemy",
+      "outputItemId": "healing_pill",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        { "itemId": "spirit_ginseng", "quantity": 2 },
+        { "itemId": "beast_bloodvine", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "qi_recovery_pill_recipe",
+      "name": "Qi Recovery Pill",
+      "category": "alchemy",
+      "outputItemId": "qi_pill",
+      "outputQuantity": 1,
+      "difficulty": 1.1,
+      "ingredients": [
+        { "itemId": "spirit_ginseng", "quantity": 1 },
+        { "itemId": "fire_pepper", "quantity": 1 },
+        { "itemId": "spirit_stone_shard", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "iron_sword_recipe",
+      "name": "Iron Sword",
+      "category": "forging",
+      "outputItemId": "iron_sword",
+      "outputQuantity": 1,
+      "difficulty": 1.2,
+      "ingredients": [
+        { "itemId": "iron_ore", "quantity": 3 },
+        { "itemId": "beast_hide", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "leather_vest_recipe",
+      "name": "Leather Vest",
+      "category": "forging",
+      "outputItemId": "leather_vest",
+      "outputQuantity": 1,
+      "difficulty": 0.8,
+      "ingredients": [
+        { "itemId": "beast_hide", "quantity": 3 }
+      ]
+    }
+  ]
+}

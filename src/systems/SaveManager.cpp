@@ -1,0 +1,396 @@
+#include "SaveManager.h"
+
+#include <filesystem>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <stdexcept>
+
+namespace terra::systems {
+namespace {
+using json = nlohmann::json;
+
+json toJson(const core::AttributeState& attribute) {
+    return {{"id", attribute.id}, {"name", attribute.name}, {"value", attribute.value},
+            {"potentialGrade", attribute.potentialGrade}, {"experience", attribute.experience}};
+}
+
+core::AttributeState attributeFromJson(const json& source) {
+    core::AttributeState attribute;
+    attribute.id = source.value("id", std::string{});
+    attribute.name = source.value("name", attribute.id);
+    attribute.value = source.value("value", 0.0);
+    attribute.potentialGrade = source.value("potentialGrade", std::string{"C"});
+    attribute.experience = source.value("experience", 0.0);
+    return attribute;
+}
+
+json toJson(const core::AffinityState& affinity) {
+    return {{"elementId", affinity.elementId}, {"grade", affinity.grade}, {"currentValue", affinity.currentValue},
+            {"experience", affinity.experience}, {"learningSpeed", affinity.learningSpeed},
+            {"resistance", affinity.resistance}, {"comprehension", affinity.comprehension}};
+}
+
+core::AffinityState affinityFromJson(const json& source) {
+    core::AffinityState affinity;
+    affinity.elementId = source.value("elementId", std::string{});
+    affinity.grade = source.value("grade", std::string{"C"});
+    affinity.currentValue = source.value("currentValue", 0.0);
+    affinity.experience = source.value("experience", 0.0);
+    affinity.learningSpeed = source.value("learningSpeed", 1.0);
+    affinity.resistance = source.value("resistance", 1.0);
+    affinity.comprehension = source.value("comprehension", 1.0);
+    return affinity;
+}
+
+json toJson(const core::CultivationMethodState& method) {
+    return {{"id", method.id}, {"name", method.name}, {"masteryRank", method.masteryRank},
+            {"activelyCultivated", method.activelyCultivated},
+            {"attributeGrowthMultipliers", method.attributeGrowthMultipliers},
+            {"qiCapacityMultiplier", method.qiCapacityMultiplier},
+            {"qiRecoveryMultiplier", method.qiRecoveryMultiplier}};
+}
+
+core::CultivationMethodState methodFromJson(const json& source) {
+    core::CultivationMethodState method;
+    method.id = source.value("id", std::string{});
+    method.name = source.value("name", method.id);
+    method.masteryRank = source.value("masteryRank", 0);
+    method.activelyCultivated = source.value("activelyCultivated", false);
+    if (source.contains("attributeGrowthMultipliers"))
+        method.attributeGrowthMultipliers = source.at("attributeGrowthMultipliers")
+            .get<std::unordered_map<std::string, double>>();
+    method.qiCapacityMultiplier = source.value("qiCapacityMultiplier", 1.0);
+    method.qiRecoveryMultiplier = source.value("qiRecoveryMultiplier", 1.0);
+    return method;
+}
+
+json toJson(const core::Inventory& inventory) {
+    json stacks = json::array();
+    for (const auto& stack : inventory.stacks)
+        stacks.push_back({{"itemId", stack.itemId}, {"quantity", stack.quantity}, {"durability", stack.durability}});
+    return {{"maximumWeight", inventory.maximumWeight}, {"carriedWeight", inventory.carriedWeight},
+            {"stacks", stacks}, {"equipmentSlots", inventory.equipmentSlots}};
+}
+
+core::Inventory inventoryFromJson(const json& source) {
+    core::Inventory inventory;
+    inventory.maximumWeight = source.value("maximumWeight", 100.0);
+    inventory.carriedWeight = source.value("carriedWeight", 0.0);
+    if (source.contains("stacks")) {
+        for (const auto& stackJson : source.at("stacks")) {
+            core::InventoryStack stack;
+            stack.itemId = stackJson.value("itemId", std::string{});
+            stack.quantity = stackJson.value("quantity", 0);
+            stack.durability = stackJson.value("durability", 100);
+            if (!stack.itemId.empty() && stack.quantity > 0) inventory.stacks.push_back(std::move(stack));
+        }
+    }
+    if (source.contains("equipmentSlots"))
+        inventory.equipmentSlots = source.at("equipmentSlots").get<std::unordered_map<std::string, std::string>>();
+    return inventory;
+}
+
+json toJson(const core::AnatomyNodeState& node) {
+    return {{"id", node.id}, {"name", node.name}, {"category", node.category}, {"weight", node.weight},
+            {"soulNode", node.soulNode}, {"integrity", node.integrity}, {"maximumIntegrity", node.maximumIntegrity},
+            {"efficiency", node.efficiency}, {"effects", node.effects}};
+}
+
+core::AnatomyNodeState anatomyNodeFromJson(const json& source) {
+    core::AnatomyNodeState node;
+    node.id = source.value("id", std::string{});
+    node.name = source.value("name", node.id);
+    node.category = source.value("category", std::string{});
+    node.weight = source.value("weight", 1.0);
+    node.soulNode = source.value("soulNode", false);
+    node.integrity = source.value("integrity", 100.0);
+    node.maximumIntegrity = source.value("maximumIntegrity", 100.0);
+    node.efficiency = source.value("efficiency", 1.0);
+    if (source.contains("effects"))
+        node.effects = source.at("effects").get<std::unordered_map<std::string, double>>();
+    return node;
+}
+
+json toJson(const core::ParentRecord& record) {
+    return {{"name", record.name}, {"raceId", record.raceId}, {"raceName", record.raceName},
+            {"subraceId", record.subraceId}, {"subraceName", record.subraceName}};
+}
+
+core::ParentRecord parentFromJson(const json& source) {
+    core::ParentRecord record;
+    record.name = source.value("name", std::string{});
+    record.raceId = source.value("raceId", std::string{});
+    record.raceName = source.value("raceName", std::string{});
+    record.subraceId = source.value("subraceId", std::string{});
+    record.subraceName = source.value("subraceName", std::string{});
+    return record;
+}
+
+json toJson(const core::AncestryState& ancestry) {
+    json traitSources = json::object();
+    for (const auto& [attributeId, source] : ancestry.traitSources) traitSources[attributeId] = source;
+    return {{"mother", toJson(ancestry.mother)}, {"father", toJson(ancestry.father)},
+            {"dominantRaceId", ancestry.dominantRaceId}, {"dominantRaceName", ancestry.dominantRaceName},
+            {"dominantSubraceId", ancestry.dominantSubraceId}, {"dominantSubraceName", ancestry.dominantSubraceName},
+            {"mixedAncestry", ancestry.mixedAncestry}, {"parentRoll", ancestry.parentRoll},
+            {"traitSources", traitSources}, {"outlierTier", static_cast<int>(ancestry.outlierTier)},
+            {"summary", ancestry.summary}};
+}
+
+core::AncestryState ancestryFromJson(const json& source) {
+    core::AncestryState ancestry;
+    if (source.contains("mother")) ancestry.mother = parentFromJson(source.at("mother"));
+    if (source.contains("father")) ancestry.father = parentFromJson(source.at("father"));
+    ancestry.dominantRaceId = source.value("dominantRaceId", std::string{});
+    ancestry.dominantRaceName = source.value("dominantRaceName", std::string{});
+    ancestry.dominantSubraceId = source.value("dominantSubraceId", std::string{});
+    ancestry.dominantSubraceName = source.value("dominantSubraceName", std::string{});
+    ancestry.mixedAncestry = source.value("mixedAncestry", false);
+    ancestry.parentRoll = source.value("parentRoll", false);
+    ancestry.outlierTier = static_cast<core::OutlierTier>(source.value("outlierTier", 0));
+    ancestry.summary = source.value("summary", std::string{});
+    if (source.contains("traitSources")) {
+        for (const auto& [attributeId, value] : source.at("traitSources").items())
+            ancestry.traitSources[attributeId] = value.get<std::string>();
+    }
+    return ancestry;
+}
+
+json toJson(const core::SocialProfile& social) {
+    json relationships = json::array();
+    for (const auto& relationship : social.relationships)
+        relationships.push_back({{"otherCharacterId", relationship.otherCharacterId},
+            {"namedState", relationship.namedState}, {"rememberedEvents", relationship.rememberedEvents}});
+    json memberships = json::array();
+    for (const auto& membership : social.memberships)
+        memberships.push_back({{"organizationId", membership.organizationId},
+            {"type", static_cast<int>(membership.type)}, {"rankId", membership.rankId},
+            {"service", membership.service}, {"reputation", membership.reputation},
+            {"contribution", membership.contribution}, {"loyalty", membership.loyalty},
+            {"affiliationConcealed", membership.affiliationConcealed}});
+    return {{"relationships", relationships}, {"memberships", memberships}};
+}
+
+core::SocialProfile socialFromJson(const json& source) {
+    core::SocialProfile social;
+    if (source.contains("relationships")) {
+        for (const auto& relationshipJson : source.at("relationships")) {
+            core::Relationship relationship;
+            relationship.otherCharacterId = relationshipJson.value("otherCharacterId", std::string{});
+            relationship.namedState = relationshipJson.value("namedState", std::string{"acquaintance"});
+            if (relationshipJson.contains("rememberedEvents"))
+                relationship.rememberedEvents = relationshipJson.at("rememberedEvents").get<std::vector<std::string>>();
+            social.relationships.push_back(std::move(relationship));
+        }
+    }
+    if (source.contains("memberships")) {
+        for (const auto& membershipJson : source.at("memberships")) {
+            core::OrganizationMembership membership;
+            membership.organizationId = membershipJson.value("organizationId", std::string{});
+            membership.type = static_cast<core::OrganizationType>(membershipJson.value("type", 0));
+            membership.rankId = membershipJson.value("rankId", std::string{});
+            membership.service = membershipJson.value("service", 0.0);
+            membership.reputation = membershipJson.value("reputation", 0.0);
+            membership.contribution = membershipJson.value("contribution", 0.0);
+            membership.loyalty = membershipJson.value("loyalty", 0.0);
+            membership.affiliationConcealed = membershipJson.value("affiliationConcealed", false);
+            social.memberships.push_back(std::move(membership));
+        }
+    }
+    return social;
+}
+
+json toJson(const core::Character& character) {
+    json attributes = json::object();
+    for (const auto& [id, attribute] : character.attributes) attributes[id] = toJson(attribute);
+    json methodValues = json::object();
+    for (const auto& [methodId, values] : character.cultivationMethodAttributeValues)
+        methodValues[methodId] = values;
+    json affinities = json::object();
+    for (const auto& [id, affinity] : character.affinities) affinities[id] = toJson(affinity);
+    json methods = json::array();
+    for (const auto& method : character.cultivation.methods) methods.push_back(toJson(method));
+    json anatomy = json::object();
+    for (const auto& [id, node] : character.anatomy.nodes) anatomy[id] = toJson(node);
+
+    return {
+        {"name", character.name}, {"raceId", character.raceId}, {"raceName", character.raceName},
+        {"subraceId", character.subraceId}, {"subraceName", character.subraceName},
+        {"backgroundId", character.backgroundId}, {"backgroundName", character.backgroundName},
+        {"history", character.history}, {"familyId", character.familyId}, {"lifeStage", character.lifeStage},
+        {"age", character.age}, {"elapsedDaysInYear", character.elapsedDaysInYear},
+        {"lifespanYears", character.lifespanYears},
+        {"maximumLifespan", character.maximumLifespan}, {"rerollsRemaining", character.rerollsRemaining},
+        {"movementMultiplier", character.movementMultiplier},
+        {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
+        {"affinities", affinities},
+        {"spiritualRoot", {{"grade", character.spiritualRoot.grade},
+            {"currentValue", character.spiritualRoot.currentValue},
+            {"neutral", character.spiritualRoot.neutral},
+            {"elementalLeanings", character.spiritualRoot.elementalLeanings}}},
+        {"cultivation", {{"realmId", character.cultivation.realmId},
+            {"realmStage", character.cultivation.realmStage},
+            {"currentQi", character.cultivation.currentQi},
+            {"maximumQi", character.cultivation.maximumQi},
+            {"qiExperience", character.cultivation.qiExperience},
+            {"qiRecoveryPerDay", character.cultivation.qiRecoveryPerDay},
+            {"breakthroughProgress", character.cultivation.breakthroughProgress},
+            {"methods", methods}}},
+        {"inventory", toJson(character.inventory)},
+        {"anatomy", anatomy},
+        {"ancestry", toJson(character.ancestry)},
+        {"society", toJson(character.society)},
+        {"learnedCombatSkills", character.learnedCombatSkills},
+        {"rememberedKnowledge", character.rememberedKnowledge}
+    };
+}
+
+core::Character characterFromJson(const json& source) {
+    core::Character character;
+    character.name = source.value("name", std::string{"New Cultivator"});
+    character.raceId = source.value("raceId", std::string{});
+    character.raceName = source.value("raceName", std::string{});
+    character.subraceId = source.value("subraceId", std::string{});
+    character.subraceName = source.value("subraceName", std::string{});
+    character.backgroundId = source.value("backgroundId", std::string{});
+    character.backgroundName = source.value("backgroundName", std::string{});
+    character.history = source.value("history", std::string{});
+    character.familyId = source.value("familyId", std::string{});
+    character.lifeStage = source.value("lifeStage", std::string{"adult"});
+    character.age = source.value("age", 18);
+    character.elapsedDaysInYear = source.value("elapsedDaysInYear", 0);
+    character.lifespanYears = source.value("lifespanYears", 80);
+    character.maximumLifespan = source.value("maximumLifespan", character.lifespanYears);
+    character.rerollsRemaining = source.value("rerollsRemaining", 0);
+    character.movementMultiplier = source.value("movementMultiplier", 1.0);
+    if (source.contains("attributes")) {
+        for (const auto& [id, attributeJson] : source.at("attributes").items())
+            character.attributes[id] = attributeFromJson(attributeJson);
+    }
+    if (source.contains("cultivationMethodAttributeValues")) {
+        for (const auto& [methodId, values] : source.at("cultivationMethodAttributeValues").items())
+            character.cultivationMethodAttributeValues[methodId] =
+                values.get<std::unordered_map<std::string, double>>();
+    }
+    if (source.contains("affinities")) {
+        for (const auto& [id, affinityJson] : source.at("affinities").items())
+            character.affinities[id] = affinityFromJson(affinityJson);
+    }
+    if (source.contains("spiritualRoot")) {
+        const auto& root = source.at("spiritualRoot");
+        character.spiritualRoot.grade = root.value("grade", std::string{"C"});
+        character.spiritualRoot.currentValue = root.value("currentValue", 0.0);
+        character.spiritualRoot.neutral = root.value("neutral", true);
+        if (root.contains("elementalLeanings"))
+            character.spiritualRoot.elementalLeanings = root.at("elementalLeanings").get<std::vector<std::string>>();
+    }
+    if (source.contains("cultivation")) {
+        const auto& cultivation = source.at("cultivation");
+        character.cultivation.realmId = cultivation.value("realmId", std::string{"mortal_body_tempering"});
+        character.cultivation.realmStage = cultivation.value("realmStage", 0);
+        character.cultivation.currentQi = cultivation.value("currentQi", 0.0);
+        character.cultivation.maximumQi = cultivation.value("maximumQi", 1.0);
+        character.cultivation.qiExperience = cultivation.value("qiExperience", 0.0);
+        character.cultivation.qiRecoveryPerDay = cultivation.value("qiRecoveryPerDay", 0.0);
+        character.cultivation.breakthroughProgress = cultivation.value("breakthroughProgress", 0.0);
+        if (cultivation.contains("methods")) {
+            for (const auto& methodJson : cultivation.at("methods"))
+                character.cultivation.methods.push_back(methodFromJson(methodJson));
+        }
+    }
+    if (source.contains("inventory")) character.inventory = inventoryFromJson(source.at("inventory"));
+    if (source.contains("anatomy")) {
+        for (const auto& [id, nodeJson] : source.at("anatomy").items())
+            character.anatomy.nodes[id] = anatomyNodeFromJson(nodeJson);
+    }
+    if (source.contains("ancestry")) character.ancestry = ancestryFromJson(source.at("ancestry"));
+    if (source.contains("society")) character.society = socialFromJson(source.at("society"));
+    if (source.contains("learnedCombatSkills"))
+        character.learnedCombatSkills = source.at("learnedCombatSkills").get<std::vector<std::string>>();
+    if (source.contains("rememberedKnowledge"))
+        character.rememberedKnowledge = source.at("rememberedKnowledge").get<std::vector<std::string>>();
+    return character;
+}
+
+json toJson(const core::Npc& npc) {
+    return {{"persistentId", npc.persistentId}, {"settlementId", npc.settlementId},
+            {"occupation", npc.occupation}, {"lifeStage", npc.lifeStage},
+            {"elapsedDaysInYear", npc.elapsedDaysInYear}, {"rememberedEvents", npc.rememberedEvents},
+            {"detailedSimulation", npc.detailedSimulation}, {"alive", npc.alive},
+            {"character", toJson(npc.character)}};
+}
+
+core::Npc npcFromJson(const json& source) {
+    core::Npc npc;
+    npc.persistentId = source.value("persistentId", std::string{});
+    npc.settlementId = source.value("settlementId", std::string{});
+    npc.occupation = source.value("occupation", std::string{});
+    npc.lifeStage = source.value("lifeStage", std::string{"adult"});
+    npc.elapsedDaysInYear = source.value("elapsedDaysInYear", 0);
+    if (source.contains("rememberedEvents"))
+        npc.rememberedEvents = source.at("rememberedEvents").get<std::vector<std::string>>();
+    npc.detailedSimulation = source.value("detailedSimulation", false);
+    npc.alive = source.value("alive", true);
+    if (source.contains("character")) npc.character = characterFromJson(source.at("character"));
+    return npc;
+}
+}
+
+bool SaveManager::save(const core::GameState& state, const std::string& path, std::string& error) {
+    try {
+        json npcs = json::array();
+        for (const auto& npc : state.world.npcs) npcs.push_back(toJson(npc));
+        json root = {
+            {"schemaVersion", SchemaVersion},
+            {"worldTemplateId", state.worldTemplateId},
+            {"hasCharacter", state.hasCharacter},
+            {"character", toJson(state.character)},
+            {"world", {{"day", state.world.day}, {"npcs", npcs}}}
+        };
+        const std::filesystem::path target(path);
+        if (target.has_parent_path()) std::filesystem::create_directories(target.parent_path());
+        std::ofstream output(target);
+        if (!output) throw std::runtime_error("Unable to open save file for writing: " + path);
+        output << root.dump(2);
+        return true;
+    } catch (const std::exception& exception) {
+        error = exception.what();
+        return false;
+    }
+}
+
+bool SaveManager::load(core::GameState& state, const std::string& path, std::string& error) {
+    try {
+        std::ifstream input(path);
+        if (!input) throw std::runtime_error("Unable to open save file: " + path);
+        json root;
+        input >> root;
+        if (root.value("schemaVersion", 0) != SchemaVersion)
+            throw std::runtime_error("Unsupported save schemaVersion");
+        core::GameState loaded;
+        loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
+        loaded.hasCharacter = root.value("hasCharacter", false);
+        if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
+        if (root.contains("world")) {
+            const auto& world = root.at("world");
+            loaded.world.day = world.value("day", 0);
+            if (world.contains("npcs")) {
+                for (const auto& npcJson : world.at("npcs")) loaded.world.npcs.push_back(npcFromJson(npcJson));
+            }
+        }
+        if (!loaded.hasCharacter && loaded.character.raceId.empty())
+            throw std::runtime_error("Save file contains no character");
+        state = std::move(loaded);
+        return true;
+    } catch (const std::exception& exception) {
+        error = exception.what();
+        return false;
+    }
+}
+
+bool SaveManager::exists(const std::string& path) {
+    std::error_code ec;
+    return std::filesystem::exists(path, ec);
+}
+
+} // namespace terra::systems

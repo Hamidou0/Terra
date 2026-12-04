@@ -1,0 +1,138 @@
+#include "DerivedStatsEngine.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace terra::systems {
+namespace {
+double attribute(const core::Character& character, const std::string& id) {
+    return core::effectiveAttributeValue(character, id);
+}
+
+double gradeMultiplier(const registry::GameDataRegistry& data, const std::string& gradeId) {
+    if (const auto* grade = data.grade(gradeId)) return grade->growthMultiplier;
+    return 1.0;
+}
+
+double methodRecoveryMultiplier(const core::CultivationState& state) {
+    for (const auto& method : state.methods) {
+        if (method.activelyCultivated) return method.qiRecoveryMultiplier;
+    }
+    return 1.0;
+}
+}
+
+DerivedStatsEngine::DerivedStatsEngine(const registry::GameDataRegistry& data,
+                                       const config::BalanceConfig& balance)
+    : data_(data), balance_(balance) {}
+
+DerivedStats computeDerived(const registry::GameDataRegistry& data, const config::BalanceConfig& balance,
+                            const core::Character& character) {
+    DerivedStats stats;
+    const double strength = attribute(character, "strength");
+    const double dexterity = attribute(character, "dexterity");
+    const double constitution = attribute(character, "constitution");
+    const double essence = attribute(character, "spiritual_essence");
+    const double divineSense = attribute(character, "divine_sense");
+    const double qiControl = attribute(character, "qi_control");
+    const double insight = attribute(character, "insight");
+
+    const double physicalEfficiency = character.anatomy.empty()
+        ? 1.0 : character.anatomy.efficiency(false);
+    const double soulEfficiency = character.anatomy.empty()
+        ? 1.0 : character.anatomy.efficiency(true);
+    const double floor = std::clamp(balance.derived.anatomyFloor, 0.0, 1.0);
+
+    double maximumPhysicalHp = balance.derived.physicalHpBase +
+        constitution * balance.derived.physicalHpConstitution +
+        strength * balance.derived.physicalHpStrength;
+    maximumPhysicalHp *= std::max(floor, physicalEfficiency);
+    maximumPhysicalHp *= std::max(0.0, 1.0 + character.anatomy.effect("physicalHp", false));
+
+    double maximumSoulHp = balance.derived.soulHpBase +
+        essence * balance.derived.soulHpEssence +
+        divineSense * balance.derived.soulHpDivineSense;
+    maximumSoulHp *= std::max(floor, soulEfficiency);
+    maximumSoulHp *= std::max(0.0, 1.0 + character.anatomy.effect("soulHp", true));
+
+    stats.maximumPhysicalHp = std::max(1.0, maximumPhysicalHp);
+    stats.maximumSoulHp = std::max(1.0, maximumSoulHp);
+
+    double bodyDefense = constitution * balance.derived.bodyDefenseConstitution +
+        strength * balance.derived.bodyDefenseStrength;
+    bodyDefense *= std::max(floor, physicalEfficiency);
+    bodyDefense *= std::max(0.0, 1.0 + character.anatomy.effect("bodyDefense", false));
+    stats.bodyDefense = std::max(0.0, bodyDefense);
+
+    double soulDefense = divineSense * balance.derived.soulDefenseDivineSense +
+        essence * balance.derived.soulDefenseEssence;
+    soulDefense *= std::max(floor, soulEfficiency);
+    soulDefense *= std::max(0.0, 1.0 + character.anatomy.effect("soulDefense", true));
+    stats.soulDefense = std::max(0.0, soulDefense);
+
+    stats.attackSpeed = std::max(0.1,
+        (dexterity * balance.derived.attackSpeedDexterity + insight * balance.derived.attackSpeedInsight) *
+        std::max(0.0, 1.0 + character.anatomy.effect("attackSpeed", false)));
+
+    stats.movementSpeed = std::max(0.1,
+        (dexterity * balance.derived.movementDexterity + strength * balance.derived.movementStrength) *
+        std::max(0.0, character.movementMultiplier) *
+        std::max(0.0, 1.0 + character.anatomy.effect("movementSpeed", false)));
+
+    stats.qiPower = std::max(0.0, qiControl * balance.derived.qiPowerQiControl +
+        character.spiritualRoot.currentValue * balance.derived.qiPowerRoot);
+    stats.soulPower = std::max(0.0, divineSense * balance.derived.soulPowerDivineSenseWeight +
+        essence * balance.derived.soulPowerEssenceWeight);
+    stats.physicalStamina = std::max(1.0,
+        attribute(character, "physical_stamina") * balance.derived.physicalStaminaMultiplier);
+    stats.anatomyEfficiency = physicalEfficiency;
+
+    const double rootPotential = gradeMultiplier(data, character.spiritualRoot.grade) *
+        (balance.cultivation.qiRecoveryRootBase +
+         std::max(0.0, character.spiritualRoot.currentValue) * balance.cultivation.qiRecoveryRootValueScale);
+    const double control = balance.cultivation.qiRecoveryControlBaseline +
+        std::max(0.0, qiControl) / std::max(0.001, balance.cultivation.qiRecoveryControlDivisor);
+    const double perDay = rootPotential * control *
+        methodRecoveryMultiplier(character.cultivation) *
+        std::max(0.0, 1.0 + character.anatomy.effect("qiRecovery", false));
+    stats.qiRecoveryPerRound = perDay * balance.cultivation.combatRecoveryFactor;
+    return stats;
+}
+
+DerivedStats DerivedStatsEngine::compute(const core::Character& character) const {
+    return computeDerived(data_, balance_, character);
+}
+
+core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, const std::string& name) const {
+    const auto derived = compute(character);
+    core::Combatant combatant;
+    combatant.name = name;
+    combatant.maximumPhysicalHp = derived.maximumPhysicalHp;
+    combatant.physicalHp = derived.maximumPhysicalHp;
+    combatant.maximumSoulHp = derived.maximumSoulHp;
+    combatant.soulHp = derived.maximumSoulHp;
+    combatant.bodyDefense = derived.bodyDefense;
+    combatant.soulDefense = derived.soulDefense;
+    combatant.strength = attribute(character, "strength");
+    combatant.dexterity = attribute(character, "dexterity");
+    combatant.speed = derived.attackSpeed;
+    combatant.maximumPhysicalStamina = derived.physicalStamina;
+    combatant.physicalStamina = derived.physicalStamina;
+    combatant.qiRecoveryPerRound = derived.qiRecoveryPerRound;
+    combatant.sharedCurrentQi = &character.cultivation.currentQi;
+    for (const auto& [id, node] : character.anatomy.nodes) {
+        combatant.anatomyHealth[id] = node.integrity;
+        combatant.anatomyMaximumHealth[id] = node.maximumIntegrity;
+        combatant.anatomyWeights[id] = node.weight;
+        combatant.anatomySoulNodes[id] = node.soulNode;
+    }
+    if (combatant.anatomyHealth.empty()) {
+        combatant.anatomyHealth = {{"head", 100.0}, {"torso", 100.0}, {"arm", 100.0}, {"leg", 100.0}};
+        combatant.anatomyMaximumHealth = combatant.anatomyHealth;
+        combatant.anatomyWeights = {{"head", 2.0}, {"torso", 1.0}, {"arm", 0.5}, {"leg", 0.5}};
+        combatant.anatomySoulNodes = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
+    }
+    return combatant;
+}
+
+} // namespace terra::systems

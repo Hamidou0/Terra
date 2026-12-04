@@ -1,52 +1,162 @@
 {
   "schemaVersion": 1,
+  "baselineAnatomy": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
   "races": [
     {
       "id": "human",
       "name": "Human",
       "lifespanRangeYears": [60, 100],
-      "elementalLeanings": {},
+      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "incompatibleRaceIds": [],
       "subraces": [
-        { "id": "common_human", "name": "Common Human", "attributeRanges": {}, "affinityGradeWeights": {} },
-        { "id": "mixed_heritage_human", "name": "Mixed-Heritage Human", "attributeRanges": {}, "affinityGradeWeights": {} }
+        {
+          "id": "common_human",
+          "name": "Common Human",
+          "attributeRanges": {
+            "strength": [3, 7], "dexterity": [3, 7], "constitution": [3, 7],
+            "spiritual_essence": [3, 7], "divine_sense": [3, 7], "qi_control": [3, 7],
+            "physical_stamina": [3, 7], "qi_stamina": [3, 7], "insight": [3, 7]
+          },
+          "attributeGradeWeights": {},
+          "affinityGradeWeights": {},
+          "extraAnatomyNodeIds": [],
+          "senses": ["normal"],
+          "movement": 1.0
+        },
+        {
+          "id": "mixed_heritage_human",
+          "name": "Mixed-Heritage Human",
+          "attributeRanges": {
+            "strength": [2, 8], "dexterity": [2, 8], "constitution": [2, 8],
+            "spiritual_essence": [2, 8], "divine_sense": [2, 8], "qi_control": [2, 8],
+            "physical_stamina": [2, 8], "qi_stamina": [2, 8], "insight": [2, 8]
+          },
+          "attributeGradeWeights": { "insight": 1.1 },
+          "affinityGradeWeights": {},
+          "extraAnatomyNodeIds": [],
+          "senses": ["normal", "mixed-blood sense"],
+          "movement": 1.0
+        }
       ]
     },
     {
       "id": "beastfolk",
       "name": "Beastfolk",
       "lifespanRangeYears": [60, 140],
-      "elementalLeanings": {},
+      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "incompatibleRaceIds": [],
       "subraces": [
-        { "id": "wolfkin", "name": "Wolfkin", "attributeRanges": {}, "affinityGradeWeights": {} },
-        { "id": "foxkin", "name": "Foxkin", "attributeRanges": {}, "affinityGradeWeights": {} }
+        {
+          "id": "wolfkin",
+          "name": "Wolfkin",
+          "attributeRanges": {
+            "strength": [5, 10], "dexterity": [4, 8], "constitution": [4, 9],
+            "spiritual_essence": [2, 6], "divine_sense": [2, 6], "qi_control": [2, 6],
+            "physical_stamina": [5, 10], "qi_stamina": [2, 6], "insight": [1, 5]
+          },
+          "attributeGradeWeights": { "strength": 1.4, "constitution": 1.3, "insight": 0.85 },
+          "affinityGradeWeights": {},
+          "extraAnatomyNodeIds": ["tail"],
+          "senses": ["keen smell", "night vision"],
+          "movement": 1.15
+        },
+        {
+          "id": "foxkin",
+          "name": "Foxkin",
+          "attributeRanges": {
+            "strength": [3, 7], "dexterity": [5, 9], "constitution": [3, 7],
+            "spiritual_essence": [3, 8], "divine_sense": [3, 8], "qi_control": [4, 9],
+            "physical_stamina": [3, 7], "qi_stamina": [3, 8], "insight": [3, 8]
+          },
+          "attributeGradeWeights": { "dexterity": 1.35, "qi_control": 1.2 },
+          "affinityGradeWeights": {},
+          "extraAnatomyNodeIds": ["tail"],
+          "senses": ["keen hearing", "night vision"],
+          "movement": 1.2
+        }
       ]
     },
     {
       "id": "spirit",
       "name": "Spirit",
       "lifespanRangeYears": [100, 300],
-      "elementalLeanings": {},
+      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "incompatibleRaceIds": ["demon"],
       "subraces": [
-        { "id": "starlight_centor", "name": "StarLight Centor", "attributeRanges": {}, "affinityGradeWeights": { "fire": 1.5 } },
-        { "id": "cepter_people", "name": "Cepter People", "attributeRanges": {}, "affinityGradeWeights": { "water": 1.5 } }
+        {
+          "id": "starlight_centor",
+          "name": "StarLight Centor",
+          "attributeRanges": {
+            "strength": [2, 6], "dexterity": [3, 7], "constitution": [2, 6],
+            "spiritual_essence": [5, 10], "divine_sense": [4, 9], "qi_control": [4, 9],
+            "physical_stamina": [2, 6], "qi_stamina": [5, 10], "insight": [4, 9]
+          },
+          "attributeGradeWeights": { "spiritual_essence": 1.45, "qi_control": 1.2 },
+          "affinityGradeWeights": { "fire": 1.5, "light": 1.2 },
+          "extraAnatomyNodeIds": ["third_eye"],
+          "senses": ["spirit sight", "qi sense"],
+          "movement": 1.0
+        },
+        {
+          "id": "cepter_people",
+          "name": "Cepter People",
+          "attributeRanges": {
+            "strength": [2, 6], "dexterity": [3, 8], "constitution": [2, 6],
+            "spiritual_essence": [5, 9], "divine_sense": [5, 10], "qi_control": [4, 9],
+            "physical_stamina": [2, 6], "qi_stamina": [5, 10], "insight": [4, 9]
+          },
+          "attributeGradeWeights": { "divine_sense": 1.4, "qi_stamina": 1.2 },
+          "affinityGradeWeights": { "water": 1.5, "ice": 1.15 },
+          "extraAnatomyNodeIds": ["third_eye"],
+          "senses": ["spirit sight", "water sense"],
+          "movement": 1.0
+        }
       ]
     },
     {
       "id": "demon",
       "name": "Demon",
       "lifespanRangeYears": [80, 250],
-      "elementalLeanings": {},
+      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "incompatibleRaceIds": ["spirit", "spirit_beast"],
       "subraces": [
-        { "id": "ash_demon", "name": "Ash Demon", "attributeRanges": {}, "affinityGradeWeights": {} }
+        {
+          "id": "ash_demon",
+          "name": "Ash Demon",
+          "attributeRanges": {
+            "strength": [5, 10], "dexterity": [3, 8], "constitution": [5, 10],
+            "spiritual_essence": [3, 8], "divine_sense": [2, 6], "qi_control": [2, 7],
+            "physical_stamina": [5, 10], "qi_stamina": [3, 8], "insight": [2, 6]
+          },
+          "attributeGradeWeights": { "strength": 1.35, "constitution": 1.35, "insight": 0.85 },
+          "affinityGradeWeights": { "darkness": 1.3, "fire": 1.15 },
+          "extraAnatomyNodeIds": ["horns"],
+          "senses": ["darkvision", "heat sense"],
+          "movement": 1.05
+        }
       ]
     },
     {
       "id": "spirit_beast",
       "name": "Spirit Beast",
       "lifespanRangeYears": [100, 400],
-      "elementalLeanings": {},
+      "baselineAnatomyNodeIds": ["head", "heart", "lungs", "lower_dantian", "central_dantian", "left_arm", "right_arm", "left_leg", "right_leg", "meridians", "soul_sea"],
+      "incompatibleRaceIds": ["demon"],
       "subraces": [
-        { "id": "cloud_crane", "name": "Cloud Crane", "attributeRanges": {}, "affinityGradeWeights": {} }
+        {
+          "id": "cloud_crane",
+          "name": "Cloud Crane",
+          "attributeRanges": {
+            "strength": [2, 6], "dexterity": [5, 9], "constitution": [3, 7],
+            "spiritual_essence": [5, 10], "divine_sense": [5, 10], "qi_control": [4, 9],
+            "physical_stamina": [2, 6], "qi_stamina": [5, 10], "insight": [4, 9]
+          },
+          "attributeGradeWeights": { "divine_sense": 1.4, "spiritual_essence": 1.3 },
+          "affinityGradeWeights": { "wind": 1.5, "light": 1.15 },
+          "extraAnatomyNodeIds": ["wings", "tail"],
+          "senses": ["far sight", "wind sense"],
+          "movement": 1.4
+        }
       ]
     }
   ]

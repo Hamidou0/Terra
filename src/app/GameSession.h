@@ -1,0 +1,77 @@
+#pragma once
+
+#include "config/BalanceConfig.h"
+#include "core/Command.h"
+#include "core/DomainEvent.h"
+#include "core/GameState.h"
+#include "registry/GameDataRegistry.h"
+#include "registry/ItemRegistry.h"
+#include "systems/CharacterGenerator.h"
+#include "systems/CombatEngine.h"
+#include "systems/CultivationEngine.h"
+#include "systems/DerivedStatsEngine.h"
+
+#include <string>
+#include <vector>
+
+namespace terra::app {
+
+enum class AppScreen {
+    MainMenu,
+    CharacterCreation,
+    CharacterSheet,
+    Inventory,
+    Cultivation,
+    Sparring,
+    World,
+    DebugCombat
+};
+
+class GameSession {
+public:
+    GameSession(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
+                const config::BalanceConfig& balance);
+
+    core::GameState& state() { return state_; }
+    const core::GameState& state() const { return state_; }
+    core::Character& character() { return state_.character; }
+    const core::Character& character() const { return state_.character; }
+    bool hasCharacter() const { return state_.hasCharacter; }
+
+    const registry::GameDataRegistry& data() const { return data_; }
+    const registry::ItemRegistry& items() const { return items_; }
+    const config::BalanceConfig& balance() const { return balance_; }
+    systems::CultivationEngine& cultivation() { return cultivation_; }
+    systems::CombatEngine& combat() { return combat_; }
+    systems::DerivedStatsEngine& derived() { return derived_; }
+    systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
+
+    void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier");
+    core::CommandResult execute(const core::Command& command);
+    void recordEvent(core::DomainEventType type, const std::string& message);
+
+    const std::vector<core::DomainEvent>& events() const { return events_; }
+    void setStatus(std::string message) { status_ = std::move(message); }
+    const std::string& status() const { return status_; }
+    bool save(std::string& message);
+    bool load(std::string& message);
+    bool saveExists() const;
+    const std::string& savePath() const { return savePath_; }
+    void setSavePath(const std::string& path) { savePath_ = path; }
+
+private:
+    void advanceDay();
+
+    const registry::GameDataRegistry& data_;
+    const registry::ItemRegistry& items_;
+    const config::BalanceConfig& balance_;
+    core::GameState state_;
+    systems::CultivationEngine cultivation_;
+    systems::CombatEngine combat_;
+    systems::DerivedStatsEngine derived_;
+    std::vector<core::DomainEvent> events_;
+    std::string savePath_;
+    std::string status_;
+};
+
+} // namespace terra::app

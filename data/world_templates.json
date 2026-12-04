@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "frontier",
+      "name": "Frontier Basin",
+      "description": "A broad frontier basin of river towns, mountain sects, and contested roads.",
+      "settlementCount": 12,
+      "raceIds": ["human", "beastfolk", "spirit", "demon", "spirit_beast"]
+    },
+    {
+      "id": "quiet_valley",
+      "name": "Quiet Valley",
+      "description": "A sheltered valley of mixed-ancestry settlements and old farmland.",
+      "settlementCount": 6,
+      "raceIds": ["human", "beastfolk", "spirit"]
+    },
+    {
+      "id": "ashen_reach",
+      "name": "Ashen Reach",
+      "description": "A harsh demon-held reach of ash fields, black forges, and old battlefields.",
+      "settlementCount": 8,
+      "raceIds": ["demon", "beastfolk", "human"]
+    }
+  ]
+}

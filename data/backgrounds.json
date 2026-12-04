@@ -1,9 +1,53 @@
 {
   "schemaVersion": 1,
   "backgrounds": [
-    { "id": "village_commoner", "name": "Village Commoner", "description": "Raised among ordinary people.", "attributeBonuses": {} },
-    { "id": "clan_household", "name": "Clan Household", "description": "Raised within a family lineage.", "attributeBonuses": { "insight": 1.0 } },
-    { "id": "wandering_orphan", "name": "Wandering Orphan", "description": "Raised without a settled family home.", "attributeBonuses": { "constitution": 1.0 } },
-    { "id": "sect_attendant", "name": "Sect Attendant", "description": "Raised near a cultivation sect.", "attributeBonuses": { "qi_control": 1.0 } }
+    {
+      "id": "village_commoner",
+      "name": "Village Commoner",
+      "description": "Raised among ordinary people, with no inherited cultivation legacy.",
+      "upbringing": "village",
+      "attributeBonuses": {},
+      "connections": ["village elder", "childhood friend"],
+      "startingItemIds": ["cloth_vest", "healing_pill", "spirit_ginseng"],
+      "startingMethodId": "",
+      "startingOrganizationId": "",
+      "startingRankId": ""
+    },
+    {
+      "id": "clan_household",
+      "name": "Clan Household",
+      "description": "Raised within a family lineage that guards a modest inherited method.",
+      "upbringing": "clan",
+      "attributeBonuses": { "insight": 1.0 },
+      "connections": ["clan elder", "senior cousin"],
+      "startingItemIds": ["jade_robe", "focus_pill"],
+      "startingMethodId": "azure_breath",
+      "startingOrganizationId": "azure_cloud_sect",
+      "startingRankId": "outer_disciple"
+    },
+    {
+      "id": "wandering_orphan",
+      "name": "Wandering Orphan",
+      "description": "Raised without a settled family home, surviving on the road.",
+      "upbringing": "road",
+      "attributeBonuses": { "constitution": 1.0 },
+      "connections": ["roadside innkeeper"],
+      "startingItemIds": ["leather_vest", "herb_knife", "iron_ore"],
+      "startingMethodId": "stone_body",
+      "startingOrganizationId": "",
+      "startingRankId": ""
+    },
+    {
+      "id": "sect_attendant",
+      "name": "Sect Attendant",
+      "description": "Raised near a cultivation sect and trained in its lesser duties.",
+      "upbringing": "sect",
+      "attributeBonuses": { "qi_control": 1.0 },
+      "connections": ["sect steward", "forge journeyman"],
+      "startingItemIds": ["cloth_vest", "qi_pill", "smith_hammer"],
+      "startingMethodId": "ember_cycle",
+      "startingOrganizationId": "ember_forge_guild",
+      "startingRankId": "attendant"
+    }
   ]
 }

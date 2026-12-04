@@ -5,8 +5,16 @@
       "label": "CMake: build",
       "type": "shell",
       "command": "cmake",
-      "args": ["--build", "${workspaceFolder}/build", "--config", "Debug"],
-      "group": { "kind": "build", "isDefault": true },
+      "args": [
+        "--build",
+        "${workspaceFolder}/build",
+        "--config",
+        "Debug"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "problemMatcher": "$msCompile"
     }
   ]

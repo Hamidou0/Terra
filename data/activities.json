@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "activities": [
+    { "id": "meditation", "name": "Meditate", "category": "cultivation", "description": "Circulate Qi and refine cultivation capacity.", "attributeIds": ["spiritual_essence", "qi_control", "insight"], "baseHours": 24 },
+    { "id": "study", "name": "Study", "category": "learning", "description": "Read manuals and practice comprehension.", "attributeIds": ["insight", "divine_sense"], "baseHours": 4 },
+    { "id": "physical_training", "name": "Physical Training", "category": "training", "description": "Train the body through weight, forms, and conditioning.", "attributeIds": ["strength", "constitution", "physical_stamina"], "baseHours": 4 },
+    { "id": "alchemy", "name": "Alchemy", "category": "crafting", "description": "Refine herbs and magicite into pills.", "attributeIds": ["dexterity", "qi_control", "insight"], "baseHours": 6 },
+    { "id": "forging", "name": "Forging", "category": "crafting", "description": "Smelt, hammer, engrave, and quench equipment.", "attributeIds": ["strength", "dexterity", "qi_control"], "baseHours": 8 },
+    { "id": "farming", "name": "Farm", "category": "life", "description": "Tend soil, crops, and spirit-rich plots.", "attributeIds": ["constitution", "insight"], "baseHours": 8 },
+    { "id": "hauling", "name": "Haul Goods", "category": "job", "description": "Carry cargo for merchants and settlements.", "attributeIds": ["strength", "constitution"], "baseHours": 8 },
+    { "id": "guarding", "name": "Guard Duty", "category": "job", "description": "Protect people, goods, or a site.", "attributeIds": ["strength", "divine_sense"], "baseHours": 12 },
+    { "id": "ring_fighting", "name": "Ring Fighting", "category": "job", "description": "Fight in settlement rings for coin and reputation.", "attributeIds": ["strength", "dexterity"], "baseHours": 2 },
+    { "id": "plant_tending", "name": "Tend Another's Plants", "category": "job", "description": "Water, prune, and harvest another person's plot.", "attributeIds": ["insight", "constitution"], "baseHours": 6 },
+    { "id": "shopkeeping", "name": "Run a Shop", "category": "business", "description": "Manage stock, prices, staff, and customers.", "attributeIds": ["insight"], "baseHours": 8 }
+  ]
+}

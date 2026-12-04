@@ -55,30 +55,59 @@ terra::core::CultivationResult CultivationEngine::meditate(terra::core::Characte
     const double root = character.spiritualRoot.currentValue;
     const double essence = attribute(character, "spiritual_essence");
     const double qiControl = attribute(character, "qi_control");
-    const double rootMultiplier = std::max(0.05, 0.5 + root / 10.0);
-    const double controlMultiplier = std::max(0.05, 0.5 + qiControl / 10.0);
+    const double rootMultiplier = std::max(0.05,
+        balance_.cultivation.meditationRootBaseline + root / balance_.cultivation.meditationRootDivisor);
+    const double controlMultiplier = std::max(0.05,
+        balance_.cultivation.meditationControlBaseline + qiControl / balance_.cultivation.meditationControlDivisor);
     const double methodMultiplier = activeMethodMultiplier(state, "qi_capacity");
-    const double qiPotential = hours * (0.001 + ambientQiDensity * 0.01) * rootMultiplier * controlMultiplier * methodMultiplier;
+    const double qiPotential = hours *
+        (balance_.cultivation.meditationBaseRate + ambientQiDensity * balance_.cultivation.meditationAmbientScale) *
+        rootMultiplier * controlMultiplier * methodMultiplier;
     const double capacityRoom = std::max(0.0, state.maximumQi - state.currentQi);
     result.qiGained = std::min(capacityRoom, qiPotential);
     state.currentQi += result.qiGained;
-    const double dailyProgress = hours / 24.0 * 0.0001 * (1.0 + std::max(0.0, essence) / 10.0);
+    const double dailyProgress = hours / 24.0 * balance_.cultivation.passiveQiExperiencePerDay *
+        (balance_.cultivation.passiveEssenceBaseline + std::max(0.0, essence) / balance_.cultivation.passiveEssenceDivisor);
     state.qiExperience += dailyProgress;
     result.maximumQiGained = dailyProgress * activeMethodMultiplier(state, "maximum_qi");
     state.maximumQi += result.maximumQiGained;
+    state.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
     state.currentQi = std::min(state.currentQi, state.maximumQi);
     result.success = true;
     result.message = "Meditation completed; current Qi and cultivation capacity advanced.";
     return result;
 }
 
+double CultivationEngine::calculateQiRecoveryPerDay(const terra::core::Character& character) const {
+    const double root = std::max(0.0, character.spiritualRoot.currentValue);
+    const double qiControl = std::max(0.0, attribute(character, "qi_control"));
+    const auto* grade = data_.grade(character.spiritualRoot.grade);
+    const double gradePotential = grade ? grade->growthMultiplier : 1.0;
+    const double rootPotential = gradePotential *
+        (balance_.cultivation.qiRecoveryRootBase + root * balance_.cultivation.qiRecoveryRootValueScale);
+    const double control = balance_.cultivation.qiRecoveryControlBaseline +
+        qiControl / std::max(0.001, balance_.cultivation.qiRecoveryControlDivisor);
+    return rootPotential * control * activeMethodMultiplier(character.cultivation, "qi_recovery") *
+        std::max(0.0, 1.0 + character.anatomy.effect("qiRecovery", false));
+}
+
+double CultivationEngine::restoreQi(terra::core::Character& character, double elapsedHours, bool inCombat) {
+    if (!std::isfinite(elapsedHours) || elapsedHours <= 0.0) return 0.0;
+    auto& cultivation = character.cultivation;
+    cultivation.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
+    const double multiplier = inCombat ? balance_.cultivation.combatRecoveryFactor : 1.0;
+    const double amount = cultivation.qiRecoveryPerDay * (elapsedHours / 24.0) * multiplier;
+    const double before = cultivation.currentQi;
+    cultivation.currentQi = std::clamp(before + amount, 0.0, cultivation.maximumQi);
+    return cultivation.currentQi - before;
+}
+
 terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::core::Character& character,
-                                                                      terra::core::CultivationState& state,
-                                                                      const std::vector<terra::registry::RealmDefinition>& realms) {
+                                                                      terra::core::CultivationState& state) {
     terra::core::CultivationResult result;
     std::string destinationRealmId;
     int destinationStageIndex = 0;
-    const auto* destination = nextStage(state, realms, &destinationRealmId, &destinationStageIndex);
+    const auto* destination = nextStage(state, &destinationRealmId, &destinationStageIndex);
     if (!destination) {
         result.message = "You have reached the final configured cultivation stage.";
         return result;
@@ -94,8 +123,13 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
     const double insight = attribute(character, "insight");
     const double root = character.spiritualRoot.currentValue;
     const double method = activeMethodMultiplier(state, "breakthrough");
-    const double chance = std::clamp(destination->baseSuccessChance * (0.75 + insight / 20.0) *
-                                     (0.75 + root / 20.0) * method, 0.01, 0.99);
+    const double chance = std::clamp(destination->baseSuccessChance *
+        (balance_.cultivation.breakthroughInsightBaseline +
+         insight / balance_.cultivation.breakthroughInsightDivisor) *
+        (balance_.cultivation.breakthroughRootBaseline +
+         root / balance_.cultivation.breakthroughRootDivisor) * method,
+        balance_.cultivation.breakthroughMinimumChance,
+        balance_.cultivation.breakthroughMaximumChance);
     state.currentQi -= destination->breakthroughQiCost;
     std::bernoulli_distribution roll(chance);
     if (roll(rng())) {
@@ -110,17 +144,15 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
         const bool major = destinationRealmId != previousRealmId;
         const double totalAttributeGain = major ? destination->majorAttributeGain : destination->smallAttributeGain;
         std::string activeMethodId;
-        for (const auto& methodState : state.methods) {
-            if (methodState.activelyCultivated) { activeMethodId = methodState.id; break; }
-        }
+        const auto activeMethod = std::find_if(state.methods.begin(), state.methods.end(),
+            [](const auto& methodState) { return methodState.activelyCultivated; });
+        if (activeMethod != state.methods.end()) activeMethodId = activeMethod->id;
         for (auto& [attributeId, attributeState] : character.attributes) {
-            const auto activeMethod = std::find_if(state.methods.begin(), state.methods.end(), [&activeMethodId](const auto& entry) {
-                return !activeMethodId.empty() && entry.id == activeMethodId && entry.activelyCultivated;
-            });
             double multiplier = 1.0;
             if (activeMethod != state.methods.end()) {
                 const auto configured = activeMethod->attributeGrowthMultipliers.find(attributeId);
-                if (configured != activeMethod->attributeGrowthMultipliers.end()) multiplier = std::max(0.0, configured->second);
+                if (configured != activeMethod->attributeGrowthMultipliers.end())
+                    multiplier = std::max(0.0, configured->second);
             }
             const double adjustedGain = totalAttributeGain * multiplier;
             const double baseGain = adjustedGain * destination->baseAttributeShare;
@@ -130,7 +162,8 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
         }
         result.message = "Breakthrough succeeded; current Qi was spent but not restored.";
     } else {
-        state.maximumQi = std::max(1.0, state.maximumQi - destination->breakthroughQiCost * 0.05);
+        state.maximumQi = std::max(1.0, state.maximumQi -
+            destination->breakthroughQiCost * balance_.cultivation.failedBreakthroughMaxQiLossFraction);
         state.currentQi = std::min(state.currentQi, state.maximumQi);
         result.message = "Breakthrough failed; maximum Qi was damaged.";
     }
@@ -138,19 +171,20 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
 }
 
 const terra::registry::RealmStageDefinition* CultivationEngine::currentStage(
-    const terra::core::CultivationState& state,
-    const std::vector<terra::registry::RealmDefinition>& realms) {
-    const auto realm = std::find_if(realms.begin(), realms.end(), [&state](const auto& entry) { return entry.id == state.realmId; });
-    if (realm == realms.end() || state.realmStage < 0 || static_cast<std::size_t>(state.realmStage) >= realm->stages.size()) return nullptr;
+    const terra::core::CultivationState& state) const {
+    const auto& realms = data_.realms();
+    const auto realm = std::find_if(realms.begin(), realms.end(),
+        [&state](const auto& entry) { return entry.id == state.realmId; });
+    if (realm == realms.end() || state.realmStage < 0 ||
+        static_cast<std::size_t>(state.realmStage) >= realm->stages.size()) return nullptr;
     return &realm->stages[static_cast<std::size_t>(state.realmStage)];
 }
 
 const terra::registry::RealmStageDefinition* CultivationEngine::nextStage(
-    const terra::core::CultivationState& state,
-    const std::vector<terra::registry::RealmDefinition>& realms,
-    std::string* nextRealmId,
-    int* nextStageIndex) {
-    const auto realm = std::find_if(realms.begin(), realms.end(), [&state](const auto& entry) { return entry.id == state.realmId; });
+    const terra::core::CultivationState& state, std::string* nextRealmId, int* nextStageIndex) const {
+    const auto& realms = data_.realms();
+    const auto realm = std::find_if(realms.begin(), realms.end(),
+        [&state](const auto& entry) { return entry.id == state.realmId; });
     if (realm == realms.end()) return nullptr;
     if (static_cast<std::size_t>(state.realmStage + 1) < realm->stages.size()) {
         if (nextRealmId) *nextRealmId = realm->id;
@@ -165,15 +199,16 @@ const terra::registry::RealmStageDefinition* CultivationEngine::nextStage(
 }
 
 double CultivationEngine::trainAttribute(terra::core::Character& character, const std::string& attributeId,
-                                         double experience, double gradeGrowthMultiplier) {
+                                         double experience, double gradeGrowthMultiplier) const {
     const auto found = character.attributes.find(attributeId);
     if (found == character.attributes.end() || experience <= 0.0 || gradeGrowthMultiplier <= 0.0) return 0.0;
     auto& state = found->second;
     const double previousValue = state.value;
     state.experience += experience * gradeGrowthMultiplier;
-    // Increasingly expensive levels: the next point requires more XP than the previous one.
-    while (state.experience >= (state.value + 1.0) * 10.0) {
-        state.experience -= (state.value + 1.0) * 10.0;
+    while (state.experience >= balance_.cultivation.attributeXpBasePerLevel +
+        state.value * balance_.cultivation.attributeXpValueScale) {
+        state.experience -= balance_.cultivation.attributeXpBasePerLevel +
+            state.value * balance_.cultivation.attributeXpValueScale;
         state.value += 1.0;
     }
     return state.value - previousValue;

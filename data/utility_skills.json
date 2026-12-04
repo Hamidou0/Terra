@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    { "id": "appraisal", "name": "Appraisal", "description": "Reveals item quality, value, curses, and known technique data.", "attribute": "insight", "resource": "divine_sense", "baseCost": 1.0, "discoverWeight": 1.0 },
+    { "id": "spirit_eye", "name": "Spirit Eye", "description": "Reads hidden cultivation, race, and method information.", "attribute": "divine_sense", "resource": "qi", "baseCost": 2.0, "discoverWeight": 1.2 },
+    { "id": "charm", "name": "Charm", "description": "Improves dialogue, prices, rumors, and beast pacification.", "attribute": "insight", "resource": "qi", "baseCost": 1.0, "discoverWeight": 0.5 },
+    { "id": "illusion", "name": "Illusion", "description": "Conceals aura, identity, and visible racial traits without changing anatomy.", "attribute": "qi_control", "resource": "qi", "baseCost": 3.0, "discoverWeight": 0.8 },
+    { "id": "stealth", "name": "Stealth", "description": "Enables quiet movement and silent entry.", "attribute": "dexterity", "resource": "stamina", "baseCost": 1.0, "discoverWeight": 0.8 },
+    { "id": "discover", "name": "Discover", "description": "General hidden-score investigation of places, people, and secrets.", "attribute": "insight", "resource": "divine_sense", "baseCost": 1.0, "discoverWeight": 1.0 },
+    { "id": "scheduling", "name": "Scheduling", "description": "Plans time-consuming activities and reduces interruption waste.", "attribute": "insight", "resource": "", "baseCost": 0.0, "discoverWeight": 0.0 },
+    { "id": "lock_breaking", "name": "Lock Breaking", "description": "Opens locks and formations without brute force.", "attribute": "dexterity", "resource": "qi", "baseCost": 1.0, "discoverWeight": 0.6 }
+  ]
+}

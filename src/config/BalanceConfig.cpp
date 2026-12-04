@@ -1,0 +1,151 @@
+#include "BalanceConfig.h"
+
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <stdexcept>
+
+namespace terra::config {
+namespace {
+using json = nlohmann::json;
+
+double read(const json& node, const char* key, double fallback) {
+    if (!node.contains(key)) return fallback;
+    return node.at(key).get<double>();
+}
+
+int readInt(const json& node, const char* key, int fallback) {
+    if (!node.contains(key)) return fallback;
+    return node.at(key).get<int>();
+}
+
+const json& section(const json& root, const char* key) {
+    static const json empty = json::object();
+    if (!root.contains(key) || !root.at(key).is_object()) return empty;
+    return root.at(key);
+}
+}
+
+bool BalanceConfig::load(const std::string& path, std::string& error) {
+    try {
+        std::ifstream input(path);
+        if (!input) throw std::runtime_error("Unable to open balance config: " + path);
+        json root;
+        input >> root;
+        if (root.value("schemaVersion", 0) != 1)
+            throw std::runtime_error("Unsupported balance config schemaVersion");
+
+        const auto& characterJson = section(root, "character");
+        character.smallOutlierChance = read(characterJson, "smallOutlierChance", character.smallOutlierChance);
+        character.bigOutlierChance = read(characterJson, "bigOutlierChance", character.bigOutlierChance);
+        character.heavenlyOutlierChance = read(characterJson, "heavenlyOutlierChance", character.heavenlyOutlierChance);
+        character.rerollLimit = readInt(characterJson, "rerollLimit", character.rerollLimit);
+        character.startingMaximumQiMinimum = read(characterJson, "startingMaximumQiMinimum", character.startingMaximumQiMinimum);
+        character.startingMaximumQiMaximum = read(characterJson, "startingMaximumQiMaximum", character.startingMaximumQiMaximum);
+        character.parentGradeWeight = read(characterJson, "parentGradeWeight", character.parentGradeWeight);
+        character.parentGradePenalty = read(characterJson, "parentGradePenalty", character.parentGradePenalty);
+        character.traitSourceBias = read(characterJson, "traitSourceBias", character.traitSourceBias);
+        character.skipGenerationChance = read(characterJson, "skipGenerationChance", character.skipGenerationChance);
+        character.smallOutlierMultiplier = read(characterJson, "smallOutlierMultiplier", character.smallOutlierMultiplier);
+        character.bigOutlierMultiplier = read(characterJson, "bigOutlierMultiplier", character.bigOutlierMultiplier);
+        character.heavenlyOutlierMultiplier = read(characterJson, "heavenlyOutlierMultiplier", character.heavenlyOutlierMultiplier);
+        character.spiritualRootValueMinimum = read(characterJson, "spiritualRootValueMinimum", character.spiritualRootValueMinimum);
+        character.spiritualRootValueMaximum = read(characterJson, "spiritualRootValueMaximum", character.spiritualRootValueMaximum);
+
+        const auto& cultivationJson = section(root, "cultivation");
+        cultivation.meditationBaseRate = read(cultivationJson, "meditationBaseRate", cultivation.meditationBaseRate);
+        cultivation.meditationAmbientScale = read(cultivationJson, "meditationAmbientScale", cultivation.meditationAmbientScale);
+        cultivation.meditationRootBaseline = read(cultivationJson, "meditationRootBaseline", cultivation.meditationRootBaseline);
+        cultivation.meditationRootDivisor = read(cultivationJson, "meditationRootDivisor", cultivation.meditationRootDivisor);
+        cultivation.meditationControlBaseline = read(cultivationJson, "meditationControlBaseline", cultivation.meditationControlBaseline);
+        cultivation.meditationControlDivisor = read(cultivationJson, "meditationControlDivisor", cultivation.meditationControlDivisor);
+        cultivation.passiveQiExperiencePerDay = read(cultivationJson, "passiveQiExperiencePerDay", cultivation.passiveQiExperiencePerDay);
+        cultivation.passiveEssenceBaseline = read(cultivationJson, "passiveEssenceBaseline", cultivation.passiveEssenceBaseline);
+        cultivation.passiveEssenceDivisor = read(cultivationJson, "passiveEssenceDivisor", cultivation.passiveEssenceDivisor);
+        cultivation.qiRecoveryRootBase = read(cultivationJson, "qiRecoveryRootBase", cultivation.qiRecoveryRootBase);
+        cultivation.qiRecoveryRootValueScale = read(cultivationJson, "qiRecoveryRootValueScale", cultivation.qiRecoveryRootValueScale);
+        cultivation.qiRecoveryControlBaseline = read(cultivationJson, "qiRecoveryControlBaseline", cultivation.qiRecoveryControlBaseline);
+        cultivation.qiRecoveryControlDivisor = read(cultivationJson, "qiRecoveryControlDivisor", cultivation.qiRecoveryControlDivisor);
+        cultivation.combatRecoveryFactor = read(cultivationJson, "combatRecoveryFactor", cultivation.combatRecoveryFactor);
+        cultivation.breakthroughInsightBaseline = read(cultivationJson, "breakthroughInsightBaseline", cultivation.breakthroughInsightBaseline);
+        cultivation.breakthroughInsightDivisor = read(cultivationJson, "breakthroughInsightDivisor", cultivation.breakthroughInsightDivisor);
+        cultivation.breakthroughRootBaseline = read(cultivationJson, "breakthroughRootBaseline", cultivation.breakthroughRootBaseline);
+        cultivation.breakthroughRootDivisor = read(cultivationJson, "breakthroughRootDivisor", cultivation.breakthroughRootDivisor);
+        cultivation.breakthroughMinimumChance = read(cultivationJson, "breakthroughMinimumChance", cultivation.breakthroughMinimumChance);
+        cultivation.breakthroughMaximumChance = read(cultivationJson, "breakthroughMaximumChance", cultivation.breakthroughMaximumChance);
+        cultivation.failedBreakthroughMaxQiLossFraction = read(cultivationJson, "failedBreakthroughMaxQiLossFraction", cultivation.failedBreakthroughMaxQiLossFraction);
+        cultivation.attributeXpBasePerLevel = read(cultivationJson, "attributeXpBasePerLevel", cultivation.attributeXpBasePerLevel);
+        cultivation.attributeXpValueScale = read(cultivationJson, "attributeXpValueScale", cultivation.attributeXpValueScale);
+
+        const auto& combatJson = section(root, "combat");
+        combat.unarmedDamage = read(combatJson, "unarmedDamage", combat.unarmedDamage);
+        combat.momentumPerPoint = read(combatJson, "momentumPerPoint", combat.momentumPerPoint);
+        combat.momentumCap = read(combatJson, "momentumCap", combat.momentumCap);
+        combat.momentumAttackDecay = read(combatJson, "momentumAttackDecay", combat.momentumAttackDecay);
+        combat.momentumDefenseGain = read(combatJson, "momentumDefenseGain", combat.momentumDefenseGain);
+        combat.momentumDefenseLoss = read(combatJson, "momentumDefenseLoss", combat.momentumDefenseLoss);
+        combat.momentumAttackerGain = read(combatJson, "momentumAttackerGain", combat.momentumAttackerGain);
+        combat.evadeMinimumDexRatio = read(combatJson, "evadeMinimumDexRatio", combat.evadeMinimumDexRatio);
+        combat.evadeMaximumChance = read(combatJson, "evadeMaximumChance", combat.evadeMaximumChance);
+        combat.evadeDamageFraction = read(combatJson, "evadeDamageFraction", combat.evadeDamageFraction);
+        combat.parryMinimumDexRatio = read(combatJson, "parryMinimumDexRatio", combat.parryMinimumDexRatio);
+        combat.parryMinimumStrengthRatio = read(combatJson, "parryMinimumStrengthRatio", combat.parryMinimumStrengthRatio);
+        combat.parryFloorRatio = read(combatJson, "parryFloorRatio", combat.parryFloorRatio);
+        combat.parryChanceFloor = read(combatJson, "parryChanceFloor", combat.parryChanceFloor);
+        combat.parryMidRatio = read(combatJson, "parryMidRatio", combat.parryMidRatio);
+        combat.parryChanceMid = read(combatJson, "parryChanceMid", combat.parryChanceMid);
+        combat.parryMaxRatio = read(combatJson, "parryMaxRatio", combat.parryMaxRatio);
+        combat.parryChanceMax = read(combatJson, "parryChanceMax", combat.parryChanceMax);
+        combat.parryDamageFraction = read(combatJson, "parryDamageFraction", combat.parryDamageFraction);
+        combat.parryMomentumGain = read(combatJson, "parryMomentumGain", combat.parryMomentumGain);
+        combat.quickDefenseDexRatio = read(combatJson, "quickDefenseDexRatio", combat.quickDefenseDexRatio);
+        combat.quickDefenseEffectiveness = read(combatJson, "quickDefenseEffectiveness", combat.quickDefenseEffectiveness);
+        combat.staggerSpeedRatio = read(combatJson, "staggerSpeedRatio", combat.staggerSpeedRatio);
+        combat.staggerStrengthRatio = read(combatJson, "staggerStrengthRatio", combat.staggerStrengthRatio);
+        combat.staggerMinimumScale = read(combatJson, "staggerMinimumScale", combat.staggerMinimumScale);
+        combat.staggerMaximumScale = read(combatJson, "staggerMaximumScale", combat.staggerMaximumScale);
+        combat.fleeFailedAttackSpeedScale = read(combatJson, "fleeFailedAttackSpeedScale", combat.fleeFailedAttackSpeedScale);
+        combat.fleeUncatchableSpeedRatio = read(combatJson, "fleeUncatchableSpeedRatio", combat.fleeUncatchableSpeedRatio);
+        combat.fleeCaughtCriticalMultiplier = read(combatJson, "fleeCaughtCriticalMultiplier", combat.fleeCaughtCriticalMultiplier);
+        combat.fleeCatchSpeedFloor = read(combatJson, "fleeCatchSpeedFloor", combat.fleeCatchSpeedFloor);
+        combat.fleeCatchChanceFloor = read(combatJson, "fleeCatchChanceFloor", combat.fleeCatchChanceFloor);
+        combat.staminaRecoveryFraction = read(combatJson, "staminaRecoveryFraction", combat.staminaRecoveryFraction);
+        combat.defenseVsDefenseStaminaBonus = read(combatJson, "defenseVsDefenseStaminaBonus", combat.defenseVsDefenseStaminaBonus);
+
+        const auto& derivedJson = section(root, "derived");
+        derived.physicalHpBase = read(derivedJson, "physicalHpBase", derived.physicalHpBase);
+        derived.physicalHpConstitution = read(derivedJson, "physicalHpConstitution", derived.physicalHpConstitution);
+        derived.physicalHpStrength = read(derivedJson, "physicalHpStrength", derived.physicalHpStrength);
+        derived.soulHpBase = read(derivedJson, "soulHpBase", derived.soulHpBase);
+        derived.soulHpEssence = read(derivedJson, "soulHpEssence", derived.soulHpEssence);
+        derived.soulHpDivineSense = read(derivedJson, "soulHpDivineSense", derived.soulHpDivineSense);
+        derived.bodyDefenseConstitution = read(derivedJson, "bodyDefenseConstitution", derived.bodyDefenseConstitution);
+        derived.bodyDefenseStrength = read(derivedJson, "bodyDefenseStrength", derived.bodyDefenseStrength);
+        derived.soulDefenseDivineSense = read(derivedJson, "soulDefenseDivineSense", derived.soulDefenseDivineSense);
+        derived.soulDefenseEssence = read(derivedJson, "soulDefenseEssence", derived.soulDefenseEssence);
+        derived.attackSpeedDexterity = read(derivedJson, "attackSpeedDexterity", derived.attackSpeedDexterity);
+        derived.attackSpeedInsight = read(derivedJson, "attackSpeedInsight", derived.attackSpeedInsight);
+        derived.movementDexterity = read(derivedJson, "movementDexterity", derived.movementDexterity);
+        derived.movementStrength = read(derivedJson, "movementStrength", derived.movementStrength);
+        derived.qiPowerQiControl = read(derivedJson, "qiPowerQiControl", derived.qiPowerQiControl);
+        derived.qiPowerRoot = read(derivedJson, "qiPowerRoot", derived.qiPowerRoot);
+        derived.physicalStaminaMultiplier = read(derivedJson, "physicalStaminaMultiplier", derived.physicalStaminaMultiplier);
+        derived.soulPowerDivineSenseWeight = read(derivedJson, "soulPowerDivineSenseWeight", derived.soulPowerDivineSenseWeight);
+        derived.soulPowerEssenceWeight = read(derivedJson, "soulPowerEssenceWeight", derived.soulPowerEssenceWeight);
+        derived.anatomyFloor = read(derivedJson, "anatomyFloor", derived.anatomyFloor);
+
+        if (character.startingMaximumQiMinimum <= 0.0 ||
+            character.startingMaximumQiMaximum < character.startingMaximumQiMinimum)
+            throw std::runtime_error("Invalid starting maximum Qi range");
+        if (cultivation.breakthroughMinimumChance < 0.0 || cultivation.breakthroughMaximumChance > 1.0 ||
+            cultivation.breakthroughMaximumChance < cultivation.breakthroughMinimumChance)
+            throw std::runtime_error("Invalid breakthrough chance bounds");
+        if (combat.staggerMinimumScale < 0.0 || combat.staggerMaximumScale < combat.staggerMinimumScale)
+            throw std::runtime_error("Invalid stagger scale bounds");
+        return true;
+    } catch (const std::exception& exception) {
+        error = exception.what();
+        return false;
+    }
+}
+
+} // namespace terra::config

@@ -1,10 +1,10 @@
 XIANXIA RPG — MASTER FUNCTIONALITY TRACKER
 Implementation checklist and interaction ledger
-Version: Discussion consolidation, 2026-12-02
+Version: Discussion consolidation with implementation review, 2026-12-03
 
 PURPOSE
 =======
-This is the master implementation tracker for all mechanics in the architecture/mechanics specification and original mechanics notes. It is intentionally implementation-oriented. A checked item means implemented and reviewed, not merely designed. No items are currently marked complete.
+This is the master implementation tracker for all mechanics in the architecture/mechanics specification and original mechanics notes. It is intentionally implementation-oriented. A checked item means implemented and reviewed, not merely designed.
 
 STATUS KEY
 ==========
@@ -13,68 +13,68 @@ STATUS KEY
 [x] Implemented and verified
 [?] Needs a design decision before final implementation
 
-Current status: initial project/data/character-creation slice has been started. Build and runtime verification are still pending.
+Current status: Foundation and several domain prototypes are implemented. The smoke tests cover registry loading, character generation, selected cultivation/combat rules, derived stats, and save/load. SDL3/ImGui screens are not covered by automated UI tests, and the domain suite does not establish full feature completeness. NPC simulation, society, and world presentation are data/model prototypes rather than a complete living-world simulation.
 
 0. PROJECT FOUNDATION AND ARCHITECTURE
 ======================================
-[~] Create C++20/CMake/vcpkg/SDL3/Dear ImGui/nlohmann-json project skeleton for Windows native executable (skeleton and manifest added; configure/build not yet verified).
-[~] Enforce four-layer dependency boundaries: data/registry, pure core, systems, presentation/render (initial separation added).
-[ ] Ensure core headers never include SDL/ImGui/platform graphics headers.
-[ ] Establish JSON schema/versioning, identifier conventions, immutable registries, load validation, error reporting.
-[ ] Add configurable formula/balance layer; avoid game stats/rules hardcoded in .cpp.
-[ ] Define save format/version migration approach.
-[ ] Define domain command/event convention between UI, simulation, and save manager.
-[~] Establish data directories and registry loaders for initial character-creation definitions (remaining registries pending).
-[ ] Create application state machine: menu, character creation, overworld, city, combat, breakthrough, alchemy, forging, infiltration, life activities.
-[ ] Establish renderer/HUD layout and theme.
+[x] Create C++20/CMake/vcpkg/SDL3/Dear ImGui/nlohmann-json project skeleton for Windows native executable (configure and build verified with the `windows-msvc` presets; tests run through CTest).
+[x] Enforce four-layer dependency boundaries: data/registry, pure core, systems, presentation/render (TerraDomain static library excludes SDL/ImGui; the app links presentation screens on top).
+[x] Ensure core headers never include SDL/ImGui/platform graphics headers.
+[x] Establish JSON schema/versioning, identifier conventions, immutable registries, load validation, error reporting.
+[x] Add configurable formula/balance layer; avoid game stats/rules hardcoded in .cpp (`data/balance.json` + `BalanceConfig`).
+[~] Define save format/version migration approach (versioned schema-v1 JSON save/load implemented; explicit migrations remain pending).
+[x] Define domain command/event convention between UI, simulation, and save manager (`Command`, `DomainEvent`, `GameSession`).
+[x] Establish data directories and registry loaders for initial character-creation definitions (15 registries plus the item bank).
+[~] Create application state machine: menu, character creation, overworld, city, combat, breakthrough, alchemy, forging, infiltration, life activities (menu, creation, sheet, inventory, cultivation, sparring, and world screens exist; city/alchemy/forging/infiltration screens remain).
+[~] Establish renderer/HUD layout and theme (SDL3/ImGui shell, dark jade/gold theme, screen router, and core HUD readouts exist; full HUD polish remains).
 
 1. DATA REGISTRIES AND VALIDATION
 =================================
-[ ] Elements registry: Seven Laws, four Supreme Edicts, expanded elements; colors, counters, synergies, profound mysteries.
-[ ] Race/subrace registry: starting numeric ranges, grade odds, lifespan range, anatomy, senses, movement, method/body compatibility, elemental leaning.
-[ ] Anatomy registry: shared nodes and species-specific extra nodes/effects; validate node references.
-[ ] Attribute-grade registry: D/C/B/A/S multipliers, ceilings, thresholds, shared grade semantics.
-[ ] Spiritual Root definition schema: grade/value, neutral or 1–3 fixed elemental leanings, rarity and spread parameters.
-[ ] Affinity profile/schema: every registered element receives grade, numeric value, XP, learning speed, resistance, comprehension.
-[ ] Realm registry: mortal and transcendent/divine hierarchy, thresholds, lifespan gains, comprehension requirements, regression thresholds.
-[ ] Cultivation methods registry and runtime-created methods schema: multipliers, requirements, tradeoffs, compatibility, mastery rank.
-[ ] Techniques registry and runtime-created technique schema: requirements, costs, speed, damage pools, targeting factors, rank, level, reactions.
-[ ] Utility skill registry: Appraisal, Spirit Eye, Charm, Illusion, stealth, Discover skills, scheduling, and future skills.
-[ ] Items/equipment/recipes/buildings/world templates registries.
-[ ] Organization/rank/task and relationship-state registries.
-[ ] Farming/business/job/activity definitions.
-[ ] Cross-reference validator for methods/techniques/elements/races/nodes/items/recipes/organizations.
-[ ] Validate missing IDs, duplicate IDs, invalid multipliers/ranges, incompatible requirement references, malformed recipes.
+[x] Elements registry: Seven Laws, four Supreme Edicts, expanded elements; colors, counters, synergies, profound mysteries.
+[x] Race/subrace registry: starting numeric ranges, grade odds, lifespan range, anatomy, senses, movement, method/body compatibility, elemental leaning.
+[x] Anatomy registry: shared nodes and species-specific extra nodes/effects; validate node references.
+[x] Attribute-grade registry: D/C/B/A/S multipliers, ceilings, thresholds, shared grade semantics (ordered through `gradeOrder`).
+[x] Spiritual Root definition schema: grade/value, neutral or 1–3 fixed elemental leanings, rarity and spread parameters.
+[x] Affinity profile/schema: every registered element receives grade, numeric value, XP, learning speed, resistance, comprehension.
+[~] Realm registry: mortal and transcendent/divine hierarchy, thresholds, lifespan gains, comprehension requirements, regression thresholds (hierarchy/thresholds/costs exist; lifespan/comprehension/regression fields remain).
+[~] Cultivation methods registry and runtime-created methods schema: multipliers, requirements, tradeoffs, compatibility, mastery rank (static registry and active-method state exist; runtime creation remains).
+[~] Techniques registry and runtime-created technique schema: requirements, costs, speed, damage pools, targeting factors, rank, level, reactions (static registry and sparring use exist; runtime creation and targeting factors remain).
+[x] Utility skill registry: Appraisal, Spirit Eye, Charm, Illusion, stealth, Discover skills, scheduling, and future skills.
+[x] Items/equipment/recipes/buildings/world templates registries.
+[x] Organization/rank/task and relationship-state registries.
+[x] Farming/business/job/activity definitions.
+[x] Cross-reference validator for methods/techniques/elements/races/nodes/items/recipes/organizations.
+[x] Validate missing IDs, duplicate IDs, invalid multipliers/ranges, incompatible requirement references, malformed recipes.
 [?] Final numeric schema for all multipliers, thresholds, quality grades, and formula parameters.
 
 2. CHARACTER MODEL AND CREATION
 ===============================
-[ ] Implement persistent Character/NPC data model shared by player and NPCs.
-[ ] Implement identity, name, age, life stage, race, subrace, ancestry, dominant racial blend, and history.
-[~] Implement nine core attributes: Strength, Dexterity, Constitution, Spiritual Essence, Divine Sense, Qi Control, Physical Stamina, Qi Stamina, Insight (initial generation/display added; progression pending).
-[~] Implement Spiritual Root as a distinct tenth cultivation attribute with grade/value and fixed birth composition (initial generation/display added; cultivation/rare changes pending).
-[ ] Implement core attribute numeric values and D–S potential grades; C represents average human potential.
-[ ] Implement grade multipliers for growth and usual max; allow beyond-ceiling training/breakthrough at much slower rate.
-[ ] Implement action-based attribute XP meters; later levels cost more; fill gains depend on grade and current numeric value.
-[ ] Implement background selection affecting starting rolls, upbringing, connections/resources; allow up to three rerolls after background choice.
-[~] Implement character birth/stat generation from race/subrace ranges and parent ancestry (initial race/subrace generation added; inheritance pending).
-[~] Implement all-race playability and character-creation UI (starter content and screen added; full catalog/ancestry pending).
-[ ] Implement outlier rolls at overall-profile odds: small 1/10,000; big 1/1,000,000; heavenly 1/1,000,000,000.
-[ ] Implement trait inheritance: dominant ancestry blend first, per-trait parent influence can differ, parent high grades increase child high-grade odds, rare traits can skip generation with fixed chance.
-[ ] Implement race-pairing compatibility matrix; some pairings cannot produce children.
+[~] Implement persistent Character/NPC data model shared by player and NPCs (Character is shared by both; NPC still wraps it).
+[x] Implement identity, name, age, life stage, race, subrace, ancestry, dominant racial blend, and history.
+[~] Implement nine core attributes: Strength, Dexterity, Constitution, Spiritual Essence, Divine Sense, Qi Control, Physical Stamina, Qi Stamina, Insight (generation/display and a training helper exist; action-driven XP integration/UI pending).
+[~] Implement Spiritual Root as a distinct tenth cultivation attribute with generated grade/value and fixed birth composition (generation and cultivation use exist; ordinary mutation is absent; rare item/encounter changes remain pending).
+[x] Implement core attribute numeric values and D–S potential grades; C represents average human potential.
+[~] Implement grade multipliers for growth and usual max; allow beyond-ceiling training/breakthrough at much slower rate (growth/max multipliers are data-driven; beyond-ceiling training remains).
+[~] Implement action-based attribute XP meters; later levels cost more; fill gains depend on grade and current numeric value (training formula and per-attribute XP state exist; action UI remains).
+[x] Implement background selection affecting starting rolls, upbringing, connections/resources; allow up to three rerolls after background choice.
+[x] Implement character birth/stat generation from race/subrace ranges and parent ancestry.
+[x] Implement all-race playability and character-creation UI.
+[x] Implement outlier rolls at overall-profile odds: small 1/10,000; big 1/1,000,000; heavenly 1/1,000,000,000.
+[x] Implement trait inheritance: dominant ancestry blend first, per-trait parent influence can differ, parent high grades increase child high-grade odds, rare traits can skip generation with fixed chance.
+[x] Implement race-pairing compatibility matrix; some pairings cannot produce children.
 [?] Determine exact grade distributions, numeric ranges, and outlier trait generation/rarity semantics.
 
 3. SPIRITUAL ROOT AND ELEMENTAL AFFINITIES
 ==========================================
-[ ] Generate Spiritual Root at birth: D–S grade, numeric value, neutral/one/two/three elemental leaning.
-[ ] Make root composition immutable for life; rare encounter/item may change root grade and numeric value only.
-[ ] Apply rarity increase for roots with two/three leanings.
+[x] Generate Spiritual Root at character generation: D–S grade, numeric value, neutral/one/two/three elemental leaning; parent grade inheritance and outlier adjustment are included.
+[~] Keep root composition fixed after generation; no mutation path currently exists, and rare encounter/item changes to grade/value are not implemented.
+[~] Configure composition weights for neutral and one/two/three leanings; this is data-driven, but the intended rarity curve has not been validated statistically.
 [ ] Apply specialization balance: one-element root strongest per-element bonus; more elements spread weaker bonus; neutral root general/no elemental preference.
-[ ] Use Spiritual Root for general Qi sensing, absorption, refinement, and foundation stability; never hard-gate cultivation.
-[ ] Allow low-root cultivators to progress/break through more slowly and riskily.
-[ ] Generate affinity grade for every registered element; D remains usable but extremely weak absent high cultivation.
-[ ] Apply race/subrace shifts to affinity-grade probabilities; humans distribute more evenly.
-[ ] Track affinity current numeric strength, XP bar, learning speed, resistance, comprehension separately.
+[~] Use Spiritual Root numeric value/grade in starting Qi, meditation, Qi recovery, and breakthrough chance; general sensing/refinement/foundation stability and broad non-hard-gate rules remain incomplete.
+[~] Low Spiritual Root influences cultivation through configured multipliers; a complete risk/time model is not implemented.
+[~] Generate grade and numeric value for every registered element affinity. Affinity growth/grade-dependent behavior is incomplete.
+[~] Apply race/subrace shifts to affinity-grade probabilities, including relatively even human odds; statistical balance remains to verify.
+[~] Store affinity value, XP, grade multipliers, and a learning-speed field; resistance/comprehension progression and use are not implemented.
 [ ] Award affinity XP from element use, study, and matching environments.
 [ ] On affinity XP fill, raise numeric affinity by grade-dependent amount; later progression costs may increase.
 [ ] Apply affinity numeric value to matching technique output and Qi cost.
@@ -86,16 +86,16 @@ Current status: initial project/data/character-creation slice has been started. 
 
 4. ANATOMY, HEALTH, INJURY, AND AGING
 =====================================
-[ ] Implement anatomy graph with node HP/integrity, max, functional efficiency.
-[ ] Support baseline 11 nodes and arbitrary species-specific extra nodes from JSON.
-[ ] Map node function to attribute/action outputs (legs travel/evasion; arms attack/parry; meridians Qi regen; etc.).
-[ ] Allow unique race nodes to have active functions and be targeted in combat.
-[ ] Implement separate Physical HP and Soul HP; either at zero causes immediate death.
-[ ] Implement BodyDefense and DivineSenseDefense and separate physical/soul damage processing.
-[ ] Implement Physical Stamina costs and time regeneration.
-[ ] Implement current Qi vs maximum Qi separation; skill spends current Qi only.
-[ ] Implement maximum Qi as cultivation capacity; normal increase through cultivation/breakthrough.
-[~] Implement shared cultivation/combat current-Qi pool and Qi Recovery from root, Qi Control, and method; passive daily and faster per-combat-round recovery implemented, affinity/item modifiers pending.
+[~] Implement character anatomy graph with node integrity/max/efficiency and data-driven effects; combat damage uses a separate Combatant copy, so injuries do not yet persist back to the character.
+[~] Load shared and species-specific anatomy nodes from JSON. Several nodes are defined, but complete baseline coverage and all species nodes/effects need audit.
+[~] Apply anatomy effects to selected derived stats (including physical/soul efficiency, speed, movement, defenses, and Qi recovery); all node-to-action effects remain incomplete.
+[~] Generate race-specific nodes and allow combat targeting by node ID; unique-node combat function and full targeting factors remain incomplete.
+[~] Compute separate Physical HP and Soul HP in derived stats and combat; combat checks defeat when either reaches zero. Persistent gameplay-wide death handling remains unimplemented.
+[~] Compute BodyDefense and Soul defense and process physical/soul damage separately in combat; full Divine Sense defense naming/integration remains incomplete.
+[~] Combat techniques spend Physical Stamina and combat exchanges restore stamina (5% base, 5% additional multiplier on defense-vs-defense); out-of-combat time regeneration is pending.
+[x] Separate current Qi from maximum Qi; combat techniques spend from the same current-Qi value shown in cultivation.
+[~] Treat maximum Qi as cultivation capacity and increase it through meditation/breakthrough; regression from crossing realm thresholds is not yet implemented.
+[~] Implement shared cultivation/combat current-Qi pool and Qi Recovery from root, Qi Control, and method; passive daily and faster per-round recovery work in the full-game Sparring screen. Debug Combat does not consistently restore Qi after each exchange; affinity/item modifiers remain pending.
 [ ] Implement Divine Sense recovery over time/rest/cultivation and relevant combat rule.
 [ ] Implement max Qi loss from failed breakthroughs, incompatible methods, severe injury, curses, backlash.
 [ ] Trigger immediate realm regression if max Qi drops below threshold; during combat lock actions for two turns.
@@ -177,21 +177,21 @@ Current status: initial project/data/character-creation slice has been started. 
 [~] Add five offense/five defense manual items, study-to-learn connection, and a training-dummy combat panel; full combat turn pipeline and deck remain pending.
 [ ] No cooldown model; balance via speed, Qi/stamina costs, vulnerability, interrupt/stagger.
 [ ] Implement Divine Sense/Insight scouting vs concealment and partial disclosure.
-[~] Implement Novice combat AI random selection among affordable offensive/defensive skills in sparring; Trained, Tactical, and Genius tiers plus prediction/counter behavior are TODO.
+[~] Implement Novice combat AI random selection among affordable skills in sparring/debug combat; Trained, Tactical, and Genius tiers plus prediction/counter behavior are TODO. If no listed skill is affordable, the UI falls back to its basic action.
 [ ] Implement technique Qi and stamina costs from data.
 [ ] Implement anatomy targeting factors and auto/manual target modes including unique species nodes.
 [~] Implement effective speed ordering and momentum carryover/decay; momentum flip streak remains pending.
-[~] Sparring Phase 1 supports learned defensive skills against the training dummy using full defensive stats; dummy's Novice AI randomly chooses an affordable offense/defense skill. General NPC AI integration and Defense vs Defense recovery remain pending.
-[~] Apply full selected defensive skill stats when defending in sparring; consecutiveDefenseTurns and generic opponent actions remain pending.
-[~] Implement Evade, Parry, Quick Defense, and Endure reactions; reactions do not deal damage to the attacker. Basic Defensive is a learned skill selectable with Quick Defense.
-[~] Evade success chance scales from 0% at half attacker Dexterity to 80% at equal Dexterity; success takes 30% of post-defense incoming damage. Parry requires >=80% Dexterity and >=70% Strength, has the same scaled chance, takes 10% damage on success, and grants momentum.
+[~] Sparring Phase 1 uses separate Attack/Defend/Flee intent and attack/defense technique selectors, with full defensive stats for defending. The sparring partner's Novice AI randomly chooses an affordable offense/defense skill. General NPC AI integration remains pending.
+[~] Apply full selected defensive skill stats when defending in sparring; consecutiveDefenseTurns remains pending.
+[~] Implement Evade, Parry, Quick Defense, and Endure reactions; reactions do not deal damage to the attacker. Basic Defense is a learned Phase 1 defensive technique selectable with Quick Defense.
+[~] Evade success chance scales from 0% at half attacker Dexterity to 80% at equal Dexterity; success takes 30% of post-defense incoming damage. Parry requires >=80% Dexterity and >=70% Strength; success is 20% at the requirement floor, 40% at 100%/100%, and 60% at 200%/200%, interpolated, with future passives able to raise it. Success takes 10% damage and grants momentum.
 [~] Apply physical and soul damage separately, anatomy-target physical hits with weighted global Physical HP, and check death after each strike; full anatomy catalog/functionality pending.
 [~] Stagger interrupts at >=3x effective speed or slower/faster Strength <0.70; otherwise slower damage scales from 35% at 0.70 to 95% at 2.0 Strength ratio.
-[~] Give all generated characters learned Basic Offense and Basic Defensive skills (0.001 Qi each); Qi-free Basic Attack remains available.
-[~] Implement combat round Qi recovery, Qi-free Basic Attack, learned offensive/defensive skills, speed-ordered attack/reaction phases with Phase 2 Attack Through, flee, editable sparring attributes, and damage reports; full turn pipeline and stamina recovery pending.
-[ ] Implement flee command at every action prompt, including prompt after failed attack.
-[ ] Flee speed check; failed-attack immediate flee gets speed debuff.
-[ ] If caught, enemy lands guaranteed critical hit; current exchange ends, combat restarts if player survives.
+[~] Give all generated characters learned Basic Punch and Basic Defense skills (Basic Punch is Qi-free; Basic Defense costs 0.001 Qi); there is no separate Basic Attack action.
+[~] Implement learned offensive/defensive skills, separate Phase 1 attack/defense selection, speed-ordered two-phase attack/reaction flow with pending faster strike, flee pursuit, a compact three-line log cleared every two rounds, optional raw damage readout, editable sparring attributes, and damage reports. Full-game Sparring restores Qi and Stamina after exchanges; Debug Combat restores Stamina but does not consistently restore Qi after all exchange types. Stamina recovers 5% of maximum per exchange, with defense-versus-defense exchanges restoring 5% more.
+[~] Implement flee command at every action prompt, including prompt after failed attack.
+[~] Flee speed check; failed-attack immediate flee gets speed debuff.
+[~] Pursuer chooses whether to chase; a caught escapee takes a guaranteed critical hit and the fight resumes with a new round if alive; an escapee at least 50% faster cannot be caught.
 [ ] Implement two-turn action lock if max Qi regression occurs mid-combat.
 [?] Tune attack speed, momentum probability, failure chances, flee check/debuff, critical multiplier, stagger interpolation, AI matrices.
 

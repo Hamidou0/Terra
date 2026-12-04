@@ -1,5 +1,8 @@
 #include "GameDataRegistry.h"
 
+#include "ItemRegistry.h"
+
+#include <algorithm>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <set>
@@ -18,25 +21,77 @@ json readJson(const std::string& path) {
     return result;
 }
 
+void requireSchema(const json& root, const std::string& file) {
+    if (root.value("schemaVersion", 0) != 1)
+        throw std::runtime_error("Unsupported or missing schemaVersion in " + file + " (expected 1)");
+}
+
 void requireUnique(std::set<std::string>& ids, const std::string& id, const std::string& kind) {
     if (id.empty()) throw std::runtime_error(kind + " has an empty id");
     if (!ids.insert(id).second) throw std::runtime_error("Duplicate " + kind + " id: " + id);
+}
+
+std::vector<std::string> stringArray(const json& node, const char* key) {
+    std::vector<std::string> values;
+    if (!node.contains(key)) return values;
+    for (const auto& entry : node.at(key)) values.push_back(entry.get<std::string>());
+    return values;
+}
+
+double optionalDouble(const json& node, const char* key, double fallback) {
+    if (!node.contains(key)) return fallback;
+    return node.at(key).get<double>();
+}
+
+int optionalInt(const json& node, const char* key, int fallback) {
+    if (!node.contains(key)) return fallback;
+    return node.at(key).get<int>();
+}
+
+std::string optionalString(const json& node, const char* key, const std::string& fallback = {}) {
+    if (!node.contains(key)) return fallback;
+    return node.at(key).get<std::string>();
+}
+
+void requireKnown(const std::set<std::string>& known, const std::string& id, const std::string& kind) {
+    if (!id.empty() && !known.contains(id))
+        throw std::runtime_error("Unknown " + kind + " reference: " + id);
 }
 }
 
 bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error) {
     try {
         const auto attributesJson = readJson(dataDirectory + "/attributes.json");
+        const auto elementsJson = readJson(dataDirectory + "/elements.json");
+        const auto anatomyJson = readJson(dataDirectory + "/anatomy.json");
         const auto racesJson = readJson(dataDirectory + "/races.json");
         const auto backgroundsJson = readJson(dataDirectory + "/backgrounds.json");
-        const auto elementsJson = readJson(dataDirectory + "/elements.json");
         const auto rootJson = readJson(dataDirectory + "/spiritual_root.json");
         const auto realmsJson = readJson(dataDirectory + "/realms.json");
+        const auto methodsJson = readJson(dataDirectory + "/methods.json");
+        const auto techniquesJson = readJson(dataDirectory + "/techniques.json");
+        const auto utilityJson = readJson(dataDirectory + "/utility_skills.json");
+        const auto organizationsJson = readJson(dataDirectory + "/organizations.json");
+        const auto activitiesJson = readJson(dataDirectory + "/activities.json");
+        const auto recipesJson = readJson(dataDirectory + "/recipes.json");
+        const auto buildingsJson = readJson(dataDirectory + "/buildings.json");
+        const auto templatesJson = readJson(dataDirectory + "/world_templates.json");
 
-        if (attributesJson.value("schemaVersion", 0) != 1 || racesJson.value("schemaVersion", 0) != 1 ||
-            backgroundsJson.value("schemaVersion", 0) != 1 || elementsJson.value("schemaVersion", 0) != 1 ||
-            rootJson.value("schemaVersion", 0) != 1 || realmsJson.value("schemaVersion", 0) != 1)
-            throw std::runtime_error("Unsupported or missing data schemaVersion (expected 1)");
+        requireSchema(attributesJson, "attributes.json");
+        requireSchema(elementsJson, "elements.json");
+        requireSchema(anatomyJson, "anatomy.json");
+        requireSchema(racesJson, "races.json");
+        requireSchema(backgroundsJson, "backgrounds.json");
+        requireSchema(rootJson, "spiritual_root.json");
+        requireSchema(realmsJson, "realms.json");
+        requireSchema(methodsJson, "methods.json");
+        requireSchema(techniquesJson, "techniques.json");
+        requireSchema(utilityJson, "utility_skills.json");
+        requireSchema(organizationsJson, "organizations.json");
+        requireSchema(activitiesJson, "activities.json");
+        requireSchema(recipesJson, "recipes.json");
+        requireSchema(buildingsJson, "buildings.json");
+        requireSchema(templatesJson, "world_templates.json");
 
         std::vector<AttributeDefinition> attributes;
         std::vector<GradeDefinition> grades;
@@ -52,52 +107,112 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
 
         std::set<std::string> gradeIds;
         int totalGradeWeight = 0;
-        for (const auto& [id, item] : attributesJson.at("grades").items()) {
+        const auto& gradeTable = attributesJson.at("grades");
+        std::vector<std::string> gradeOrder;
+        if (attributesJson.contains("gradeOrder")) {
+            for (const auto& entry : attributesJson.at("gradeOrder"))
+                gradeOrder.push_back(entry.get<std::string>());
+        } else {
+            for (const auto& [id, item] : gradeTable.items()) {
+                (void)item;
+                gradeOrder.push_back(id);
+            }
+            std::sort(gradeOrder.begin(), gradeOrder.end());
+        }
+        for (const auto& id : gradeOrder) {
+            if (!gradeTable.contains(id))
+                throw std::runtime_error("gradeOrder references unknown grade: " + id);
             requireUnique(gradeIds, id, "grade");
+            const auto& item = gradeTable.at(id);
             const int weight = item.at("weight").get<int>();
             if (weight <= 0) throw std::runtime_error("Grade weight must be positive: " + id);
             totalGradeWeight += weight;
-            grades.push_back({id, weight, item.at("growthMultiplier").get<double>(), item.at("maximumMultiplier").get<double>()});
+            grades.push_back({id, weight, item.at("growthMultiplier").get<double>(),
+                              item.at("maximumMultiplier").get<double>()});
         }
+        if (gradeIds.size() != gradeTable.size())
+            throw std::runtime_error("gradeOrder does not list every configured grade");
         if (attributes.empty() || grades.empty() || totalGradeWeight <= 0)
             throw std::runtime_error("At least one attribute and grade are required");
 
         std::vector<ElementDefinition> elements;
         std::set<std::string> elementIds;
         for (const auto& item : elementsJson.at("elements")) {
-            const std::string id = item.at("id").get<std::string>();
-            requireUnique(elementIds, id, "element");
-            elements.push_back({id, item.at("name").get<std::string>(), item.at("category").get<std::string>(), item.at("color").get<std::string>()});
+            ElementDefinition element;
+            element.id = item.at("id").get<std::string>();
+            requireUnique(elementIds, element.id, "element");
+            element.name = item.at("name").get<std::string>();
+            element.category = item.at("category").get<std::string>();
+            element.color = item.at("color").get<std::string>();
+            element.counters = stringArray(item, "counters");
+            element.synergies = stringArray(item, "synergies");
+            element.profoundMysteries = stringArray(item, "profoundMysteries");
+            elements.push_back(std::move(element));
         }
+
+        std::vector<AnatomyNodeDefinition> anatomyNodes;
+        std::set<std::string> anatomyNodeIds;
+        for (const auto& item : anatomyJson.at("nodes")) {
+            AnatomyNodeDefinition node;
+            node.id = item.at("id").get<std::string>();
+            requireUnique(anatomyNodeIds, node.id, "anatomy node");
+            node.name = item.at("name").get<std::string>();
+            node.category = item.at("category").get<std::string>();
+            node.weight = item.value("weight", 1.0);
+            node.soulNode = item.value("soul", false);
+            if (node.weight <= 0.0) throw std::runtime_error("Anatomy node weight must be positive: " + node.id);
+            if (item.contains("effects")) {
+                for (const auto& [stat, value] : item.at("effects").items())
+                    node.effects.emplace(stat, value.get<double>());
+            }
+            anatomyNodes.push_back(std::move(node));
+        }
+        if (anatomyNodes.empty()) throw std::runtime_error("Anatomy registry is empty");
 
         std::vector<RaceDefinition> races;
         std::set<std::string> raceIds;
+        std::set<std::string> subraceIds;
         for (const auto& item : racesJson.at("races")) {
             RaceDefinition race;
             race.id = item.at("id").get<std::string>();
             requireUnique(raceIds, race.id, "race");
             race.name = item.at("name").get<std::string>();
             const auto lifespan = item.at("lifespanRangeYears");
-            if (lifespan.size() != 2 || lifespan[0].get<int>() <= 0 || lifespan[0].get<int>() > lifespan[1].get<int>())
+            if (lifespan.size() != 2 || lifespan[0].get<int>() <= 0 ||
+                lifespan[0].get<int>() > lifespan[1].get<int>())
                 throw std::runtime_error("Invalid lifespan range for race " + race.id);
             race.lifespanMinimum = lifespan[0].get<int>();
             race.lifespanMaximum = lifespan[1].get<int>();
-            std::set<std::string> subraceIds;
+            race.baselineAnatomyNodeIds = stringArray(item, "baselineAnatomyNodeIds");
+            race.incompatibleRaceIds = stringArray(item, "incompatibleRaceIds");
             for (const auto& subItem : item.at("subraces")) {
                 SubraceDefinition subrace;
                 subrace.id = subItem.at("id").get<std::string>();
                 requireUnique(subraceIds, subrace.id, "subrace");
                 subrace.name = subItem.at("name").get<std::string>();
                 for (const auto& [attributeId, range] : subItem.at("attributeRanges").items()) {
-                    if (!attributeIds.contains(attributeId)) throw std::runtime_error("Unknown attribute in subrace range: " + attributeId);
+                    requireKnown(attributeIds, attributeId, "attribute");
                     if (range.size() != 2 || range[0].get<double>() > range[1].get<double>())
                         throw std::runtime_error("Invalid subrace range: " + race.id + "/" + subrace.id + "/" + attributeId);
                     subrace.attributeRanges.emplace(attributeId, std::pair{range[0].get<double>(), range[1].get<double>()});
                 }
+                if (subItem.contains("attributeGradeWeights")) {
+                    for (const auto& [attributeId, weight] : subItem.at("attributeGradeWeights").items()) {
+                        requireKnown(attributeIds, attributeId, "attribute");
+                        if (weight.get<double>() <= 0.0)
+                            throw std::runtime_error("Attribute grade weight must be positive: " + attributeId);
+                        subrace.attributeGradeWeights.emplace(attributeId, weight.get<double>());
+                    }
+                }
                 for (const auto& [elementId, weight] : subItem.at("affinityGradeWeights").items()) {
-                    if (!elementIds.contains(elementId)) throw std::runtime_error("Unknown element in subrace affinity weights: " + elementId);
+                    requireKnown(elementIds, elementId, "element");
+                    if (weight.get<double>() <= 0.0)
+                        throw std::runtime_error("Affinity grade weight must be positive: " + elementId);
                     subrace.affinityGradeWeights.emplace(elementId, weight.get<double>());
                 }
+                subrace.extraAnatomyNodeIds = stringArray(subItem, "extraAnatomyNodeIds");
+                subrace.senses = stringArray(subItem, "senses");
+                subrace.movement = optionalDouble(subItem, "movement", 1.0);
                 race.subraces.push_back(std::move(subrace));
             }
             if (race.subraces.empty()) throw std::runtime_error("Race has no subraces: " + race.id);
@@ -112,8 +227,14 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             requireUnique(backgroundIds, background.id, "background");
             background.name = item.at("name").get<std::string>();
             background.description = item.at("description").get<std::string>();
+            background.upbringing = optionalString(item, "upbringing");
+            background.connections = stringArray(item, "connections");
+            background.startingItemIds = stringArray(item, "startingItemIds");
+            background.startingMethodId = optionalString(item, "startingMethodId");
+            background.startingOrganizationId = optionalString(item, "startingOrganizationId");
+            background.startingRankId = optionalString(item, "startingRankId");
             for (const auto& [attributeId, bonus] : item.at("attributeBonuses").items()) {
-                if (!attributeIds.contains(attributeId)) throw std::runtime_error("Unknown background attribute: " + attributeId);
+                requireKnown(attributeIds, attributeId, "attribute");
                 background.attributeBonuses.emplace(attributeId, bonus.get<double>());
             }
             backgrounds.push_back(std::move(background));
@@ -123,7 +244,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
 
         SpiritualRootRules rootRules;
         const auto weights = rootJson.at("compositionWeights");
-        if (weights.size() != 4) throw std::runtime_error("Spiritual root compositionWeights must have 4 entries");
+        if (weights.size() != 4)
+            throw std::runtime_error("Spiritual root compositionWeights must have 4 entries");
         for (const auto& weight : weights) {
             const int parsed = weight.get<int>();
             if (parsed <= 0) throw std::runtime_error("Spiritual root composition weights must be positive");
@@ -155,12 +277,18 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 requireUnique(stageIds, stage.id, "stage in realm " + realm.id);
                 stage.name = stageItem.at("name").get<std::string>();
                 stage.qiThreshold = stageItem.value("qiThreshold", thresholdBase + thresholdStep * stageIndex);
-                stage.breakthroughQiCost = stageItem.value("breakthroughQiCost", item.value("breakthroughQiCost", realmDefaults.at("breakthroughQiCost").get<double>()));
-                stage.baseSuccessChance = stageItem.value("baseSuccessChance", item.value("baseSuccessChance", realmDefaults.at("baseSuccessChance").get<double>()));
-                stage.smallAttributeGain = stageItem.value("smallAttributeGain", item.value("smallAttributeGain", realmDefaults.at("smallAttributeGain").get<double>()));
-                stage.majorAttributeGain = stageItem.value("majorAttributeGain", item.value("majorAttributeGain", realmDefaults.at("majorAttributeGain").get<double>()));
-                stage.baseAttributeShare = stageItem.value("baseAttributeShare", item.value("baseAttributeShare", realmDefaults.at("baseAttributeShare").get<double>()));
-                stage.requiresSpiritualRoot = stageItem.value("requiresSpiritualRoot", item.value("requiresSpiritualRoot", false));
+                stage.breakthroughQiCost = stageItem.value("breakthroughQiCost",
+                    item.value("breakthroughQiCost", realmDefaults.at("breakthroughQiCost").get<double>()));
+                stage.baseSuccessChance = stageItem.value("baseSuccessChance",
+                    item.value("baseSuccessChance", realmDefaults.at("baseSuccessChance").get<double>()));
+                stage.smallAttributeGain = stageItem.value("smallAttributeGain",
+                    item.value("smallAttributeGain", realmDefaults.at("smallAttributeGain").get<double>()));
+                stage.majorAttributeGain = stageItem.value("majorAttributeGain",
+                    item.value("majorAttributeGain", realmDefaults.at("majorAttributeGain").get<double>()));
+                stage.baseAttributeShare = stageItem.value("baseAttributeShare",
+                    item.value("baseAttributeShare", realmDefaults.at("baseAttributeShare").get<double>()));
+                stage.requiresSpiritualRoot = stageItem.value("requiresSpiritualRoot",
+                    item.value("requiresSpiritualRoot", false));
                 if (stage.qiThreshold < 0.0 || stage.breakthroughQiCost < 0.0 ||
                     stage.baseSuccessChance < 0.0 || stage.baseSuccessChance > 1.0 ||
                     stage.smallAttributeGain < 0.0 || stage.majorAttributeGain < stage.smallAttributeGain ||
@@ -177,11 +305,272 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         if (realms.empty() || realms.front().id != "mortal_body_tempering")
             throw std::runtime_error("Realm hierarchy must begin with mortal_body_tempering");
 
+        std::vector<MethodDefinition> methods;
+        std::set<std::string> methodIds;
+        for (const auto& item : methodsJson.at("methods")) {
+            MethodDefinition method;
+            method.id = item.at("id").get<std::string>();
+            requireUnique(methodIds, method.id, "method");
+            method.name = item.at("name").get<std::string>();
+            method.grade = item.at("grade").get<std::string>();
+            method.description = item.at("description").get<std::string>();
+            for (const auto& [attributeId, multiplier] : item.at("attributeGrowthMultipliers").items()) {
+                requireKnown(attributeIds, attributeId, "attribute");
+                if (multiplier.get<double>() < 0.0)
+                    throw std::runtime_error("Method multiplier must be non-negative: " + method.id + "/" + attributeId);
+                method.attributeGrowthMultipliers.emplace(attributeId, multiplier.get<double>());
+            }
+            method.qiCapacityMultiplier = optionalDouble(item, "qiCapacityMultiplier", 1.0);
+            method.qiRecoveryMultiplier = optionalDouble(item, "qiRecoveryMultiplier", 1.0);
+            method.lifespanMultiplier = optionalDouble(item, "lifespanMultiplier", 1.0);
+            method.tags = stringArray(item, "tags");
+            if (item.contains("requirements")) {
+                const auto& requirements = item.at("requirements");
+                if (requirements.contains("attributes")) {
+                    for (const auto& [attributeId, value] : requirements.at("attributes").items())
+                        method.requirements.attributes.emplace(attributeId, value.get<double>());
+                }
+                method.requirements.elements = stringArray(requirements, "elements");
+                method.requirements.anatomyNodes = stringArray(requirements, "anatomy");
+            }
+            methods.push_back(std::move(method));
+        }
+
+        std::vector<TechniqueDefinition> techniques;
+        std::set<std::string> techniqueIds;
+        for (const auto& item : techniquesJson.at("techniques")) {
+            TechniqueDefinition technique;
+            technique.id = item.at("id").get<std::string>();
+            requireUnique(techniqueIds, technique.id, "technique");
+            technique.name = item.at("name").get<std::string>();
+            technique.role = item.at("role").get<std::string>();
+            if (technique.role != "offense" && technique.role != "defense")
+                throw std::runtime_error("Technique role must be offense or defense: " + technique.id);
+            technique.description = item.value("description", std::string{});
+            technique.elementId = optionalString(item, "elementId");
+            technique.qiCost = optionalDouble(item, "qiCost", 0.0);
+            technique.staminaCost = optionalDouble(item, "staminaCost", 0.0);
+            technique.speed = optionalDouble(item, "speed", 1.0);
+            technique.physicalDamage = optionalDouble(item, "physicalDamage", 0.0);
+            technique.soulDamage = optionalDouble(item, "soulDamage", 0.0);
+            technique.physicalDefense = optionalDouble(item, "physicalDefense", 0.0);
+            technique.soulDefense = optionalDouble(item, "soulDefense", 0.0);
+            technique.rank = optionalInt(item, "rank", 1);
+            technique.maxLevel = optionalInt(item, "maxLevel", 10);
+            if (technique.qiCost < 0.0 || technique.staminaCost < 0.0 || technique.speed <= 0.0 ||
+                technique.rank < 1 || technique.maxLevel < 1)
+                throw std::runtime_error("Invalid technique values: " + technique.id);
+            if (item.contains("requirements")) {
+                const auto& requirements = item.at("requirements");
+                if (requirements.contains("attributes")) {
+                    for (const auto& [attributeId, value] : requirements.at("attributes").items())
+                        technique.requirements.attributes.emplace(attributeId, value.get<double>());
+                }
+                technique.requirements.elements = stringArray(requirements, "elements");
+                technique.requirements.anatomyNodes = stringArray(requirements, "anatomy");
+            }
+            techniques.push_back(std::move(technique));
+        }
+
+        std::vector<UtilitySkillDefinition> utilitySkills;
+        std::set<std::string> utilityIds;
+        for (const auto& item : utilityJson.at("skills")) {
+            UtilitySkillDefinition skill;
+            skill.id = item.at("id").get<std::string>();
+            requireUnique(utilityIds, skill.id, "utility skill");
+            skill.name = item.at("name").get<std::string>();
+            skill.description = item.at("description").get<std::string>();
+            skill.attribute = optionalString(item, "attribute");
+            skill.resource = optionalString(item, "resource");
+            skill.baseCost = optionalDouble(item, "baseCost", 0.0);
+            skill.discoverWeight = optionalDouble(item, "discoverWeight", 1.0);
+            utilitySkills.push_back(std::move(skill));
+        }
+
+        std::vector<OrganizationDefinition> organizations;
+        std::set<std::string> organizationIds;
+        for (const auto& item : organizationsJson.at("organizations")) {
+            OrganizationDefinition organization;
+            organization.id = item.at("id").get<std::string>();
+            requireUnique(organizationIds, organization.id, "organization");
+            organization.name = item.at("name").get<std::string>();
+            organization.type = item.at("type").get<std::string>();
+            organization.description = item.value("description", std::string{});
+            std::set<std::string> rankIds;
+            for (const auto& rankItem : item.at("ranks")) {
+                RankDefinition rank;
+                rank.id = rankItem.at("id").get<std::string>();
+                requireUnique(rankIds, rank.id, "rank in organization " + organization.id);
+                rank.name = rankItem.at("name").get<std::string>();
+                rank.minimumContribution = rankItem.value("minimumContribution", 0.0);
+                organization.ranks.push_back(std::move(rank));
+            }
+            std::set<std::string> taskIds;
+            for (const auto& taskItem : item.at("tasks")) {
+                OrganizationTaskDefinition task;
+                task.id = taskItem.at("id").get<std::string>();
+                requireUnique(taskIds, task.id, "task in organization " + organization.id);
+                task.name = taskItem.at("name").get<std::string>();
+                task.description = taskItem.value("description", std::string{});
+                task.service = taskItem.value("service", 0.0);
+                task.reputation = taskItem.value("reputation", 0.0);
+                task.contribution = taskItem.value("contribution", 0.0);
+                task.loyalty = taskItem.value("loyalty", 0.0);
+                organization.tasks.push_back(std::move(task));
+            }
+            organizations.push_back(std::move(organization));
+        }
+
+        std::vector<RelationshipStateDefinition> relationshipStates;
+        std::set<std::string> relationshipStateIds;
+        for (const auto& item : organizationsJson.at("relationshipStates")) {
+            RelationshipStateDefinition state;
+            state.id = item.at("id").get<std::string>();
+            requireUnique(relationshipStateIds, state.id, "relationship state");
+            state.name = item.at("name").get<std::string>();
+            state.description = item.value("description", std::string{});
+            relationshipStates.push_back(std::move(state));
+        }
+
+        std::vector<ActivityDefinition> activities;
+        std::set<std::string> activityIds;
+        for (const auto& item : activitiesJson.at("activities")) {
+            ActivityDefinition activity;
+            activity.id = item.at("id").get<std::string>();
+            requireUnique(activityIds, activity.id, "activity");
+            activity.name = item.at("name").get<std::string>();
+            activity.category = item.at("category").get<std::string>();
+            activity.description = item.value("description", std::string{});
+            activity.attributeIds = stringArray(item, "attributeIds");
+            activity.baseHours = optionalDouble(item, "baseHours", 1.0);
+            activities.push_back(std::move(activity));
+        }
+
+        std::vector<RecipeDefinition> recipes;
+        std::set<std::string> recipeIds;
+        for (const auto& item : recipesJson.at("recipes")) {
+            RecipeDefinition recipe;
+            recipe.id = item.at("id").get<std::string>();
+            requireUnique(recipeIds, recipe.id, "recipe");
+            recipe.name = item.at("name").get<std::string>();
+            recipe.category = item.at("category").get<std::string>();
+            recipe.outputItemId = item.at("outputItemId").get<std::string>();
+            recipe.outputQuantity = optionalInt(item, "outputQuantity", 1);
+            recipe.difficulty = optionalDouble(item, "difficulty", 1.0);
+            if (recipe.outputQuantity <= 0 || recipe.difficulty <= 0.0)
+                throw std::runtime_error("Invalid recipe values: " + recipe.id);
+            for (const auto& ingredient : item.at("ingredients")) {
+                RecipeIngredient parsed;
+                parsed.itemId = ingredient.at("itemId").get<std::string>();
+                parsed.quantity = ingredient.value("quantity", 1);
+                if (parsed.quantity <= 0) throw std::runtime_error("Invalid recipe ingredient quantity: " + recipe.id);
+                recipe.ingredients.push_back(std::move(parsed));
+            }
+            recipes.push_back(std::move(recipe));
+        }
+
+        std::vector<BuildingDefinition> buildings;
+        std::set<std::string> buildingIds;
+        for (const auto& item : buildingsJson.at("buildings")) {
+            BuildingDefinition building;
+            building.id = item.at("id").get<std::string>();
+            requireUnique(buildingIds, building.id, "building");
+            building.name = item.at("name").get<std::string>();
+            building.facilityType = item.at("facilityType").get<std::string>();
+            building.description = item.value("description", std::string{});
+            building.serviceActivityIds = stringArray(item, "serviceActivityIds");
+            buildings.push_back(std::move(building));
+        }
+
+        std::vector<WorldTemplateDefinition> worldTemplates;
+        std::set<std::string> templateIds;
+        for (const auto& item : templatesJson.at("templates")) {
+            WorldTemplateDefinition worldTemplate;
+            worldTemplate.id = item.at("id").get<std::string>();
+            requireUnique(templateIds, worldTemplate.id, "world template");
+            worldTemplate.name = item.at("name").get<std::string>();
+            worldTemplate.description = item.value("description", std::string{});
+            worldTemplate.settlementCount = optionalInt(item, "settlementCount", 1);
+            worldTemplate.raceIds = stringArray(item, "raceIds");
+            if (worldTemplate.settlementCount <= 0)
+                throw std::runtime_error("World template settlementCount must be positive: " + worldTemplate.id);
+            worldTemplates.push_back(std::move(worldTemplate));
+        }
+
+        // Internal cross-reference validation.
+        for (const auto& element : elements) {
+            for (const auto& counter : element.counters) requireKnown(elementIds, counter, "element counter");
+            for (const auto& synergy : element.synergies) requireKnown(elementIds, synergy, "element synergy");
+        }
+        for (const auto& race : races) {
+            for (const auto& nodeId : race.baselineAnatomyNodeIds) requireKnown(anatomyNodeIds, nodeId, "anatomy node");
+            for (const auto& otherRace : race.incompatibleRaceIds) requireKnown(raceIds, otherRace, "incompatible race");
+            for (const auto& subrace : race.subraces) {
+                for (const auto& nodeId : subrace.extraAnatomyNodeIds) requireKnown(anatomyNodeIds, nodeId, "anatomy node");
+                for (const auto& [attributeId, weight] : subrace.attributeGradeWeights) {
+                    (void)weight;
+                    requireKnown(attributeIds, attributeId, "attribute grade weight");
+                }
+            }
+        }
+        for (const auto& background : backgrounds) {
+            requireKnown(methodIds, background.startingMethodId, "starting method");
+            if (!background.startingOrganizationId.empty()) {
+                const auto organization = std::find_if(organizations.begin(), organizations.end(),
+                    [&background](const auto& entry) { return entry.id == background.startingOrganizationId; });
+                if (organization == organizations.end())
+                    throw std::runtime_error("Unknown starting organization: " + background.startingOrganizationId);
+                if (!background.startingRankId.empty()) {
+                    const bool rankFound = std::any_of(organization->ranks.begin(), organization->ranks.end(),
+                        [&background](const auto& rank) { return rank.id == background.startingRankId; });
+                    if (!rankFound)
+                        throw std::runtime_error("Unknown starting rank: " + background.startingRankId);
+                }
+            }
+        }
+        for (const auto& method : methods) {
+            requireKnown(gradeIds, method.grade, "method grade");
+            for (const auto& [attributeId, value] : method.requirements.attributes) {
+                (void)value;
+                requireKnown(attributeIds, attributeId, "method requirement");
+            }
+            for (const auto& elementId : method.requirements.elements) requireKnown(elementIds, elementId, "method element");
+            for (const auto& nodeId : method.requirements.anatomyNodes) requireKnown(anatomyNodeIds, nodeId, "method anatomy");
+        }
+        for (const auto& technique : techniques) {
+            requireKnown(elementIds, technique.elementId, "technique element");
+            for (const auto& [attributeId, value] : technique.requirements.attributes) {
+                (void)value;
+                requireKnown(attributeIds, attributeId, "technique requirement");
+            }
+            for (const auto& elementId : technique.requirements.elements) requireKnown(elementIds, elementId, "technique element");
+            for (const auto& nodeId : technique.requirements.anatomyNodes) requireKnown(anatomyNodeIds, nodeId, "technique anatomy");
+        }
+        for (const auto& skill : utilitySkills) requireKnown(attributeIds, skill.attribute, "utility skill attribute");
+        for (const auto& activity : activities) {
+            for (const auto& attributeId : activity.attributeIds) requireKnown(attributeIds, attributeId, "activity attribute");
+        }
+        for (const auto& building : buildings) {
+            for (const auto& activityId : building.serviceActivityIds) requireKnown(activityIds, activityId, "building service activity");
+        }
+        for (const auto& worldTemplate : worldTemplates) {
+            for (const auto& raceId : worldTemplate.raceIds) requireKnown(raceIds, raceId, "world template race");
+        }
         attributes_ = std::move(attributes);
         grades_ = std::move(grades);
         races_ = std::move(races);
         backgrounds_ = std::move(backgrounds);
         elements_ = std::move(elements);
+        anatomyNodes_ = std::move(anatomyNodes);
+        methods_ = std::move(methods);
+        techniques_ = std::move(techniques);
+        utilitySkills_ = std::move(utilitySkills);
+        organizations_ = std::move(organizations);
+        relationshipStates_ = std::move(relationshipStates);
+        activities_ = std::move(activities);
+        recipes_ = std::move(recipes);
+        buildings_ = std::move(buildings);
+        worldTemplates_ = std::move(worldTemplates);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         return true;
@@ -189,6 +578,75 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         error = exception.what();
         return false;
     }
+}
+
+bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::string& error) const {
+    try {
+        for (const auto& background : backgrounds_) {
+            for (const auto& itemId : background.startingItemIds) {
+                if (!items.items().contains(itemId))
+                    throw std::runtime_error("Unknown starting item for background " + background.id + ": " + itemId);
+            }
+        }
+        for (const auto& recipe : recipes_) {
+            if (!items.items().contains(recipe.outputItemId))
+                throw std::runtime_error("Unknown recipe output item: " + recipe.outputItemId);
+            for (const auto& ingredient : recipe.ingredients) {
+                if (!items.items().contains(ingredient.itemId))
+                    throw std::runtime_error("Unknown recipe ingredient: " + ingredient.itemId);
+            }
+        }
+        for (const auto& [itemId, item] : items.items()) {
+            (void)itemId;
+            if (!item.grantedSkillId.empty() && !technique(item.grantedSkillId))
+                throw std::runtime_error("Item references unknown technique: " + item.grantedSkillId);
+        }
+        return true;
+    } catch (const std::exception& exception) {
+        error = exception.what();
+        return false;
+    }
+}
+
+const AnatomyNodeDefinition* GameDataRegistry::anatomyNode(const std::string& id) const {
+    const auto found = std::find_if(anatomyNodes_.begin(), anatomyNodes_.end(),
+        [&id](const auto& node) { return node.id == id; });
+    return found == anatomyNodes_.end() ? nullptr : &*found;
+}
+
+const MethodDefinition* GameDataRegistry::method(const std::string& id) const {
+    const auto found = std::find_if(methods_.begin(), methods_.end(),
+        [&id](const auto& method) { return method.id == id; });
+    return found == methods_.end() ? nullptr : &*found;
+}
+
+const TechniqueDefinition* GameDataRegistry::technique(const std::string& id) const {
+    const auto found = std::find_if(techniques_.begin(), techniques_.end(),
+        [&id](const auto& technique) { return technique.id == id; });
+    return found == techniques_.end() ? nullptr : &*found;
+}
+
+const GradeDefinition* GameDataRegistry::grade(const std::string& id) const {
+    const auto found = std::find_if(grades_.begin(), grades_.end(),
+        [&id](const auto& grade) { return grade.id == id; });
+    return found == grades_.end() ? nullptr : &*found;
+}
+
+const RaceDefinition* GameDataRegistry::race(const std::string& id) const {
+    const auto found = std::find_if(races_.begin(), races_.end(),
+        [&id](const auto& race) { return race.id == id; });
+    return found == races_.end() ? nullptr : &*found;
+}
+
+const ElementDefinition* GameDataRegistry::element(const std::string& id) const {
+    const auto found = std::find_if(elements_.begin(), elements_.end(),
+        [&id](const auto& element) { return element.id == id; });
+    return found == elements_.end() ? nullptr : &*found;
+}
+
+int GameDataRegistry::gradeRank(const std::string& id) const {
+    for (std::size_t i = 0; i < grades_.size(); ++i) if (grades_[i].id == id) return static_cast<int>(i);
+    return -1;
 }
 
 } // namespace terra::registry

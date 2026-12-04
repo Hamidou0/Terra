@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "elements": [
-    { "id": "earth", "name": "Earth", "category": "elemental_law", "color": "#A98252" },
-    { "id": "wind", "name": "Wind", "category": "elemental_law", "color": "#85C6A3" },
-    { "id": "water", "name": "Water", "category": "elemental_law", "color": "#5B9BD5" },
-    { "id": "fire", "name": "Fire", "category": "elemental_law", "color": "#E56B45" },
-    { "id": "lightning", "name": "Lightning", "category": "elemental_law", "color": "#E8D45C" },
-    { "id": "light", "name": "Light", "category": "elemental_law", "color": "#F1E8B8" },
-    { "id": "darkness", "name": "Darkness", "category": "elemental_law", "color": "#765A9E" },
-    { "id": "life", "name": "Life", "category": "supreme_edict", "color": "#62B36F" },
-    { "id": "death", "name": "Death", "category": "supreme_edict", "color": "#6F6574" },
-    { "id": "destruction", "name": "Destruction", "category": "supreme_edict", "color": "#C84C4C" },
-    { "id": "fate", "name": "Fate", "category": "supreme_edict", "color": "#D5B45B" },
-    { "id": "metal", "name": "Metal", "category": "expanded", "color": "#A9B2BD" },
-    { "id": "wood", "name": "Wood", "category": "expanded", "color": "#4F8B57" },
-    { "id": "ice", "name": "Ice", "category": "expanded", "color": "#9BD6E8" },
-    { "id": "space", "name": "Space", "category": "expanded", "color": "#8071B1" },
-    { "id": "time", "name": "Time", "category": "expanded", "color": "#C1A36A" }
+    { "id": "earth", "name": "Earth", "category": "elemental_law", "color": "#A98252", "counters": ["wind"], "synergies": ["metal", "wood"], "profoundMysteries": ["Mountain-Suppressing Seal", "Unbroken Earth Body"] },
+    { "id": "wind", "name": "Wind", "category": "elemental_law", "color": "#85C6A3", "counters": ["earth"], "synergies": ["lightning", "wood"], "profoundMysteries": ["Ten-Thousand Li Gale"] },
+    { "id": "water", "name": "Water", "category": "elemental_law", "color": "#5B9BD5", "counters": ["fire"], "synergies": ["wood", "ice"], "profoundMysteries": ["Abyssal Tide Scripture"] },
+    { "id": "fire", "name": "Fire", "category": "elemental_law", "color": "#E56B45", "counters": ["water", "ice"], "synergies": ["wind", "lightning"], "profoundMysteries": ["Nine Suns True Flame"] },
+    { "id": "lightning", "name": "Lightning", "category": "elemental_law", "color": "#E8D45C", "counters": ["wind"], "synergies": ["fire", "light"], "profoundMysteries": ["Heavenly Tribulation Palm"] },
+    { "id": "light", "name": "Light", "category": "elemental_law", "color": "#F1E8B8", "counters": ["darkness"], "synergies": ["life", "lightning"], "profoundMysteries": ["Dawn-Reflecting Mirror"] },
+    { "id": "darkness", "name": "Darkness", "category": "elemental_law", "color": "#765A9E", "counters": ["light"], "synergies": ["death", "space"], "profoundMysteries": ["Devouring Night Veil"] },
+    { "id": "life", "name": "Life", "category": "supreme_edict", "color": "#62B36F", "counters": ["death"], "synergies": ["light", "wood"], "profoundMysteries": ["Undying Spring Edict"] },
+    { "id": "death", "name": "Death", "category": "supreme_edict", "color": "#6F6574", "counters": ["life"], "synergies": ["darkness"], "profoundMysteries": ["Soul-Reaping Edict"] },
+    { "id": "destruction", "name": "Destruction", "category": "supreme_edict", "color": "#C84C4C", "counters": ["earth"], "synergies": ["fire", "metal"], "profoundMysteries": ["World-Cleaving Edict"] },
+    { "id": "fate", "name": "Fate", "category": "supreme_edict", "color": "#D5B45B", "counters": ["time"], "synergies": ["space"], "profoundMysteries": ["Karmic Thread Severance"] },
+    { "id": "metal", "name": "Metal", "category": "expanded", "color": "#A9B2BD", "counters": ["wood"], "synergies": ["earth", "fire"], "profoundMysteries": ["Ten-Thousand Blade Art"] },
+    { "id": "wood", "name": "Wood", "category": "expanded", "color": "#4F8B57", "counters": ["earth"], "synergies": ["water", "life"], "profoundMysteries": ["World Tree Root Art"] },
+    { "id": "ice", "name": "Ice", "category": "expanded", "color": "#9BD6E8", "counters": ["water"], "synergies": ["water", "wind"], "profoundMysteries": ["Eternal Frost Tomb"] },
+    { "id": "space", "name": "Space", "category": "expanded", "color": "#8071B1", "counters": ["time"], "synergies": ["darkness", "fate"], "profoundMysteries": ["Fold-Space Step"] },
+    { "id": "time", "name": "Time", "category": "expanded", "color": "#C1A36A", "counters": ["fate"], "synergies": ["space"], "profoundMysteries": ["Stilled Moment"] }
   ]
 }

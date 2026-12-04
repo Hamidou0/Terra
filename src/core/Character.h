@@ -3,8 +3,11 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "core/Anatomy.h"
+#include "core/Ancestry.h"
 #include "core/Cultivation.h"
 #include "core/Inventory.h"
+#include "core/Society.h"
 
 namespace terra::core {
 
@@ -44,15 +47,26 @@ struct Character {
     std::string subraceName;
     std::string backgroundId;
     std::string backgroundName;
+    std::string history;
+    std::string familyId;
+    std::string lifeStage{"adult"};
     int age{18};
+    int elapsedDaysInYear{0};
+    int lifespanYears{80};
+    int maximumLifespan{80};
     int rerollsRemaining{3};
+    double movementMultiplier{1.0};
     std::unordered_map<std::string, AttributeState> attributes;
     MethodAttributeValues cultivationMethodAttributeValues;
     std::unordered_map<std::string, AffinityState> affinities;
     SpiritualRootState spiritualRoot;
     CultivationState cultivation;
     Inventory inventory;
+    AnatomyState anatomy;
+    AncestryState ancestry;
+    SocialProfile society;
     std::vector<std::string> learnedCombatSkills;
+    std::vector<std::string> rememberedKnowledge;
 };
 
 inline double effectiveAttributeValue(const Character& character, const std::string& attributeId) {

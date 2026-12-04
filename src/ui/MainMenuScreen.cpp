@@ -1,0 +1,56 @@
+#include "MainMenuScreen.h"
+
+#include <imgui.h>
+#include <string>
+
+namespace terra::ui {
+
+void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, bool& quitRequested) {
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->WorkPos);
+    ImGui::SetNextWindowSize(viewport->WorkSize);
+    ImGui::Begin("Terra — Main Menu", nullptr,
+        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoBringToFrontOnFocus);
+
+    ImGui::Dummy(ImVec2(0.0f, 90.0f));
+    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "T E R R A");
+    ImGui::TextDisabled("A xianxia-inspired sandbox of cultivation, combat, and mortal life.");
+    ImGui::Dummy(ImVec2(0.0f, 30.0f));
+
+    if (ImGui::Button("New Game", ImVec2(240.0f, 38.0f))) {
+        session.setStatus("Choose an origin and background.");
+        screen = app::AppScreen::CharacterCreation;
+    }
+    ImGui::BeginDisabled(!session.saveExists());
+    if (ImGui::Button("Continue", ImVec2(240.0f, 38.0f))) {
+        std::string message;
+        if (session.load(message)) {
+            session.setStatus(message);
+            screen = app::AppScreen::CharacterSheet;
+        } else {
+            session.setStatus(message);
+        }
+    }
+    ImGui::EndDisabled();
+    if (ImGui::Button("Quit", ImVec2(240.0f, 38.0f))) quitRequested = true;
+
+    if (!session.status().empty()) {
+        ImGui::Dummy(ImVec2(0.0f, 18.0f));
+        ImGui::TextWrapped("%s", session.status().c_str());
+    }
+    ImGui::Dummy(ImVec2(0.0f, 30.0f));
+    ImGui::Separator();
+    if (ImGui::CollapsingHeader("Debug Tools", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TextDisabled("Test systems without starting a run.");
+        if (ImGui::Button("Combat Sandbox", ImVec2(240.0f, 32.0f)))
+            screen = app::AppScreen::DebugCombat;
+        ImGui::TextDisabled("Edit two fighters, choose each side's action, or let the AI fight.");
+    }
+    ImGui::Separator();
+    ImGui::TextDisabled("Save slot: %s", session.savePath().c_str());
+    ImGui::TextDisabled("Data-driven prototype — external JSON definitions, pure C++ domain, SDL3/ImGui presentation.");
+    ImGui::End();
+}
+
+} // namespace terra::ui

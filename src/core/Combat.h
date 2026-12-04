@@ -18,10 +18,14 @@ struct Combatant {
     double strength{5.0};
     double speed{5.0};
     double physicalStamina{100.0};
+    double maximumPhysicalStamina{100.0};
     double dexterity{5.0};
     double momentum{};
     int staggeredTurns{};
     std::unordered_map<std::string, double> anatomyHealth;
+    std::unordered_map<std::string, double> anatomyMaximumHealth;
+    std::unordered_map<std::string, double> anatomyWeights;
+    std::unordered_map<std::string, bool> anatomySoulNodes;
     std::string targetAnatomy{"torso"};
     double* sharedCurrentQi{};
     double qiRecoveryPerRound{1.0};
@@ -56,6 +60,10 @@ struct CombatResult {
     double soulDamage{};
     bool combatEnded{};
     bool playerEscaped{};
+    // True when the acting technique/reaction succeeded on its own terms.
+    // A successful Evade or Parry can still take chip damage, so callers must
+    // not infer success from damage alone.
+    bool succeeded{};
 };
 
 struct CombatTurnState {

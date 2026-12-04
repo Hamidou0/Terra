@@ -1,0 +1,188 @@
+#include "GameSession.h"
+
+#include "systems/NpcSimulationEngine.h"
+#include "systems/SaveManager.h"
+
+#include <algorithm>
+
+namespace terra::app {
+namespace {
+std::string defaultSavePath() {
+#ifdef TERRA_SAVE_DIR
+    return std::string(TERRA_SAVE_DIR) + "/slot1.json";
+#else
+    return "saves/slot1.json";
+#endif
+}
+}
+
+GameSession::GameSession(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
+                         const config::BalanceConfig& balance)
+    : data_(data), items_(items), balance_(balance),
+      cultivation_(data, balance), combat_(balance), derived_(data, balance),
+      savePath_(defaultSavePath()) {}
+
+void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId) {
+    state_ = core::GameState{};
+    events_.clear();
+    state_.hasCharacter = true;
+    state_.worldTemplateId = worldTemplateId;
+    state_.character = std::move(character);
+    recordEvent(core::DomainEventType::CharacterCreated,
+        state_.character.name + " begins a new journey as a " + state_.character.subraceName + ".");
+}
+
+void GameSession::recordEvent(core::DomainEventType type, const std::string& message) {
+    events_.push_back({state_.world.day, type, message});
+    if (events_.size() > 200) events_.erase(events_.begin(), events_.begin() + 50);
+}
+
+core::CommandResult GameSession::execute(const core::Command& command) {
+    core::CommandResult result;
+    if (!state_.hasCharacter && command.type != core::CommandType::Load &&
+        command.type != core::CommandType::Save) {
+        result.message = "No character is loaded.";
+        return result;
+    }
+    switch (command.type) {
+        case core::CommandType::Meditate: {
+            const auto meditation = cultivation_.meditate(character(), character().cultivation,
+                command.amount, 1.0);
+            result.success = meditation.success;
+            result.message = meditation.message;
+            if (meditation.success)
+                recordEvent(core::DomainEventType::Meditation,
+                    "Meditated for " + std::to_string(command.amount) + " hours; Qi +" +
+                    std::to_string(meditation.qiGained) + ".");
+            return result;
+        }
+        case core::CommandType::AttemptBreakthrough: {
+            const auto breakthrough = cultivation_.attemptBreakthrough(character(), character().cultivation);
+            result.success = breakthrough.success;
+            result.message = breakthrough.message;
+            if (breakthrough.success)
+                recordEvent(core::DomainEventType::Breakthrough, breakthrough.message);
+            return result;
+        }
+        case core::CommandType::SwitchMethod: {
+            result.success = cultivation_.switchActiveMethod(character(), command.targetId);
+            result.message = result.success ? "Active cultivation method changed."
+                                            : "That method is not in the character's grimoire.";
+            if (result.success)
+                recordEvent(core::DomainEventType::MethodChanged, command.targetId.empty()
+                    ? "Stopped active cultivation." : "Began cultivating " + command.targetId + ".");
+            return result;
+        }
+        case core::CommandType::AdvanceDay: {
+            advanceDay();
+            result.success = true;
+            result.message = "One day passes; the world continues moving.";
+            return result;
+        }
+        case core::CommandType::StudyManual: {
+            const auto item = items_.items().find(command.targetId);
+            if (item == items_.items().end() || item->second.grantedSkillId.empty()) {
+                result.message = "That item is not a readable manual.";
+                return result;
+            }
+            const bool owned = std::any_of(character().inventory.stacks.begin(), character().inventory.stacks.end(),
+                [&command](const auto& stack) { return stack.itemId == command.targetId && stack.quantity > 0; });
+            if (!owned) {
+                result.message = "The manual is not in the character's inventory.";
+                return result;
+            }
+            const auto& skillId = item->second.grantedSkillId;
+            if (std::find(character().learnedCombatSkills.begin(), character().learnedCombatSkills.end(), skillId) !=
+                character().learnedCombatSkills.end()) {
+                result.message = "That technique is already learned.";
+                return result;
+            }
+            character().learnedCombatSkills.push_back(skillId);
+            result.success = true;
+            result.message = "Studied " + item->second.name + " and learned " + skillId + ".";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::AddItem: {
+            const auto item = items_.items().find(command.targetId);
+            const int quantity = std::max(1, static_cast<int>(command.amount));
+            if (item == items_.items().end() || !character().inventory.add(item->second, quantity)) {
+                result.message = "The item could not be added to the pack.";
+                return result;
+            }
+            result.success = true;
+            result.message = "Added " + item->second.name + ".";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::RemoveItem: {
+            const auto item = items_.items().find(command.targetId);
+            const int quantity = std::max(1, static_cast<int>(command.amount));
+            if (item == items_.items().end() ||
+                !character().inventory.remove(command.targetId, quantity, item->second.weight)) {
+                result.message = "The item could not be removed.";
+                return result;
+            }
+            result.success = true;
+            result.message = "Removed " + item->second.name + ".";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::Save:
+            if (save(result.message)) { result.success = true; return result; }
+            return result;
+        case core::CommandType::Load:
+            if (load(result.message)) { result.success = true; return result; }
+            return result;
+    }
+    result.message = "Unknown command.";
+    return result;
+}
+
+void GameSession::advanceDay() {
+    systems::NpcSimulationEngine::advanceDay(state_.world);
+    auto& player = character();
+    ++player.elapsedDaysInYear;
+    if (player.elapsedDaysInYear >= 365) {
+        player.elapsedDaysInYear = 0;
+        ++player.age;
+    }
+    player.lifeStage = player.age < 6 ? "child" : player.age < 16 ? "youth"
+        : player.age < 60 ? "adult" : "elder";
+    const double recovered = cultivation_.restoreQi(player, 24.0, false);
+    if (recovered > 0.0) {
+        recordEvent(core::DomainEventType::World,
+            "A day passes. Passive Qi recovery: +" + std::to_string(recovered) + ".");
+    } else {
+        recordEvent(core::DomainEventType::World, "A day passes.");
+    }
+}
+
+bool GameSession::save(std::string& message) {
+    std::string error;
+    if (!systems::SaveManager::save(state_, savePath_, error)) {
+        message = "Save failed: " + error;
+        return false;
+    }
+    message = "Game saved to " + savePath_ + ".";
+    recordEvent(core::DomainEventType::Save, message);
+    return true;
+}
+
+bool GameSession::load(std::string& message) {
+    std::string error;
+    if (!systems::SaveManager::load(state_, savePath_, error)) {
+        message = "Load failed: " + error;
+        return false;
+    }
+    events_.clear();
+    message = "Game loaded from " + savePath_ + ".";
+    recordEvent(core::DomainEventType::Load, message);
+    return true;
+}
+
+bool GameSession::saveExists() const {
+    return systems::SaveManager::exists(savePath_);
+}
+
+} // namespace terra::app

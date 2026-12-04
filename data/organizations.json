@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "relationshipStates": [
+    { "id": "acquaintance", "name": "Acquaintance", "description": "A name and a face, nothing more." },
+    { "id": "friend", "name": "Friend", "description": "Shared trust and mutual aid." },
+    { "id": "rival", "name": "Rival", "description": "Respect sharpened by competition." },
+    { "id": "enemy", "name": "Enemy", "description": "An unresolved grievance." },
+    { "id": "kin", "name": "Kin", "description": "Family by blood or oath." },
+    { "id": "mentor", "name": "Mentor", "description": "A teacher who has invested in the character." },
+    { "id": "debtor", "name": "Debtor", "description": "A favor or debt still owed." }
+  ],
+  "organizations": [
+    {
+      "id": "azure_cloud_sect",
+      "name": "Azure Cloud Sect",
+      "type": "sect",
+      "description": "A modest mountain sect known for patient Qi refinement and scholarship.",
+      "ranks": [
+        { "id": "outer_disciple", "name": "Outer Disciple", "minimumContribution": 0 },
+        { "id": "inner_disciple", "name": "Inner Disciple", "minimumContribution": 25 },
+        { "id": "core_disciple", "name": "Core Disciple", "minimumContribution": 100 },
+        { "id": "elder", "name": "Sect Elder", "minimumContribution": 400 }
+      ],
+      "tasks": [
+        { "id": "herb_gathering", "name": "Gather Mountain Herbs", "description": "Collect spirit herbs from the outer slopes.", "service": 2, "reputation": 1, "contribution": 3, "loyalty": 0 },
+        { "id": "patrol", "name": "Patrol the Cloud Steps", "description": "Watch the sect's mountain paths for intruders and beasts.", "service": 4, "reputation": 1, "contribution": 2, "loyalty": 1 },
+        { "id": "lecture_attendance", "name": "Attend the Elder's Lecture", "description": "Study foundational circulation theory.", "service": 1, "reputation": 0, "contribution": 1, "loyalty": 2 }
+      ]
+    },
+    {
+      "id": "ember_forge_guild",
+      "name": "Ember Forge Guild",
+      "type": "guild",
+      "description": "A craftsmen's guild controlling forges, ore routes, and magicite trade.",
+      "ranks": [
+        { "id": "attendant", "name": "Forge Attendant", "minimumContribution": 0 },
+        { "id": "journeyman", "name": "Journeyman Smith", "minimumContribution": 30 },
+        { "id": "master_smith", "name": "Master Smith", "minimumContribution": 150 }
+      ],
+      "tasks": [
+        { "id": "ore_haul", "name": "Haul Ore", "description": "Carry ore from the mine head to the guild forges.", "service": 3, "reputation": 1, "contribution": 2, "loyalty": 0 },
+        { "id": "bellows_work", "name": "Work the Bellows", "description": "Keep the great forge hot through the night.", "service": 4, "reputation": 2, "contribution": 3, "loyalty": 1 },
+        { "id": "rune_cleaning", "name": "Clean Rune Dies", "description": "Maintain the guild's engraving tools.", "service": 1, "reputation": 0, "contribution": 1, "loyalty": 2 }
+      ]
+    },
+    {
+      "id": "green_river_clan",
+      "name": "Green River Clan",
+      "type": "clan",
+      "description": "A river-valley clan that controls farmland, ferries, and irrigation rights.",
+      "ranks": [
+        { "id": "retainer", "name": "Clan Retainer", "minimumContribution": 0 },
+        { "id": "steward", "name": "Clan Steward", "minimumContribution": 40 },
+        { "id": "elder", "name": "Clan Elder", "minimumContribution": 160 }
+      ],
+      "tasks": [
+        { "id": "irrigation_watch", "name": "Watch the Irrigation Gates", "description": "Prevent water theft and keep the channels clear.", "service": 3, "reputation": 1, "contribution": 2, "loyalty": 1 },
+        { "id": "harvest_guard", "name": "Guard the Harvest", "description": "Protect grain stores from bandits and beasts.", "service": 4, "reputation": 2, "contribution": 3, "loyalty": 0 }
+      ]
+    }
+  ]
+}

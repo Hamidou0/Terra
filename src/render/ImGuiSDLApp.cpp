@@ -1,13 +1,24 @@
 #include "ImGuiSDLApp.h"
 
+#include "ui/CharacterCreationScreen.h"
+#include "ui/CharacterSheetScreen.h"
+#include "ui/CultivationScreen.h"
+#include "ui/DebugCombatScreen.h"
+#include "ui/InventoryScreen.h"
+#include "ui/MainMenuScreen.h"
+#include "ui/SparringScreen.h"
+#include "ui/Theme.h"
+#include "ui/WorldScreen.h"
+
 #include <SDL3/SDL.h>
+#include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
-#include <imgui.h>
 
 namespace terra::render {
 
-bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::ItemRegistry& items) {
+bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
+                      const config::BalanceConfig& balance) {
     if (!SDL_Init(SDL_INIT_VIDEO)) return false;
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
@@ -18,14 +29,21 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGui::StyleColorsDark();
-    ImGui::GetStyle().Colors[ImGuiCol_WindowBg] = ImVec4(0.055F, 0.055F, 0.075F, 1.0F);
-    ImGui::GetStyle().Colors[ImGuiCol_Border] = ImVec4(0.18F, 0.44F, 0.34F, 1.0F);
-    ImGui::GetStyle().Colors[ImGuiCol_TitleBgActive] = ImVec4(0.42F, 0.30F, 0.12F, 1.0F);
+    terra::ui::applyTerraTheme();
     ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer3_Init(renderer);
 
-    terra::ui::CharacterCreationScreen screen;
-    terra::core::Character character;
+    app::GameSession session(data, items, balance);
+    app::AppScreen screen = app::AppScreen::MainMenu;
+    ui::MainMenuScreen mainMenu;
+    ui::CharacterCreationScreen characterCreation;
+    ui::CharacterSheetScreen characterSheet;
+    ui::InventoryScreen inventory;
+    ui::CultivationScreen cultivation;
+    ui::SparringScreen sparring;
+    ui::WorldScreen world;
+    ui::DebugCombatScreen debugCombat;
+
     bool running = true;
     while (running) {
         SDL_Event event;
@@ -36,7 +54,34 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
-        screen.draw(data, character, items);
+
+        switch (screen) {
+            case app::AppScreen::MainMenu:
+                mainMenu.draw(session, screen, running);
+                break;
+            case app::AppScreen::CharacterCreation:
+                characterCreation.draw(session, screen);
+                break;
+            case app::AppScreen::CharacterSheet:
+                characterSheet.draw(session, screen);
+                break;
+            case app::AppScreen::Inventory:
+                inventory.draw(session, screen);
+                break;
+            case app::AppScreen::Cultivation:
+                cultivation.draw(session, screen);
+                break;
+            case app::AppScreen::Sparring:
+                sparring.draw(session, screen);
+                break;
+            case app::AppScreen::World:
+                world.draw(session, screen);
+                break;
+            case app::AppScreen::DebugCombat:
+                debugCombat.draw(session, screen);
+                break;
+        }
+
         ImGui::Render();
         SDL_SetRenderDrawColor(renderer, 15, 15, 20, 255);
         SDL_RenderClear(renderer);

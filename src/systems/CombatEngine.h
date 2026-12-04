@@ -1,5 +1,6 @@
 #pragma once
 
+#include "config/BalanceConfig.h"
 #include "core/Combat.h"
 #include "core/Inventory.h"
 
@@ -7,52 +8,76 @@ namespace terra::systems {
 
 class CombatEngine {
 public:
-    static terra::core::CombatResult resolveAttack(terra::core::Combatant& attacker,
-                                                    terra::core::Combatant& defender,
-                                                    terra::core::CombatAction reaction,
-                                                    double basePhysicalDamage,
-                                                    double baseSoulDamage,
-                                                    double damageScale = 1.0);
-    static terra::core::CombatResult attemptFlee(terra::core::Combatant& runner,
-                                                 terra::core::Combatant& pursuer,
-                                                 bool followingFailedAttack);
-    static terra::core::CombatResult useOffensiveSkill(terra::core::Combatant& attacker,
-                                                       terra::core::Combatant& defender,
-                                                       const terra::core::CombatSkill& skill,
-                                                       terra::core::CombatAction reaction,
-                                                       double damageScale = 1.0);
-    static terra::core::CombatResult resolveAttackAgainstDefense(terra::core::Combatant& attacker,
-                                                                  terra::core::Combatant& defender,
-                                                                  const terra::core::CombatSkill& attack,
-                                                                  const terra::core::CombatSkill& defense,
-                                                                  double damageScale = 1.0);
-    static terra::core::CombatResult useDefensiveSkill(terra::core::Combatant& defender,
-                                                       terra::core::Combatant& attacker,
-                                                       const terra::core::CombatSkill& skill,
-                                                       double incomingPhysicalDamage,
-                                                       double incomingSoulDamage);
-    static terra::core::CombatResult useQuickDefense(terra::core::Combatant& defender,
-                                                       terra::core::Combatant& attacker,
-                                                       const terra::core::CombatSkill& skill,
-                                                       double incomingPhysicalDamage,
-                                                       double incomingSoulDamage);
-    static double restoreQiAfterRound(terra::core::Combatant& fighter, double maximumQi);
-    static terra::core::CombatResult performBasicAttack(terra::core::Combatant& attacker,
-                                                        terra::core::Combatant& defender,
-                                                        double damageScale = 1.0);
-    static terra::core::CombatResult performBasicDefense(terra::core::Combatant& defender,
-                                                         double incomingPhysicalDamage,
-                                                         double incomingSoulDamage);
-    static terra::core::CombatResult resolveReaction(terra::core::Combatant& defender,
-        terra::core::Combatant& attacker, terra::core::CombatAction reaction,
-        double physical, double soul);
-    static terra::core::CombatResult reactToAttack(terra::core::Combatant& defender,
-                                                   terra::core::Combatant& attacker,
-                                                   terra::core::CombatAction reaction,
-                                                   double incomingPhysicalDamage,
-                                                   double incomingSoulDamage);
-    static double slowerAttackDamageScale(const terra::core::Combatant& faster,
-                                          const terra::core::Combatant& slower);
+    explicit CombatEngine(const config::BalanceConfig& balance) : balance_(balance) {}
+
+    terra::core::CombatResult resolveAttack(terra::core::Combatant& attacker,
+                                            terra::core::Combatant& defender,
+                                            terra::core::CombatAction reaction,
+                                            double basePhysicalDamage,
+                                            double baseSoulDamage,
+                                            double damageScale = 1.0);
+    bool canCatchFleeing(const terra::core::Combatant& runner,
+                         const terra::core::Combatant& pursuer) const;
+    double fleeCatchChance(const terra::core::Combatant& runner,
+                           const terra::core::Combatant& pursuer) const;
+    // Resolves a pursuer's decision to chase. Applies the guaranteed critical
+    // hit when caught; returns playerEscaped=true when the runner gets away.
+    terra::core::CombatResult resolveFleeCatch(terra::core::Combatant& runner,
+                                               terra::core::Combatant& pursuer);
+    terra::core::CombatResult useOffensiveSkill(terra::core::Combatant& attacker,
+                                                terra::core::Combatant& defender,
+                                                const terra::core::CombatSkill& skill,
+                                                terra::core::CombatAction reaction,
+                                                double damageScale = 1.0);
+    // Debug/sandbox helpers: check and pay a technique's resource cost without
+    // applying its damage. The caller then resolves the attack against the
+    // defender's chosen reaction.
+    bool canAfford(const terra::core::Combatant& user, const terra::core::CombatSkill& skill) const;
+    bool spendSkillCost(terra::core::Combatant& user, const terra::core::CombatSkill& skill);
+    terra::core::CombatResult resolveAttackAgainstDefense(terra::core::Combatant& attacker,
+                                                          terra::core::Combatant& defender,
+                                                          const terra::core::CombatSkill& attack,
+                                                          const terra::core::CombatSkill& defense,
+                                                          double damageScale = 1.0);
+    terra::core::CombatResult useDefensiveSkill(terra::core::Combatant& defender,
+                                                terra::core::Combatant& attacker,
+                                                const terra::core::CombatSkill& skill,
+                                                double incomingPhysicalDamage,
+                                                double incomingSoulDamage);
+    terra::core::CombatResult useQuickDefense(terra::core::Combatant& defender,
+                                              terra::core::Combatant& attacker,
+                                              const terra::core::CombatSkill& skill,
+                                              double incomingPhysicalDamage,
+                                              double incomingSoulDamage);
+    double restoreQiAfterRound(terra::core::Combatant& fighter, double maximumQi);
+    // Restores a fraction of maximum Physical Stamina. Defense-versus-defense
+    // exchanges raise the recovered amount by the configured percentage bonus.
+    double restoreStaminaAfterRound(terra::core::Combatant& fighter, bool defenseVsDefense);
+    terra::core::CombatResult performBasicDefense(terra::core::Combatant& defender,
+                                                  double incomingPhysicalDamage,
+                                                  double incomingSoulDamage);
+    terra::core::CombatResult resolveReaction(terra::core::Combatant& defender,
+                                              terra::core::Combatant& attacker,
+                                              terra::core::CombatAction reaction,
+                                              double physical, double soul);
+    terra::core::CombatResult reactToAttack(terra::core::Combatant& defender,
+                                            terra::core::Combatant& attacker,
+                                            terra::core::CombatAction reaction,
+                                            double incomingPhysicalDamage,
+                                            double incomingSoulDamage);
+    double slowerAttackDamageScale(const terra::core::Combatant& faster,
+                                   const terra::core::Combatant& slower);
+
+private:
+    void applyDamage(terra::core::Combatant& target, double physical, double soul,
+                     const std::string& anatomyNode);
+    double incomingPhysical(const terra::core::Combatant& attacker, double base) const;
+    double evadeChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;
+    double parryChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;
+    void onAttackLanded(terra::core::Combatant& attacker, terra::core::Combatant& defender);
+    void onDefenseSucceeded(terra::core::Combatant& defender, double gain);
+
+    const config::BalanceConfig& balance_;
 };
 
 } // namespace terra::systems

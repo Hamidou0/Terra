@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "methods": [
+    {
+      "id": "azure_breath",
+      "name": "Azure Breath Method",
+      "grade": "C",
+      "description": "A steady breathing method that smooths Qi circulation and recovery.",
+      "attributeGrowthMultipliers": { "qi_control": 1.15, "spiritual_essence": 1.10 },
+      "qiCapacityMultiplier": 1.00,
+      "qiRecoveryMultiplier": 1.10,
+      "lifespanMultiplier": 1.00,
+      "requirements": { "attributes": { "spiritual_essence": 3.0 }, "elements": [], "anatomy": [] },
+      "tags": ["qi", "recovery"]
+    },
+    {
+      "id": "stone_body",
+      "name": "Stone Body Refinement",
+      "grade": "C",
+      "description": "Tempering the flesh and bones without relying on a Spiritual Root.",
+      "attributeGrowthMultipliers": { "strength": 1.25, "constitution": 1.25, "dexterity": 1.05 },
+      "qiCapacityMultiplier": 0.90,
+      "qiRecoveryMultiplier": 0.90,
+      "lifespanMultiplier": 0.95,
+      "requirements": { "attributes": { "constitution": 4.0 }, "elements": [], "anatomy": [] },
+      "tags": ["body", "external"]
+    },
+    {
+      "id": "ember_cycle",
+      "name": "Ember Cycle Art",
+      "grade": "B",
+      "description": "Draws ambient fire-aspected Qi through the meridians in a slow cycle.",
+      "attributeGrowthMultipliers": { "qi_control": 1.20, "spiritual_essence": 1.15 },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.15,
+      "lifespanMultiplier": 1.00,
+      "requirements": { "attributes": { "qi_control": 4.0 }, "elements": ["fire"], "anatomy": ["meridians"] },
+      "tags": ["fire", "qi"]
+    },
+    {
+      "id": "moonlit_script",
+      "name": "Moonlit Script",
+      "grade": "B",
+      "description": "A scholarly method that refines Divine Sense through recitation and observation.",
+      "attributeGrowthMultipliers": { "insight": 1.30, "divine_sense": 1.20 },
+      "qiCapacityMultiplier": 1.10,
+      "qiRecoveryMultiplier": 1.00,
+      "lifespanMultiplier": 1.00,
+      "requirements": { "attributes": { "insight": 5.0 }, "elements": [], "anatomy": ["central_dantian"] },
+      "tags": ["mental", "divine-sense"]
+    },
+    {
+      "id": "void_step",
+      "name": "Void Step Scripture",
+      "grade": "A",
+      "description": "A spatial movement method that folds short distances and sharpens reaction speed.",
+      "attributeGrowthMultipliers": { "dexterity": 1.30, "qi_control": 1.25, "insight": 1.10 },
+      "qiCapacityMultiplier": 1.20,
+      "qiRecoveryMultiplier": 1.00,
+      "lifespanMultiplier": 1.05,
+      "requirements": { "attributes": { "dexterity": 7.0, "qi_control": 6.0 }, "elements": ["space"], "anatomy": ["meridians"] },
+      "tags": ["space", "movement"]
+    },
+    {
+      "id": "astral_light",
+      "name": "Astral Light Canon",
+      "grade": "A",
+      "description": "Condenses starlight into a luminous foundation that strengthens the soul.",
+      "attributeGrowthMultipliers": { "spiritual_essence": 1.35, "divine_sense": 1.30 },
+      "qiCapacityMultiplier": 1.15,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.10,
+      "requirements": { "attributes": { "spiritual_essence": 7.0 }, "elements": ["light"], "anatomy": ["soul_sea"] },
+      "tags": ["light", "soul"]
+    },
+    {
+      "id": "world_root",
+      "name": "World-Root Eternal Method",
+      "grade": "S",
+      "description": "A legendary method said to root the cultivator in the world itself.",
+      "attributeGrowthMultipliers": { "spiritual_essence": 1.50, "qi_control": 1.40, "insight": 1.25 },
+      "qiCapacityMultiplier": 1.30,
+      "qiRecoveryMultiplier": 1.20,
+      "lifespanMultiplier": 1.25,
+      "requirements": { "attributes": { "spiritual_essence": 8.0, "insight": 8.0 }, "elements": ["wood", "life"], "anatomy": ["central_dantian", "soul_sea"] },
+      "tags": ["legendary", "wood", "life"]
+    }
+  ]
+}

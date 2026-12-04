@@ -1,91 +1,48 @@
 #pragma once
 
+#include "registry/Definitions.h"
+
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 namespace terra::registry {
 
-struct AttributeDefinition {
-    std::string id;
-    std::string name;
-    double minimum{};
-    double maximum{};
-};
-
-struct GradeDefinition {
-    std::string id;
-    int weight{};
-    double growthMultiplier{};
-    double maximumMultiplier{};
-};
-
-struct SubraceDefinition {
-    std::string id;
-    std::string name;
-    std::unordered_map<std::string, std::pair<double, double>> attributeRanges;
-    std::unordered_map<std::string, double> affinityGradeWeights;
-};
-
-struct RaceDefinition {
-    std::string id;
-    std::string name;
-    int lifespanMinimum{};
-    int lifespanMaximum{};
-    std::vector<SubraceDefinition> subraces;
-};
-
-struct BackgroundDefinition {
-    std::string id;
-    std::string name;
-    std::string description;
-    std::unordered_map<std::string, double> attributeBonuses;
-};
-
-struct ElementDefinition {
-    std::string id;
-    std::string name;
-    std::string category;
-    std::string color;
-};
-
-struct SpiritualRootRules {
-    std::vector<int> compositionWeights;
-    double minimumValue{};
-    double maximumValue{};
-};
-
-struct RealmStageDefinition {
-    std::string id;
-    std::string name;
-    double qiThreshold{};
-    double breakthroughQiCost{};
-    double baseSuccessChance{};
-    double smallAttributeGain{};
-    double majorAttributeGain{};
-    double baseAttributeShare{};
-    bool requiresSpiritualRoot{};
-};
-
-struct RealmDefinition {
-    std::string id;
-    std::string name;
-    std::string realmGroup;
-    std::string description;
-    std::vector<RealmStageDefinition> stages;
-};
+class ItemRegistry;
 
 class GameDataRegistry {
 public:
     bool load(const std::string& dataDirectory, std::string& error);
+
+    // Validates cross-registry references that need the item catalog (recipes,
+    // manuals, starting equipment). Call after both registries have loaded.
+    bool validateItemReferences(const ItemRegistry& items, std::string& error) const;
 
     const std::vector<AttributeDefinition>& attributes() const { return attributes_; }
     const std::vector<GradeDefinition>& grades() const { return grades_; }
     const std::vector<RaceDefinition>& races() const { return races_; }
     const std::vector<BackgroundDefinition>& backgrounds() const { return backgrounds_; }
     const std::vector<ElementDefinition>& elements() const { return elements_; }
+    const std::vector<AnatomyNodeDefinition>& anatomyNodes() const { return anatomyNodes_; }
+    const std::vector<MethodDefinition>& methods() const { return methods_; }
+    const std::vector<TechniqueDefinition>& techniques() const { return techniques_; }
+    const std::vector<UtilitySkillDefinition>& utilitySkills() const { return utilitySkills_; }
+    const std::vector<OrganizationDefinition>& organizations() const { return organizations_; }
+    const std::vector<RelationshipStateDefinition>& relationshipStates() const { return relationshipStates_; }
+    const std::vector<ActivityDefinition>& activities() const { return activities_; }
+    const std::vector<RecipeDefinition>& recipes() const { return recipes_; }
+    const std::vector<BuildingDefinition>& buildings() const { return buildings_; }
+    const std::vector<WorldTemplateDefinition>& worldTemplates() const { return worldTemplates_; }
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
+
+    const AnatomyNodeDefinition* anatomyNode(const std::string& id) const;
+    const MethodDefinition* method(const std::string& id) const;
+    const TechniqueDefinition* technique(const std::string& id) const;
+    const GradeDefinition* grade(const std::string& id) const;
+    const RaceDefinition* race(const std::string& id) const;
+    const ElementDefinition* element(const std::string& id) const;
+    int gradeRank(const std::string& id) const;
 
 private:
     std::vector<AttributeDefinition> attributes_;
@@ -93,6 +50,16 @@ private:
     std::vector<RaceDefinition> races_;
     std::vector<BackgroundDefinition> backgrounds_;
     std::vector<ElementDefinition> elements_;
+    std::vector<AnatomyNodeDefinition> anatomyNodes_;
+    std::vector<MethodDefinition> methods_;
+    std::vector<TechniqueDefinition> techniques_;
+    std::vector<UtilitySkillDefinition> utilitySkills_;
+    std::vector<OrganizationDefinition> organizations_;
+    std::vector<RelationshipStateDefinition> relationshipStates_;
+    std::vector<ActivityDefinition> activities_;
+    std::vector<RecipeDefinition> recipes_;
+    std::vector<BuildingDefinition> buildings_;
+    std::vector<WorldTemplateDefinition> worldTemplates_;
     SpiritualRootRules spiritualRootRules_;
     std::vector<RealmDefinition> realms_;
 };
