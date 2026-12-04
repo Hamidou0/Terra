@@ -21,7 +21,8 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
                          const config::BalanceConfig& balance)
     : data_(data), items_(items), balance_(balance),
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
-      progression_(data, balance), savePath_(defaultSavePath()) {}
+      progression_(data, balance), techniqueProgression_(data, balance),
+      savePath_(defaultSavePath()) {}
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode) {
@@ -115,6 +116,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             character().learnedCombatSkills.push_back(skillId);
+            if (const auto* technique = data_.technique(skillId)) {
+                core::TechniqueMasteryState mastery;
+                mastery.techniqueId = skillId;
+                mastery.rank = std::max(1, technique->rank);
+                character().techniqueMastery.emplace(skillId, std::move(mastery));
+            }
             result.success = true;
             result.message = "Studied " + item->second.name + " and learned " + skillId + ".";
             recordEvent(core::DomainEventType::Item, result.message);

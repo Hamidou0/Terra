@@ -4,6 +4,7 @@
 #include "core/Character.h"
 #include "registry/GameDataRegistry.h"
 #include "systems/CultivationEngine.h"
+#include "systems/TechniqueProgressionEngine.h"
 
 #include <string>
 #include <unordered_map>
@@ -72,6 +73,7 @@ private:
     const registry::GameDataRegistry& data_;
     const config::BalanceConfig& balance_;
     CultivationEngine cultivation_;
+    TechniqueProgressionEngine techniqueProgression_;
     std::unordered_map<std::string, double> combatHoursByAttribute_;
 };
 

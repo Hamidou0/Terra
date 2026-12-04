@@ -222,7 +222,22 @@ This file records the changes made during the current implementation session so 
 - Saves from a newer unsupported schema are rejected with a clear error; older supported saves are transformed before parsing.
 - Added regression coverage that loads a minimal schema-v1 save, verifies migrated defaults and character data, and rejects a future schema version.
 
-## 15. Verification
+## 15. Technique mastery and rank progression
+
+- Added per-character `TechniqueMasteryState` with technique ID, rank, mastery level, and mastery XP. Learned techniques start at mastery level 0 and their definition's base rank.
+- Added `TechniqueProgressionEngine`:
+  - successful combat uses award mastery XP
+  - deliberate training awards mastery XP per hour
+  - mastery levels use configurable increasing thresholds
+  - a technique at maximum mastery evolves from rank 1 to rank 2 through use
+  - higher ranks remain reserved for manual/authored content
+- Effective technique combat stats are now computed from base data, mastery level, and rank. Both combat resolution and UI previews use the same effective values.
+- Character Sheet, Sparring, and Debug Combat show mastery level, mastery XP, rank, and effective technique stats.
+- Technique mastery is persisted in saves and defaulted for older saves.
+- Added mastery tunables to `data/balance.json` and `BalanceConfig`.
+- Added regression coverage for initial state, combat/training mastery XP, maximum-level rank evolution, effective stat growth, and save/load round trips.
+
+## 16. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

@@ -66,6 +66,16 @@
       "S": [8.00, 12.00]
     }
   },
+  "technique": {
+    "masteryXpBasePerLevel": 5.0,
+    "masteryXpLevelScale": 5.0,
+    "masteryXpPerUse": 1.0,
+    "masteryXpPerTrainingHour": 1.0,
+    "masteryStatPerLevel": 0.03,
+    "masterySpeedPerLevel": 0.005,
+    "rankStatMultiplier": 1.20,
+    "maxRankFromUse": 2
+  },
   "combat": {
     "unarmedDamage": 2.0,
     "momentumPerPoint": 0.05,

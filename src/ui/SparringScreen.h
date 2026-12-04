@@ -49,7 +49,8 @@ private:
 
     void reset(app::GameSession& session);
     void buildActions(app::GameSession& session);
-    core::CombatSkill skillFromTechnique(const registry::TechniqueDefinition& technique) const;
+    core::CombatSkill skillFromTechnique(const app::GameSession& session,
+                                         const registry::TechniqueDefinition& technique) const;
     ActionOption actionFor(int fighterIndex) const;
     ActionOption aiAction(app::GameSession& session, const core::Combatant& fighter) const;
     void buildPhase2Options();

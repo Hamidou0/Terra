@@ -143,17 +143,7 @@ std::string DebugCombatScreen::attackOutcome(const core::CombatResult& result) {
 
 core::CombatSkill DebugCombatScreen::skillFrom(const app::GameSession& session,
                                                const registry::TechniqueDefinition& technique) const {
-    core::CombatSkill skill;
-    skill.id = technique.id;
-    skill.name = technique.name;
-    skill.defensive = technique.role == "defense";
-    skill.physicalDamage = technique.physicalDamage;
-    skill.soulDamage = technique.soulDamage;
-    skill.physicalDefense = technique.physicalDefense;
-    skill.soulDefense = technique.soulDefense;
-    skill.qiCost = technique.qiCost;
-    skill.staminaCost = technique.staminaCost;
-    skill.speed = technique.speed;
+    auto skill = session.techniques().combatSkill(session.character(), technique);
     skill.quickDefenseAttributeRequirement = session.balance().combat.quickDefenseDexRatio;
     return skill;
 }
@@ -218,15 +208,24 @@ void DebugCombatScreen::drawActionDetails(const app::GameSession& session, const
     }
 
     const auto& technique = *option.technique;
+    const auto skill = session.techniques().combatSkill(session.character(), technique);
+    const auto mastery = session.techniques().masteryFor(session.character(), technique);
     ImGui::TextWrapped("%s", technique.description.c_str());
-    ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f",
-        technique.role.c_str(), technique.qiCost, technique.staminaCost, technique.speed);
-    if (technique.role == "offense")
-        ImGui::TextDisabled("Base damage: %.2f physical / %.2f soul", technique.physicalDamage,
-            technique.soulDamage);
+    ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f | Mastery Lv %d | Rank %d",
+        technique.role.c_str(), skill.qiCost, skill.staminaCost, skill.speed,
+        mastery.masteryLevel, mastery.rank);
+    const double masteryNext = session.techniques().experienceToNextLevel(
+        session.character(), mastery, technique.maxLevel);
+    if (masteryNext > 0.0)
+        ImGui::TextDisabled("Mastery XP %.1f / %.1f", mastery.masteryExperience, masteryNext);
     else
-        ImGui::TextDisabled("Defense: %.2f physical / %.2f soul", technique.physicalDefense,
-            technique.soulDefense);
+        ImGui::TextDisabled("Mastery: maximum level");
+    if (technique.role == "offense")
+        ImGui::TextDisabled("Effective damage: %.2f physical / %.2f soul", skill.physicalDamage,
+            skill.soulDamage);
+    else
+        ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
+            skill.soulDefense);
     const auto rates = systems::techniqueXpRatesText(session.data(), technique);
     if (!rates.empty())
         ImGui::TextDisabled("Training rates: %s | successful use credits 1 h (cap %g h/attribute).",

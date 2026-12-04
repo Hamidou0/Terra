@@ -11,6 +11,7 @@
 #include "systems/CombatEngine.h"
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
+#include "systems/TechniqueProgressionEngine.h"
 
 #include <string>
 #include <vector>
@@ -46,6 +47,8 @@ public:
     systems::CombatEngine& combat() { return combat_; }
     systems::DerivedStatsEngine& derived() { return derived_; }
     systems::AttributeProgressionEngine& progression() { return progression_; }
+    systems::TechniqueProgressionEngine& techniques() { return techniqueProgression_; }
+    const systems::TechniqueProgressionEngine& techniques() const { return techniqueProgression_; }
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
@@ -76,6 +79,7 @@ private:
     systems::CombatEngine combat_;
     systems::DerivedStatsEngine derived_;
     systems::AttributeProgressionEngine progression_;
+    systems::TechniqueProgressionEngine techniqueProgression_;
     std::vector<core::DomainEvent> events_;
     std::string savePath_;
     std::string status_;

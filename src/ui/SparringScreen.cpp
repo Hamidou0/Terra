@@ -113,19 +113,9 @@ void SparringScreen::reset(app::GameSession& session) {
         "attack, the slower fighter reacts in Phase 2.");
 }
 
-core::CombatSkill SparringScreen::skillFromTechnique(const registry::TechniqueDefinition& technique) const {
-    core::CombatSkill skill;
-    skill.id = technique.id;
-    skill.name = technique.name;
-    skill.defensive = technique.role == "defense";
-    skill.physicalDamage = technique.physicalDamage;
-    skill.soulDamage = technique.soulDamage;
-    skill.physicalDefense = technique.physicalDefense;
-    skill.soulDefense = technique.soulDefense;
-    skill.qiCost = technique.qiCost;
-    skill.staminaCost = technique.staminaCost;
-    skill.speed = technique.speed;
-    return skill;
+core::CombatSkill SparringScreen::skillFromTechnique(
+    const app::GameSession& session, const registry::TechniqueDefinition& technique) const {
+    return session.techniques().combatSkill(session.character(), technique);
 }
 
 SparringScreen::ActionOption SparringScreen::actionFor(int fighterIndex) const {
@@ -149,7 +139,7 @@ SparringScreen::ActionOption SparringScreen::aiAction(app::GameSession& session,
     for (const auto* list : {&attackActions_, &defenseActions_}) {
         for (const auto& option : *list) {
             if (!option.technique) continue;
-            const auto skill = skillFromTechnique(*option.technique);
+            const auto skill = skillFromTechnique(session, *option.technique);
             if (!session.combat().canAfford(fighter, skill)) continue;
             skills.push_back(skill);
             options.push_back(option);
@@ -190,7 +180,7 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
     core::CombatSkill attackSkill;
     bool hasAttackSkill = false;
     if (attack.kind == ActionKind::OffensiveTechnique && attack.technique) {
-        attackSkill = skillFromTechnique(*attack.technique);
+        attackSkill = skillFromTechnique(session, *attack.technique);
         hasAttackSkill = true;
         basePhysical = attackSkill.physicalDamage;
         baseSoul = attackSkill.soulDamage;
@@ -208,7 +198,7 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
     };
 
     if (reaction && reaction->kind == ActionKind::DefensiveTechnique && reaction->technique) {
-        const core::CombatSkill defenseSkill = skillFromTechnique(*reaction->technique);
+        const core::CombatSkill defenseSkill = skillFromTechnique(session, *reaction->technique);
         if (hasAttackSkill && session.combat().canAfford(attacker, attackSkill) &&
             session.combat().canAfford(defender, defenseSkill)) {
             return finish(session.combat().resolveAttackAgainstDefense(attacker, defender, attackSkill,
@@ -226,7 +216,7 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
         return {"Skill unavailable: insufficient Qi or stamina.", 0, 0, false, false, false};
 
     if (reaction && reaction->kind == ActionKind::QuickDefense && reaction->technique) {
-        const core::CombatSkill defenseSkill = skillFromTechnique(*reaction->technique);
+        const core::CombatSkill defenseSkill = skillFromTechnique(session, *reaction->technique);
         if (!session.combat().canAfford(defender, defenseSkill)) {
             auto result = session.combat().reactToAttack(defender, attacker, core::CombatAction::Endure,
                 basePhysical, baseSoul);
@@ -685,15 +675,24 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 return;
             }
             const auto& technique = *option.technique;
+            const auto skill = session.techniques().combatSkill(session.character(), technique);
+            const auto mastery = session.techniques().masteryFor(session.character(), technique);
             ImGui::TextWrapped("%s", technique.description.c_str());
-            ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f", technique.role.c_str(),
-                technique.qiCost, technique.staminaCost, technique.speed);
-            if (technique.role == "offense")
-                ImGui::TextDisabled("Base damage: %.2f physical / %.2f soul", technique.physicalDamage,
-                    technique.soulDamage);
+            ImGui::TextDisabled("%s | Qi %.3f | Stamina %.1f | Speed %.2f | Mastery Lv %d | Rank %d",
+                technique.role.c_str(), skill.qiCost, skill.staminaCost, skill.speed,
+                mastery.masteryLevel, mastery.rank);
+            const double masteryNext = session.techniques().experienceToNextLevel(
+                session.character(), mastery, technique.maxLevel);
+            if (masteryNext > 0.0)
+                ImGui::TextDisabled("Mastery XP %.1f / %.1f", mastery.masteryExperience, masteryNext);
             else
-                ImGui::TextDisabled("Defense: %.2f physical / %.2f soul", technique.physicalDefense,
-                    technique.soulDefense);
+                ImGui::TextDisabled("Mastery: maximum level");
+            if (technique.role == "offense")
+                ImGui::TextDisabled("Effective damage: %.2f physical / %.2f soul", skill.physicalDamage,
+                    skill.soulDamage);
+            else
+                ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
+                    skill.soulDefense);
             const auto rates = systems::techniqueXpRatesText(session.data(), technique);
             if (!rates.empty())
                 ImGui::TextDisabled("Training rates: %s | successful use credits 1 h (cap %g h/attribute).",

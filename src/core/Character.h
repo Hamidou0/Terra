@@ -22,6 +22,15 @@ struct AttributeState {
 // Breakthrough gains tied to a cultivation method only count while that method is active.
 using MethodAttributeValues = std::unordered_map<std::string, std::unordered_map<std::string, double>>;
 
+// Per-character technique progress. The definition supplies the base rank and
+// maximum mastery level; this state tracks learned mastery and rank evolution.
+struct TechniqueMasteryState {
+    std::string techniqueId;
+    int rank{1};
+    int masteryLevel{0};
+    double masteryExperience{0.0};
+};
+
 struct AffinityState {
     std::string elementId;
     std::string grade;
@@ -66,6 +75,7 @@ struct Character {
     AncestryState ancestry;
     SocialProfile society;
     std::vector<std::string> learnedCombatSkills;
+    std::unordered_map<std::string, TechniqueMasteryState> techniqueMastery;
     std::vector<std::string> rememberedKnowledge;
 };
 

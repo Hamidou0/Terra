@@ -1,5 +1,6 @@
 #include "SaveManager.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -38,6 +39,7 @@ void migrateV1ToV2(json& root) {
     auto& character = root.at("character");
     ensureObject(character, "attributes");
     ensureArray(character, "learnedCombatSkills");
+    ensureObject(character, "techniqueMastery");
     ensureArray(character, "rememberedKnowledge");
     ensureObject(character, "cultivation");
     auto& cultivation = character.at("cultivation");
@@ -84,6 +86,21 @@ json toJson(const core::AffinityState& affinity) {
     return {{"elementId", affinity.elementId}, {"grade", affinity.grade}, {"currentValue", affinity.currentValue},
             {"experience", affinity.experience}, {"learningSpeed", affinity.learningSpeed},
             {"resistance", affinity.resistance}, {"comprehension", affinity.comprehension}};
+}
+
+json toJson(const core::TechniqueMasteryState& mastery) {
+    return {{"techniqueId", mastery.techniqueId}, {"rank", mastery.rank},
+            {"masteryLevel", mastery.masteryLevel},
+            {"masteryExperience", mastery.masteryExperience}};
+}
+
+core::TechniqueMasteryState techniqueMasteryFromJson(const json& source) {
+    core::TechniqueMasteryState mastery;
+    mastery.techniqueId = source.value("techniqueId", std::string{});
+    mastery.rank = std::max(1, source.value("rank", 1));
+    mastery.masteryLevel = std::max(0, source.value("masteryLevel", 0));
+    mastery.masteryExperience = std::max(0.0, source.value("masteryExperience", 0.0));
+    return mastery;
 }
 
 core::AffinityState affinityFromJson(const json& source) {
@@ -268,6 +285,9 @@ json toJson(const core::Character& character) {
     for (const auto& [id, affinity] : character.affinities) affinities[id] = toJson(affinity);
     json methods = json::array();
     for (const auto& method : character.cultivation.methods) methods.push_back(toJson(method));
+    json techniqueMastery = json::object();
+    for (const auto& [id, mastery] : character.techniqueMastery)
+        techniqueMastery[id] = toJson(mastery);
     json anatomy = json::object();
     for (const auto& [id, node] : character.anatomy.nodes) anatomy[id] = toJson(node);
 
@@ -286,6 +306,7 @@ json toJson(const core::Character& character) {
             {"currentValue", character.spiritualRoot.currentValue},
             {"neutral", character.spiritualRoot.neutral},
             {"elementalLeanings", character.spiritualRoot.elementalLeanings}}},
+        {"techniqueMastery", techniqueMastery},
         {"cultivation", {{"realmId", character.cultivation.realmId},
             {"realmStage", character.cultivation.realmStage},
             {"currentQi", character.cultivation.currentQi},
@@ -372,6 +393,13 @@ core::Character characterFromJson(const json& source) {
     if (source.contains("society")) character.society = socialFromJson(source.at("society"));
     if (source.contains("learnedCombatSkills"))
         character.learnedCombatSkills = source.at("learnedCombatSkills").get<std::vector<std::string>>();
+    if (source.contains("techniqueMastery")) {
+        for (const auto& [id, masteryJson] : source.at("techniqueMastery").items()) {
+            auto mastery = techniqueMasteryFromJson(masteryJson);
+            if (mastery.techniqueId.empty()) mastery.techniqueId = id;
+            character.techniqueMastery[id] = std::move(mastery);
+        }
+    }
     if (source.contains("rememberedKnowledge"))
         character.rememberedKnowledge = source.at("rememberedKnowledge").get<std::vector<std::string>>();
     return character;

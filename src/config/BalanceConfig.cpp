@@ -113,6 +113,27 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             }
         }
 
+        const auto& techniqueJson = section(root, "technique");
+        technique.masteryXpBasePerLevel = read(techniqueJson, "masteryXpBasePerLevel",
+            technique.masteryXpBasePerLevel);
+        technique.masteryXpLevelScale = read(techniqueJson, "masteryXpLevelScale",
+            technique.masteryXpLevelScale);
+        technique.masteryXpPerUse = read(techniqueJson, "masteryXpPerUse", technique.masteryXpPerUse);
+        technique.masteryXpPerTrainingHour = read(techniqueJson, "masteryXpPerTrainingHour",
+            technique.masteryXpPerTrainingHour);
+        technique.masteryStatPerLevel = read(techniqueJson, "masteryStatPerLevel",
+            technique.masteryStatPerLevel);
+        technique.masterySpeedPerLevel = read(techniqueJson, "masterySpeedPerLevel",
+            technique.masterySpeedPerLevel);
+        technique.rankStatMultiplier = read(techniqueJson, "rankStatMultiplier",
+            technique.rankStatMultiplier);
+        technique.maxRankFromUse = readInt(techniqueJson, "maxRankFromUse", technique.maxRankFromUse);
+        if (technique.masteryXpBasePerLevel < 0.0 || technique.masteryXpLevelScale < 0.0 ||
+            technique.masteryXpPerUse < 0.0 || technique.masteryXpPerTrainingHour < 0.0 ||
+            technique.masteryStatPerLevel < 0.0 || technique.masterySpeedPerLevel < 0.0 ||
+            technique.rankStatMultiplier < 1.0 || technique.maxRankFromUse < 1)
+            throw std::runtime_error("Invalid technique mastery settings");
+
         const auto& combatJson = section(root, "combat");
         combat.unarmedDamage = read(combatJson, "unarmedDamage", combat.unarmedDamage);
         combat.momentumPerPoint = read(combatJson, "momentumPerPoint", combat.momentumPerPoint);

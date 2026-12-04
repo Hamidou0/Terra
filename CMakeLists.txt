@@ -29,6 +29,7 @@ add_library(TerraDomain STATIC
     src/systems/NpcSimulationEngine.cpp
     src/systems/SaveManager.cpp
     src/systems/SocietyEngine.cpp
+    src/systems/TechniqueProgressionEngine.cpp
 )
 target_include_directories(TerraDomain PUBLIC src)
 target_compile_definitions(TerraDomain PUBLIC

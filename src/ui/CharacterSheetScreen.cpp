@@ -131,6 +131,16 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::TextDisabled("Role: %s | Qi %.3f | Stamina %.1f | Speed %.2f",
                         technique->role.c_str(), technique->qiCost, technique->staminaCost, technique->speed);
                     ImGui::TextWrapped("%s", technique->description.c_str());
+                    const auto mastery = session.techniques().masteryFor(character, *technique);
+                    const double masteryNext = session.techniques().experienceToNextLevel(
+                        character, mastery, technique->maxLevel);
+                    if (masteryNext > 0.0)
+                        ImGui::Text("Mastery Lv %d/%d (%.1f / %.1f XP) | Rank %d",
+                            mastery.masteryLevel, technique->maxLevel, mastery.masteryExperience,
+                            masteryNext, mastery.rank);
+                    else
+                        ImGui::Text("Mastery Lv %d/%d (maximum) | Rank %d",
+                            mastery.masteryLevel, technique->maxLevel, mastery.rank);
                     const auto rates = systems::techniqueXpRatesText(data, *technique);
                     if (!rates.empty())
                         ImGui::Text("Training rates: %s", rates.c_str());

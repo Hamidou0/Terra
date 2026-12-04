@@ -8,6 +8,7 @@
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
 #include "systems/SaveManager.h"
+#include "systems/TechniqueProgressionEngine.h"
 
 #include <cmath>
 #include <filesystem>
@@ -564,6 +565,36 @@ int main() {
             "a new encounter resets combat XP caps");
     }
 
+    // Technique mastery raises effective stats and evolves rank at max level.
+    {
+        auto pupil = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+        terra::systems::TechniqueProgressionEngine techniques(data, fixture.balance);
+        const auto* ironStrike = data.technique("iron_strike");
+        check(ironStrike != nullptr, "Iron Strike is registered for mastery tests");
+        if (ironStrike) {
+            const auto initial = techniques.masteryFor(pupil, *ironStrike);
+            check(initial.masteryLevel == 0 && initial.rank >= 1,
+                "learned techniques start at mastery level 0");
+            const auto baseSkill = techniques.combatSkill(pupil, *ironStrike);
+            for (int use = 0; use < 400; ++use) techniques.awardUse(pupil, "iron_strike");
+            const auto mastered = techniques.masteryFor(pupil, *ironStrike);
+            check(mastered.masteryLevel == ironStrike->maxLevel,
+                "combat use trains technique mastery to the maximum level");
+            check(mastered.rank >= 2, "maximum mastery evolves a technique to rank 2");
+            const auto masteredSkill = techniques.combatSkill(pupil, *ironStrike);
+            check(masteredSkill.physicalDamage > baseSkill.physicalDamage,
+                "technique mastery increases effective combat stats");
+
+            auto trainee = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
+            const auto beforeTraining = techniques.masteryFor(trainee, *ironStrike);
+            const auto training = techniques.awardTraining(trainee, "iron_strike", 3.0);
+            const auto afterTraining = techniques.masteryFor(trainee, *ironStrike);
+            check(training.success, "deliberate training awards technique mastery");
+            checkNear(afterTraining.masteryExperience - beforeTraining.masteryExperience, 3.0, 1.0e-9,
+                "training mastery XP uses the configured hourly rate");
+        }
+    }
+
     // Combat momentum, mitigation, and flee-speed rules.
     terra::systems::CombatEngine combat(fixture.balance);
     terra::core::Combatant attacker;
@@ -672,6 +703,12 @@ int main() {
     savedMethod.activelyCultivated = true;
     savedMethod.talentMultiplier = 7.5;
     state.character.cultivation.methods.push_back(savedMethod);
+    terra::core::TechniqueMasteryState savedMastery;
+    savedMastery.techniqueId = "iron_strike";
+    savedMastery.rank = 2;
+    savedMastery.masteryLevel = 7;
+    savedMastery.masteryExperience = 3.5;
+    state.character.techniqueMastery["iron_strike"] = savedMastery;
     state.world.day = 42;
     state.hoursIntoDay = 7.25;
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
@@ -696,6 +733,14 @@ int main() {
     if (!loaded.character.cultivation.methods.empty())
         checkNear(loaded.character.cultivation.methods.back().talentMultiplier, 7.5, 1.0e-9,
             "loaded method talent roll");
+    const auto loadedMastery = loaded.character.techniqueMastery.find("iron_strike");
+    check(loadedMastery != loaded.character.techniqueMastery.end(), "loaded technique mastery state");
+    if (loadedMastery != loaded.character.techniqueMastery.end()) {
+        check(loadedMastery->second.rank == 2, "loaded technique rank");
+        check(loadedMastery->second.masteryLevel == 7, "loaded technique mastery level");
+        checkNear(loadedMastery->second.masteryExperience, 3.5, 1.0e-9,
+            "loaded technique mastery experience");
+    }
     check(loaded.world.day == 42, "loaded world day");
     checkNear(loaded.hoursIntoDay, 7.25, 1.0e-9, "loaded hours inside the current day");
     std::error_code ignored;

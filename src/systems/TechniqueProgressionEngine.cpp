@@ -1,0 +1,157 @@
+#include "TechniqueProgressionEngine.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+namespace terra::systems {
+namespace {
+std::string fixed(double value, int precision = 2) {
+    std::ostringstream stream;
+    stream.setf(std::ios::fixed);
+    stream.precision(precision);
+    stream << value;
+    return stream.str();
+}
+} // namespace
+
+TechniqueProgressionEngine::TechniqueProgressionEngine(const registry::GameDataRegistry& data,
+                                                       const config::BalanceConfig& balance)
+    : data_(data), balance_(balance) {}
+
+core::TechniqueMasteryState& TechniqueProgressionEngine::ensureState(
+    core::Character& character, const registry::TechniqueDefinition& technique) const {
+    auto found = character.techniqueMastery.find(technique.id);
+    if (found == character.techniqueMastery.end()) {
+        core::TechniqueMasteryState state;
+        state.techniqueId = technique.id;
+        state.rank = std::max(1, technique.rank);
+        found = character.techniqueMastery.emplace(technique.id, std::move(state)).first;
+    }
+    if (found->second.rank < 1) found->second.rank = std::max(1, technique.rank);
+    if (found->second.masteryLevel < 0) found->second.masteryLevel = 0;
+    if (found->second.masteryExperience < 0.0) found->second.masteryExperience = 0.0;
+    return found->second;
+}
+
+core::TechniqueMasteryState TechniqueProgressionEngine::masteryFor(
+    const core::Character& character, const registry::TechniqueDefinition& technique) const {
+    const auto found = character.techniqueMastery.find(technique.id);
+    if (found != character.techniqueMastery.end()) return found->second;
+    core::TechniqueMasteryState state;
+    state.techniqueId = technique.id;
+    state.rank = std::max(1, technique.rank);
+    return state;
+}
+
+double TechniqueProgressionEngine::experienceToNextLevel(
+    const core::Character& character, const core::TechniqueMasteryState& state, int maxLevel) const {
+    (void)character;
+    if (state.masteryLevel >= maxLevel) return 0.0;
+    return std::max(0.0, balance_.technique.masteryXpBasePerLevel +
+        state.masteryLevel * balance_.technique.masteryXpLevelScale);
+}
+
+core::CombatSkill TechniqueProgressionEngine::combatSkill(
+    const core::Character& character, const registry::TechniqueDefinition& technique) const {
+    const auto state = masteryFor(character, technique);
+    const double masteryMultiplier = std::max(0.0,
+        1.0 + state.masteryLevel * balance_.technique.masteryStatPerLevel);
+    const int baseRank = std::max(1, technique.rank);
+    const double rankMultiplier = std::pow(std::max(0.0, balance_.technique.rankStatMultiplier),
+        std::max(0, state.rank - baseRank));
+    const double statMultiplier = masteryMultiplier * rankMultiplier;
+    const double speedMultiplier = std::max(0.0,
+        1.0 + state.masteryLevel * balance_.technique.masterySpeedPerLevel);
+
+    core::CombatSkill skill;
+    skill.id = technique.id;
+    skill.name = technique.name;
+    skill.defensive = technique.role == "defense";
+    skill.physicalDamage = technique.physicalDamage * statMultiplier;
+    skill.soulDamage = technique.soulDamage * statMultiplier;
+    skill.physicalDefense = technique.physicalDefense * statMultiplier;
+    skill.soulDefense = technique.soulDefense * statMultiplier;
+    skill.qiCost = technique.qiCost;
+    skill.staminaCost = technique.staminaCost;
+    skill.speed = technique.speed * speedMultiplier;
+    return skill;
+}
+
+TechniqueMasteryGain TechniqueProgressionEngine::awardUse(core::Character& character,
+                                                          const std::string& techniqueId) {
+    const auto* technique = data_.technique(techniqueId);
+    if (!technique) {
+        TechniqueMasteryGain result;
+        result.message = "Unknown technique: " + techniqueId + ".";
+        return result;
+    }
+    return awardExperience(character, *technique, balance_.technique.masteryXpPerUse);
+}
+
+TechniqueMasteryGain TechniqueProgressionEngine::awardTraining(core::Character& character,
+                                                               const std::string& techniqueId,
+                                                               double hours) {
+    const auto* technique = data_.technique(techniqueId);
+    if (!technique) {
+        TechniqueMasteryGain result;
+        result.message = "Unknown technique: " + techniqueId + ".";
+        return result;
+    }
+    if (!std::isfinite(hours) || hours <= 0.0) {
+        TechniqueMasteryGain result;
+        result.techniqueName = technique->name;
+        result.message = "Choose a positive training duration.";
+        return result;
+    }
+    return awardExperience(character, *technique,
+        balance_.technique.masteryXpPerTrainingHour * hours);
+}
+
+TechniqueMasteryGain TechniqueProgressionEngine::awardExperience(
+    core::Character& character, const registry::TechniqueDefinition& technique, double experience) {
+    TechniqueMasteryGain result;
+    result.techniqueName = technique.name;
+    auto& state = ensureState(character, technique);
+    result.previousLevel = state.masteryLevel;
+    result.previousRank = state.rank;
+
+    const double gained = std::max(0.0, std::isfinite(experience) ? experience : 0.0);
+    result.experienceGained = gained;
+    state.masteryExperience += gained;
+
+    const int maxLevel = std::max(0, technique.maxLevel);
+    while (state.masteryLevel < maxLevel) {
+        const double threshold = experienceToNextLevel(character, state, maxLevel);
+        if (threshold <= 0.0 || state.masteryExperience < threshold) break;
+        state.masteryExperience -= threshold;
+        ++state.masteryLevel;
+        result.leveled = true;
+    }
+    if (state.masteryLevel >= maxLevel && state.rank < balance_.technique.maxRankFromUse) {
+        ++state.rank;
+        result.ranked = true;
+        state.masteryExperience = 0.0;
+    }
+
+    result.level = state.masteryLevel;
+    result.rank = state.rank;
+    result.success = true;
+    std::ostringstream message;
+    message << technique.name << " mastery +" << fixed(gained) << " XP";
+    if (result.leveled) message << "; level " << state.masteryLevel;
+    if (result.ranked) message << "; rank " << state.rank;
+    if (!result.leveled && !result.ranked) {
+        const double next = experienceToNextLevel(character, state, maxLevel);
+        if (next > 0.0)
+            message << " (" << fixed(state.masteryExperience) << "/" << fixed(next) << ")";
+        else
+            message << " (maximum mastery)";
+    }
+    message << ".";
+    result.message = message.str();
+    return result;
+}
+
+} // namespace terra::systems

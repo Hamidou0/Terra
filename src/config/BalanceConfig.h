@@ -91,6 +91,22 @@ struct CultivationBalance {
     };
 };
 
+struct TechniqueBalance {
+    // Mastery XP needed for the next level: base + current level * scale.
+    double masteryXpBasePerLevel{5.0};
+    double masteryXpLevelScale{5.0};
+    double masteryXpPerUse{1.0};
+    double masteryXpPerTrainingHour{1.0};
+    // Effective combat-stat multiplier gained per mastery level.
+    double masteryStatPerLevel{0.03};
+    double masterySpeedPerLevel{0.005};
+    // Multiplier applied once per rank above the first.
+    double rankStatMultiplier{1.20};
+    // Use/training can evolve a technique to this rank. Higher ranks require
+    // manual or authored content and are intentionally not automatic.
+    int maxRankFromUse{2};
+};
+
 struct CombatBalance {
     double unarmedDamage{2.0};
     double momentumPerPoint{0.05};
@@ -155,6 +171,7 @@ struct DerivedStatBalance {
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
+    TechniqueBalance technique;
     CombatBalance combat;
     DerivedStatBalance derived;
 
