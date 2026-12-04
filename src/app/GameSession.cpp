@@ -443,7 +443,11 @@ void GameSession::interruptActivity(const std::string& reason) {
 
 void GameSession::advanceHours(double hours) {
     if (!std::isfinite(hours) || hours <= 0.0) return;
-    injuryEngine_.advanceHours(character(), hours);
+    const int healedInjuries = injuryEngine_.advanceHours(character(), hours);
+    if (healedInjuries > 0)
+        recordEvent(core::DomainEventType::World,
+            std::to_string(healedInjuries) + " injur" +
+            (healedInjuries == 1 ? "y" : "ies") + " finished healing.");
     needsEngine_.advanceHours(character(), hours, state_.activity.kind);
     state_.hoursIntoDay += hours;
     while (state_.hoursIntoDay >= 24.0) {

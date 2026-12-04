@@ -131,6 +131,11 @@ struct InjuryBalance {
     // Below this limb condition a required arm cannot wield a weapon or use an
     // anatomy-dependent technique.
     double minimumLimbCondition{0.10};
+    // Global severity penalty applied to defenses/speed/stamina while at
+    // least one injury of that severity is active. The highest applies.
+    double minorStatPenalty{0.01};
+    double severeStatPenalty{0.04};
+    double criticalStatPenalty{0.10};
 };
 
 struct ActivityBalance {

@@ -354,7 +354,15 @@ This file records the changes made during the current implementation session so 
 - Added repair controls in both the item table and the equipped-slot list.
 - Added tests for repair cost, repair restoration, broken-item equip rejection, repaired re-equip, and explicit slot-swap enforcement.
 
-## 26. Verification
+## 26. Injury severity and recovery feedback
+
+- Active injuries now apply severity-based global penalties to body/soul defense, attack speed, movement speed, and physical stamina. Critical injuries are stronger than severe and minor injuries.
+- Added injury penalty tunables to `data/balance.json` and `BalanceConfig`.
+- Character Sheet injuries now show the affected anatomy's current condition percentage, available healing pills, and a disabled treatment button when no pill is available.
+- Healing completion records a world event instead of silently removing the injury.
+- Added regression coverage for minor versus critical injury severity penalties.
+
+## 27. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

@@ -188,6 +188,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             injury.treatmentHealingFraction);
         injury.minimumLimbCondition = read(injuryJson, "minimumLimbCondition",
             injury.minimumLimbCondition);
+        injury.minorStatPenalty = read(injuryJson, "minorStatPenalty", injury.minorStatPenalty);
+        injury.severeStatPenalty = read(injuryJson, "severeStatPenalty", injury.severeStatPenalty);
+        injury.criticalStatPenalty = read(injuryJson, "criticalStatPenalty",
+            injury.criticalStatPenalty);
         if (injury.injuryThresholdFraction <= 0.0 || injury.injuryThresholdFraction > 1.0 ||
             injury.criticalThresholdFraction < 0.0 ||
             injury.severeThresholdFraction < 0.0 ||
@@ -196,7 +200,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             injury.minorHealingHours < 0.0 || injury.severeHealingHours < 0.0 ||
             injury.criticalHealingHours < 0.0 ||
             injury.treatmentHealingFraction < 0.0 || injury.treatmentHealingFraction > 1.0 ||
-            injury.minimumLimbCondition < 0.0 || injury.minimumLimbCondition > 1.0)
+            injury.minimumLimbCondition < 0.0 || injury.minimumLimbCondition > 1.0 ||
+            injury.minorStatPenalty < 0.0 || injury.severeStatPenalty < 0.0 ||
+            injury.criticalStatPenalty < 0.0 || injury.minorStatPenalty > 1.0 ||
+            injury.severeStatPenalty > 1.0 || injury.criticalStatPenalty > 1.0)
             throw std::runtime_error("Invalid injury settings");
 
         const auto& activityJson = section(root, "activity");

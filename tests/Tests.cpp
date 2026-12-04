@@ -869,6 +869,24 @@ int main() {
             checkNear(injured.anatomy.nodes[node.id].integrity, node.maximumIntegrity, 1.0e-9,
                 "healing restores anatomy integrity");
         }
+
+        auto injuryPenaltyCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0);
+        const auto healthyStats = injuryDerived.compute(injuryPenaltyCharacter);
+        terra::core::Injury minor;
+        minor.id = "minor_penalty";
+        minor.anatomyNode = "torso";
+        minor.severity = terra::core::InjurySeverity::Minor;
+        minor.healingHoursRemaining = 10.0;
+        injuryPenaltyCharacter.injuries.push_back(minor);
+        const auto minorStats = injuryDerived.compute(injuryPenaltyCharacter);
+        check(minorStats.physicalStamina < healthyStats.physicalStamina,
+            "a minor active injury applies a severity penalty");
+        minor.severity = terra::core::InjurySeverity::Critical;
+        injuryPenaltyCharacter.injuries.front() = minor;
+        const auto criticalStats = injuryDerived.compute(injuryPenaltyCharacter);
+        check(criticalStats.physicalStamina < minorStats.physicalStamina,
+            "critical injuries apply a stronger severity penalty");
     }
 
     // Needs, fatigue, eating, sleep, and realm suppression.

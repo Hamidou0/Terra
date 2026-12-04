@@ -487,25 +487,35 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             if (character.injuries.empty()) {
                 ImGui::TextDisabled("No active injuries.");
             } else {
+                int healingPills = 0;
+                for (const auto& stack : character.inventory.stacks)
+                    if (stack.itemId == "healing_pill") healingPills += stack.quantity;
                 for (const auto& injury : character.injuries) {
                     ImGui::PushID(injury.id.c_str());
                     const auto node = character.anatomy.nodes.find(injury.anatomyNode);
+                    const double condition = node == character.anatomy.nodes.end()
+                        ? 0.0
+                        : std::clamp(node->second.integrity /
+                            std::max(0.001, node->second.maximumIntegrity), 0.0, 1.0);
                     ImGui::Text("%s — %s (%s)", injury.description.c_str(),
                         core::injurySeverityId(injury.severity),
                         node == character.anatomy.nodes.end() ? injury.anatomyNode.c_str()
                                                               : node->second.name.c_str());
-                    ImGui::TextDisabled("Recovery: %.1f / %.1f h%s", injury.healingHoursRemaining,
-                        injury.totalHealingHours,
+                    ImGui::TextDisabled("Recovery: %.1f / %.1f h | anatomy at %.0f%%%s",
+                        injury.healingHoursRemaining, injury.totalHealingHours, condition * 100.0,
                         injury.requiresTreatment && !injury.treated ? " | treatment required" : "");
                     if (injury.requiresTreatment && !injury.treated) {
-                        ImGui::SameLine();
-                        if (ImGui::Button("Treat (Minor Healing Pill)")) {
+                        ImGui::TextDisabled("Treatment consumes 1 Minor Healing Pill (%d available).",
+                            healingPills);
+                        ImGui::BeginDisabled(healingPills <= 0);
+                        if (ImGui::Button("Treat injury")) {
                             core::Command command;
                             command.type = core::CommandType::TreatInjury;
                             command.targetId = injury.id;
                             const auto result = session.execute(command);
                             session.setStatus(result.message);
                         }
+                        ImGui::EndDisabled();
                     }
                     ImGui::PopID();
                 }

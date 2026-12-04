@@ -123,7 +123,10 @@
     "severeHealingHours": 72.0,
     "criticalHealingHours": 168.0,
     "treatmentHealingFraction": 0.5,
-    "minimumLimbCondition": 0.10
+    "minimumLimbCondition": 0.10,
+    "minorStatPenalty": 0.01,
+    "severeStatPenalty": 0.04,
+    "criticalStatPenalty": 0.10
   },
   "activity": {
     "interruptionChancePerHour": 0.0
