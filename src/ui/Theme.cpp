@@ -1,13 +1,16 @@
 #include "Theme.h"
 
 #include <imgui.h>
+#include <algorithm>
 
 namespace terra::ui {
 
 void beginMainScreen(const char* name) {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(viewport->WorkPos, ImGuiCond_Always);
-    ImGui::SetNextWindowSize(viewport->WorkSize, ImGuiCond_Always);
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x,
+        viewport->WorkPos.y + GlobalHudHeight), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x,
+        std::max(1.0f, viewport->WorkSize.y - GlobalHudHeight)), ImGuiCond_Always);
     ImGui::Begin(name, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 }
 

@@ -82,6 +82,50 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             }
         }
 
+        if (session.hasCharacter() && screen != app::AppScreen::MainMenu &&
+            screen != app::AppScreen::CharacterCreation) {
+            const auto& state = session.state();
+            double hourValue = std::fmod(state.hoursIntoDay, 24.0);
+            if (hourValue < 0.0) hourValue += 24.0;
+            const int hour = static_cast<int>(std::floor(hourValue));
+            const int minute = static_cast<int>((hourValue - hour) * 60.0);
+            const char* phase = hour < 5 ? "Night" : hour < 8 ? "Dawn" :
+                hour < 17 ? "Day" : hour < 20 ? "Dusk" : "Night";
+            const ImGuiViewport* viewport = ImGui::GetMainViewport();
+            ImGui::SetNextWindowPos(viewport->WorkPos, ImGuiCond_Always);
+            ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, ui::GlobalHudHeight),
+                ImGuiCond_Always);
+            ImGui::Begin("##global-hud", nullptr,
+                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
+                ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
+                ImGuiWindowFlags_NoNav);
+            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                "Day %lld   %02d:%02d   %s", state.world.day, hour, minute, phase);
+            ImGui::SameLine(0.0f, 24.0f);
+            float speed = static_cast<float>(session.worldClockSpeedMultiplier());
+            ImGui::SetNextItemWidth(130.0f);
+            if (ImGui::SliderFloat("Time speed", &speed, 0.1f, 4.0f, "%.2fx"))
+                session.setWorldClockSpeedMultiplier(speed);
+            if (state.activity.active) {
+                ImGui::SameLine(0.0f, 24.0f);
+                ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),
+                    state.activity.completedHours, state.activity.totalHours);
+            } else if (state.activity.kind != core::ActivityKind::None &&
+                       state.activity.totalHours > 0) {
+                ImGui::SameLine(0.0f, 24.0f);
+                if (ImGui::SmallButton("Repeat last activity")) {
+                    core::Command repeat;
+                    repeat.type = core::CommandType::BeginActivity;
+                    repeat.activityKind = state.activity.kind;
+                    repeat.targetId = state.activity.targetId;
+                    repeat.amount = static_cast<double>(state.activity.totalHours);
+                    session.execute(repeat);
+                }
+            }
+            ImGui::End();
+        }
+
         switch (screen) {
             case app::AppScreen::MainMenu:
                 mainMenu.draw(session, screen, running, characterCreation);
@@ -107,46 +151,6 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             case app::AppScreen::DebugCombat:
                 debugCombat.draw(session, screen);
                 break;
-        }
-
-        if (session.hasCharacter()) {
-            const auto& state = session.state();
-            double hourValue = std::fmod(state.hoursIntoDay, 24.0);
-            if (hourValue < 0.0) hourValue += 24.0;
-            const int hour = static_cast<int>(std::floor(hourValue));
-            const int minute = static_cast<int>((hourValue - hour) * 60.0);
-            const ImGuiViewport* viewport = ImGui::GetMainViewport();
-            ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 10.0f,
-                viewport->WorkPos.y + 10.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-            ImGui::SetNextWindowBgAlpha(0.82f);
-            ImGui::Begin("##global-clock", nullptr,
-                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
-                ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav);
-            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Day %lld  %02d:%02d",
-                state.world.day, hour, minute);
-            const char* phase = hour < 5 ? "Night" : hour < 8 ? "Dawn" :
-                hour < 17 ? "Day" : hour < 20 ? "Dusk" : "Night";
-            ImGui::TextDisabled("%s", phase);
-            float speed = static_cast<float>(session.worldClockSpeedMultiplier());
-            ImGui::SetNextItemWidth(130.0f);
-            if (ImGui::SliderFloat("Time speed", &speed, 0.1f, 4.0f, "%.2fx"))
-                session.setWorldClockSpeedMultiplier(speed);
-            if (state.activity.active) {
-                ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),
-                    state.activity.completedHours, state.activity.totalHours);
-            } else if (state.activity.kind != core::ActivityKind::None &&
-                       state.activity.totalHours > 0) {
-                if (ImGui::SmallButton("Repeat last activity")) {
-                    core::Command repeat;
-                    repeat.type = core::CommandType::BeginActivity;
-                    repeat.activityKind = state.activity.kind;
-                    repeat.targetId = state.activity.targetId;
-                    repeat.amount = static_cast<double>(state.activity.totalHours);
-                    session.execute(repeat);
-                }
-            }
-            ImGui::End();
         }
 
         ImGui::Render();

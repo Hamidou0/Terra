@@ -442,7 +442,14 @@ This file records the changes made during the current implementation session so 
 - Added the default “Do Nothing” defense technique and exposed verbose logging in the combat sandbox.
 - Added tests for arm exposure, torso-protected organs, armor durability on fully absorbed hits, and stack behavior.
 
-## 35. Verification
+## 35. Fixed global clock HUD placement
+
+- Replaced the floating top-right clock with a dedicated fixed top HUD bar.
+- Playable screens now start below the HUD, so the clock, phase, speed control, and activity status cannot be hidden behind the main panel.
+- Kept the adjustable time-speed slider and Repeat Last Activity control in the HUD.
+- World screen also shows Day, HH:MM, and phase in its header.
+
+## 36. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
