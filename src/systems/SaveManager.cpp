@@ -14,7 +14,10 @@ using json = nlohmann::json;
 json toJson(const core::ActivityState& activity) {
     return {{"active", activity.active}, {"kind", core::activityKindId(activity.kind)},
             {"targetId", activity.targetId}, {"totalHours", activity.totalHours},
-            {"completedHours", activity.completedHours}, {"lastMessage", activity.lastMessage}};
+            {"completedHours", activity.completedHours},
+            {"locationId", activity.locationId}, {"buildingId", activity.buildingId},
+            {"actorId", activity.actorId}, {"trainingCap", activity.trainingCap},
+            {"lastMessage", activity.lastMessage}};
 }
 
 core::ActivityState activityFromJson(const json& source) {
@@ -24,6 +27,10 @@ core::ActivityState activityFromJson(const json& source) {
     activity.targetId = source.value("targetId", std::string{});
     activity.totalHours = std::max(0, source.value("totalHours", 0));
     activity.completedHours = std::max(0, source.value("completedHours", 0));
+    activity.locationId = source.value("locationId", std::string{});
+    activity.buildingId = source.value("buildingId", std::string{});
+    activity.actorId = source.value("actorId", std::string{});
+    activity.trainingCap = std::max(0, source.value("trainingCap", 0));
     activity.lastMessage = source.value("lastMessage", std::string{});
     if (activity.completedHours >= activity.totalHours) activity.active = false;
     return activity;
@@ -111,11 +118,42 @@ void migrateV2ToV3(json& root) {
     }
 }
 
+void migrateV3ToV4(json& root) {
+    // Version 4 adds combat-style progression, activity origins, and trainer
+    // metadata. Old saves receive empty or inferred defaults.
+    if (root.contains("character")) {
+        auto& character = root.at("character");
+        ensureObject(character, "combatStyles");
+        ensureObject(character, "techniqueMastery");
+        ensureArray(character, "learnedCombatSkills");
+    }
+    if (root.contains("activity")) {
+        auto& activity = root.at("activity");
+        for (const char* key : {"locationId", "buildingId", "actorId"}) {
+            if (!activity.contains(key) || !activity.at(key).is_string())
+                activity[key] = "";
+        }
+        if (!activity.contains("trainingCap") || !activity.at("trainingCap").is_number_integer())
+            activity["trainingCap"] = 0;
+    }
+    if (root.contains("world") && root.at("world").contains("npcs")) {
+        for (auto& npc : root.at("world").at("npcs")) {
+            ensureObject(npc, "combatStyleLevels");
+            if (!npc.contains("fightingGroup") || !npc.at("fightingGroup").is_string())
+                npc["fightingGroup"] = "";
+            if (!npc.contains("combatAiTier") || !npc.at("combatAiTier").is_string())
+                npc["combatAiTier"] = "trained";
+            ensureArray(npc, "offeredActivityIds");
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
             case 1: migrateV1ToV2(root); break;
             case 2: migrateV2ToV3(root); break;
+            case 3: migrateV3ToV4(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -678,6 +716,12 @@ json toJson(const core::Character& character) {
     json techniqueMastery = json::object();
     for (const auto& [id, mastery] : character.techniqueMastery)
         techniqueMastery[id] = toJson(mastery);
+    json combatStyles = json::object();
+    for (const auto& [id, style] : character.combatStyles) {
+        combatStyles[id] = {{"styleId", style.styleId.empty() ? id : style.styleId},
+            {"experience", style.experience}, {"level", style.level},
+            {"trainingHours", style.trainingHours}};
+    }
     json injuries = json::array();
     for (const auto& injury : character.injuries) injuries.push_back(toJson(injury));
     json anatomy = json::object();
@@ -701,6 +745,7 @@ json toJson(const core::Character& character) {
             {"neutral", character.spiritualRoot.neutral},
             {"elementalLeanings", character.spiritualRoot.elementalLeanings}}},
         {"techniqueMastery", techniqueMastery},
+        {"combatStyles", combatStyles},
         {"injuries", injuries},
         {"cultivation", {{"realmId", character.cultivation.realmId},
             {"realmStage", character.cultivation.realmStage},
@@ -798,6 +843,16 @@ core::Character characterFromJson(const json& source) {
             character.techniqueMastery[id] = std::move(mastery);
         }
     }
+    if (source.contains("combatStyles")) {
+        for (const auto& [id, styleJson] : source.at("combatStyles").items()) {
+            core::CombatStyleState style;
+            style.styleId = styleJson.value("styleId", id);
+            style.experience = std::max(0.0, styleJson.value("experience", 0.0));
+            style.level = std::max(0, styleJson.value("level", 0));
+            style.trainingHours = std::max(0, styleJson.value("trainingHours", 0));
+            character.combatStyles[id] = std::move(style);
+        }
+    }
     if (source.contains("injuries")) {
         for (const auto& injuryJson : source.at("injuries"))
             character.injuries.push_back(injuryFromJson(injuryJson));
@@ -811,6 +866,9 @@ json toJson(const core::Npc& npc) {
     return {{"persistentId", npc.persistentId}, {"settlementId", npc.settlementId},
             {"occupation", npc.occupation}, {"craftingDomains", npc.craftingDomains},
             {"teachingKnowledgeLists", npc.teachingKnowledgeLists},
+            {"combatStyleLevels", npc.combatStyleLevels},
+            {"fightingGroup", npc.fightingGroup}, {"combatAiTier", npc.combatAiTier},
+            {"offeredActivityIds", npc.offeredActivityIds},
             {"workplaceId", npc.workplaceId},
             {"homeId", npc.homeId}, {"dialogue", npc.dialogue},
             {"workStartHour", npc.workStartHour}, {"workEndHour", npc.workEndHour},
@@ -830,6 +888,14 @@ core::Npc npcFromJson(const json& source) {
         npc.craftingDomains = source.at("craftingDomains").get<std::vector<std::string>>();
     if (source.contains("teachingKnowledgeLists"))
         npc.teachingKnowledgeLists = source.at("teachingKnowledgeLists")
+            .get<std::vector<std::string>>();
+    if (source.contains("combatStyleLevels"))
+        npc.combatStyleLevels = source.at("combatStyleLevels")
+            .get<std::unordered_map<std::string, int>>();
+    npc.fightingGroup = source.value("fightingGroup", std::string{});
+    npc.combatAiTier = source.value("combatAiTier", std::string{"trained"});
+    if (source.contains("offeredActivityIds"))
+        npc.offeredActivityIds = source.at("offeredActivityIds")
             .get<std::vector<std::string>>();
     npc.workplaceId = source.value("workplaceId", std::string{});
     npc.homeId = source.value("homeId", std::string{});

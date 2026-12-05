@@ -69,6 +69,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto rootJson = readJson(dataDirectory + "/spiritual_root.json");
         const auto realmsJson = readJson(dataDirectory + "/realms.json");
         const auto methodsJson = readJson(dataDirectory + "/methods.json");
+        const auto combatStylesJson = readJson(dataDirectory + "/combat_styles.json");
         const auto techniquesJson = readJson(dataDirectory + "/techniques.json");
         const auto utilityJson = readJson(dataDirectory + "/utility_skills.json");
         const auto organizationsJson = readJson(dataDirectory + "/organizations.json");
@@ -86,6 +87,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(rootJson, "spiritual_root.json");
         requireSchema(realmsJson, "realms.json");
         requireSchema(methodsJson, "methods.json");
+        requireSchema(combatStylesJson, "combat_styles.json");
         requireSchema(techniquesJson, "techniques.json");
         requireSchema(utilityJson, "utility_skills.json");
         requireSchema(organizationsJson, "organizations.json");
@@ -151,6 +153,75 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             element.profoundMysteries = stringArray(item, "profoundMysteries");
             elements.push_back(std::move(element));
         }
+
+        std::vector<CombatStyleDefinition> combatStyles;
+        std::set<std::string> combatStyleIds;
+        for (const auto& item : combatStylesJson.at("styles")) {
+            CombatStyleDefinition style;
+            style.id = item.at("id").get<std::string>();
+            requireUnique(combatStyleIds, style.id, "combat style");
+            style.name = item.at("name").get<std::string>();
+            style.category = item.at("category").get<std::string>();
+            if (style.category != "weapon" && style.category != "unarmed" &&
+                style.category != "elemental")
+                throw std::runtime_error("Combat style category must be weapon, unarmed, or elemental: " + style.id);
+            style.description = item.value("description", std::string{});
+            style.elementId = optionalString(item, "elementId");
+            if (style.category == "elemental") {
+                requireKnown(elementIds, style.elementId, "combat style element");
+                if (style.elementId.empty())
+                    throw std::runtime_error("Elemental combat style needs an element: " + style.id);
+            }
+            if (item.contains("trainingXpPerHour")) {
+                if (!item.at("trainingXpPerHour").is_object())
+                    throw std::runtime_error("Combat style trainingXpPerHour must be an object: " + style.id);
+                for (const auto& [attributeId, rate] : item.at("trainingXpPerHour").items()) {
+                    requireKnown(attributeIds, attributeId, "combat style training attribute");
+                    if (rate.get<double>() < 0.0)
+                        throw std::runtime_error("Combat style training rate must be non-negative: " +
+                            style.id + " / " + attributeId);
+                    style.trainingXpPerHour.emplace(attributeId, rate.get<double>());
+                }
+            }
+            style.affinityXpPerHour = optionalDouble(item, "affinityXpPerHour", 0.0);
+            if (item.contains("bonusPerLevel")) {
+                const auto& bonus = item.at("bonusPerLevel");
+                style.bonusPerLevel.damage = bonus.value("damage", 0.0);
+                style.bonusPerLevel.speed = bonus.value("speed", 0.0);
+                style.bonusPerLevel.physicalDefense = bonus.value("physicalDefense", 0.0);
+                style.bonusPerLevel.soulDefense = bonus.value("soulDefense", 0.0);
+                style.bonusPerLevel.staminaCostReduction = bonus.value("staminaCostReduction", 0.0);
+                style.bonusPerLevel.qiCostReduction = bonus.value("qiCostReduction", 0.0);
+            }
+            for (const auto& levelJson : item.at("levels")) {
+                CombatStyleLevelDefinition level;
+                level.level = levelJson.at("level").get<int>();
+                level.name = levelJson.at("name").get<std::string>();
+                level.experienceRequired = levelJson.value("experienceRequired", 0.0);
+                if (level.level < 0 || level.experienceRequired < 0.0)
+                    throw std::runtime_error("Invalid combat style level: " + style.id);
+                if (!style.levels.empty() &&
+                    level.experienceRequired < style.levels.back().experienceRequired)
+                    throw std::runtime_error("Combat style XP thresholds must not decrease: " + style.id);
+                style.levels.push_back(std::move(level));
+            }
+            if (style.levels.empty())
+                throw std::runtime_error("Combat style has no levels: " + style.id);
+            if (item.contains("unlocks")) {
+                for (const auto& unlockJson : item.at("unlocks")) {
+                    CombatStyleUnlockDefinition unlock;
+                    unlock.level = unlockJson.at("level").get<int>();
+                    unlock.techniqueId = unlockJson.at("techniqueId").get<std::string>();
+                    unlock.learnCost = unlockJson.value("learnCost", 0);
+                    if (unlock.level < 0 || unlock.learnCost < 0)
+                        throw std::runtime_error("Invalid combat style unlock: " + style.id);
+                    style.unlocks.push_back(std::move(unlock));
+                }
+            }
+            combatStyles.push_back(std::move(style));
+        }
+        if (combatStyles.empty())
+            throw std::runtime_error("Combat style registry is empty");
 
         std::vector<AnatomyNodeDefinition> anatomyNodes;
         std::set<std::string> anatomyNodeIds;
@@ -389,6 +460,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 throw std::runtime_error("Technique role must be offense, defense, or training: " + technique.id);
             technique.description = item.value("description", std::string{});
             technique.elementId = optionalString(item, "elementId");
+            technique.combatStyleId = optionalString(item, "combatStyleId");
+            technique.requiredStyleLevel = optionalInt(item, "requiredStyleLevel", 0);
             technique.qiCost = optionalDouble(item, "qiCost", 0.0);
             technique.staminaCost = optionalDouble(item, "staminaCost", 0.0);
             technique.speed = optionalDouble(item, "speed", 1.0);
@@ -596,6 +669,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.name = buildingJson.at("name").get<std::string>();
                 building.serviceType = buildingJson.at("serviceType").get<std::string>();
                 building.npcId = buildingJson.value("npcId", std::string{});
+                building.activityIds = stringArray(buildingJson, "activityIds");
+                building.fightingGroup = buildingJson.value("fightingGroup", std::string{});
                 building.stockItemIds = stringArray(buildingJson, "stockItemIds");
                 building.mealItemId = buildingJson.value("mealItemId", std::string{});
                 building.mealPrice = buildingJson.value("mealPrice", 0.0);
@@ -604,7 +679,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.lodgingHours = buildingJson.value("lodgingHours", 8);
                 if (building.serviceType != "general_store" && building.serviceType != "armorer" &&
                     building.serviceType != "weaponsmith" && building.serviceType != "library" &&
-                    building.serviceType != "tavern" && building.serviceType != "alchemist")
+                    building.serviceType != "tavern" && building.serviceType != "alchemist" &&
+                    building.serviceType != "training_arena" && building.serviceType != "farm" &&
+                    building.serviceType != "mission_hall" &&
+                    building.serviceType != "cultivation_chamber")
                     throw std::runtime_error("Unknown town service type: " + building.serviceType);
                 if (building.mealPrice < 0.0 || building.mealHungerReduction < 0.0 ||
                     building.lodgingPrice < 0.0 || building.lodgingHours <= 0)
@@ -620,6 +698,15 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 npc.occupation = npcJson.at("occupation").get<std::string>();
                 npc.craftingDomains = stringArray(npcJson, "craftingDomains");
                 npc.teachingKnowledgeLists = stringArray(npcJson, "teachingKnowledgeLists");
+                if (npcJson.contains("combatStyleLevels")) {
+                    if (!npcJson.at("combatStyleLevels").is_object())
+                        throw std::runtime_error("NPC combatStyleLevels must be an object: " + npc.id);
+                    for (const auto& [styleId, level] : npcJson.at("combatStyleLevels").items())
+                        npc.combatStyleLevels.emplace(styleId, level.get<int>());
+                }
+                npc.fightingGroup = npcJson.value("fightingGroup", std::string{});
+                npc.combatAiTier = npcJson.value("combatAiTier", std::string{"trained"});
+                npc.offeredActivityIds = stringArray(npcJson, "offeredActivityIds");
                 npc.buildingId = npcJson.value("buildingId", std::string{});
                 npc.homeId = npcJson.value("homeId", std::string{});
                 npc.workStartHour = npcJson.value("workStartHour", 8);
@@ -675,6 +762,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         }
         for (const auto& technique : techniques) {
             requireKnown(elementIds, technique.elementId, "technique element");
+            requireKnown(combatStyleIds, technique.combatStyleId, "technique combat style");
+            if (technique.requiredStyleLevel < 0)
+                throw std::runtime_error("Technique style level cannot be negative: " + technique.id);
+            if (technique.requiredStyleLevel > 0 && technique.combatStyleId.empty())
+                throw std::runtime_error("Style-gated technique needs a combatStyleId: " + technique.id);
             for (const auto& [attributeId, value] : technique.requirements.attributes) {
                 (void)value;
                 requireKnown(attributeIds, attributeId, "technique requirement");
@@ -703,6 +795,20 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         for (const auto& building : buildings) {
             for (const auto& activityId : building.serviceActivityIds) requireKnown(activityIds, activityId, "building service activity");
         }
+        for (const auto& style : combatStyles) {
+            for (const auto& unlock : style.unlocks) {
+                const auto technique = std::find_if(techniques.begin(), techniques.end(),
+                    [&unlock](const auto& entry) { return entry.id == unlock.techniqueId; });
+                if (technique == techniques.end())
+                    throw std::runtime_error("Unknown combat style unlock technique: " + unlock.techniqueId);
+                if (technique->combatStyleId != style.id)
+                    throw std::runtime_error("Combat style unlock technique has a different style: " +
+                        unlock.techniqueId + " / " + style.id);
+                if (unlock.level > technique->requiredStyleLevel)
+                    throw std::runtime_error("Combat style unlock level exceeds technique requirement: " +
+                        unlock.techniqueId);
+            }
+        }
         for (const auto& worldTemplate : worldTemplates) {
             for (const auto& raceId : worldTemplate.raceIds) requireKnown(raceIds, raceId, "world template race");
         }
@@ -716,9 +822,19 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 townBuildingIds.insert(building.id);
                 requireKnown(buildingDefinitionIds, building.buildingId, "town building definition");
                 requireKnown(townNpcIds, building.npcId, "town service NPC");
+                for (const auto& activityId : building.activityIds)
+                    requireKnown(activityIds, activityId, "town building activity");
             }
-            for (const auto& npc : town.npcs)
+            for (const auto& npc : town.npcs) {
                 if (!npc.buildingId.empty()) requireKnown(townBuildingIds, npc.buildingId, "town NPC building");
+                for (const auto& [styleId, level] : npc.combatStyleLevels) {
+                    requireKnown(combatStyleIds, styleId, "NPC combat style");
+                    if (level < 0)
+                        throw std::runtime_error("NPC combat style level cannot be negative: " + npc.id);
+                }
+                for (const auto& activityId : npc.offeredActivityIds)
+                    requireKnown(activityIds, activityId, "NPC offered activity");
+            }
         }
         attributes_ = std::move(attributes);
         grades_ = std::move(grades);
@@ -728,6 +844,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         anatomyNodes_ = std::move(anatomyNodes);
         methods_ = std::move(methods);
         techniques_ = std::move(techniques);
+        combatStyles_ = std::move(combatStyles);
         utilitySkills_ = std::move(utilitySkills);
         organizations_ = std::move(organizations);
         relationshipStates_ = std::move(relationshipStates);
@@ -771,6 +888,8 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
         for (const auto& element : elements_) knownElements.insert(element.id);
         std::set<std::string> knownAnatomy;
         for (const auto& node : anatomyNodes_) knownAnatomy.insert(node.id);
+        std::set<std::string> knownStyles;
+        for (const auto& style : combatStyles_) knownStyles.insert(style.id);
         for (const auto& town : towns_) {
             for (const auto& building : town.buildings) {
                 for (const auto& itemId : building.stockItemIds) {
@@ -803,6 +922,7 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                 requireKnown(knownAnatomy, nodeId, "item anatomy requirement");
             requireKnown(knownAttributes, item.scalingAttribute, "item scaling attribute");
             requireKnown(knownElements, item.elementId, "item element");
+            requireKnown(knownStyles, item.combatStyleId, "item combat style");
         }
         std::unordered_map<std::string, std::string> itemCategories;
         for (const auto& [itemId, item] : items.items()) itemCategories[itemId] = item.category;
@@ -830,6 +950,12 @@ const TechniqueDefinition* GameDataRegistry::technique(const std::string& id) co
     const auto found = std::find_if(techniques_.begin(), techniques_.end(),
         [&id](const auto& technique) { return technique.id == id; });
     return found == techniques_.end() ? nullptr : &*found;
+}
+
+const CombatStyleDefinition* GameDataRegistry::combatStyle(const std::string& id) const {
+    const auto found = std::find_if(combatStyles_.begin(), combatStyles_.end(),
+        [&id](const auto& style) { return style.id == id; });
+    return found == combatStyles_.end() ? nullptr : &*found;
 }
 
 const GradeDefinition* GameDataRegistry::grade(const std::string& id) const {

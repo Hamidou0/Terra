@@ -30,7 +30,8 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
     : data_(data), items_(items), balance_(balance),
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
       progression_(data, balance), techniqueProgression_(data, balance),
-      affinityProgression_(data, balance), activityEngine_(data, balance),
+      combatStyleEngine_(data, items, balance),
+      affinityProgression_(data, balance), activityEngine_(data, items, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
@@ -44,6 +45,7 @@ void GameSession::resetForNewGame() {
     state_ = core::GameState{};
     events_.clear();
     status_.clear();
+    sparringSetup_ = SparringSetup{};
     activityInterruptRequested_ = false;
     activityInterruptReason_.clear();
     progression_.beginCombatEncounter();
@@ -53,6 +55,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
                                bool masterMode) {
     state_ = core::GameState{};
     events_.clear();
+    sparringSetup_ = SparringSetup{};
     progression_.beginCombatEncounter();
     state_.hasCharacter = true;
     state_.masterMode = masterMode;
@@ -621,6 +624,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "That technique is already learned.";
                 return result;
             }
+            if (const auto* technique = data_.technique(skillId)) {
+                std::string styleReason;
+                if (!combatStyleEngine_.canLearnTechnique(character(), *technique, styleReason)) {
+                    result.message = styleReason;
+                    return result;
+                }
+            }
             character().learnedCombatSkills.push_back(skillId);
             if (const auto* technique = data_.technique(skillId)) {
                 core::TechniqueMasteryState mastery;
@@ -631,6 +641,78 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Studied " + item->second.name + " and learned " + skillId + ".";
             recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::LearnCombatTechnique: {
+            const auto* technique = data_.technique(command.targetId);
+            if (!technique) {
+                result.message = "Unknown combat technique.";
+                return result;
+            }
+            if (std::find(character().learnedCombatSkills.begin(), character().learnedCombatSkills.end(),
+                technique->id) != character().learnedCombatSkills.end()) {
+                result.message = "That technique is already learned.";
+                return result;
+            }
+            const auto* town = townEngine_.town(state_.currentTownId);
+            if (!town) {
+                result.message = "You are not in a town.";
+                return result;
+            }
+            const auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const auto& entry) { return entry.persistentId == command.actorId; });
+            if (npc == state_.world.npcs.end() || !npc->alive ||
+                npc->settlementId != state_.currentTownId ||
+                !townEngine_.npcWorking(state_, *npc)) {
+                result.message = "That trainer is unavailable.";
+                return result;
+            }
+            std::string styleReason;
+            if (!combatStyleEngine_.canLearnTechnique(character(), *technique, styleReason)) {
+                result.message = styleReason;
+                return result;
+            }
+            if (technique->combatStyleId.empty()) {
+                result.message = "That technique has no combat style.";
+                return result;
+            }
+            const int trainerLevel = trainerStyleLevel(command.actorId, technique->combatStyleId);
+            if (trainerLevel < technique->requiredStyleLevel) {
+                result.message = "This trainer cannot teach that technique yet.";
+                return result;
+            }
+            const auto* style = data_.combatStyle(technique->combatStyleId);
+            int cost = 0;
+            if (style) {
+                for (const auto& unlock : style->unlocks) {
+                    if (unlock.techniqueId == technique->id) {
+                        cost = unlock.learnCost;
+                        break;
+                    }
+                }
+            }
+            if (!technique->requirements.attributes.empty()) {
+                for (const auto& [attributeId, required] : technique->requirements.attributes) {
+                    if (effectiveAttribute(character(), attributeId) + 1.0e-9 < required) {
+                        result.message = "Your attributes do not meet the technique's requirements.";
+                        return result;
+                    }
+                }
+            }
+            if (character().spiritStones < cost) {
+                result.message = "You need " + std::to_string(cost) + " spirit stones for that lesson.";
+                return result;
+            }
+            character().spiritStones -= cost;
+            character().learnedCombatSkills.push_back(technique->id);
+            core::TechniqueMasteryState mastery;
+            mastery.techniqueId = technique->id;
+            mastery.rank = std::max(1, technique->rank);
+            character().techniqueMastery.emplace(technique->id, std::move(mastery));
+            result.success = true;
+            result.message = "Learned " + technique->name + " from " + npc->character.name +
+                (cost > 0 ? " for " + std::to_string(cost) + " spirit stones." : ".");
+            recordEvent(core::DomainEventType::Training, result.message);
             return result;
         }
         case core::CommandType::AddItem: {
@@ -744,12 +826,66 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const int hours = static_cast<int>(std::floor(command.amount));
+            if (command.activityKind == core::ActivityKind::Activity) {
+                if (!isActivityOfferedAt(command.targetId, command.buildingId, command.actorId)) {
+                    result.message = "That activity is not offered here. Find the relevant building or NPC.";
+                    return result;
+                }
+                const auto* town = townEngine_.town(state_.currentTownId);
+                if (town && !command.buildingId.empty()) {
+                    std::string availability;
+                    if (!townEngine_.serviceAvailable(state_, *town, command.buildingId,
+                        availability)) {
+                        result.message = availability.empty()
+                            ? "That service is currently unavailable." : availability;
+                        return result;
+                    }
+                }
+                if (!command.actorId.empty()) {
+                    const auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                        [&command](const auto& entry) {
+                            return entry.persistentId == command.actorId;
+                        });
+                    if (npc == state_.world.npcs.end() || !townEngine_.npcWorking(state_, *npc)) {
+                        result.message = "That NPC is currently unavailable.";
+                        return result;
+                    }
+                }
+            }
+            int trainingCap = 0;
+            if (command.activityKind == core::ActivityKind::CombatStyleTraining) {
+                const auto trainer = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                    [&command](const auto& entry) {
+                        return entry.persistentId == command.actorId;
+                    });
+                if (trainer == state_.world.npcs.end() || !trainer->alive ||
+                    trainer->settlementId != state_.currentTownId ||
+                    !townEngine_.npcWorking(state_, *trainer)) {
+                    result.message = "That trainer is unavailable.";
+                    return result;
+                }
+                const int cap = trainerStyleLevel(command.actorId, command.targetId);
+                if (cap <= 0) {
+                    result.message = "That trainer does not teach this combat style.";
+                    return result;
+                }
+                if (combatStyleEngine_.levelFor(character(), command.targetId) >= cap) {
+                    result.message = "This instructor has already taught you all they can in that style.";
+                    return result;
+                }
+                trainingCap = cap;
+            }
             std::string activityError;
             if (!activityEngine_.start(state_.activity, character(), command.activityKind,
                 command.targetId, hours, activityError)) {
                 result.message = activityError;
                 return result;
             }
+            state_.activity.locationId = command.locationId.empty()
+                ? state_.currentTownId : command.locationId;
+            state_.activity.buildingId = command.buildingId;
+            state_.activity.actorId = command.actorId;
+            state_.activity.trainingCap = trainingCap;
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
                 " for " + std::to_string(hours) + " hours.";
@@ -1102,8 +1238,102 @@ core::CommandResult GameSession::execute(const core::Command& command) {
 
 core::CombatSkill GameSession::combatSkill(const core::Character& character,
                                            const registry::TechniqueDefinition& technique) const {
-    return equipmentEngine_.applyWeapon(character,
+    auto skill = equipmentEngine_.applyWeapon(character,
         techniqueProgression_.combatSkill(character, technique));
+    return combatStyleEngine_.apply(character, technique, std::move(skill));
+}
+
+bool GameSession::isActivityOfferedAt(const std::string& activityId,
+                                      const std::string& buildingId,
+                                      const std::string& actorId) const {
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) return false;
+    if (!buildingId.empty()) {
+        const auto activities = townEngine_.activityIdsForBuilding(*town, buildingId);
+        if (std::find(activities.begin(), activities.end(), activityId) != activities.end())
+            return true;
+    }
+    if (!actorId.empty()) {
+        const auto activities = townEngine_.activityIdsForNpc(*town, actorId);
+        if (std::find(activities.begin(), activities.end(), activityId) != activities.end())
+            return true;
+    }
+    return false;
+}
+
+int GameSession::trainerStyleLevel(const std::string& trainerId,
+                                   const std::string& styleId) const {
+    for (const auto& npc : state_.world.npcs) {
+        if (npc.persistentId != trainerId) continue;
+        const auto found = npc.combatStyleLevels.find(styleId);
+        if (found != npc.combatStyleLevels.end()) return found->second;
+        break;
+    }
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) return 0;
+    const auto* definition = townEngine_.townNpc(*town, trainerId);
+    if (!definition) return 0;
+    const auto found = definition->combatStyleLevels.find(styleId);
+    return found == definition->combatStyleLevels.end() ? 0 : found->second;
+}
+
+bool GameSession::beginSparring(const std::string& trainerId, const std::string& styleId,
+                                std::string& message) {
+    if (!state_.hasCharacter) {
+        message = "Create a character before sparring.";
+        return false;
+    }
+    if (state_.activity.active) {
+        message = "Stop the current activity before sparring.";
+        return false;
+    }
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) {
+        message = "You are not in a town.";
+        return false;
+    }
+    const auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&trainerId](const auto& entry) { return entry.persistentId == trainerId; });
+    if (npc == state_.world.npcs.end() || !npc->alive) {
+        message = "That trainer is unavailable.";
+        return false;
+    }
+    if (npc->settlementId != state_.currentTownId) {
+        message = "That trainer is not in this town.";
+        return false;
+    }
+    if (!townEngine_.npcWorking(state_, *npc)) {
+        message = "That trainer is away from the training ground.";
+        return false;
+    }
+    const int trainerLevel = trainerStyleLevel(trainerId, styleId);
+    if (trainerLevel <= 0) {
+        message = "That trainer does not teach this style.";
+        return false;
+    }
+    const auto* style = data_.combatStyle(styleId);
+    if (!style) {
+        message = "Unknown combat style.";
+        return false;
+    }
+    const auto* arena = townEngine_.townBuilding(*town, npc->workplaceId);
+    sparringSetup_ = SparringSetup{};
+    sparringSetup_.valid = true;
+    sparringSetup_.townId = state_.currentTownId;
+    sparringSetup_.arenaBuildingId = npc->workplaceId;
+    sparringSetup_.trainerId = trainerId;
+    sparringSetup_.trainerName = npc->character.name.empty() ? trainerId : npc->character.name;
+    sparringSetup_.fightingGroup = npc->fightingGroup.empty()
+        ? (arena ? arena->fightingGroup : std::string{}) : npc->fightingGroup;
+    sparringSetup_.styleId = styleId;
+    sparringSetup_.trainerStyleLevel = trainerLevel;
+    const std::string tier = npc->combatAiTier.empty() ? "trained" : npc->combatAiTier;
+    sparringSetup_.aiTier = tier == "novice" ? core::CombatAITier::Novice
+        : tier == "tactical" ? core::CombatAITier::Tactical
+        : tier == "genius" ? core::CombatAITier::Genius
+        : core::CombatAITier::Trained;
+    message = "Sparring with " + sparringSetup_.trainerName + " (" + style->name + ").";
+    return true;
 }
 
 void GameSession::interruptActivity(const std::string& reason) {
@@ -1210,6 +1440,29 @@ void GameSession::ensureTownContent() {
             if (npc.craftingDomains.empty())
                 npc.craftingDomains = inferCraftingDomains(definition.occupation);
             npc.teachingKnowledgeLists = definition.teachingKnowledgeLists;
+            npc.combatStyleLevels = definition.combatStyleLevels;
+            npc.fightingGroup = definition.fightingGroup;
+            npc.combatAiTier = definition.combatAiTier;
+            npc.offeredActivityIds = definition.offeredActivityIds;
+            for (const auto& [styleId, level] : npc.combatStyleLevels) {
+                core::CombatStyleState styleState;
+                styleState.styleId = styleId;
+                styleState.level = std::max(0, level);
+                if (const auto* style = data_.combatStyle(styleId)) {
+                    if (const auto entry = std::find_if(style->levels.begin(), style->levels.end(),
+                        [level](const auto& candidate) { return candidate.level == level; });
+                        entry != style->levels.end())
+                        styleState.experience = entry->experienceRequired;
+                    for (const auto& unlock : style->unlocks) {
+                        if (unlock.level > level) continue;
+                        if (std::find(npc.character.learnedCombatSkills.begin(),
+                            npc.character.learnedCombatSkills.end(), unlock.techniqueId) ==
+                            npc.character.learnedCombatSkills.end())
+                            npc.character.learnedCombatSkills.push_back(unlock.techniqueId);
+                    }
+                }
+                npc.character.combatStyles[styleId] = styleState;
+            }
             npc.workplaceId = definition.buildingId;
             npc.homeId = definition.homeId;
             npc.dialogue = definition.dialogue;
@@ -1226,12 +1479,32 @@ void GameSession::ensureTownContent() {
     // Older saves and generated NPCs may not carry service metadata. Restore it
     // from the town definitions or infer it from the occupation.
     for (auto& npc : state_.world.npcs) {
-        if (!npc.craftingDomains.empty()) continue;
         for (const auto& town : data_.towns()) {
             for (const auto& definition : town.npcs) {
                 if (definition.id != npc.persistentId) continue;
-                npc.craftingDomains = definition.craftingDomains;
+                if (npc.craftingDomains.empty())
+                    npc.craftingDomains = definition.craftingDomains;
                 npc.teachingKnowledgeLists = definition.teachingKnowledgeLists;
+                npc.combatStyleLevels = definition.combatStyleLevels;
+                npc.fightingGroup = definition.fightingGroup;
+                npc.combatAiTier = definition.combatAiTier;
+                npc.offeredActivityIds = definition.offeredActivityIds;
+                for (const auto& [styleId, level] : definition.combatStyleLevels) {
+                    auto& styleState = npc.character.combatStyles[styleId];
+                    styleState.styleId = styleId;
+                    styleState.level = std::max(0, level);
+                    if (const auto* style = data_.combatStyle(styleId)) {
+                        for (const auto& entry : style->levels)
+                            if (entry.level == level) styleState.experience = entry.experienceRequired;
+                        for (const auto& unlock : style->unlocks) {
+                            if (unlock.level > level) continue;
+                            if (std::find(npc.character.learnedCombatSkills.begin(),
+                                npc.character.learnedCombatSkills.end(), unlock.techniqueId) ==
+                                npc.character.learnedCombatSkills.end())
+                                npc.character.learnedCombatSkills.push_back(unlock.techniqueId);
+                        }
+                    }
+                }
             }
         }
         if (npc.craftingDomains.empty())
@@ -1321,6 +1594,7 @@ bool GameSession::load(std::string& message) {
         message = "Load failed: " + error;
         return false;
     }
+    sparringSetup_ = SparringSetup{};
     ensureInventoryInstances();
     if (!state_.character.anatomy.nodes.contains("torso")) {
         if (const auto* torso = data_.anatomyNode("torso")) {

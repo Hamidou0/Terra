@@ -140,8 +140,12 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                     repeat.type = core::CommandType::BeginActivity;
                     repeat.activityKind = state.activity.kind;
                     repeat.targetId = state.activity.targetId;
+                    repeat.locationId = state.activity.locationId;
+                    repeat.buildingId = state.activity.buildingId;
+                    repeat.actorId = state.activity.actorId;
                     repeat.amount = static_cast<double>(state.activity.totalHours);
-                    session.execute(repeat);
+                    const auto result = session.execute(repeat);
+                    session.setStatus(result.message);
                 }
             }
             ImGui::End();

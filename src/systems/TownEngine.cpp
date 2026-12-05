@@ -106,6 +106,47 @@ int TownEngine::currentHour(const core::GameState& state) const {
     return static_cast<int>(std::floor(hours));
 }
 
+const registry::TownBuildingDefinition* TownEngine::townBuilding(
+        const registry::TownDefinition& town, const std::string& buildingId) const {
+    return findBuilding(town, buildingId);
+}
+
+const registry::TownNpcDefinition* TownEngine::townNpc(
+        const registry::TownDefinition& town, const std::string& npcId) const {
+    const auto found = std::find_if(town.npcs.begin(), town.npcs.end(),
+        [&npcId](const auto& npc) { return npc.id == npcId; });
+    return found == town.npcs.end() ? nullptr : &*found;
+}
+
+std::vector<std::string> TownEngine::activityIdsForBuilding(
+        const registry::TownDefinition& town, const std::string& buildingId) const {
+    std::vector<std::string> result;
+    const auto* building = findBuilding(town, buildingId);
+    if (!building) return result;
+    const auto definition = std::find_if(data_.buildings().begin(), data_.buildings().end(),
+        [&building](const auto& entry) { return entry.id == building->buildingId; });
+    if (definition != data_.buildings().end())
+        result = definition->serviceActivityIds;
+    for (const auto& activityId : building->activityIds) {
+        if (std::find(result.begin(), result.end(), activityId) == result.end())
+            result.push_back(activityId);
+    }
+    return result;
+}
+
+std::vector<std::string> TownEngine::activityIdsForNpc(
+        const registry::TownDefinition& town, const std::string& npcId) const {
+    const auto* npc = townNpc(town, npcId);
+    return npc ? npc->offeredActivityIds : std::vector<std::string>{};
+}
+
+bool TownEngine::npcWorking(const core::GameState& state, const core::Npc& npc) const {
+    (void)state;
+    if (!npc.alive) return false;
+    if (npc.workplaceId.empty()) return true;
+    return npc.currentLocationId == npc.workplaceId;
+}
+
 bool TownEngine::serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
                                   const std::string& buildingId, std::string& reason) const {
     const auto* building = findBuilding(town, buildingId);

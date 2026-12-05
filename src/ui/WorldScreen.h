@@ -11,11 +11,32 @@ public:
     void draw(app::GameSession& session, app::AppScreen& screen);
 
 private:
-    int activityIndex_{0};
-    int activityHours_{1};
-    int townIndex_{0};
-    std::string lastTownId_;
-    std::string selectedMerchantBuildingId_;
+    void drawHeader(app::GameSession& session, app::AppScreen& screen);
+    void drawTownTab(app::GameSession& session, app::AppScreen& screen);
+    void drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
+                          float width, float height);
+    void drawBuildingDetail(app::GameSession& session, app::AppScreen& screen,
+                            const registry::TownDefinition& town, float width, float height);
+    void drawPeoplePanel(app::GameSession& session, const registry::TownDefinition& town,
+                         float height);
+    void drawActivityOffer(app::GameSession& session, const std::string& activityId,
+                           const std::string& buildingId, const std::string& actorId,
+                           bool enabled, const std::string& disabledReason, bool compact);
+    void drawTrainingArena(app::GameSession& session, app::AppScreen& screen,
+                           const registry::TownDefinition& town,
+                           const registry::TownBuildingDefinition& building,
+                           const core::Npc* trainer, bool available);
+    void drawShopServices(app::GameSession& session, const registry::TownDefinition& town,
+                          const registry::TownBuildingDefinition& building, bool available);
+    void drawTravelTab(app::GameSession& session);
+    void drawOrganizationsTab(app::GameSession& session);
+    void drawEventsTab(app::GameSession& session);
+    void drawActiveActivity(app::GameSession& session);
+
+    int activityHours_{8};
+    std::string selectedBuildingId_;
+    std::string selectedTownId_;
+    std::string selectedArenaStyleId_;
     int stockSort_{0};
     int sellSort_{0};
     int stockCategoryFilter_{0};

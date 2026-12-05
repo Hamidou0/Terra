@@ -612,3 +612,23 @@ This file records the changes made during the current implementation session so 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 54. World panel redesign, arena sparring, and combat styles
+
+- Reworked the World screen into Town, Travel, Organizations, and Events tabs. The old Activities, Buildings, Crafting, and People tabs were removed; the dedicated Crafting screen remains in the top navigation.
+- The Town tab now uses three independently scrolling columns: buildings, selected-building services, and people present. Activities are offered by the relevant building or NPC instead of a global activity picker.
+- Added training-arena buildings, fighting-group trainers, farm plots, mission halls, and cultivation chambers to both towns. Every configured generic activity now has a building or NPC home.
+- Added `data/combat_styles.json` with Bare Fist, Sword, Spear, Dagger, Fire, Water, and Lightning styles. Styles carry rank thresholds, per-level passive bonuses, training attribute rates, and technique unlock tables.
+- Added combat-style state to characters with save schema version 4 migration. Style training is a timed activity; trainers cap progress at their own rank. Sparring awards style XP for matching-style use plus a completion bonus.
+- Added style-gated techniques and an NPC trainer lesson command. Reaching a style rank and meeting attribute requirements allows learning the technique for spirit stones.
+- Sparring is now entered only from an arena trainer. The sparring screen shows the trainer, fighting group, style, and rank; the trainer uses their own character, style techniques, and AI tier as the opponent. The top-level Sparring navigation buttons were removed.
+- Added weapon `combatStyleId` metadata, an Iron Dagger, and style tags on existing sword, spear, dagger, fire, water, and lightning techniques.
+- Added a Styles tab to the character sheet showing style ranks, XP, passives, and technique unlocks.
+- HUD Repeat Last Activity now preserves the activity's origin building or NPC so location-bound work cannot restart from anywhere.
+
+## 55. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all 1676 checks passed.
+- `build\Debug\TerraRPG.exe` launches and remains running.

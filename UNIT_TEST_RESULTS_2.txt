@@ -60,6 +60,16 @@ New coverage added after the first test run
 - Unidentified materials use generic display names.
 - Tier-4 recipe output carries tier-4 stats and scaled attribute requirements.
 - Gold coins persist through save/load.
+- Combat styles load from data with weapon, element, rank, and unlock metadata.
+- Every configured generic activity has at least one building or NPC home.
+- Style training raises style rank and respects the trainer's cap.
+- Matching weapon and elemental styles increase matching technique output.
+- Mismatched weapons or elements give no style bonus.
+- Style-gated techniques remain locked until the required rank.
+- Activities require a relevant building or NPC origin and record it for save/repeat.
+- Style training records the trainer cap and grants style experience over time.
+- Arena sparring setup carries the trainer, style, and trainer rank.
+- Combat style progress persists through save/load.
 
 Failures
 --------
@@ -76,6 +86,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1612/1612 passed.
+- Unit checks: 1676/1676 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

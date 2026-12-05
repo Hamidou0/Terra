@@ -18,6 +18,7 @@ enum class CommandType {
     RemoveItem,
     UseBreakthroughItem,
     TrainTechnique,
+    LearnCombatTechnique,
     StudyAffinity,
     BeginActivity,
     AdvanceActivity,

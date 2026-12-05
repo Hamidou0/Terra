@@ -41,6 +41,7 @@
                                             "stockItemIds":  [
                                                                  "wooden_sword",
                                                                  "iron_sword",
+                                                                 "iron_dagger",
                                                                  "spear",
                                                                  "starforged_ore"
                                                              ]
@@ -86,6 +87,39 @@
                                             "mealHungerReduction":  30,
                                             "lodgingPrice":  8,
                                             "lodgingHours":  8
+                                        },
+                                        {
+                                            "id":  "green_river_arena",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Green River Martial Hall",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "green_river_trainer",
+                                            "fightingGroup":  "River Guard",
+                                            "activityIds":  ["physical_training", "ring_fighting"]
+                                        },
+                                        {
+                                            "id":  "green_river_farm",
+                                            "buildingId":  "farm_plot",
+                                            "name":  "Willow Field",
+                                            "serviceType":  "farm",
+                                            "npcId":  "",
+                                            "activityIds":  ["farming", "plant_tending"]
+                                        },
+                                        {
+                                            "id":  "green_river_mission",
+                                            "buildingId":  "sect_mission_hall",
+                                            "name":  "Green River Clan Hall",
+                                            "serviceType":  "mission_hall",
+                                            "npcId":  "green_river_steward",
+                                            "activityIds":  ["guarding"]
+                                        },
+                                        {
+                                            "id":  "green_river_cultivation",
+                                            "buildingId":  "cultivation_chamber",
+                                            "name":  "Quiet Water Chamber",
+                                            "serviceType":  "cultivation_chamber",
+                                            "npcId":  "",
+                                            "activityIds":  ["meditation"]
                                         }
                                     ],
                       "npcs":  [
@@ -197,6 +231,30 @@
                                        "workStartHour":  6,
                                        "workEndHour":  21,
                                        "dialogue":  "I saw a fish with silver scales this morning!"
+                                   },
+                                   {
+                                       "id":  "green_river_trainer",
+                                       "name":  "Instructor Bai",
+                                       "occupation":  "River Guard Instructor",
+                                       "fightingGroup":  "River Guard",
+                                       "combatStyleLevels":  { "bare_fist": 3, "spear": 4 },
+                                       "combatAiTier":  "tactical",
+                                       "buildingId":  "green_river_arena",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Hold the line. Then break theirs."
+                                   },
+                                   {
+                                       "id":  "green_river_steward",
+                                       "name":  "Steward Qiao",
+                                       "occupation":  "Clan Steward",
+                                       "buildingId":  "green_river_mission",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  ["guarding", "hauling"],
+                                       "dialogue":  "The clan pays for steady hands and clear eyes."
                                    }
                                ]
                   },
@@ -239,6 +297,7 @@
                                                                  "short_bow",
                                                                  "jade_fan",
                                                                  "iron_sword",
+                                                                 "iron_dagger",
                                                                  "starforged_ore"
                                                              ]
                                         },
@@ -287,6 +346,48 @@
                                             "mealHungerReduction":  35,
                                             "lodgingPrice":  12,
                                             "lodgingHours":  8
+                                        },
+                                        {
+                                            "id":  "cloudstep_sword_arena",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Cloudstep Sword Pavilion",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "cloudstep_swordmaster",
+                                            "fightingGroup":  "Cloudstep Sword Society",
+                                            "activityIds":  ["physical_training", "ring_fighting"]
+                                        },
+                                        {
+                                            "id":  "cloudstep_elemental_arena",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Cloudstep Elemental Hall",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "cloudstep_flamekeeper",
+                                            "fightingGroup":  "Vermilion Flame Society",
+                                            "activityIds":  ["physical_training", "ring_fighting"]
+                                        },
+                                        {
+                                            "id":  "cloudstep_farm",
+                                            "buildingId":  "farm_plot",
+                                            "name":  "Cliff Terrace",
+                                            "serviceType":  "farm",
+                                            "npcId":  "",
+                                            "activityIds":  ["farming", "plant_tending"]
+                                        },
+                                        {
+                                            "id":  "cloudstep_mission",
+                                            "buildingId":  "sect_mission_hall",
+                                            "name":  "Cloudstep Mission Hall",
+                                            "serviceType":  "mission_hall",
+                                            "npcId":  "cloudstep_steward",
+                                            "activityIds":  ["guarding"]
+                                        },
+                                        {
+                                            "id":  "cloudstep_cultivation",
+                                            "buildingId":  "cultivation_chamber",
+                                            "name":  "Cloudveil Meditation Hall",
+                                            "serviceType":  "cultivation_chamber",
+                                            "npcId":  "",
+                                            "activityIds":  ["meditation"]
                                         }
                                     ],
                       "npcs":  [
@@ -398,6 +499,43 @@
                                        "workStartHour":  6,
                                        "workEndHour":  21,
                                        "dialogue":  "When I grow up, I am going to fly without a talisman."
+                                   },
+                                   {
+                                       "id":  "cloudstep_swordmaster",
+                                       "name":  "Swordmaster Lin",
+                                       "occupation":  "Sword Pavilion Master",
+                                       "fightingGroup":  "Cloudstep Sword Society",
+                                       "combatStyleLevels":  { "sword": 5, "dagger": 4 },
+                                       "combatAiTier":  "tactical",
+                                       "buildingId":  "cloudstep_sword_arena",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  20,
+                                       "dialogue":  "The blade is honest only while the wrist is calm."
+                                   },
+                                   {
+                                       "id":  "cloudstep_flamekeeper",
+                                       "name":  "Flamekeeper Xie",
+                                       "occupation":  "Elemental Hall Master",
+                                       "fightingGroup":  "Vermilion Flame Society",
+                                       "combatStyleLevels":  { "fire": 5, "water": 4, "lightning": 3 },
+                                       "combatAiTier":  "genius",
+                                       "buildingId":  "cloudstep_elemental_arena",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  21,
+                                       "dialogue":  "Fire answers discipline. Water answers patience. Lightning answers neither."
+                                   },
+                                   {
+                                       "id":  "cloudstep_steward",
+                                       "name":  "Steward Ru",
+                                       "occupation":  "Mission Steward",
+                                       "buildingId":  "cloudstep_mission",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  ["guarding", "hauling"],
+                                       "dialogue":  "The cliff roads are never quiet for long."
                                    }
                                ]
                   }

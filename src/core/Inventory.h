@@ -28,6 +28,8 @@ struct ItemDefinition {
     bool twoHanded{false};
     bool magical{false};
     std::string elementId;
+    // Combat style this weapon belongs to (sword, spear, dagger, ...).
+    std::string combatStyleId;
     double physicalDamage{0.0};
     double soulDamage{0.0};
     double physicalReductionPercent{0.0};

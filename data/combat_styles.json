@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "styles": [
+    {
+      "id": "bare_fist",
+      "name": "Bare Fist",
+      "category": "unarmed",
+      "description": "Close-range body mechanics, footwork, and conditioning. Applies while the main hand is empty.",
+      "trainingXpPerHour": { "strength": 0.6, "dexterity": 0.5, "constitution": 0.4 },
+      "bonusPerLevel": { "damage": 0.014, "speed": 0.003, "physicalDefense": 0.012, "soulDefense": 0.008, "staminaCostReduction": 0.010, "qiCostReduction": 0.006 },
+      "levels": [
+        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
+        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
+        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
+        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
+        { "level": 4, "name": "Adept", "experienceRequired": 560 },
+        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
+        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
+        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
+        { "level": 8, "name": "Master", "experienceRequired": 4100 },
+        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
+        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+      ],
+      "unlocks": [
+        { "level": 2, "techniqueId": "iron_fist", "learnCost": 15 },
+        { "level": 4, "techniqueId": "flowing_counter", "learnCost": 35 }
+      ]
+    },
+    {
+      "id": "sword",
+      "name": "Sword Dao",
+      "category": "weapon",
+      "description": "Balanced cutting, guarding, and blade control. Applies while a sword is equipped.",
+      "trainingXpPerHour": { "strength": 0.6, "dexterity": 0.7, "insight": 0.2 },
+      "bonusPerLevel": { "damage": 0.017, "speed": 0.004, "physicalDefense": 0.010, "soulDefense": 0.008, "staminaCostReduction": 0.009, "qiCostReduction": 0.006 },
+      "levels": [
+        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
+        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
+        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
+        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
+        { "level": 4, "name": "Adept", "experienceRequired": 560 },
+        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
+        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
+        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
+        { "level": 8, "name": "Master", "experienceRequired": 4100 },
+        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
+        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+      ],
+      "unlocks": [
+        { "level": 2, "techniqueId": "sword_cleave", "learnCost": 20 },
+        { "level": 4, "techniqueId": "sword_guard", "learnCost": 40 }
+      ]
+    },
+    {
+      "id": "spear",
+      "name": "Spear Arts",
+      "category": "weapon",
+      "description": "Reach, thrusting power, and line control. Applies while a spear is equipped.",
+      "trainingXpPerHour": { "strength": 0.7, "dexterity": 0.6, "constitution": 0.3 },
+      "bonusPerLevel": { "damage": 0.015, "speed": 0.005, "physicalDefense": 0.009, "soulDefense": 0.007, "staminaCostReduction": 0.011, "qiCostReduction": 0.006 },
+      "levels": [
+        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
+        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
+        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
+        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
+        { "level": 4, "name": "Adept", "experienceRequired": 560 },
+        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
+        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
+        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
+        { "level": 8, "name": "Master", "experienceRequired": 4100 },
+        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
+        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+      ],
+      "unlocks": [
+        { "level": 2, "techniqueId": "spear_sweep", "learnCost": 20 },
+        { "level": 4, "techniqueId": "piercing_dragon", "learnCost": 40 }
+      ]
+    },
+    {
+      "id": "dagger",
+      "name": "Dagger Craft",
+      "category": "weapon",
+      "description": "Fast entries, feints, and precise openings. Applies while a dagger is equipped.",
+      "trainingXpPerHour": { "dexterity": 0.8, "insight": 0.3, "strength": 0.2 },
+      "bonusPerLevel": { "damage": 0.013, "speed": 0.007, "physicalDefense": 0.007, "soulDefense": 0.007, "staminaCostReduction": 0.008, "qiCostReduction": 0.006 },
+      "levels": [
+        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
+        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
+        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
+        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
+        { "level": 4, "name": "Adept", "experienceRequired": 560 },
+        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
+        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
+        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
+        { "level": 8, "name": "Master", "experienceRequired": 4100 },
+        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
+        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+      ],
+      "unlocks": [
+        { "level": 2, "techniqueId": "dagger_feint", "learnCost": 20 },
+        { "level": 4, "techniqueId": "shadow_execution", "learnCost": 40 }
+      ]
+    },
+    {
+      "id": "fire",
+      "name": "Vermilion Flame",
+      "category": "elemental",
+      "elementId": "fire",
+      "description": "Controlled fire Qi, explosive release, and searing follow-through. Applies to fire techniques.",
+      "trainingXpPerHour": { "spiritual_essence": 0.4, "qi_control": 0.7, "insight": 0.3 },
+      "affinityXpPerHour": 1.0,
+      "bonusPerLevel": { "damage": 0.018, "speed": 0.003, "physicalDefense": 0.006, "soulDefense": 0.010, "staminaCostReduction": 0.008, "qiCostReduction": 0.010 },
+      "levels": [
+        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
+        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
+        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
+        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
+        { "level": 4, "name": "Adept", "experienceRequired": 560 },
+        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
+        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
+        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
+        { "level": 8, "name": "Master", "experienceRequired": 4100 },
+        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
+        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+      ],
+      "unlocks": [
+        { "level": 2, "techniqueId": "fire_serpent_palm", "learnCost": 25 },
+        { "level": 4, "techniqueId": "blazing_soul", "learnCost": 45 }
+      ]
+    },
+    {
+      "id": "water",
+      "name": "Flowing Tide",
+      "category": "elemental",
+      "elementId": "water",
+      "description": "Yielding redirection, sustained defense, and tidal pressure. Applies to water techniques.",
+      "trainingXpPerHour": { "qi_control": 0.7, "insight": 0.4, "divine_sense": 0.2 },
+      "affinityXpPerHour": 1.0,
+      "bonusPerLevel": { "damage": 0.012, "speed": 0.004, "physicalDefense": 0.009, "soulDefense": 0.014, "staminaCostReduction": 0.008, "qiCostReduction": 0.012 },
+      "levels": [
+        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
+        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
+        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
+        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
+        { "level": 4, "name": "Adept", "experienceRequired": 560 },
+        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
+        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
+        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
+        { "level": 8, "name": "Master", "experienceRequired": 4100 },
+        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
+        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+      ],
+      "unlocks": [
+        { "level": 2, "techniqueId": "flowing_water_guard", "learnCost": 25 },
+        { "level": 4, "techniqueId": "tidal_redirection", "learnCost": 45 }
+      ]
+    },
+    {
+      "id": "lightning",
+      "name": "Thunder Step",
+      "category": "elemental",
+      "elementId": "lightning",
+      "description": "Explosive acceleration, piercing discharge, and punishing tempo. Applies to lightning techniques.",
+      "trainingXpPerHour": { "qi_control": 0.7, "spiritual_essence": 0.5, "divine_sense": 0.2 },
+      "affinityXpPerHour": 1.0,
+      "bonusPerLevel": { "damage": 0.016, "speed": 0.006, "physicalDefense": 0.007, "soulDefense": 0.009, "staminaCostReduction": 0.009, "qiCostReduction": 0.010 },
+      "levels": [
+        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
+        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
+        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
+        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
+        { "level": 4, "name": "Adept", "experienceRequired": 560 },
+        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
+        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
+        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
+        { "level": 8, "name": "Master", "experienceRequired": 4100 },
+        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
+        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+      ],
+      "unlocks": [
+        { "level": 2, "techniqueId": "thunder_step", "learnCost": 25 },
+        { "level": 4, "techniqueId": "heavenly_lance", "learnCost": 45 }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ enum class ActivityKind {
     TechniqueTraining,
     AffinityStudy,
     MaterialStudy,
+    CombatStyleTraining,
     Activity,
     Wait,
     Sleep
@@ -21,6 +22,13 @@ struct ActivityState {
     std::string targetId;
     int totalHours{0};
     int completedHours{0};
+    // Location-bound activities remember where they were started so a repeat
+    // action cannot bypass the relevant building or NPC.
+    std::string locationId;
+    std::string buildingId;
+    std::string actorId;
+    // Maximum style level the current instructor can teach (0 = no cap).
+    int trainingCap{0};
     std::string lastMessage;
 };
 
@@ -30,6 +38,7 @@ inline const char* activityKindId(ActivityKind kind) {
     case ActivityKind::TechniqueTraining: return "technique_training";
     case ActivityKind::AffinityStudy: return "affinity_study";
     case ActivityKind::MaterialStudy: return "material_study";
+    case ActivityKind::CombatStyleTraining: return "combat_style_training";
     case ActivityKind::Activity: return "activity";
     case ActivityKind::Wait: return "wait";
     case ActivityKind::Sleep: return "sleep";
@@ -43,6 +52,7 @@ inline ActivityKind activityKindFromId(const std::string& id) {
     if (id == "technique_training") return ActivityKind::TechniqueTraining;
     if (id == "affinity_study") return ActivityKind::AffinityStudy;
     if (id == "material_study") return ActivityKind::MaterialStudy;
+    if (id == "combat_style_training") return ActivityKind::CombatStyleTraining;
     if (id == "activity") return ActivityKind::Activity;
     if (id == "wait") return ActivityKind::Wait;
     if (id == "sleep") return ActivityKind::Sleep;

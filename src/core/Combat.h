@@ -84,6 +84,8 @@ struct CombatSkill {
     double staminaCost{};
     double speed{};
     std::string elementId;
+    // Effective combat style after weapon/technique resolution.
+    std::string combatStyleId;
     std::unordered_map<std::string, double> targetingBonuses;
     double quickDefenseAttributeRequirement{0.7};
     // Anatomy gate: below the configured limb threshold the technique/weapon

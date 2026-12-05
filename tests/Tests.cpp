@@ -8,6 +8,7 @@
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
+#include "systems/CombatStyleEngine.h"
 #include "systems/CraftingEngine.h"
 #include "systems/CraftingMinigames.h"
 #include "systems/CultivationEngine.h"
@@ -32,6 +33,7 @@
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <numeric>
+#include <set>
 #include <string>
 
 namespace {
@@ -841,7 +843,7 @@ int main() {
         worker.attributes["strength"].value = 1.0;
         worker.attributes["strength"].experience = 0.0;
         worker.attributes["strength"].potentialGrade = "C";
-        terra::systems::ActivityEngine activities(data, fixture.balance);
+        terra::systems::ActivityEngine activities(data, fixture.items, fixture.balance);
         terra::core::ActivityState training;
         std::string error;
         check(activities.start(training, worker, terra::core::ActivityKind::TechniqueTraining,
@@ -1199,8 +1201,8 @@ int main() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         session.beginNewGame(hero);
-        check(session.state().world.npcs.size() == 16,
-            "new game spawns sixteen persistent town NPCs");
+        check(session.state().world.npcs.size() == 21,
+            "new game spawns twenty-one persistent town NPCs");
         check(session.state().townStock.size() == 2, "new game initializes both town stocks");
         session.state().hoursIntoDay = 12.0;
         session.character().spiritStones = 100;
@@ -4822,6 +4824,180 @@ int main() {
         if (result.item.stats.contains("qiRestore"))
             check(result.item.stats.at("qiRestore") > 0.0,
                 "tiered pill output has scaled Qi restoration");
+    }
+
+    // Combat styles, trainer caps, style bonuses, and activity homes.
+    {
+        const auto* swordStyle = data.combatStyle("sword");
+        const auto* fireStyle = data.combatStyle("fire");
+        const auto* swordCleave = data.technique("sword_cleave");
+        check(swordStyle && swordStyle->category == "weapon",
+            "sword combat style loads from data");
+        check(fireStyle && fireStyle->elementId == "fire",
+            "fire combat style carries its element");
+        check(swordCleave && swordCleave->combatStyleId == "sword" &&
+            swordCleave->requiredStyleLevel == 2,
+            "style-gated sword technique loads with its rank requirement");
+
+        terra::systems::TownEngine townEngine(data, fixture.items, fixture.balance);
+        std::set<std::string> offeredActivities;
+        for (const auto& town : data.towns()) {
+            for (const auto& building : town.buildings)
+                for (const auto& activityId : townEngine.activityIdsForBuilding(town, building.id))
+                    offeredActivities.insert(activityId);
+            for (const auto& npc : town.npcs)
+                for (const auto& activityId : townEngine.activityIdsForNpc(town, npc.id))
+                    offeredActivities.insert(activityId);
+        }
+        for (const auto& activity : data.activities()) {
+            check(offeredActivities.contains(activity.id),
+                "activity has a building or NPC home: " + activity.id);
+        }
+
+        terra::systems::CombatStyleEngine styles(data, fixture.items, fixture.balance);
+        auto pupil = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8101);
+        const auto trained = styles.train(pupil, "sword", 80.0, 4);
+        check(trained.success, "sword style training succeeds: " + trained.message);
+        check(styles.levelFor(pupil, "sword") == 4,
+            "sword style reaches the trainer cap after extended training");
+
+        const auto ironSword = fixture.items.items().find("iron_sword");
+        check(ironSword != fixture.items.items().end(), "style test finds the iron sword");
+        if (ironSword != fixture.items.items().end()) {
+            pupil.inventory.add(ironSword->second, 1);
+            pupil.inventory.equipmentSlots["main_hand"] = "iron_sword";
+        }
+        terra::core::CombatSkill baseSkill;
+        baseSkill.physicalDamage = 10.0;
+        baseSkill.staminaCost = 10.0;
+        baseSkill.qiCost = 10.0;
+        baseSkill.speed = 1.0;
+        if (swordCleave) {
+            const auto styled = styles.apply(pupil, *swordCleave, baseSkill);
+            check(styled.combatStyleId == "sword" && styled.physicalDamage > baseSkill.physicalDamage,
+                "matching sword style increases sword technique damage");
+            pupil.inventory.equipmentSlots.erase("main_hand");
+            const auto unarmed = styles.apply(pupil, *swordCleave, baseSkill);
+            check(unarmed.combatStyleId.empty() &&
+                std::abs(unarmed.physicalDamage - baseSkill.physicalDamage) < 1.0e-9,
+                "sword style gives no bonus without a sword");
+        }
+
+        const auto* flamePalm = data.technique("flame_palm");
+        if (flamePalm) {
+            pupil.combatStyles["fire"].styleId = "fire";
+            pupil.combatStyles["fire"].level = 4;
+            pupil.combatStyles["fire"].experience = 560.0;
+            const auto fireSkill = styles.apply(pupil, *flamePalm, baseSkill);
+            check(fireSkill.combatStyleId == "fire" &&
+                fireSkill.physicalDamage > baseSkill.physicalDamage,
+                "fire style boosts matching elemental techniques");
+            const auto* waterVeil = data.technique("water_veil");
+            if (waterVeil) {
+                const auto waterSkill = styles.apply(pupil, *waterVeil, baseSkill);
+                check(std::abs(waterSkill.physicalDamage - baseSkill.physicalDamage) < 1.0e-9,
+                    "elemental style does not boost a different element");
+            }
+        }
+
+        const auto capped = styles.train(pupil, "dagger", 1000.0, 2);
+        check(capped.success, "capped style training succeeds: " + capped.message);
+        check(styles.levelFor(pupil, "dagger") == 2,
+            "trainer cap limits style progression (got " +
+                std::to_string(styles.levelFor(pupil, "dagger")) + ", xp " +
+                std::to_string(styles.experienceFor(pupil, "dagger")) + ")");
+
+        auto novice = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8102);
+        std::string styleReason;
+        if (swordCleave) {
+            check(!styles.canLearnTechnique(novice, *swordCleave, styleReason),
+                "style-gated technique is locked at rank zero");
+            novice.combatStyles["sword"].styleId = "sword";
+            novice.combatStyles["sword"].level = 2;
+            novice.combatStyles["sword"].experience = 120.0;
+            check(styles.canLearnTechnique(novice, *swordCleave, styleReason),
+                "style-gated technique unlocks at the required rank");
+        }
+
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8103));
+        session.state().hoursIntoDay = 10.0;
+        for (auto& npc : session.state().world.npcs) {
+            if (!npc.workplaceId.empty()) npc.currentLocationId = npc.workplaceId;
+        }
+
+        terra::core::Command forging;
+        forging.type = terra::core::CommandType::BeginActivity;
+        forging.activityKind = terra::core::ActivityKind::Activity;
+        forging.targetId = "forging";
+        forging.buildingId = "green_river_forge";
+        forging.locationId = "green_river_town";
+        forging.amount = 1.0;
+        const auto startedForging = session.execute(forging);
+        check(startedForging.success, "forging activity starts at the weaponsmith: " +
+            startedForging.message);
+        check(session.state().activity.buildingId == "green_river_forge",
+            "activity records its origin building");
+
+        terra::core::Command stop;
+        stop.type = terra::core::CommandType::StopActivity;
+        session.execute(stop);
+
+        terra::core::Command homeless = forging;
+        homeless.buildingId.clear();
+        homeless.targetId = "forging";
+        const auto rejected = session.execute(homeless);
+        check(!rejected.success, "activity cannot start without a relevant building or NPC");
+
+        terra::core::Command styleTraining;
+        styleTraining.type = terra::core::CommandType::BeginActivity;
+        styleTraining.activityKind = terra::core::ActivityKind::CombatStyleTraining;
+        styleTraining.targetId = "spear";
+        styleTraining.actorId = "green_river_trainer";
+        styleTraining.buildingId = "green_river_arena";
+        styleTraining.locationId = "green_river_town";
+        styleTraining.amount = 1.0;
+        const auto startedStyle = session.execute(styleTraining);
+        check(startedStyle.success, "style training starts at the arena trainer: " +
+            startedStyle.message);
+        check(session.state().activity.trainingCap == 4,
+            "style training records the trainer cap");
+        terra::core::Command advanceStyle;
+        advanceStyle.type = terra::core::CommandType::AdvanceActivity;
+        advanceStyle.amount = 1.0;
+        const auto advancedStyle = session.execute(advanceStyle);
+        check(advancedStyle.success && session.combatStyles().experienceFor(session.character(),
+            "spear") > 0.0, "style training grants style experience");
+        session.execute(stop);
+
+        std::string sparMessage;
+        check(session.beginSparring("green_river_trainer", "spear", sparMessage),
+            "arena trainer sparring setup succeeds: " + sparMessage);
+        check(session.sparringSetup().valid && session.sparringSetup().styleId == "spear" &&
+            session.sparringSetup().trainerStyleLevel == 4,
+            "sparring setup carries trainer, style, and rank");
+        session.clearSparringSetup();
+
+        session.character().combatStyles["sword"].styleId = "sword";
+        session.character().combatStyles["sword"].level = 3;
+        session.character().combatStyles["sword"].experience = 300.0;
+        const auto styleSave = std::filesystem::temp_directory_path() /
+            "terra_combat_style_roundtrip.json";
+        std::string saveError;
+        check(terra::systems::SaveManager::save(session.state(), styleSave.string(), saveError),
+            "combat style state saves: " + saveError);
+        terra::core::GameState styleLoaded;
+        std::string loadError;
+        check(terra::systems::SaveManager::load(styleLoaded, styleSave.string(), loadError),
+            "combat style state loads: " + loadError);
+        check(styleLoaded.character.combatStyles.contains("sword") &&
+            styleLoaded.character.combatStyles.at("sword").level == 3,
+            "save/load preserves combat style progress");
+        std::error_code ignored;
+        std::filesystem::remove(styleSave, ignored);
     }
 
     if (failures == 0) {

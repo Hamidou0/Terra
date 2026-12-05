@@ -161,6 +161,10 @@ struct TechniqueDefinition {
     std::string role; // offense, defense, training
     std::string description;
     std::string elementId;
+    // Optional combat-style affinity. Weapon styles require the matching
+    // weapon; elemental styles require a matching technique element.
+    std::string combatStyleId;
+    int requiredStyleLevel{0};
     double qiCost{};
     double staminaCost{};
     double speed{1.0};
@@ -222,6 +226,44 @@ struct RelationshipStateDefinition {
     std::string description;
 };
 
+struct CombatStyleLevelDefinition {
+    int level{0};
+    std::string name;
+    double experienceRequired{0.0};
+};
+
+struct CombatStyleBonusPerLevel {
+    double damage{0.0};
+    double speed{0.0};
+    double physicalDefense{0.0};
+    double soulDefense{0.0};
+    double staminaCostReduction{0.0};
+    double qiCostReduction{0.0};
+};
+
+struct CombatStyleUnlockDefinition {
+    int level{0};
+    std::string techniqueId;
+    int learnCost{0};
+};
+
+struct CombatStyleDefinition {
+    std::string id;
+    std::string name;
+    // weapon, unarmed, or elemental
+    std::string category;
+    std::string description;
+    // Required element for elemental styles. Empty for weapon/unarmed styles.
+    std::string elementId;
+    // Attribute XP credited per hour of style training.
+    std::unordered_map<std::string, double> trainingXpPerHour;
+    // Matching-element affinity XP credited per training hour.
+    double affinityXpPerHour{0.0};
+    CombatStyleBonusPerLevel bonusPerLevel;
+    std::vector<CombatStyleLevelDefinition> levels;
+    std::vector<CombatStyleUnlockDefinition> unlocks;
+};
+
 struct ActivityDefinition {
     std::string id;
     std::string name;
@@ -267,8 +309,15 @@ struct TownBuildingDefinition {
     std::string id;
     std::string buildingId;
     std::string name;
-    std::string serviceType; // general_store, armorer, weaponsmith, library, tavern
+    // general_store, armorer, weaponsmith, library, tavern, alchemist, training_arena,
+    // farm, mission_hall
+    std::string serviceType;
     std::string npcId;
+    // Optional town-specific activity offer. Merged with the building definition's
+    // serviceActivityIds.
+    std::vector<std::string> activityIds;
+    // Display metadata for training arenas.
+    std::string fightingGroup;
     std::vector<std::string> stockItemIds;
     std::string mealItemId;
     double mealPrice{0.0};
@@ -283,6 +332,12 @@ struct TownNpcDefinition {
     std::string occupation;
     std::vector<std::string> craftingDomains;
     std::vector<std::string> teachingKnowledgeLists;
+    // Combat styles this NPC formally trains, mapped to the NPC's rank.
+    std::unordered_map<std::string, int> combatStyleLevels;
+    std::string fightingGroup;
+    std::string combatAiTier{"trained"};
+    // Activities this NPC personally offers, independent of their workplace.
+    std::vector<std::string> offeredActivityIds;
     std::string buildingId;
     std::string homeId;
     int workStartHour{8};

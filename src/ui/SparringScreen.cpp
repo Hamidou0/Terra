@@ -100,28 +100,107 @@ void SparringScreen::buildActions(app::GameSession& session) {
     }
 }
 
+void SparringScreen::buildOpponentActions(app::GameSession& session) {
+    opponentAttackActions_.clear();
+    opponentDefenseActions_.clear();
+    if (!opponentCharacter_) return;
+    auto addTechnique = [this](const registry::TechniqueDefinition& technique) {
+        const bool already = std::any_of(opponentAttackActions_.begin(), opponentAttackActions_.end(),
+            [&technique](const auto& action) {
+                return action.technique && action.technique->id == technique.id;
+            }) || std::any_of(opponentDefenseActions_.begin(), opponentDefenseActions_.end(),
+            [&technique](const auto& action) {
+                return action.technique && action.technique->id == technique.id;
+            });
+        if (already) return;
+        if (technique.role == "offense") {
+            opponentAttackActions_.push_back({"Attack: " + technique.name,
+                ActionKind::OffensiveTechnique, core::CombatAction::Attack, &technique});
+        } else if (technique.role == "defense") {
+            opponentDefenseActions_.push_back({"Defend: " + technique.name,
+                ActionKind::DefensiveTechnique, core::CombatAction::Defend, &technique});
+        }
+    };
+    for (const auto& skillId : opponentCharacter_->learnedCombatSkills) {
+        if (const auto* technique = session.data().technique(skillId))
+            addTechnique(*technique);
+    }
+    if (const auto* style = session.data().combatStyle(activeStyleId_)) {
+        for (const auto& unlock : style->unlocks) {
+            if (unlock.level > trainerStyleLevel_) continue;
+            if (const auto* technique = session.data().technique(unlock.techniqueId))
+                addTechnique(*technique);
+        }
+    }
+    if (opponentAttackActions_.empty()) {
+        for (const auto& technique : session.data().techniques())
+            if (technique.role == "offense") addTechnique(technique);
+    }
+    if (opponentDefenseActions_.empty()) {
+        for (const auto& technique : session.data().techniques())
+            if (technique.role == "defense") addTechnique(technique);
+    }
+    if (opponentAttackActions_.empty()) {
+        opponentAttackActions_.push_back({"Attack: unarmed", ActionKind::OffensiveTechnique,
+            core::CombatAction::Attack, nullptr});
+    }
+    if (opponentDefenseActions_.empty()) {
+        opponentDefenseActions_.push_back({"Defend: natural defense",
+            ActionKind::DefensiveTechnique, core::CombatAction::Defend, nullptr});
+    }
+}
+
 void SparringScreen::reset(app::GameSession& session) {
+    const auto& setup = session.sparringSetup();
+    activeStyleId_ = setup.styleId;
+    trainerStyleLevel_ = setup.trainerStyleLevel;
+    styleUses_ = 0;
+    styleAwarded_ = false;
+    playerCharacter_ = &session.character();
+    opponentCharacter_ = nullptr;
     buildActions(session);
     session.progression().beginCombatEncounter();
     player_ = session.derived().makeCombatant(session.character(), session.character().name + " (you)");
-    opponent_ = session.derived().makeCombatant(session.character(), "Sparring Partner");
+    core::Npc* trainer = nullptr;
+    for (auto& npc : session.state().world.npcs) {
+        if (npc.persistentId == setup.trainerId) {
+            trainer = &npc;
+            break;
+        }
+    }
+    if (trainer) {
+        opponentCharacter_ = &trainer->character;
+        opponent_ = session.derived().makeCombatant(trainer->character,
+            trainer->character.name.empty() ? setup.trainerName : trainer->character.name);
+        opponent_.aiTier = setup.aiTier;
+    } else {
+        opponent_ = session.derived().makeCombatant(session.character(), "Sparring Partner");
+    }
     opponent_.anatomyHealth = opponent_.anatomyMaximumHealth;
     session.equipment().applyArmor(session.character(), player_);
-    session.equipment().applyArmor(session.character(), opponent_);
-    opponent_.maximumPhysicalHp = std::max(20.0, player_.maximumPhysicalHp * 0.9);
+    if (opponentCharacter_) session.equipment().applyArmor(*opponentCharacter_, opponent_);
+    // Trainers are normalized against the player's current combat scale so the
+    // bout teaches the style rather than depending on randomized NPC stats.
+    opponent_.maximumPhysicalHp = std::max({20.0, opponent_.maximumPhysicalHp,
+        player_.maximumPhysicalHp * 0.9});
     opponent_.physicalHp = opponent_.maximumPhysicalHp;
-    opponent_.maximumSoulHp = std::max(20.0, player_.maximumSoulHp * 0.9);
+    opponent_.maximumSoulHp = std::max({20.0, opponent_.maximumSoulHp,
+        player_.maximumSoulHp * 0.9});
     opponent_.soulHp = opponent_.maximumSoulHp;
-    opponent_.strength = std::max(1.0, player_.strength * 0.9);
-    opponent_.dexterity = std::max(1.0, player_.dexterity * 0.9);
-    opponent_.speed = std::max(1.0, player_.speed * 0.9);
-    opponent_.bodyDefense = std::max(1.0, player_.bodyDefense * 0.9);
-    opponent_.soulDefense = std::max(1.0, player_.soulDefense * 0.9);
+    opponent_.strength = std::max(1.0, std::max(opponent_.strength, player_.strength * 0.9));
+    opponent_.dexterity = std::max(1.0, std::max(opponent_.dexterity, player_.dexterity * 0.9));
+    opponent_.speed = std::max(1.0, std::max(opponent_.speed, player_.speed * 0.9));
+    opponent_.bodyDefense = std::max(1.0, std::max(opponent_.bodyDefense, player_.bodyDefense * 0.9));
+    opponent_.soulDefense = std::max(1.0, std::max(opponent_.soulDefense, player_.soulDefense * 0.9));
     opponent_.momentum = 0.0;
     player_.momentum = 0.0;
-    opponentMaximumQi_ = std::max(1.0, session.character().cultivation.maximumQi * 0.9);
+    if (opponentCharacter_)
+        opponentMaximumQi_ = std::max(1.0, opponentCharacter_->cultivation.maximumQi);
+    else
+        opponentMaximumQi_ = std::max(1.0, session.character().cultivation.maximumQi * 0.9);
     opponentQi_ = opponentMaximumQi_;
     opponent_.sharedCurrentQi = &opponentQi_;
+    buildOpponentActions(session);
 
     targetNodeIds_.clear();
     targetNodeNames_.clear();
@@ -159,9 +238,14 @@ void SparringScreen::reset(app::GameSession& session) {
         "attack, the slower fighter reacts in Phase 2.");
 }
 
+const core::Character* SparringScreen::characterFor(const core::Combatant& fighter) const {
+    return &fighter == &player_ ? playerCharacter_ : opponentCharacter_;
+}
+
 core::CombatSkill SparringScreen::skillFromTechnique(
-    const app::GameSession& session, const registry::TechniqueDefinition& technique) const {
-    return session.combatSkill(session.character(), technique);
+    const app::GameSession& session, const core::Character& character,
+    const registry::TechniqueDefinition& technique) const {
+    return session.combatSkill(character, technique);
 }
 
 SparringScreen::ActionOption SparringScreen::actionFor(int fighterIndex) const {
@@ -182,24 +266,27 @@ SparringScreen::ActionOption SparringScreen::aiAction(app::GameSession& session,
                                                       const core::Combatant& fighter) const {
     std::vector<core::CombatSkill> skills;
     std::vector<ActionOption> options;
-    for (const auto* list : {&attackActions_, &defenseActions_}) {
+    const auto& attacks = opponentAttackActions_.empty() ? attackActions_ : opponentAttackActions_;
+    const auto& defenses = opponentDefenseActions_.empty() ? defenseActions_ : opponentDefenseActions_;
+    const core::Character& character = opponentCharacter_ ? *opponentCharacter_ : session.character();
+    for (const auto* list : {&attacks, &defenses}) {
         for (const auto& option : *list) {
             if (!option.technique) continue;
-            const auto skill = skillFromTechnique(session, *option.technique);
+            const auto skill = skillFromTechnique(session, character, *option.technique);
             if (!session.combat().canAfford(fighter, skill)) continue;
             skills.push_back(skill);
             options.push_back(option);
         }
     }
-    if (skills.empty()) return attackActions_.front();
+    if (skills.empty()) return attacks.front();
     const double currentQi = fighter.sharedCurrentQi ? *fighter.sharedCurrentQi : 0.0;
     const auto choice = systems::CombatAIEngine::chooseAction(skills, fighter.aiTier, currentQi,
         fighter.physicalStamina);
-    if (!choice.valid) return attackActions_.front();
+    if (!choice.valid) return attacks.front();
     for (std::size_t i = 0; i < skills.size(); ++i) {
         if (skills[i].id == choice.skill.id) return options[i];
     }
-    return attackActions_.front();
+    return attacks.front();
 }
 
 void SparringScreen::buildPhase2Options() {
@@ -225,8 +312,12 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
     double baseSoul = 0.0;
     core::CombatSkill attackSkill;
     bool hasAttackSkill = false;
+    const core::Character& attackerCharacter = characterFor(attacker)
+        ? *characterFor(attacker) : session.character();
+    const core::Character& defenderCharacter = characterFor(defender)
+        ? *characterFor(defender) : session.character();
     if (attack.kind == ActionKind::OffensiveTechnique && attack.technique) {
-        attackSkill = skillFromTechnique(session, *attack.technique);
+        attackSkill = skillFromTechnique(session, attackerCharacter, *attack.technique);
         hasAttackSkill = true;
         basePhysical = attackSkill.physicalDamage;
         baseSoul = attackSkill.soulDamage;
@@ -259,7 +350,8 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
     };
 
     if (reaction && reaction->kind == ActionKind::DefensiveTechnique && reaction->technique) {
-        const core::CombatSkill defenseSkill = skillFromTechnique(session, *reaction->technique);
+        const core::CombatSkill defenseSkill = skillFromTechnique(session, defenderCharacter,
+            *reaction->technique);
         if (!defenseSkill.anatomyUsable) {
             if (hasAttackSkill && !session.combat().spendSkillCost(attacker, attackSkill))
                 return {"Skill unavailable: insufficient Qi or stamina.", 0, 0, false, false, false};
@@ -286,7 +378,8 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
         return {"Skill unavailable: insufficient Qi or stamina.", 0, 0, false, false, false};
 
     if (reaction && reaction->kind == ActionKind::QuickDefense && reaction->technique) {
-        const core::CombatSkill defenseSkill = skillFromTechnique(session, *reaction->technique);
+        const core::CombatSkill defenseSkill = skillFromTechnique(session, defenderCharacter,
+            *reaction->technique);
         if (!defenseSkill.anatomyUsable) {
             auto result = session.combat().reactToAttack(defender, attacker,
                 core::CombatAction::Endure, basePhysical, baseSoul);
@@ -319,9 +412,26 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
 void SparringScreen::awardCombatXp(app::GameSession& session, const core::Combatant& user,
                                    const ActionOption* action, bool connected) {
     if (&user != &player_ || !action || !action->technique || !connected) return;
+    if (!activeStyleId_.empty() &&
+        session.combatSkill(session.character(), *action->technique).combatStyleId ==
+            activeStyleId_)
+        ++styleUses_;
     const auto award = session.progression().awardCombatTechnique(
         session.character(), action->technique->id);
     if (!award.gains.empty()) log(award.message, award.anyCapped);
+}
+
+void SparringScreen::awardStyleXp(app::GameSession& session) {
+    if (styleAwarded_ || activeStyleId_.empty()) return;
+    styleAwarded_ = true;
+    const double xp = styleUses_ * session.balance().combatStyle.sparXpPerMatchingUse +
+        session.balance().combatStyle.sparCompletionBonus;
+    const auto gain = session.combatStyles().awardSparring(session.character(), activeStyleId_,
+        xp, trainerStyleLevel_);
+    if (!gain.message.empty()) log(gain.message);
+    if (gain.success) {
+        session.recordEvent(core::DomainEventType::Training, gain.message);
+    }
 }
 
 void SparringScreen::recordRaw(const core::Combatant& attacker, const core::CombatResult& result) {
@@ -455,10 +565,14 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
     const bool opponentAttacks = roundActionOpponent_.kind == ActionKind::OffensiveTechnique;
 
     if (playerAttacks && opponentAttacks) {
-        const auto actionSpeed = [&session](const ActionOption& action, const core::Combatant& fighter) {
+        const auto actionSpeed = [&session, this](const ActionOption& action,
+                                                   const core::Combatant& fighter) {
             double skillSpeed = 1.0;
-            if (action.technique)
-                skillSpeed = session.combatSkill(session.character(), *action.technique).speed;
+            if (action.technique) {
+                const auto* character = characterFor(fighter);
+                skillSpeed = session.combatSkill(character ? *character : session.character(),
+                    *action.technique).speed;
+            }
             return (fighter.speed + fighter.momentum) * skillSpeed *
                 session.combat().targetingSpeedMultiplier(fighter, fighter.targetAnatomy);
         };
@@ -614,7 +728,7 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
 bool SparringScreen::checkBoutEnd() {
     if (!encounterOver_ && player_.alive && opponent_.alive) return false;
     if (!player_.alive && !opponent_.alive) log("Both fighters are defeated.", true, true);
-    else if (!player_.alive) log("The sparring partner wins this bout.", true, true);
+    else if (!player_.alive) log(opponent_.name + " wins this bout.", true, true);
     else if (!opponent_.alive) log("You win the practice bout.", false, true);
     else log("The bout ends.", false, true);
     encounterOver_ = true;
@@ -625,7 +739,10 @@ bool SparringScreen::checkBoutEnd() {
 void SparringScreen::finishExchange(app::GameSession& session) {
     logExchange();
     encounterOver_ = encounterOver_ || !player_.alive || !opponent_.alive;
-    if (checkBoutEnd()) return;
+    if (checkBoutEnd()) {
+        awardStyleXp(session);
+        return;
+    }
     restoreAfterRound(session);
     ++round_;
     phase_ = Phase::Phase1;
@@ -688,20 +805,54 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
 
+    const auto& setup = session.sparringSetup();
     beginMainScreen("Sparring Grounds");
-    if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
+    if (ImGui::Button("Return to World")) {
+        session.clearSparringSetup();
+        screen = app::AppScreen::World;
+        ImGui::End();
+        return;
+    }
     ImGui::SameLine();
-    if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
-    ImGui::SameLine();
-    if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
-    ImGui::SameLine();
-    if (ImGui::Button("World")) screen = app::AppScreen::World;
-    ImGui::SameLine();
-    if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
+    if (ImGui::Button("Main Menu")) {
+        session.clearSparringSetup();
+        screen = app::AppScreen::MainMenu;
+        ImGui::End();
+        return;
+    }
     ImGui::Separator();
-
-    if (!initialized_) {
+    if (!setup.valid) {
+        ImGui::TextDisabled("No arena trainer is selected. Return to the World and visit a training arena.");
+        ImGui::End();
+        return;
+    }
+    const auto* style = session.data().combatStyle(setup.styleId);
+    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s — %s",
+        setup.fightingGroup.c_str(), setup.trainerName.c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("| %s | trainer rank %d", style ? style->name.c_str() : setup.styleId.c_str(),
+        setup.trainerStyleLevel);
+    if (style) {
+        const int level = session.combatStyles().levelFor(session.character(), style->id);
+        const double experience = session.combatStyles().experienceFor(session.character(), style->id);
+        const auto* current = session.combatStyles().levelEntry(*style, level);
+        const auto* next = session.combatStyles().levelEntry(*style, level + 1);
+        const double currentThreshold = current ? current->experienceRequired : 0.0;
+        const double nextThreshold = next ? next->experienceRequired : currentThreshold;
+        const float progress = next && nextThreshold > currentThreshold
+            ? static_cast<float>(std::clamp((experience - currentThreshold) /
+                (nextThreshold - currentThreshold), 0.0, 1.0)) : 1.0f;
+        ImGui::Text("Your %s rank: %d — %s", style->name.c_str(), level,
+            current ? current->name.c_str() : "Untrained");
+        ImGui::SameLine();
+        ImGui::ProgressBar(progress, ImVec2(180.0f, 0.0f), "");
+        ImGui::SameLine();
+        ImGui::TextDisabled("%.0f XP", experience);
+    }
+    const std::string signature = setup.trainerId + "|" + setup.styleId;
+    if (!initialized_ || setupSignature_ != signature) {
         initialized_ = true;
+        setupSignature_ = signature;
         reset(session);
     }
     if (ImGui::Button("Restart bout")) reset(session);

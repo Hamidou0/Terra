@@ -175,6 +175,13 @@
     "rankStatMultiplier": 1.20,
     "maxRankFromUse": 2
   },
+  "combatStyle": {
+    "trainingXpBasePerHour": 8.0,
+    "trainingInsightScale": 0.02,
+    "sparXpPerMatchingUse": 2.0,
+    "sparCompletionBonus": 5.0,
+    "maximumLevel": 10
+  },
   "combat": {
     "unarmedDamage": 2.0,
     "momentumPerPoint": 0.05,

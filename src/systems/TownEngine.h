@@ -6,6 +6,7 @@
 #include "registry/ItemRegistry.h"
 
 #include <string>
+#include <vector>
 
 namespace terra::systems {
 
@@ -27,6 +28,15 @@ public:
                   int remainingStock, int baseStock) const;
     bool serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
                           const std::string& buildingId, std::string& reason) const;
+    const registry::TownBuildingDefinition* townBuilding(const registry::TownDefinition& town,
+                                                          const std::string& buildingId) const;
+    const registry::TownNpcDefinition* townNpc(const registry::TownDefinition& town,
+                                               const std::string& npcId) const;
+    std::vector<std::string> activityIdsForBuilding(const registry::TownDefinition& town,
+                                                    const std::string& buildingId) const;
+    std::vector<std::string> activityIdsForNpc(const registry::TownDefinition& town,
+                                               const std::string& npcId) const;
+    bool npcWorking(const core::GameState& state, const core::Npc& npc) const;
     bool buy(core::GameState& state, const std::string& townId, const std::string& buildingId,
              const std::string& itemId, std::string& message) const;
     bool sell(core::Character& character, const std::string& itemId, int quantity,

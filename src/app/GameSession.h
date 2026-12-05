@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config/BalanceConfig.h"
+#include "core/Combat.h"
 #include "core/Command.h"
 #include "core/DomainEvent.h"
 #include "core/GameState.h"
@@ -11,6 +12,7 @@
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
+#include "systems/CombatStyleEngine.h"
 #include "systems/CraftingEngine.h"
 #include "systems/CraftingKnowledgeEngine.h"
 #include "systems/CraftingMinigames.h"
@@ -40,6 +42,18 @@ enum class AppScreen {
     DebugCombat
 };
 
+struct SparringSetup {
+    bool valid{false};
+    std::string townId;
+    std::string arenaBuildingId;
+    std::string trainerId;
+    std::string trainerName;
+    std::string fightingGroup;
+    std::string styleId;
+    int trainerStyleLevel{0};
+    core::CombatAITier aiTier{core::CombatAITier::Trained};
+};
+
 class GameSession {
 public:
     GameSession(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
@@ -61,6 +75,8 @@ public:
     systems::AttributeProgressionEngine& progression() { return progression_; }
     systems::TechniqueProgressionEngine& techniques() { return techniqueProgression_; }
     const systems::TechniqueProgressionEngine& techniques() const { return techniqueProgression_; }
+    systems::CombatStyleEngine& combatStyles() { return combatStyleEngine_; }
+    const systems::CombatStyleEngine& combatStyles() const { return combatStyleEngine_; }
     systems::AffinityProgressionEngine& affinities() { return affinityProgression_; }
     systems::ActivityEngine& activities() { return activityEngine_; }
     systems::EquipmentEngine& equipment() { return equipmentEngine_; }
@@ -97,9 +113,20 @@ public:
     std::string craftingDomainForItem(const core::CraftedItemInstance& item) const;
     // Service fee for appraising a crafted item at a crafting NPC.
     int appraisalFee(const core::CraftedItemInstance& item) const;
-    // Technique stats with mastery, affinity, and equipped-weapon effects.
+    // Technique stats with mastery, affinity, equipped-weapon, and combat-style effects.
     core::CombatSkill combatSkill(const core::Character& character,
                                   const registry::TechniqueDefinition& technique) const;
+    // Arena handoff: validates the trainer and style, then exposes the setup to
+    // the sparring screen. Sparring is only enterable through this path.
+    bool beginSparring(const std::string& trainerId, const std::string& styleId,
+                       std::string& message);
+    const SparringSetup& sparringSetup() const { return sparringSetup_; }
+    void clearSparringSetup() { sparringSetup_ = SparringSetup{}; }
+    // Training cap for a trainer/style pair. Returns 0 when the trainer does
+    // not teach the style.
+    int trainerStyleLevel(const std::string& trainerId, const std::string& styleId) const;
+    bool isActivityOfferedAt(const std::string& activityId, const std::string& buildingId,
+                             const std::string& actorId) const;
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
@@ -145,6 +172,7 @@ private:
     systems::DerivedStatsEngine derived_;
     systems::AttributeProgressionEngine progression_;
     systems::TechniqueProgressionEngine techniqueProgression_;
+    systems::CombatStyleEngine combatStyleEngine_;
     systems::AffinityProgressionEngine affinityProgression_;
     systems::ActivityEngine activityEngine_;
     systems::EquipmentEngine equipmentEngine_;
@@ -155,6 +183,7 @@ private:
     systems::CraftingEngine craftingEngine_;
     systems::CraftingKnowledgeEngine craftingKnowledge_;
     std::vector<core::DomainEvent> events_;
+    SparringSetup sparringSetup_;
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;
     int lastStarvationEventDay_{-1};

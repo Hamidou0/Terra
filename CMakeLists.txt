@@ -27,6 +27,7 @@ add_library(TerraDomain STATIC
     src/systems/CharacterGenerator.cpp
     src/systems/CombatAIEngine.cpp
     src/systems/CombatEngine.cpp
+    src/systems/CombatStyleEngine.cpp
     src/systems/CraftingEngine.cpp
     src/systems/CraftingKnowledgeEngine.cpp
     src/systems/CraftingMinigames.cpp

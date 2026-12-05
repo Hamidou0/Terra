@@ -4,8 +4,10 @@
 #include "core/Activity.h"
 #include "core/Character.h"
 #include "registry/GameDataRegistry.h"
+#include "registry/ItemRegistry.h"
 #include "systems/AffinityProgressionEngine.h"
 #include "systems/AttributeProgressionEngine.h"
+#include "systems/CombatStyleEngine.h"
 #include "systems/CultivationEngine.h"
 
 #include <string>
@@ -23,6 +25,7 @@ struct ActivityStepResult {
 class ActivityEngine {
 public:
     ActivityEngine(const registry::GameDataRegistry& data,
+                   const registry::ItemRegistry& items,
                    const config::BalanceConfig& balance);
 
     bool start(core::ActivityState& state, const core::Character& character,
@@ -37,6 +40,7 @@ private:
     CultivationEngine cultivation_;
     AttributeProgressionEngine progression_;
     AffinityProgressionEngine affinities_;
+    CombatStyleEngine combatStyles_;
 };
 
 } // namespace terra::systems

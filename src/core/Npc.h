@@ -16,6 +16,12 @@ struct Npc {
     std::vector<std::string> craftingDomains;
     // Knowledge lists this NPC can teach formally.
     std::vector<std::string> teachingKnowledgeLists;
+    // Combat styles this NPC trains, mapped to the NPC's rank in that style.
+    std::unordered_map<std::string, int> combatStyleLevels;
+    std::string fightingGroup;
+    std::string combatAiTier{"trained"};
+    // Activities this NPC personally offers.
+    std::vector<std::string> offeredActivityIds;
     std::string workplaceId;
     std::string homeId;
     std::string dialogue;

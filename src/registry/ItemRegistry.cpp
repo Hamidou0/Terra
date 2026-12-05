@@ -36,6 +36,7 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.breakthroughDifficultyReduction = entry.value("breakthroughDifficultyReduction", 0.0);
             item.magical = entry.value("magical", false);
             item.elementId = entry.value("elementId", std::string{});
+            item.combatStyleId = entry.value("combatStyleId", std::string{});
             item.physicalDamage = entry.value("physicalDamage", 0.0);
             item.soulDamage = entry.value("soulDamage", 0.0);
             item.physicalReductionPercent = entry.value("physicalReductionPercent", 0.0);

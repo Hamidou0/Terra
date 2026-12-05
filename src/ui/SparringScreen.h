@@ -49,10 +49,14 @@ private:
 
     void reset(app::GameSession& session);
     void buildActions(app::GameSession& session);
+    void buildOpponentActions(app::GameSession& session);
+    const core::Character* characterFor(const core::Combatant& fighter) const;
     core::CombatSkill skillFromTechnique(const app::GameSession& session,
+                                         const core::Character& character,
                                          const registry::TechniqueDefinition& technique) const;
     ActionOption actionFor(int fighterIndex) const;
     ActionOption aiAction(app::GameSession& session, const core::Combatant& fighter) const;
+    void awardStyleXp(app::GameSession& session);
     void buildPhase2Options();
     void drawPhase2Panel(app::GameSession& session);
     void drawFleePanel(app::GameSession& session);
@@ -78,10 +82,19 @@ private:
     bool encounterOver_{false};
     core::Combatant player_;
     core::Combatant opponent_;
+    const core::Character* playerCharacter_{nullptr};
+    const core::Character* opponentCharacter_{nullptr};
+    std::string setupSignature_;
+    std::string activeStyleId_;
+    int trainerStyleLevel_{0};
+    int styleUses_{0};
+    bool styleAwarded_{false};
     double opponentQi_{10.0};
     double opponentMaximumQi_{10.0};
     std::vector<ActionOption> attackActions_;
     std::vector<ActionOption> defenseActions_;
+    std::vector<ActionOption> opponentAttackActions_;
+    std::vector<ActionOption> opponentDefenseActions_;
     std::vector<ActionOption> phase2Options_;
     Intent intent_{Intent::Attack};
     int attackIndex_{0};

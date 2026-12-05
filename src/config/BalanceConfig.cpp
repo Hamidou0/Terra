@@ -301,6 +301,18 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             technique.rankStatMultiplier < 1.0 || technique.maxRankFromUse < 1)
             throw std::runtime_error("Invalid technique mastery settings");
 
+        const auto& combatStyleJson = section(root, "combatStyle");
+        combatStyle.trainingXpBasePerHour = read(combatStyleJson, "trainingXpBasePerHour",
+            combatStyle.trainingXpBasePerHour);
+        combatStyle.trainingInsightScale = read(combatStyleJson, "trainingInsightScale",
+            combatStyle.trainingInsightScale);
+        combatStyle.sparXpPerMatchingUse = read(combatStyleJson, "sparXpPerMatchingUse",
+            combatStyle.sparXpPerMatchingUse);
+        combatStyle.sparCompletionBonus = read(combatStyleJson, "sparCompletionBonus",
+            combatStyle.sparCompletionBonus);
+        combatStyle.maximumLevel = readInt(combatStyleJson, "maximumLevel",
+            combatStyle.maximumLevel);
+
         const auto& combatJson = section(root, "combat");
         combat.unarmedDamage = read(combatJson, "unarmedDamage", combat.unarmedDamage);
         combat.momentumPerPoint = read(combatJson, "momentumPerPoint", combat.momentumPerPoint);
@@ -390,6 +402,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             if (range.first < 0.0 || range.second < range.first)
                 throw std::runtime_error("Invalid method talent range");
         }
+        if (combatStyle.trainingXpBasePerHour < 0.0 || combatStyle.trainingInsightScale < 0.0 ||
+            combatStyle.sparXpPerMatchingUse < 0.0 || combatStyle.sparCompletionBonus < 0.0 ||
+            combatStyle.maximumLevel < 0)
+            throw std::runtime_error("Invalid combat style settings");
         if (combat.staggerMinimumScale < 0.0 || combat.staggerMaximumScale < combat.staggerMinimumScale ||
             combat.targetedDexterityChanceScale < 0.0 ||
             combat.elementResistanceScale < 0.0 ||

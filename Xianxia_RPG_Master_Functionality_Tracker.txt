@@ -40,7 +40,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Cultivation methods registry and runtime-created methods schema: multipliers, requirements, tradeoffs, compatibility, mastery rank (static registry and active-method state exist; runtime creation remains).
 [~] Techniques registry and runtime-created technique schema: requirements, costs, speed, damage pools, targeting factors, rank, level, reactions (static registry, sparring use, auto/manual anatomy targeting, and per-node damage modifiers exist; runtime creation and finer targeting penalties remain).
 [x] Utility skill registry: Appraisal, Spirit Eye, Charm, Illusion, stealth, Discover skills, scheduling, and future skills.
-[x] Items/equipment/recipes/buildings/world templates registries.
+[x] Items/equipment/recipes/buildings/world templates/combat styles registries.
 [x] Organization/rank/task and relationship-state registries.
 [x] Farming/business/job/activity definitions.
 [x] Cross-reference validator for methods/techniques/elements/races/nodes/items/recipes/organizations.
@@ -195,7 +195,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Apply physical and soul damage separately, anatomy-target physical hits with critical-organ vital factors plus non-critical body factors, and check death after each strike; full anatomy catalog/functionality pending.
 [~] Stagger interrupts at >=3x effective speed or slower/faster Strength <0.70; otherwise slower damage scales from 35% at 0.70 to 95% at 2.0 Strength ratio.
 [~] Give all generated characters learned Basic Punch and Basic Defense skills (Basic Punch is Qi-free; Basic Defense costs 0.001 Qi); there is no separate Basic Attack action.
-[~] Implement learned offensive/defensive skills, separate Phase 1 attack/defense selection, speed-ordered two-phase attack/reaction flow with pending faster strike, flee pursuit, a compact three-line log cleared every two rounds, optional raw damage readout, editable sparring attributes, and damage reports. Full-game Sparring restores Qi and Stamina after exchanges; Debug Combat restores Stamina but does not consistently restore Qi after all exchange types. Stamina recovers 5% of maximum per exchange, with defense-versus-defense exchanges restoring 5% more.
+[~] Implement learned offensive/defensive skills, separate Phase 1 attack/defense selection, speed-ordered two-phase attack/reaction flow with pending faster strike, flee pursuit, a compact three-line log cleared every two rounds, optional raw damage readout, editable sparring attributes, and damage reports. Full-game Sparring restores Qi and Stamina after exchanges; Debug Combat restores Stamina but does not consistently restore Qi after all exchange types. Stamina recovers 5% of maximum per exchange, with defense-versus-defense exchanges restoring 5% more. Sparring is entered through an arena trainer and uses the trainer's own character, style techniques, and AI tier; matching-style use awards style XP. Six quick slots and full-grimoire combat UI remain pending.
 [~] Implement flee command at every action prompt, including prompt after failed attack.
 [~] Flee speed check; failed-attack immediate flee gets speed debuff.
 [~] Pursuer chooses whether to chase; a caught escapee takes a guaranteed critical hit and the fight resumes with a new round if alive; an escapee at least 50% faster cannot be caught.
@@ -206,6 +206,8 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 =============================================
 [~] Implement a shared clock advanced by explicit actions and real time on playable screens. It advances whole in-game hours and days through the shared activity/needs/injury/NPC/restock path; it pauses in the main menu and character creation. HUD speed control defaults to 0.5x (120 real seconds per in-game hour at default balance) and offers fixed 0.25x, 0.5x, 1x, 2x, and 4x choices; Repeat Last Activity is available after completion.
 [~] Allow stopping activities and explicit interruption through a GameSession hook while preserving earned gains. The configured per-hour world-event interruption chance is consumed, and resumed activity progress is reported after load; richer authored events and activity queues remain pending.
+[~] World screen uses Town / Travel / Organizations / Events tabs. The Town tab has independent building, service-detail, and people panels. Generic activities are offered only by configured buildings or NPCs, active work is advanced/stopped in the World header, and activity origin persists for repeat/save. Training arenas, farm plots, mission halls, and cultivation chambers give every generic activity a location home. The old World Activities, Buildings, Crafting, and People tabs were removed.
+[~] Combat styles are data-driven specializations: Bare Fist, Sword, Spear, Dagger, Fire, Water, and Lightning. Characters train multiple styles at fighting-group trainers, gain modest matching-weapon/element bonuses, unlock style-gated techniques, and are capped by trainer rank. Style training is a timed activity; arena sparring awards style XP and uses the trainer's character and style techniques. The Styles tab shows rank, XP, passives, and unlocks.
 [ ] Implement learnable scheduling skill.
 [?] Finalize whether UI/menu pausing freezes the simulation; “everything keeps moving” supersedes old strict stationary/menu pause rule.
 [ ] Implement isometric overworld map, km distance, speed km/h, pathfinding, auto-travel.
@@ -280,14 +282,14 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [?] Decide whether Hardcore death generates legacy artifact.
 [ ] Implement separate heir mode: continue from parent's death in same world with generated selected heir and will-based inheritance.
 [?] Define no-eligible-child behavior and whether old-age heir succession is opt-in game mode vs automatic.
-[~] Saves serialize the current player activity/clock, needs/injuries, inventory/equipment durability, town stock, and configured NPC identity/schedule/location state with migration defaults. Full NPC simulation, dynamic economy, checkpoint/death/legacy, family, and heir state are not implemented.
+[~] Saves serialize the current player activity/clock and activity origin, combat-style progress, needs/injuries, inventory/equipment durability, town stock, and configured NPC identity/schedule/location/trainer metadata with migration defaults (schema version 4). Full NPC simulation, dynamic economy, checkpoint/death/legacy, family, and heir state are not implemented.
 
 12. UI, PRESENTATION, AND PLAYER FEEDBACK
 =========================================
 [~] Character creation: background, race/subrace, ancestry presentation as allowed, stats/rerolls, family context; current screen supports race/subrace, background, parent lineage, rerolls, and draft review. Master Mode reuses the flow with editable attributes, potential grades, lifespan/movement, Spiritual Root, affinities, items, techniques, and methods before beginning.
 [ ] Attribute/affinity/root screens distinguish current numeric value, potential grade, XP, and birth-fixed traits.
 [~] HUD: Physical HP, Soul HP, stamina, current/max Qi, Divine Sense, a real-time global day/phase clock, fixed clock-speed choices, and global UI text scaling (0.85x–1.50x). Inventory and World show both gold coins and spirit stones. Full combat HUD slot/grimoire work remains.
-[~] Sparring HUD includes perception-filtered information, condition bars, compact inline anatomy-health bars, manual/automatic anatomy targeting, reaction prompts, flee, verbose combat calculations, and attached equipped skills. Six quick slots and full-grimoire combat UI remain pending.
+[~] Sparring HUD includes perception-filtered information, condition bars, compact inline anatomy-health bars, manual/automatic anatomy targeting, reaction prompts, flee, verbose combat calculations, attached equipped skills, trainer/fighting-group/style identity, style rank progress, and end-of-bout style XP. Sparring is entered only from an arena trainer. Six quick slots and full-grimoire combat UI remain pending.
 [ ] Show technique rank penalty and mastery level distinctly.
 [ ] Show method active/inventory state, Novice/Initiate/Master, compatibility estimate where known, hidden data only after reveal.
 [ ] Hide Discover numeric value from player while presenting clues/results.

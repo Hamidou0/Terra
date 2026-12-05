@@ -202,6 +202,18 @@ struct TechniqueBalance {
     int maxRankFromUse{2};
 };
 
+struct CombatStyleBalance {
+    // Baseline style XP per training hour before Insight scaling.
+    double trainingXpBasePerHour{8.0};
+    // Style XP multiplier per point of effective Insight.
+    double trainingInsightScale{0.02};
+    // Style XP per matching-style technique use during a spar.
+    double sparXpPerMatchingUse{2.0};
+    // Completion bonus for finishing a spar with the trainer style.
+    double sparCompletionBonus{5.0};
+    int maximumLevel{10};
+};
+
 struct CombatBalance {
     double unarmedDamage{2.0};
     double momentumPerPoint{0.05};
@@ -286,6 +298,7 @@ struct BalanceConfig {
     ActivityBalance activity;
     AffinityBalance affinity;
     TechniqueBalance technique;
+    CombatStyleBalance combatStyle;
     CombatBalance combat;
     DerivedStatBalance derived;
 

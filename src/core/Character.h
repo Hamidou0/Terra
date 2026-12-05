@@ -50,6 +50,13 @@ struct SpiritualRootState {
     std::vector<std::string> elementalLeanings;
 };
 
+struct CombatStyleState {
+    std::string styleId;
+    double experience{0.0};
+    int level{0};
+    int trainingHours{0};
+};
+
 struct Character {
     std::string name{"New Cultivator"};
     std::string raceId;
@@ -81,6 +88,7 @@ struct Character {
     SocialProfile society;
     std::vector<std::string> learnedCombatSkills;
     std::unordered_map<std::string, TechniqueMasteryState> techniqueMastery;
+    std::unordered_map<std::string, CombatStyleState> combatStyles;
     std::vector<Injury> injuries;
     std::vector<std::string> rememberedKnowledge;
 };

@@ -27,6 +27,7 @@ public:
     const std::vector<AnatomyNodeDefinition>& anatomyNodes() const { return anatomyNodes_; }
     const std::vector<MethodDefinition>& methods() const { return methods_; }
     const std::vector<TechniqueDefinition>& techniques() const { return techniques_; }
+    const std::vector<CombatStyleDefinition>& combatStyles() const { return combatStyles_; }
     const std::vector<UtilitySkillDefinition>& utilitySkills() const { return utilitySkills_; }
     const std::vector<OrganizationDefinition>& organizations() const { return organizations_; }
     const std::vector<RelationshipStateDefinition>& relationshipStates() const { return relationshipStates_; }
@@ -42,6 +43,7 @@ public:
     const AnatomyNodeDefinition* anatomyNode(const std::string& id) const;
     const MethodDefinition* method(const std::string& id) const;
     const TechniqueDefinition* technique(const std::string& id) const;
+    const CombatStyleDefinition* combatStyle(const std::string& id) const;
     const GradeDefinition* grade(const std::string& id) const;
     const RaceDefinition* race(const std::string& id) const;
     const ElementDefinition* element(const std::string& id) const;
@@ -56,6 +58,7 @@ private:
     std::vector<AnatomyNodeDefinition> anatomyNodes_;
     std::vector<MethodDefinition> methods_;
     std::vector<TechniqueDefinition> techniques_;
+    std::vector<CombatStyleDefinition> combatStyles_;
     std::vector<UtilitySkillDefinition> utilitySkills_;
     std::vector<OrganizationDefinition> organizations_;
     std::vector<RelationshipStateDefinition> relationshipStates_;

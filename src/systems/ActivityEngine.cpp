@@ -6,9 +6,11 @@
 namespace terra::systems {
 
 ActivityEngine::ActivityEngine(const registry::GameDataRegistry& data,
+                               const registry::ItemRegistry& items,
                                const config::BalanceConfig& balance)
     : data_(data), balance_(balance), cultivation_(data, balance),
-      progression_(data, balance), affinities_(data, balance) {}
+      progression_(data, balance), affinities_(data, balance),
+      combatStyles_(data, items, balance) {}
 
 bool ActivityEngine::start(core::ActivityState& state, const core::Character& character,
                            core::ActivityKind kind, const std::string& targetId, int totalHours,
@@ -42,6 +44,12 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
     case core::ActivityKind::MaterialStudy:
         if (targetId.empty()) {
             error = "Choose material knowledge to study.";
+            return false;
+        }
+        break;
+    case core::ActivityKind::CombatStyleTraining:
+        if (!data_.combatStyle(targetId)) {
+            error = "Unknown combat style: " + targetId + ".";
             return false;
         }
         break;
@@ -102,6 +110,32 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         result.success = true;
         result.message = "Studied material knowledge for 1 h.";
         break;
+    case core::ActivityKind::CombatStyleTraining: {
+        const auto* style = data_.combatStyle(state.targetId);
+        if (!style) {
+            result.message = "That combat style is no longer registered.";
+            return result;
+        }
+        const auto gain = combatStyles_.train(character, state.targetId, 1.0, state.trainingCap);
+        if (!gain.success) {
+            result.message = gain.message;
+            return result;
+        }
+        result.success = true;
+        result.message = gain.message;
+        if (!style->trainingXpPerHour.empty()) {
+            const auto training = progression_.trainRates(character, style->trainingXpPerHour, 1.0);
+            if (training.success && !training.gains.empty())
+                result.message += " " + AttributeProgressionEngine::formatGains(training);
+        }
+        if (!style->elementId.empty() && style->affinityXpPerHour > 0.0) {
+            const auto affinity = affinities_.study(character, style->elementId, 1.0);
+            if (affinity.success && affinity.valueGained > 0.0)
+                result.message += " " + affinity.elementName + " affinity +" +
+                    std::to_string(affinity.valueGained) + ".";
+        }
+        break;
+    }
     case core::ActivityKind::Activity: {
         const auto found = std::find_if(data_.activities().begin(), data_.activities().end(),
             [&state](const auto& activity) { return activity.id == state.targetId; });

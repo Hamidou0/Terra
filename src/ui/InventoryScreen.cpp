@@ -26,8 +26,6 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::SameLine();
     if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
     ImGui::SameLine();
-    if (ImGui::Button("Sparring")) screen = app::AppScreen::Sparring;
-    ImGui::SameLine();
     if (ImGui::Button("World")) screen = app::AppScreen::World;
     ImGui::SameLine();
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;

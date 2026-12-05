@@ -19,8 +19,6 @@ void navigation(app::GameSession& session, app::AppScreen& screen) {
     ImGui::SameLine();
     if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
     ImGui::SameLine();
-    if (ImGui::Button("Sparring")) screen = app::AppScreen::Sparring;
-    ImGui::SameLine();
     if (ImGui::Button("World")) screen = app::AppScreen::World;
     ImGui::SameLine();
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
@@ -210,6 +208,14 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     if (!ImGui::CollapsingHeader(technique->name.c_str())) continue;
                     ImGui::TextDisabled("Role: %s | Qi %.3f | Stamina %.1f | Speed %.2f",
                         technique->role.c_str(), technique->qiCost, technique->staminaCost, technique->speed);
+                    if (!technique->combatStyleId.empty()) {
+                        const auto* style = data.combatStyle(technique->combatStyleId);
+                        ImGui::TextDisabled("Style: %s%s", style ? style->name.c_str()
+                                                                 : technique->combatStyleId.c_str(),
+                            technique->requiredStyleLevel > 0
+                                ? (" (rank " + std::to_string(technique->requiredStyleLevel) + ")").c_str()
+                                : "");
+                    }
                     ImGui::TextWrapped("%s", technique->description.c_str());
                     const auto mastery = session.techniques().masteryFor(character, *technique);
                     const double masteryNext = session.techniques().experienceToNextLevel(
@@ -336,6 +342,56 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         command.amount = static_cast<double>(trainingHours_);
                         const auto result = session.execute(command);
                         session.setStatus(result.message);
+                    }
+                }
+            }
+            endScrollableContent();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Styles")) {
+            beginScrollableContent("sheet-styles");
+            if (data.combatStyles().empty()) {
+                ImGui::TextDisabled("No combat styles are configured.");
+            } else {
+                for (const auto& style : data.combatStyles()) {
+                    if (!ImGui::CollapsingHeader(style.name.c_str())) continue;
+                    const int level = session.combatStyles().levelFor(character, style.id);
+                    const double experience = session.combatStyles().experienceFor(character, style.id);
+                    const auto* current = session.combatStyles().levelEntry(style, level);
+                    const auto* next = session.combatStyles().levelEntry(style, level + 1);
+                    const double currentThreshold = current ? current->experienceRequired : 0.0;
+                    const double nextThreshold = next ? next->experienceRequired : currentThreshold;
+                    const float progress = next && nextThreshold > currentThreshold
+                        ? static_cast<float>(std::clamp((experience - currentThreshold) /
+                            (nextThreshold - currentThreshold), 0.0, 1.0)) : 1.0f;
+                    ImGui::TextDisabled("%s | Rank %d — %s", style.category.c_str(), level,
+                        current ? current->name.c_str() : "Untrained");
+                    ImGui::TextWrapped("%s", style.description.c_str());
+                    ImGui::ProgressBar(progress, ImVec2(260.0f, 0.0f), "");
+                    ImGui::TextDisabled("%.0f / %.0f XP%s", experience,
+                        next ? nextThreshold : experience,
+                        next ? "" : " (maximum)");
+                    ImGui::Text("Passive: +%.1f%% damage, +%.1f%% speed, +%.1f%% defense, "
+                        "-%.1f%% stamina, -%.1f%% Qi",
+                        style.bonusPerLevel.damage * level * 100.0,
+                        style.bonusPerLevel.speed * level * 100.0,
+                        style.bonusPerLevel.physicalDefense * level * 100.0,
+                        style.bonusPerLevel.staminaCostReduction * level * 100.0,
+                        style.bonusPerLevel.qiCostReduction * level * 100.0);
+                    for (const auto& unlock : style.unlocks) {
+                        const auto* technique = data.technique(unlock.techniqueId);
+                        if (!technique) continue;
+                        const bool known = std::find(character.learnedCombatSkills.begin(),
+                            character.learnedCombatSkills.end(), technique->id) !=
+                            character.learnedCombatSkills.end();
+                        if (known)
+                            ImGui::BulletText("%s — learned", technique->name.c_str());
+                        else if (level >= unlock.level)
+                            ImGui::BulletText("%s — unlocked, learn from a trainer (%d stones)",
+                                technique->name.c_str(), unlock.learnCost);
+                        else
+                            ImGui::BulletText("%s — requires rank %d", technique->name.c_str(),
+                                unlock.level);
                     }
                 }
             }
