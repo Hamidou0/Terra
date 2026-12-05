@@ -8,12 +8,52 @@ namespace {
 bool isEquipmentCategory(const std::string& category) {
     return category == "weapon" || category == "armor";
 }
+
+bool stackMatches(const core::InventoryStack& stack, const std::string& identifier) {
+    return stack.instanceId == identifier ||
+        (stack.instanceId.empty() && stack.itemId == identifier);
+}
 }
 
 EquipmentEngine::EquipmentEngine(const registry::GameDataRegistry& data,
                                  const registry::ItemRegistry& items,
                                  const config::BalanceConfig& balance)
     : data_(data), items_(items), balance_(balance) {}
+
+const core::ItemDefinition* EquipmentEngine::resolveItem(const std::string& identifier) const {
+    const auto direct = items_.items().find(identifier);
+    if (direct != items_.items().end()) return &direct->second;
+    const auto cached = instanceCache_.find(identifier);
+    if (cached != instanceCache_.end()) return &cached->second;
+    if (!crafting_) return nullptr;
+    for (const auto& crafted : crafting_->craftedItems) {
+        if (crafted.instanceId != identifier) continue;
+        const auto templateItem = items_.items().find(crafted.templateId);
+        if (templateItem == items_.items().end()) return nullptr;
+        core::ItemDefinition item = templateItem->second;
+        item.id = crafted.instanceId;
+        item.name = crafted.name;
+        item.stats = crafted.stats;
+        item.maximumDurability = std::max(1, crafted.maximumDurability);
+        if (item.stats.contains("physicalDamage"))
+            item.physicalDamage = item.stats.at("physicalDamage");
+        if (item.stats.contains("soulDamage"))
+            item.soulDamage = item.stats.at("soulDamage");
+        if (item.stats.contains("physicalReductionPercent"))
+            item.physicalReductionPercent = item.stats.at("physicalReductionPercent");
+        if (item.stats.contains("absorptionCap"))
+            item.absorptionCap = item.stats.at("absorptionCap");
+        if (item.stats.contains("runeSlots"))
+            item.runeSlots = std::max(0,
+                static_cast<int>(std::round(item.stats.at("runeSlots"))));
+        if (crafted.family == "armor") item.category = "armor";
+        else if (crafted.family == "weapon") item.category = "weapon";
+        const auto [it, inserted] = instanceCache_.emplace(identifier, std::move(item));
+        (void)inserted;
+        return &it->second;
+    }
+    return nullptr;
+}
 
 double EquipmentEngine::itemStat(const core::ItemDefinition& item, const char* key) const {
     const auto found = item.stats.find(key);
@@ -63,25 +103,25 @@ EquipmentEvaluation EquipmentEngine::evaluate(const core::Character& character,
 
 bool EquipmentEngine::equip(core::Character& character, const std::string& slot,
                             const std::string& itemId, std::string& error) const {
-    const auto found = items_.items().find(itemId);
-    if (found == items_.items().end() || !isEquipmentCategory(found->second.category)) {
+    const auto* found = resolveItem(itemId);
+    if (!found || !isEquipmentCategory(found->category)) {
         error = "That item cannot be equipped.";
         return false;
     }
-    const auto allowed = slotsFor(found->second);
+    const auto allowed = slotsFor(*found);
     if (std::find(allowed.begin(), allowed.end(), slot) == allowed.end()) {
-        error = "That slot is not valid for " + found->second.name + ".";
+        error = "That slot is not valid for " + found->name + ".";
         return false;
     }
     int durability = 0;
     for (const auto& stack : character.inventory.stacks) {
-        if (stack.itemId == itemId && stack.quantity > 0) {
+        if (stackMatches(stack, itemId) && stack.quantity > 0) {
             durability = stack.durability;
             break;
         }
     }
     if (durability <= 0) {
-        error = found->second.name + " is broken and must be repaired before use.";
+        error = found->name + " is broken and must be repaired before use.";
         return false;
     }
     for (const auto& [equippedSlot, equippedId] : character.inventory.equipmentSlots) {
@@ -95,12 +135,12 @@ bool EquipmentEngine::equip(core::Character& character, const std::string& slot,
         error = "That slot already holds " + occupied->second + "; unequip it or use Swap first.";
         return false;
     }
-    if (evaluate(character, found->second).effectiveness == EquipmentEffectiveness::Unusable) {
-        error = "The character cannot use " + found->second.name + ".";
+    if (evaluate(character, *found).effectiveness == EquipmentEffectiveness::Unusable) {
+        error = "The character cannot use " + found->name + ".";
         return false;
     }
-    if (anatomyCondition(character, found->second) < balance_.injury.minimumLimbCondition) {
-        error = found->second.name + " cannot be wielded: a required limb is too injured.";
+    if (anatomyCondition(character, *found) < balance_.injury.minimumLimbCondition) {
+        error = found->name + " cannot be wielded: a required limb is too injured.";
         return false;
     }
     character.inventory.equipmentSlots[slot] = itemId;
@@ -122,8 +162,7 @@ const core::ItemDefinition* EquipmentEngine::equipped(const core::Character& cha
                                                       const std::string& slot) const {
     const auto found = character.inventory.equipmentSlots.find(slot);
     if (found == character.inventory.equipmentSlots.end()) return nullptr;
-    const auto item = items_.items().find(found->second);
-    return item == items_.items().end() ? nullptr : &item->second;
+    return resolveItem(found->second);
 }
 
 double EquipmentEngine::anatomyCondition(const core::Character& character,
@@ -142,30 +181,30 @@ double EquipmentEngine::anatomyCondition(const core::Character& character,
 
 int EquipmentEngine::repairCost(const core::Character& character,
                                 const std::string& itemId) const {
-    const auto found = items_.items().find(itemId);
-    if (found == items_.items().end()) return 0;
+    const auto* found = resolveItem(itemId);
+    if (!found) return 0;
     int durability = 0;
     for (const auto& stack : character.inventory.stacks) {
-        if (stack.itemId == itemId) { durability = stack.durability; break; }
+        if (stackMatches(stack, itemId)) { durability = stack.durability; break; }
     }
-    const int missing = std::max(0, found->second.maximumDurability - durability);
+    const int missing = std::max(0, found->maximumDurability - durability);
     if (missing <= 0) return 0;
     const int perPoint = std::max(1, static_cast<int>(std::lround(
         std::max(balance_.equipment.repairMinimumCost,
-            found->second.value / balance_.equipment.repairValueDivisor))));
+            found->value / balance_.equipment.repairValueDivisor))));
     return missing * perPoint;
 }
 
 bool EquipmentEngine::repair(core::Character& character, const std::string& itemId,
                              std::string& message) const {
-    const auto found = items_.items().find(itemId);
-    if (found == items_.items().end()) {
+    const auto* found = resolveItem(itemId);
+    if (!found) {
         message = "That item is not registered.";
         return false;
     }
     const int cost = repairCost(character, itemId);
     if (cost <= 0) {
-        message = found->second.name + " is already at full durability.";
+        message = found->name + " is already at full durability.";
         return false;
     }
     if (character.spiritStones < cost) {
@@ -173,10 +212,10 @@ bool EquipmentEngine::repair(core::Character& character, const std::string& item
         return false;
     }
     for (auto& stack : character.inventory.stacks) {
-        if (stack.itemId != itemId) continue;
+        if (!stackMatches(stack, itemId)) continue;
         character.spiritStones -= cost;
-        stack.durability = found->second.maximumDurability;
-        message = "Repaired " + found->second.name + " for " + std::to_string(cost) +
+        stack.durability = found->maximumDurability;
+        message = "Repaired " + found->name + " for " + std::to_string(cost) +
             " spirit stones.";
         return true;
     }
@@ -224,7 +263,7 @@ double EquipmentEngine::runeDamage(const core::Character& character,
                                    const std::string& itemId) const {
     double total = 0.0;
     for (const auto& stack : character.inventory.stacks) {
-        if (stack.itemId != itemId) continue;
+        if (!stackMatches(stack, itemId)) continue;
         for (const auto& runeId : stack.runes) {
             const auto rune = items_.items().find(runeId);
             if (rune != items_.items().end()) total += itemStat(rune->second, "physicalDamage");
@@ -238,7 +277,7 @@ double EquipmentEngine::runeSoulDamage(const core::Character& character,
                                        const std::string& itemId) const {
     double total = 0.0;
     for (const auto& stack : character.inventory.stacks) {
-        if (stack.itemId != itemId) continue;
+        if (!stackMatches(stack, itemId)) continue;
         for (const auto& runeId : stack.runes) {
             const auto rune = items_.items().find(runeId);
             if (rune != items_.items().end()) total += itemStat(rune->second, "soulDamage");
@@ -252,7 +291,7 @@ double EquipmentEngine::runePhysicalDefense(const core::Character& character,
                                             const std::string& itemId) const {
     double total = 0.0;
     for (const auto& stack : character.inventory.stacks) {
-        if (stack.itemId != itemId) continue;
+        if (!stackMatches(stack, itemId)) continue;
         for (const auto& runeId : stack.runes) {
             const auto rune = items_.items().find(runeId);
             if (rune != items_.items().end()) total += itemStat(rune->second, "physicalDefense");
@@ -266,7 +305,7 @@ double EquipmentEngine::runeSoulDefense(const core::Character& character,
                                         const std::string& itemId) const {
     double total = 0.0;
     for (const auto& stack : character.inventory.stacks) {
-        if (stack.itemId != itemId) continue;
+        if (!stackMatches(stack, itemId)) continue;
         for (const auto& runeId : stack.runes) {
             const auto rune = items_.items().find(runeId);
             if (rune != items_.items().end()) total += itemStat(rune->second, "soulDefense");
@@ -278,23 +317,23 @@ double EquipmentEngine::runeSoulDefense(const core::Character& character,
 
 bool EquipmentEngine::socketRune(core::Character& character, const std::string& itemId,
                                  const std::string& runeItemId, std::string& message) const {
-    const auto item = items_.items().find(itemId);
+    const auto* item = resolveItem(itemId);
     const auto rune = items_.items().find(runeItemId);
-    if (item == items_.items().end() || rune == items_.items().end() ||
+    if (!item || rune == items_.items().end() ||
         rune->second.category != "rune") {
         message = "That rune or item is not valid.";
         return false;
     }
     core::InventoryStack* target = nullptr;
     for (auto& stack : character.inventory.stacks) {
-        if (stack.itemId == itemId) { target = &stack; break; }
+        if (stackMatches(stack, itemId)) { target = &stack; break; }
     }
-    if (!target || item->second.runeSlots <= 0) {
-        message = item->second.name + " has no rune sockets.";
+    if (!target || item->runeSlots <= 0) {
+        message = item->name + " has no rune sockets.";
         return false;
     }
-    if (static_cast<int>(target->runes.size()) >= item->second.runeSlots) {
-        message = item->second.name + " has no free rune sockets.";
+    if (static_cast<int>(target->runes.size()) >= item->runeSlots) {
+        message = item->name + " has no free rune sockets.";
         return false;
     }
     if (!character.inventory.remove(runeItemId, 1, rune->second.weight)) {
@@ -302,14 +341,14 @@ bool EquipmentEngine::socketRune(core::Character& character, const std::string& 
         return false;
     }
     target->runes.push_back(runeItemId);
-    message = "Socketed " + rune->second.name + " into " + item->second.name + ".";
+    message = "Socketed " + rune->second.name + " into " + item->name + ".";
     return true;
 }
 
 bool EquipmentEngine::unsocketRune(core::Character& character, const std::string& itemId,
                                    int runeIndex, std::string& message) const {
     for (auto& stack : character.inventory.stacks) {
-        if (stack.itemId != itemId) continue;
+        if (!stackMatches(stack, itemId)) continue;
         if (runeIndex < 0 || runeIndex >= static_cast<int>(stack.runes.size())) {
             message = "That rune socket is empty.";
             return false;
@@ -361,40 +400,40 @@ void EquipmentEngine::applyArmor(const core::Character& character,
     combatant.armorLayers.clear();
 
     for (const auto& [slot, itemId] : character.inventory.equipmentSlots) {
-        const auto item = items_.items().find(itemId);
-        if (item == items_.items().end() || item->second.category != "armor") continue;
-        const auto evaluation = evaluate(character, item->second);
+        const auto* item = resolveItem(itemId);
+        if (!item || item->category != "armor") continue;
+        const auto evaluation = evaluate(character, *item);
         if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) continue;
 
         int durability = 0;
         for (const auto& stack : character.inventory.stacks) {
-            if (stack.itemId == itemId) { durability = stack.durability; break; }
+            if (stackMatches(stack, itemId)) { durability = stack.durability; break; }
         }
         if (durability <= 0) continue;
 
         const double multiplier = evaluation.multiplier;
-        const double physicalFlat = (itemStat(item->second, "physicalDefense") +
+        const double physicalFlat = (itemStat(*item, "physicalDefense") +
             runePhysicalDefense(character, itemId)) * multiplier;
-        const double soulFlat = (itemStat(item->second, "soulDefense") +
+        const double soulFlat = (itemStat(*item, "soulDefense") +
             runeSoulDefense(character, itemId)) * multiplier;
         combatant.armorFlatPhysicalDefense += physicalFlat;
         combatant.armorFlatSoulDefense += soulFlat;
-        combatant.armorPhysicalReductionPercent += item->second.physicalReductionPercent * multiplier;
-        combatant.armorSoulReductionPercent += item->second.soulReductionPercent * multiplier;
-        combatant.armorPhysicalAbsorptionCap += item->second.absorptionCap * multiplier;
-        combatant.armorSoulAbsorptionCap += item->second.absorptionCap * multiplier;
+        combatant.armorPhysicalReductionPercent += item->physicalReductionPercent * multiplier;
+        combatant.armorSoulReductionPercent += item->soulReductionPercent * multiplier;
+        combatant.armorPhysicalAbsorptionCap += item->absorptionCap * multiplier;
+        combatant.armorSoulAbsorptionCap += item->absorptionCap * multiplier;
         combatant.armorDurability = std::max(combatant.armorDurability, durability);
         combatant.armorMaximumDurability = std::max(combatant.armorMaximumDurability,
-            item->second.maximumDurability);
+            item->maximumDurability);
         core::CombatArmorLayer layer;
         layer.slot = slot;
         layer.itemId = itemId;
         layer.durability = durability;
-        layer.maximumDurability = item->second.maximumDurability;
-        layer.physicalReductionPercent = item->second.physicalReductionPercent * multiplier;
-        layer.physicalAbsorptionCap = item->second.absorptionCap * multiplier;
-        layer.soulReductionPercent = item->second.soulReductionPercent * multiplier;
-        layer.soulAbsorptionCap = item->second.absorptionCap * multiplier;
+        layer.maximumDurability = item->maximumDurability;
+        layer.physicalReductionPercent = item->physicalReductionPercent * multiplier;
+        layer.physicalAbsorptionCap = item->absorptionCap * multiplier;
+        layer.soulReductionPercent = item->soulReductionPercent * multiplier;
+        layer.soulAbsorptionCap = item->absorptionCap * multiplier;
         layer.physicalFlatDefense = physicalFlat;
         layer.soulFlatDefense = soulFlat;
         combatant.armorLayers.push_back(std::move(layer));
@@ -419,7 +458,7 @@ void EquipmentEngine::applyDurabilityLoss(core::Character& character,
         if (equipped == character.inventory.equipmentSlots.end()) continue;
         const std::string itemId = equipped->second;
         for (auto& stack : character.inventory.stacks) {
-            if (stack.itemId != itemId) continue;
+            if (!stackMatches(stack, itemId)) continue;
             stack.durability = std::max(0, stack.durability - loss);
             if (stack.durability == 0) character.inventory.equipmentSlots.erase(equipped);
             break;

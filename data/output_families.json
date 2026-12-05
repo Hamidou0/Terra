@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "families": [
+    {"id":"pill","name":"Pill","category":"consumable","properties":["potency","purity","stability","toxicity","volatility","resonance","duration","defectRisk"],"maximumQualityBonus":0.30,"baseDurability":0,"stackable":true},
+    {"id":"tonic","name":"Tonic","category":"consumable","properties":["potency","purity","stability","toxicity","volatility","resonance","duration","defectRisk"],"maximumQualityBonus":0.25,"baseDurability":0,"stackable":true},
+    {"id":"powder","name":"Powder","category":"consumable","properties":["potency","purity","stability","toxicity","volatility","resonance","duration","defectRisk"],"maximumQualityBonus":0.20,"baseDurability":0,"stackable":true},
+    {"id":"alloy","name":"Alloy","category":"material","properties":["hardness","toughness","weight","durability","flexibility","qiConductivity","resonance","runeCapacity","defectRisk"],"maximumQualityBonus":0.25,"baseDurability":80,"stackable":true},
+    {"id":"ingot","name":"Ingot","category":"material","properties":["hardness","toughness","weight","durability","flexibility","qiConductivity","resonance","runeCapacity","defectRisk"],"maximumQualityBonus":0.25,"baseDurability":80,"stackable":true},
+    {"id":"weapon","name":"Weapon","category":"weapon","properties":["hardness","toughness","edge","weight","durability","flexibility","qiConductivity","resonance","runeCapacity","defectRisk"],"maximumQualityBonus":0.30,"baseDurability":100,"stackable":false},
+    {"id":"armor","name":"Armor","category":"armor","properties":["hardness","toughness","weight","durability","flexibility","qiConductivity","resonance","runeCapacity","defectRisk"],"maximumQualityBonus":0.25,"baseDurability":100,"stackable":false},
+    {"id":"rune","name":"Rune","category":"rune","properties":["potency","purity","stability","resonance","defectRisk"],"maximumQualityBonus":0.20,"baseDurability":0,"stackable":true},
+    {"id":"byproduct","name":"Byproduct","category":"material","properties":["potency","purity","toxicity","defectRisk"],"maximumQualityBonus":0.05,"baseDurability":0,"stackable":true},
+    {"id":"slag","name":"Slag","category":"material","properties":["potency","purity","toxicity","defectRisk"],"maximumQualityBonus":0.0,"baseDurability":0,"stackable":true}
+  ]
+}

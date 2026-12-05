@@ -33,7 +33,11 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
-      savePath_(defaultSavePath()) {}
+      craftingEngine_(data.crafting()),
+      craftingKnowledge_(data.crafting()),
+      savePath_(defaultSavePath()) {
+    equipmentEngine_.bindCraftingState(&state_.crafting);
+}
 
 void GameSession::resetForNewGame() {
     state_ = core::GameState{};
@@ -73,6 +77,166 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
 void GameSession::recordEvent(core::DomainEventType type, const std::string& message) {
     events_.push_back({state_.world.day, type, message});
     if (events_.size() > 200) events_.erase(events_.begin(), events_.begin() + 50);
+}
+
+namespace {
+double effectiveAttribute(const core::Character& character, const std::string& id) {
+    return core::effectiveAttributeValue(character, id);
+}
+
+int materialQuantity(double quantity) {
+    const double rounded = std::round(quantity);
+    return std::abs(quantity - rounded) < 1e-6 ? static_cast<int>(rounded) : 0;
+}
+} // namespace
+
+core::CraftResult GameSession::craft(const core::CraftRequest& request) {
+    core::CraftResult result = craftingEngine_.evaluate(request);
+    if (!result.valid) return result;
+
+    core::Inventory backup = state_.character.inventory;
+    std::vector<std::pair<std::string, int>> consumed;
+    for (const auto& lot : request.lots) {
+        const int quantity = materialQuantity(lot.quantity);
+        if (quantity <= 0) {
+            result.valid = false;
+            result.error = "Crafting material quantities must be positive whole numbers";
+            return result;
+        }
+        int available = 0;
+        for (const auto& stack : state_.character.inventory.stacks)
+            if (stack.itemId == lot.materialId) available += stack.quantity;
+        if (available < quantity) {
+            result.valid = false;
+            result.error = "Not enough " + lot.materialId + " in inventory";
+            return result;
+        }
+        consumed.emplace_back(lot.materialId, quantity);
+    }
+    for (const auto& [itemId, quantity] : consumed) {
+        const auto item = items_.items().find(itemId);
+        if (item == items_.items().end() ||
+            !state_.character.inventory.remove(itemId, quantity, item->second.weight)) {
+            state_.character.inventory = std::move(backup);
+            result.valid = false;
+            result.error = "Unable to consume crafting materials";
+            return result;
+        }
+    }
+
+    const auto templateIt = items_.items().find(result.item.templateId);
+    if (templateIt == items_.items().end()) {
+        state_.character.inventory = std::move(backup);
+        result.valid = false;
+        result.error = "Crafted output template is missing: " + result.item.templateId;
+        return result;
+    }
+    core::ItemDefinition output = templateIt->second;
+    output.maximumDurability = std::max(1, result.item.maximumDurability > 0
+        ? result.item.maximumDurability : output.maximumDurability);
+    for (const auto& [key, value] : result.item.stats) output.stats[key] = value;
+    if (result.item.stats.contains("physicalDamage"))
+        output.physicalDamage = result.item.stats.at("physicalDamage");
+    if (result.item.stats.contains("soulDamage"))
+        output.soulDamage = result.item.stats.at("soulDamage");
+    if (result.item.stats.contains("maximumDurability"))
+        output.maximumDurability = std::max(1,
+            static_cast<int>(std::round(result.item.stats.at("maximumDurability"))));
+    if (result.item.stats.contains("runeSlots"))
+        output.runeSlots = std::max(0,
+            static_cast<int>(std::round(result.item.stats.at("runeSlots"))));
+    if (result.item.stats.contains("physicalDefense"))
+        output.stats["physicalDefense"] = result.item.stats.at("physicalDefense");
+    if (result.item.stats.contains("physicalReductionPercent"))
+        output.physicalReductionPercent = result.item.stats.at("physicalReductionPercent");
+    if (result.item.stats.contains("absorptionCap"))
+        output.absorptionCap = result.item.stats.at("absorptionCap");
+
+    result.item.maximumDurability = output.maximumDurability;
+    result.item.durability = result.item.maximumDurability;
+    const auto* family = data_.crafting().outputFamily(result.item.family);
+    const bool stackable = family && family->stackable;
+    bool stacked = false;
+    if (stackable) {
+        for (const auto& existing : state_.crafting.craftedItems) {
+            if (existing.fingerprint != result.item.fingerprint ||
+                existing.family != result.item.family) continue;
+            for (auto& stack : state_.character.inventory.stacks) {
+                if (stack.instanceId != existing.instanceId) continue;
+                stack.quantity += 1;
+                state_.character.inventory.carriedWeight += output.weight;
+                result.item = existing;
+                stacked = true;
+                break;
+            }
+            if (stacked) break;
+        }
+    }
+    if (!stacked) {
+        // Ensure a generated instance ID is unique even when the same
+        // deterministic inputs are crafted more than once.
+        std::string instanceId = result.item.instanceId;
+        bool duplicate = false;
+        for (const auto& item : state_.crafting.craftedItems)
+            if (item.instanceId == instanceId) duplicate = true;
+        if (duplicate) {
+            instanceId = result.item.instanceId + "_" +
+                std::to_string(state_.crafting.nextInstanceNumber++);
+            result.item.instanceId = instanceId;
+        }
+        if (!state_.character.inventory.addInstance(output, instanceId, result.item.durability)) {
+            state_.character.inventory = std::move(backup);
+            result.valid = false;
+            result.error = "Inventory is too full to hold the crafted item";
+            return result;
+        }
+        state_.crafting.craftedItems.push_back(result.item);
+    }
+
+    for (const auto& byproduct : result.byproducts) {
+        const auto byproductItem = items_.items().find(byproduct);
+        if (byproductItem != items_.items().end())
+            state_.character.inventory.add(byproductItem->second, 1);
+    }
+
+    auto& mutableKnowledge = state_.crafting.knowledge;
+    craftingKnowledge_.discoverSchematic(mutableKnowledge, request.schematicId);
+    const double focus = (request.plan.scores.accuracy + request.plan.scores.timing +
+        request.plan.scores.stability) / 3.0;
+    if (result.success) {
+        craftingKnowledge_.recordSuccess(mutableKnowledge, request.schematicId, focus,
+            result.fit);
+    }
+    core::ExperimentRecord record;
+    record.schematicId = request.schematicId;
+    record.family = result.family;
+    record.fingerprint = result.fingerprint;
+    record.success = result.success;
+    record.explanation = result.success ? result.outcome : result.failureReason;
+    record.byproducts = result.byproducts;
+    record.defects = result.defects;
+    craftingKnowledge_.recordExperiment(mutableKnowledge, record);
+
+    double hours = 0.0;
+    for (const auto& operation : request.plan.operations) {
+        const auto* process = data_.crafting().process(operation);
+        if (process) hours += process->timeHours;
+    }
+    if (hours > 0.0) advanceHours(hours);
+    recordEvent(core::DomainEventType::Item,
+        result.success ? "Crafted " + result.item.name
+                       : "Crafting failed: " + result.failureReason);
+    return result;
+}
+
+core::CraftResult GameSession::previewCraft(const core::CraftRequest& request) const {
+    return craftingEngine_.preview(request);
+}
+
+const core::CraftedItemInstance* GameSession::craftedItem(const std::string& instanceId) const {
+    for (const auto& item : state_.crafting.craftedItems)
+        if (item.instanceId == instanceId) return &item;
+    return nullptr;
 }
 
 core::CommandResult GameSession::execute(const core::Command& command) {
@@ -457,6 +621,41 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Custom, result.message);
             return result;
         }
+        case core::CommandType::CraftItem: {
+            core::CraftRequest request;
+            request.lots = command.materials;
+            request.schematicId = command.targetId;
+            request.domain = command.craftingDomain;
+            request.plan.operations = command.operations;
+            request.plan.scores = command.craftingScores;
+            request.creatorId = character().name;
+            const auto& knowledge = state_.crafting.knowledge;
+            request.skillLevel = request.domain == "forging"
+                ? std::max(1, knowledge.forgingLevel) : std::max(1, knowledge.alchemyLevel);
+            request.insight = effectiveAttribute(character(), "insight");
+            request.divineSense = effectiveAttribute(character(), "divine_sense");
+            request.qiControl = effectiveAttribute(character(), "qi_control");
+            const auto fire = character().affinities.find("fire");
+            request.fireAffinity = fire == character().affinities.end()
+                ? 1.0 : std::max(0.1, fire->second.currentValue);
+            const core::CraftResult crafted = craft(request);
+            result.success = crafted.success;
+            result.message = crafted.success
+                ? "Crafted " + crafted.item.name + " (" + crafted.item.qualityGrade + ")."
+                : (crafted.valid ? "Crafting failed: " + crafted.failureReason : crafted.error);
+            setStatus(result.message);
+            return result;
+        }
+        case core::CommandType::SaveCraftCheckpoint:
+            craftingKnowledge_.saveCheckpoint(state_.crafting);
+            result.success = true;
+            result.message = "Crafting knowledge checkpoint saved.";
+            return result;
+        case core::CommandType::RestoreCraftCheckpoint:
+            craftingKnowledge_.restoreCheckpoint(state_.crafting);
+            result.success = true;
+            result.message = "Crafting knowledge restored from checkpoint.";
+            return result;
         case core::CommandType::Save:
             if (save(result.message)) { result.success = true; return result; }
             return result;

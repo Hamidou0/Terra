@@ -1,0 +1,421 @@
+# TERRA - DYNAMIC CRAFTING UNIT TEST PLAN
+
+## 1. Purpose and scope
+
+This plan defines automated tests for the dynamic material, alchemy, forging,
+crafting, knowledge, and persistence implementation described in
+`EXECUTE_PLAN.txt`. It is a test plan, not a claim that these features are
+already implemented.
+
+The primary target is deterministic domain behavior in `TerraDomain`, without
+SDL, ImGui, rendering, real-time input, or filesystem dependencies except
+isolated temporary files for registry and save tests. UI interaction and
+rendered presentation require separate manual or UI-level tests.
+
+Use the repository's existing C++ test executable, assertions, and CTest setup.
+Do not add a test framework or dependency solely for this work. Tests should
+assert behavior and configured bounds, not duplicate implementation details or
+freeze provisional balance values unnecessarily.
+
+## 2. Test approach
+
+- Build small, explicit material, batch, process, schematic, and output-family
+  fixtures with known values. Keep fixtures independent of broad production
+  catalogs where practical.
+- Prefer exact numeric expectations for deterministic formulas and tolerance
+  checks for floating-point results.
+- Test boundary values, invalid inputs, and representative combinations from
+  different material roles and composition categories.
+- Keep randomness out of the crafting evaluator. If a separate presentation
+  feature uses randomness, inject or seed it so tests are repeatable.
+- Test malformed registries using temporary fixture files; do not corrupt
+  production data files during tests.
+- For save tests, use a unique temporary path and remove it after the test.
+- Every test failure should identify the behavior under test. Avoid a single
+  broad "crafting works" assertion.
+
+## 3. Test layers
+
+### 3.1 Unit tests
+
+Test pure material-profile, batch, process, interaction, conservation,
+schematic-fit, output-generation, minigame-scoring, and knowledge rules.
+
+### 3.2 Domain integration tests
+
+Test that the crafting engine works with registries, inventory, `GameSession`,
+the shared world clock, equipment/consumable use, and save/load. These tests
+must remain headless.
+
+### 3.3 UI and manual tests
+
+The unit suite cannot establish correct SDL/ImGui rendering, mouse tracking,
+focus-circle presentation, hammer timing input, or readability of previews.
+Keep those as a separate checklist and do not count them as unit-test coverage.
+
+## 4. Registry and input validation
+
+Test material and crafting data loading and validation:
+
+- Valid material definitions load with composition, traits, quality, potency,
+  spiritual density, mass/unit, tags, and roles intact.
+- Duplicate or empty material, trait, process, schematic, output-family, and
+  operation identifiers are rejected with a useful error.
+- Negative composition shares, trait values, mass, potency, spiritual density,
+  process losses, or minigame parameters are rejected.
+- Composition data is normalized or rejected according to the final schema;
+  cover the chosen behavior explicitly.
+- Bounded quality fields reject values outside their configured range.
+- Unknown trait, role, output-family, process, material, byproduct, and output
+  template references are rejected.
+- Schematic target ranges with minimum greater than maximum are rejected.
+- Malformed or missing optional data follows documented defaults; missing
+  required data fails explicitly.
+- Older item/material data loads with the agreed safe defaults.
+
+## 5. Material profiles and batch evaluation
+
+### 5.1 Profile separation
+
+- Changing composition does not silently change quality or elemental resonance.
+- Changing quality/condition does not rewrite base composition.
+- Elemental resonance remains a trait and is not treated as physical
+  composition.
+- Composition shares for a valid profile or combined batch follow the
+  configured normalization rule.
+
+### 5.2 Combining materials
+
+- One-material and multi-material batches produce valid profiles.
+- Batch composition and trait values reflect the documented quantity and
+  quality/condition weighting.
+- Potency, spiritual density, mass, tags, and roles combine as specified.
+- Contamination and damage penalties affect the expected batch fields.
+- Adding ingredients in a different input-list order does not change the
+  result when the process itself is unchanged.
+- Different quantities or qualities affect the result in the expected
+  direction.
+- Any registered material profile can be attempted in either crafting domain;
+  roles and tags influence outcomes but do not hard-block experimentation.
+- Cross-category combinations with no known schematic still resolve to a
+  bounded output family, defect, slag, or byproduct; they do not require a
+  hand-authored material-pair rule.
+- Empty batches, zero/negative quantities, unknown material IDs, and
+  out-of-range values fail clearly without producing a success-shaped result.
+
+## 6. Process operations and trait interactions
+
+### 6.1 Operations
+
+- Each supported operation applies its configured composition, trait, quality,
+  loss, byproduct, and execution-score changes.
+- Process history records operation identity and order.
+- Changing operation order changes results when the configured operations are
+  order-sensitive; unchanged equivalent plans remain stable.
+- Invalid sequences (for example, alloying before required smelting) are
+  rejected or produce the explicitly configured failure outcome.
+- Distinguish invalid input from a risky experiment: malformed IDs, impossible
+  quantities, and structurally invalid commands are rejected without mutation;
+  valid but unsuitable material/process combinations proceed and resolve to
+  their configured failure, defect, or byproduct outcome.
+- Heating reduces volatile traits when not sufficiently bound.
+- Binding/stabilizing operations affect the configured volatility or stability
+  channels.
+- Catalysts are consumed or reduced according to their configured rules.
+- Contamination creates the configured defects or byproducts.
+- Repeated refinement has diminishing returns and cannot bypass configured
+  caps.
+- Invalid operation inputs do not partially mutate caller-owned inventory or
+  saved state.
+
+### 6.2 Trait interaction matrix
+
+- Each configured interaction produces the expected bounded effect.
+- Reinforcement, opposition, catalysis, binding, volatility, neutralization,
+  resonance amplification, purification, and overwork each have representative
+  coverage where implemented.
+- Interaction results do not depend on map/container iteration order.
+- Missing interactions behave neutrally unless the data explicitly configures
+  another fallback.
+- Interaction output respects trait caps and conservation budgets.
+
+## 7. Conservation, quality, and defects
+
+- For every conserved budget, test output plus byproducts plus losses against
+  input. Explicitly configured sources such as Qi infusion or catalysts must
+  be recorded as budget inputs; they may contribute only within their own
+  configured caps.
+- Final mass never exceeds input mass.
+- Final potency never exceeds the allowed input-potency and process-efficiency
+  budget.
+- Final spiritual density never exceeds the allowed input and binding budget.
+- Final quality never exceeds the configured best-input-quality and
+  process-bonus cap.
+- Trait values, rune essence, and generated properties respect configured
+  maxima.
+- Byproduct accounting remains within the documented input budgets.
+- Zero-budget inputs cannot produce positive mass, potency, or spiritual
+  essence unless a separately configured source contributes that budget.
+- Defects are applied at the configured thresholds and affect the intended
+  properties, durability, value, or usability.
+- Defect penalties do not exceed configured bounds or create invalid numeric
+  values.
+- Reprocessing a result cannot create unbounded quality, potency, mass, or
+  spiritual density.
+
+## 8. Determinism and fingerprints
+
+- Identical material profiles, quantities, quality/condition, ordered
+  operations, execution scores, and evaluator version produce identical
+  evaluated results.
+- Reordering material input entries alone does not change the fingerprint.
+- Changing a quantity, profile value, process step/order, execution score, or
+  evaluator version changes the fingerprint.
+- Fingerprints are stable across save/load and are independent of unordered
+  container iteration order.
+- A changed evaluator version does not silently reuse an old fingerprint.
+- Replaying a saved process with the same inputs produces the same result.
+- Randomized presentation or minigame motion uses an injectable/seeded random
+  source: the same seed and inputs reproduce the same motion, while evaluator
+  results remain deterministic for fixed execution scores.
+
+## 9. Schematic fit and output generation
+
+### 9.1 Schematic fit
+
+- Fit scores remain in the inclusive configured range from 0.0 to 1.0.
+- Values inside target ranges score better than otherwise comparable values
+  outside them.
+- Dangerous overshoots receive the configured stronger penalty.
+- Boundary values, missing optional properties, and zero-width target ranges
+  behave according to the documented rules.
+- Configured property weights influence fit in the expected direction.
+- High-, medium-, low-, and dangerous-fit cases select the corresponding
+  configured outcome families.
+
+### 9.2 Output families and instances
+
+- Each output family derives only its relevant properties from the processed
+  batch and schematic.
+- Pill/tonic properties include applicable potency, purity, stability,
+  toxicity, volatility, resonance, duration, and defects.
+- Weapon/armor properties include applicable hardness, toughness, edge,
+  weight, durability, flexibility, Qi conductivity, resonance, rune capacity,
+  and defects.
+- Generated item stats remain within family and quality caps.
+- A generated instance preserves its family, template, quality, traits,
+  properties, stats, defects, process history, creator, and fingerprint.
+- Material or process changes that affect stats are reflected in the generated
+  instance.
+- Invalid or insufficient batches return a documented failure/byproduct
+  outcome, not a valid high-grade item.
+
+## 10. Generated-item identity and inventory behavior
+
+- Authored items retain existing inventory stacking behavior.
+- Durability-bearing generated equipment does not stack.
+- Generated consumables with identical fingerprints stack only if that family
+  permits stacking.
+- Generated consumables with different fingerprints do not merge.
+- Inventory capacity and item-count rules apply to generated outputs.
+- Crafting inventory changes are atomic according to the agreed transaction
+  contract: no duplicated output, free input, or partially consumed batch on
+  failure.
+- Exercise transaction outcomes for failure/backlash at each implemented
+  stage (alchemy processing, smelting, hammering, rune binding, and quenching):
+  assert exactly which inputs are consumed, retained, or returned as
+  byproducts, and that retrying cannot duplicate output or refund consumed
+  resources.
+- Equipping or consuming a generated item uses its stored generated stats;
+  loading the save must not regenerate or reroll those stats.
+
+## 11. Alchemy minigame
+
+Test the scoring/state machine independently of rendering and cursor input:
+
+- Focus ratio below 0.50 fails; exactly 0.50 and above succeeds.
+- Test 0.499, exactly 0.500, and 0.501 focus ratios to catch threshold and
+  rounding errors; repeat for any separately configured success threshold.
+- Focus accuracy affects purity and grade monotonically within configured
+  bounds.
+- Volatility increases difficulty/jitter and stability improves the focus
+  window according to configured formulas.
+- Purity, toxicity, spiritual density, and schematic fit affect the specified
+  difficulty or consequences.
+- Dexterity, Fire affinity, Qi Control, and Alchemy skill affect only their
+  configured factors.
+- Insight and Divine Sense affect only their configured crafting roles.
+  Tests should verify Insight-driven process understanding/experiment learning
+  and Divine-Sense-driven spiritual detection or handling independently from
+  Dexterity-driven cursor execution; neither attribute is a blanket output
+  multiplier.
+- Failure produces the configured material loss, byproducts, defects, and
+  backlash; it cannot grant successful output or success progress.
+- High configured instability triggers backlash; low instability does not
+  trigger it unless another configured cause applies.
+- Focus and result values at minimum/maximum bounds remain valid.
+- Ten successful crafts of the same schematic unlock Auto-Craft; failures do
+  not count.
+- Verify the unlock boundary at 9, 10, and 11 successful crafts of one
+  schematic; failed crafts do not count, and successes from different
+  schematics do not combine.
+- Successes for different schematics do not combine toward one unlock.
+- Auto-Craft uses stored average execution quality and respects efficiency,
+  purity, and output caps after save/load.
+- Save/load preserves the successes used for Auto-Craft's average and its
+  current efficiency; resuming cannot count one success twice.
+
+## 12. Forging minigame
+
+Test the smelting, hammering, rune, and quench state/scoring logic without
+requiring real-time UI:
+
+- Smelt timeline accepts valid endpoints and rejects or handles out-of-range
+  input according to the documented contract.
+- Correct, early, and late timing produce the configured changes to
+  composition, impurity, useful essence, and brittleness.
+- Fire affinity and Qi Control affect the smelting window as configured.
+- Material contamination and composition affect impurity count/severity.
+- Strength widens hammer targets or reduces required strikes as configured.
+- Dexterity and Forging skill affect sweep speed as configured.
+- Successful strikes remove configured impurities; missed or over-hammered
+  strikes damage structure or increase brittleness.
+- Forging failure below the configured success threshold cannot yield a
+  successful high-grade item; success at/above the threshold scales output
+  within caps.
+- Test forging scores immediately below, exactly at, and immediately above
+  the configured threshold, including score rounding behavior.
+- Compatible rune resonance and sufficient medium capacity allow binding;
+  incompatibility, insufficient capacity, poor channel control, or corruption
+  produce the documented failure/defect.
+- Qi channel cost and affordability are checked once and cannot be bypassed
+  by repeating a phase.
+- Quench timing and medium compatibility affect hardness, elasticity, rune
+  integrity, and defects as configured.
+- The final forged item stats derive from the processed profile and score, not
+  from a hard-coded material-pair result.
+
+## 13. Insight, Divine Sense, preview, and discovery
+
+- Preview output family and estimated property ranges match the evaluator's
+  actual possible bounds.
+- Better Insight narrows or improves estimates and reveals configured
+  interactions without changing the underlying batch result.
+- Divine Sense reveals hidden spiritual traits, instability, or corruption
+  and improves configured spiritual binding without replacing Insight.
+- Changing Insight alone changes only its configured prediction, planning,
+  learning, or waste outcomes; changing Divine Sense alone changes only its
+  configured spiritual perception/handling outcomes. Verify neither silently
+  changes Dexterity's minigame execution score or acts as a blanket stat
+  multiplier.
+- Unknown traits remain hidden until the configured appraisal, study, or
+  experimentation action reveals them.
+- Previewing a batch does not consume materials, advance time, grant
+  discovery, or mutate the result.
+- Successful and failed experiments record the configured process,
+  schematic, traits, byproducts, and failure explanation.
+- Repeated identical experiments do not create duplicate knowledge entries
+  unless the design explicitly tracks attempt history.
+- Unlearned schematics remain unknown to the player even though the world
+  evaluator can resolve their outcomes.
+
+## 14. Knowledge, checkpoints, and death behavior
+
+- World definitions and player-discovered knowledge are stored separately.
+- Checkpoint snapshots preserve exactly the crafting knowledge and progress
+  included by the documented rule.
+- Ordinary death/rollback does not retain schematics, observations, experiment
+  history, or auto-craft progress that was not present at the checkpoint.
+- Knowledge present at the checkpoint is restored after rollback.
+- Save/load alone preserves current knowledge and progress; death rollback
+  applies its separate policy.
+- Crafted item existence and the player's knowledge of its recipe remain
+  distinct.
+
+## 15. Save/load and compatibility
+
+Round-trip a save containing:
+
+- material batches in progress and their process order
+- generated items and their fingerprints
+- discovered schematics and observed traits
+- experiment history
+- alchemy and forging progression/auto-craft progress
+- paused minigame state where supported
+- item durability, defects, properties, and stats
+- evaluator version
+
+Assertions:
+
+- Loaded values equal the saved values and generated stats are not rerolled.
+- Resuming a paused batch continues from its saved state exactly once.
+- Legacy saves without crafting fields load with safe empty/default state.
+- Unsupported future save versions fail explicitly.
+- Invalid or truncated crafting save data reports a load error without
+  producing a success-shaped partial state.
+- Temporary save files are removed even when an assertion fails.
+
+## 16. Domain integration and shared-clock checks
+
+- A valid crafting command consumes the intended materials and adds exactly
+  the produced output.
+- An invalid command or rejected process does not grant output or duplicate
+  material.
+- Inventory capacity, item ownership, and applicable currency/resource
+  requirements are enforced at the domain boundary.
+- Time-consuming process steps advance the shared world clock by the
+  configured amount and update other clock-driven systems through the same
+  path.
+- Previewing, selecting materials, opening a screen, or inspecting a result
+  does not advance time.
+- Stopping or interrupting a process preserves only progress and gains
+  earned before the interruption; the same step or output cannot be awarded
+  twice.
+- A failed or interrupted process advances only the time for stages that
+  actually elapsed; retrying a stage cannot award its clock time, activity
+  gains, or crafting output twice.
+- Crafting through `GameSession` produces the same domain result as invoking
+  the evaluator directly with the same inputs and scores.
+
+## 17. MVP acceptance gate
+
+The first playable slice is ready for broader playtesting when automated tests
+prove that:
+
+1. Valid material data loads and malformed references/ranges are rejected.
+2. The evaluator is deterministic and process order is recorded.
+3. Conservation, quality, trait, and output caps hold for representative and
+   boundary cases.
+4. At least one schematic and each MVP output family produce bounded
+   instances.
+5. Alchemy focus and forging smelt/hammer/quench scores affect outcomes as
+   specified.
+6. Generated items follow stacking, equipment/consumable, and inventory
+   rules.
+7. Knowledge, checkpoint behavior, and save/load round-trip without
+   duplication or rerolling.
+8. Shared-clock integration advances time only for time-consuming crafting
+   actions.
+9. The existing project build and CTest suite pass.
+
+## 18. Test execution and maintenance
+
+Run the focused `TerraTests` target during implementation, then run the
+project's complete checks:
+
+```powershell
+cmake --build --preset windows-msvc-debug
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+Keep the test inventory aligned with implementation milestones in
+`EXECUTE_PLAN.txt`: registry/profile validation; evaluator and conservation;
+schematics and generated items; alchemy; forging; Insight/Divine Sense and
+knowledge; auto-crafting; checkpoint/death handling; then end-to-end save and
+shared-clock checks.
+
+Before asserting behavior for an open decision in `EXECUTE_PLAN.txt` §26,
+record the chosen contract in the implementation/specification and add a test
+for it. In particular, settle static-recipe compatibility, intermediate
+inventory representation, generated naming, minigame timing model, and
+crafting-knowledge rollback semantics before tests depend on those choices.

@@ -30,6 +30,8 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::SameLine();
     if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
     ImGui::SameLine();
+    if (ImGui::Button("Crafting")) screen = app::AppScreen::Crafting;
+    ImGui::SameLine();
     if (ImGui::Button("Sparring")) screen = app::AppScreen::Sparring;
     ImGui::SameLine();
     if (ImGui::Button("World")) screen = app::AppScreen::World;

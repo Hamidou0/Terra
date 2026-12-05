@@ -1,6 +1,7 @@
 #include "SaveManager.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -86,10 +87,33 @@ void migrateV1ToV2(json& root) {
     ensureArray(cultivation, "methods");
 }
 
+void migrateV2ToV3(json& root) {
+    // Version 3 adds dynamic crafting knowledge, generated item instances, and
+    // paused batches. Old saves receive safe empty containers.
+    ensureObject(root, "crafting");
+    auto& crafting = root.at("crafting");
+    ensureObject(crafting, "knowledge");
+    ensureObject(crafting, "checkpointKnowledge");
+    ensureArray(crafting, "craftedItems");
+    ensureArray(crafting, "pausedBatches");
+    if (!crafting.contains("nextInstanceNumber") ||
+        !crafting.at("nextInstanceNumber").is_number_integer())
+        crafting["nextInstanceNumber"] = 1;
+    if (root.contains("character")) {
+        auto& character = root.at("character");
+        if (character.contains("inventory") && character.at("inventory").contains("stacks")) {
+            for (auto& stack : character.at("inventory").at("stacks")) {
+                if (!stack.contains("instanceId")) stack["instanceId"] = "";
+            }
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
             case 1: migrateV1ToV2(root); break;
+            case 2: migrateV2ToV3(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -210,7 +234,8 @@ json toJson(const core::Inventory& inventory) {
     json stacks = json::array();
     for (const auto& stack : inventory.stacks)
         stacks.push_back({{"itemId", stack.itemId}, {"quantity", stack.quantity},
-            {"durability", stack.durability}, {"runes", stack.runes}});
+            {"durability", stack.durability}, {"runes", stack.runes},
+            {"instanceId", stack.instanceId}});
     return {{"maximumWeight", inventory.maximumWeight}, {"carriedWeight", inventory.carriedWeight},
             {"stacks", stacks}, {"equipmentSlots", inventory.equipmentSlots}};
 }
@@ -225,6 +250,7 @@ core::Inventory inventoryFromJson(const json& source) {
             stack.itemId = stackJson.value("itemId", std::string{});
             stack.quantity = stackJson.value("quantity", 0);
             stack.durability = stackJson.value("durability", 100);
+            stack.instanceId = stackJson.value("instanceId", std::string{});
             if (stackJson.contains("runes"))
                 stack.runes = stackJson.at("runes").get<std::vector<std::string>>();
             if (!stack.itemId.empty() && stack.quantity > 0) inventory.stacks.push_back(std::move(stack));
@@ -233,6 +259,260 @@ core::Inventory inventoryFromJson(const json& source) {
     if (source.contains("equipmentSlots"))
         inventory.equipmentSlots = source.at("equipmentSlots").get<std::unordered_map<std::string, std::string>>();
     return inventory;
+}
+
+json toJson(const core::QualityProfile& quality) {
+    return {{"grade", quality.grade}, {"purity", quality.purity}, {"maturity", quality.maturity},
+            {"contamination", quality.contamination}, {"moisture", quality.moisture},
+            {"damage", quality.damage}, {"structuralIntegrity", quality.structuralIntegrity},
+            {"spiritualCoherence", quality.spiritualCoherence}};
+}
+
+core::QualityProfile qualityFromJson(const json& source) {
+    core::QualityProfile quality;
+    quality.grade = source.value("grade", std::string{"C"});
+    quality.purity = std::clamp(source.value("purity", 0.8), 0.0, 1.0);
+    quality.maturity = std::clamp(source.value("maturity", 0.8), 0.0, 1.0);
+    quality.contamination = std::clamp(source.value("contamination", 0.0), 0.0, 1.0);
+    quality.moisture = std::clamp(source.value("moisture", 0.0), 0.0, 1.0);
+    quality.damage = std::clamp(source.value("damage", 0.0), 0.0, 1.0);
+    quality.structuralIntegrity = std::clamp(source.value("structuralIntegrity", 1.0), 0.0, 1.0);
+    quality.spiritualCoherence = std::clamp(source.value("spiritualCoherence", 0.8), 0.0, 1.0);
+    return quality;
+}
+
+json toJson(const core::MaterialLot& lot) {
+    return {{"materialId", lot.materialId}, {"quantity", lot.quantity}};
+}
+
+core::MaterialLot materialLotFromJson(const json& source) {
+    return {source.value("materialId", std::string{}), source.value("quantity", 0.0)};
+}
+
+json toJson(const core::ExecutionScores& scores) {
+    return {{"accuracy", scores.accuracy}, {"timing", scores.timing},
+            {"stability", scores.stability}, {"precision", scores.precision},
+            {"qiBinding", scores.qiBinding}, {"overwork", scores.overwork}};
+}
+
+core::ExecutionScores executionScoresFromJson(const json& source) {
+    core::ExecutionScores scores;
+    scores.accuracy = source.value("accuracy", 0.5);
+    scores.timing = source.value("timing", 0.5);
+    scores.stability = source.value("stability", 0.5);
+    scores.precision = source.value("precision", 0.5);
+    scores.qiBinding = source.value("qiBinding", 0.5);
+    scores.overwork = source.value("overwork", 0.0);
+    return scores;
+}
+
+json toJson(const core::ProcessPlan& plan) {
+    return {{"operations", plan.operations}, {"scores", toJson(plan.scores)}};
+}
+
+core::ProcessPlan processPlanFromJson(const json& source) {
+    core::ProcessPlan plan;
+    if (source.contains("operations"))
+        plan.operations = source.at("operations").get<std::vector<std::string>>();
+    if (source.contains("scores")) plan.scores = executionScoresFromJson(source.at("scores"));
+    return plan;
+}
+
+json toJson(const core::Batch& batch) {
+    return {{"lots", [&]() { json values = json::array(); for (const auto& lot : batch.lots) values.push_back(toJson(lot)); return values; }()},
+            {"composition", batch.composition}, {"traits", batch.traits},
+            {"properties", batch.properties}, {"quality", toJson(batch.quality)},
+            {"potency", batch.potency}, {"spiritualDensity", batch.spiritualDensity},
+            {"mass", batch.mass}, {"inputMass", batch.inputMass},
+            {"inputPotency", batch.inputPotency},
+            {"inputSpiritualDensity", batch.inputSpiritualDensity},
+            {"inputQuality", toJson(batch.inputQuality)}, {"tags", batch.tags},
+            {"roles", batch.roles}, {"processHistory", batch.processHistory},
+            {"defects", batch.defects}, {"byproducts", batch.byproducts}};
+}
+
+core::Batch batchFromJson(const json& source) {
+    core::Batch batch;
+    if (source.contains("lots"))
+        for (const auto& lot : source.at("lots")) batch.lots.push_back(materialLotFromJson(lot));
+    if (source.contains("composition"))
+        batch.composition = source.at("composition").get<std::unordered_map<std::string, double>>();
+    if (source.contains("traits"))
+        batch.traits = source.at("traits").get<std::unordered_map<std::string, double>>();
+    if (source.contains("properties"))
+        batch.properties = source.at("properties").get<std::unordered_map<std::string, double>>();
+    if (source.contains("quality")) batch.quality = qualityFromJson(source.at("quality"));
+    batch.potency = source.value("potency", 0.0);
+    batch.spiritualDensity = source.value("spiritualDensity", 0.0);
+    batch.mass = source.value("mass", 0.0);
+    batch.inputMass = source.value("inputMass", 0.0);
+    batch.inputPotency = source.value("inputPotency", 0.0);
+    batch.inputSpiritualDensity = source.value("inputSpiritualDensity", 0.0);
+    if (source.contains("inputQuality")) batch.inputQuality = qualityFromJson(source.at("inputQuality"));
+    if (source.contains("tags")) batch.tags = source.at("tags").get<std::vector<std::string>>();
+    if (source.contains("roles")) batch.roles = source.at("roles").get<std::vector<std::string>>();
+    if (source.contains("processHistory"))
+        batch.processHistory = source.at("processHistory").get<std::vector<std::string>>();
+    if (source.contains("defects")) batch.defects = source.at("defects").get<std::vector<std::string>>();
+    if (source.contains("byproducts"))
+        batch.byproducts = source.at("byproducts").get<std::vector<std::string>>();
+    return batch;
+}
+
+json toJson(const core::CraftedItemInstance& item) {
+    return {{"instanceId", item.instanceId}, {"family", item.family},
+            {"templateId", item.templateId}, {"name", item.name},
+            {"qualityGrade", item.qualityGrade}, {"creatorId", item.creatorId},
+            {"fingerprint", item.fingerprint}, {"quality", toJson(item.quality)},
+            {"traits", item.traits}, {"properties", item.properties},
+            {"traitsGranted", item.traitsGranted}, {"stats", item.stats},
+            {"defects", item.defects}, {"processHistory", item.processHistory},
+            {"durability", item.durability}, {"maximumDurability", item.maximumDurability}};
+}
+
+core::CraftedItemInstance craftedItemFromJson(const json& source) {
+    core::CraftedItemInstance item;
+    item.instanceId = source.value("instanceId", std::string{});
+    item.family = source.value("family", std::string{});
+    item.templateId = source.value("templateId", std::string{});
+    item.name = source.value("name", std::string{});
+    item.qualityGrade = source.value("qualityGrade", std::string{"C"});
+    item.creatorId = source.value("creatorId", std::string{});
+    item.fingerprint = source.value("fingerprint", std::string{});
+    if (source.contains("quality")) item.quality = qualityFromJson(source.at("quality"));
+    if (source.contains("traits"))
+        item.traits = source.at("traits").get<std::unordered_map<std::string, double>>();
+    if (source.contains("properties"))
+        item.properties = source.at("properties").get<std::unordered_map<std::string, double>>();
+    if (source.contains("traitsGranted"))
+        item.traitsGranted = source.at("traitsGranted").get<std::unordered_map<std::string, double>>();
+    if (source.contains("stats"))
+        item.stats = source.at("stats").get<std::unordered_map<std::string, double>>();
+    if (source.contains("defects")) item.defects = source.at("defects").get<std::vector<std::string>>();
+    if (source.contains("processHistory"))
+        item.processHistory = source.at("processHistory").get<std::vector<std::string>>();
+    item.durability = source.value("durability", 0);
+    item.maximumDurability = source.value("maximumDurability", 0);
+    return item;
+}
+
+json toJson(const core::ExperimentRecord& record) {
+    return {{"schematicId", record.schematicId}, {"family", record.family},
+            {"fingerprint", record.fingerprint}, {"success", record.success},
+            {"explanation", record.explanation}, {"byproducts", record.byproducts},
+            {"defects", record.defects}};
+}
+
+core::ExperimentRecord experimentFromJson(const json& source) {
+    core::ExperimentRecord record;
+    record.schematicId = source.value("schematicId", std::string{});
+    record.family = source.value("family", std::string{});
+    record.fingerprint = source.value("fingerprint", std::string{});
+    record.success = source.value("success", false);
+    record.explanation = source.value("explanation", std::string{});
+    if (source.contains("byproducts"))
+        record.byproducts = source.at("byproducts").get<std::vector<std::string>>();
+    if (source.contains("defects"))
+        record.defects = source.at("defects").get<std::vector<std::string>>();
+    return record;
+}
+
+json toJson(const core::AutoCraftProgress& progress) {
+    return {{"successes", progress.successes}, {"averageFocus", progress.averageFocus},
+            {"averageQuality", progress.averageQuality}, {"efficiency", progress.efficiency},
+            {"unlocked", progress.unlocked}};
+}
+
+core::AutoCraftProgress autoCraftFromJson(const json& source) {
+    core::AutoCraftProgress progress;
+    progress.successes = std::max(0, source.value("successes", 0));
+    progress.averageFocus = source.value("averageFocus", 0.0);
+    progress.averageQuality = source.value("averageQuality", 0.0);
+    progress.efficiency = source.value("efficiency", 0.0);
+    progress.unlocked = source.value("unlocked", false);
+    return progress;
+}
+
+json toJson(const core::CraftingKnowledgeState& knowledge) {
+    json autoCraft = json::object();
+    for (const auto& [schematicId, progress] : knowledge.autoCraft)
+        autoCraft[schematicId] = toJson(progress);
+    json experiments = json::array();
+    for (const auto& record : knowledge.experiments) experiments.push_back(toJson(record));
+    return {{"discoveredSchematics", knowledge.discoveredSchematics},
+            {"observedMaterialTraits", knowledge.observedMaterialTraits},
+            {"knownMaterials", knowledge.knownMaterials}, {"experiments", experiments},
+            {"autoCraft", autoCraft}, {"alchemyLevel", knowledge.alchemyLevel},
+            {"forgingLevel", knowledge.forgingLevel},
+            {"alchemyExperience", knowledge.alchemyExperience},
+            {"forgingExperience", knowledge.forgingExperience}};
+}
+
+core::CraftingKnowledgeState knowledgeFromJson(const json& source) {
+    core::CraftingKnowledgeState knowledge;
+    if (source.contains("discoveredSchematics"))
+        knowledge.discoveredSchematics = source.at("discoveredSchematics").get<std::vector<std::string>>();
+    if (source.contains("observedMaterialTraits"))
+        knowledge.observedMaterialTraits = source.at("observedMaterialTraits").get<std::vector<std::string>>();
+    if (source.contains("knownMaterials"))
+        knowledge.knownMaterials = source.at("knownMaterials").get<std::vector<std::string>>();
+    if (source.contains("experiments"))
+        for (const auto& record : source.at("experiments"))
+            knowledge.experiments.push_back(experimentFromJson(record));
+    if (source.contains("autoCraft"))
+        for (const auto& [schematicId, progress] : source.at("autoCraft").items())
+            knowledge.autoCraft[schematicId] = autoCraftFromJson(progress);
+    knowledge.alchemyLevel = std::max(1, source.value("alchemyLevel", 1));
+    knowledge.forgingLevel = std::max(1, source.value("forgingLevel", 1));
+    knowledge.alchemyExperience = source.value("alchemyExperience", 0.0);
+    knowledge.forgingExperience = source.value("forgingExperience", 0.0);
+    return knowledge;
+}
+
+json toJson(const core::PausedBatch& paused) {
+    return {{"schematicId", paused.schematicId}, {"domain", paused.domain},
+            {"lots", [&]() { json values = json::array(); for (const auto& lot : paused.lots) values.push_back(toJson(lot)); return values; }()},
+            {"plan", toJson(paused.plan)}, {"nextOperation", paused.nextOperation},
+            {"batch", toJson(paused.batch)}, {"scores", toJson(paused.scores)}};
+}
+
+core::PausedBatch pausedBatchFromJson(const json& source) {
+    core::PausedBatch paused;
+    paused.schematicId = source.value("schematicId", std::string{});
+    paused.domain = source.value("domain", std::string{});
+    if (source.contains("lots"))
+        for (const auto& lot : source.at("lots")) paused.lots.push_back(materialLotFromJson(lot));
+    if (source.contains("plan")) paused.plan = processPlanFromJson(source.at("plan"));
+    paused.nextOperation = source.value("nextOperation", std::size_t{0});
+    if (source.contains("batch")) paused.batch = batchFromJson(source.at("batch"));
+    if (source.contains("scores")) paused.scores = executionScoresFromJson(source.at("scores"));
+    return paused;
+}
+
+json toJson(const core::CraftingState& crafting) {
+    json items = json::array();
+    for (const auto& item : crafting.craftedItems) items.push_back(toJson(item));
+    json paused = json::array();
+    for (const auto& batch : crafting.pausedBatches) paused.push_back(toJson(batch));
+    return {{"knowledge", toJson(crafting.knowledge)},
+            {"checkpointKnowledge", toJson(crafting.checkpointKnowledge)},
+            {"craftedItems", items}, {"pausedBatches", paused},
+            {"nextInstanceNumber", crafting.nextInstanceNumber}};
+}
+
+core::CraftingState craftingFromJson(const json& source) {
+    core::CraftingState crafting;
+    if (source.contains("knowledge")) crafting.knowledge = knowledgeFromJson(source.at("knowledge"));
+    if (source.contains("checkpointKnowledge"))
+        crafting.checkpointKnowledge = knowledgeFromJson(source.at("checkpointKnowledge"));
+    if (source.contains("craftedItems"))
+        for (const auto& item : source.at("craftedItems"))
+            crafting.craftedItems.push_back(craftedItemFromJson(item));
+    if (source.contains("pausedBatches"))
+        for (const auto& batch : source.at("pausedBatches"))
+            crafting.pausedBatches.push_back(pausedBatchFromJson(batch));
+    crafting.nextInstanceNumber = std::max(1, source.value("nextInstanceNumber", 1));
+    return crafting;
 }
 
 json toJson(const core::AnatomyNodeState& node) {
@@ -538,7 +818,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"townLastRestockDay", state.townLastRestockDay},
             {"townStock", townStock},
             {"character", toJson(state.character)},
-            {"world", {{"day", state.world.day}, {"npcs", npcs}}}
+            {"world", {{"day", state.world.day}, {"npcs", npcs}}},
+            {"crafting", toJson(state.crafting)}
         };
         const std::filesystem::path target(path);
         if (target.has_parent_path()) std::filesystem::create_directories(target.parent_path());
@@ -578,6 +859,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                     stockJson.get<std::unordered_map<std::string, int>>();
         }
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
+        if (root.contains("crafting")) loaded.crafting = craftingFromJson(root.at("crafting"));
         if (root.contains("world")) {
             const auto& world = root.at("world");
             loaded.world.day = world.value("day", 0);

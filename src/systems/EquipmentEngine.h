@@ -3,6 +3,7 @@
 #include "config/BalanceConfig.h"
 #include "core/Character.h"
 #include "core/Combat.h"
+#include "core/Crafting.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
 
@@ -26,6 +27,11 @@ class EquipmentEngine {
 public:
     EquipmentEngine(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
                     const config::BalanceConfig& balance);
+
+    // Generated crafted items are resolved from their instance state. The
+    // pointer must outlive the engine; GameSession binds its own state.
+    void bindCraftingState(const core::CraftingState* crafting) { crafting_ = crafting; }
+    const core::ItemDefinition* resolveItem(const std::string& identifier) const;
 
     std::vector<std::string> slotsFor(const core::ItemDefinition& item) const;
     EquipmentEvaluation evaluate(const core::Character& character,
@@ -66,6 +72,8 @@ private:
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
+    const core::CraftingState* crafting_{nullptr};
+    mutable std::unordered_map<std::string, core::ItemDefinition> instanceCache_;
 };
 
 } // namespace terra::systems

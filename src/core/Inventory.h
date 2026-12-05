@@ -40,6 +40,14 @@ struct ItemDefinition {
     int runeSlots{0};
     std::string scalingAttribute;
     double scalingPerPoint{0.0};
+    // Optional crafting metadata on authored templates.
+    std::string craftingFamily;
+    std::string baseQualityGrade{"C"};
+    bool craftable{false};
+    std::vector<std::string> schematicIds;
+    std::vector<std::string> effectTags;
+    std::unordered_map<std::string, double> baseProperties;
+    double durationHours{0.0};
 };
 
 struct InventoryStack {
@@ -47,6 +55,8 @@ struct InventoryStack {
     int quantity{};
     int durability{};
     std::vector<std::string> runes;
+    // Non-empty for generated/non-stackable instances.
+    std::string instanceId;
 };
 
 struct Inventory {
@@ -57,7 +67,11 @@ struct Inventory {
 
     double weight(const std::unordered_map<std::string, ItemDefinition>& catalog) const;
     bool add(const ItemDefinition& item, int quantity);
+    // Adds a generated/non-stackable object with an explicit instance identity.
+    bool addInstance(const ItemDefinition& item, const std::string& instanceId, int durability);
     bool remove(const std::string& itemId, int quantity, double unitWeight);
+    bool removeInstance(const std::string& instanceId, const std::string& itemId,
+                        double unitWeight);
     bool equip(const std::string& slot, const std::string& itemId,
                const std::unordered_map<std::string, ItemDefinition>& catalog);
 };

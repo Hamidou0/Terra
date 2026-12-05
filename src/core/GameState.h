@@ -2,6 +2,7 @@
 
 #include "core/Activity.h"
 #include "core/Character.h"
+#include "core/Crafting.h"
 #include "core/WorldSimulation.h"
 
 #include <unordered_map>
@@ -26,6 +27,7 @@ struct GameState {
     std::unordered_map<std::string, std::unordered_map<std::string, int>> townStock;
     Character character;
     WorldSimulation world;
+    CraftingState crafting;
 };
 
 } // namespace terra::core

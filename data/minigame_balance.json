@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "evaluatorVersion": 1,
+  "conservation": {
+    "minimumBatchMass": 0.001,
+    "maximumBatchMass": 1000.0,
+    "maximumBatchLots": 64.0,
+    "maximumTraitValue": 20.0,
+    "qualityBestInputBonus": 0.25,
+    "dangerousOvershootScale": 1.5,
+    "catalystConsumptionFraction": 0.5,
+    "repeatedOperationEfficiency": 0.75,
+    "maximumRefinementBonus": 0.30
+  },
+  "output": {
+    "highFitThreshold": 0.75,
+    "mediumFitThreshold": 0.50,
+    "lowFitThreshold": 0.25,
+    "defectContaminationThreshold": 0.25,
+    "defectVolatilityThreshold": 5.0
+  },
+  "alchemy": {
+    "failureThreshold": 0.5,
+    "durationSeconds": 8.0
+  },
+  "forging": {
+    "failureThreshold": 0.5,
+    "overworkPenalty": 0.10
+  },
+  "autoCraft": {
+    "successesRequired": 10.0,
+    "efficiencyBonus": 0.05,
+    "maximumEfficiency": 0.25
+  },
+  "perception": {
+    "insightPredictionBase": 0.35,
+    "insightPredictionPerPoint": 0.02,
+    "insightMinimumRange": 0.05,
+    "divineSenseRevealPerPoint": 0.10,
+    "divineSenseBindingPerPoint": 0.05
+  },
+  "knownTags": ["herb", "ore", "hide", "core", "crystal", "volatile", "fire-aligned", "water-aligned", "spirit-aligned", "toxic", "edible", "magical", "refined", "raw", "beast", "metal"],
+  "knownRoles": ["metalSubstrate", "medicinalIngredient", "catalyst", "binder", "flux", "quenchingMedium", "fuel", "abrasive", "runeMedium", "poisonBase"]
+}

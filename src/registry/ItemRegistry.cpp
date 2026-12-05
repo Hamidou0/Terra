@@ -51,6 +51,16 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
                     item.requiredAnatomy.push_back(node.get<std::string>());
             }
             item.twoHanded = entry.value("twoHanded", false);
+            item.craftingFamily = entry.value("craftingFamily", std::string{});
+            item.baseQualityGrade = entry.value("baseQualityGrade", std::string{"C"});
+            item.craftable = entry.value("craftable", false);
+            item.durationHours = entry.value("durationHours", 0.0);
+            if (entry.contains("schematicIds"))
+                item.schematicIds = entry.at("schematicIds").get<std::vector<std::string>>();
+            if (entry.contains("effectTags"))
+                item.effectTags = entry.at("effectTags").get<std::vector<std::string>>();
+            if (entry.contains("baseProperties"))
+                item.baseProperties = entry.at("baseProperties").get<std::unordered_map<std::string, double>>();
             if (item.id.empty() || item.name.empty() || item.stackLimit <= 0 || item.weight < 0.0 || item.value < 0 ||
                 item.breakthroughDifficultyReduction < 0.0 || item.physicalDamage < 0.0 ||
                 item.soulDamage < 0.0 || item.physicalReductionPercent < 0.0 ||

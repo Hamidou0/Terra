@@ -35,6 +35,34 @@ bool Inventory::add(const ItemDefinition& item, int quantity) {
     return true;
 }
 
+bool Inventory::addInstance(const ItemDefinition& item, const std::string& instanceId,
+                            int durability) {
+    if (instanceId.empty()) return false;
+    if (carriedWeight + item.weight > maximumWeight) return false;
+    for (const auto& stack : stacks)
+        if (stack.instanceId == instanceId) return false;
+    InventoryStack stack;
+    stack.itemId = item.id;
+    stack.quantity = 1;
+    stack.durability = std::max(1, durability);
+    stack.instanceId = instanceId;
+    stacks.push_back(std::move(stack));
+    carriedWeight += item.weight;
+    return true;
+}
+
+bool Inventory::removeInstance(const std::string& instanceId, const std::string& itemId,
+                               double unitWeight) {
+    if (instanceId.empty()) return false;
+    for (auto it = stacks.begin(); it != stacks.end(); ++it) {
+        if (it->instanceId != instanceId || it->itemId != itemId) continue;
+        stacks.erase(it);
+        carriedWeight = std::max(0.0, carriedWeight - unitWeight);
+        return true;
+    }
+    return false;
+}
+
 bool Inventory::remove(const std::string& itemId, int quantity, double unitWeight) {
     if (quantity <= 0) return false;
     int available = 0;

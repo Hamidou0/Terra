@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "interactions": [
+    {"id":"reinforcement","name":"Reinforcement","firstTrait":"hardness","secondTrait":"toughness","firstThreshold":0.5,"secondThreshold":0.5,"channel":"durability","scale":0.35},
+    {"id":"fire_water_opposition","name":"Elemental Opposition","firstTrait":"fireResonance","secondTrait":"waterResonance","firstThreshold":1.0,"secondThreshold":1.0,"channel":"instability","scale":0.50},
+    {"id":"catalysis","name":"Catalysis","firstTrait":"catalyst","secondTrait":"reactive","firstThreshold":0.5,"secondThreshold":0.5,"channel":"amplification","scale":0.30,"consumesSecond":true,"consumesTrait":"catalyst"},
+    {"id":"spirit_binding","name":"Spirit Binding","firstTrait":"binding","secondTrait":"spiritualDensity","firstThreshold":0.5,"secondThreshold":1.0,"channel":"stability","scale":0.40},
+    {"id":"volatile_heat","name":"Volatile Heat","firstTrait":"volatility","secondTrait":"fireResonance","firstThreshold":1.0,"secondThreshold":1.0,"channel":"instability","scale":0.45},
+    {"id":"neutralization","name":"Neutralization","firstTrait":"medicinal","secondTrait":"toxicity","firstThreshold":1.0,"secondThreshold":0.2,"channel":"purification","scale":0.50},
+    {"id":"resonance_amplification","name":"Resonance Amplification","firstTrait":"spiritResonance","secondTrait":"catalyst","firstThreshold":1.0,"secondThreshold":0.5,"channel":"resonance","scale":0.35,"consumesSecond":true,"consumesTrait":"catalyst"},
+    {"id":"insulation","name":"Insulation","firstTrait":"insulating","secondTrait":"heatTolerance","firstThreshold":0.3,"secondThreshold":0.5,"channel":"heatRetention","scale":0.25},
+    {"id":"qi_conduction","name":"Qi Conduction","firstTrait":"qiConductivity","secondTrait":"spiritualDensity","firstThreshold":0.5,"secondThreshold":1.0,"channel":"qiBinding","scale":0.30},
+    {"id":"corruption","name":"Corruption","firstTrait":"corruption","secondTrait":"spiritualDensity","firstThreshold":0.3,"secondThreshold":1.0,"channel":"corruption","scale":0.50},
+    {"id":"purification","name":"Purification","firstTrait":"purityPressure","secondTrait":"medicinal","firstThreshold":0.5,"secondThreshold":0.5,"channel":"purification","scale":0.30},
+    {"id":"overwork","name":"Overwork","firstTrait":"hardness","secondTrait":"elasticity","firstThreshold":1.0,"secondThreshold":1.0,"channel":"brittleness","scale":0.20}
+  ]
+}

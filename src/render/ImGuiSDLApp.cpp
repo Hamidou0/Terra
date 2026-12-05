@@ -2,6 +2,7 @@
 
 #include "ui/CharacterCreationScreen.h"
 #include "ui/CharacterSheetScreen.h"
+#include "ui/CraftingScreen.h"
 #include "ui/CultivationScreen.h"
 #include "ui/DebugCombatScreen.h"
 #include "ui/InventoryScreen.h"
@@ -41,6 +42,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     ui::CharacterCreationScreen characterCreation;
     ui::CharacterSheetScreen characterSheet;
     ui::InventoryScreen inventory;
+    ui::CraftingScreen crafting;
     ui::CultivationScreen cultivation;
     ui::SparringScreen sparring;
     ui::WorldScreen world;
@@ -138,6 +140,9 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 break;
             case app::AppScreen::Inventory:
                 inventory.draw(session, screen);
+                break;
+            case app::AppScreen::Crafting:
+                crafting.draw(session, screen);
                 break;
             case app::AppScreen::Cultivation:
                 cultivation.draw(session, screen);

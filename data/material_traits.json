@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "traits": [
+    {"id":"medicinal","name":"Medicinal","description":"Healing and restorative action.","maximum":10},
+    {"id":"tonic","name":"Tonic","description":"General strengthening and recovery.","maximum":10},
+    {"id":"poison","name":"Poison","description":"Harmful active principle.","maximum":10},
+    {"id":"fireResonance","name":"Fire Resonance","description":"Affinity with heat and flame.","maximum":10},
+    {"id":"waterResonance","name":"Water Resonance","description":"Affinity with water and flow.","maximum":10},
+    {"id":"woodResonance","name":"Wood Resonance","description":"Affinity with growth and living things.","maximum":10},
+    {"id":"metalResonance","name":"Metal Resonance","description":"Affinity with metal and edge.","maximum":10},
+    {"id":"earthResonance","name":"Earth Resonance","description":"Affinity with stone and stability.","maximum":10},
+    {"id":"spiritResonance","name":"Spirit Resonance","description":"Affinity with Qi and spirit.","maximum":10},
+    {"id":"yinResonance","name":"Yin Resonance","description":"Cool, quiet, and receptive power.","maximum":10},
+    {"id":"yangResonance","name":"Yang Resonance","description":"Hot, active, and expansive power.","maximum":10},
+    {"id":"toxicity","name":"Toxicity","description":"Contamination dangerous to living bodies.","maximum":10},
+    {"id":"volatility","name":"Volatility","description":"Instability under heat or Qi pressure.","maximum":10},
+    {"id":"heatTolerance","name":"Heat Tolerance","description":"Resistance to thermal damage.","maximum":10},
+    {"id":"binding","name":"Binding","description":"Ability to hold essences together.","maximum":10},
+    {"id":"hardness","name":"Hardness","description":"Resistance to deformation and cutting.","maximum":10},
+    {"id":"toughness","name":"Toughness","description":"Resistance to fracture and shock.","maximum":10},
+    {"id":"elasticity","name":"Elasticity","description":"Ability to flex and recover shape.","maximum":10},
+    {"id":"qiConductivity","name":"Qi Conductivity","description":"How readily Qi moves through the material.","maximum":10},
+    {"id":"spiritualDensity","name":"Spiritual Density","description":"Amount of concentrated spiritual essence.","maximum":20,"hidden":true},
+    {"id":"purityPressure","name":"Purity Pressure","description":"Tendency to expel impurities.","maximum":10},
+    {"id":"corruption","name":"Corruption","description":"Latent spiritual corruption.","maximum":10,"hidden":true},
+    {"id":"catalyst","name":"Catalyst","description":"Accelerates a reaction and is consumed.","maximum":10},
+    {"id":"stabilizing","name":"Stabilizing","description":"Calms volatile reactions.","maximum":10},
+    {"id":"reactive","name":"Reactive","description":"Reacts readily with other essences.","maximum":10},
+    {"id":"insulating","name":"Insulating","description":"Slows heat and Qi transfer.","maximum":10},
+    {"id":"conductive","name":"Conductive","description":"Carries energy or signals efficiently.","maximum":10},
+    {"id":"abrasive","name":"Abrasive","description":"Wears down softer materials.","maximum":10}
+  ]
+}

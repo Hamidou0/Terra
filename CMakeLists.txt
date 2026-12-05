@@ -18,6 +18,7 @@ add_library(TerraDomain STATIC
     src/config/BalanceConfig.cpp
     src/registry/GameDataRegistry.cpp
     src/registry/ItemRegistry.cpp
+    src/registry/CraftingRegistry.cpp
     src/core/Inventory.cpp
     src/systems/ActivityEngine.cpp
     src/systems/AffinityProgressionEngine.cpp
@@ -26,6 +27,9 @@ add_library(TerraDomain STATIC
     src/systems/CharacterGenerator.cpp
     src/systems/CombatAIEngine.cpp
     src/systems/CombatEngine.cpp
+    src/systems/CraftingEngine.cpp
+    src/systems/CraftingKnowledgeEngine.cpp
+    src/systems/CraftingMinigames.cpp
     src/systems/CultivationEngine.cpp
     src/systems/DerivedStatsEngine.cpp
     src/systems/EquipmentEngine.cpp
@@ -52,6 +56,7 @@ add_executable(TerraRPG
     src/ui/MainMenuScreen.cpp
     src/ui/CharacterCreationScreen.cpp
     src/ui/CharacterSheetScreen.cpp
+    src/ui/CraftingScreen.cpp
     src/ui/InventoryScreen.cpp
     src/ui/CultivationScreen.cpp
     src/ui/SparringScreen.cpp

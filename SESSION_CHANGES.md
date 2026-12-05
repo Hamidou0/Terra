@@ -464,3 +464,25 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraRPG.exe` launches and remains running.
 
+## 38. Dynamic materials, alchemy, forging, and crafting
+
+- Added a separate crafting registry and data files for materials, traits, trait interactions, processes, output families, schematics, and minigame balance.
+- Added the three-layer material model: physical composition, behavioural traits, and quality/condition, plus absolute potency, spiritual density, and mass budgets.
+- Added a deterministic batch evaluator with sorted/material-merged inputs, condition weighting, composition normalization, process order history, losses, byproducts, defects, conservation caps, and deterministic fingerprints.
+- Added trait-pair interactions for reinforcement, elemental opposition, catalysis, binding, instability, neutralization, resonance amplification, purification, overcorruption, and overwork.
+- Added schematic fit scoring with category weights, dangerous overshoot handling, high/medium/low outcome bands, and generated output-family instances.
+- Added generated item stats for pills/tonics, weapons, armor, and material outputs, with instance identity, quality, traits, properties, defects, process history, creator, fingerprint, and durability.
+- Added headless alchemy focus scoring and forging smelt/hammer/rune/quench evaluators with explicit thresholds, phase replay protection, and deterministic results.
+- Added crafting knowledge with schematic discovery, material observation, experiment records, hidden-trait revelation through Divine Sense, preview confidence/range narrowing through Insight, auto-craft progress, and checkpoint save/restore.
+- Added crafting state to saves with schema version 3 migration. Paused batches, generated instances, knowledge, experiment history, and auto-craft progress round-trip.
+- Added generated-instance equipment resolution so crafted gear uses its stored stats and instance durability instead of the template.
+- Added a Crafting screen with domain and schematic selection, material quantities, ordered process planning, execution scores, preview, craft, result details, knowledge status, and checkpoint controls.
+- Added starter material items and crafting metadata on existing pills, weapons, and armor templates.
+- Added sanity tests for deterministic evaluation, mass conservation, fit bounds, process history, generated instances, and save/load round-trip.
+
+## 39. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraRPG.exe` launches and remains running.
+

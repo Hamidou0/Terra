@@ -1,0 +1,1548 @@
+# TERRA — EXECUTE PLAN 2
+
+## DYNAMIC MATERIALS, ITEM TEMPLATES, ALCHEMY, FORGING, AND CRAFTING
+
+## 0. Relationship to EXECUTE_PLAN.txt
+
+This is a second implementation plan focused on the full crafting system:
+
+- dynamic materials
+- alchemy
+- forging / smithing
+- generated item instances
+- material-driven process simulation
+- authored schematics plus emergent outcomes
+- minigames for alchemy and forging
+- save and inventory changes required to support the system
+
+It supplements rather than replaces the earlier plan. The earlier plan remains useful for its general structure; this document is the crafting-specific implementation source of truth.
+
+---
+
+## 1. Purpose
+
+Build a data-driven crafting system for alchemy, smithing, and general item crafting that:
+
+- lets any material be combined with any other material
+- produces predictable, explainable, bounded outcomes from composition and process
+- avoids authoring a separate result for every material pair
+- keeps elemental resonance separate from physical composition
+- keeps quality and condition separate from composition
+- makes process choices and minigame execution meaningful
+- supports authored schematics without making them the only valid combinations
+- supports generated item instances without requiring an unbounded hand-authored item catalog
+- fits the existing four-layer architecture and save system
+
+The system is not literal chemistry. It is an abstract material-and-process simulation with enough structure to feel organic and enough constraints to remain balanced, testable, and save-compatible.
+
+---
+
+## 2. Core design principles
+
+1. **Separate what a material is from what it does.**
+   - Composition describes physical/spiritual makeup.
+   - Traits describe behavior, resonance, medicinal action, hardness, volatility, etc.
+   - Quality and condition describe how good or damaged the material is.
+
+2. **Elemental resonance is not a physical ingredient.**
+   - Fire resonance is a trait.
+   - Fire is not added to composition as if it were a powder.
+   - An herb can be mostly plant in composition while carrying strong Fire resonance.
+
+3. **Any material may be attempted in any process.**
+   - Roles and tags shape likely outcomes.
+   - They do not hard-block experimentation.
+
+4. **All outcomes are deterministic.**
+   - Same material profiles + same quantities + same process plan + same execution scores = same result.
+   - Randomness is not used inside the evaluator.
+
+5. **Every output is bounded by its inputs and process.**
+   - No infinite power loops through repeated processing.
+   - Mass, potency, spiritual essence, and quality have budgets.
+
+6. **Process matters as much as ingredients.**
+   - Ingredient order, timing, heat, refinement, infusion, hammering, and quenching change the batch.
+
+7. **Minigames measure execution, not recipe validity.**
+   - Minigames produce control-score vectors.
+   - The crafting evaluator consumes those scores.
+   - Rendering and input stay in the UI layer.
+
+8. **Authored schematics are targets, not exhaustive recipes.**
+   - A known schematic defines desired property ranges and a workflow.
+   - A batch outside a schematic still resolves into a weaker item, discovery, unstable mixture, slag, or byproduct.
+
+9. **Knowledge is separate from item existence.**
+   - The world can contain undiscovered combinations.
+   - The player learns by experimentation, appraisal, teachers, and books.
+
+10. **Generated items are instances.**
+    - A crafted item stores its family, quality, traits, generated stats, process history, creator, and fingerprint.
+
+---
+
+## 3. Data model update strategy
+
+The new system must not turn `items.json` into a list of every possible crafted result.
+
+Use three distinct data layers:
+
+1. **Materials** — inputs with composition, traits, quality, roles, potency.
+2. **Item templates** — authored outputs, base gear, pills, manuals, shop goods.
+3. **Crafted item instances** — runtime generated items stored in saves.
+
+### 3.1 New registry files
+
+Add:
+
+- `data/materials.json`
+- `data/material_traits.json`
+- `data/processes.json`
+- `data/output_families.json`
+- `data/schematics.json`
+- `data/minigame_balance.json`
+
+### 3.2 `items.json` remains the authored template catalog
+
+Keep `items.json` for:
+
+- starting gear
+- shop stock
+- manually authored pills
+- manuals
+- known schematics
+- basic loot
+- NPC equipment
+
+Do not append every generated crafting result to `items.json`.
+
+### 3.3 Move crafting inputs out of `items.json`
+
+Existing ingredient/material entries should migrate to `materials.json` over time.
+
+Until migration is complete, item entries may carry an optional `materialProfile` block, but the long-term canonical location is `materials.json`.
+
+### 3.4 Add optional crafting metadata to item templates
+
+Pills, tonics, weapons, armor, alloys, and runes should gain optional fields:
+
+```json
+{
+  "craftingFamily": "pill",
+  "craftable": true,
+  "schematicIds": ["qi_gathering_pill_basic"],
+  "baseProperties": {
+    "potency": 2.0,
+    "stability": 2.0,
+    "toxicity": 0.0
+  },
+  "baseQualityGrade": "C",
+  "effectTags": ["qiRecovery"],
+  "durationHours": 1.0
+}
+```
+
+For weapons and armor, keep the existing fields and add:
+
+```json
+{
+  "craftingFamily": "weapon",
+  "craftable": true,
+  "baseProperties": {
+    "hardness": 3.0,
+    "toughness": 3.0,
+    "edge": 3.0,
+    "qiConductivity": 1.0
+  },
+  "baseQualityGrade": "C"
+}
+```
+
+Existing fields that remain authoritative for equipment:
+
+- `category`
+- `equipmentSlots`
+- `requirements`
+- `requiredAnatomy`
+- `physicalDamage`
+- `soulDamage`
+- `physicalDefense`
+- `soulDefense`
+- `physicalReductionPercent`
+- `soulReductionPercent`
+- `absorptionCap`
+- `maximumDurability`
+- `runeSlots`
+- `scalingAttribute`
+- `scalingPerPoint`
+- `attachedSkillId`
+- `magical`
+- `elementId`
+
+### 3.5 Migration compatibility
+
+All new item fields must be optional and default safely.
+
+Existing saves and items must continue to load without a schema bump being strictly required for item templates. If a save-schema bump is used, add a migration that supplies safe defaults for:
+
+- crafted item instances
+- inventory `instanceId`
+- batch state
+- discovery knowledge
+- auto-craft/auto-forge progress
+- minigame state
+
+---
+
+## 4. Three-layer material model
+
+Each material definition uses three independent layers.
+
+### 4.1 Composition
+
+Broad physical/spiritual shares. Suggested categories:
+
+- plant
+- mineral
+- metal
+- beast
+- spirit
+- water
+- crystal
+- bone
+- hide
+- wood
+- oil
+- ash
+- salt
+- venom
+- blood
+- marrow
+- essence
+
+Composition shares should be normalized to 1.0 for a single material, or stored as parts and normalized at batch time.
+
+Example:
+
+```json
+{
+  "id": "ember_herb",
+  "name": "Ember Herb",
+  "composition": {
+    "plant": 0.70,
+    "water": 0.10,
+    "spirit": 0.15,
+    "ash": 0.05
+  }
+}
+```
+
+Composition alone does not decide the final effect. It only describes physical/spiritual makeup.
+
+### 4.2 Traits
+
+Traits describe mechanical and magical behavior. Suggested trait set:
+
+- medicinal
+- tonic
+- poison
+- fireResonance
+- waterResonance
+- woodResonance
+- metalResonance
+- earthResonance
+- airResonance
+- lightResonance
+- darkResonance
+- spiritResonance
+- yinResonance
+- yangResonance
+- toxicity
+- volatility
+- heatTolerance
+- binding
+- hardness
+- toughness
+- elasticity
+- qiConductivity
+- spiritualDensity
+- purityPressure
+- corruption
+- catalyst
+- flux
+- stabilizing
+- reactive
+- insulating
+- conductive
+- abrasive
+
+Traits are numeric, usually 0.0–10.0, but the schema must allow larger values for exceptional materials. Validation must enforce non-negative values and warn/cap at configured maxima.
+
+Example:
+
+```json
+{
+  "id": "ember_herb",
+  "traits": {
+    "medicinal": 2.0,
+    "fireResonance": 3.0,
+    "volatility": 0.8,
+    "toxicity": 0.1,
+    "binding": 0.2
+  }
+}
+```
+
+### 4.3 Quality and condition
+
+Quality and condition are independent of composition and traits.
+
+Suggested fields:
+
+- grade: Poor, Common, Good, Excellent, Profound, Heavenly
+- purity: 0.0–1.0
+- maturity: 0.0–1.0
+- contamination: 0.0–1.0
+- moisture: 0.0–1.0
+- damage: 0.0–1.0
+- structuralIntegrity: 0.0–1.0
+- spiritualCoherence: 0.0–1.0
+
+Example:
+
+```json
+{
+  "quality": {
+    "grade": "C",
+    "purity": 0.82,
+    "maturity": 0.90,
+    "contamination": 0.05,
+    "moisture": 0.12,
+    "damage": 0.0,
+    "structuralIntegrity": 1.0,
+    "spiritualCoherence": 0.78
+  }
+}
+```
+
+Quality is multi-dimensional. Do not collapse everything into one “quality” scalar.
+
+### 4.4 Potency and absolute budget
+
+Composition shares alone are not enough. A 90% plant material with potency 1 is not equal to 90% plant material with potency 10.
+
+Each material also stores:
+
+- `potency`: absolute available material power
+- `spiritualDensity`: absolute spiritual essence
+- `mass`: weight/quantity basis
+- `unit`: piece, gram, leaf, core, ingot, etc.
+
+Example:
+
+```json
+{
+  "potency": 3.2,
+  "spiritualDensity": 1.4,
+  "mass": 1.0,
+  "unit": "leaf"
+}
+```
+
+### 4.5 Tags and roles
+
+Tags and roles are soft constraints.
+
+Suggested roles:
+
+- metalSubstrate
+- medicinalIngredient
+- catalyst
+- binder
+- flux
+- quenchingMedium
+- fuel
+- abrasive
+- runeMedium
+- poisonBase
+
+Suggested tags:
+
+- herb
+- ore
+- hide
+- core
+- crystal
+- volatile
+- fire-aligned
+- water-aligned
+- toxic
+- edible
+- magical
+- refined
+- raw
+
+Roles affect reaction weights, process compatibility, and schematic fit. They do not make combinations impossible.
+
+### 4.6 Complete material example
+
+```json
+{
+  "id": "ember_herb",
+  "name": "Ember Herb",
+  "category": "herb",
+  "description": "A red-veined herb that holds a faint ember warmth.",
+  "composition": {
+    "plant": 0.70,
+    "water": 0.10,
+    "spirit": 0.15,
+    "ash": 0.05
+  },
+  "traits": {
+    "medicinal": 2.0,
+    "fireResonance": 3.0,
+    "volatility": 0.8,
+    "toxicity": 0.1,
+    "binding": 0.2,
+    "qiConductivity": 0.4
+  },
+  "quality": {
+    "grade": "C",
+    "purity": 0.82,
+    "maturity": 0.90,
+    "contamination": 0.05,
+    "moisture": 0.12,
+    "damage": 0.0,
+    "structuralIntegrity": 1.0,
+    "spiritualCoherence": 0.78
+  },
+  "potency": 3.2,
+  "spiritualDensity": 1.4,
+  "mass": 1.0,
+  "unit": "leaf",
+  "tags": ["herb", "fire-aligned", "volatile"],
+  "roles": ["medicinalIngredient"]
+}
+```
+
+### 4.7 Material profile validation
+
+Validation must enforce:
+
+- unique material IDs
+- non-negative composition values
+- composition totals
+- non-negative trait values
+- bounded quality fields where applicable
+- known tags and roles
+- known trait IDs
+- valid mass/unit
+- valid quality grades
+- valid category
+
+---
+
+## 5. Batch model
+
+A batch is a combined material profile plus process state.
+
+```json
+{
+  "batchId": "batch_0001",
+  "materials": [
+    { "materialId": "ember_herb", "quantity": 3.0 },
+    { "materialId": "spring_water", "quantity": 2.0 },
+    { "materialId": "spirit_stone_dust", "quantity": 0.5 }
+  ],
+  "composition": {},
+  "traits": {},
+  "quality": {},
+  "potency": 0.0,
+  "spiritualDensity": 0.0,
+  "mass": 0.0,
+  "processHistory": [],
+  "defects": [],
+  "byproducts": []
+}
+```
+
+### 5.1 Batch combination
+
+For each material:
+
+1. Multiply composition shares by quantity and quality multipliers.
+2. Multiply trait values by quantity and condition multipliers.
+3. Add potency and spiritual density budgets.
+4. Add mass.
+5. Combine tags and roles.
+6. Apply contamination and damage penalties.
+
+Then normalize composition shares.
+
+### 5.2 Batch quality
+
+Batch quality is a weighted result of:
+
+- input grade
+- purity
+- maturity
+- contamination
+- moisture
+- damage
+- structural integrity
+- spiritual coherence
+
+Higher contamination and damage reduce final quality and increase defect risk.
+
+### 5.3 Batch identity
+
+Each batch must have a deterministic fingerprint built from:
+
+- sorted material IDs
+- quantities
+- quality values
+- process operations
+- operation order
+- execution scores
+- evaluator version
+
+The fingerprint is used for save consistency, discovery records, duplicate-stack identity, and testing.
+
+---
+
+## 6. Process operations
+
+Processes are deterministic transformations. Each operation has:
+
+- input requirements
+- duration/time cost
+- skill checks
+- composition transformation
+- trait transformation
+- quality transformation
+- mass/potency losses
+- byproduct generation
+- execution-score consumption
+- possible defects
+
+Suggested shared operation schema:
+
+```json
+{
+  "id": "grind",
+  "name": "Grind",
+  "domain": "alchemy",
+  "timeHours": 0.5,
+  "attribute": "dexterity",
+  "skill": "alchemy",
+  "scoreWeights": {
+    "accuracy": 0.5,
+    "precision": 0.3,
+    "stability": 0.2
+  },
+  "compositionChanges": {
+    "plant": 0.0,
+    "mineral": 0.0
+  },
+  "traitChanges": {
+    "binding": 0.1,
+    "volatility": 0.05
+  },
+  "losses": {
+    "massFraction": 0.02,
+    "potencyFraction": 0.01,
+    "spiritualFraction": 0.0
+  },
+  "byproducts": []
+}
+```
+
+### 6.1 Alchemy operations
+
+- grind
+- dissolve
+- boil
+- simmer
+- refine
+- filter
+- concentrate
+- infuse Qi
+- stabilize
+- bind
+- bottle
+
+### 6.2 Forging operations
+
+- smelt
+- alloy
+- fold
+- hammer impurities
+- refine grain
+- engrave runes
+- channel Qi
+- quench
+- temper
+- polish
+
+### 6.3 Operation order matters
+
+The same materials processed in a different order can produce different results.
+
+Examples:
+
+- boiling before grinding loses more volatile essence
+- grinding before boiling releases more medicinal trait
+- alloying before smelting is invalid
+- quenching before engraving prevents rune binding
+- infusing Qi before refinement wastes spiritual essence
+
+The evaluator must record process history and use it in discovery and debugging.
+
+---
+
+## 7. Trait interaction matrix
+
+Do not define material-pair outcomes. Define trait-pair interactions.
+
+Suggested interactions:
+
+- reinforcement: hardness + toughness → durability
+- opposition: fireResonance + waterResonance → instability unless binding is high
+- catalysis: catalyst + reactive → faster transformation
+- binding: binding + spiritualDensity → stability
+- instability: volatility + heat → defect risk
+- neutralization: medicinal + toxicity → reduced toxicity, reduced potency
+- amplification: resonance + matching elemental catalyst → stronger resonance
+- insulation: insulating + heatTolerance → lowers heat loss
+- conductivity: qiConductivity + spiritualDensity → better Qi binding
+- corruption: darkResonance + contamination → corruption risk
+- purification: purityPressure + refining → reduces contamination
+- overwork: repeated hammering + low structuralIntegrity → brittleness
+
+The matrix must be small, data-driven, and tested.
+
+---
+
+## 8. Conservation, budgets, and caps
+
+This is mandatory to prevent exploit loops.
+
+Track:
+
+- mass input
+- mass output
+- potency input
+- potency output
+- spiritual essence input
+- spiritual essence output
+- quality budget
+- byproduct budget
+
+Rules:
+
+```text
+finalMass <= inputMass
+finalPotency <= inputPotency × processEfficiency
+finalSpiritualDensity <= inputSpiritualDensity × bindingEfficiency
+finalQuality <= bestInputQuality + processQualityBonus
+finalTraits capped by configured maxima
+```
+
+Additional rules:
+
+- repeated refinement has diminishing returns
+- volatile traits are lost during heating unless bound
+- contaminants create defects or byproducts
+- catalysts are mostly consumed
+- quenching locks hardness/elasticity but can introduce brittleness
+- rune essence cannot exceed the rune medium's capacity
+- no operation may create more total power than the input budget allows
+
+---
+
+## 9. Schematics and blueprint fit
+
+Schematics define target ranges, not exact recipes.
+
+Example:
+
+```json
+{
+  "id": "qi_gathering_pill",
+  "name": "Qi Gathering Pill",
+  "family": "pill",
+  "outputTemplate": "qi_gathering_pill",
+  "difficulty": 20,
+  "requiredSkill": "alchemy",
+  "requiredLevel": 1,
+  "targetComposition": {
+    "plant": [0.3, 0.8],
+    "spirit": [0.1, 0.4]
+  },
+  "targetTraits": {
+    "medicinal": [1.5, 4.0],
+    "spiritualDensity": [1.0, 3.0],
+    "toxicity": [0.0, 0.3],
+    "volatility": [0.0, 1.0]
+  },
+  "targetProperties": {
+    "potency": [2.0, 5.0],
+    "stability": [2.0, 4.0]
+  }
+}
+```
+
+### 9.1 Fit score
+
+```text
+fit = 1 - weightedDistance(actualProperties, targetRanges)
+```
+
+Weighted distance must:
+
+- favor being inside the range
+- penalize exceeding dangerous ranges more than missing them
+- use configurable weights per schematic
+- clamp to 0.0–1.0
+
+### 9.2 Outcomes
+
+- high fit → intended output
+- medium fit → weaker variant
+- low fit → unstable item, discovery, slag, or byproduct
+- dangerous fit → toxic, volatile, or corrupted output
+
+---
+
+## 10. Output families
+
+Start with a limited set:
+
+- pill
+- tonic
+- powder
+- alloy
+- ingot
+- weapon
+- armor
+- rune
+- byproduct
+- slag
+
+Each family defines which derived properties matter.
+
+### 10.1 Pills and tonics
+
+Derived properties:
+
+- potency
+- purity
+- stability
+- toxicity
+- volatility
+- elemental resonance
+- duration
+- defect risk
+
+### 10.2 Weapons and armor
+
+Derived properties:
+
+- hardness
+- toughness
+- edge
+- weight
+- durability
+- flexibility
+- Qi conductivity
+- elemental resonance
+- rune capacity
+- defect risk
+
+---
+
+## 11. Generated item instances
+
+Crafted items must be stored as instances.
+
+Suggested fields:
+
+```json
+{
+  "instanceId": "crafted_0001",
+  "family": "weapon",
+  "templateId": "iron_sword",
+  "name": "Emberheart Iron Blade",
+  "quality": {
+    "grade": "B",
+    "purity": 0.78,
+    "structuralIntegrity": 0.92
+  },
+  "traits": {},
+  "properties": {},
+  "defects": [],
+  "stats": {},
+  "processHistory": [],
+  "creatorId": "player",
+  "fingerprint": "hash...",
+  "durability": 150,
+  "maximumDurability": 150
+}
+```
+
+### 11.1 Inventory stack identity
+
+Static items continue using only `itemId`.
+
+Crafted items use an optional `instanceId`:
+
+```json
+{
+  "itemId": "iron_sword",
+  "instanceId": "crafted_0001",
+  "quantity": 1,
+  "durability": 142
+}
+```
+
+### 11.2 Stacking rules
+
+- generated items with unique fingerprints do not stack
+- generated consumables with identical fingerprints may stack
+- authored items continue using the existing item stack behavior
+- durability gear never stacks
+- every non-stackable or durability-bearing inventory object must have its own unique `instanceId`, even when it is an authored item and not a crafted item
+- equipment slots must reference `instanceId`, not `itemId`
+
+### 11.2.1 Required fix: duplicate non-stackable items must not share equipment state
+
+Current behavior: `equipmentSlots` maps a slot to an item ID. If the inventory contains three identical spears, all three have the same item ID, so the UI treats all three as equipped and shows `Unequip` for all of them.
+
+Required behavior:
+
+- Every non-stackable inventory object gets a stable unique instance ID when added.
+- Equipment slots store the equipped object's `instanceId`.
+- Equipping one spear marks only that instance as equipped.
+- The other two identical spears still show `Equip`.
+- Unequipping resolves the exact instance and does not affect the others.
+- Repair, socketing, durability loss, selling, dropping, and rune changes target the instance.
+- Static stackable items may continue to use item-level operations where quantity is the identity.
+- Save/load must preserve both the instance ID and the equipped instance reference.
+
+Migration for existing saves:
+
+1. Walk every inventory stack.
+2. Assign instance IDs to non-stackable/durability items that lack one.
+3. If multiple identical non-stackable stacks exist, assign distinct IDs.
+4. Convert each existing `equipmentSlots` entry from `slot -> itemId` into `slot -> instanceId`.
+5. If the old save has an equipped item ID but multiple matching stacks, choose the first matching stack deterministically and leave the rest unequipped.
+6. Keep a compatibility fallback for old saves where an instance ID cannot be resolved.
+
+### 11.3 Equipment rules
+
+- crafted weapons/armor use their generated stats
+- durability is instance-specific
+- runes are instance-specific
+- generated equipment must survive save/load
+- repairing and socketing operate on the instance, not the template
+
+---
+
+## 12. Defects
+
+Explicit defects make failure interesting.
+
+Suggested defects:
+
+- unstable
+- toxic
+- cracked
+- brittle
+- impure
+- qiBlocked
+- runeFractured
+- volatile
+- corrupted
+- overrefined
+- underrefined
+- moistureTrapped
+- slagInclusion
+
+Defects affect stats, durability, value, and usability.
+
+---
+
+## 13. Alchemy minigame
+
+Use the architecture document’s original design.
+
+### 13.1 Cauldron focus circle
+
+- A focus circle moves on screen.
+- The player keeps the cursor inside it.
+- Own-level pills use a larger, slower circle.
+- Under-level pills use smaller, faster, more erratic circles.
+- High disparity can make the circle effectively impossible.
+- Governing attributes:
+  - Dexterity
+  - Fire affinity
+  - Qi Control
+  - Alchemy Level
+
+### 13.2 Material-driven parameters
+
+- volatility increases circle speed and jitter
+- stability increases circle size and reduces erratic movement
+- purity raises starting quality and reduces backlash
+- toxin increases failure consequences
+- spiritual density raises required level and reward
+- blueprint fit sets the base grade
+
+### 13.3 Execution score
+
+```text
+focusScore = timeInsideCircle / totalTime
+success = focusScore >= 0.50
+```
+
+Below 50%:
+
+- failure
+- ruined materials
+- possible backlash
+- byproducts
+- injury or cauldron damage if configured
+
+At or above 50%:
+
+- success
+- purity scales with focusScore
+- grade scales with material quality + blueprint fit + focus quality
+- additional essence effects may emerge from the batch profile
+
+### 13.4 Scoring formula
+
+```text
+purity = materialPurity × focusScore × qiControlFactor × fireAffinityFactor
+grade = blueprintBaseGrade + materialQualityBonus + focusQualityBonus - defectPenalty
+```
+
+### 13.5 Backlash
+
+High volatility, toxicity, or corruption can cause:
+
+- cauldron damage
+- material loss
+- poison cloud
+- minor injury
+- unstable pill
+- unexpected byproduct
+
+### 13.6 Auto-craft
+
+- 10 successful crafts of the same schematic unlock Auto-Craft.
+- Store average focus score and quality of those successes.
+- Auto-Craft simulates that average with a small efficiency bonus.
+- Further crafts improve efficiency and purity up to configured caps.
+
+---
+
+## 14. Forging minigame
+
+Use the architecture document’s original design.
+
+### 14.1 Smelting and alloy timeline
+
+- timeline range: 1–10,000
+- governed by Fire affinity and Qi Control
+- different materials melt, burn off, or alloy at different points
+- stopping at the wrong time changes composition
+- early stop leaves impurities
+- correct window concentrates metal
+- late stop burns useful essence and introduces brittleness
+
+Material-driven parameters:
+
+- metal/earth ratio affects melting window
+- volatility narrows the window
+- fireResonance expands the window
+- contamination creates slag
+- spiritualDensity affects Qi binding later
+
+### 14.2 Hammering impurities
+
+- impurity zones move across the item
+- Strength widens target zones and reduces required strikes
+- Dexterity and Forging Level slow the sweep
+- hitting impurity zones removes impurities
+- missing or over-hammering damages structure
+
+Material-driven parameters:
+
+- contamination increases zone count
+- mineral/earth composition increases impurity severity
+- toughness reduces overwork damage
+- hardness increases required strike accuracy
+
+Scoring:
+
+```text
+forgingScore = successfulStrikes / requiredStrikes
+impurityRemoved = forgingScore × hammerPrecision
+hardness = baseHardness + impurityRemoved × materialQuality
+brittleness = baseBrittleness + missedStrikes × overworkPenalty
+```
+
+Failure below 50%. Above 50%, grade and stats scale with score, material quality, and composition fit.
+
+### 14.3 Rune engraving and Qi channeling
+
+- Rune elemental essence must be compatible with the blade’s dominant resonance.
+- Qi channel hold binds the rune.
+- Divine Sense improves spiritual binding.
+- Qi Control improves stability.
+- High volatility shortens the channel window.
+- Corruption increases rune fracture risk.
+
+### 14.4 Quench
+
+- Quench timing locks hardness and elasticity.
+- Bad timing causes cracks, brittleness, or lost runes.
+- Quenching medium composition affects final traits.
+- High heat tolerance widens the quench window.
+- High volatility narrows it.
+
+Scoring:
+
+```text
+quenchScore = timingAccuracy × mediumCompatibility
+hardnessLocked = hardness × quenchScore
+elasticityLocked = elasticity × (1 - overquenchPenalty)
+runeIntegrity = runeBinding × quenchScore
+```
+
+---
+
+## 15. Insight and Divine Sense
+
+They must have distinct effects.
+
+### 15.1 Insight
+
+- improves prediction ranges
+- reveals likely trait interactions
+- increases experiment XP
+- improves schematic inference
+- identifies why a batch failed
+- reduces material waste through better planning
+
+### 15.2 Divine Sense
+
+- detects hidden spiritual traits
+- reveals instability and corruption
+- improves Qi binding, infusion, and rune work
+- detects dangerous latent reactions
+- improves control in spiritual process stages
+
+Do not make them interchangeable blanket multipliers.
+
+---
+
+## 16. Preview and uncertainty
+
+Before committing:
+
+- show estimated output family
+- show estimated ranges, not exact values
+- show likely defects
+- show material budget usage
+- show schematic fit estimate
+- show predicted minigame difficulty
+
+Insight narrows ranges. Divine Sense reveals spiritual traits and hidden instability.
+
+Unknown materials show unknown traits until appraised, studied, or tested.
+
+---
+
+## 17. Knowledge and discovery
+
+Separate:
+
+- world knowledge (what exists)
+- player knowledge (what the player has discovered)
+- checkpoint knowledge (what survives death/rollback)
+
+Record:
+
+- discovered schematics
+- observed material traits
+- successful processes
+- failed processes and why
+- byproducts
+- rune compatibility results
+
+Ordinary death should not automatically preserve discovered schematics unless they are part of the checkpoint state, consistent with the existing death rule.
+
+---
+
+## 18. Registry files and validation
+
+Suggested data files:
+
+- `data/materials.json`
+- `data/material_traits.json`
+- `data/processes.json`
+- `data/schematics.json`
+- `data/output_families.json`
+- `data/minigame_balance.json`
+
+Validation:
+
+- material IDs unique
+- composition shares non-negative
+- traits non-negative
+- quality values bounded 0–1 where applicable
+- roles/tags known
+- process references known traits
+- schematic references known output family
+- schematic target ranges valid and ordered
+- minigame parameters non-negative
+- no operation references unknown material/process
+- output templates exist
+- byproducts exist
+- no negative budgets
+- generated instance templates exist
+- rune capacity and socket fields valid
+
+---
+
+## 19. Architecture and engine split
+
+### Core
+
+- material profile structs
+- batch state
+- process step structs
+- execution score structs
+- crafted item instance structs
+- defect enums
+- knowledge records
+
+### Systems
+
+- `CraftingEngine`: composition combination, process application, trait interactions, conservation, fit score, output generation
+- `AlchemyMinigame`: focus-circle state and scoring
+- `ForgingMinigame`: smelt timeline, hammer zones, rune channel, quench
+- `CraftingKnowledgeEngine`: discovery, prediction accuracy, experiment XP
+
+### UI
+
+- alchemy screen
+- forging screen
+- material selection
+- process planning
+- minigame rendering and input
+- preview and result panels
+- discovery journal
+
+UI must not contain crafting rules.
+
+---
+
+## 20. Save format changes
+
+Persist:
+
+- generated item instances
+- material batches in progress
+- discovered schematics
+- observed traits
+- experiment history
+- auto-craft/auto-forge progress
+- minigame state if paused
+- process history and fingerprints
+- newly crafted item definitions
+- inventory `instanceId` references
+
+Older saves must load with safe defaults.
+
+If the save schema version is bumped, add migrations for:
+
+- crafted item instances
+- inventory `instanceId`
+- batch state
+- discovery knowledge
+- auto-craft/auto-forge progress
+- minigame state
+
+---
+
+## 21. Implementation order
+
+0. Fix duplicate non-stackable inventory identity first: assign per-object `instanceId`, store equipped `instanceId`, and migrate old saves. This is an independent bug fix that also unblocks generated crafted item instances. See §28.
+1. Define material profiles, traits, composition, quality, roles, and validated data formats.
+2. Implement deterministic batch evaluator.
+3. Implement trait interaction matrix.
+4. Implement mass/potency/essence conservation and caps.
+5. Implement schematic fit and output-family generation.
+6. Implement generated item instances and save storage.
+7. Add optional crafting metadata to items and migrate ingredient/material data.
+8. Implement alchemy process stages.
+9. Implement focus-circle alchemy minigame.
+10. Implement forging smelt/alloy timeline.
+11. Implement hammering impurity minigame.
+12. Implement rune engraving, Qi channeling, and quench.
+13. Add Insight/Divine Sense previews and knowledge records.
+14. Add auto-craft/auto-forge.
+15. Add death/checkpoint knowledge handling.
+16. Expand materials, schematics, and output families through playtesting.
+
+---
+
+## 22. MVP scope
+
+Start narrow:
+
+- 6–8 materials
+- 8–10 traits
+- 12–16 composition categories
+- 2 output families: pills and blades
+- 3 alchemy stages: grind, boil, infuse
+- 3 forging stages: smelt, hammer, quench
+- 1 focus-circle minigame
+- 1 hammering minigame
+- 1 quench timing check
+- 1 schematic per family
+- generated item instances for crafted outputs
+- basic preview ranges
+- basic discovery log
+- inventory instance identity
+- save/load of crafted items
+
+This proves the loop without committing to a huge catalog.
+
+---
+
+## 23. Testing plan
+
+Deterministic tests:
+
+- same inputs produce same output
+- composition normalization is stable
+- trait interaction order is deterministic
+- conservation budgets never exceed input
+- repeated refinement has diminishing returns
+- volatile loss during heating
+- contamination creates defects
+- catalyst consumption
+- blueprint fit score boundaries
+- output quality caps
+- generated item fingerprint is stable
+- stacking rules for identical and non-identical crafted items
+- static item templates still load and behave as before
+- old saves load with safe defaults
+
+Alchemy minigame tests:
+
+- 49% focus time fails
+- 50% focus time succeeds
+- focus accuracy changes purity/grade
+- volatility shrinks circle and increases jitter
+- stability enlarges circle
+- 10 successes unlock Auto-Craft
+- auto-craft uses stored average accuracy
+- backlash occurs above configured instability
+
+Forging minigame tests:
+
+- smelt timing changes composition
+- Fire affinity widens correct window
+- impurity zones scale from material contamination
+- Strength widens hammer targets
+- missed hammer strikes increase brittleness
+- rune compatibility affects socket success
+- bad quench timing cracks or weakens the item
+- forged item stats derive from processed profile
+
+Knowledge tests:
+
+- undiscovered schematics remain unknown
+- Insight improves estimate accuracy
+- Divine Sense reveals hidden spiritual traits
+- ordinary death does not automatically preserve knowledge unless checkpointed
+
+Inventory/save tests:
+
+- crafted item instance survives save/load
+- crafted item can be equipped
+- crafted item durability persists
+- crafted item runes persist
+- static items remain stackable as before
+- durability gear never stacks
+
+---
+
+## 24. Balance and exploit prevention
+
+- No operation may create mass, potency, or spiritual essence from nothing.
+- Catalysts are consumed.
+- Repeated refinement has diminishing returns.
+- Volatile materials lose essence when heated unbound.
+- High-quality outputs require high-quality inputs or exceptional process control.
+- Rune capacity is limited by the item and rune medium.
+- Defects reduce value and usability.
+- Auto-craft efficiency is capped.
+- Generated item stats are bounded by family and quality caps.
+- Schematics must not be solvable with one universal “best” material.
+- Role and tag variety must remain meaningful.
+
+---
+
+## 25. Open design decisions
+
+- Exact composition category list.
+- Exact trait list and numeric ranges.
+- Whether old static recipes remain as “known schematics” for compatibility.
+- Whether crafted items can be sold before discovery is recorded.
+- Whether generated item names are authored, procedural, or hybrid.
+- How much of the minigame is real-time versus step-based.
+- Whether process intermediates are inventory items or batch-only state.
+- Exact death/checkpoint rules for crafting knowledge.
+- How NPC crafters use the same evaluator.
+- Whether alchemy and forging share one skill or separate skills.
+- Whether rune engraving is part of forging or a separate craft.
+- Exact minimum and maximum batch sizes.
+- Whether the first save migration uses schema version 3 or higher.
+
+---
+
+## 26. New updates added by this plan
+
+These are the additional updates deemed necessary to support the new systems:
+
+1. **Separate `materials.json` from `items.json`.**
+   - Materials are crafting inputs with composition, traits, quality, and roles.
+   - Items remain authored templates and world objects.
+
+2. **Add optional crafting metadata to item templates.**
+   - `craftingFamily`
+   - `craftable`
+   - `schematicIds`
+   - `baseProperties`
+   - `baseQualityGrade`
+   - `effectTags`
+   - `durationHours`
+
+3. **Add generated item instance storage to saves.**
+   - `instanceId`
+   - generated quality, traits, properties, defects, stats
+   - process history
+   - creator
+   - fingerprint
+   - instance durability
+
+4. **Add optional `instanceId` to inventory stacks.**
+   - Static items still use only `itemId`.
+   - Crafted items use `instanceId`.
+
+5. **Add new registries and cross-registry validation.**
+   - materials
+   - material traits
+   - processes
+   - output families
+   - schematics
+   - minigame balance
+
+6. **Add save migrations/defaults for the new state.**
+   - crafted item instances
+   - inventory instance references
+   - batch state
+   - discovery knowledge
+   - auto-craft/auto-forge progress
+   - paused minigame state
+
+7. **Add inventory identity rules.**
+   - unique fingerprint = unique instance
+   - identical crafted consumables may stack
+   - durability gear never stacks
+   - static items keep existing behavior
+
+8. **Add explicit test coverage for backward compatibility.**
+   - old item templates load
+   - old inventory stacks load
+   - old saves receive safe defaults
+   - crafted instances survive save/load
+
+9. **Fix duplicate non-stackable inventory identity.**
+   - every non-stackable or durability item gets a unique `instanceId`
+   - equipment slots store `instanceId`, not `itemId`
+   - equipping one duplicate no longer marks every duplicate as equipped
+   - repair, socketing, selling, dropping, and durability changes target the exact instance
+   - old saves migrate equipped `itemId` values to the first matching instance
+   - full details and tests are in §11.2.1 and §28
+
+---
+
+## 27. Definition of done for the first playable slice
+
+- Player can collect or buy several materials.
+- Player can inspect composition, traits, and quality.
+- Player can select materials and a process plan.
+- Evaluator produces a deterministic preview range and outcome.
+- Alchemy focus minigame affects purity and success.
+- Forging smelt/hammer/quench affects composition and stats.
+- Crafted item is generated as an instance with family, quality, traits, stats, and defects.
+- Crafted item can be equipped or consumed.
+- Crafted item persists through save/load.
+- Discovery is recorded.
+- Static item templates and older saves still work.
+- Automated tests cover determinism, bounds, minigames, generated instances, inventory identity, and save round-trip.
+
+---
+
+## 28. Required inventory identity fix: duplicate non-stackable items
+
+### 28.1 Problem
+
+Items that are not scalable/stackable currently behave as one object when duplicates exist.
+
+Example:
+
+- inventory contains three identical spears
+- player equips one spear
+- all three inventory rows show `Unequip`
+- the game treats all three as equipped because equipment slots reference only `itemId`
+
+This is incorrect. An equipped object must be a specific physical instance.
+
+### 28.2 Root cause
+
+The current model identifies equipment by item template ID:
+
+```text
+equipmentSlots[slot] = itemId
+```
+
+This cannot distinguish:
+
+- spear #1
+- spear #2
+- spear #3
+
+### 28.3 Required model
+
+Introduce a stable inventory instance identity:
+
+```text
+InventoryStack
+  itemId
+  instanceId        // required for non-stackable / durability items
+  quantity
+  durability
+  runes
+```
+
+Equipment:
+
+```text
+equipmentSlots[slot] = instanceId
+```
+
+Rules:
+
+- stackable items may have one shared stack and no per-unit instance ID
+- non-stackable items always have a unique instance ID
+- durability items always have a unique instance ID
+- crafted items always have a unique instance ID
+- runes remain instance-specific
+- equipment actions resolve the instance, then look up the template for stats
+
+### 28.4 Required operations changes
+
+All of these must target the instance:
+
+- equip
+- unequip
+- swap
+- repair
+- durability loss
+- socket rune
+- unsocket rune
+- sell
+- drop
+- compare
+- effective weapon calculation
+- armor layer creation
+
+Examples:
+
+```text
+equip(character, slot, instanceId)
+unequip(character, slot, instanceId)
+repair(character, instanceId)
+socketRune(character, instanceId, runeItemId)
+sell(character, instanceId, quantity)
+```
+
+### 28.5 UI changes
+
+- Inventory rows must use `instanceId` for ImGui IDs.
+- `Equip` / `Unequip` state must be determined by the equipped instance, not the template ID.
+- Only the equipped instance row shows `Unequip`.
+- Other identical items show `Equip`.
+- Tooltips should show instance durability and generated properties.
+- Compare action should use the equipped instance.
+- Merchant sell list must sell the selected instance, not all items of that template.
+
+### 28.6 Save/load changes
+
+Persist:
+
+- inventory stack `instanceId`
+- equipment slot `instanceId`
+- crafted item instance data
+- instance durability
+- socketed runes
+- generated stats
+
+Migration:
+
+- assign instance IDs to all existing non-stackable items
+- resolve old equipment slots from `itemId` to the first matching instance
+- preserve old item templates
+- do not delete or merge duplicate items during migration
+
+### 28.7 Backward compatibility
+
+- Old saves without instance IDs must still load.
+- Existing equipped items must remain equipped after migration.
+- Duplicate items must remain separate after migration.
+- Static stackable items must continue to work as before.
+
+### 28.8 Tests
+
+Add tests for:
+
+- three identical spears in inventory
+- equip only one spear
+- only the equipped spear shows `Unequip`
+- the other two remain `Equip`
+- unequip the equipped spear leaves the other two untouched
+- equip a different spear while one is equipped requires a swap
+- repair one spear changes only that spear’s durability
+- socket a rune into one spear does not affect the others
+- sell one spear removes only that instance
+- drop one spear removes only that instance
+- save/load preserves which specific spear is equipped
+- save/load preserves separate durability and rune state per instance
+- old-save migration resolves equipment safely without merging duplicates
+
+### 28.9 Definition of done
+
+- No two non-stackable inventory objects share equipment state.
+- Equipping one duplicate does not affect any other duplicate.
+- All inventory actions are instance-aware.
+- Save/load preserves instance identity.
+- Existing saves load without losing items or equipped gear.

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "core/Activity.h"
+#include "core/Crafting.h"
 
 #include <string>
+#include <vector>
 
 namespace terra::core {
 
@@ -28,6 +30,9 @@ enum class CommandType {
     TavernLodge,
     TravelToTown,
     MasterAdjustQi,
+    CraftItem,
+    SaveCraftCheckpoint,
+    RestoreCraftCheckpoint,
     Save,
     Load
 };
@@ -39,6 +44,11 @@ struct Command {
     std::string buildingId;
     double amount{1.0};
     ActivityKind activityKind{ActivityKind::None};
+    // Crafting command payload.
+    std::string craftingDomain{"alchemy"};
+    std::vector<MaterialLot> materials;
+    std::vector<std::string> operations;
+    ExecutionScores craftingScores;
 };
 
 struct CommandResult {

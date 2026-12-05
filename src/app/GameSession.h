@@ -11,6 +11,9 @@
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
+#include "systems/CraftingEngine.h"
+#include "systems/CraftingKnowledgeEngine.h"
+#include "systems/CraftingMinigames.h"
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
@@ -30,6 +33,7 @@ enum class AppScreen {
     CharacterCreation,
     CharacterSheet,
     Inventory,
+    Crafting,
     Cultivation,
     Sparring,
     World,
@@ -64,6 +68,15 @@ public:
     systems::NeedsEngine& needs() { return needsEngine_; }
     systems::PerceptionEngine& perception() { return perceptionEngine_; }
     systems::TownEngine& towns() { return townEngine_; }
+    systems::CraftingEngine& crafting() { return craftingEngine_; }
+    const systems::CraftingEngine& crafting() const { return craftingEngine_; }
+    systems::CraftingKnowledgeEngine& craftingKnowledge() { return craftingKnowledge_; }
+    const systems::CraftingKnowledgeEngine& craftingKnowledge() const { return craftingKnowledge_; }
+    // Executes a crafting request atomically and applies time, inventory, and
+    // knowledge effects. Used by both the command path and the crafting UI.
+    core::CraftResult craft(const core::CraftRequest& request);
+    core::CraftResult previewCraft(const core::CraftRequest& request) const;
+    const core::CraftedItemInstance* craftedItem(const std::string& instanceId) const;
     // Technique stats with mastery, affinity, and equipped-weapon effects.
     core::CombatSkill combatSkill(const core::Character& character,
                                   const registry::TechniqueDefinition& technique) const;
@@ -117,6 +130,8 @@ private:
     systems::NeedsEngine needsEngine_;
     systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
+    systems::CraftingEngine craftingEngine_;
+    systems::CraftingKnowledgeEngine craftingKnowledge_;
     std::vector<core::DomainEvent> events_;
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;

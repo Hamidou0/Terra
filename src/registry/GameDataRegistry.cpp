@@ -736,6 +736,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         towns_ = std::move(towns);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
+        if (!crafting_.load(dataDirectory, error)) return false;
         return true;
     } catch (const std::exception& exception) {
         error = exception.what();
@@ -796,6 +797,9 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             requireKnown(knownAttributes, item.scalingAttribute, "item scaling attribute");
             requireKnown(knownElements, item.elementId, "item element");
         }
+        std::unordered_map<std::string, std::string> itemCategories;
+        for (const auto& [itemId, item] : items.items()) itemCategories[itemId] = item.category;
+        if (!crafting_.validateItemReferences(itemCategories, error)) return false;
         return true;
     } catch (const std::exception& exception) {
         error = exception.what();

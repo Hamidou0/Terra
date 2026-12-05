@@ -20,6 +20,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     beginMainScreen("Inventory");
     if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
     ImGui::SameLine();
+    if (ImGui::Button("Crafting")) screen = app::AppScreen::Crafting;
+    ImGui::SameLine();
     if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
     ImGui::SameLine();
     if (ImGui::Button("Sparring")) screen = app::AppScreen::Sparring;
@@ -53,13 +55,16 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::TableNextColumn();
                 continue;
             }
-            const auto item = catalog.find(equipped->second);
+            const auto* item = session.equipment().resolveItem(equipped->second);
             int durability = 0;
             for (const auto& stack : character.inventory.stacks)
-                if (stack.itemId == equipped->second) { durability = stack.durability; break; }
-            ImGui::Text("%s (%d/%d)", item == catalog.end()
-                ? equipped->second.c_str() : item->second.name.c_str(), durability,
-                item == catalog.end() ? 0 : item->second.maximumDurability);
+                if (stack.instanceId == equipped->second ||
+                    (stack.instanceId.empty() && stack.itemId == equipped->second)) {
+                    durability = stack.durability;
+                    break;
+                }
+            ImGui::Text("%s (%d/%d)", item ? item->name.c_str() : equipped->second.c_str(),
+                durability, item ? item->maximumDurability : 0);
             ImGui::TableNextColumn();
             ImGui::PushID(("slot-" + std::string(slot)).c_str());
             if (ImGui::SmallButton("Unequip")) {
@@ -69,7 +74,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 else
                     session.setStatus(equipError);
             }
-            if (item != catalog.end() && durability < item->second.maximumDurability) {
+            if (item && durability < item->maximumDurability) {
                 ImGui::SameLine();
                 const int cost = session.equipment().repairCost(character, equipped->second);
                 const std::string label = "Repair (" + std::to_string(cost) + ")";
@@ -143,7 +148,9 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::PushID(stackPtr);
             const auto found = catalog.find(stack.itemId);
             if (found == catalog.end()) continue;
-            const auto& item = found->second;
+            const std::string identifier = stack.instanceId.empty() ? stack.itemId : stack.instanceId;
+            const auto* resolved = session.equipment().resolveItem(identifier);
+            const auto& item = resolved ? *resolved : found->second;
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(item.name.c_str());
@@ -193,16 +200,16 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             bool isEquipped = false;
             for (const auto& [slot, equippedId] : character.inventory.equipmentSlots) {
                 (void)slot;
-                if (equippedId == item.id) { isEquipped = true; break; }
+                if (equippedId == identifier) { isEquipped = true; break; }
             }
             if (!itemSlots.empty()) {
                 const std::string slot = itemSlots.front();
                 const auto occupant = character.inventory.equipmentSlots.find(slot);
                 const bool slotOccupied = occupant != character.inventory.equipmentSlots.end() &&
-                    occupant->second != item.id;
+                    occupant->second != identifier;
                 const bool broken = stack.durability <= 0;
                 if (isEquipped) {
-                    if (ImGui::Button(("Unequip##" + stack.itemId).c_str())) {
+                    if (ImGui::Button(("Unequip##" + identifier).c_str())) {
                         std::string equipError;
                         if (!session.equipment().unequip(character, slot, equipError))
                             session.setStatus(equipError);
@@ -211,7 +218,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     }
                 } else {
                     ImGui::BeginDisabled(broken);
-                    const std::string label = (slotOccupied ? "Swap##" : "Equip##") + stack.itemId;
+                    const std::string label = (slotOccupied ? "Swap##" : "Equip##") + identifier;
                     if (ImGui::Button(label.c_str())) {
                         std::string equipError;
                         std::string previous;
@@ -219,7 +226,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                             previous = occupant->second;
                             session.equipment().unequip(character, slot, equipError);
                         }
-                        if (!session.equipment().equip(character, slot, item.id, equipError)) {
+                        if (!session.equipment().equip(character, slot, identifier, equipError)) {
                             if (!previous.empty()) {
                                 std::string restoreError;
                                 session.equipment().equip(character, slot, previous, restoreError);
@@ -233,11 +240,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 }
                 ImGui::SameLine();
                 if (stack.durability < item.maximumDurability) {
-                    const int cost = session.equipment().repairCost(character, item.id);
-                    const std::string repairLabel = "Repair (" + std::to_string(cost) + ")##" + stack.itemId;
+                    const int cost = session.equipment().repairCost(character, identifier);
+                    const std::string repairLabel = "Repair (" + std::to_string(cost) + ")##" + identifier;
                     if (ImGui::Button(repairLabel.c_str())) {
                         std::string repairMessage;
-                        session.equipment().repair(character, item.id, repairMessage);
+                        session.equipment().repair(character, identifier, repairMessage);
                         session.setStatus(repairMessage);
                     }
                     ImGui::SameLine();
@@ -279,15 +286,19 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         if (equipped == character.inventory.equipmentSlots.end()) {
             ImGui::TextDisabled("Equip a weapon with rune sockets first.");
         } else {
-            const auto weapon = catalog.find(equipped->second);
+            const auto* weapon = session.equipment().resolveItem(equipped->second);
             core::InventoryStack* weaponStack = nullptr;
             for (auto& stack : character.inventory.stacks)
-                if (stack.itemId == equipped->second) { weaponStack = &stack; break; }
-            if (weapon == catalog.end() || !weaponStack || weapon->second.runeSlots <= 0) {
+                if (stack.instanceId == equipped->second ||
+                    (stack.instanceId.empty() && stack.itemId == equipped->second)) {
+                    weaponStack = &stack;
+                    break;
+                }
+            if (!weapon || !weaponStack || weapon->runeSlots <= 0) {
                 ImGui::TextDisabled("The equipped weapon has no rune sockets.");
             } else {
-                ImGui::Text("%s — sockets %d / %d", weapon->second.name.c_str(),
-                    static_cast<int>(weaponStack->runes.size()), weapon->second.runeSlots);
+                ImGui::Text("%s — sockets %d / %d", weapon->name.c_str(),
+                    static_cast<int>(weaponStack->runes.size()), weapon->runeSlots);
                 for (int i = 0; i < static_cast<int>(weaponStack->runes.size()); ++i) {
                     const auto rune = catalog.find(weaponStack->runes[static_cast<std::size_t>(i)]);
                     ImGui::BulletText("%s", rune == catalog.end()
@@ -297,7 +308,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     ImGui::PushID(i);
                     if (ImGui::SmallButton("Remove")) {
                         std::string message;
-                        session.equipment().unsocketRune(character, weapon->second.id, i, message);
+                        session.equipment().unsocketRune(character, weapon->id, i, message);
                         session.setStatus(message);
                     }
                     ImGui::PopID();
@@ -310,7 +321,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 }
                 if (runes.empty()) {
                     ImGui::TextDisabled("No runes are carried.");
-                } else if (static_cast<int>(weaponStack->runes.size()) < weapon->second.runeSlots) {
+                } else if (static_cast<int>(weaponStack->runes.size()) < weapon->runeSlots) {
                     runeItemIndex_ = std::clamp(runeItemIndex_, 0,
                         static_cast<int>(runes.size()) - 1);
                     std::vector<const char*> names;
@@ -320,7 +331,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         static_cast<int>(names.size()));
                     if (ImGui::Button("Socket rune")) {
                         std::string message;
-                        session.equipment().socketRune(character, weapon->second.id,
+                        session.equipment().socketRune(character, weapon->id,
                             runes[static_cast<std::size_t>(runeItemIndex_)]->id, message);
                         session.setStatus(message);
                     }

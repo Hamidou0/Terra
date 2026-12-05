@@ -8,6 +8,8 @@
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
+#include "systems/CraftingEngine.h"
+#include "systems/CraftingMinigames.h"
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
@@ -1769,6 +1771,54 @@ int main() {
         check(!terra::systems::SaveManager::load(rejected, migrationPath, rejectedError),
             "saves from a newer unsupported schema are rejected");
         std::filesystem::remove(migrationPath, ignored);
+    }
+
+    {
+        terra::systems::CraftingEngine engine(data.crafting());
+        terra::core::CraftRequest request;
+        request.schematicId = "qi_gathering_pill";
+        request.domain = "alchemy";
+        request.lots = {{"spirit_ginseng", 2.0}, {"fire_pepper", 1.0},
+                        {"spirit_stone_shard", 1.0}};
+        request.plan.operations = {"grind", "boil", "infuse_qi"};
+        request.plan.scores = {0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+        const auto crafted = engine.evaluate(request);
+        check(crafted.valid, "crafting evaluator accepts a valid batch");
+        check(crafted.batch.mass <= crafted.batch.inputMass + 1.0e-9,
+            "crafting conserves mass");
+        check(crafted.fit >= 0.0 && crafted.fit <= 1.0, "crafting fit stays in 0..1");
+        check(!crafted.item.instanceId.empty(), "crafting generates an item instance");
+        check(crafted.item.family == "pill", "crafting uses the schematic output family");
+        const auto repeated = engine.evaluate(request);
+        check(crafted.fingerprint == repeated.fingerprint,
+            "crafting fingerprint is deterministic");
+        check(crafted.batch.processHistory == std::vector<std::string>{"grind", "boil", "infuse_qi"},
+            "crafting records process order");
+
+        terra::core::GameState craftingState;
+        craftingState.hasCharacter = true;
+        craftingState.character.name = "Craft Tester";
+        craftingState.character.raceId = "human";
+        craftingState.crafting.craftedItems.push_back(crafted.item);
+        craftingState.crafting.knowledge.discoveredSchematics.push_back("qi_gathering_pill");
+        const auto tempPath = std::filesystem::temp_directory_path() / "terra_crafting_roundtrip.json";
+        std::string saveError;
+        check(terra::systems::SaveManager::save(craftingState, tempPath.string(), saveError),
+            "crafting save succeeds: " + saveError);
+        terra::core::GameState loadedCrafting;
+        std::string loadError;
+        check(terra::systems::SaveManager::load(loadedCrafting, tempPath.string(), loadError),
+            "crafting save loads: " + loadError);
+        check(loadedCrafting.crafting.craftedItems.size() == 1,
+            "crafting instances survive save/load");
+        if (!loadedCrafting.crafting.craftedItems.empty()) {
+            check(loadedCrafting.crafting.craftedItems.front().fingerprint == crafted.item.fingerprint,
+                "crafted instance fingerprint survives save/load");
+            check(loadedCrafting.crafting.craftedItems.front().stats == crafted.item.stats,
+                "crafted instance stats are not rerolled on load");
+        }
+        std::error_code ignored;
+        std::filesystem::remove(tempPath, ignored);
     }
 
     if (failures == 0) {

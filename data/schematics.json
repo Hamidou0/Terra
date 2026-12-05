@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "schematics": [
+    {
+      "id": "qi_gathering_pill",
+      "name": "Qi Gathering Pill",
+      "family": "pill",
+      "outputTemplate": "qi_pill",
+      "difficulty": 20,
+      "requiredSkill": "alchemy",
+      "requiredLevel": 1,
+      "targetComposition": {"plant": [0.25, 0.80], "spirit": [0.05, 0.35]},
+      "targetTraits": {"medicinal": [1.0, 5.0], "spiritualDensity": [1.0, 4.0], "toxicity": [0.0, 0.40], "volatility": [0.0, 1.50]},
+      "targetProperties": {"potency": [1.5, 5.0], "stability": [1.5, 5.0]},
+      "weights": {"composition": 0.25, "traits": 0.40, "properties": 0.35}
+    },
+    {
+      "id": "minor_healing_pill",
+      "name": "Minor Healing Pill",
+      "family": "pill",
+      "outputTemplate": "healing_pill",
+      "difficulty": 18,
+      "requiredSkill": "alchemy",
+      "requiredLevel": 1,
+      "targetComposition": {"plant": [0.35, 0.85], "spirit": [0.03, 0.30]},
+      "targetTraits": {"medicinal": [2.0, 6.0], "toxicity": [0.0, 0.30], "spiritualDensity": [0.5, 3.5]},
+      "targetProperties": {"potency": [2.0, 4.5], "stability": [1.5, 4.0]},
+      "weights": {"composition": 0.20, "traits": 0.50, "properties": 0.30}
+    },
+    {
+      "id": "ember_tonic",
+      "name": "Ember Tonic",
+      "family": "tonic",
+      "outputTemplate": "qi_pill",
+      "difficulty": 16,
+      "requiredSkill": "alchemy",
+      "requiredLevel": 1,
+      "targetComposition": {"plant": [0.25, 0.75], "water": [0.05, 0.40]},
+      "targetTraits": {"medicinal": [0.5, 4.0], "fireResonance": [1.0, 5.0], "volatility": [0.0, 3.0]},
+      "targetProperties": {"potency": [1.0, 4.0], "stability": [1.0, 3.5]},
+      "weights": {"composition": 0.20, "traits": 0.45, "properties": 0.35}
+    },
+    {
+      "id": "iron_blade",
+      "name": "Iron Blade",
+      "family": "weapon",
+      "outputTemplate": "iron_sword",
+      "difficulty": 22,
+      "requiredSkill": "forging",
+      "requiredLevel": 1,
+      "targetComposition": {"metal": [0.35, 0.80], "mineral": [0.05, 0.40]},
+      "targetTraits": {"hardness": [2.0, 7.0], "toughness": [1.0, 5.0], "metalResonance": [1.0, 5.0]},
+      "targetProperties": {"hardness": [2.0, 7.0], "toughness": [1.0, 5.0], "durability": [40.0, 170.0], "edge": [2.0, 9.0]},
+      "weights": {"composition": 0.20, "traits": 0.35, "properties": 0.45}
+    },
+    {
+      "id": "leather_vest",
+      "name": "Leather Vest",
+      "family": "armor",
+      "outputTemplate": "leather_vest",
+      "difficulty": 15,
+      "requiredSkill": "forging",
+      "requiredLevel": 1,
+      "targetComposition": {"hide": [0.45, 0.90], "beast": [0.05, 0.40]},
+      "targetTraits": {"toughness": [1.5, 6.0], "elasticity": [0.5, 4.0]},
+      "targetProperties": {"durability": [30.0, 130.0], "flexibility": [1.0, 4.0]},
+      "weights": {"composition": 0.25, "traits": 0.40, "properties": 0.35}
+    }
+  ]
+}

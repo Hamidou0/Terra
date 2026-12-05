@@ -1,5 +1,6 @@
 #pragma once
 
+#include "registry/CraftingRegistry.h"
 #include "registry/Definitions.h"
 
 #include <string>
@@ -36,6 +37,7 @@ public:
     const std::vector<TownDefinition>& towns() const { return towns_; }
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
+    const CraftingRegistry& crafting() const { return crafting_; }
 
     const AnatomyNodeDefinition* anatomyNode(const std::string& id) const;
     const MethodDefinition* method(const std::string& id) const;
@@ -64,6 +66,7 @@ private:
     std::vector<TownDefinition> towns_;
     SpiritualRootRules spiritualRootRules_;
     std::vector<RealmDefinition> realms_;
+    CraftingRegistry crafting_;
 };
 
 } // namespace terra::registry
