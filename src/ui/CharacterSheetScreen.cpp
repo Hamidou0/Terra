@@ -55,7 +55,6 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     beginMainScreen("Character Sheet");
     navigation(session, screen);
     ImGui::Separator();
-    beginScrollableContent("character-sheet-content");
 
     ImGui::Text("%s", character.name.c_str());
     ImGui::SameLine();
@@ -75,6 +74,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
 
     if (ImGui::BeginTabBar("sheet-tabs")) {
         if (ImGui::BeginTabItem("Overview")) {
+            beginScrollableContent("sheet-overview");
             ImGui::TextWrapped("%s", character.history.c_str());
             ImGui::Separator();
             ImGui::Text("Derived combat statistics");
@@ -100,9 +100,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     core::outlierTierName(character.ancestry.outlierTier),
                     character.ancestry.mixedAncestry ? "yes" : "no");
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Attributes")) {
+            beginScrollableContent("sheet-attributes");
             if (ImGui::BeginTable("character-attributes", 4,
                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::TableSetupColumn("Attribute");
@@ -122,9 +124,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
                 ImGui::EndTable();
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Condition")) {
+            beginScrollableContent("sheet-condition");
             ImGui::Text("Hunger: %.1f / 100", character.needs.hunger);
             ImGui::Text("Sleep need: %.1f / 100", character.needs.sleepNeed);
             ImGui::Text("Physical fatigue: %.1f / 100 remaining", character.needs.physicalFatigue);
@@ -190,9 +194,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 const auto result = session.execute(command);
                 session.setStatus(result.message);
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Techniques")) {
+            beginScrollableContent("sheet-techniques");
             std::vector<const registry::TechniqueDefinition*> known;
             for (const auto& skillId : character.learnedCombatSkills) {
                 if (const auto* technique = data.technique(skillId)) known.push_back(technique);
@@ -333,9 +339,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     }
                 }
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Spiritual Root")) {
+            beginScrollableContent("sheet-spiritual-root");
             ImGui::Text("Grade: %s | Value %.2f | %s", character.spiritualRoot.grade.c_str(),
                 character.spiritualRoot.currentValue,
                 character.spiritualRoot.neutral ? "Neutral" : "Elementally aligned");
@@ -466,9 +474,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     session.setStatus(result.message);
                 }
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Anatomy")) {
+            beginScrollableContent("sheet-anatomy");
             if (ImGui::BeginTable("character-anatomy", 5,
                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::TableSetupColumn("Node");
@@ -526,9 +536,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::PopID();
                 }
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Society")) {
+            beginScrollableContent("sheet-society");
             if (character.society.memberships.empty()) ImGui::TextDisabled("No organizational membership.");
             for (const auto& membership : character.society.memberships) {
                 const auto found = std::find_if(data.organizations().begin(), data.organizations().end(),
@@ -545,11 +557,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 const auto* technique = data.technique(skillId);
                 ImGui::BulletText("%s", technique ? technique->name.c_str() : skillId.c_str());
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
     }
-    endScrollableContent();
     ImGui::End();
 }
 

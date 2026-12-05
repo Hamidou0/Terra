@@ -231,7 +231,7 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
         for (const auto& schematic : session.data().crafting().schematics())
             if (schematic.requiredSkill == domain && recipeKnown(session, schematic.id))
                 filtered.push_back(&schematic);
-        if (!filtered.empty()) {
+        if (!freeCraft_ && !filtered.empty()) {
             const int index = std::clamp(schematicIndex_, 0, static_cast<int>(filtered.size()) - 1);
             selectedSchematic = filtered[static_cast<std::size_t>(index)];
         }
@@ -249,16 +249,26 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
         ImGui::TextDisabled("Available");
         for (const auto& process : session.data().crafting().processes()) {
             if (process.domain != domain) continue;
-            if (ImGui::Button((process.name + "##add-" + process.id).c_str())) {
+            const bool requiredByRecipe = selectedSchematic &&
+                selectedSchematic->targetOperationAmounts.contains(process.id);
+            if (requiredByRecipe)
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.46f, 0.36f, 0.12f, 1.0f));
+            const std::string label = process.name + (requiredByRecipe ? " *" : "") +
+                "##add-" + process.id;
+            if (ImGui::Button(label.c_str())) {
                 operations_.push_back(process.id);
                 operationAmounts_.push_back(static_cast<int>(std::lround(process.defaultAmount)));
             }
+            if (requiredByRecipe) ImGui::PopStyleColor();
             if (ImGui::IsItemHovered()) {
                 ImGui::BeginTooltip();
                 ImGui::Text("%.2f h | %s | %s", process.timeHours,
                     flight(process.attribute).c_str(), flight(process.kind).c_str());
                 ImGui::Text("Amount %.0f..%.0f, default %.0f", process.minimumAmount,
                     process.maximumAmount, process.defaultAmount);
+                if (requiredByRecipe)
+                    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                        "Required by the selected recipe.");
                 ImGui::EndTooltip();
             }
         }
@@ -270,7 +280,14 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
                 operationAmounts_.resize(index + 1,
                     process ? static_cast<int>(std::lround(process->defaultAmount)) : 1);
             ImGui::PushID(static_cast<int>(index));
-            ImGui::Text("%zu. %s", index + 1, process ? process->name.c_str() : operations_[index].c_str());
+            const bool requiredOperation = selectedSchematic && process &&
+                selectedSchematic->targetOperationAmounts.contains(process->id);
+            if (requiredOperation)
+                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%zu. %s *",
+                    index + 1, process->name.c_str());
+            else
+                ImGui::Text("%zu. %s", index + 1,
+                    process ? process->name.c_str() : operations_[index].c_str());
             if (process) {
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(110.0f);
@@ -646,7 +663,6 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::SameLine();
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::Separator();
-    beginScrollableContent("crafting-content");
 
     ImGui::Text("Domain");
     ImGui::SameLine();
@@ -724,10 +740,23 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
     }
     ImGui::Separator();
+    const ImVec2 availableSize = ImGui::GetContentRegionAvail();
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const float topHeight = std::max(170.0f, availableSize.y * 0.48f);
+    const float leftWidth = std::max(220.0f, (availableSize.x - spacing) * 0.46f);
+    const float rightWidth = std::max(220.0f, availableSize.x - spacing - leftWidth);
+
+    ImGui::BeginChild("crafting-materials-panel", ImVec2(leftWidth, topHeight),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     drawMaterialPicker(session);
-    ImGui::Separator();
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::BeginChild("crafting-process-panel", ImVec2(rightWidth, topHeight),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     drawProcessPlanner(session, revealTargets);
-    ImGui::Separator();
+    ImGui::EndChild();
+    ImGui::BeginChild("crafting-work-panel", ImVec2(0.0f, 0.0f),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     drawMinigame(session);
     ImGui::Separator();
     const bool canCraft = minigameReady_ && !minigameActive_ && !minigameFailed_;
@@ -796,7 +825,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TextDisabled("Batch mode %s: %.2f focus, +%.0f%% efficiency",
             schematicId.c_str(), progress.averageFocus, progress.efficiency * 100.0);
     }
-    endScrollableContent();
+    ImGui::EndChild();
     ImGui::End();
 }
 

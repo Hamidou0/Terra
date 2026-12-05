@@ -38,7 +38,8 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::SameLine();
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::Separator();
-    beginScrollableContent("cultivation-content");
+    const float leftHeight = std::max(260.0f, ImGui::GetContentRegionAvail().y * 0.54f);
+    beginScrollableContent("cultivation-overview", leftHeight);
 
     ImGui::Text("Realm: %s — %s", realm ? realm->name.c_str() : character.cultivation.realmId.c_str(),
         stage ? stage->name.c_str() : "Unknown stage");
@@ -192,6 +193,8 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         session.advanceHours(24.0);
     }
 
+    endScrollableContent();
+    beginScrollableContent("cultivation-breakthrough", 0.0f);
     ImGui::Separator();
     ImGui::Text("Breakthrough");
     if (next) {

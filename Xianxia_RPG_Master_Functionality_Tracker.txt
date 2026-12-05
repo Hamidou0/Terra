@@ -26,7 +26,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [x] Define domain command/event convention between UI, simulation, and save manager (`Command`, `DomainEvent`, `GameSession`).
 [x] Establish data directories and registry loaders for initial character-creation definitions (15 registries plus the item bank).
 [~] Create application state machine: menu, character creation, overworld, city, combat, breakthrough, alchemy, forging, infiltration, life activities (menu, creation, sheet, inventory, crafting, cultivation, sparring, and world screens exist; city and infiltration screens remain).
-[~] Establish renderer/HUD layout and theme (SDL3/ImGui shell, dark jade/gold theme, screen router, and core HUD readouts exist; full HUD polish remains).
+[~] Establish renderer/HUD layout and theme (SDL3/ImGui shell, dark jade/gold theme, screen router, and core HUD readouts exist; main gameplay screens use fixed panel regions with per-panel scrolling rather than one whole-window scrollbar; full HUD polish remains).
 
 1. DATA REGISTRIES AND VALIDATION
 =================================
@@ -294,7 +294,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Settlement UI for family/relationships, lineage resources, clan/sect ranks and contributions, jobs, farming/business, economy.
 [ ] Rumor/inquiry UI for major events and NPC knowledge.
 [ ] Isometric map/city HUD, fog, path, interaction cues, facility entry.
-[~] Crafting screen provides filtered material selection, ordered process planning, real-time alchemy focus and forging smelt/hammer/quench minigames whose difficulty scales with recipe attribute requirements, Free Craft matching, unknown-item renaming, recipe detail/evolution, clear/restart controls, preview, craft/batch craft, result feedback, knowledge status, and checkpoint controls. Failed minigames consume the selected materials. Unknown items are appraised by alchemist, armorer, or weaponsmith NPCs for a fee; appraisal reveals the name without granting the recipe. Rune-channel UI and fully animated minigame presentation remain pending.
+[~] Crafting screen provides filtered material selection, ordered process planning with recipe-required process highlighting, real-time alchemy focus and forging smelt/hammer/quench minigames whose difficulty scales with recipe attribute requirements, Free Craft matching, unknown-item renaming, recipe detail/evolution, clear/restart controls, preview, craft/batch craft, result feedback, knowledge status, and checkpoint controls. Materials, process plan, and work/result each scroll independently. Failed minigames consume the selected materials. Unknown items are appraised by alchemist, armorer, or weaponsmith NPCs for a fee; appraisal reveals the name without granting the recipe. Rune-channel UI and fully animated minigame presentation remain pending.
 [ ] Legacy artifact review screen and heir selection/will inheritance UI.
 
 13. CROSS-SYSTEM INTERACTION ACCEPTANCE CHECKLIST

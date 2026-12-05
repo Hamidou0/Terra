@@ -562,3 +562,20 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all 1589 checks passed.
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 48. Recipe process highlighting and panel-local scrolling
+
+- The crafting process planner now highlights operations required by the selected recipe: available process buttons use a gold treatment and carry a `*`, and selected plan entries are marked with `*`. Free Craft does not highlight a recipe's operations because no recipe is selected.
+- Removed whole-window scrolling from the main gameplay screens. Each screen now uses fixed panel regions with independent scrollbars.
+- Crafting is split into materials, process plan, and work/result panels; the materials and process panels scroll independently.
+- Inventory is split into equipment, item-list, and details/services panels.
+- Character Sheet and World put the scroll region inside each tab, so the tab bar and screen headers stay fixed.
+- Cultivation is split into an overview/meditation panel and a breakthrough/progression panel.
+- Sparring and the debug combat sandbox are split into an action panel and a combat-log panel.
+- Character creation remains a single scrollable pre-game form; the restriction applies to in-game screens.
+
+## 49. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraRPG.exe` launches and remains running.

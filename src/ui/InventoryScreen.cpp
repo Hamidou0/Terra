@@ -31,13 +31,16 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::SameLine();
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::Separator();
-    beginScrollableContent("inventory-content");
 
     ImGui::Text("Carried weight %.1f / %.1f", character.inventory.carriedWeight,
         character.inventory.maximumWeight);
     ImGui::SameLine();
     ImGui::TextDisabled("| %d stack(s)", static_cast<int>(character.inventory.stacks.size()));
     ImGui::Separator();
+    const ImVec2 available = ImGui::GetContentRegionAvail();
+    const float equipmentHeight = std::max(150.0f, available.y * 0.30f);
+    const float itemsHeight = std::max(190.0f, available.y * 0.42f);
+    beginScrollableContent("inventory-equipment", equipmentHeight);
     ImGui::Text("Equipment");
     if (ImGui::BeginTable("equipment-slots", 3,
         ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
@@ -89,7 +92,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
         ImGui::EndTable();
     }
-    ImGui::Separator();
+    endScrollableContent();
+    beginScrollableContent("inventory-items", itemsHeight);
 
     std::string toRemove;
     std::vector<std::string> categories{"All"};
@@ -271,6 +275,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
         ImGui::EndTable();
     }
+    endScrollableContent();
+    beginScrollableContent("inventory-details");
 
     if (!renameInstance_.empty()) {
         ImGui::Separator();

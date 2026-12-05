@@ -14,8 +14,8 @@ void beginMainScreen(const char* name) {
     ImGui::Begin(name, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 }
 
-void beginScrollableContent(const char* childId) {
-    ImGui::BeginChild(childId, ImVec2(0.0f, 0.0f), ImGuiChildFlags_None,
+void beginScrollableContent(const char* childId, float height) {
+    ImGui::BeginChild(childId, ImVec2(0.0f, height), ImGuiChildFlags_None,
         ImGuiWindowFlags_AlwaysVerticalScrollbar);
 }
 

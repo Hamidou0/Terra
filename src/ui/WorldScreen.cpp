@@ -38,7 +38,6 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         session.setStatus(result.message);
     }
     ImGui::Separator();
-    beginScrollableContent("world-content");
 
     const auto templateEntry = std::find_if(data.worldTemplates().begin(), data.worldTemplates().end(),
         [&state](const auto& entry) { return entry.id == state.worldTemplateId; });
@@ -62,14 +61,17 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
 
     if (ImGui::BeginTabBar("world-tabs")) {
         if (ImGui::BeginTabItem("Events")) {
+            beginScrollableContent("world-events");
             const auto& events = session.events();
             if (events.empty()) ImGui::TextDisabled("No events recorded yet.");
             for (auto iterator = events.rbegin(); iterator != events.rend(); ++iterator) {
                 ImGui::BulletText("Day %lld — %s", iterator->day, iterator->message.c_str());
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Organizations")) {
+            beginScrollableContent("world-organizations");
             for (const auto& organization : data.organizations()) {
                 if (!ImGui::CollapsingHeader(organization.name.c_str())) continue;
                 ImGui::TextWrapped("%s", organization.description.c_str());
@@ -95,9 +97,11 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 else
                     ImGui::TextDisabled("Not a member.");
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Activities")) {
+            beginScrollableContent("world-activities");
             auto& active = session.state().activity;
             if (data.activities().empty()) {
                 ImGui::TextDisabled("No activities are configured.");
@@ -207,9 +211,11 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     activity.baseHours);
                 ImGui::TextDisabled("  %s", activity.description.c_str());
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Towns")) {
+            beginScrollableContent("world-towns");
             if (data.towns().empty()) {
                 ImGui::TextDisabled("No towns are configured.");
             } else {
@@ -504,16 +510,20 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     if (!npc.dialogue.empty()) ImGui::TextDisabled("  \"%s\"", npc.dialogue.c_str());
                 }
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Buildings")) {
+            beginScrollableContent("world-buildings");
             for (const auto& building : data.buildings()) {
                 ImGui::BulletText("%s (%s)", building.name.c_str(), building.facilityType.c_str());
                 ImGui::TextDisabled("  %s", building.description.c_str());
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Crafting")) {
+            beginScrollableContent("world-crafting");
             for (const auto& recipe : data.recipes()) {
                 if (!ImGui::CollapsingHeader(recipe.name.c_str())) continue;
                 ImGui::TextDisabled("Category: %s | Difficulty %.1f | Output x%d", recipe.category.c_str(),
@@ -524,9 +534,11 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         ? ingredient.itemId.c_str() : item->second.name.c_str(), ingredient.quantity);
                 }
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("People")) {
+            beginScrollableContent("world-people");
             if (state.world.npcs.empty()) {
                 ImGui::TextDisabled("The simulation has not spawned any NPCs yet.");
             } else {
@@ -545,11 +557,11 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     }
                 }
             }
+            endScrollableContent();
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
     }
-    endScrollableContent();
     ImGui::End();
 }
 

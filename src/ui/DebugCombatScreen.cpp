@@ -880,7 +880,8 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
     ImGui::SameLine();
     ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
-    beginScrollableContent("debug-combat-content");
+    const float actionHeight = std::max(280.0f, ImGui::GetContentRegionAvail().y * 0.66f);
+    beginScrollableContent("debug-combat-actions", actionHeight);
 
     ImGui::TextWrapped("Phase 1 locks in Attack, Defend, or Flee, with separate attack and defense technique "
                        "picks. If both attack, the faster strike is pending and the slower fighter gets a Phase 2 "
@@ -954,11 +955,12 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     drawPhase2Panel(session);
     drawFleePanel(session);
 
+    endScrollableContent();
+    beginScrollableContent("debug-combat-log-panel", 0.0f);
     ImGui::Separator();
     ImGui::TextUnformatted("Combat log");
     ImGui::SameLine();
     ImGui::TextDisabled("(action result | fighter 1 damage | fighter 2 damage; cleared every two rounds)");
-    ImGui::BeginChild("debug-combat-log", ImVec2(0.0f, 260.0f), ImGuiChildFlags_Borders);
     for (const auto& line : logLines_) {
         if (line.header)
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", line.text.c_str());
@@ -971,7 +973,6 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         ImGui::SetScrollHereY(1.0f);
         scrollLog_ = false;
     }
-    ImGui::EndChild();
     endScrollableContent();
     ImGui::End();
 }
