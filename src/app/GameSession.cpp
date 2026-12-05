@@ -4,6 +4,7 @@
 #include "systems/SaveManager.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <exception>
 #include <random>
@@ -92,6 +93,21 @@ int materialQuantity(double quantity) {
 
 bool containsString(const std::vector<std::string>& values, const std::string& value) {
     return std::find(values.begin(), values.end(), value) != values.end();
+}
+
+std::vector<std::string> inferCraftingDomains(const std::string& occupation) {
+    std::string lower = occupation;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (lower.find("alchem") != std::string::npos ||
+        lower.find("apothecary") != std::string::npos ||
+        lower.find("herbal") != std::string::npos)
+        return {"alchemy"};
+    if (lower.find("smith") != std::string::npos ||
+        lower.find("armorer") != std::string::npos ||
+        lower.find("forge") != std::string::npos)
+        return {"forging"};
+    return {};
 }
 } // namespace
 
@@ -297,6 +313,61 @@ core::CraftResult GameSession::craft(const core::CraftRequest& request) {
 
 core::CraftResult GameSession::previewCraft(const core::CraftRequest& request) const {
     return craftingEngine_.preview(request);
+}
+
+bool GameSession::consumeCraftingMaterials(const std::vector<core::MaterialLot>& lots,
+                                           std::string& message) {
+    for (const auto& lot : lots) {
+        const int quantity = materialQuantity(lot.quantity);
+        if (quantity <= 0) continue;
+        int available = 0;
+        for (const auto& stack : state_.character.inventory.stacks)
+            if (stack.itemId == lot.materialId) available += stack.quantity;
+        if (available < quantity) {
+            message = "Not enough " + lot.materialId + " to lose.";
+            return false;
+        }
+    }
+    const core::Inventory backup = state_.character.inventory;
+    for (const auto& lot : lots) {
+        const int quantity = materialQuantity(lot.quantity);
+        if (quantity <= 0) continue;
+        const auto item = items_.items().find(lot.materialId);
+        if (item == items_.items().end() ||
+            !state_.character.inventory.remove(lot.materialId, quantity, item->second.weight)) {
+            state_.character.inventory = backup;
+            message = "Unable to consume crafting materials.";
+            return false;
+        }
+    }
+    message = "The failed batch ruins the selected materials.";
+    return true;
+}
+
+const core::Npc* GameSession::npc(const std::string& persistentId) const {
+    for (const auto& entry : state_.world.npcs)
+        if (entry.persistentId == persistentId) return &entry;
+    return nullptr;
+}
+
+std::string GameSession::craftingDomainForItem(const core::CraftedItemInstance& item) const {
+    if (!item.matchedSchematicId.empty()) {
+        if (const auto* schematic = data_.crafting().schematic(item.matchedSchematicId))
+            return schematic->requiredSkill;
+    }
+    if (item.family == "pill" || item.family == "tonic" || item.family == "powder" ||
+        item.family == "rune" || item.family == "byproduct")
+        return "alchemy";
+    return "forging";
+}
+
+int GameSession::appraisalFee(const core::CraftedItemInstance& item) const {
+    double difficulty = 10.0;
+    if (const auto* schematic = data_.crafting().schematic(item.matchedSchematicId))
+        difficulty = schematic->difficulty;
+    const auto& balance = data_.crafting().balance();
+    return std::max(1, static_cast<int>(std::lround(
+        balance.appraisalBaseFee + difficulty * balance.appraisalFeePerDifficulty)));
 }
 
 const core::CraftedItemInstance* GameSession::craftedItem(const std::string& instanceId) const {
@@ -733,6 +804,47 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = item.name + " is already identified.";
                     return result;
                 }
+                const bool owned = std::any_of(state_.character.inventory.stacks.begin(),
+                    state_.character.inventory.stacks.end(), [&item](const auto& stack) {
+                        return stack.instanceId == item.instanceId;
+                    });
+                if (!owned) {
+                    result.message = "That crafted item is not in the inventory.";
+                    return result;
+                }
+                if (command.actorId.empty()) {
+                    result.message = "Appraisal must be performed by an alchemist or smith.";
+                    return result;
+                }
+                const core::Npc* appraiser = npc(command.actorId);
+                if (!appraiser) {
+                    result.message = "That appraiser cannot be found.";
+                    return result;
+                }
+                if (!appraiser->alive) {
+                    result.message = appraiser->character.name + " is not available.";
+                    return result;
+                }
+                if (appraiser->settlementId != state_.currentTownId ||
+                    appraiser->currentLocationId != appraiser->workplaceId) {
+                    result.message = appraiser->character.name +
+                        " is not at their workshop. Return during working hours.";
+                    return result;
+                }
+                const std::string domain = craftingDomainForItem(item);
+                if (!containsString(appraiser->craftingDomains, domain)) {
+                    result.message = appraiser->character.name +
+                        " does not have the right crafting skill to appraise this " + domain +
+                        " work.";
+                    return result;
+                }
+                const int fee = appraisalFee(item);
+                if (state_.character.spiritStones < fee) {
+                    result.message = "Appraisal costs " + std::to_string(fee) +
+                        " spirit stones; you cannot afford it.";
+                    return result;
+                }
+                state_.character.spiritStones -= fee;
                 item.unidentified = false;
                 if (!item.renamed) item.name = item.baseName;
                 auto& identified = state_.crafting.knowledge.identifiedTemplates;
@@ -744,7 +856,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     identified.end())
                     identified.push_back(item.templateId);
                 result.success = true;
-                result.message = "Appraised: " + item.name + ".";
+                result.message = appraiser->character.name + " appraised " + item.name +
+                    " for " + std::to_string(fee) + " spirit stones.";
                 recordEvent(core::DomainEventType::Item, result.message);
                 return result;
             }
@@ -898,6 +1011,9 @@ void GameSession::ensureTownContent() {
             npc.persistentId = definition.id;
             npc.settlementId = town.id;
             npc.occupation = definition.occupation;
+            npc.craftingDomains = definition.craftingDomains;
+            if (npc.craftingDomains.empty())
+                npc.craftingDomains = inferCraftingDomains(definition.occupation);
             npc.workplaceId = definition.buildingId;
             npc.homeId = definition.homeId;
             npc.dialogue = definition.dialogue;
@@ -910,6 +1026,19 @@ void GameSession::ensureTownContent() {
                 npc.character.age < 60 ? "adult" : "elder";
             state_.world.npcs.push_back(std::move(npc));
         }
+    }
+    // Older saves and generated NPCs may not carry service metadata. Restore it
+    // from the town definitions or infer it from the occupation.
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.craftingDomains.empty()) continue;
+        for (const auto& town : data_.towns()) {
+            for (const auto& definition : town.npcs) {
+                if (definition.id != npc.persistentId) continue;
+                npc.craftingDomains = definition.craftingDomains;
+            }
+        }
+        if (npc.craftingDomains.empty())
+            npc.craftingDomains = inferCraftingDomains(npc.occupation);
     }
 }
 

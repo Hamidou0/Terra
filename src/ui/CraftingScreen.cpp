@@ -3,6 +3,7 @@
 #include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -29,6 +30,20 @@ const char* detailName(int level) {
     if (level <= 0) return "Sparse";
     if (level == 1) return "Partial";
     return "Full";
+}
+
+std::string lowercase(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return value;
+}
+
+std::unordered_map<std::string, double> characterAttributes(const app::GameSession& session) {
+    std::unordered_map<std::string, double> attributes;
+    for (const auto& definition : session.data().attributes())
+        attributes[definition.id] =
+            core::effectiveAttributeValue(session.character(), definition.id);
+    return attributes;
 }
 }
 
@@ -60,6 +75,26 @@ void CraftingScreen::resetMinigame() {
     quenchScore_ = 0.0;
     scores_ = {};
     minigameMessage_.clear();
+    minigameChallengeText_.clear();
+    minigameChallenge_ = {};
+    minigameRequirements_.clear();
+}
+
+void CraftingScreen::loseMinigameMaterials(app::GameSession& session) {
+    const core::CraftRequest request = buildRequest(session);
+    std::string lossMessage;
+    session.consumeCraftingMaterials(request.lots, lossMessage);
+    for (auto& [id, quantity] : quantities_) {
+        (void)id;
+        quantity = 0;
+    }
+    // Keep the current state from being reset by the changed material signature
+    // so the failure and loss message stays visible.
+    minigameSignature_ = requestSignature(session);
+    if (!lossMessage.empty()) {
+        if (!minigameMessage_.empty()) minigameMessage_ += " ";
+        minigameMessage_ += lossMessage;
+    }
 }
 
 core::CraftRequest CraftingScreen::buildRequest(const app::GameSession& session) const {
@@ -106,6 +141,30 @@ core::CraftRequest CraftingScreen::buildRequest(const app::GameSession& session)
 void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
     const auto& materials = session.data().crafting().materials();
     const auto& inventory = session.character().inventory;
+    std::vector<std::string> categories{"All"};
+    for (const auto& material : materials) {
+        if (std::find(categories.begin(), categories.end(), material.category) == categories.end())
+            categories.push_back(material.category);
+    }
+    std::vector<const char*> categoryNames;
+    for (const auto& category : categories) categoryNames.push_back(category.c_str());
+    materialFilter_ = std::clamp(materialFilter_, 0, static_cast<int>(categoryNames.size()) - 1);
+    ImGui::Text("Materials");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(170.0f);
+    ImGui::Combo("Category##materials", &materialFilter_, categoryNames.data(),
+        static_cast<int>(categoryNames.size()));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(190.0f);
+    ImGui::InputTextWithHint("##material-search", "Search name or tag", materialSearch_,
+        sizeof(materialSearch_));
+    ImGui::SameLine();
+    ImGui::Checkbox("Owned only", &ownedOnly_);
+    ImGui::SameLine();
+    if (ImGui::Button("Clear materials")) quantities_.clear();
+    const std::string search = lowercase(materialSearch_);
+    const std::string selectedCategory = materialFilter_ == 0
+        ? std::string{} : categories[static_cast<std::size_t>(materialFilter_)];
     if (!ImGui::BeginTable("crafting-materials", 5,
         ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) return;
     ImGui::TableSetupColumn("Material");
@@ -118,6 +177,15 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
         int owned = 0;
         for (const auto& stack : inventory.stacks)
             if (stack.itemId == material.id) owned += stack.quantity;
+        if (!selectedCategory.empty() && material.category != selectedCategory) continue;
+        if (ownedOnly_ && owned <= 0) continue;
+        if (!search.empty()) {
+            std::string haystack = lowercase(material.name + " " + material.id + " " +
+                material.description);
+            for (const auto& tag : material.tags) haystack += " " + lowercase(tag);
+            for (const auto& role : material.roles) haystack += " " + lowercase(role);
+            if (haystack.find(search) == std::string::npos) continue;
+        }
         int& quantity = quantities_[material.id];
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
@@ -170,7 +238,7 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
     }
     ImGui::Text("Process plan");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Clear")) {
+    if (ImGui::SmallButton("Clear process")) {
         operations_.clear();
         operationAmounts_.clear();
     }
@@ -249,8 +317,73 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
         resetMinigame();
     }
     const bool alchemy = domainIndex_ == 0;
+    const std::string domain = alchemy ? "alchemy" : "forging";
+    const core::SchematicDefinition* selected = nullptr;
+    {
+        std::vector<const core::SchematicDefinition*> filtered;
+        for (const auto& schematic : session.data().crafting().schematics())
+            if (schematic.requiredSkill == domain && recipeKnown(session, schematic.id))
+                filtered.push_back(&schematic);
+        if (!freeCraft_ && !filtered.empty()) {
+            const int index = std::clamp(schematicIndex_, 0, static_cast<int>(filtered.size()) - 1);
+            selected = filtered[static_cast<std::size_t>(index)];
+        }
+    }
     if (!minigameActive_ && !minigameReady_) {
+        const bool hasMaterials = std::any_of(quantities_.begin(), quantities_.end(),
+            [](const auto& entry) { return entry.second > 0; });
+        if (!hasMaterials || operations_.empty()) {
+            ImGui::TextDisabled("Select materials and a process plan before starting.");
+            return;
+        }
         if (ImGui::Button(alchemy ? "Start Alchemy Minigame" : "Start Forging Minigame")) {
+            minigameRequirements_.clear();
+            double recipeDifficulty = selected ? selected->difficulty : 20.0;
+            if (selected) {
+                minigameRequirements_ = selected->attributeRequirements;
+            } else {
+                const core::CraftResult match = session.previewCraft(buildRequest(session));
+                if (const auto* matched = session.data().crafting().schematic(
+                        match.matchedSchematicId)) {
+                    minigameRequirements_ = matched->attributeRequirements;
+                    recipeDifficulty = matched->difficulty;
+                }
+                if (minigameRequirements_.empty()) {
+                    int count = 0;
+                    double totalDifficulty = 0.0;
+                    for (const auto& schematic : session.data().crafting().schematics()) {
+                        if (schematic.requiredSkill != domain) continue;
+                        for (const auto& [id, value] : schematic.attributeRequirements) {
+                            minigameRequirements_[id] += value;
+                        }
+                        totalDifficulty += schematic.difficulty;
+                        ++count;
+                    }
+                    if (count > 0) {
+                        for (auto& [id, value] : minigameRequirements_) value /= count;
+                        recipeDifficulty = totalDifficulty / count;
+                    }
+                }
+            }
+            const auto attributes = characterAttributes(session);
+            minigameChallenge_ = systems::evaluateCraftingChallenge(minigameRequirements_,
+                attributes, recipeDifficulty);
+            std::string requirementText;
+            for (const auto& [id, value] : minigameRequirements_) {
+                if (!requirementText.empty()) requirementText += ", ";
+                const auto found = attributes.find(id);
+                requirementText += id + " " +
+                    std::to_string(found == attributes.end() ? 0.0 : found->second).substr(0, 4) +
+                    "/" + std::to_string(value).substr(0, 4);
+            }
+            minigameChallengeText_ = requirementText;
+            if (!requirementText.empty()) minigameChallengeText_ += " | ";
+            minigameChallengeText_ += "control x" +
+                std::to_string(minigameChallenge_.difficultyScale).substr(0, 4);
+            if (minigameChallenge_.nearlyImpossible)
+                minigameChallengeText_ += " (nearly impossible)";
+            else if (minigameChallenge_.difficultyScale <= 0.5)
+                minigameChallengeText_ += " (very easy)";
             minigameActive_ = true;
             minigameReady_ = false;
             minigameFailed_ = false;
@@ -266,14 +399,25 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             minigameMessage_.clear();
         }
         ImGui::SameLine();
-        ImGui::TextDisabled("The minigame replaces the old execution-score sliders.");
+        ImGui::TextDisabled("Control scales with the recipe's attribute requirements.");
+        if (selected && !selected->attributeRequirements.empty()) {
+            ImGui::TextDisabled("Required attributes:");
+            for (const auto& [id, value] : selected->attributeRequirements) {
+                ImGui::SameLine();
+                ImGui::TextDisabled(" %s %.1f", id.c_str(), value);
+            }
+        }
         return;
     }
     if (minigameReady_) {
         ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", minigameMessage_.c_str());
+        if (!minigameChallengeText_.empty())
+            ImGui::TextDisabled("%s", minigameChallengeText_.c_str());
         if (ImGui::Button("Run minigame again")) resetMinigame();
         return;
     }
+    if (!minigameChallengeText_.empty())
+        ImGui::TextDisabled("%s", minigameChallengeText_.c_str());
 
     ImGui::BeginChild("craft-minigame", ImVec2(0.0f, 220.0f), ImGuiChildFlags_Borders);
     const ImVec2 canvasPosition = ImGui::GetCursorScreenPos();
@@ -288,11 +432,12 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
 
     if (alchemy) {
         const double duration = 6.0;
-        const float radius = 58.0f;
+        const double scale = std::max(0.1, minigameChallenge_.difficultyScale);
+        const float radius = std::clamp(58.0f / static_cast<float>(scale), 18.0f, 110.0f);
         const ImVec2 center(canvasPosition.x + canvasSize.x * 0.5f +
-            static_cast<float>(std::sin(minigameTime_ * 1.7) * canvasSize.x * 0.28),
+            static_cast<float>(std::sin(minigameTime_ * 1.7 * scale) * canvasSize.x * 0.28),
             canvasPosition.y + canvasSize.y * 0.5f +
-            static_cast<float>(std::cos(minigameTime_ * 2.3) * canvasSize.y * 0.25));
+            static_cast<float>(std::cos(minigameTime_ * 2.3 * scale) * canvasSize.y * 0.25));
         const ImVec2 mouse = ImGui::GetMousePos();
         const float dx = mouse.x - center.x;
         const float dy = mouse.y - center.y;
@@ -320,6 +465,7 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
                   "% - the cauldron holds."
                 : "Focus " + std::to_string(static_cast<int>(focus * 100.0)) +
                   "% - the mixture destabilizes. Run the minigame again.";
+            if (minigameFailed_) loseMinigameMaterials(session);
         }
     } else {
         const core::SchematicDefinition* recipe = nullptr;
@@ -339,6 +485,13 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             }
             return std::pair<double, double>{fallbackMin, fallbackMax};
         };
+        const double scale = std::max(0.1, minigameChallenge_.difficultyScale);
+        const double bandScale = std::clamp(1.0 / scale, 0.3, 1.5);
+        const auto shrinkBand = [bandScale](double minimum, double maximum) {
+            const double center = (minimum + maximum) * 0.5;
+            const double half = (maximum - minimum) * 0.5 * bandScale;
+            return std::pair<double, double>{center - half, center + half};
+        };
         const auto drawBar = [&](double position, double minimum, double maximum,
                                  double targetMin, double targetMax, const char* label) {
             const float left = canvasPosition.x + 20.0f;
@@ -355,10 +508,11 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             draw->AddText(ImVec2(left, y - 36.0f), IM_COL32(220, 220, 220, 255), label);
         };
         if (minigamePhase_ == 0) {
-            marker_ += markerDirection_ * delta * 8000.0;
+            marker_ += markerDirection_ * delta * 8000.0 * scale;
             if (marker_ > 10000.0) { marker_ = 10000.0; markerDirection_ = -1.0; }
             if (marker_ < 0.0) { marker_ = 0.0; markerDirection_ = 1.0; }
-            const auto [targetMin, targetMax] = targetRange("smelt", 6000.0, 7400.0);
+            const auto [rawMin, rawMax] = targetRange("smelt", 6000.0, 7400.0);
+            const auto [targetMin, targetMax] = shrinkBand(rawMin, rawMax);
             drawBar(marker_, 0.0, 10000.0, targetMin, targetMax, "Smelt: strike inside the band");
             if (ImGui::Button("Strike smelt")) {
                 smeltScore_ = marker_ >= targetMin && marker_ <= targetMax ? 1.0
@@ -368,13 +522,15 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
                 markerDirection_ = 1.0;
             }
         } else if (minigamePhase_ == 1) {
-            marker_ += markerDirection_ * delta * 90.0;
+            marker_ += markerDirection_ * delta * 90.0 * scale;
             if (marker_ > 100.0) { marker_ = 100.0; markerDirection_ = -1.0; }
             if (marker_ < 0.0) { marker_ = 0.0; markerDirection_ = 1.0; }
-            drawBar(marker_, 0.0, 100.0, 40.0, 60.0, "Hammer: hit the impurity band");
+            const auto [hammerMin, hammerMax] = shrinkBand(40.0, 60.0);
+            drawBar(marker_, 0.0, 100.0, hammerMin, hammerMax,
+                "Hammer: hit the impurity band");
             if (ImGui::Button("Hammer")) {
                 ++hammerAttempts_;
-                if (marker_ >= 40.0 && marker_ <= 60.0) ++hammerHits_;
+                if (marker_ >= hammerMin && marker_ <= hammerMax) ++hammerHits_;
                 if (hammerAttempts_ >= 5) {
                     minigamePhase_ = 2;
                     marker_ = 0.0;
@@ -384,11 +540,13 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             ImGui::SameLine();
             ImGui::TextDisabled("Strikes %d / 5", hammerAttempts_);
         } else {
-            marker_ += markerDirection_ * delta * 120.0;
+            marker_ += markerDirection_ * delta * 120.0 * scale;
             if (marker_ > 100.0) { marker_ = 100.0; markerDirection_ = -1.0; }
             if (marker_ < 0.0) { marker_ = 0.0; markerDirection_ = 1.0; }
-            const auto [targetMin, targetMax] = targetRange("quench", 30.0, 70.0);
-            drawBar(marker_, 0.0, 100.0, targetMin, targetMax, "Quench: stop inside the band");
+            const auto [rawMin, rawMax] = targetRange("quench", 30.0, 70.0);
+            const auto [targetMin, targetMax] = shrinkBand(rawMin, rawMax);
+            drawBar(marker_, 0.0, 100.0, targetMin, targetMax,
+                "Quench: stop inside the band");
             if (ImGui::Button("Quench")) {
                 quenchScore_ = marker_ >= targetMin && marker_ <= targetMax ? 1.0
                     : std::max(0.0, 1.0 - std::abs(marker_ - (targetMin + targetMax) * 0.5) / 50.0);
@@ -408,6 +566,7 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
                     std::to_string(hammerHits_) + "/5, quench " +
                     std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%." +
                     (minigameFailed_ ? " Overall control below 50%; run it again." : "");
+                if (minigameFailed_) loseMinigameMaterials(session);
             }
         }
     }
@@ -498,6 +657,13 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::Checkbox("Free Craft", &freeCraft_);
     ImGui::SameLine();
     ImGui::TextDisabled("No recipe selected: the finished batch is matched and may be unidentified");
+    ImGui::SameLine();
+    if (ImGui::Button("Reset selection")) {
+        quantities_.clear();
+        operations_.clear();
+        operationAmounts_.clear();
+        resetMinigame();
+    }
 
     const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
     const auto& knowledge = session.state().crafting.knowledge;
@@ -525,6 +691,15 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 selected->id) ? knowledge.recipeCrafts.at(selected->id) : 0);
             if (level < 2) ImGui::TextDisabled("More practice reveals more process detail.");
             ImGui::EndTooltip();
+        }
+        if (!selected->attributeRequirements.empty()) {
+            std::string requirements;
+            for (const auto& [id, value] : selected->attributeRequirements) {
+                if (!requirements.empty()) requirements += ", ";
+                requirements += id + " " +
+                    std::to_string(static_cast<int>(std::lround(value)));
+            }
+            ImGui::TextDisabled("Requires: %s", requirements.c_str());
         }
     }
     if (freeCraft_) {

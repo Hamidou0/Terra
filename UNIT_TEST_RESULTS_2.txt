@@ -46,6 +46,11 @@ New coverage added after the first test run
 - Amount changes alter the deterministic fingerprint.
 - Amounts outside a process's configured range are rejected.
 - Free Craft evaluates without a selected schematic, records a closest match, and starts unidentified with an Unknown name.
+- Crafting challenge difficulty is neutral at the requirement, very easy at 30% above, and nearly impossible at 20% below.
+- Failed minigame material loss consumes available lots and rejects unavailable lots atomically.
+- Appraisal without a crafting NPC is rejected.
+- NPC appraisal charges the configured fee, reveals the item name, and does not grant the recipe.
+- New games spawn sixteen persistent town NPCs, including alchemists and crafting service metadata.
 
 Failures
 --------
@@ -54,15 +59,14 @@ None.
 Skipped features
 ----------------
 These remain documented future work rather than test failures:
-- Real-time cursor-driven focus-circle rendering.
-- Real-time moving hammer-zone and rune-channel UI.
-- One-click auto-craft/auto-forge execution UI.
+- Rune-channel minigame UI.
+- Automated auto-craft/auto-forge execution beyond the existing batch path.
 - Full ordinary-death rollback integration for crafting knowledge.
-- NPC crafters using the evaluator.
+- NPC crafters using the evaluator for production, beyond appraisal services.
 
 Verification
 ------------
 - Build: success.
-- Unit checks: 1574/1574 passed.
+- Unit checks: 1589/1589 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

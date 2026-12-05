@@ -2,7 +2,26 @@
 
 #include "core/Crafting.h"
 
+#include <string>
+#include <unordered_map>
+#include <vector>
+
 namespace terra::systems {
+
+// Difficulty of a crafting minigame relative to a recipe's attribute
+// requirements. At the required values difficultyScale is 1.0; 30% above is
+// very easy (0.35) and 20% below is nearly impossible (3.0).
+struct CraftingChallenge {
+    double ratio{1.0};
+    double difficultyScale{1.0};
+    bool nearlyImpossible{false};
+    std::vector<std::string> shortfalls;
+};
+
+CraftingChallenge evaluateCraftingChallenge(
+    const std::unordered_map<std::string, double>& requirements,
+    const std::unordered_map<std::string, double>& attributes,
+    double recipeDifficulty = 20.0);
 
 // Headless alchemy focus minigame. Rendering and cursor input are external; the
 // state machine only consumes time and whether the cursor was inside the circle.

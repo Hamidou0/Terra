@@ -205,16 +205,6 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::SameLine();
             }
             if (crafted) {
-                if (crafted->unidentified) {
-                    if (ImGui::SmallButton(("Appraise##" + identifier).c_str())) {
-                        core::Command command;
-                        command.type = core::CommandType::AppraiseItem;
-                        command.targetId = identifier;
-                        const auto result = session.execute(command);
-                        session.setStatus(result.message);
-                    }
-                    ImGui::SameLine();
-                }
                 if (ImGui::SmallButton(("Rename##" + identifier).c_str())) {
                     renameInstance_ = identifier;
                     std::snprintf(renameBuffer_, sizeof(renameBuffer_), "%s", crafted->name.c_str());
@@ -299,6 +289,49 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
         ImGui::SameLine();
         if (ImGui::Button("Cancel")) renameInstance_.clear();
+    }
+
+    if (ImGui::CollapsingHeader("Crafting appraisal", ImGuiTreeNodeFlags_DefaultOpen)) {
+        bool anyUnknown = false;
+        for (const auto& crafted : session.state().crafting.craftedItems) {
+            if (!crafted.unidentified) continue;
+            const bool owned = std::any_of(character.inventory.stacks.begin(),
+                character.inventory.stacks.end(), [&crafted](const auto& stack) {
+                    return stack.instanceId == crafted.instanceId;
+                });
+            if (!owned) continue;
+            anyUnknown = true;
+            ImGui::PushID(crafted.instanceId.c_str());
+            ImGui::Text("%s — fee %d spirit stones", crafted.name.c_str(),
+                session.appraisalFee(crafted));
+            const std::string domain = session.craftingDomainForItem(crafted);
+            bool offered = false;
+            for (const auto& npc : session.state().world.npcs) {
+                if (!npc.alive || npc.settlementId != session.state().currentTownId) continue;
+                if (npc.currentLocationId != npc.workplaceId) continue;
+                if (std::find(npc.craftingDomains.begin(), npc.craftingDomains.end(), domain) ==
+                    npc.craftingDomains.end()) continue;
+                offered = true;
+                const std::string label = "Appraise at " + npc.character.name +
+                    " (" + npc.occupation + ")##" + npc.persistentId;
+                if (ImGui::SmallButton(label.c_str())) {
+                    core::Command command;
+                    command.type = core::CommandType::AppraiseItem;
+                    command.targetId = crafted.instanceId;
+                    command.actorId = npc.persistentId;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::SameLine();
+            }
+            if (offered) ImGui::NewLine();
+            else
+                ImGui::TextDisabled("No %s crafter is at their workshop in this town.",
+                    domain.c_str());
+            ImGui::PopID();
+        }
+        if (!anyUnknown)
+            ImGui::TextDisabled("No unidentified crafted items need appraisal.");
     }
 
     if (!toRemove.empty()) {

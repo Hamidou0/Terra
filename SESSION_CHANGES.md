@@ -543,3 +543,22 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraRPG.exe` launches and remains running.
 
+
+## 46. NPC appraisal, attribute-scaled minigames, and crafting panel controls
+
+- Moved appraisal out of the inventory action list and into crafting NPC services. Alchemists appraise alchemy results; armorers and weaponsmiths appraise forging results.
+- Added an Alchemy Pavilion building and an Alchemist NPC to each starter town, plus persisted crafting-domain metadata on NPCs.
+- Appraisal requires a living crafting NPC in the current town, at their workshop during working hours, with the matching crafting domain. It charges a configured fee and reveals the item name without granting the recipe.
+- Added recipe attribute requirements. Each schematic now specifies the attributes needed for comfortable control.
+- Minigame difficulty uses the worst actual-to-required attribute ratio: neutral at the requirement, very easy at 30% above, nearly impossible at 20% below, and harsher below that. Recipe difficulty also scales the result independently, with difficulty 20 as neutral. The scaled difficulty changes alchemy focus-circle radius and movement and forging marker speed and target-band width.
+- Added material filters to the crafting panel: category, text/tag search, and owned-only.
+- Added Clear materials and Reset selection controls; process plans retain their own Clear control.
+- Failing an alchemy or forging minigame now consumes the selected materials immediately. The failure message persists and the minigame can be retried only after selecting fresh materials.
+- Replaced the HUD time-speed slider with fixed 0.25x, 0.5x, 1x, 2x, and 4x choices.
+
+## 47. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all 1589 checks passed.
+- `build\Debug\TerraRPG.exe` launches and remains running.

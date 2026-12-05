@@ -604,7 +604,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.lodgingHours = buildingJson.value("lodgingHours", 8);
                 if (building.serviceType != "general_store" && building.serviceType != "armorer" &&
                     building.serviceType != "weaponsmith" && building.serviceType != "library" &&
-                    building.serviceType != "tavern")
+                    building.serviceType != "tavern" && building.serviceType != "alchemist")
                     throw std::runtime_error("Unknown town service type: " + building.serviceType);
                 if (building.mealPrice < 0.0 || building.mealHungerReduction < 0.0 ||
                     building.lodgingPrice < 0.0 || building.lodgingHours <= 0)
@@ -618,6 +618,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 requireUnique(npcIds, npc.id, "town npc");
                 npc.name = npcJson.at("name").get<std::string>();
                 npc.occupation = npcJson.at("occupation").get<std::string>();
+                npc.craftingDomains = stringArray(npcJson, "craftingDomains");
                 npc.buildingId = npcJson.value("buildingId", std::string{});
                 npc.homeId = npcJson.value("homeId", std::string{});
                 npc.workStartHour = npcJson.value("workStartHour", 8);

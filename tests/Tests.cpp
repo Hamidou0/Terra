@@ -1198,8 +1198,8 @@ int main() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         session.beginNewGame(hero);
-        check(session.state().world.npcs.size() == 14,
-            "new game spawns fourteen persistent town NPCs");
+        check(session.state().world.npcs.size() == 16,
+            "new game spawns sixteen persistent town NPCs");
         check(session.state().townStock.size() == 2, "new game initializes both town stocks");
         session.state().hoursIntoDay = 12.0;
         session.character().spiritStones = 100;
@@ -4647,6 +4647,89 @@ int main() {
             check(freeResult.item.name.rfind("Unknown ", 0) == 0,
                 "unidentified free craft uses an Unknown name");
         }
+    }
+
+    // Crafting minigame difficulty follows recipe attribute requirements.
+    {
+        std::unordered_map<std::string, double> requirements{{"strength", 5.0}};
+        std::unordered_map<std::string, double> attributes{{"strength", 5.0}};
+        const auto balanced = terra::systems::evaluateCraftingChallenge(requirements, attributes);
+        checkNear(balanced.difficultyScale, 1.0, 1.0e-9,
+            "crafting challenge is neutral at the required attribute");
+        attributes["strength"] = 6.5;
+        const auto above = terra::systems::evaluateCraftingChallenge(requirements, attributes);
+        checkNear(above.difficultyScale, 0.35, 1.0e-9,
+            "crafting challenge is very easy at 30% above requirement");
+        attributes["strength"] = 4.0;
+        const auto below = terra::systems::evaluateCraftingChallenge(requirements, attributes);
+        check(below.nearlyImpossible && below.difficultyScale >= 2.99,
+            "crafting challenge is nearly impossible 20% below requirement");
+        attributes["strength"] = 3.0;
+        const auto farBelow = terra::systems::evaluateCraftingChallenge(requirements, attributes);
+        check(farBelow.difficultyScale > below.difficultyScale,
+            "crafting challenge keeps scaling below the requirement");
+    }
+
+    // Failed minigames consume the selected materials.
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(session.character(), "spirit_ginseng", 2),
+            "material-loss session receives ginseng");
+        std::string message;
+        const int before = inventoryQuantity(session.character(), "spirit_ginseng");
+        check(session.consumeCraftingMaterials({{"spirit_ginseng", 1.0}}, message),
+            "failed minigame material loss succeeds");
+        check(inventoryQuantity(session.character(), "spirit_ginseng") == before - 1,
+            "failed minigame consumes the selected material");
+        check(session.consumeCraftingMaterials({{"spirit_ginseng", 5.0}}, message) == false,
+            "failed minigame loss rejects unavailable quantities");
+        check(inventoryQuantity(session.character(), "spirit_ginseng") == before - 1,
+            "failed loss does not partially consume unavailable quantities");
+    }
+
+    // Appraisal is an NPC crafting service, not a free inventory action.
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        session.character().spiritStones = 100;
+        terra::core::CraftedItemInstance item;
+        item.instanceId = "appraise_test";
+        item.family = "weapon";
+        item.templateId = "iron_sword";
+        item.name = "Unknown Blade";
+        item.baseName = "Iron Blade";
+        item.unidentified = true;
+        item.matchedSchematicId = "iron_blade";
+        session.state().crafting.craftedItems.push_back(item);
+        const auto sword = fixture.items.items().find("iron_sword");
+        check(sword != fixture.items.items().end(), "appraisal test finds the iron sword item");
+        if (sword != fixture.items.items().end())
+            session.character().inventory.addInstance(sword->second, item.instanceId, 10);
+        session.state().currentTownId = "green_river_town";
+        for (auto& npc : session.state().world.npcs)
+            if (npc.persistentId == "green_river_weaponsmith")
+                npc.currentLocationId = npc.workplaceId;
+        terra::core::Command command;
+        command.type = terra::core::CommandType::AppraiseItem;
+        command.targetId = item.instanceId;
+        const auto rejected = session.execute(command);
+        check(!rejected.success, "appraisal without a crafting NPC is rejected");
+        command.actorId = "green_river_weaponsmith";
+        const int fee = session.appraisalFee(item);
+        const auto accepted = session.execute(command);
+        check(accepted.success, "crafting NPC appraisal succeeds: " + accepted.message);
+        check(session.character().spiritStones == 100 - fee,
+            "appraisal charges the crafting NPC service fee");
+        const auto* resolved = session.craftedItem(item.instanceId);
+        check(resolved && !resolved->unidentified && resolved->name == "Iron Blade",
+            "NPC appraisal reveals the crafted item name");
+        check(std::find(session.state().crafting.knowledge.discoveredSchematics.begin(),
+                session.state().crafting.knowledge.discoveredSchematics.end(), "iron_blade") ==
+                session.state().crafting.knowledge.discoveredSchematics.end(),
+            "appraisal does not grant the recipe");
     }
 
     if (failures == 0) {

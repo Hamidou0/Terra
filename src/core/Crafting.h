@@ -140,6 +140,9 @@ struct SchematicDefinition {
     double difficulty{10.0};
     std::string requiredSkill{"alchemy"};
     int requiredLevel{1};
+    // Attribute values expected for comfortable control of this recipe. The
+    // crafting minigame scales with the worst ratio of actual to required.
+    std::unordered_map<std::string, double> attributeRequirements;
     // 0 = sparse, 1 = partial, 2 = full. Recipes improve with practice.
     int detailLevel{2};
     bool revealsIngredients{true};

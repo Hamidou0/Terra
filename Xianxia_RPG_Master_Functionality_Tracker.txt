@@ -204,7 +204,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 
 8. OVERWORLD, SETTLEMENT, TIME, AND DISCOVERY
 =============================================
-[~] Implement a shared clock advanced by explicit actions and real time on playable screens. It advances whole in-game hours and days through the shared activity/needs/injury/NPC/restock path; it pauses in the main menu and character creation. HUD speed control defaults to 0.5x (120 real seconds per in-game hour at default balance), and Repeat Last Activity is available after completion.
+[~] Implement a shared clock advanced by explicit actions and real time on playable screens. It advances whole in-game hours and days through the shared activity/needs/injury/NPC/restock path; it pauses in the main menu and character creation. HUD speed control defaults to 0.5x (120 real seconds per in-game hour at default balance) and offers fixed 0.25x, 0.5x, 1x, 2x, and 4x choices; Repeat Last Activity is available after completion.
 [~] Allow stopping activities and explicit interruption through a GameSession hook while preserving earned gains. The configured per-hour world-event interruption chance is consumed, and resumed activity progress is reported after load; richer authored events and activity queues remain pending.
 [ ] Implement learnable scheduling skill.
 [?] Finalize whether UI/menu pausing freezes the simulation; “everything keeps moving” supersedes old strict stationary/menu pause rule.
@@ -217,14 +217,14 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Implement walkable isometric settlements and interiors, interaction points, depth sorting/path display.
 [ ] Implement public/private doors and entry methods: open, brute force, Qi blast, silent skill.
 [ ] Brute force alerts; Qi blast damages structure/increases hostility/bounty; stealth/illusion/lock skills enable silent entry.
-[~] Add two starter-town service rosters with general store, armorer, weaponsmith, library, and tavern; these are service panels, not walkable facilities. Direct travel between towns costs four clock hours; stock restocks on a configured day interval; unavailable service NPCs report return time and dialogue. Each town has five service NPCs and two residents whose identities are generated once and saved (14 total); service availability follows work schedules. Current library stock includes combat-technique manuals, not ordinary books or cultivation-method manuals. Other facilities and farming/business/job services remain pending.
+[~] Add two starter-town service rosters with general store, armorer, weaponsmith, alchemy pavilion, library, and tavern; these are service panels, not walkable facilities. Direct travel between towns costs four clock hours; stock restocks on a configured day interval; unavailable service NPCs report return time and dialogue. Each town has six service NPCs and two residents whose identities are generated once and saved (16 total); service availability follows work schedules. Current library stock includes combat-technique manuals, not ordinary books or cultivation-method manuals. Other facilities and farming/business/job services remain pending.
 [ ] Implement utility arts: appraisal, charm, illusion/mirage, stealth, aura concealment, disguise, rumor/dialogue, beast pacification.
 [ ] Illusion can conceal visible race traits (skin/eyes/horns/fur), aura, and identity; it never changes physical stats/anatomy.
 [ ] Divine Sense/Insight/investigation/witnesses/records may expose true traits or secret affiliations based on capability.
 
 9. NPCs, ECONOMY, FAMILIES, ORGANIZATIONS
 =========================================
-[~] Persist 14 configured starter-town NPC identities and generated character state; update age/life stage by day, home/work location from schedules, and needs on clock advances. Detailed/summarized flags exist, but autonomous decisions, population change, inter-town migration, family events, jobs, and full simulation remain pending.
+[~] Persist 16 configured starter-town NPC identities and generated character state; update age/life stage by day, home/work location from schedules, and needs on clock advances. Crafting-service NPCs carry appraisal domains. Detailed/summarized flags exist, but autonomous decisions, population change, inter-town migration, family events, jobs, and full simulation remain pending.
 [ ] Persist NPC identity, traits, ancestry, age, attributes, methods/techniques, family, relationship history, possessions, organization, goals/state.
 [~] Update NPC service locations and schedule-derived needs on clock advances; daily simulation also ages NPCs and adds a tiny placeholder cultivation-progress increment (different for detailed/distant flags). Detailed decisions and summarized distant behavior remain TODO.
 [ ] Support NPC migration/travel between towns and carry identity/family/relationship/history.
@@ -294,7 +294,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Settlement UI for family/relationships, lineage resources, clan/sect ranks and contributions, jobs, farming/business, economy.
 [ ] Rumor/inquiry UI for major events and NPC knowledge.
 [ ] Isometric map/city HUD, fog, path, interaction cues, facility entry.
-[~] Crafting screen provides material selection, ordered process planning, real-time alchemy focus and forging smelt/hammer/quench minigames, Free Craft matching, unknown-item appraisal/renaming, recipe detail/evolution, preview, craft/batch craft, result feedback, knowledge status, and checkpoint controls. Rune-channel UI and fully animated minigame presentation remain pending.
+[~] Crafting screen provides filtered material selection, ordered process planning, real-time alchemy focus and forging smelt/hammer/quench minigames whose difficulty scales with recipe attribute requirements, Free Craft matching, unknown-item renaming, recipe detail/evolution, clear/restart controls, preview, craft/batch craft, result feedback, knowledge status, and checkpoint controls. Failed minigames consume the selected materials. Unknown items are appraised by alchemist, armorer, or weaponsmith NPCs for a fee; appraisal reveals the name without granting the recipe. Rune-channel UI and fully animated minigame presentation remain pending.
 [ ] Legacy artifact review screen and heir selection/will inheritance UI.
 
 13. CROSS-SYSTEM INTERACTION ACCEPTANCE CHECKLIST

@@ -492,6 +492,15 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                           session.towns().currentHour(state) < npc.workEndHour;
                     ImGui::BulletText("%s — %s (%s)", npc.character.name.c_str(),
                         npc.occupation.c_str(), working ? "working" : "away");
+                    if (!npc.craftingDomains.empty()) {
+                        std::string domains;
+                        for (const auto& domain : npc.craftingDomains) {
+                            if (!domains.empty()) domains += "/";
+                            domains += domain;
+                        }
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("[appraises %s]", domains.c_str());
+                    }
                     if (!npc.dialogue.empty()) ImGui::TextDisabled("  \"%s\"", npc.dialogue.c_str());
                 }
             }
@@ -525,6 +534,15 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     const auto& npc = state.world.npcs[index];
                     ImGui::BulletText("%s — %s in %s", npc.character.name.c_str(), npc.occupation.c_str(),
                         npc.settlementId.c_str());
+                    if (!npc.craftingDomains.empty()) {
+                        std::string domains;
+                        for (const auto& domain : npc.craftingDomains) {
+                            if (!domains.empty()) domains += "/";
+                            domains += domain;
+                        }
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("[appraises %s]", domains.c_str());
+                    }
                 }
             }
             ImGui::EndTabItem();

@@ -27,6 +27,10 @@
     "failureThreshold": 0.5,
     "overworkPenalty": 0.10
   },
+  "appraisal": {
+    "baseFee": 5.0,
+    "feePerDifficulty": 0.25
+  },
   "autoCraft": {
     "successesRequired": 10.0,
     "efficiencyBonus": 0.05,

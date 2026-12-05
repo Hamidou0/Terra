@@ -12,6 +12,8 @@ struct Npc {
     Character character;
     std::string settlementId;
     std::string occupation;
+    // Crafting domains this NPC can appraise (alchemy, forging, ...).
+    std::vector<std::string> craftingDomains;
     std::string workplaceId;
     std::string homeId;
     std::string dialogue;

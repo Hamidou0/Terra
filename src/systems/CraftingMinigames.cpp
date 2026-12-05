@@ -23,6 +23,44 @@ double trait(const core::Batch& batch, const std::string& id) {
 }
 } // namespace
 
+CraftingChallenge evaluateCraftingChallenge(
+        const std::unordered_map<std::string, double>& requirements,
+        const std::unordered_map<std::string, double>& attributes,
+        double recipeDifficulty) {
+    CraftingChallenge challenge;
+    if (requirements.empty()) return challenge;
+    bool evaluated = false;
+    for (const auto& [attributeId, required] : requirements) {
+        if (required <= 0.0) continue;
+        const auto found = attributes.find(attributeId);
+        const double actual = found == attributes.end() ? 0.0 : found->second;
+        const double ratio = actual / required;
+        if (!evaluated || ratio < challenge.ratio) challenge.ratio = ratio;
+        evaluated = true;
+        if (ratio < 1.0) challenge.shortfalls.push_back(attributeId);
+    }
+    if (!evaluated) challenge.ratio = 1.0;
+    // Piecewise curve with a flat "very easy" band once the character is 30%
+    // above the requirement and a steep penalty below it. At 20% below the
+    // requirement the scale is 3.0; at 40% below it reaches the clamp.
+    if (challenge.ratio >= 1.3) {
+        challenge.difficultyScale = 0.35;
+    } else if (challenge.ratio >= 1.0) {
+        challenge.difficultyScale = 0.35 +
+            (1.3 - challenge.ratio) / 0.3 * 0.65;
+    } else {
+        challenge.difficultyScale = 1.0 +
+            (1.0 - challenge.ratio) / 0.2 * 2.0;
+    }
+    // Recipe difficulty contributes independently of the wielder's attributes.
+    // A difficulty-20 recipe is neutral; easier and harder recipes scale gently.
+    const double difficultyFactor = clamp(recipeDifficulty / 20.0, 0.7, 1.6);
+    challenge.difficultyScale = clamp(challenge.difficultyScale * difficultyFactor,
+        0.30, 7.5);
+    challenge.nearlyImpossible = challenge.difficultyScale >= 2.5;
+    return challenge;
+}
+
 void AlchemyMinigame::begin(const core::AlchemyParameters& parameters) {
     parameters_ = parameters;
     elapsedSeconds_ = 0.0;

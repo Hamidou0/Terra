@@ -19,6 +19,7 @@ private:
     void drawMinigame(app::GameSession& session);
     void drawResult(app::GameSession& session);
     void resetMinigame();
+    void loseMinigameMaterials(app::GameSession& session);
     std::string requestSignature(const app::GameSession& session) const;
 
     int domainIndex_{0};
@@ -27,6 +28,9 @@ private:
     std::unordered_map<std::string, int> quantities_;
     std::vector<std::string> operations_;
     std::vector<int> operationAmounts_;
+    int materialFilter_{0};
+    bool ownedOnly_{false};
+    char materialSearch_[64]{};
     core::ExecutionScores scores_;
     bool minigameActive_{false};
     bool minigameReady_{false};
@@ -42,6 +46,9 @@ private:
     double quenchScore_{0.0};
     std::string minigameMessage_;
     std::string minigameSignature_;
+    std::string minigameChallengeText_;
+    systems::CraftingChallenge minigameChallenge_;
+    std::unordered_map<std::string, double> minigameRequirements_;
     core::CraftResult preview_;
     core::CraftResult lastResult_;
     bool hasPreview_{false};

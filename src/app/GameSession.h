@@ -77,6 +77,16 @@ public:
     core::CraftResult craft(const core::CraftRequest& request);
     core::CraftResult previewCraft(const core::CraftRequest& request) const;
     const core::CraftedItemInstance* craftedItem(const std::string& instanceId) const;
+    // Consumes crafting materials after a failed minigame. Returns false and
+    // leaves inventory untouched when the requested lots are not available.
+    bool consumeCraftingMaterials(const std::vector<core::MaterialLot>& lots,
+                                  std::string& message);
+    const core::Npc* npc(const std::string& persistentId) const;
+    // Crafting domain that can appraise a crafted item, inferred from its
+    // matched schematic or output family.
+    std::string craftingDomainForItem(const core::CraftedItemInstance& item) const;
+    // Service fee for appraising a crafted item at a crafting NPC.
+    int appraisalFee(const core::CraftedItemInstance& item) const;
     // Technique stats with mastery, affinity, and equipped-weapon effects.
     core::CombatSkill combatSkill(const core::Character& character,
                                   const registry::TechniqueDefinition& technique) const;

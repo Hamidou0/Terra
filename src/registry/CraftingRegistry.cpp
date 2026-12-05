@@ -171,6 +171,10 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
         balance_.divineSenseFeedbackMinimum = integer(freeCraft, "divineSenseFeedbackMinimum",
                                                       balance_.divineSenseFeedbackMinimum);
         balance_.starterSchematicIds = readStrings(freeCraft, "starterSchematicIds");
+        const auto& appraisal = balanceRoot.value("appraisal", json::object());
+        balance_.appraisalBaseFee = number(appraisal, "baseFee", balance_.appraisalBaseFee);
+        balance_.appraisalFeePerDifficulty = number(appraisal, "feePerDifficulty",
+            balance_.appraisalFeePerDifficulty);
         const auto& autoCraft = balanceRoot.value("autoCraft", json::object());
         balance_.autoCraftSuccessesRequired = number(autoCraft, "successesRequired",
                                                      balance_.autoCraftSuccessesRequired);
@@ -403,6 +407,13 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             schematic.targetProperties = readRanges(entry, "targetProperties");
             schematic.targetOperationAmounts = readRanges(entry, "targetOperationAmounts");
             schematic.weights = readMap(entry, "weights");
+            schematic.attributeRequirements = readMap(entry, "attributeRequirements");
+            for (const auto& [attributeId, requirement] : schematic.attributeRequirements) {
+                (void)attributeId;
+                if (requirement <= 0.0)
+                    throw std::runtime_error("Invalid schematic attribute requirement: " +
+                        schematic.id);
+            }
             for (const auto& [processId, range] : schematic.targetOperationAmounts) {
                 (void)range;
                 if (!processIndex_.contains(processId))

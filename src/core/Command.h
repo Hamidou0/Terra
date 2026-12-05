@@ -42,6 +42,8 @@ enum class CommandType {
 struct Command {
     CommandType type{CommandType::AdvanceDay};
     std::string targetId;
+    // NPC or other actor providing a service (for example appraisal).
+    std::string actorId;
     std::string locationId;
     std::string buildingId;
     double amount{1.0};

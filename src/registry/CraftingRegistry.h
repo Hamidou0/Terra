@@ -44,6 +44,8 @@ struct CraftingBalance {
     int recipeEvolutionMaximumLevel{2};
     int insightFeedbackMinimum{4};
     int divineSenseFeedbackMinimum{1};
+    double appraisalBaseFee{5.0};
+    double appraisalFeePerDifficulty{0.25};
     std::vector<std::string> starterSchematicIds;
     std::vector<std::string> knownTags;
     std::vector<std::string> knownRoles;

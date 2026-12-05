@@ -792,7 +792,8 @@ core::Character characterFromJson(const json& source) {
 
 json toJson(const core::Npc& npc) {
     return {{"persistentId", npc.persistentId}, {"settlementId", npc.settlementId},
-            {"occupation", npc.occupation}, {"workplaceId", npc.workplaceId},
+            {"occupation", npc.occupation}, {"craftingDomains", npc.craftingDomains},
+            {"workplaceId", npc.workplaceId},
             {"homeId", npc.homeId}, {"dialogue", npc.dialogue},
             {"workStartHour", npc.workStartHour}, {"workEndHour", npc.workEndHour},
             {"currentLocationId", npc.currentLocationId},
@@ -807,6 +808,8 @@ core::Npc npcFromJson(const json& source) {
     npc.persistentId = source.value("persistentId", std::string{});
     npc.settlementId = source.value("settlementId", std::string{});
     npc.occupation = source.value("occupation", std::string{});
+    if (source.contains("craftingDomains"))
+        npc.craftingDomains = source.at("craftingDomains").get<std::vector<std::string>>();
     npc.workplaceId = source.value("workplaceId", std::string{});
     npc.homeId = source.value("homeId", std::string{});
     npc.dialogue = source.value("dialogue", std::string{});

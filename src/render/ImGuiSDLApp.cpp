@@ -17,6 +17,7 @@
 #include <imgui_impl_sdlrenderer3.h>
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace terra::render {
 
@@ -105,10 +106,17 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
                 "Day %lld   %02d:%02d   %s", state.world.day, hour, minute, phase);
             ImGui::SameLine(0.0f, 24.0f);
-            float speed = static_cast<float>(session.worldClockSpeedMultiplier());
-            ImGui::SetNextItemWidth(130.0f);
-            if (ImGui::SliderFloat("Time speed", &speed, 0.1f, 4.0f, "%.2fx"))
-                session.setWorldClockSpeedMultiplier(speed);
+            ImGui::TextUnformatted("Time speed");
+            const double speeds[] = {0.25, 0.5, 1.0, 2.0, 4.0};
+            const char* speedLabels[] = {"0.25x", "0.5x", "1x", "2x", "4x"};
+            for (int index = 0; index < 5; ++index) {
+                ImGui::SameLine();
+                const bool selected =
+                    std::abs(session.worldClockSpeedMultiplier() - speeds[index]) < 1.0e-6;
+                if (ImGui::RadioButton((std::string(speedLabels[index]) + "##clock").c_str(),
+                        selected))
+                    session.setWorldClockSpeedMultiplier(speeds[index]);
+            }
             if (state.activity.active) {
                 ImGui::SameLine(0.0f, 24.0f);
                 ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),
