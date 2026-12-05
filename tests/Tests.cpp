@@ -4826,6 +4826,39 @@ int main() {
                 "tiered pill output has scaled Qi restoration");
     }
 
+    // Everyday jobs, activities, and basic combat do not train Divine Sense.
+    {
+        for (const auto& activity : data.activities()) {
+            check(!activity.attributeXpPerHour.contains("divine_sense"),
+                "generic activity does not train Divine Sense: " + activity.id);
+            check(std::find(activity.attributeIds.begin(), activity.attributeIds.end(),
+                    "divine_sense") == activity.attributeIds.end(),
+                "generic activity does not list Divine Sense: " + activity.id);
+        }
+        for (const auto& style : data.combatStyles()) {
+            check(!style.trainingXpPerHour.contains("divine_sense"),
+                "combat style training does not train Divine Sense: " + style.id);
+        }
+        for (const auto& technique : data.techniques()) {
+            check(!technique.attributeXpPerHour.contains("divine_sense"),
+                "combat technique does not train Divine Sense: " + technique.id);
+        }
+
+        auto student = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8099);
+        student.attributes["divine_sense"].experience = 0.0;
+        terra::systems::ActivityEngine activities(data, fixture.items, fixture.balance);
+        terra::core::ActivityState study;
+        std::string studyError;
+        check(activities.start(study, student, terra::core::ActivityKind::Activity,
+            "study", 1, studyError), "study activity starts for Divine Sense check: " + studyError);
+        const double before = student.attributes["divine_sense"].experience;
+        check(activities.advanceHour(student, study).success,
+            "study advances for Divine Sense check");
+        checkNear(student.attributes["divine_sense"].experience, before, 1.0e-9,
+            "study does not award Divine Sense XP");
+    }
+
     // Combat styles, trainer caps, style bonuses, and activity homes.
     {
         const auto* swordStyle = data.combatStyle("sword");

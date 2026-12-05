@@ -1,13 +1,13 @@
-# Terra — Session Change Log
+﻿# Terra â€” Session Change Log
 
 This file records the changes made during the current implementation session so they can be reviewed and tracked. It covers the Milestone A foundation work, the combat sandbox / two-phase combat work, Master Mode character setup, and the cultivation realm/talent/cost/difficulty overhaul.
 
 ## 1. Build, project structure, and tooling
 
 - Split the build into three CMake targets:
-  - `TerraDomain` — data/registry, core, systems. No SDL/ImGui dependency.
-  - `TerraRPG` — SDL3/Dear ImGui presentation layer.
-  - `TerraTests` — domain smoke tests run through CTest.
+  - `TerraDomain` â€” data/registry, core, systems. No SDL/ImGui dependency.
+  - `TerraRPG` â€” SDL3/Dear ImGui presentation layer.
+  - `TerraTests` â€” domain smoke tests run through CTest.
 - Added `TERRA_DATA_DIR` as a public compile definition for the domain target.
 - Added a post-build data copy into the executable directory.
 - Added/save-directory compile definition for JSON saves.
@@ -140,7 +140,7 @@ This file records the changes made during the current implementation session so 
 
 ## 9. Master Mode
 
-- Added **Debug Tools → Master Mode** to the main menu. It uses the same character-creation flow as New Game.
+- Added **Debug Tools â†’ Master Mode** to the main menu. It uses the same character-creation flow as New Game.
 - Master Mode starts a fresh draft and exposes editable setup controls before the journey begins:
   - core attribute numeric values, potential grades, and experience
   - age, maximum lifespan, and movement multiplier
@@ -154,7 +154,7 @@ This file records the changes made during the current implementation session so 
 - Added `CharacterCreationScreen::startFresh(bool masterMode)` so New Game and Master Mode both reset stale creation state.
 - Beginning a Master Mode journey starts the normal game with the edited character while retaining the Master Mode flag for in-game sandbox controls.
 - Master Mode is recorded on `GameState::masterMode` and persisted in saves, so the flag survives the journey and is restored on load.
-- Added a **Master Mode — Qi Sandbox** section to the Cultivation screen: an arbitrary-amount field plus a button that issues `MasterAdjustQi` to add the entered value to both current Qi and maximum Qi. The command rejects non-positive amounts and is unavailable outside Master Mode.
+- Added a **Master Mode â€” Qi Sandbox** section to the Cultivation screen: an arbitrary-amount field plus a button that issues `MasterAdjustQi` to add the entered value to both current Qi and maximum Qi. The command rejects non-positive amounts and is unavailable outside Master Mode.
 - Extended the save/load round-trip test to cover the persisted Master Mode flag.
 - Updated `README.md`, the mechanics specification, and the functionality tracker for Master Mode.
 
@@ -429,17 +429,17 @@ This file records the changes made during the current implementation session so 
 
 ## 34. Combat feedback, anatomy protection, UI filters, and sandbox polish
 
-- Fixed Phase 1 defense feedback so selected defense techniques report “defended” rather than “failed” when some damage gets through; only Quick Defense can fail.
+- Fixed Phase 1 defense feedback so selected defense techniques report â€œdefendedâ€ rather than â€œfailedâ€ when some damage gets through; only Quick Defense can fail.
 - Added player anatomy condition bars with a distinct gold presentation in Sparring.
 - Damaged arms now increase the chance to hit the head/torso.
 - Heart, lungs, and dantians are protected by the torso: 1% base hit chance at full torso condition, rising as torso condition falls. Techniques can add per-node targeting bonuses.
 - Restarting a bout resets the sparring partner's anatomy to full.
-- Added real-time clock speed control (default 0.5×, so 120 seconds per game hour) and world time display.
+- Added real-time clock speed control (default 0.5Ã—, so 120 seconds per game hour) and world time display.
 - Armor now loses durability whenever it absorbs any damage, even if the player takes none; perfect evasion still avoids armor damage.
 - Added Master Mode verbose combat-log toggle and detailed attack/armor calculation output.
 - Added category filters to inventory, merchant stock, and sell lists, plus a sell-amount input.
 - Fixed duplicate stack-row IDs with per-stack ImGui IDs; durability gear no longer stacks while stackable items merge.
-- Added the default “Do Nothing” defense technique and exposed verbose logging in the combat sandbox.
+- Added the default â€œDo Nothingâ€ defense technique and exposed verbose logging in the combat sandbox.
 - Added tests for arm exposure, torso-protected organs, armor durability on fully absorbed hits, and stack behavior.
 
 ## 35. Fixed global clock HUD placement
@@ -631,4 +631,18 @@ This file records the changes made during the current implementation session so 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all 1676 checks passed.
+- `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 56. Divine Sense training restriction
+
+- Removed Divine Sense XP from generic activities and everyday jobs: Study and Guard Duty now train only Insight and Strength respectively.
+- Removed Divine Sense XP from combat-style training rates and from all combat-technique training credit, including Basic Defense.
+- Divine Sense growth is now reserved for explicitly special sources such as special jobs/items, cultivation methods, realm effects, and other configured exceptions.
+- Added data and runtime checks that generic activities, combat techniques, and combat-style training do not award Divine Sense XP.
+
+## 57. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all 1731 checks passed.
 - `build\Debug\TerraRPG.exe` launches and remains running.

@@ -70,6 +70,10 @@ New coverage added after the first test run
 - Style training records the trainer cap and grants style experience over time.
 - Arena sparring setup carries the trainer, style, and trainer rank.
 - Combat style progress persists through save/load.
+- Generic activities and everyday jobs do not train Divine Sense.
+- Combat-style training rates do not include Divine Sense.
+- Combat techniques no longer award Divine Sense XP.
+- A one-hour Study activity leaves Divine Sense XP unchanged.
 
 Failures
 --------
@@ -86,6 +90,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1676/1676 passed.
+- Unit checks: 1731/1731 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

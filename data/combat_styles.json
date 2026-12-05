@@ -134,7 +134,7 @@
       "category": "elemental",
       "elementId": "water",
       "description": "Yielding redirection, sustained defense, and tidal pressure. Applies to water techniques.",
-      "trainingXpPerHour": { "qi_control": 0.7, "insight": 0.4, "divine_sense": 0.2 },
+      "trainingXpPerHour": { "qi_control": 0.7, "insight": 0.4 },
       "affinityXpPerHour": 1.0,
       "bonusPerLevel": { "damage": 0.012, "speed": 0.004, "physicalDefense": 0.009, "soulDefense": 0.014, "staminaCostReduction": 0.008, "qiCostReduction": 0.012 },
       "levels": [
@@ -161,7 +161,7 @@
       "category": "elemental",
       "elementId": "lightning",
       "description": "Explosive acceleration, piercing discharge, and punishing tempo. Applies to lightning techniques.",
-      "trainingXpPerHour": { "qi_control": 0.7, "spiritual_essence": 0.5, "divine_sense": 0.2 },
+      "trainingXpPerHour": { "qi_control": 0.7, "spiritual_essence": 0.5 },
       "affinityXpPerHour": 1.0,
       "bonusPerLevel": { "damage": 0.016, "speed": 0.006, "physicalDefense": 0.007, "soulDefense": 0.009, "staminaCostReduction": 0.009, "qiCostReduction": 0.010 },
       "levels": [

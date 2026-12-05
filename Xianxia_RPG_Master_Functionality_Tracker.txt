@@ -52,6 +52,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Implement persistent Character/NPC data model shared by player and NPCs (Character is shared by both; NPC still wraps it).
 [x] Implement identity, name, age, life stage, race, subrace, ancestry, dominant racial blend, and history.
 [~] Implement nine core attributes: Strength, Dexterity, Constitution, Spiritual Essence, Divine Sense, Qi Control, Physical Stamina, Qi Stamina, Insight (generation/display and a training helper exist; action-driven XP integration/UI pending).
+[~] Restrict Divine Sense XP growth: ordinary jobs, study, generic activities, combat-style training, and basic combat do not award Divine Sense XP. Direct growth is reserved for special jobs, items, cultivation methods, realm effects, and other explicitly configured sources.
 [~] Implement Spiritual Root as a distinct tenth cultivation attribute with generated grade/value and fixed birth composition (generation and cultivation use exist; ordinary mutation is absent; rare item/encounter changes remain pending).
 [x] Implement core attribute numeric values and D–S potential grades; C represents average human potential.
 [~] Implement grade multipliers for growth and usual max; allow beyond-ceiling training/breakthrough at much slower rate (growth/max multipliers are data-driven; beyond-ceiling training remains).
