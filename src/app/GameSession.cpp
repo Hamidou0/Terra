@@ -56,6 +56,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     state_.hasCharacter = true;
     state_.masterMode = masterMode;
     state_.worldTemplateId = worldTemplateId;
+    state_.crafting.evaluatorVersion = data_.crafting().balance().evaluatorVersion;
     state_.character = std::move(character);
     for (auto& method : state_.character.cultivation.methods) {
         if (method.talentMultiplier <= 0.0) {
@@ -91,6 +92,8 @@ int materialQuantity(double quantity) {
 } // namespace
 
 core::CraftResult GameSession::craft(const core::CraftRequest& request) {
+    if (state_.crafting.evaluatorVersion <= 0)
+        state_.crafting.evaluatorVersion = data_.crafting().balance().evaluatorVersion;
     core::CraftResult result = craftingEngine_.evaluate(request);
     if (!result.valid) return result;
 
@@ -327,10 +330,22 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::RemoveItem: {
-            const auto item = items_.items().find(command.targetId);
+            const core::InventoryStack* target = character().inventory.stackFor(command.targetId);
+            if (!target) {
+                result.message = "The item could not be removed.";
+                return result;
+            }
+            const auto item = items_.items().find(target->itemId);
+            if (item == items_.items().end()) {
+                result.message = "The item could not be removed.";
+                return result;
+            }
             const int quantity = std::max(1, static_cast<int>(command.amount));
-            if (item == items_.items().end() ||
-                !character().inventory.remove(command.targetId, quantity, item->second.weight)) {
+            const bool removed = target->instanceId.empty()
+                ? character().inventory.remove(target->itemId, quantity, item->second.weight)
+                : character().inventory.removeInstance(target->instanceId, target->itemId,
+                    item->second.weight);
+            if (!removed) {
                 result.message = "The item could not be removed.";
                 return result;
             }
@@ -820,12 +835,57 @@ bool GameSession::save(std::string& message) {
     return true;
 }
 
+void GameSession::ensureInventoryInstances() {
+    auto& inventory = state_.character.inventory;
+    std::vector<core::InventoryStack> normalized;
+    normalized.reserve(inventory.stacks.size());
+    for (auto stack : inventory.stacks) {
+        const auto item = items_.items().find(stack.itemId);
+        if (item == items_.items().end()) {
+            normalized.push_back(std::move(stack));
+            continue;
+        }
+        const bool requiresInstance = item->second.category == "weapon" ||
+            item->second.category == "armor" || item->second.stackLimit <= 1;
+        if (!requiresInstance) {
+            normalized.push_back(std::move(stack));
+            continue;
+        }
+        // Split legacy non-stackable stacks so each physical object can be
+        // equipped, repaired, socketed, sold, or dropped independently.
+        while (stack.quantity > 0) {
+            core::InventoryStack single = stack;
+            single.quantity = 1;
+            if (single.instanceId.empty()) single.instanceId = inventory.newInstanceId(single.itemId);
+            normalized.push_back(std::move(single));
+            --stack.quantity;
+        }
+    }
+    inventory.stacks = std::move(normalized);
+
+    // Convert legacy slot -> itemId references to slot -> instanceId. When
+    // duplicates exist, the first matching stack is chosen deterministically.
+    for (auto& [slot, identifier] : inventory.equipmentSlots) {
+        (void)slot;
+        if (inventory.stackFor(identifier) &&
+            inventory.stackFor(identifier)->instanceId == identifier)
+            continue;
+        for (const auto& stack : inventory.stacks) {
+            if (stack.itemId == identifier && !stack.instanceId.empty()) {
+                identifier = stack.instanceId;
+                break;
+            }
+        }
+    }
+}
+
 bool GameSession::load(std::string& message) {
     std::string error;
     if (!systems::SaveManager::load(state_, savePath_, error)) {
         message = "Load failed: " + error;
         return false;
     }
+    ensureInventoryInstances();
     if (!state_.character.anatomy.nodes.contains("torso")) {
         if (const auto* torso = data_.anatomyNode("torso")) {
             core::AnatomyNodeState node;

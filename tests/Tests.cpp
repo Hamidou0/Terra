@@ -21,17 +21,27 @@
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 
+#include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
+#include <limits>
 #include <nlohmann/json.hpp>
+#include <numeric>
 #include <string>
 
 namespace {
+using json = nlohmann::json;
+
 int failures = 0;
+int checks = 0;
 
 void check(bool condition, const std::string& label) {
+    ++checks;
     if (condition) return;
     ++failures;
     std::cerr << "FAIL: " << label << '\n';
@@ -67,6 +77,164 @@ struct Fixture {
         return true;
     }
 };
+
+// Unique temporary directory cleaned up even when an assertion fails.
+struct TempDir {
+    std::filesystem::path path;
+
+    explicit TempDir(const std::string& prefix) {
+        static int counter = 0;
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        path = std::filesystem::temp_directory_path() /
+            (prefix + "_" + std::to_string(stamp) + "_" + std::to_string(++counter));
+        std::error_code ignored;
+        std::filesystem::remove_all(path, ignored);
+        std::filesystem::create_directories(path, ignored);
+    }
+
+    ~TempDir() {
+        std::error_code ignored;
+        std::filesystem::remove_all(path, ignored);
+    }
+
+    TempDir(const TempDir&) = delete;
+    TempDir& operator=(const TempDir&) = delete;
+};
+
+// Removes an individual temporary file even if later checks fail.
+struct TempFile {
+    std::filesystem::path path;
+
+    explicit TempFile(const std::string& filename)
+        : path(std::filesystem::temp_directory_path() / filename) {
+        static int counter = 0;
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        path = std::filesystem::temp_directory_path() /
+            (filename + "_" + std::to_string(stamp) + "_" + std::to_string(++counter) + ".json");
+        std::error_code ignored;
+        std::filesystem::remove(path, ignored);
+    }
+
+    ~TempFile() {
+        std::error_code ignored;
+        std::filesystem::remove(path, ignored);
+    }
+
+    std::string string() const { return path.string(); }
+
+    TempFile(const TempFile&) = delete;
+    TempFile& operator=(const TempFile&) = delete;
+};
+
+const std::array<const char*, 7> kCraftingDataFiles = {
+    "materials.json", "material_traits.json", "trait_interactions.json",
+    "processes.json", "schematics.json", "output_families.json",
+    "minigame_balance.json"
+};
+
+bool copyCraftingData(const std::filesystem::path& destination, std::string& error) {
+    for (const char* file : kCraftingDataFiles) {
+        std::error_code code;
+        std::filesystem::copy_file(std::filesystem::path(TERRA_DATA_DIR) / file,
+            destination / file, std::filesystem::copy_options::overwrite_existing, code);
+        if (code) {
+            error = std::string("Unable to copy crafting fixture ") + file + ": " + code.message();
+            return false;
+        }
+    }
+    return true;
+}
+
+bool readJsonFile(const std::filesystem::path& path, json& result, std::string& error) {
+    std::ifstream input(path);
+    if (!input) {
+        error = "Unable to open JSON fixture: " + path.string();
+        return false;
+    }
+    try {
+        input >> result;
+    } catch (const std::exception& exception) {
+        error = std::string("Unable to parse JSON fixture: ") + exception.what();
+        return false;
+    }
+    return true;
+}
+
+bool writeJsonFile(const std::filesystem::path& path, const json& value, std::string& error) {
+    std::ofstream output(path);
+    if (!output) {
+        error = "Unable to write JSON fixture: " + path.string();
+        return false;
+    }
+    output << value.dump(2);
+    return true;
+}
+
+// Loads a mutated copy of the production crafting data. The production data
+// directory is never modified.
+bool loadCraftingVariant(const std::string& fileName,
+                         const std::function<void(json&)>& mutate,
+                         terra::registry::CraftingRegistry& registry,
+                         std::string& error) {
+    TempDir temp("terra_crafting_variant");
+    if (!copyCraftingData(temp.path, error)) return false;
+    json root;
+    if (!readJsonFile(temp.path / fileName, root, error)) return false;
+    try {
+        mutate(root);
+    } catch (const std::exception& exception) {
+        error = std::string("Fixture mutation failed: ") + exception.what();
+        return false;
+    }
+    if (!writeJsonFile(temp.path / fileName, root, error)) return false;
+    return registry.load(temp.path.string(), error);
+}
+
+// Asserts that a malformed registry is rejected with a useful error.
+void expectCraftingRejected(const std::string& label, const std::string& fileName,
+                            const std::function<void(json&)>& mutate,
+                            const std::string& expected) {
+    terra::registry::CraftingRegistry registry;
+    std::string error;
+    const bool loaded = loadCraftingVariant(fileName, mutate, registry, error);
+    check(!loaded, label + " is rejected");
+    check(!error.empty(), label + " reports a non-empty error");
+    if (error.find(expected) == std::string::npos) {
+        check(false, label + " reports '" + expected + "' (actual: '" + error + "')");
+    }
+}
+
+terra::core::Batch makeTestBatch(std::unordered_map<std::string, double> traits) {
+    terra::core::Batch batch;
+    batch.composition = {{"plant", 1.0}};
+    batch.traits = std::move(traits);
+    batch.quality.purity = 0.8;
+    batch.quality.maturity = 0.8;
+    batch.quality.structuralIntegrity = 1.0;
+    batch.quality.spiritualCoherence = 0.8;
+    batch.inputQuality = batch.quality;
+    batch.potency = 1.0;
+    batch.inputPotency = 1.0;
+    batch.spiritualDensity = 1.0;
+    batch.inputSpiritualDensity = 1.0;
+    batch.mass = 1.0;
+    batch.inputMass = 1.0;
+    return batch;
+}
+
+int inventoryQuantity(const terra::core::Character& character, const std::string& itemId) {
+    int total = 0;
+    for (const auto& stack : character.inventory.stacks)
+        if (stack.itemId == itemId) total += stack.quantity;
+    return total;
+}
+
+const terra::core::InventoryStack* inventoryInstance(const terra::core::Character& character,
+                                                     const std::string& instanceId) {
+    for (const auto& stack : character.inventory.stacks)
+        if (stack.instanceId == instanceId) return &stack;
+    return nullptr;
+}
 }
 
 int main() {
@@ -74,6 +242,14 @@ int main() {
     if (!fixture.load()) return 1;
 
     const auto& data = fixture.data;
+    terra::systems::CraftingEngine craftingEngine(data.crafting());
+    terra::systems::CraftingKnowledgeEngine craftingKnowledgeEngine(data.crafting());
+    const auto addItemToCharacter = [&fixture](terra::core::Character& character,
+                                               const std::string& itemId, int quantity) {
+        const auto found = fixture.items.items().find(itemId);
+        if (found == fixture.items.items().end()) return false;
+        return character.inventory.add(found->second, quantity);
+    };
     check(data.grades().size() == 5, "five grades are loaded");
     check(data.grades().front().id == "D", "grade order starts at D");
     check(data.grades().back().id == "S", "grade order ends at S");
@@ -1773,8 +1949,857 @@ int main() {
         std::filesystem::remove(migrationPath, ignored);
     }
 
+    // ---------------------------------------------------------------------
+    // Registry and input validation
+    // ---------------------------------------------------------------------
     {
-        terra::systems::CraftingEngine engine(data.crafting());
+        const auto& crafting = data.crafting();
+        check(crafting.materials().size() >= 10, "crafting material registry is populated");
+        check(crafting.traits().size() >= 20, "crafting trait registry is populated");
+        check(!crafting.processes().empty(), "crafting process registry is populated");
+        check(!crafting.outputFamilies().empty(), "crafting output family registry is populated");
+        check(!crafting.schematics().empty(), "crafting schematic registry is populated");
+        check(crafting.balance().evaluatorVersion == 1,
+            "production crafting evaluator version is loaded");
+        checkNear(crafting.balance().alchemyFailureThreshold, 0.5, 1.0e-9,
+            "production alchemy failure threshold is loaded");
+        checkNear(crafting.balance().autoCraftSuccessesRequired, 10.0, 1.0e-9,
+            "production auto-craft success requirement is loaded");
+
+        const auto* ginseng = crafting.material("spirit_ginseng");
+        check(ginseng != nullptr, "valid material definitions load");
+        if (ginseng) {
+            double compositionTotal = 0.0;
+            for (const auto& [component, share] : ginseng->composition) {
+                (void)component;
+                compositionTotal += share;
+            }
+            checkNear(compositionTotal, 1.0, 1.0e-9,
+                "loaded material composition is normalized");
+            checkNear(ginseng->composition.at("plant"), 0.70, 1.0e-9,
+                "material composition shares are preserved after normalization");
+            checkNear(ginseng->quality.purity, 0.88, 1.0e-9, "material quality is preserved");
+            checkNear(ginseng->potency, 3.5, 1.0e-9, "material potency is preserved");
+            checkNear(ginseng->spiritualDensity, 1.5, 1.0e-9,
+                "material spiritual density is preserved");
+            checkNear(ginseng->mass, 0.10, 1.0e-9, "material mass per unit is preserved");
+            check(std::find(ginseng->tags.begin(), ginseng->tags.end(), "herb") !=
+                ginseng->tags.end(), "material tags are preserved");
+            check(std::find(ginseng->roles.begin(), ginseng->roles.end(), "medicinalIngredient") !=
+                ginseng->roles.end(), "material roles are preserved");
+            checkNear(ginseng->traits.at("medicinal"), 4.0, 1.0e-9,
+                "material trait values are preserved");
+        }
+        const auto* hiddenTrait = crafting.trait("spiritualDensity");
+        check(hiddenTrait != nullptr && hiddenTrait->hidden,
+            "hidden spiritual-density trait is configured");
+        if (hiddenTrait) checkNear(hiddenTrait->maximum, 20.0, 1.0e-9,
+            "hidden trait maximum is loaded");
+
+        expectCraftingRejected("duplicate material id", "materials.json",
+            [](json& root) { root["materials"].push_back(root["materials"][0]); },
+            "Duplicate material id");
+        expectCraftingRejected("empty material id", "materials.json",
+            [](json& root) { root["materials"][0]["id"] = ""; }, "Empty material id");
+        expectCraftingRejected("duplicate trait id", "material_traits.json",
+            [](json& root) { root["traits"].push_back(root["traits"][0]); },
+            "Duplicate trait id");
+        expectCraftingRejected("empty trait id", "material_traits.json",
+            [](json& root) { root["traits"][0]["id"] = ""; }, "Empty trait id");
+        expectCraftingRejected("duplicate process id", "processes.json",
+            [](json& root) { root["processes"].push_back(root["processes"][0]); },
+            "Duplicate process id");
+        expectCraftingRejected("empty process id", "processes.json",
+            [](json& root) { root["processes"][0]["id"] = ""; }, "Empty process id");
+        expectCraftingRejected("duplicate output family id", "output_families.json",
+            [](json& root) { root["families"].push_back(root["families"][0]); },
+            "Duplicate output family id");
+        expectCraftingRejected("empty output family id", "output_families.json",
+            [](json& root) { root["families"][0]["id"] = ""; }, "Empty output family id");
+        expectCraftingRejected("duplicate schematic id", "schematics.json",
+            [](json& root) { root["schematics"].push_back(root["schematics"][0]); },
+            "Duplicate schematic id");
+        expectCraftingRejected("empty schematic id", "schematics.json",
+            [](json& root) { root["schematics"][0]["id"] = ""; }, "Empty schematic id");
+
+        expectCraftingRejected("negative composition share", "materials.json",
+            [](json& root) { root["materials"][0]["composition"]["plant"] = -0.10; },
+            "Negative or non-finite map value");
+        expectCraftingRejected("negative material trait value", "materials.json",
+            [](json& root) { root["materials"][0]["traits"]["medicinal"] = -1.0; },
+            "Negative or non-finite map value");
+        expectCraftingRejected("negative material mass", "materials.json",
+            [](json& root) { root["materials"][0]["mass"] = -1.0; }, "Invalid material budget");
+        expectCraftingRejected("negative material potency", "materials.json",
+            [](json& root) { root["materials"][0]["potency"] = -1.0; }, "Invalid material budget");
+        expectCraftingRejected("negative material spiritual density", "materials.json",
+            [](json& root) { root["materials"][0]["spiritualDensity"] = -1.0; },
+            "Invalid material budget");
+        expectCraftingRejected("negative process loss", "processes.json",
+            [](json& root) { root["processes"][0]["losses"]["massFraction"] = -0.5; },
+            "Invalid process losses");
+        expectCraftingRejected("negative minigame parameter", "minigame_balance.json",
+            [](json& root) { root["alchemy"]["failureThreshold"] = -1.0; },
+            "Invalid crafting balance values");
+        expectCraftingRejected("non-finite composition share", "materials.json",
+            [](json& root) {
+                root["materials"][0]["composition"]["plant"] =
+                    std::numeric_limits<double>::infinity();
+            }, "Non-numeric map value");
+
+        expectCraftingRejected("out-of-range quality field", "materials.json",
+            [](json& root) { root["materials"][0]["quality"]["purity"] = 1.5; },
+            "Quality value outside 0..1");
+        expectCraftingRejected("unknown quality grade", "materials.json",
+            [](json& root) { root["materials"][0]["quality"]["grade"] = "Z"; },
+            "Unknown quality grade");
+
+        expectCraftingRejected("unknown material trait reference", "materials.json",
+            [](json& root) {
+                root["materials"][0]["traits"] = json::object({{"mysteryTrait", 1.0}});
+            }, "Unknown trait 'mysteryTrait'");
+        expectCraftingRejected("unknown material tag reference", "materials.json",
+            [](json& root) { root["materials"][0]["tags"] = json::array({"mysteryTag"}); },
+            "Unknown tag 'mysteryTag'");
+        expectCraftingRejected("unknown material role reference", "materials.json",
+            [](json& root) { root["materials"][0]["roles"] = json::array({"mysteryRole"}); },
+            "Unknown role 'mysteryRole'");
+        expectCraftingRejected("unknown interaction trait reference", "trait_interactions.json",
+            [](json& root) { root["interactions"][0]["firstTrait"] = "mysteryTrait"; },
+            "Interaction references unknown trait");
+        expectCraftingRejected("unknown process byproduct reference", "processes.json",
+            [](json& root) { root["processes"][0]["byproducts"] = json::array({"mysteryItem"}); },
+            "Process references unknown byproduct");
+        expectCraftingRejected("unknown prior operation reference", "processes.json",
+            [](json& root) {
+                root["processes"][0]["requiresAnyPrevious"] = json::array({"mysteryProcess"});
+            }, "Process references unknown prior operation");
+        expectCraftingRejected("unknown output family reference", "schematics.json",
+            [](json& root) { root["schematics"][0]["family"] = "mysteryFamily"; },
+            "Schematic references unknown family");
+        expectCraftingRejected("schematic range minimum above maximum", "schematics.json",
+            [](json& root) {
+                root["schematics"][0]["targetComposition"]["plant"] = json::array({0.9, 0.1});
+            }, "Invalid range bounds");
+        expectCraftingRejected("unsupported crafting data schema", "materials.json",
+            [](json& root) { root["schemaVersion"] = 2; }, "Unsupported crafting data schemaVersion");
+        expectCraftingRejected("missing required material composition", "materials.json",
+            [](json& root) { root["materials"][0].erase("composition"); }, "composition");
+
+        // Optional data falls back to documented defaults.
+        terra::registry::CraftingRegistry optionalRegistry;
+        std::string optionalError;
+        const bool optionalLoaded = loadCraftingVariant("materials.json", [](json& root) {
+            root["materials"][0].erase("quality");
+            root["materials"][0].erase("name");
+        }, optionalRegistry, optionalError);
+        check(optionalLoaded, "optional material data loads with defaults: " + optionalError);
+        if (optionalLoaded) {
+            const auto* material = optionalRegistry.material("spirit_ginseng");
+            check(material != nullptr, "material with optional data is indexed");
+            if (material) {
+                checkNear(material->quality.purity, 0.80, 1.0e-9,
+                    "missing quality receives the default purity");
+                check(material->name == material->id,
+                    "missing material name falls back to its id");
+            }
+        }
+
+        // Output templates are validated against the separately loaded catalog.
+        std::unordered_map<std::string, std::string> itemCategories;
+        std::string referenceError;
+        check(!crafting.validateItemReferences(itemCategories, referenceError),
+            "missing output templates are rejected");
+        for (const auto& [id, item] : fixture.items.items()) itemCategories[id] = item.category;
+        check(crafting.validateItemReferences(itemCategories, referenceError),
+            "production output templates resolve against the item catalog: " + referenceError);
+    }
+
+    // ---------------------------------------------------------------------
+    // Material profiles and batch evaluation
+    // ---------------------------------------------------------------------
+    {
+        std::string error;
+        terra::core::Batch single;
+        check(craftingEngine.buildBatch({{"spirit_ginseng", 2.0}}, single, error),
+            "one-material batch builds: " + error);
+        double compositionTotal = 0.0;
+        for (const auto& [component, share] : single.composition) {
+            (void)component;
+            compositionTotal += share;
+        }
+        checkNear(compositionTotal, 1.0, 1.0e-9, "batch composition is normalized");
+        const double ginsengCondition = 0.88 * (1.0 - 0.03) * (1.0 - 0.0);
+        checkNear(single.mass, 0.20, 1.0e-9, "batch mass sums quantity times unit mass");
+        checkNear(single.potency, 3.5 * 2.0 * ginsengCondition, 1.0e-9,
+            "batch potency applies quantity and condition weighting");
+        checkNear(single.spiritualDensity, 1.5 * 2.0 * ginsengCondition, 1.0e-9,
+            "batch spiritual density applies quantity and condition weighting");
+        checkNear(single.traits.at("medicinal"), 4.0 * ginsengCondition, 1.0e-9,
+            "batch traits are condition-weighted");
+        check(std::find(single.tags.begin(), single.tags.end(), "herb") != single.tags.end(),
+            "batch tags are the union of input tags");
+        check(std::find(single.roles.begin(), single.roles.end(), "medicinalIngredient") !=
+            single.roles.end(), "batch roles are the union of input roles");
+        checkNear(single.inputMass, single.mass, 1.0e-9, "batch captures its input mass budget");
+        checkNear(single.inputPotency, single.potency, 1.0e-9,
+            "batch captures its input potency budget");
+
+        // Composition and quality are independent channels.
+        const auto originalComposition = single.composition;
+        const auto originalQuality = single.quality;
+        single.quality.purity = 0.25;
+        check(single.composition == originalComposition,
+            "changing quality does not rewrite composition");
+        single.quality = originalQuality;
+        single.composition["plant"] = 0.1;
+        checkNear(single.quality.purity, originalQuality.purity, 1.0e-9,
+            "changing composition does not rewrite quality");
+
+        // Elemental resonance is a trait, never a physical composition share.
+        terra::core::Batch pepper;
+        check(craftingEngine.buildBatch({{"fire_pepper", 1.0}}, pepper, error),
+            "elemental material batch builds");
+        check(!pepper.composition.contains("fireResonance"),
+            "elemental resonance is not stored as composition");
+        check(pepper.traits.contains("fireResonance"),
+            "elemental resonance is stored as a trait");
+
+        terra::core::Batch combined;
+        check(craftingEngine.buildBatch({{"spirit_ginseng", 2.0}, {"fire_pepper", 1.0}},
+            combined, error), "multi-material batch builds: " + error);
+        const double pepperCondition = 0.82 * (1.0 - 0.04) * (1.0 - 0.0);
+        const double totalMass = 0.20 + 0.05;
+        checkNear(combined.mass, totalMass, 1.0e-9, "multi-material mass combines");
+        checkNear(combined.potency,
+            3.5 * 2.0 * ginsengCondition + 2.8 * 1.0 * pepperCondition, 1.0e-9,
+            "multi-material potency combines condition-weighted inputs");
+        checkNear(combined.composition.at("plant"),
+            (0.70 * 0.20 + 0.60 * 0.05) / totalMass, 1.0e-9,
+            "composition shares are mass-weighted");
+        checkNear(combined.composition.at("spirit"), (0.20 * 0.20) / totalMass, 1.0e-9,
+            "trace composition shares are mass-weighted");
+        checkNear(combined.traits.at("medicinal"),
+            (4.0 * 0.20 * ginsengCondition + 0.5 * 0.05 * pepperCondition) / totalMass,
+            1.0e-9, "trait values are mass-weighted and condition-weighted");
+        check(std::find(combined.tags.begin(), combined.tags.end(), "fire-aligned") !=
+            combined.tags.end(), "combined batch merges tags");
+        check(std::find(combined.roles.begin(), combined.roles.end(), "fuel") !=
+            combined.roles.end(), "combined batch merges roles");
+
+        terra::core::Batch reordered;
+        check(craftingEngine.buildBatch({{"fire_pepper", 1.0}, {"spirit_ginseng", 2.0}},
+            reordered, error), "reordered multi-material batch builds");
+        check(reordered.composition == combined.composition,
+            "input list order does not change composition");
+        check(reordered.traits == combined.traits,
+            "input list order does not change traits");
+        checkNear(reordered.mass, combined.mass, 1.0e-12,
+            "input list order does not change mass");
+
+        terra::core::Batch larger;
+        check(craftingEngine.buildBatch({{"spirit_ginseng", 4.0}, {"fire_pepper", 1.0}},
+            larger, error), "larger batch builds");
+        check(larger.mass > combined.mass, "increasing quantity increases batch mass");
+        check(larger.potency > combined.potency, "increasing quantity increases batch potency");
+        checkNear(larger.potency / (3.5 * 4.0 * ginsengCondition + 2.8 * pepperCondition),
+            1.0, 1.0e-9, "quantity scales potency linearly before caps");
+
+        // Quality and contamination direction, using isolated test materials.
+        terra::registry::CraftingRegistry qualityRegistry;
+        std::string qualityError;
+        const bool qualityLoaded = loadCraftingVariant("materials.json", [](json& root) {
+            root["materials"].push_back({
+                {"id", "test_low_quality"},
+                {"name", "Low Quality Test"},
+                {"category", "herb"},
+                {"composition", {{"plant", 1.0}}},
+                {"traits", {{"medicinal", 2.0}}},
+                {"quality", {{"grade", "C"}, {"purity", 0.50}, {"maturity", 1.0},
+                    {"contamination", 0.0}, {"moisture", 0.0}, {"damage", 0.0},
+                    {"structuralIntegrity", 1.0}, {"spiritualCoherence", 0.5}}},
+                {"potency", 2.0}, {"spiritualDensity", 1.0}, {"mass", 1.0},
+                {"unit", "piece"}, {"tags", json::array({"herb"})},
+                {"roles", json::array({"medicinalIngredient"})}
+            });
+            root["materials"].push_back({
+                {"id", "test_high_quality"},
+                {"name", "High Quality Test"},
+                {"category", "herb"},
+                {"composition", {{"plant", 1.0}}},
+                {"traits", {{"medicinal", 2.0}}},
+                {"quality", {{"grade", "C"}, {"purity", 0.95}, {"maturity", 1.0},
+                    {"contamination", 0.0}, {"moisture", 0.0}, {"damage", 0.0},
+                    {"structuralIntegrity", 1.0}, {"spiritualCoherence", 1.0}}},
+                {"potency", 2.0}, {"spiritualDensity", 1.0}, {"mass", 1.0},
+                {"unit", "piece"}, {"tags", json::array({"herb"})},
+                {"roles", json::array({"medicinalIngredient"})}
+            });
+            root["materials"].push_back({
+                {"id", "test_dirty"},
+                {"name", "Dirty Test"},
+                {"category", "herb"},
+                {"composition", {{"plant", 1.0}}},
+                {"traits", {{"medicinal", 2.0}}},
+                {"quality", {{"grade", "C"}, {"purity", 1.0}, {"maturity", 1.0},
+                    {"contamination", 0.50}, {"moisture", 0.0}, {"damage", 0.20},
+                    {"structuralIntegrity", 0.8}, {"spiritualCoherence", 0.5}}},
+                {"potency", 2.0}, {"spiritualDensity", 1.0}, {"mass", 1.0},
+                {"unit", "piece"}, {"tags", json::array({"herb"})},
+                {"roles", json::array({"medicinalIngredient"})}
+            });
+        }, qualityRegistry, qualityError);
+        check(qualityLoaded, "quality-direction fixtures load: " + qualityError);
+        if (qualityLoaded) {
+            terra::systems::CraftingEngine qualityEngine(qualityRegistry);
+            terra::core::Batch low;
+            terra::core::Batch high;
+            terra::core::Batch dirty;
+            check(qualityEngine.buildBatch({{"test_low_quality", 1.0}}, low, qualityError),
+                "low quality fixture batch builds");
+            check(qualityEngine.buildBatch({{"test_high_quality", 1.0}}, high, qualityError),
+                "high quality fixture batch builds");
+            check(qualityEngine.buildBatch({{"test_dirty", 1.0}}, dirty, qualityError),
+                "contaminated fixture batch builds");
+            check(high.potency > low.potency, "higher quality increases potency");
+            check(high.traits.at("medicinal") > low.traits.at("medicinal"),
+                "higher quality increases condition-weighted traits");
+            check(dirty.potency < high.potency,
+                "contamination and damage reduce effective potency");
+            checkNear(dirty.quality.contamination, 0.50, 1.0e-9,
+                "contamination is recorded on the batch quality profile");
+            checkNear(dirty.quality.damage, 0.20, 1.0e-9,
+                "damage is recorded on the batch quality profile");
+        }
+
+        // Invalid input is rejected rather than coerced into a success shape.
+        terra::core::Batch invalid;
+        check(!craftingEngine.buildBatch({}, invalid, error), "empty batches are rejected");
+        check(error.find("no materials") != std::string::npos,
+            "empty batch reports a useful error");
+        check(!craftingEngine.buildBatch({{"spirit_ginseng", 0.0}}, invalid, error),
+            "zero quantities are rejected");
+        check(!craftingEngine.buildBatch({{"spirit_ginseng", -1.0}}, invalid, error),
+            "negative quantities are rejected");
+        check(!craftingEngine.buildBatch({{"missing_material", 1.0}}, invalid, error),
+            "unknown material ids are rejected");
+        check(error.find("Unknown material") != std::string::npos,
+            "unknown material reports its id");
+        check(!craftingEngine.buildBatch({{"spirit_ginseng",
+            std::numeric_limits<double>::quiet_NaN()}}, invalid, error),
+            "non-finite quantities are rejected");
+        std::vector<terra::core::MaterialLot> tooMany;
+        for (int index = 0; index < 65; ++index)
+            tooMany.push_back({"spirit_ginseng", 1.0});
+        check(!craftingEngine.buildBatch(tooMany, invalid, error),
+            "too many material lots are rejected");
+        check(!craftingEngine.buildBatch({{"spirit_ginseng", 0.001}}, invalid, error),
+            "batches below the configured minimum mass are rejected");
+        check(!craftingEngine.buildBatch({{"iron_ore", 1001.0}}, invalid, error),
+            "batches above the configured maximum mass are rejected");
+
+        // Roles and tags influence outcomes but never hard-block a domain.
+        terra::core::CraftRequest alchemyRequest;
+        alchemyRequest.schematicId = "qi_gathering_pill";
+        alchemyRequest.domain = "alchemy";
+        alchemyRequest.lots = {{"iron_ore", 1.0}};
+        alchemyRequest.plan.operations = {"grind", "boil", "infuse_qi"};
+        alchemyRequest.plan.scores = {0.7, 0.7, 0.7, 0.7, 0.7, 0.0};
+        const auto crossDomain = craftingEngine.evaluate(alchemyRequest);
+        check(crossDomain.valid, "registered materials can be attempted in alchemy regardless of roles");
+        check(crossDomain.fit >= 0.0 && crossDomain.fit <= 1.0,
+            "cross-category attempts still produce a bounded fit");
+        check(!crossDomain.item.family.empty(),
+            "cross-category attempts resolve to an output family");
+        check(!crossDomain.outcome.empty(), "cross-category attempts record an outcome");
+        check(!crossDomain.fingerprint.empty(), "cross-category attempts have a fingerprint");
+
+        terra::core::CraftRequest forgingRequest;
+        forgingRequest.schematicId = "iron_blade";
+        forgingRequest.domain = "forging";
+        forgingRequest.lots = {{"spirit_ginseng", 1.0}};
+        forgingRequest.plan.operations = {"smelt", "hammer_impurities", "quench"};
+        forgingRequest.plan.scores = {0.7, 0.7, 0.7, 0.7, 0.7, 0.0};
+        const auto crossForge = craftingEngine.evaluate(forgingRequest);
+        check(crossForge.valid, "registered materials can be attempted in forging regardless of roles");
+        check(!crossForge.item.family.empty(), "unsuitable forging attempts resolve to an output family");
+
+        terra::core::CraftRequest unknownRequest;
+        unknownRequest.schematicId = "missing_schematic";
+        unknownRequest.lots = {{"spirit_ginseng", 1.0}};
+        check(!craftingEngine.evaluate(unknownRequest).valid,
+            "unknown schematics fail evaluation");
+        terra::core::CraftRequest badDomain;
+        badDomain.schematicId = "qi_gathering_pill";
+        badDomain.domain = "cooking";
+        badDomain.lots = {{"spirit_ginseng", 1.0}};
+        check(!craftingEngine.evaluate(badDomain).valid,
+            "unknown crafting domains fail evaluation");
+    }
+
+    // ---------------------------------------------------------------------
+    // Process operations and trait interactions
+    // ---------------------------------------------------------------------
+    {
+        std::string error;
+        terra::core::Batch batch;
+        check(craftingEngine.buildBatch({{"spirit_ginseng", 2.0}, {"fire_pepper", 1.0}},
+            batch, error), "operation fixture batch builds");
+        const double massBefore = batch.mass;
+        const double potencyBefore = batch.potency;
+        const double bindingBefore = batch.traits.contains("binding")
+            ? batch.traits.at("binding") : 0.0;
+        const auto* grind = data.crafting().process("grind");
+        check(grind != nullptr, "grind process is registered");
+        if (grind) {
+            terra::core::ExecutionScores scores{1.0, 1.0, 1.0, 1.0, 1.0, 0.0};
+            check(craftingEngine.applyOperation(batch, *grind, scores, 1.0, error),
+                "valid operation applies: " + error);
+            check(batch.processHistory == std::vector<std::string>{"grind"},
+                "process history records operation identity");
+            checkNear(batch.traits.at("binding"), bindingBefore + 0.10, 1.0e-9,
+                "grind applies its configured trait change");
+            checkNear(batch.mass, massBefore * (1.0 - 0.02 * 0.75), 1.0e-9,
+                "grind applies its configured mass loss");
+            checkNear(batch.potency, potencyBefore * (1.0 - 0.01 * 0.75), 1.0e-9,
+                "grind applies its configured potency loss");
+        }
+
+        // Heating reduces volatile traits unless binding protects them.
+        terra::core::Batch unbound;
+        terra::core::Batch bound;
+        check(craftingEngine.buildBatch({{"fire_pepper", 2.0}}, unbound, error),
+            "volatile fixture batch builds");
+        bound = unbound;
+        bound.traits["binding"] = 5.0;
+        const auto* boil = data.crafting().process("boil");
+        check(boil != nullptr, "boil process is registered");
+        if (boil) {
+            terra::core::ExecutionScores scores{1.0, 1.0, 1.0, 1.0, 1.0, 0.0};
+            const double initialVolatility = unbound.traits.at("volatility");
+            check(craftingEngine.applyOperation(unbound, *boil, scores, 1.0, error),
+                "unbound heating applies");
+            check(craftingEngine.applyOperation(bound, *boil, scores, 1.0, error),
+                "bound heating applies");
+            check(unbound.traits.at("volatility") < initialVolatility,
+                "heating reduces an unbound volatile trait");
+            check(bound.traits.at("volatility") > unbound.traits.at("volatility"),
+                "binding protects volatile traits from heat loss");
+            check(std::find(unbound.byproducts.begin(), unbound.byproducts.end(), "impure_powder") !=
+                unbound.byproducts.end(), "heating records its configured byproduct");
+        }
+
+        // Binding and stabilizing channels move in the configured directions.
+        terra::core::Batch stabilizing;
+        check(craftingEngine.buildBatch({{"spirit_ginseng", 2.0}, {"fire_pepper", 1.0}},
+            stabilizing, error), "stabilizing fixture batch builds");
+        const auto* bind = data.crafting().process("bind");
+        const auto* stabilize = data.crafting().process("stabilize");
+        check(bind != nullptr && stabilize != nullptr,
+            "bind and stabilize processes are registered");
+        if (bind && stabilize) {
+            terra::core::ExecutionScores scores{0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+            const double volatilityBeforeBind = stabilizing.traits.at("volatility");
+            check(craftingEngine.applyOperation(stabilizing, *bind, scores, 1.0, error),
+                "bind operation applies");
+            check(stabilizing.traits.at("binding") > bindingBefore,
+                "bind raises the binding channel");
+            check(stabilizing.traits.at("volatility") < volatilityBeforeBind,
+                "bind lowers the volatility channel");
+            const double volatilityBeforeStabilize = stabilizing.traits.at("volatility");
+            check(craftingEngine.applyOperation(stabilizing, *stabilize, scores, 1.0, error),
+                "stabilize operation applies");
+            check(stabilizing.traits.at("stabilizing") > 0.0,
+                "stabilize raises the stabilizing channel");
+            check(stabilizing.traits.at("volatility") < volatilityBeforeStabilize,
+                "stabilize lowers the volatility channel");
+        }
+
+        // Catalysts are reduced according to their configured rule.
+        terra::core::ProcessDefinition catalystProcess;
+        catalystProcess.id = "test_consume_catalyst";
+        catalystProcess.domain = "alchemy";
+        catalystProcess.consumesCatalyst = true;
+        terra::core::Batch catalyst = makeTestBatch({{"catalyst", 2.0}});
+        terra::core::ExecutionScores perfect{1.0, 1.0, 1.0, 1.0, 1.0, 0.0};
+        check(craftingEngine.applyOperation(catalyst, catalystProcess, perfect, 1.0, error),
+            "catalyst-consuming operation applies");
+        checkNear(catalyst.traits.at("catalyst"), 1.0, 1.0e-9,
+            "catalyst consumption follows the configured fraction and control");
+        checkNear(catalyst.properties.at("catalystConsumed"), 1.0, 1.0e-9,
+            "consumed catalyst is recorded on the batch");
+
+        // Contamination and overwork create the configured defects.
+        terra::core::Batch contaminated;
+        check(craftingEngine.buildBatch({{"slag", 1.0}}, contaminated, error),
+            "contaminated fixture batch builds");
+        if (grind) {
+            terra::core::ExecutionScores scores{0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+            check(craftingEngine.applyOperation(contaminated, *grind, scores, 1.0, error),
+                "processing a contaminated batch applies");
+        }
+        check(std::find(contaminated.defects.begin(), contaminated.defects.end(), "impure") !=
+            contaminated.defects.end(), "contamination above the threshold creates the impure defect");
+
+        terra::core::Batch overworked;
+        check(craftingEngine.buildBatch({{"iron_ore", 2.0}}, overworked, error),
+            "forging fixture batch builds");
+        const auto* fold = data.crafting().process("fold");
+        const auto* smeltForOverwork = data.crafting().process("smelt");
+        check(fold != nullptr && smeltForOverwork != nullptr,
+            "fold and smelt processes are registered");
+        if (fold && smeltForOverwork) {
+            terra::core::ExecutionScores baseScores{0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+            check(craftingEngine.applyOperation(overworked, *smeltForOverwork, baseScores, 1.0,
+                error), "smelt prepares the overwork fixture");
+            const double integrityBefore = overworked.quality.structuralIntegrity;
+            terra::core::ExecutionScores scores{0.8, 0.8, 0.8, 0.8, 0.8, 0.9};
+            check(craftingEngine.applyOperation(overworked, *fold, scores, 1.0, error),
+                "overworked hammer operation applies");
+            check(overworked.quality.structuralIntegrity < integrityBefore,
+                "overwork damages structural integrity");
+        }
+
+        // Repeated refinement has diminishing returns and cannot bypass caps.
+        terra::core::Batch refined = makeTestBatch({{"toxicity", 5.0}});
+        refined.inputQuality.purity = 0.5;
+        refined.quality.purity = 0.5;
+        const auto* refine = data.crafting().process("refine");
+        check(refine != nullptr && refine->refines, "refine process is configured as refining");
+        if (refine) {
+            terra::core::ExecutionScores scores{1.0, 1.0, 1.0, 1.0, 1.0, 0.0};
+            const double firstBefore = refined.traits.at("toxicity");
+            check(craftingEngine.applyOperation(refined, *refine, scores, 1.0, error),
+                "first refinement applies");
+            const double firstDelta = firstBefore - refined.traits.at("toxicity");
+            const double secondBefore = refined.traits.at("toxicity");
+            check(craftingEngine.applyOperation(refined, *refine, scores, 1.0, error),
+                "second refinement applies");
+            const double secondDelta = secondBefore - refined.traits.at("toxicity");
+            const double thirdBefore = refined.traits.at("toxicity");
+            check(craftingEngine.applyOperation(refined, *refine, scores, 1.0, error),
+                "third refinement applies");
+            const double thirdDelta = thirdBefore - refined.traits.at("toxicity");
+            check(firstDelta > secondDelta && secondDelta > thirdDelta,
+                "repeated refinement returns diminishing reductions");
+            for (int index = 0; index < 20; ++index)
+                craftingEngine.applyOperation(refined, *refine, scores, 1.0, error);
+            check(refined.quality.purity <=
+                std::min(1.0, refined.inputQuality.purity +
+                    data.crafting().balance().maximumRefinementBonus) + 1.0e-9,
+                "refinement cannot exceed the configured purity cap");
+            check(refined.mass >= 0.0 && refined.potency >= 0.0,
+                "refinement cannot create invalid negative budgets");
+        }
+
+        // Structurally invalid operation order is rejected without mutation.
+        terra::core::Batch forgingBatch;
+        check(craftingEngine.buildBatch({{"iron_ore", 4.0}}, forgingBatch, error),
+            "forging order fixture batch builds");
+        const auto* alloy = data.crafting().process("alloy");
+        check(alloy != nullptr, "alloy process is registered");
+        if (alloy) {
+            const auto beforeHistory = forgingBatch.processHistory;
+            const double massBeforeOrdering = forgingBatch.mass;
+            terra::core::ExecutionScores scores{1.0, 1.0, 1.0, 1.0, 1.0, 0.0};
+            check(!craftingEngine.applyOperation(forgingBatch, *alloy, scores, 1.0, error),
+                "alloying before smelting is rejected");
+            check(error.find("preceding") != std::string::npos,
+                "invalid operation order reports the missing prerequisite");
+            check(forgingBatch.processHistory == beforeHistory,
+                "rejected operations do not record history");
+            checkNear(forgingBatch.mass, massBeforeOrdering, 1.0e-12,
+                "rejected operations do not apply losses");
+            const auto* smelt = data.crafting().process("smelt");
+            check(smelt != nullptr, "smelt process is registered");
+            if (smelt) {
+                check(craftingEngine.applyOperation(forgingBatch, *smelt, scores, 1.0, error),
+                    "smelt applies first");
+                check(craftingEngine.applyOperation(forgingBatch, *alloy, scores, 1.0, error),
+                    "alloy applies after smelting");
+            }
+        }
+
+        // Operation order matters where configured, while identical plans remain stable.
+        terra::core::CraftRequest orderA;
+        orderA.schematicId = "qi_gathering_pill";
+        orderA.lots = {{"fire_pepper", 2.0}, {"spirit_ginseng", 2.0}};
+        orderA.plan.operations = {"boil", "bind"};
+        orderA.plan.scores = {0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+        terra::core::CraftRequest orderB = orderA;
+        orderB.plan.operations = {"bind", "boil"};
+        const auto resultA = craftingEngine.evaluate(orderA);
+        const auto resultB = craftingEngine.evaluate(orderB);
+        check(resultA.valid && resultB.valid, "order-sensitive plans both evaluate");
+        check(resultA.fingerprint != resultB.fingerprint,
+            "changing operation order changes the fingerprint");
+        check(std::abs(resultA.batch.traits.at("volatility") -
+            resultB.batch.traits.at("volatility")) > 1.0e-9,
+            "changing operation order changes heat-sensitive trait results");
+        const auto resultARepeat = craftingEngine.evaluate(orderA);
+        check(resultARepeat.fingerprint == resultA.fingerprint,
+            "equivalent unchanged plans remain stable");
+    }
+
+    // ---------------------------------------------------------------------
+    // Trait interaction matrix
+    // ---------------------------------------------------------------------
+    {
+        const auto runInteractions = [&](terra::core::Batch batch) {
+            terra::core::PausedBatch paused;
+            paused.schematicId = "qi_gathering_pill";
+            paused.domain = "alchemy";
+            paused.batch = std::move(batch);
+            paused.nextOperation = 0;
+            return craftingEngine.resume(paused, 1.0);
+        };
+
+        const auto reinforcement = runInteractions(makeTestBatch({{"hardness", 4.0}, {"toughness", 4.0}}));
+        check(reinforcement.valid, "reinforcement interaction evaluation is valid");
+        checkNear(reinforcement.batch.properties.at("durabilityInteraction"),
+            std::min(4.0, 4.0) * 0.35, 1.0e-9,
+            "reinforcement writes the configured durability channel");
+
+        const auto opposition = runInteractions(makeTestBatch({{"fireResonance", 4.0},
+            {"waterResonance", 4.0}}));
+        checkNear(opposition.batch.properties.at("instability"),
+            std::min(4.0, 4.0) * 0.50, 1.0e-9,
+            "elemental opposition writes the instability channel");
+
+        const auto catalysis = runInteractions(makeTestBatch({{"catalyst", 2.0}, {"reactive", 2.0}}));
+        checkNear(catalysis.batch.properties.at("amplification"),
+            std::min(2.0, 2.0) * 0.30, 1.0e-9,
+            "catalysis writes the amplification channel");
+        checkNear(catalysis.batch.traits.at("catalyst"), 2.0 - 0.6, 1.0e-9,
+            "catalysis consumes its configured second trait");
+
+        const auto spiritBinding = runInteractions(makeTestBatch({{"binding", 2.0},
+            {"spiritualDensity", 4.0}}));
+        checkNear(spiritBinding.batch.properties.at("stabilityInteraction"),
+            std::min(2.0, 4.0) * 0.40, 1.0e-9,
+            "spirit binding writes the stability channel");
+
+        const auto volatileHeat = runInteractions(makeTestBatch({{"volatility", 2.0},
+            {"fireResonance", 2.0}}));
+        checkNear(volatileHeat.batch.properties.at("instability"),
+            std::min(2.0, 2.0) * 0.45, 1.0e-9,
+            "volatile heat writes the instability channel");
+
+        auto neutralBatch = makeTestBatch({{"medicinal", 2.0}, {"toxicity", 1.0}});
+        neutralBatch.quality.contamination = 0.8;
+        neutralBatch.inputQuality = neutralBatch.quality;
+        const auto neutralization = runInteractions(neutralBatch);
+        const double neutralEffect = std::min(2.0, 1.0) * 0.50;
+        checkNear(neutralization.batch.quality.contamination,
+            0.8 - neutralEffect * 0.01, 1.0e-9,
+            "neutralization purifies contamination");
+        checkNear(neutralization.batch.traits.at("toxicity"), 1.0 - neutralEffect * 0.05, 1.0e-9,
+            "neutralization lowers toxicity");
+        checkNear(neutralization.batch.potency, 1.0 - neutralEffect * 0.01, 1.0e-9,
+            "neutralization spends a configured potency budget");
+
+        const auto amplification = runInteractions(makeTestBatch({{"spiritResonance", 2.0},
+            {"catalyst", 2.0}}));
+        checkNear(amplification.batch.properties.at("resonanceInteraction"),
+            std::min(2.0, 2.0) * 0.35, 1.0e-9,
+            "resonance amplification writes the resonance channel");
+        checkNear(amplification.batch.traits.at("catalyst"), 2.0 - 0.7, 1.0e-9,
+            "resonance amplification consumes its configured trait");
+
+        const auto insulation = runInteractions(makeTestBatch({{"insulating", 1.0},
+            {"heatTolerance", 2.0}}));
+        checkNear(insulation.batch.properties.at("heatRetention"),
+            std::min(1.0, 2.0) * 0.25, 1.0e-9,
+            "insulation writes the heat-retention channel");
+
+        const auto conduction = runInteractions(makeTestBatch({{"qiConductivity", 2.0},
+            {"spiritualDensity", 4.0}}));
+        checkNear(conduction.batch.properties.at("qiBindingInteraction"),
+            std::min(2.0, 4.0) * 0.30, 1.0e-9,
+            "Qi conduction writes the Qi-binding channel");
+
+        const auto corruption = runInteractions(makeTestBatch({{"corruption", 1.0},
+            {"spiritualDensity", 2.0}}));
+        checkNear(corruption.batch.properties.at("corruption"),
+            std::min(1.0, 2.0) * 0.50, 1.0e-9,
+            "corruption writes its bounded channel");
+
+        auto purificationBatch = makeTestBatch({{"purityPressure", 2.0}, {"medicinal", 2.0}});
+        purificationBatch.quality.contamination = 0.8;
+        purificationBatch.inputQuality = purificationBatch.quality;
+        const auto purification = runInteractions(purificationBatch);
+        const double purifyEffect = std::min(2.0, 2.0) * 0.30;
+        checkNear(purification.batch.quality.contamination,
+            0.8 - purifyEffect * 0.01, 1.0e-9,
+            "purification lowers contamination");
+        checkNear(purification.batch.traits.at("toxicity"), 0.0, 1.0e-9,
+            "purification does not create toxicity");
+
+        const auto overwork = runInteractions(makeTestBatch({{"hardness", 2.0},
+            {"elasticity", 2.0}}));
+        const double overworkEffect = std::min(2.0, 2.0) * 0.20;
+        checkNear(overwork.batch.quality.structuralIntegrity,
+            1.0 - overworkEffect * 0.02, 1.0e-9,
+            "overwork reduces structural integrity");
+        check(std::find(overwork.batch.defects.begin(), overwork.batch.defects.end(), "brittle") !=
+            overwork.batch.defects.end(), "overwork creates the brittle defect");
+
+        // Missing interactions are neutral, and caps are enforced.
+        const auto neutral = runInteractions(makeTestBatch({{"medicinal", 0.2}}));
+        check(neutral.batch.properties.find("durabilityInteraction") ==
+            neutral.batch.properties.end() ||
+            std::abs(neutral.batch.properties.at("durabilityInteraction")) < 1.0e-12,
+            "missing interactions remain neutral");
+        const auto capped = runInteractions(makeTestBatch({{"medicinal", 100.0}}));
+        check(capped.batch.traits.at("medicinal") <=
+            data.crafting().trait("medicinal")->maximum + 1.0e-9,
+            "interaction output respects trait caps");
+
+        const auto first = runInteractions(makeTestBatch({{"hardness", 3.0}, {"toughness", 2.0},
+            {"fireResonance", 2.0}, {"waterResonance", 2.0}}));
+        const auto second = runInteractions(makeTestBatch({{"toughness", 2.0}, {"hardness", 3.0},
+            {"waterResonance", 2.0}, {"fireResonance", 2.0}}));
+        check(first.batch.properties == second.batch.properties,
+            "interaction results are independent of input map iteration order");
+    }
+
+    // ---------------------------------------------------------------------
+    // Conservation, quality, and defects
+    // ---------------------------------------------------------------------
+    {
+        terra::core::CraftRequest request;
+        request.schematicId = "qi_gathering_pill";
+        request.lots = {{"spirit_ginseng", 3.0}, {"fire_pepper", 1.0},
+                        {"spirit_stone_shard", 1.0}};
+        request.plan.operations = {"grind", "boil", "infuse_qi"};
+        request.plan.scores = {0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+        const auto result = craftingEngine.evaluate(request);
+        check(result.valid, "conservation fixture evaluates");
+        std::string error;
+        const auto& batch = result.batch;
+        check(batch.mass <= batch.inputMass + 1.0e-9,
+            "final mass never exceeds input mass");
+        check(batch.potency <= batch.inputPotency + 1.0e-9,
+            "final potency never exceeds the input potency budget");
+        check(batch.spiritualDensity <= batch.inputSpiritualDensity + 1.0e-9,
+            "final spiritual density never exceeds the input budget");
+        check(batch.quality.purity <=
+            std::min(1.0, batch.inputQuality.purity +
+                data.crafting().balance().maximumRefinementBonus) + 1.0e-9,
+            "final purity respects the best-input plus process-bonus cap");
+        for (const auto& [traitId, value] : batch.traits) {
+            const auto* definition = data.crafting().trait(traitId);
+            const double maximum = definition ? definition->maximum :
+                data.crafting().balance().maximumTraitValue;
+            check(value <= maximum + 1.0e-9,
+                "trait value respects its configured maximum: " + traitId);
+            check(value >= 0.0, "trait value remains non-negative: " + traitId);
+        }
+        check(batch.quality.purity >= 0.0 && batch.quality.purity <= 1.0,
+            "final purity stays in the configured range");
+        check(batch.quality.structuralIntegrity >= 0.0 &&
+            batch.quality.structuralIntegrity <= 1.0,
+            "structural integrity stays in the configured range");
+        for (const auto& byproduct : batch.byproducts) {
+            check(data.crafting().material(byproduct) != nullptr,
+                "byproducts resolve to registered materials: " + byproduct);
+        }
+        for (const auto& [property, value] : batch.properties) {
+            check(std::isfinite(value),
+                "derived property is finite: " + property);
+            if (property != "toxicity" && property != "instability") {
+                check(value >= -1.0e-9,
+                    "derived property is non-negative: " + property);
+            }
+        }
+
+        // Zero-budget inputs cannot create positive output budgets.
+        terra::core::Batch zero = makeTestBatch({});
+        zero.potency = 0.0;
+        zero.inputPotency = 0.0;
+        zero.spiritualDensity = 0.0;
+        zero.inputSpiritualDensity = 0.0;
+        terra::core::PausedBatch paused;
+        paused.schematicId = "qi_gathering_pill";
+        paused.domain = "alchemy";
+        paused.batch = zero;
+        const auto zeroResult = craftingEngine.resume(paused, 1.0);
+        checkNear(zeroResult.batch.potency, 0.0, 1.0e-12,
+            "zero input potency cannot create positive potency");
+        checkNear(zeroResult.batch.spiritualDensity, 0.0, 1.0e-12,
+            "zero input spiritual density cannot create positive essence");
+
+        // Defect thresholds apply to the intended channels.
+        const auto* grind = data.crafting().process("grind");
+        terra::core::ExecutionScores scores{0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+        terra::core::Batch impure = makeTestBatch({});
+        impure.quality.contamination = 0.30;
+        check(craftingEngine.applyOperation(impure, *grind, scores, 1.0, error),
+            "high-contamination batch processes");
+        check(std::find(impure.defects.begin(), impure.defects.end(), "impure") !=
+            impure.defects.end(), "contamination above threshold applies the impure defect");
+
+        terra::core::Batch volatileBatch = makeTestBatch({{"volatility", 6.0}});
+        check(craftingEngine.applyOperation(volatileBatch, *grind, scores, 1.0, error),
+            "high-volatility batch processes");
+        check(std::find(volatileBatch.defects.begin(), volatileBatch.defects.end(), "volatile") !=
+            volatileBatch.defects.end(), "volatility above threshold applies the volatile defect");
+
+        terra::core::Batch corruptedBatch = makeTestBatch({{"corruption", 3.0}});
+        check(craftingEngine.applyOperation(corruptedBatch, *grind, scores, 1.0, error),
+            "corrupted batch processes");
+        check(std::find(corruptedBatch.defects.begin(), corruptedBatch.defects.end(), "corrupted") !=
+            corruptedBatch.defects.end(), "corruption above threshold applies the corrupted defect");
+
+        terra::core::Batch quenched;
+        std::string forgingError;
+        check(craftingEngine.buildBatch({{"iron_ore", 4.0}}, quenched, forgingError),
+            "quench defect fixture builds");
+        const auto* smelt = data.crafting().process("smelt");
+        const auto* quench = data.crafting().process("quench");
+        check(smelt != nullptr && quench != nullptr, "smelt and quench processes are registered");
+        if (smelt && quench) {
+            check(craftingEngine.applyOperation(quenched, *smelt, scores, 1.0, error),
+                "smelt applies before quench");
+            terra::core::ExecutionScores badTiming{0.2, 0.2, 0.2, 0.2, 0.2, 0.0};
+            check(craftingEngine.applyOperation(quenched, *quench, badTiming, 1.0, error),
+                "badly timed quench applies");
+            check(std::find(quenched.defects.begin(), quenched.defects.end(), "cracked") !=
+                quenched.defects.end(), "bad quench timing applies the cracked defect");
+        }
+
+        // Repeated processing cannot inflate any conserved budget.
+        terra::core::Batch reprocessed;
+        check(craftingEngine.buildBatch({{"spirit_ginseng", 2.0}, {"fire_pepper", 1.0}},
+            reprocessed, error), "reprocessing fixture builds");
+        const auto* refine = data.crafting().process("refine");
+        const auto* boil = data.crafting().process("boil");
+        double previousMass = reprocessed.mass;
+        double previousPotency = reprocessed.potency;
+        double previousSpiritual = reprocessed.spiritualDensity;
+        for (int index = 0; index < 12; ++index) {
+            if (index % 2 == 0 && refine)
+                craftingEngine.applyOperation(reprocessed, *refine, scores, 1.0, error);
+            if (index % 2 == 1 && boil)
+                craftingEngine.applyOperation(reprocessed, *boil, scores, 1.0, error);
+            check(reprocessed.mass <= previousMass + 1.0e-12,
+                "reprocessing cannot increase mass");
+            check(reprocessed.potency <= previousPotency + 1.0e-12,
+                "reprocessing cannot increase potency");
+            check(reprocessed.spiritualDensity <= previousSpiritual + 1.0e-12,
+                "reprocessing cannot increase spiritual density");
+            check(reprocessed.mass <= reprocessed.inputMass + 1.0e-12,
+                "reprocessed mass remains within the original input budget");
+            previousMass = reprocessed.mass;
+            previousPotency = reprocessed.potency;
+            previousSpiritual = reprocessed.spiritualDensity;
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Determinism and fingerprints
+    // ---------------------------------------------------------------------
+    {
         terra::core::CraftRequest request;
         request.schematicId = "qi_gathering_pill";
         request.domain = "alchemy";
@@ -1782,49 +2807,1766 @@ int main() {
                         {"spirit_stone_shard", 1.0}};
         request.plan.operations = {"grind", "boil", "infuse_qi"};
         request.plan.scores = {0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
-        const auto crafted = engine.evaluate(request);
-        check(crafted.valid, "crafting evaluator accepts a valid batch");
-        check(crafted.batch.mass <= crafted.batch.inputMass + 1.0e-9,
-            "crafting conserves mass");
-        check(crafted.fit >= 0.0 && crafted.fit <= 1.0, "crafting fit stays in 0..1");
-        check(!crafted.item.instanceId.empty(), "crafting generates an item instance");
-        check(crafted.item.family == "pill", "crafting uses the schematic output family");
-        const auto repeated = engine.evaluate(request);
-        check(crafted.fingerprint == repeated.fingerprint,
-            "crafting fingerprint is deterministic");
-        check(crafted.batch.processHistory == std::vector<std::string>{"grind", "boil", "infuse_qi"},
-            "crafting records process order");
+        const auto first = craftingEngine.evaluate(request);
+        const auto second = craftingEngine.evaluate(request);
+        check(first.valid && second.valid, "deterministic fixture evaluates twice");
+        check(first.fingerprint == second.fingerprint,
+            "identical inputs produce identical fingerprints");
+        check(first.batch.composition == second.batch.composition,
+            "identical inputs produce identical composition");
+        check(first.batch.traits == second.batch.traits,
+            "identical inputs produce identical traits");
+        check(first.item.stats == second.item.stats,
+            "identical inputs produce identical generated stats");
+        check(first.batch.processHistory == second.batch.processHistory,
+            "identical inputs produce identical process history");
+        check(first.batch.processHistory ==
+            std::vector<std::string>{"grind", "boil", "infuse_qi"},
+            "crafting records process identity and order");
 
-        terra::core::GameState craftingState;
-        craftingState.hasCharacter = true;
-        craftingState.character.name = "Craft Tester";
-        craftingState.character.raceId = "human";
-        craftingState.crafting.craftedItems.push_back(crafted.item);
-        craftingState.crafting.knowledge.discoveredSchematics.push_back("qi_gathering_pill");
-        const auto tempPath = std::filesystem::temp_directory_path() / "terra_crafting_roundtrip.json";
-        std::string saveError;
-        check(terra::systems::SaveManager::save(craftingState, tempPath.string(), saveError),
-            "crafting save succeeds: " + saveError);
-        terra::core::GameState loadedCrafting;
-        std::string loadError;
-        check(terra::systems::SaveManager::load(loadedCrafting, tempPath.string(), loadError),
-            "crafting save loads: " + loadError);
-        check(loadedCrafting.crafting.craftedItems.size() == 1,
-            "crafting instances survive save/load");
-        if (!loadedCrafting.crafting.craftedItems.empty()) {
-            check(loadedCrafting.crafting.craftedItems.front().fingerprint == crafted.item.fingerprint,
-                "crafted instance fingerprint survives save/load");
-            check(loadedCrafting.crafting.craftedItems.front().stats == crafted.item.stats,
-                "crafted instance stats are not rerolled on load");
+        terra::core::CraftRequest reordered = request;
+        reordered.lots = {{"spirit_stone_shard", 1.0}, {"fire_pepper", 1.0},
+                          {"spirit_ginseng", 2.0}};
+        const auto reorderedResult = craftingEngine.evaluate(reordered);
+        check(reorderedResult.fingerprint == first.fingerprint,
+            "reordering material input entries does not change the fingerprint");
+        check(reorderedResult.item.stats == first.item.stats,
+            "reordering material input entries does not change generated stats");
+
+        terra::core::CraftRequest changedQuantity = request;
+        changedQuantity.lots[0].quantity = 3.0;
+        check(craftingEngine.evaluate(changedQuantity).fingerprint != first.fingerprint,
+            "changing a material quantity changes the fingerprint");
+
+        auto changedQuality = first.batch;
+        changedQuality.quality.purity = std::max(0.0, changedQuality.quality.purity - 0.1);
+        check(craftingEngine.fingerprint(changedQuality, request.plan) != first.fingerprint,
+            "changing a profile quality value changes the fingerprint");
+
+        auto changedComposition = first.batch;
+        changedComposition.composition["plant"] =
+            changedComposition.composition.at("plant") + 0.05;
+        check(craftingEngine.fingerprint(changedComposition, request.plan) != first.fingerprint,
+            "changing a composition value changes the fingerprint");
+
+        terra::core::CraftRequest changedOrder = request;
+        changedOrder.plan.operations = {"boil", "grind", "infuse_qi"};
+        check(craftingEngine.evaluate(changedOrder).fingerprint != first.fingerprint,
+            "changing process order changes the fingerprint");
+
+        terra::core::CraftRequest changedScores = request;
+        changedScores.plan.scores.accuracy = 0.6;
+        check(craftingEngine.evaluate(changedScores).fingerprint != first.fingerprint,
+            "changing execution scores changes the fingerprint");
+
+        // Map insertion order cannot leak into the fingerprint.
+        terra::core::Batch mapA = first.batch;
+        terra::core::Batch mapB;
+        mapB.lots = mapA.lots;
+        mapB.quality = mapA.quality;
+        mapB.potency = mapA.potency;
+        mapB.spiritualDensity = mapA.spiritualDensity;
+        mapB.mass = mapA.mass;
+        mapB.inputMass = mapA.inputMass;
+        mapB.inputPotency = mapA.inputPotency;
+        mapB.inputSpiritualDensity = mapA.inputSpiritualDensity;
+        mapB.inputQuality = mapA.inputQuality;
+        std::vector<std::pair<std::string, double>> compositionEntries(
+            mapA.composition.begin(), mapA.composition.end());
+        std::vector<std::pair<std::string, double>> traitEntries(
+            mapA.traits.begin(), mapA.traits.end());
+        std::reverse(compositionEntries.begin(), compositionEntries.end());
+        std::reverse(traitEntries.begin(), traitEntries.end());
+        mapB.composition.insert(compositionEntries.begin(), compositionEntries.end());
+        mapB.traits.insert(traitEntries.begin(), traitEntries.end());
+        check(craftingEngine.fingerprint(mapA, request.plan) ==
+            craftingEngine.fingerprint(mapB, request.plan),
+            "fingerprints are independent of unordered container iteration order");
+
+        // A changed evaluator version must not silently reuse the old fingerprint.
+        terra::registry::CraftingRegistry versionRegistry;
+        std::string versionError;
+        const bool versionLoaded = loadCraftingVariant("minigame_balance.json", [](json& root) {
+            root["evaluatorVersion"] = 2;
+        }, versionRegistry, versionError);
+        check(versionLoaded, "evaluator-version fixture loads: " + versionError);
+        if (versionLoaded) {
+            terra::systems::CraftingEngine versionTwo(versionRegistry);
+            check(versionTwo.fingerprint(first.batch, request.plan) != first.fingerprint,
+                "changing the evaluator version changes the fingerprint");
         }
+
+        // Replaying a paused batch continues exactly once.
+        std::string error;
+        terra::core::Batch start;
+        check(craftingEngine.buildBatch(request.lots, start, error),
+            "paused replay fixture builds");
+        const auto* grind = data.crafting().process("grind");
+        check(grind != nullptr, "grind is available for paused replay");
+        if (grind) {
+            check(craftingEngine.applyOperation(start, *grind, request.plan.scores, 1.0, error),
+                "paused replay applies its first operation");
+        }
+        terra::core::PausedBatch paused;
+        paused.schematicId = request.schematicId;
+        paused.domain = request.domain;
+        paused.lots = request.lots;
+        paused.plan = request.plan;
+        paused.nextOperation = 1;
+        paused.batch = start;
+        paused.scores = request.plan.scores;
+        const auto resumed = craftingEngine.resume(paused, 1.0);
+        check(resumed.valid, "paused batch resumes");
+        check(resumed.batch.processHistory == first.batch.processHistory,
+            "resuming does not replay already-applied operations");
+        check(resumed.fingerprint == first.fingerprint,
+            "resuming produces the same fingerprint as a direct evaluation");
+        checkNear(resumed.batch.mass, first.batch.mass, 1.0e-9,
+            "resuming awards each loss exactly once");
+    }
+
+    // ---------------------------------------------------------------------
+    // Schematic fit and outcome selection
+    // ---------------------------------------------------------------------
+    {
+        const auto* qiSchematic = data.crafting().schematic("qi_gathering_pill");
+        check(qiSchematic != nullptr, "Qi Gathering Pill schematic is registered");
+        if (qiSchematic) {
+            terra::core::Batch inside;
+            inside.composition = {{"plant", 0.5}, {"spirit", 0.2}};
+            inside.traits = {{"medicinal", 3.0}, {"spiritualDensity", 2.0},
+                {"toxicity", 0.1}, {"volatility", 0.5}};
+            inside.properties = {{"potency", 3.0}, {"stability", 3.0}};
+            checkNear(craftingEngine.fitScore(inside, *qiSchematic), 1.0, 1.0e-9,
+                "values inside every target range score a perfect fit");
+            terra::core::Batch outside = inside;
+            outside.properties["potency"] = 100.0;
+            const double outsideFit = craftingEngine.fitScore(outside, *qiSchematic);
+            check(outsideFit < 1.0, "values outside target ranges reduce fit");
+            check(outsideFit >= 0.0 && outsideFit <= 1.0, "fit scores remain in 0..1");
+        }
+
+        // Boundary, zero-width, missing-value, and weight behavior.
+        terra::core::SchematicDefinition rangeSchematic;
+        rangeSchematic.targetProperties = {{"potency", {5.0, 5.0}}};
+        rangeSchematic.weights = {{"composition", 0.0}, {"traits", 0.0}, {"properties", 1.0}};
+        terra::core::Batch boundary;
+        boundary.properties = {{"potency", 5.0}};
+        checkNear(craftingEngine.fitScore(boundary, rangeSchematic), 1.0, 1.0e-9,
+            "exact zero-width target boundaries score a perfect fit");
+        terra::core::Batch above = boundary;
+        above.properties["potency"] = 5.5;
+        terra::core::Batch below = boundary;
+        below.properties["potency"] = 4.5;
+        const double aboveFit = craftingEngine.fitScore(above, rangeSchematic);
+        const double belowFit = craftingEngine.fitScore(below, rangeSchematic);
+        check(aboveFit < belowFit,
+            "dangerous overshoot receives a stronger penalty than an equivalent shortfall");
+        terra::core::Batch missing;
+        checkNear(craftingEngine.fitScore(missing, rangeSchematic), 0.0, 1.0e-9,
+            "missing optional properties are treated as zero by documented rules");
+
+        terra::core::SchematicDefinition weighted;
+        weighted.targetComposition = {{"plant", {0.0, 0.5}}};
+        weighted.targetTraits = {{"medicinal", {2.0, 4.0}}};
+        terra::core::Batch offCompositionOnTrait;
+        offCompositionOnTrait.composition = {{"plant", 0.9}};
+        offCompositionOnTrait.traits = {{"medicinal", 3.0}};
+        weighted.weights = {{"composition", 1.0}, {"traits", 0.0}, {"properties", 0.0}};
+        const double compositionWeighted = craftingEngine.fitScore(offCompositionOnTrait, weighted);
+        weighted.weights = {{"composition", 0.0}, {"traits", 1.0}, {"properties", 0.0}};
+        const double traitWeighted = craftingEngine.fitScore(offCompositionOnTrait, weighted);
+        check(traitWeighted > compositionWeighted,
+            "configured property weights influence fit in the expected direction");
+
+        // Outcome bands use the configured thresholds and families.
+        terra::core::CraftRequest request;
+        request.schematicId = "qi_gathering_pill";
+        request.domain = "alchemy";
+        request.lots = {{"spirit_ginseng", 3.0}, {"fire_pepper", 1.0},
+                        {"spirit_stone_shard", 1.0}};
+        request.plan.operations = {"grind", "boil", "infuse_qi"};
+        request.plan.scores = {0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+        const auto baseline = craftingEngine.evaluate(request);
+        check(baseline.valid, "outcome baseline evaluates");
+        const double potency = baseline.batch.properties.at("potency");
+        check(potency > 0.0, "outcome baseline has a positive potency property");
+
+        terra::registry::CraftingRegistry outcomeRegistry;
+        std::string outcomeError;
+        const bool outcomeLoaded = loadCraftingVariant("schematics.json",
+            [potency](json& root) {
+                const auto add = [&](const std::string& id, double minimum, double maximum) {
+                    root["schematics"].push_back({
+                        {"id", id}, {"name", id}, {"family", "pill"},
+                        {"outputTemplate", "qi_pill"}, {"difficulty", 10.0},
+                        {"requiredSkill", "alchemy"}, {"requiredLevel", 1},
+                        {"targetProperties", {{"potency", json::array({minimum, maximum})}}},
+                        {"weights", {{"composition", 0.0}, {"traits", 0.0},
+                            {"properties", 1.0}}}
+                    });
+                };
+                add("test_high_fit", potency, potency);
+                add("test_medium_fit", potency * 1.4, potency * 1.5);
+                add("test_low_fit", potency * 2.5, potency * 2.6);
+                add("test_slag_fit", potency * 5.0, potency * 5.1);
+                add("test_dangerous_fit", potency * 0.10, potency * 0.20);
+            }, outcomeRegistry, outcomeError);
+        check(outcomeLoaded, "outcome schematics load: " + outcomeError);
+        if (outcomeLoaded) {
+            terra::systems::CraftingEngine outcomeEngine(outcomeRegistry);
+            const auto evaluateOutcome = [&](const std::string& id) {
+                auto candidate = request;
+                candidate.schematicId = id;
+                return outcomeEngine.evaluate(candidate);
+            };
+            const auto high = evaluateOutcome("test_high_fit");
+            const auto medium = evaluateOutcome("test_medium_fit");
+            const auto low = evaluateOutcome("test_low_fit");
+            const auto slag = evaluateOutcome("test_slag_fit");
+            const auto dangerous = evaluateOutcome("test_dangerous_fit");
+            check(high.outcome == "intended", "high fit selects the intended outcome");
+            check(medium.outcome == "weak", "medium fit selects the weak outcome");
+            check(low.outcome == "unstable", "low fit selects the unstable outcome");
+            check(slag.outcome == "slag", "very low fit selects the slag outcome");
+            check(dangerous.outcome == "dangerous",
+                "dangerous overshoot selects the dangerous outcome");
+            check(high.family == "pill" && medium.family == "pill" && low.family == "pill",
+                "fit bands retain the schematic output family");
+            check(slag.family == "slag", "slag outcomes use the slag family");
+            check(high.success, "high-fit recipes succeed");
+            check(medium.success, "medium-fit recipes still succeed");
+            check(!low.success, "low-fit recipes do not report success");
+            check(!slag.success, "slag recipes do not report success");
+            check(!dangerous.success, "dangerous recipes do not report success");
+            check(slag.item.qualityGrade == "D" && slag.item.templateId == "slag",
+                "slag output is a documented low-grade byproduct");
+            check(slag.item.stats.size() == 1 && slag.item.stats.at("value") == 0.0,
+                "slag output does not carry high-grade stats");
+            check(high.fit >= 0.0 && high.fit <= 1.0 &&
+                medium.fit >= 0.0 && medium.fit <= 1.0 &&
+                low.fit >= 0.0 && low.fit <= 1.0 &&
+                slag.fit >= 0.0 && slag.fit <= 1.0 &&
+                dangerous.fit >= 0.0 && dangerous.fit <= 1.0,
+                "all outcome fits remain in the inclusive range 0..1");
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Output families and generated instances
+    // ---------------------------------------------------------------------
+    {
+        terra::core::CraftRequest pillRequest;
+        pillRequest.schematicId = "qi_gathering_pill";
+        pillRequest.lots = {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}};
+        pillRequest.plan.operations = {"grind", "boil", "infuse_qi"};
+        pillRequest.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        pillRequest.creatorId = "Test Alchemist";
+        const auto pill = craftingEngine.evaluate(pillRequest);
+        check(pill.valid && pill.success, "pill instance fixture crafts successfully");
+        const auto* pillFamily = data.crafting().outputFamily("pill");
+        check(pillFamily != nullptr, "pill output family is registered");
+        check(pill.item.family == "pill", "generated instance uses the pill family");
+        check(pill.item.templateId == "qi_pill", "generated instance uses the schematic template");
+        check(pill.item.creatorId == "Test Alchemist", "generated instance records its creator");
+        check(pill.item.fingerprint == pill.fingerprint,
+            "generated instance stores the evaluation fingerprint");
+        check(!pill.item.instanceId.empty(), "generated instance has an identity");
+        check(pill.item.qualityGrade == "S" || pill.item.qualityGrade == "A" ||
+            pill.item.qualityGrade == "B" || pill.item.qualityGrade == "C" ||
+            pill.item.qualityGrade == "D", "generated instance has a valid quality grade");
+        check(pill.item.traits == pill.batch.traits,
+            "generated instance preserves batch traits");
+        check(pill.item.defects == pill.batch.defects,
+            "generated instance preserves defects");
+        check(pill.item.processHistory == pill.batch.processHistory,
+            "generated instance preserves process history");
+        checkNear(pill.item.quality.purity, pill.batch.quality.purity, 1.0e-9,
+            "generated instance preserves quality");
+        if (pillFamily) {
+            for (const auto& property : pillFamily->properties) {
+                check(pill.item.properties.contains(property),
+                    "pill instance derives the configured property: " + property);
+            }
+        }
+        check(pill.item.stats.contains("healing") &&
+            pill.item.stats.contains("qiRestore") &&
+            pill.item.stats.contains("stability") &&
+            pill.item.stats.contains("toxicity") &&
+            pill.item.stats.contains("durationHours"),
+            "pill stats include potency, purity, stability, toxicity, and duration effects");
+        for (const auto& [statName, value] : pill.item.stats) {
+            check(std::isfinite(value) && value >= -1.0e-9,
+                "pill stat is finite and non-negative: " + statName);
+        }
+        check(!pill.item.stats.contains("physicalDamage"),
+            "pill instances do not carry weapon stats");
+
+        terra::core::CraftRequest weaponRequest;
+        weaponRequest.schematicId = "iron_blade";
+        weaponRequest.domain = "forging";
+        weaponRequest.lots = {{"iron_ore", 5.0}};
+        weaponRequest.plan.operations = {"smelt", "hammer_impurities", "quench"};
+        weaponRequest.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        const auto weapon = craftingEngine.evaluate(weaponRequest);
+        check(weapon.valid, "weapon instance fixture evaluates");
+        check(weapon.item.family == "weapon", "generated instance uses the weapon family");
+        check(weapon.item.templateId == "iron_sword",
+            "weapon instance uses the configured template");
+        check(weapon.item.stats.contains("physicalDamage") &&
+            weapon.item.stats.contains("soulDamage") &&
+            weapon.item.stats.contains("maximumDurability") &&
+            weapon.item.stats.contains("runeSlots"),
+            "weapon stats include damage, durability, and rune capacity");
+        check(weapon.item.stats.at("physicalDamage") > 0.0,
+            "weapon physical damage is positive");
+        check(weapon.item.maximumDurability > 0,
+            "weapon instance has positive durability");
+        check(weapon.item.durability == weapon.item.maximumDurability,
+            "new weapon instance starts at maximum durability");
+        check(!weapon.item.stats.contains("healing"),
+            "weapon instances do not carry consumable stats");
+        const auto* weaponFamily = data.crafting().outputFamily("weapon");
+        if (weaponFamily) {
+            for (const auto& property : weaponFamily->properties) {
+                check(weapon.item.properties.contains(property),
+                    "weapon instance derives the configured property: " + property);
+            }
+        }
+
+        terra::core::CraftRequest armorRequest;
+        armorRequest.schematicId = "leather_vest";
+        armorRequest.domain = "forging";
+        armorRequest.lots = {{"beast_hide", 4.0}};
+        armorRequest.plan.operations = {"smelt", "hammer_impurities", "quench"};
+        armorRequest.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        const auto armor = craftingEngine.evaluate(armorRequest);
+        check(armor.valid, "armor instance fixture evaluates");
+        check(armor.item.family == "armor", "generated instance uses the armor family");
+        check(armor.item.stats.contains("physicalDefense") &&
+            armor.item.stats.contains("physicalReductionPercent") &&
+            armor.item.stats.contains("absorptionCap") &&
+            armor.item.stats.contains("maximumDurability"),
+            "armor stats include defense, reduction, absorption, and durability");
+        check(armor.item.stats.at("physicalReductionPercent") >= 0.0 &&
+            armor.item.stats.at("physicalReductionPercent") <= 0.5,
+            "armor physical reduction respects its configured cap");
+        check(armor.item.stats.at("maximumDurability") > 0.0,
+            "armor maximum durability is positive");
+        check(!armor.item.stats.contains("healing"),
+            "armor instances do not carry consumable stats");
+
+        // Material/process changes flow into generated stats.
+        terra::core::CraftRequest changedWeapon = weaponRequest;
+        changedWeapon.lots = {{"iron_ore", 5.0}, {"beast_hide", 2.0}};
+        const auto changed = craftingEngine.evaluate(changedWeapon);
+        check(changed.valid, "changed weapon batch evaluates");
+        check(changed.item.stats != weapon.item.stats,
+            "material changes are reflected in generated stats");
+        terra::core::CraftRequest extraProcess = weaponRequest;
+        extraProcess.plan.operations = {"smelt", "fold", "hammer_impurities", "quench"};
+        const auto extra = craftingEngine.evaluate(extraProcess);
+        check(extra.valid, "extra-process weapon batch evaluates");
+        check(extra.item.stats != weapon.item.stats,
+            "process changes are reflected in generated stats");
+
+        // Insufficient batches never become a high-grade item.
+        terra::core::CraftRequest invalidBatch = pillRequest;
+        invalidBatch.lots = {{"spring_water", 10.0}};
+        const auto invalidResult = craftingEngine.evaluate(invalidBatch);
+        check(invalidResult.valid, "unsuitable batch still resolves structurally");
+        check(!invalidResult.success, "unsuitable batch does not report success");
+        check(invalidResult.item.qualityGrade != "S" && invalidResult.item.qualityGrade != "A",
+            "unsuitable batch does not produce a top-grade item");
+        check(invalidResult.outcome == "slag" || invalidResult.outcome == "unstable" ||
+            invalidResult.outcome == "dangerous", "unsuitable batch records a failure outcome");
+    }
+
+    // ---------------------------------------------------------------------
+    // Generated-item identity and inventory behavior
+    // ---------------------------------------------------------------------
+    {
+        const auto* ore = [&]() -> const terra::core::ItemDefinition* {
+            const auto found = fixture.items.items().find("iron_ore");
+            return found == fixture.items.items().end() ? nullptr : &found->second;
+        }();
+        check(ore != nullptr, "authored inventory fixture item is registered");
+        if (ore) {
+            terra::core::Inventory inventory;
+            inventory.maximumWeight = 100.0;
+            check(inventory.add(*ore, 2), "authored items can be added in a stack");
+            check(inventory.add(*ore, 3), "authored items merge into the existing stack");
+            check(inventory.stacks.size() == 1, "authored items retain stack behavior");
+            if (!inventory.stacks.empty())
+                check(inventory.stacks.front().quantity == 5,
+                    "authored item stacking accumulates quantity");
+        }
+
+        // Durability-bearing generated equipment is never merged.
+        terra::core::ItemDefinition generatedSword;
+        generatedSword.id = "generated_test_sword";
+        generatedSword.category = "weapon";
+        generatedSword.weight = 0.0;
+        generatedSword.maximumDurability = 100;
+        terra::core::Inventory weaponInventory;
+        weaponInventory.maximumWeight = 100.0;
+        check(weaponInventory.addInstance(generatedSword, "instance_a", 100),
+            "first generated equipment instance is added");
+        check(!weaponInventory.addInstance(generatedSword, "instance_a", 100),
+            "duplicate generated instance identity is rejected");
+        check(weaponInventory.addInstance(generatedSword, "instance_b", 90),
+            "second generated equipment instance is added separately");
+        check(weaponInventory.stacks.size() == 2,
+            "generated equipment instances do not stack");
+        for (const auto& stack : weaponInventory.stacks)
+            check(stack.quantity == 1, "generated equipment stacks hold one item");
+
+        // Generated consumables stack only for identical fingerprints.
+        terra::app::GameSession stackSession(data, fixture.items, fixture.balance);
+        stackSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(stackSession.character(), "spirit_ginseng", 8),
+            "stacking session receives ginseng");
+        check(addItemToCharacter(stackSession.character(), "spirit_stone_shard", 8),
+            "stacking session receives spirit-stone shards");
+        terra::core::CraftRequest stackRequest;
+        stackRequest.schematicId = "qi_gathering_pill";
+        stackRequest.lots = {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}};
+        stackRequest.plan.operations = {"grind", "boil", "infuse_qi"};
+        stackRequest.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        const auto firstCraft = stackSession.craft(stackRequest);
+        check(firstCraft.success, "first generated consumable craft succeeds");
+        const auto secondCraft = stackSession.craft(stackRequest);
+        check(secondCraft.success, "second identical generated consumable craft succeeds");
+        check(firstCraft.fingerprint == secondCraft.fingerprint,
+            "identical consumable crafts share a fingerprint");
+        check(stackSession.state().crafting.craftedItems.size() == 1,
+            "identical generated consumables reuse one instance record");
+        check(inventoryQuantity(stackSession.character(), "qi_pill") == 2,
+            "identical generated consumables stack in the inventory");
+        const auto* stackedPill = stackSession.craftedItem(firstCraft.item.instanceId);
+        check(stackedPill != nullptr, "stacked consumable instance remains queryable");
+        if (stackedPill)
+            check(stackedPill->fingerprint == firstCraft.fingerprint,
+                "stacked consumable retains its fingerprint");
+        const auto* pillStack = inventoryInstance(stackSession.character(),
+            firstCraft.item.instanceId);
+        check(pillStack != nullptr && pillStack->quantity == 2,
+            "stacked consumable inventory entry records quantity two");
+
+        terra::core::CraftRequest otherRequest = stackRequest;
+        otherRequest.plan.scores.accuracy = 0.65;
+        const auto otherCraft = stackSession.craft(otherRequest);
+        check(otherCraft.success, "different-score consumable craft succeeds");
+        check(otherCraft.fingerprint != firstCraft.fingerprint,
+            "different execution scores produce a different fingerprint");
+        check(stackSession.state().crafting.craftedItems.size() == 2,
+            "different fingerprints create separate crafted instances");
+        int separatePillStacks = 0;
+        for (const auto& stack : stackSession.character().inventory.stacks)
+            if (stack.itemId == "qi_pill" && stack.quantity == 1) ++separatePillStacks;
+        check(separatePillStacks >= 1,
+            "different fingerprints do not merge into the stacked instance");
+
+        // Generated equipment instances remain distinct when crafted repeatedly.
+        terra::app::GameSession weaponSession(data, fixture.items, fixture.balance);
+        weaponSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(weaponSession.character(), "iron_ore", 10),
+            "weapon session receives iron ore");
+        terra::core::CraftRequest weaponRequest;
+        weaponRequest.schematicId = "iron_blade";
+        weaponRequest.domain = "forging";
+        weaponRequest.lots = {{"iron_ore", 5.0}};
+        weaponRequest.plan.operations = {"smelt", "hammer_impurities", "quench"};
+        weaponRequest.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        const auto weaponOne = weaponSession.craft(weaponRequest);
+        const auto weaponTwo = weaponSession.craft(weaponRequest);
+        check(weaponOne.valid && weaponTwo.valid, "generated weapon crafts are valid");
+        check(weaponSession.state().crafting.craftedItems.size() == 2,
+            "repeated generated equipment crafts create distinct instances");
+        if (weaponSession.state().crafting.craftedItems.size() == 2) {
+            check(weaponSession.state().crafting.craftedItems[0].instanceId !=
+                weaponSession.state().crafting.craftedItems[1].instanceId,
+                "repeated generated equipment crafts receive unique identities");
+        }
+        int weaponStacks = 0;
+        for (const auto& stack : weaponSession.character().inventory.stacks)
+            if (stack.itemId == "iron_sword") {
+                ++weaponStacks;
+                check(stack.quantity == 1, "generated weapons never stack");
+            }
+        check(weaponStacks == 2, "both generated weapons occupy separate inventory entries");
+
+        // Capacity failures are atomic: materials are restored and no output appears.
+        terra::app::GameSession capacitySession(data, fixture.items, fixture.balance);
+        capacitySession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(capacitySession.character(), "spirit_ginseng", 2),
+            "capacity session receives ginseng");
+        check(addItemToCharacter(capacitySession.character(), "spirit_stone_shard", 2),
+            "capacity session receives shards");
+        const int ginsengBefore = inventoryQuantity(capacitySession.character(), "spirit_ginseng");
+        const int shardBefore = inventoryQuantity(capacitySession.character(), "spirit_stone_shard");
+        const double hoursBeforeFailure = capacitySession.state().hoursIntoDay;
+        capacitySession.character().inventory.maximumWeight = 0.0;
+        const auto capacityResult = capacitySession.craft(stackRequest);
+        check(!capacityResult.valid, "inventory capacity failure is reported as invalid");
+        check(capacityResult.error.find("too full") != std::string::npos,
+            "inventory capacity failure reports a useful error");
+        check(inventoryQuantity(capacitySession.character(), "spirit_ginseng") == ginsengBefore,
+            "capacity failure restores consumed materials");
+        check(inventoryQuantity(capacitySession.character(), "spirit_stone_shard") == shardBefore,
+            "capacity failure restores every consumed material");
+        check(capacitySession.state().crafting.craftedItems.empty(),
+            "capacity failure does not create a crafted item");
+        checkNear(capacitySession.state().hoursIntoDay, hoursBeforeFailure, 1.0e-12,
+            "capacity failure does not advance the clock");
+
+        // Ownership and malformed requests do not consume materials or grant output.
+        terra::app::GameSession emptySession(data, fixture.items, fixture.balance);
+        emptySession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        const int initialStacks = static_cast<int>(emptySession.character().inventory.stacks.size());
+        const auto missingMaterials = emptySession.craft(stackRequest);
+        check(!missingMaterials.valid, "missing materials are reported as invalid");
+        check(missingMaterials.error.find("Not enough") != std::string::npos,
+            "missing materials report the missing item");
+        check(static_cast<int>(emptySession.character().inventory.stacks.size()) == initialStacks,
+            "missing materials do not mutate the inventory");
+        check(emptySession.state().crafting.craftedItems.empty(),
+            "missing materials do not create output");
+        terra::core::CraftRequest unknownRequest = stackRequest;
+        unknownRequest.schematicId = "missing_schematic";
+        const auto unknownCraft = emptySession.craft(unknownRequest);
+        check(!unknownCraft.valid && unknownCraft.error.find("Unknown schematic") !=
+            std::string::npos, "unknown schematic requests fail before mutation");
+        check(emptySession.state().crafting.craftedItems.empty(),
+            "unknown schematic requests do not create output");
+    }
+
+    // ---------------------------------------------------------------------
+    // Alchemy minigame scoring, thresholds, and backlash
+    // ---------------------------------------------------------------------
+    {
+        const auto finishWithFocus = [](double focus) {
+            terra::core::AlchemyParameters parameters;
+            parameters.durationSeconds = 1.0;
+            parameters.failureThreshold = 0.5;
+            parameters.materialPurity = 0.8;
+            parameters.qiControl = 1.0;
+            parameters.fireAffinity = 1.0;
+            terra::systems::AlchemyMinigame game;
+            game.begin(parameters);
+            game.update(focus, true);
+            game.update(1.0 - focus, false);
+            return game.finish();
+        };
+        const auto below = finishWithFocus(0.499);
+        const auto exact = finishWithFocus(0.500);
+        const auto above = finishWithFocus(0.501);
+        checkNear(below.focusScore, 0.499, 1.0e-9, "focus ratio 0.499 is measured exactly");
+        checkNear(exact.focusScore, 0.500, 1.0e-9, "focus ratio 0.500 is measured exactly");
+        checkNear(above.focusScore, 0.501, 1.0e-9, "focus ratio 0.501 is measured exactly");
+        check(!below.success, "focus below 0.50 fails");
+        check(exact.success, "focus exactly 0.50 succeeds");
+        check(above.success, "focus above 0.50 succeeds");
+
+        const auto lowFocus = finishWithFocus(0.2);
+        const auto highFocus = finishWithFocus(0.9);
+        check(highFocus.purity > lowFocus.purity,
+            "higher focus raises alchemy purity monotonically");
+        check(highFocus.gradeValue > lowFocus.gradeValue,
+            "higher focus raises alchemy grade value monotonically");
+        check(lowFocus.purity >= 0.0 && lowFocus.purity <= 1.0,
+            "alchemy purity stays in the configured range");
+        check(highFocus.gradeValue >= 0.0 && highFocus.gradeValue <= 1.0,
+            "alchemy grade value stays in the configured range");
+        check(finishWithFocus(0.0).purity >= 0.0 &&
+            finishWithFocus(1.0).purity <= 1.0,
+            "alchemy bounds produce valid purity values");
+
+        // Volatility and stability change the configured focus window.
+        const auto* schematic = data.crafting().schematic("qi_gathering_pill");
+        check(schematic != nullptr, "alchemy parameter fixture schematic exists");
+        if (schematic) {
+            terra::core::Batch volatileBatch = makeTestBatch({{"volatility", 5.0}});
+            terra::core::Batch stableBatch = makeTestBatch({{"stabilizing", 5.0}});
+            const auto volatileParameters = terra::systems::alchemyParametersFromBatch(
+                volatileBatch, *schematic, 1.0, 1.0, 0.0, 0.0);
+            const auto stableParameters = terra::systems::alchemyParametersFromBatch(
+                stableBatch, *schematic, 1.0, 1.0, 0.0, 0.0);
+            check(volatileParameters.focusRadius < stableParameters.focusRadius,
+                "volatility narrows the alchemy focus radius");
+            check(volatileParameters.focusSpeed > stableParameters.focusSpeed,
+                "volatility increases alchemy focus speed");
+            check(volatileParameters.jitter > stableParameters.jitter,
+                "volatility increases alchemy jitter");
+            check(stableParameters.focusRadius > volatileParameters.focusRadius &&
+                stableParameters.jitter < volatileParameters.jitter,
+                "stability widens and steadies the alchemy focus window");
+            checkNear(volatileParameters.materialPurity, 0.8, 1.0e-9,
+                "alchemy parameters carry material purity");
+            checkNear(volatileParameters.difficulty, schematic->difficulty, 1.0e-9,
+                "alchemy parameters carry schematic difficulty");
+            checkNear(volatileParameters.qiControl, 1.0, 1.0e-9,
+                "alchemy parameters carry Qi Control separately");
+            checkNear(volatileParameters.fireAffinity, 1.0, 1.0e-9,
+                "alchemy parameters carry Fire affinity separately");
+
+            terra::core::Batch toxicBatch = makeTestBatch({{"toxicity", 2.0},
+                {"spiritualDensity", 4.0}});
+            const auto toxicParameters = terra::systems::alchemyParametersFromBatch(
+                toxicBatch, *schematic, 1.0, 1.0, 0.0, 0.0);
+            checkNear(toxicParameters.materialToxicity, 2.0, 1.0e-9,
+                "alchemy parameters carry material toxicity");
+            checkNear(toxicParameters.spiritualDensity, 4.0, 1.0e-9,
+                "alchemy parameters carry material spiritual density");
+        }
+
+        // Attribute factors affect only their configured purity channel.
+        const auto runWithAttributes = [](double qiControl, double fireAffinity) {
+            terra::core::AlchemyParameters parameters;
+            parameters.durationSeconds = 1.0;
+            parameters.failureThreshold = 0.5;
+            parameters.materialPurity = 0.8;
+            parameters.qiControl = qiControl;
+            parameters.fireAffinity = fireAffinity;
+            terra::systems::AlchemyMinigame game;
+            game.begin(parameters);
+            game.update(0.8, true);
+            game.update(0.2, false);
+            return game.finish();
+        };
+        const auto mundane = runWithAttributes(0.0, 0.0);
+        const auto skilled = runWithAttributes(10.0, 10.0);
+        checkNear(skilled.focusScore, mundane.focusScore, 1.0e-9,
+            "Qi Control and Fire affinity do not change cursor focus");
+        check(skilled.purity > mundane.purity,
+            "Qi Control and Fire affinity raise alchemy purity through their configured factor");
+
+        // High instability backlashes on failure; low instability does not.
+        terra::core::AlchemyParameters unstable;
+        unstable.durationSeconds = 1.0;
+        unstable.failureThreshold = 0.5;
+        unstable.volatility = 3.0;
+        unstable.materialToxicity = 1.0;
+        unstable.stability = 0.5;
+        terra::systems::AlchemyMinigame unstableGame;
+        unstableGame.begin(unstable);
+        unstableGame.update(0.2, true);
+        unstableGame.update(0.8, false);
+        const auto unstableResult = unstableGame.finish();
+        check(!unstableResult.success, "unstable low-focus craft fails");
+        check(unstableResult.backlash, "high instability triggers backlash on failure");
+        check(!unstableResult.failureReason.empty(), "alchemy failure records an explanation");
+
+        terra::core::AlchemyParameters calm;
+        calm.durationSeconds = 1.0;
+        calm.failureThreshold = 0.5;
+        calm.volatility = 0.5;
+        calm.materialToxicity = 0.0;
+        calm.stability = 1.0;
+        terra::systems::AlchemyMinigame calmGame;
+        calmGame.begin(calm);
+        calmGame.update(0.2, true);
+        calmGame.update(0.8, false);
+        const auto calmResult = calmGame.finish();
+        check(!calmResult.success && !calmResult.backlash,
+            "low instability failure does not trigger backlash");
+    }
+
+    // ---------------------------------------------------------------------
+    // Auto-craft knowledge progression
+    // ---------------------------------------------------------------------
+    {
+        terra::core::CraftingKnowledgeState knowledge;
+        for (int index = 0; index < 9; ++index)
+            craftingKnowledgeEngine.recordSuccess(knowledge, "qi_gathering_pill", 0.8, 0.8);
+        check(!craftingKnowledgeEngine.autoCraftUnlocked(knowledge, "qi_gathering_pill"),
+            "nine successes do not unlock auto-craft");
+        check(knowledge.autoCraft.at("qi_gathering_pill").successes == 9,
+            "nine successes are recorded");
+        craftingKnowledgeEngine.recordSuccess(knowledge, "qi_gathering_pill", 0.8, 0.8);
+        check(craftingKnowledgeEngine.autoCraftUnlocked(knowledge, "qi_gathering_pill"),
+            "the tenth success unlocks auto-craft");
+        check(knowledge.autoCraft.at("qi_gathering_pill").successes == 10,
+            "the tenth success boundary is recorded");
+        checkNear(craftingKnowledgeEngine.autoCraftEfficiency(knowledge, "qi_gathering_pill"),
+            0.0, 1.0e-9, "unlock starts auto-craft at zero efficiency bonus");
+        craftingKnowledgeEngine.recordSuccess(knowledge, "qi_gathering_pill", 0.9, 0.9);
+        check(knowledge.autoCraft.at("qi_gathering_pill").successes == 11,
+            "successes continue to accumulate after unlock");
+        checkNear(craftingKnowledgeEngine.autoCraftEfficiency(knowledge, "qi_gathering_pill"),
+            data.crafting().balance().autoCraftEfficiencyBonus, 1.0e-9,
+            "the first post-unlock success adds the configured efficiency bonus");
+        checkNear(craftingKnowledgeEngine.autoCraftFocus(knowledge, "qi_gathering_pill"),
+            knowledge.autoCraft.at("qi_gathering_pill").averageFocus +
+            knowledge.autoCraft.at("qi_gathering_pill").efficiency, 1.0e-9,
+            "auto-craft focus uses the stored average plus efficiency");
+
+        // Successes from different schematics never combine.
+        for (int index = 0; index < 9; ++index)
+            craftingKnowledgeEngine.recordSuccess(knowledge, "ember_tonic", 0.8, 0.8);
+        check(!craftingKnowledgeEngine.autoCraftUnlocked(knowledge, "ember_tonic"),
+            "nine successes on another schematic do not inherit another unlock");
+        check(craftingKnowledgeEngine.autoCraftUnlocked(knowledge, "qi_gathering_pill"),
+            "other-schematic progress does not alter the unlocked schematic");
+
+        for (int index = 0; index < 40; ++index)
+            craftingKnowledgeEngine.recordSuccess(knowledge, "qi_gathering_pill", 1.0, 1.0);
+        check(craftingKnowledgeEngine.autoCraftEfficiency(knowledge, "qi_gathering_pill") <=
+            data.crafting().balance().autoCraftMaximumEfficiency + 1.0e-9,
+            "auto-craft efficiency respects its configured maximum");
+        check(craftingKnowledgeEngine.autoCraftFocus(knowledge, "qi_gathering_pill") <= 1.0 + 1.0e-9,
+            "auto-craft focus is capped at one");
+        check(!craftingKnowledgeEngine.autoCraftUnlocked(knowledge, "unknown_schematic"),
+            "unknown schematics report no auto-craft unlock");
+        checkNear(craftingKnowledgeEngine.autoCraftFocus(knowledge, "unknown_schematic"),
+            0.0, 1.0e-9, "unknown schematics report zero auto-craft focus");
+    }
+
+    // ---------------------------------------------------------------------
+    // Forging minigame: smelt, hammer, rune, and quench
+    // ---------------------------------------------------------------------
+    {
+        terra::core::SmeltParameters smelt;
+        smelt.windowStart = 6200;
+        smelt.windowEnd = 7400;
+        smelt.contamination = 0.4;
+        const auto inWindow = terra::systems::evaluateSmelt(smelt, 6800, 0.0, 0.0);
+        const auto atStart = terra::systems::evaluateSmelt(smelt, 6200, 0.0, 0.0);
+        const auto atEnd = terra::systems::evaluateSmelt(smelt, 7400, 0.0, 0.0);
+        const auto early = terra::systems::evaluateSmelt(smelt, 6199, 0.0, 0.0);
+        const auto late = terra::systems::evaluateSmelt(smelt, 7401, 0.0, 0.0);
+        check(inWindow.inWindow, "smelt timeline accepts an in-window endpoint");
+        check(atStart.inWindow && atEnd.inWindow,
+            "smelt window boundaries are inclusive");
+        check(early.early && !early.inWindow, "early smelt timing is reported");
+        check(late.late && !late.inWindow, "late smelt timing is reported");
+        checkNear(inWindow.compositionGain, 1.0, 1.0e-9,
+            "correct smelt timing maximizes composition gain");
+        checkNear(early.compositionGain, 0.4, 1.0e-9,
+            "early smelt timing reduces composition gain");
+        checkNear(late.compositionGain, 0.7, 1.0e-9,
+            "late smelt timing partially reduces composition gain");
+        checkNear(inWindow.impurity, 0.4 * 0.2, 1.0e-9,
+            "correct smelt timing minimizes impurity");
+        checkNear(early.impurity, 0.4, 1.0e-9, "early smelt leaves full contamination");
+        checkNear(late.impurity, 0.4 * 1.5, 1.0e-9, "late smelt multiplies contamination");
+        checkNear(early.slag, 0.4 * 0.5, 1.0e-9, "early smelt creates slag");
+        check(late.essenceLoss > 0.0 && late.brittleness > 0.0,
+            "late smelt burns essence and introduces brittleness");
+        checkNear(inWindow.essenceLoss, 0.0, 1.0e-9,
+            "correct smelt timing avoids essence loss");
+        const auto clampedLow = terra::systems::evaluateSmelt(smelt, -100, 0.0, 0.0);
+        const auto clampedHigh = terra::systems::evaluateSmelt(smelt, 999999, 0.0, 0.0);
+        check(clampedLow.early, "out-of-range low smelt endpoints clamp safely");
+        check(clampedHigh.late, "out-of-range high smelt endpoints clamp safely");
+
+        terra::core::SmeltParameters widened = smelt;
+        widened.fireWindowBonus = 100.0;
+        widened.qiControlBonus = 50.0;
+        const auto withoutAffinity = terra::systems::evaluateSmelt(widened, 6000, 0.0, 0.0);
+        const auto withAffinity = terra::systems::evaluateSmelt(widened, 6000, 2.0, 1.0);
+        check(withoutAffinity.early && withAffinity.inWindow,
+            "Fire affinity and Qi Control widen the smelting window");
+        check(!withAffinity.early, "widened smelting window accepts earlier timing");
+
+        terra::core::HammerParameters hammer;
+        hammer.requiredStrikes = 5;
+        hammer.strength = 0.0;
+        hammer.hardness = 0.5;
+        hammer.toughness = 0.5;
+        hammer.contamination = 0.2;
+        const auto weakStrikes = terra::systems::evaluateHammer(hammer, 2, 0);
+        const auto strongStrikes = terra::systems::evaluateHammer(hammer, 3, 0);
+        checkNear(weakStrikes.score, 2.0 / 5.0, 1.0e-9,
+            "hammer score is successful strikes over required strikes");
+        check(!weakStrikes.success, "hammer scores below 0.5 fail");
+        check(strongStrikes.success, "hammer scores at or above 0.5 succeed");
+        check(strongStrikes.impurityRemoved > weakStrikes.impurityRemoved,
+            "successful strikes remove more impurities");
+        check(strongStrikes.hardnessGain > weakStrikes.hardnessGain,
+            "successful strikes raise hardness");
+
+        terra::core::HammerParameters strength = hammer;
+        strength.strength = 10.0;
+        const auto strong = terra::systems::evaluateHammer(strength, 3, 0);
+        checkNear(strong.score, 1.0, 1.0e-9,
+            "Strength reduces the required strike count");
+        terra::core::HammerParameters rounding = hammer;
+        rounding.requiredStrikes = 5;
+        rounding.strength = 3.0;
+        const auto rounded = terra::systems::evaluateHammer(rounding, 4, 0);
+        checkNear(rounded.score, 1.0, 1.0e-9,
+            "strength reduction rounds to the configured required strikes");
+
+        const auto missed = terra::systems::evaluateHammer(hammer, 3, 2);
+        check(missed.score < strongStrikes.score, "missed strikes reduce hammer score");
+        check(missed.brittleness > 0.0, "missed strikes create brittleness");
+        check(missed.structuralDamage > 0.0, "missed strikes damage structure");
+        check(missed.impurityRemoved < strongStrikes.impurityRemoved,
+            "missed strikes remove fewer impurities");
+
+        terra::core::HammerParameters thresholdHammer;
+        thresholdHammer.requiredStrikes = 10;
+        thresholdHammer.strength = 0.0;
+        const auto justBelow = terra::systems::evaluateHammer(thresholdHammer, 4, 0);
+        const auto exactlyAt = terra::systems::evaluateHammer(thresholdHammer, 5, 0);
+        const auto justAbove = terra::systems::evaluateHammer(thresholdHammer, 6, 0);
+        check(!justBelow.success && exactlyAt.success && justAbove.success,
+            "hammer success threshold is inclusive at exactly 0.5");
+        checkNear(justBelow.score, 0.4, 1.0e-9, "hammer score below threshold is exact");
+        checkNear(exactlyAt.score, 0.5, 1.0e-9, "hammer score at threshold is exact");
+        checkNear(justAbove.score, 0.6, 1.0e-9, "hammer score above threshold is exact");
+
+        // Rune compatibility, capacity, control, and fracture rules.
+        terra::core::RuneParameters rune;
+        rune.itemResonance = 3.0;
+        rune.runeResonance = 3.0;
+        rune.capacity = 2.0;
+        rune.runeEssence = 1.0;
+        rune.qiBinding = 0.9;
+        const auto bound = terra::systems::evaluateRune(rune);
+        check(bound.bound, "compatible rune resonance and capacity allow binding");
+        check(!bound.fractured, "compatible rune binding does not fracture");
+        checkNear(bound.integrity, 0.9, 1.0e-9,
+            "rune integrity follows resonance compatibility and Qi control");
+
+        terra::core::RuneParameters incompatible = rune;
+        incompatible.runeResonance = 9.0;
+        const auto incompatibleResult = terra::systems::evaluateRune(incompatible);
+        check(!incompatibleResult.bound, "incompatible rune resonance rejects binding");
+        check(incompatibleResult.failureReason.find("incompatible") != std::string::npos,
+            "incompatible rune reports its failure reason");
+
+        terra::core::RuneParameters overCapacity = rune;
+        overCapacity.runeEssence = 3.0;
+        const auto overCapacityResult = terra::systems::evaluateRune(overCapacity);
+        check(!overCapacityResult.bound, "rune essence above capacity rejects binding");
+        check(overCapacityResult.failureReason.find("capacity") != std::string::npos,
+            "over-capacity rune reports its failure reason");
+
+        terra::core::RuneParameters poorControl = rune;
+        poorControl.qiBinding = 0.2;
+        const auto poorControlResult = terra::systems::evaluateRune(poorControl);
+        check(!poorControlResult.bound, "poor Qi channel control rejects binding");
+        check(poorControlResult.failureReason.find("Qi channel") != std::string::npos,
+            "poor Qi control reports its failure reason");
+
+        terra::core::RuneParameters corrupted = rune;
+        corrupted.corruption = 6.0;
+        const auto corruptedResult = terra::systems::evaluateRune(corrupted);
+        check(corruptedResult.fractured, "high corruption fractures a rune");
+
+        // Quench timing and medium compatibility.
+        terra::core::QuenchParameters quench;
+        quench.timingAccuracy = 0.5;
+        quench.mediumCompatibility = 0.8;
+        quench.heatTolerance = 0.5;
+        quench.hardness = 0.8;
+        quench.elasticity = 0.6;
+        quench.runeBinding = 0.7;
+        const auto quenched = terra::systems::evaluateQuench(quench);
+        check(!quenched.cracked, "acceptable quench timing does not crack the item");
+        checkNear(quenched.hardnessLocked, 0.8 * 0.4, 1.0e-9,
+            "quench locks hardness using timing times compatibility");
+        checkNear(quenched.runeIntegrity, 0.7 * 0.4, 1.0e-9,
+            "quench preserves rune integrity using the same score");
+
+        terra::core::QuenchParameters badTiming = quench;
+        badTiming.timingAccuracy = 0.1;
+        const auto cracked = terra::systems::evaluateQuench(badTiming);
+        check(cracked.cracked, "bad quench timing cracks the item");
+        checkNear(cracked.hardnessLocked, 0.8 * (0.1 * 0.8), 1.0e-9,
+            "bad timing locks less hardness");
+        terra::core::QuenchParameters overquench = quench;
+        overquench.timingAccuracy = 0.95;
+        const auto overquenched = terra::systems::evaluateQuench(overquench);
+        check(overquenched.overquenchPenalty > 0.0,
+            "late quench timing applies an overquench penalty");
+        checkNear(overquenched.elasticityLocked,
+            quench.elasticity * (1.0 - (0.95 - 0.8) * 0.5), 1.0e-9,
+            "overquench reduces locked elasticity by the configured penalty");
+        terra::core::QuenchParameters volatileQuench = quench;
+        volatileQuench.volatility = 20.0;
+        volatileQuench.heatTolerance = 0.0;
+        check(terra::systems::evaluateQuench(volatileQuench).cracked,
+            "high volatility narrows the quench window until it cracks");
+
+        // The combined forging state machine applies each phase once.
+        terra::systems::ForgingMinigame forging;
+        forging.begin();
+        const auto firstSmelt = forging.smelt(smelt, 6800, 0.0, 0.0);
+        check(forging.smeltDone(), "forging records the completed smelt phase");
+        const auto replayedSmelt = forging.smelt(smelt, 0, 0.0, 0.0);
+        checkNear(replayedSmelt.compositionGain, firstSmelt.compositionGain, 1.0e-9,
+            "replaying a completed smelt phase cannot change its result");
+        const auto firstHammer = forging.hammer(hammer, 5, 0);
+        check(forging.hammerDone(), "forging records the completed hammer phase");
+        const auto replayedHammer = forging.hammer(hammer, 0, 10);
+        checkNear(replayedHammer.score, firstHammer.score, 1.0e-9,
+            "replaying a completed hammer phase cannot duplicate its cost");
+        const auto firstRune = forging.rune(rune);
+        check(forging.runeDone() && firstRune.bound,
+            "forging records the completed rune phase");
+        const auto firstQuench = forging.quench(quench);
+        check(forging.quenchDone() && !firstQuench.cracked,
+            "forging records the completed quench phase");
+        const auto completed = forging.finish(0.8, "B");
+        check(completed.success, "a successful forged item passes every configured phase");
+        check(completed.grade == "B", "forging result preserves the supplied grade");
+        checkNear(completed.score, 0.8, 1.0e-9, "forging result records the quality score");
+        check(completed.defects.empty(), "clean forging phases create no defects");
+
+        terra::systems::ForgingMinigame failedForging;
+        failedForging.begin();
+        failedForging.smelt(smelt, 0, 0.0, 0.0);
+        failedForging.hammer(hammer, 0, 0);
+        const auto failed = failedForging.finish(0.9, "S");
+        check(!failed.success, "failed forging phases cannot report a successful item");
+        check(!failed.defects.empty(), "failed forging records at least one defect");
+    }
+
+    // ---------------------------------------------------------------------
+    // Insight, Divine Sense, preview, and discovery
+    // ---------------------------------------------------------------------
+    {
+        std::string error;
+        terra::core::Batch batch;
+        check(craftingEngine.buildBatch({{"spirit_ginseng", 2.0}, {"fire_pepper", 1.0}},
+            batch, error), "preview fixture batch builds");
+        const auto* schematic = data.crafting().schematic("qi_gathering_pill");
+        check(schematic != nullptr, "preview fixture schematic exists");
+        if (schematic) {
+            const auto batchBefore = batch;
+            const auto preview = craftingKnowledgeEngine.preview(batch, *schematic,
+                0.8, 2.0, 0.0);
+            check(preview.family == schematic->family,
+                "preview reports the schematic output family");
+            checkNear(preview.fitEstimate, 0.8, 1.0e-9,
+                "preview reports the supplied fit estimate");
+            check(preview.fitLower <= preview.fitEstimate &&
+                preview.fitUpper >= preview.fitEstimate,
+                "preview fit range contains the estimate");
+            check(preview.fitLower >= 0.0 && preview.fitUpper <= 1.0,
+                "preview fit range stays in 0..1");
+            checkNear(preview.predictedDifficulty, schematic->difficulty, 1.0e-9,
+                "preview reports the schematic difficulty");
+            for (const auto& [property, range] : schematic->targetProperties) {
+                (void)range;
+                check(preview.propertyRanges.contains(property),
+                    "preview covers schematic property: " + property);
+                const auto& estimate = preview.propertyRanges.at(property);
+                check(estimate.first <= estimate.second,
+                    "preview property range is ordered: " + property);
+                const auto actual = batch.properties.find(property);
+                if (actual != batch.properties.end()) {
+                    check(actual->second >= estimate.first && actual->second <= estimate.second,
+                        "preview property range contains the actual value: " + property);
+                }
+            }
+            check(batch.composition == batchBefore.composition &&
+                batch.traits == batchBefore.traits &&
+                batch.properties == batchBefore.properties,
+                "previewing a batch does not mutate it");
+
+            const auto lowInsight = craftingKnowledgeEngine.preview(batch, *schematic,
+                0.8, 0.0, 0.0);
+            const auto highInsight = craftingKnowledgeEngine.preview(batch, *schematic,
+                0.8, 20.0, 0.0);
+            check(highInsight.confidence > lowInsight.confidence,
+                "higher Insight increases prediction confidence");
+            check(highInsight.fitUpper - highInsight.fitLower <
+                lowInsight.fitUpper - lowInsight.fitLower,
+                "higher Insight narrows the prediction range");
+            check(craftingKnowledgeEngine.predictionConfidence(0.0) >= 0.0 &&
+                craftingKnowledgeEngine.predictionConfidence(100.0) <= 1.0,
+                "prediction confidence stays within 0..1");
+
+            const auto noDivine = craftingKnowledgeEngine.preview(batch, *schematic,
+                0.8, 2.0, 0.0);
+            const auto highDivine = craftingKnowledgeEngine.preview(batch, *schematic,
+                0.8, 2.0, 10.0);
+            check(noDivine.revealedTraits.empty(),
+                "low Divine Sense does not reveal hidden traits");
+            check(std::find(highDivine.revealedTraits.begin(), highDivine.revealedTraits.end(),
+                "spiritualDensity") != highDivine.revealedTraits.end(),
+                "high Divine Sense reveals hidden spiritual traits");
+            check(!craftingKnowledgeEngine.revealsHiddenTraits(4.9),
+                "Divine Sense below the configured reveal threshold remains hidden");
+            check(craftingKnowledgeEngine.revealsHiddenTraits(5.0),
+                "Divine Sense at the configured reveal threshold reveals traits");
+        }
+
+        const auto* ginseng = data.crafting().material("spirit_ginseng");
+        check(ginseng != nullptr, "hidden-trait material is registered");
+        if (ginseng) {
+            const auto mundaneTraits = craftingKnowledgeEngine.visibleTraitIds(*ginseng, 0.0);
+            const auto spiritualTraits = craftingKnowledgeEngine.visibleTraitIds(*ginseng, 10.0);
+            check(std::find(mundaneTraits.begin(), mundaneTraits.end(), "spiritualDensity") ==
+                mundaneTraits.end(), "hidden traits remain hidden at low Divine Sense");
+            check(std::find(spiritualTraits.begin(), spiritualTraits.end(), "spiritualDensity") !=
+                spiritualTraits.end(), "hidden traits are revealed at high Divine Sense");
+            check(std::find(mundaneTraits.begin(), mundaneTraits.end(), "medicinal") !=
+                mundaneTraits.end(), "visible traits remain visible");
+
+            terra::core::CraftingKnowledgeState knowledge;
+            craftingKnowledgeEngine.observeMaterial(knowledge, *ginseng, 0.0);
+            check(std::find(knowledge.knownMaterials.begin(), knowledge.knownMaterials.end(),
+                "spirit_ginseng") != knowledge.knownMaterials.end(),
+                "observing a material records it as known");
+            check(std::find(knowledge.observedMaterialTraits.begin(),
+                knowledge.observedMaterialTraits.end(), "spirit_ginseng:spiritualDensity") ==
+                knowledge.observedMaterialTraits.end(),
+                "observation without Divine Sense does not record hidden traits");
+            craftingKnowledgeEngine.observeMaterial(knowledge, *ginseng, 10.0);
+            check(std::find(knowledge.observedMaterialTraits.begin(),
+                knowledge.observedMaterialTraits.end(), "spirit_ginseng:spiritualDensity") !=
+                knowledge.observedMaterialTraits.end(),
+                "observation with Divine Sense records hidden traits");
+            const auto observedCount = knowledge.observedMaterialTraits.size();
+            craftingKnowledgeEngine.observeMaterial(knowledge, *ginseng, 10.0);
+            check(knowledge.observedMaterialTraits.size() == observedCount,
+                "repeated observation does not duplicate knowledge entries");
+        }
+
+        // Insight and Divine Sense do not change the underlying evaluator result.
+        terra::core::CraftRequest request;
+        request.schematicId = "qi_gathering_pill";
+        request.lots = {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}};
+        request.plan.operations = {"grind", "boil", "infuse_qi"};
+        request.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        request.insight = 1.0;
+        request.divineSense = 1.0;
+        const auto baseline = craftingEngine.evaluate(request);
+        request.insight = 10.0;
+        request.divineSense = 10.0;
+        const auto predicted = craftingEngine.evaluate(request);
+        check(baseline.fingerprint == predicted.fingerprint,
+            "Insight and Divine Sense do not change the underlying fingerprint");
+        check(baseline.item.stats == predicted.item.stats,
+            "Insight and Divine Sense do not act as blanket stat multipliers");
+
+        // Previewing through GameSession consumes nothing and grants no discovery.
+        terra::app::GameSession previewSession(data, fixture.items, fixture.balance);
+        previewSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(previewSession.character(), "spirit_ginseng", 2),
+            "preview session receives ginseng");
+        check(addItemToCharacter(previewSession.character(), "spirit_stone_shard", 2),
+            "preview session receives shards");
+        const int ginsengBefore = inventoryQuantity(previewSession.character(), "spirit_ginseng");
+        const double hoursBefore = previewSession.state().hoursIntoDay;
+        const auto previewResult = previewSession.previewCraft(request);
+        check(previewResult.valid, "GameSession preview evaluates a valid request");
+        check(inventoryQuantity(previewSession.character(), "spirit_ginseng") == ginsengBefore,
+            "previewing does not consume materials");
+        checkNear(previewSession.state().hoursIntoDay, hoursBefore, 1.0e-12,
+            "previewing does not advance the shared clock");
+        check(previewSession.state().crafting.knowledge.discoveredSchematics.empty(),
+            "previewing does not grant schematic discovery");
+        check(previewSession.state().crafting.craftedItems.empty(),
+            "previewing does not create an item instance");
+
+        // Successful and failed experiments are recorded distinctly.
+        terra::app::GameSession experimentSession(data, fixture.items, fixture.balance);
+        experimentSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(experimentSession.character(), "spirit_ginseng", 6),
+            "experiment session receives ginseng");
+        check(addItemToCharacter(experimentSession.character(), "spirit_stone_shard", 6),
+            "experiment session receives shards");
+        check(addItemToCharacter(experimentSession.character(), "spring_water", 10),
+            "experiment session receives spring water");
+        const auto successCraft = experimentSession.craft(request);
+        check(successCraft.success, "experiment success fixture crafts");
+        const auto& successKnowledge = experimentSession.state().crafting.knowledge;
+        check(!successKnowledge.experiments.empty(),
+            "a successful craft records an experiment");
+        if (!successKnowledge.experiments.empty()) {
+            const auto& record = successKnowledge.experiments.front();
+            check(record.schematicId == request.schematicId,
+                "experiment record stores the schematic");
+            check(record.fingerprint == successCraft.fingerprint,
+                "experiment record stores the fingerprint");
+            check(record.success, "successful experiment is marked successful");
+            check(!record.explanation.empty(), "successful experiment stores an explanation");
+            check(!record.family.empty(), "successful experiment stores the output family");
+        }
+        const auto experimentsAfterSuccess = successKnowledge.experiments.size();
+        const auto repeatedCraft = experimentSession.craft(request);
+        check(repeatedCraft.success, "repeated experiment fixture crafts");
+        check(experimentSession.state().crafting.knowledge.experiments.size() ==
+            experimentsAfterSuccess, "identical experiments do not duplicate knowledge entries");
+        const int successesBeforeFailure =
+            experimentSession.state().crafting.knowledge.autoCraft.contains(request.schematicId)
+            ? experimentSession.state().crafting.knowledge.autoCraft.at(
+                request.schematicId).successes : 0;
+
+        // A failed attempt records a failure explanation and never counts toward auto-craft.
+        terra::core::CraftRequest failedRequest = request;
+        failedRequest.lots = {{"spring_water", 10.0}};
+        const auto failedCraft = experimentSession.craft(failedRequest);
+        check(failedCraft.valid && !failedCraft.success, "failure experiment resolves as a failure");
+        check(std::find(failedCraft.byproducts.begin(), failedCraft.byproducts.end(),
+            "impure_powder") != failedCraft.byproducts.end(),
+            "failed alchemy processing records its configured byproduct");
+        check(inventoryQuantity(experimentSession.character(), "impure_powder") >= 1,
+            "failed alchemy processing returns its byproduct to the inventory");
+        const auto& failedKnowledge = experimentSession.state().crafting.knowledge;
+        bool foundFailure = false;
+        for (const auto& record : failedKnowledge.experiments) {
+            if (record.fingerprint != failedCraft.fingerprint) continue;
+            foundFailure = true;
+            check(!record.success, "failed experiment is marked unsuccessful");
+            check(!record.explanation.empty(), "failed experiment stores a failure explanation");
+        }
+        check(foundFailure, "failed experiment is recorded");
+        const int successesAfterFailure =
+            failedKnowledge.autoCraft.contains(request.schematicId)
+            ? failedKnowledge.autoCraft.at(request.schematicId).successes : 0;
+        check(successesAfterFailure == successesBeforeFailure,
+            "failed crafts do not add auto-craft successes");
+
+        // The world evaluator can resolve an undiscovered schematic.
+        terra::core::CraftingKnowledgeState freshKnowledge;
+        check(!craftingKnowledgeEngine.knowsSchematic(freshKnowledge, request.schematicId),
+            "unlearned schematics remain unknown to the player");
+        check(craftingEngine.evaluate(request).valid,
+            "the world evaluator can still resolve an unlearned schematic");
+        craftingKnowledgeEngine.discoverSchematic(freshKnowledge, request.schematicId);
+        check(craftingKnowledgeEngine.knowsSchematic(freshKnowledge, request.schematicId),
+            "discovery teaches a schematic to the player");
+        const auto discoveredCount = freshKnowledge.discoveredSchematics.size();
+        craftingKnowledgeEngine.discoverSchematic(freshKnowledge, request.schematicId);
+        check(freshKnowledge.discoveredSchematics.size() == discoveredCount,
+            "repeated discovery does not duplicate schematic entries");
+    }
+
+    // ---------------------------------------------------------------------
+    // Knowledge checkpoints and death rollback policy
+    // ---------------------------------------------------------------------
+    {
+        check(!data.crafting().schematics().empty(),
+            "world schematic definitions are separate from player knowledge");
+        terra::core::CraftingState crafting;
+        crafting.knowledge.discoveredSchematics = {"qi_gathering_pill"};
+        crafting.knowledge.observedMaterialTraits = {"spirit_ginseng:medicinal"};
+        crafting.knowledge.knownMaterials = {"spirit_ginseng"};
+        terra::core::ExperimentRecord checkpointExperiment;
+        checkpointExperiment.schematicId = "qi_gathering_pill";
+        checkpointExperiment.fingerprint = "checkpoint_fingerprint";
+        checkpointExperiment.success = true;
+        checkpointExperiment.explanation = "checkpoint success";
+        crafting.knowledge.experiments.push_back(checkpointExperiment);
+        terra::core::AutoCraftProgress checkpointProgress;
+        checkpointProgress.successes = 4;
+        checkpointProgress.averageFocus = 0.7;
+        checkpointProgress.averageQuality = 0.6;
+        checkpointProgress.efficiency = 0.0;
+        checkpointProgress.unlocked = false;
+        crafting.knowledge.autoCraft["qi_gathering_pill"] = checkpointProgress;
+        crafting.knowledge.alchemyLevel = 3;
+        crafting.knowledge.forgingLevel = 2;
+        crafting.knowledge.alchemyExperience = 12.5;
+        crafting.knowledge.forgingExperience = 8.0;
+
+        craftingKnowledgeEngine.saveCheckpoint(crafting);
+        check(crafting.checkpointKnowledge.discoveredSchematics ==
+            crafting.knowledge.discoveredSchematics,
+            "checkpoint snapshots discovered schematics");
+        check(crafting.checkpointKnowledge.observedMaterialTraits ==
+            crafting.knowledge.observedMaterialTraits,
+            "checkpoint snapshots observed traits");
+        check(crafting.checkpointKnowledge.experiments.size() == 1,
+            "checkpoint snapshots experiment history");
+        check(crafting.checkpointKnowledge.autoCraft.at("qi_gathering_pill").successes == 4,
+            "checkpoint snapshots auto-craft progress");
+
+        // Discover and learn after the checkpoint, then die/rollback.
+        crafting.knowledge.discoveredSchematics.push_back("ember_tonic");
+        crafting.knowledge.observedMaterialTraits.push_back("fire_pepper:fireResonance");
+        terra::core::ExperimentRecord postCheckpointExperiment;
+        postCheckpointExperiment.schematicId = "ember_tonic";
+        postCheckpointExperiment.fingerprint = "post_checkpoint_fingerprint";
+        postCheckpointExperiment.success = true;
+        crafting.knowledge.experiments.push_back(postCheckpointExperiment);
+        crafting.knowledge.autoCraft["ember_tonic"].successes = 8;
+        crafting.knowledge.autoCraft["qi_gathering_pill"].successes = 9;
+        crafting.knowledge.alchemyLevel = 7;
+        craftingKnowledgeEngine.restoreCheckpoint(crafting);
+        check(std::find(crafting.knowledge.discoveredSchematics.begin(),
+            crafting.knowledge.discoveredSchematics.end(), "ember_tonic") ==
+            crafting.knowledge.discoveredSchematics.end(),
+            "rollback removes schematics discovered after the checkpoint");
+        check(std::find(crafting.knowledge.observedMaterialTraits.begin(),
+            crafting.knowledge.observedMaterialTraits.end(), "fire_pepper:fireResonance") ==
+            crafting.knowledge.observedMaterialTraits.end(),
+            "rollback removes traits observed after the checkpoint");
+        check(crafting.knowledge.experiments.size() == 1,
+            "rollback removes experiments recorded after the checkpoint");
+        check(crafting.knowledge.autoCraft.at("qi_gathering_pill").successes == 4,
+            "rollback restores auto-craft progress present at the checkpoint");
+        check(!crafting.knowledge.autoCraft.contains("ember_tonic"),
+            "rollback removes auto-craft progress started after the checkpoint");
+        check(crafting.knowledge.alchemyLevel == 3 && crafting.knowledge.forgingLevel == 2,
+            "rollback restores crafting levels present at the checkpoint");
+        check(std::find(crafting.knowledge.discoveredSchematics.begin(),
+            crafting.knowledge.discoveredSchematics.end(), "qi_gathering_pill") !=
+            crafting.knowledge.discoveredSchematics.end(),
+            "rollback keeps schematics present at the checkpoint");
+        check(crafting.knowledge.experiments.front().fingerprint == "checkpoint_fingerprint",
+            "rollback keeps the checkpoint experiment record");
+
+        // Save/load preserves live knowledge; rollback remains a separate policy.
+        terra::core::CraftingState liveCrafting;
+        liveCrafting.knowledge.discoveredSchematics = {"qi_gathering_pill", "ember_tonic"};
+        liveCrafting.knowledge.autoCraft["qi_gathering_pill"].successes = 11;
+        liveCrafting.knowledge.autoCraft["qi_gathering_pill"].unlocked = true;
+        liveCrafting.knowledge.autoCraft["qi_gathering_pill"].efficiency = 0.05;
+        liveCrafting.checkpointKnowledge.discoveredSchematics = {"qi_gathering_pill"};
+        const auto liveFresh = liveCrafting.knowledge.discoveredSchematics;
+        const auto checkpointFresh = liveCrafting.checkpointKnowledge.discoveredSchematics;
+        check(liveFresh.size() == 2 && checkpointFresh.size() == 1,
+            "live knowledge and checkpoint knowledge are stored separately");
+        craftingKnowledgeEngine.restoreCheckpoint(liveCrafting);
+        check(liveCrafting.knowledge.discoveredSchematics.size() == 1,
+            "restoring a checkpoint does not retain post-checkpoint live knowledge");
+
+        // Item existence and recipe knowledge are independent.
+        terra::core::CraftingState itemKnowledge;
+        terra::core::CraftedItemInstance item;
+        item.instanceId = "crafted_identity_test";
+        item.fingerprint = "identity_test_fingerprint";
+        item.family = "pill";
+        itemKnowledge.craftedItems.push_back(item);
+        check(itemKnowledge.craftedItems.size() == 1,
+            "a crafted item exists independently of recipe knowledge");
+        check(!craftingKnowledgeEngine.knowsSchematic(itemKnowledge.knowledge,
+            "qi_gathering_pill"), "item existence does not imply recipe knowledge");
+    }
+
+    // ---------------------------------------------------------------------
+    // Save/load and legacy compatibility
+    // ---------------------------------------------------------------------
+    {
+        terra::core::CraftRequest request;
+        request.schematicId = "qi_gathering_pill";
+        request.lots = {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}};
+        request.plan.operations = {"grind", "boil", "infuse_qi"};
+        request.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        request.creatorId = "Save Tester";
+        const auto crafted = craftingEngine.evaluate(request);
+        check(crafted.valid && crafted.success, "save round-trip fixture crafts");
+        std::string error;
+        terra::core::Batch pausedBatch;
+        check(craftingEngine.buildBatch(request.lots, pausedBatch, error),
+            "save round-trip paused batch builds");
+        const auto* grind = data.crafting().process("grind");
+        check(grind != nullptr, "save round-trip first process exists");
+        if (grind)
+            check(craftingEngine.applyOperation(pausedBatch, *grind, request.plan.scores, 1.0,
+                error), "save round-trip paused batch applies its first operation");
+
+        terra::core::PausedBatch paused;
+        paused.schematicId = request.schematicId;
+        paused.domain = request.domain;
+        paused.lots = request.lots;
+        paused.plan = request.plan;
+        paused.nextOperation = 1;
+        paused.batch = pausedBatch;
+        paused.scores = request.plan.scores;
+
+        terra::core::GameState state;
+        state.hasCharacter = true;
+        state.character.name = "Craft Saver";
+        state.character.raceId = "human";
+        state.hoursIntoDay = 7.5;
+        state.crafting.craftedItems.push_back(crafted.item);
+        state.crafting.pausedBatches.push_back(paused);
+        state.crafting.nextInstanceNumber = 7;
+        state.crafting.knowledge.discoveredSchematics = {"qi_gathering_pill"};
+        state.crafting.knowledge.observedMaterialTraits = {"spirit_ginseng:medicinal"};
+        state.crafting.knowledge.knownMaterials = {"spirit_ginseng"};
+        terra::core::ExperimentRecord experiment;
+        experiment.schematicId = request.schematicId;
+        experiment.family = crafted.family;
+        experiment.fingerprint = crafted.fingerprint;
+        experiment.success = true;
+        experiment.explanation = "intended";
+        state.crafting.knowledge.experiments.push_back(experiment);
+        terra::core::AutoCraftProgress progress;
+        progress.successes = 10;
+        progress.averageFocus = 0.77;
+        progress.averageQuality = 0.66;
+        progress.efficiency = 0.05;
+        progress.unlocked = true;
+        state.crafting.knowledge.autoCraft[request.schematicId] = progress;
+        state.crafting.knowledge.alchemyLevel = 4;
+        state.crafting.knowledge.forgingLevel = 3;
+        state.crafting.knowledge.alchemyExperience = 42.5;
+        state.crafting.knowledge.forgingExperience = 17.25;
+        state.crafting.checkpointKnowledge.discoveredSchematics = {"qi_gathering_pill"};
+        state.crafting.evaluatorVersion = 7;
+
+        std::filesystem::path savedPath;
+        {
+            TempFile temp("terra_crafting_roundtrip");
+            savedPath = temp.path;
+            std::string saveError;
+            check(terra::systems::SaveManager::save(state, temp.string(), saveError),
+                "crafting save succeeds: " + saveError);
+            terra::core::GameState loaded;
+            std::string loadError;
+            check(terra::systems::SaveManager::load(loaded, temp.string(), loadError),
+                "crafting save loads: " + loadError);
+            check(loaded.crafting.craftedItems.size() == 1,
+                "crafting instances survive save/load");
+            check(loaded.crafting.evaluatorVersion == 7,
+                "crafting evaluator version survives save/load");
+            if (!loaded.crafting.craftedItems.empty()) {
+                const auto& loadedItem = loaded.crafting.craftedItems.front();
+                check(loadedItem.fingerprint == crafted.item.fingerprint,
+                    "crafted fingerprint survives save/load");
+                check(loadedItem.stats == crafted.item.stats,
+                    "crafted stats are not rerolled on load");
+                check(loadedItem.properties == crafted.item.properties,
+                    "crafted properties survive save/load");
+                check(loadedItem.traits == crafted.item.traits,
+                    "crafted traits survive save/load");
+                check(loadedItem.defects == crafted.item.defects,
+                    "crafted defects survive save/load");
+                check(loadedItem.processHistory == crafted.item.processHistory,
+                    "crafted process history survives save/load");
+                check(loadedItem.creatorId == crafted.item.creatorId,
+                    "crafted creator survives save/load");
+                check(loadedItem.durability == crafted.item.durability &&
+                    loadedItem.maximumDurability == crafted.item.maximumDurability,
+                    "crafted durability survives save/load");
+                check(loadedItem.qualityGrade == crafted.item.qualityGrade &&
+                    loadedItem.family == crafted.item.family &&
+                    loadedItem.templateId == crafted.item.templateId,
+                    "crafted identity survives save/load");
+            }
+            check(loaded.crafting.pausedBatches.size() == 1,
+                "paused batches survive save/load");
+            if (!loaded.crafting.pausedBatches.empty()) {
+                const auto& loadedPaused = loaded.crafting.pausedBatches.front();
+                check(loadedPaused.schematicId == paused.schematicId &&
+                    loadedPaused.domain == paused.domain,
+                    "paused batch identity survives save/load");
+                check(loadedPaused.nextOperation == paused.nextOperation,
+                    "paused batch next operation survives save/load");
+                check(loadedPaused.plan.operations == paused.plan.operations,
+                    "paused batch process order survives save/load");
+                check(loadedPaused.lots.size() == paused.lots.size(),
+                    "paused batch material lots survive save/load");
+                check(loadedPaused.batch.processHistory == paused.batch.processHistory,
+                    "paused batch process history survives save/load");
+                checkNear(loadedPaused.batch.mass, paused.batch.mass, 1.0e-9,
+                    "paused batch mass survives save/load");
+                checkNear(loadedPaused.scores.accuracy, paused.scores.accuracy, 1.0e-12,
+                    "paused batch execution scores survive save/load");
+                const auto resumed = craftingEngine.resume(loadedPaused, 1.0);
+                check(resumed.valid, "loaded paused batch resumes");
+                check(resumed.batch.processHistory == crafted.batch.processHistory,
+                    "loaded paused batch does not replay completed operations");
+                check(resumed.fingerprint == crafted.fingerprint,
+                    "loaded paused batch resumes to the same result");
+            }
+            check(loaded.crafting.nextInstanceNumber == 7,
+                "next instance number survives save/load");
+            check(loaded.crafting.knowledge.discoveredSchematics ==
+                state.crafting.knowledge.discoveredSchematics,
+                "discovered schematics survive save/load");
+            check(loaded.crafting.knowledge.observedMaterialTraits ==
+                state.crafting.knowledge.observedMaterialTraits,
+                "observed traits survive save/load");
+            check(loaded.crafting.knowledge.knownMaterials ==
+                state.crafting.knowledge.knownMaterials,
+                "known materials survive save/load");
+            check(loaded.crafting.knowledge.experiments.size() == 1,
+                "experiment history survives save/load");
+            if (!loaded.crafting.knowledge.experiments.empty()) {
+                check(loaded.crafting.knowledge.experiments.front().fingerprint ==
+                    experiment.fingerprint,
+                    "experiment fingerprints survive save/load");
+                check(loaded.crafting.knowledge.experiments.front().explanation ==
+                    experiment.explanation,
+                    "experiment explanations survive save/load");
+            }
+            check(loaded.crafting.knowledge.autoCraft.contains(request.schematicId),
+                "auto-craft progress survives save/load");
+            if (loaded.crafting.knowledge.autoCraft.contains(request.schematicId)) {
+                const auto& loadedProgress =
+                    loaded.crafting.knowledge.autoCraft.at(request.schematicId);
+                check(loadedProgress.successes == progress.successes &&
+                    loadedProgress.unlocked == progress.unlocked,
+                    "auto-craft successes and unlock survive save/load");
+                checkNear(loadedProgress.averageFocus, progress.averageFocus, 1.0e-12,
+                    "auto-craft average focus survives save/load");
+                checkNear(loadedProgress.averageQuality, progress.averageQuality, 1.0e-12,
+                    "auto-craft average quality survives save/load");
+                checkNear(loadedProgress.efficiency, progress.efficiency, 1.0e-12,
+                    "auto-craft efficiency survives save/load");
+            }
+            check(loaded.crafting.knowledge.alchemyLevel == 4 &&
+                loaded.crafting.knowledge.forgingLevel == 3,
+                "crafting levels survive save/load");
+            checkNear(loaded.crafting.knowledge.alchemyExperience, 42.5, 1.0e-12,
+                "alchemy experience survives save/load");
+            checkNear(loaded.crafting.knowledge.forgingExperience, 17.25, 1.0e-12,
+                "forging experience survives save/load");
+            check(loaded.crafting.checkpointKnowledge.discoveredSchematics ==
+                state.crafting.checkpointKnowledge.discoveredSchematics,
+                "checkpoint knowledge survives save/load");
+            checkNear(loaded.hoursIntoDay, 7.5, 1.0e-12,
+                "shared clock state survives save/load");
+        }
+        std::error_code removalError;
+        check(!std::filesystem::exists(savedPath, removalError),
+            "temporary save file is removed after the round-trip test");
+
+        // Legacy schema-v1 saves receive safe empty crafting state.
+        {
+            TempFile legacy("terra_crafting_legacy");
+            json legacyRoot = {
+                {"schemaVersion", 1},
+                {"hasCharacter", true},
+                {"character", {{"name", "Legacy Crafter"}, {"raceId", "human"},
+                    {"attributes", json::object()}, {"cultivation", json::object()}}}
+            };
+            std::ofstream output(legacy.path);
+            output << legacyRoot.dump(2);
+            output.close();
+            terra::core::GameState loaded;
+            std::string loadError;
+            check(terra::systems::SaveManager::load(loaded, legacy.string(), loadError),
+                "legacy save loads with crafting defaults: " + loadError);
+            check(loaded.crafting.craftedItems.empty(),
+                "legacy save receives empty crafted items");
+            check(loaded.crafting.pausedBatches.empty(),
+                "legacy save receives empty paused batches");
+            check(loaded.crafting.knowledge.discoveredSchematics.empty() &&
+                loaded.crafting.knowledge.experiments.empty(),
+                "legacy save receives empty crafting knowledge");
+            check(loaded.crafting.nextInstanceNumber == 1,
+                "legacy save receives a safe next instance number");
+        }
+
+        // Unsupported future schema versions fail explicitly.
+        {
+            TempFile future("terra_crafting_future");
+            json futureRoot = {
+                {"schemaVersion", terra::systems::SaveManager::SchemaVersion + 1},
+                {"hasCharacter", true},
+                {"character", {{"name", "Future"}, {"raceId", "human"}}}
+            };
+            std::ofstream output(future.path);
+            output << futureRoot.dump(2);
+            output.close();
+            terra::core::GameState loaded;
+            std::string loadError;
+            check(!terra::systems::SaveManager::load(loaded, future.string(), loadError),
+                "future save schema versions are rejected");
+            check(loadError.find("Unsupported") != std::string::npos,
+                "future save rejection reports an unsupported schema");
+        }
+
+        // Truncated crafting data fails without a partial success state.
+        {
+            TempFile truncated("terra_crafting_truncated");
+            {
+                std::ofstream output(truncated.path);
+                output << "{\"schemaVersion\":3,\"crafting\":";
+            }
+            terra::core::GameState loaded;
+            loaded.hasCharacter = true;
+            loaded.character.name = "Sentinel";
+            const std::string sentinel = loaded.character.name;
+            std::string loadError;
+            check(!terra::systems::SaveManager::load(loaded, truncated.string(), loadError),
+                "truncated crafting save data is rejected");
+            check(!loadError.empty(), "truncated crafting save data reports an error");
+            check(loaded.character.name == sentinel,
+                "failed load does not produce a partial success state");
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Domain integration and shared-clock behavior
+    // ---------------------------------------------------------------------
+    {
+        terra::core::CraftRequest request;
+        request.schematicId = "qi_gathering_pill";
+        request.lots = {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}};
+        request.plan.operations = {"grind", "boil", "infuse_qi"};
+        request.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(session.character(), "spirit_ginseng", 2),
+            "domain session receives ginseng");
+        check(addItemToCharacter(session.character(), "spirit_stone_shard", 2),
+            "domain session receives shards");
+        request.creatorId = session.character().name;
+        const int ginsengBefore = inventoryQuantity(session.character(), "spirit_ginseng");
+        const int shardBefore = inventoryQuantity(session.character(), "spirit_stone_shard");
+        const double hoursBefore = session.state().hoursIntoDay;
+        double npcHungerBefore = 0.0;
+        if (!session.state().world.npcs.empty())
+            npcHungerBefore = session.state().world.npcs.front().character.needs.hunger;
+        const auto crafted = session.craft(request);
+        check(crafted.valid && crafted.success, "GameSession crafting command succeeds");
+        check(inventoryQuantity(session.character(), "spirit_ginseng") == ginsengBefore - 1,
+            "crafting consumes exactly the intended ginseng quantity");
+        check(inventoryQuantity(session.character(), "spirit_stone_shard") == shardBefore - 1,
+            "crafting consumes exactly the intended shard quantity");
+        check(inventoryQuantity(session.character(), "qi_pill") == 1,
+            "crafting adds exactly one produced pill");
+        check(session.state().crafting.craftedItems.size() == 1,
+            "GameSession records exactly one crafted instance");
+        check(session.craftedItem(crafted.item.instanceId) != nullptr,
+            "crafted instance is queryable from the session");
+        const auto* inventoryEntry = inventoryInstance(session.character(),
+            crafted.item.instanceId);
+        check(inventoryEntry != nullptr && inventoryEntry->itemId == "qi_pill",
+            "crafted instance is present in the character inventory");
+        const double expectedHours = 0.5 + 1.0 + 1.0;
+        checkNear(session.state().hoursIntoDay, hoursBefore + expectedHours, 1.0e-9,
+            "crafting advances the shared clock by the configured process time");
+        if (!session.state().world.npcs.empty())
+            check(session.state().world.npcs.front().character.needs.hunger > npcHungerBefore,
+                "crafting time advances clock-driven NPC needs");
+
+        // Direct evaluator parity with the GameSession command path.
+        terra::core::CraftRequest directRequest = request;
+        directRequest.skillLevel = 1.0;
+        directRequest.insight = 1.0;
+        directRequest.divineSense = 1.0;
+        directRequest.qiControl = 1.0;
+        directRequest.fireAffinity = 1.0;
+        const auto direct = craftingEngine.evaluate(directRequest);
+        check(direct.fingerprint == crafted.fingerprint,
+            "GameSession crafting produces the domain fingerprint");
+        checkNear(direct.fit, crafted.fit, 1.0e-12,
+            "GameSession crafting produces the domain fit score");
+        check(direct.item.stats == crafted.item.stats,
+            "GameSession crafting produces the domain generated stats");
+        check(direct.batch.processHistory == crafted.batch.processHistory,
+            "GameSession crafting produces the domain process history");
+
+        // Invalid requests do not advance the clock or produce output.
+        terra::app::GameSession invalidSession(data, fixture.items, fixture.balance);
+        invalidSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        const double invalidHoursBefore = invalidSession.state().hoursIntoDay;
+        terra::core::CraftRequest badRequest = request;
+        badRequest.schematicId = "missing_schematic";
+        const auto bad = invalidSession.craft(badRequest);
+        check(!bad.valid, "invalid crafting requests are rejected at the domain boundary");
+        check(invalidSession.state().crafting.craftedItems.empty(),
+            "invalid crafting requests create no output");
+        checkNear(invalidSession.state().hoursIntoDay, invalidHoursBefore, 1.0e-12,
+            "invalid crafting requests do not advance the clock");
+        terra::core::CraftRequest missingMaterials = request;
+        const auto missing = invalidSession.craft(missingMaterials);
+        check(!missing.valid, "unowned materials are rejected at the domain boundary");
+        check(invalidSession.state().crafting.craftedItems.empty(),
+            "unowned material requests create no output");
+        checkNear(invalidSession.state().hoursIntoDay, invalidHoursBefore, 1.0e-12,
+            "unowned material requests do not advance the clock");
+
+        // Previewing through the domain boundary never advances time.
+        const double previewHoursBefore = session.state().hoursIntoDay;
+        const auto preview = session.previewCraft(request);
+        check(preview.valid, "GameSession preview returns a valid estimate");
+        checkNear(session.state().hoursIntoDay, previewHoursBefore, 1.0e-12,
+            "previewing through GameSession does not advance the clock");
+
+        // Command path parity with direct crafting.
+        terra::app::GameSession commandSession(data, fixture.items, fixture.balance);
+        commandSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(commandSession.character(), "spirit_ginseng", 2),
+            "command session receives ginseng");
+        check(addItemToCharacter(commandSession.character(), "spirit_stone_shard", 2),
+            "command session receives shards");
+        terra::core::Command craftCommand;
+        craftCommand.type = terra::core::CommandType::CraftItem;
+        craftCommand.targetId = request.schematicId;
+        craftCommand.craftingDomain = request.domain;
+        craftCommand.materials = request.lots;
+        craftCommand.operations = request.plan.operations;
+        craftCommand.craftingScores = request.plan.scores;
+        const double commandHoursBefore = commandSession.state().hoursIntoDay;
+        const auto commandResult = commandSession.execute(craftCommand);
+        check(commandResult.success, "CraftItem command completes through GameSession: " +
+            commandResult.message);
+        check(commandSession.state().crafting.craftedItems.size() == 1,
+            "CraftItem command creates exactly one crafted instance");
+        checkNear(commandSession.state().hoursIntoDay, commandHoursBefore + expectedHours,
+            1.0e-9, "CraftItem command advances the shared clock once");
+
+        // Checkpoint commands route through the session knowledge policy.
+        terra::core::Command saveCheckpoint;
+        saveCheckpoint.type = terra::core::CommandType::SaveCraftCheckpoint;
+        check(session.execute(saveCheckpoint).success, "save-checkpoint command succeeds");
+        session.state().crafting.knowledge.discoveredSchematics.push_back("ember_tonic");
+        terra::core::Command restoreCheckpoint;
+        restoreCheckpoint.type = terra::core::CommandType::RestoreCraftCheckpoint;
+        check(session.execute(restoreCheckpoint).success, "restore-checkpoint command succeeds");
+        check(std::find(session.state().crafting.knowledge.discoveredSchematics.begin(),
+            session.state().crafting.knowledge.discoveredSchematics.end(), "ember_tonic") ==
+            session.state().crafting.knowledge.discoveredSchematics.end(),
+            "restore-checkpoint command rolls back post-checkpoint knowledge");
+
+        // Session save/load preserves generated instance identity and stats.
+        TempFile sessionSave("terra_crafting_session");
+        session.setSavePath(sessionSave.string());
+        std::string saveMessage;
+        check(session.save(saveMessage), "crafting session saves: " + saveMessage);
+        terra::app::GameSession reloaded(data, fixture.items, fixture.balance);
+        reloaded.setSavePath(sessionSave.string());
+        std::string loadMessage;
+        check(reloaded.load(loadMessage), "crafting session loads: " + loadMessage);
+        check(reloaded.state().crafting.craftedItems.size() == 1,
+            "session load preserves crafted instance count");
+        const auto* reloadedItem = reloaded.craftedItem(crafted.item.instanceId);
+        check(reloadedItem != nullptr,
+            "session load preserves crafted instance identity");
+        if (reloadedItem) {
+            check(reloadedItem->fingerprint == crafted.fingerprint,
+                "session load preserves crafted fingerprint");
+            check(reloadedItem->stats == crafted.item.stats,
+                "session load does not reroll crafted stats");
+            check(reloadedItem->durability == crafted.item.durability,
+                "session load preserves crafted durability");
+        }
+    }
+
+    {
+        terra::systems::CharacterGenerator generator(data, fixture.items, fixture.balance);
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7001));
+        terra::core::Command add;
+        add.type = terra::core::CommandType::AddItem;
+        add.targetId = "spear";
+        add.amount = 3.0;
+        check(session.execute(add).success, "three duplicate spears can be added");
+        std::vector<std::string> ids;
+        for (const auto& stack : session.character().inventory.stacks)
+            if (stack.itemId == "spear") ids.push_back(stack.instanceId);
+        check(ids.size() == 3, "duplicate spears become three inventory instances");
+        check(ids.size() == 3 && ids[0] != ids[1] && ids[1] != ids[2] && ids[0] != ids[2],
+            "duplicate spears receive unique instance identities");
+
+        std::string error;
+        check(session.equipment().equip(session.character(), "main_hand", ids[0], error),
+            "first spear instance can be equipped: " + error);
+        check(session.character().inventory.equipmentSlots["main_hand"] == ids[0],
+            "equipment slot stores the equipped spear instance");
+        check(session.character().inventory.equipmentSlots["main_hand"] != ids[1] &&
+              session.character().inventory.equipmentSlots["main_hand"] != ids[2],
+            "equipping one spear does not equip its duplicates");
+        check(session.character().inventory.stackFor(ids[1])->durability ==
+              fixture.items.items().at("spear").maximumDurability,
+            "duplicate spears keep independent durability");
+        check(session.character().inventory.stackFor(ids[1])->runes.empty(),
+            "duplicate spears keep independent rune slots");
+
+        session.character().inventory.stackFor(ids[0])->durability = 1;
+        session.character().spiritStones = 100000;
+        std::string repairMessage;
+        check(session.equipment().repair(session.character(), ids[0], repairMessage),
+            "repair targets only the selected spear instance: " + repairMessage);
+        check(session.character().inventory.stackFor(ids[0])->durability ==
+              fixture.items.items().at("spear").maximumDurability,
+            "repaired instance is restored");
+        check(session.character().inventory.stackFor(ids[1])->durability ==
+              fixture.items.items().at("spear").maximumDurability,
+            "repairing one duplicate does not alter another");
+
+        session.character().inventory.add(fixture.items.items().at("flame_rune"), 1);
+        std::string socketMessage;
+        check(session.equipment().socketRune(session.character(), ids[0], "flame_rune",
+            socketMessage), "rune can be socketed into one duplicate: " + socketMessage);
+        check(session.character().inventory.stackFor(ids[0])->runes.size() == 1,
+            "selected duplicate receives the rune");
+        check(session.character().inventory.stackFor(ids[1])->runes.empty(),
+            "other duplicates remain unsocketed");
+
+        std::string sellMessage;
+        check(session.towns().sell(session.character(), ids[2], 1, sellMessage),
+            "selling one duplicate succeeds: " + sellMessage);
+        check(session.character().inventory.stackFor(ids[2]) == nullptr,
+            "sold duplicate is removed");
+        check(session.character().inventory.stackFor(ids[0]) != nullptr &&
+              session.character().inventory.stackFor(ids[1]) != nullptr,
+            "selling one duplicate preserves the others");
+
+        const auto instanceSave = std::filesystem::temp_directory_path() /
+            "terra_instance_roundtrip.json";
+        std::string saveError;
+        check(terra::systems::SaveManager::save(session.state(), instanceSave.string(),
+            saveError), "instance-aware inventory saves: " + saveError);
+        terra::core::GameState instanceLoaded;
+        std::string instanceLoadError;
+        check(terra::systems::SaveManager::load(instanceLoaded, instanceSave.string(),
+            instanceLoadError), "instance-aware inventory loads: " + instanceLoadError);
+        check(instanceLoaded.character.inventory.stackFor(ids[0]) != nullptr &&
+              instanceLoaded.character.inventory.stackFor(ids[1]) != nullptr,
+            "save/load preserves separate duplicate instances");
+        check(instanceLoaded.character.inventory.equipmentSlots["main_hand"] == ids[0],
+            "save/load preserves the exact equipped instance");
+        check(instanceLoaded.character.inventory.stackFor(ids[0])->runes.size() == 1 &&
+              instanceLoaded.character.inventory.stackFor(ids[1])->runes.empty(),
+            "save/load preserves per-instance rune state");
         std::error_code ignored;
-        std::filesystem::remove(tempPath, ignored);
+        std::filesystem::remove(instanceSave, ignored);
+
+        terra::core::GameState legacyInstanceState;
+        legacyInstanceState.hasCharacter = true;
+        legacyInstanceState.character = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7002);
+        legacyInstanceState.character.inventory = {};
+        terra::core::InventoryStack legacySpear;
+        legacySpear.itemId = "spear";
+        legacySpear.quantity = 1;
+        legacySpear.durability = 130;
+        legacyInstanceState.character.inventory.stacks.push_back(legacySpear);
+        legacyInstanceState.character.inventory.equipmentSlots["main_hand"] = "spear";
+        const auto legacyInstancePath = std::filesystem::temp_directory_path() /
+            "terra_legacy_instance_migration.json";
+        std::string legacySaveError;
+        check(terra::systems::SaveManager::save(legacyInstanceState,
+            legacyInstancePath.string(), legacySaveError),
+            "legacy instance state saves: " + legacySaveError);
+        terra::app::GameSession migratedSession(data, fixture.items, fixture.balance);
+        migratedSession.setSavePath(legacyInstancePath.string());
+        std::string migratedLoadMessage;
+        check(migratedSession.load(migratedLoadMessage),
+            "legacy inventory instance state loads: " + migratedLoadMessage);
+        check(migratedSession.character().inventory.stacks.size() == 1 &&
+              !migratedSession.character().inventory.stacks.front().instanceId.empty(),
+            "legacy non-stackable inventory receives an instance identity");
+        if (!migratedSession.character().inventory.stacks.empty()) {
+            const std::string migratedId =
+                migratedSession.character().inventory.stacks.front().instanceId;
+            check(migratedSession.character().inventory.equipmentSlots["main_hand"] == migratedId,
+                "legacy equipped itemId is migrated to the matching instance identity");
+        }
+        std::filesystem::remove(legacyInstancePath, ignored);
     }
 
     if (failures == 0) {
-        std::cout << "All Terra domain tests passed.\n";
+        std::cout << "All " << checks << " Terra domain checks passed.\n";
         return 0;
     }
-    std::cerr << failures << " test(s) failed.\n";
+    std::cerr << failures << " check(s) failed out of " << checks << ".\n";
     return 1;
 }

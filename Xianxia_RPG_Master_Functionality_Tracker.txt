@@ -25,7 +25,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Define save format/version migration approach (versioned schema-v1 JSON save/load implemented; explicit migrations remain pending).
 [x] Define domain command/event convention between UI, simulation, and save manager (`Command`, `DomainEvent`, `GameSession`).
 [x] Establish data directories and registry loaders for initial character-creation definitions (15 registries plus the item bank).
-[~] Create application state machine: menu, character creation, overworld, city, combat, breakthrough, alchemy, forging, infiltration, life activities (menu, creation, sheet, inventory, cultivation, sparring, and world screens exist; city/alchemy/forging/infiltration screens remain).
+[~] Create application state machine: menu, character creation, overworld, city, combat, breakthrough, alchemy, forging, infiltration, life activities (menu, creation, sheet, inventory, crafting, cultivation, sparring, and world screens exist; city and infiltration screens remain).
 [~] Establish renderer/HUD layout and theme (SDL3/ImGui shell, dark jade/gold theme, screen router, and core HUD readouts exist; full HUD polish remains).
 
 1. DATA REGISTRIES AND VALIDATION
@@ -253,20 +253,20 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 
 10. CRAFTING AND EQUIPMENT
 ==========================
-[~] Implement stack-based inventory, weight capacity, item add/remove, equipment slots, requirements, weapon base damage, armor flat defenses/percent mitigation, absorption caps, and durability loss/destruction. Physical items can operate at one-third effectiveness when every unmet requirement is at least half met; magical items or requirements below half are unusable. Durability loss is tracked per equipped armor slot, flat/percent/cap defense is recomputed from surviving layers, weapons use configured element/attribute scaling, broken gear must be repaired, and occupied slots require an explicit swap. Equipped attached skills and rune socketing are implemented; advanced rune effects and multi-slot rules remain incomplete.
+[~] Implement stack-based inventory, weight capacity, item add/remove, equipment slots, requirements, weapon base damage, armor flat defenses/percent mitigation, absorption caps, and durability loss/destruction. Physical items can operate at one-third effectiveness when every unmet requirement is at least half met; magical items or requirements below half are unusable. Durability loss is tracked per equipped armor slot, flat/percent/cap defense is recomputed from surviving layers, weapons use configured element/attribute scaling, broken gear must be repaired, and occupied slots require an explicit swap. Equipped attached skills and rune socketing are implemented. Non-stackable and durability-bearing objects use unique instance identities; equipment, repair, durability, rune, sell, and drop operations target the exact instance, and legacy saves are migrated deterministically. Advanced rune effects and multi-slot rules remain incomplete.
 [~] Typed item stats include durability, physical/soul damage/defense, reduction percentages, absorption cap, requirements, required anatomy, two-handed flag, magical flag, element, attached skill, rune sockets, scaling attribute, and scaling coefficient. Weapon affinity/attribute scaling, rune sockets, repair costs, reputation and supply/demand town prices, and attached combat skills are implemented; more advanced rune effects remain pending.
-[ ] Material quality affects alchemy and forging output.
-[ ] Alchemy ingredient timeline with slots 1–10,000.
-[ ] Alchemy focus-circle mouse tracking, difficulty based on player/pill-level gap, attributes Dexterity/Fire affinity/Qi Control/Alchemy level.
-[ ] Alchemy failure <50% focus time; success >=50%, quality from control + material quality.
-[ ] Unlock same-pill Auto-Craft after 10 successful crafts; efficiency improves with further crafts.
-[ ] Forging smelt/alloy timeline 1–10,000; Fire affinity/Qi Control govern.
-[ ] Forging rhythm hammering, impurity target zones; Strength widens targets/reduces hits; Dexterity/Forging level slow sweep.
-[ ] Rune engraving Qi channel hold and quench.
-[ ] Forging failure <50%; grade/stats scale >=50% from score/materials.
-[ ] Unlock same-schematic Auto-Forge after 10 crafts; efficiency improves afterward.
-[ ] Implement recipes/manual knowledge persistence rules: recipes do not survive ordinary death rollback unless checkpoint includes learned recipe state; remembered knowledge cannot include recipes.
-[?] Tune timeline precision, minigame grading curves, cauldron backlash, forge strikes/quench mechanics.
+[x] Material quality affects alchemy and forging output through composition, traits, condition, potency, spiritual density, conservation budgets, fit scoring, and generated stats.
+[~] Alchemy process timeline and ordered operations are data-driven; a rendered ingredient-placement timeline UI remains pending.
+[~] Headless alchemy focus-circle state/scoring is implemented with Dexterity/Fire affinity/Qi Control/Alchemy-level inputs; mouse-driven focus-circle rendering remains pending.
+[x] Alchemy failure below 50% focus time and success at/above 50%; purity/grade scale from focus, material quality, and defects.
+[~] Same-schematic Auto-Craft progress unlocks at 10 successes, stores average focus/quality, and improves efficiency; a one-click auto-craft execution UI remains pending.
+[~] Headless smelt/alloy timeline evaluator is implemented with Fire affinity/Qi Control window expansion; rendered timeline UI remains pending.
+[~] Headless hammering evaluator scales impurity removal, hardness, brittleness, and structural damage from Strength/toughness/contamination; moving-zone UI remains pending.
+[~] Rune compatibility/capacity/channel integrity and quench timing/hardness/elasticity/rune integrity evaluators are implemented; channel-hold and quench UI remain pending.
+[x] Forging failure below 50% and bounded grade/stat scaling above it are implemented in the evaluator.
+[~] Same-schematic Auto-Forge uses the shared auto-craft knowledge structure; a separate execution UI remains pending.
+[~] Crafting knowledge checkpoint save/restore is implemented; full ordinary-death rollback integration remains pending.
+[~] Crafting uses material-driven, process-driven formulas rather than material-pair outcomes. Timeline precision, grading curves, backlash, hammer, and quench values remain provisional balance work.
 
 11. SAVE, DEATH, CHECKPOINTS, LEGACY, HARDCORE
 ==============================================
@@ -294,7 +294,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Settlement UI for family/relationships, lineage resources, clan/sect ranks and contributions, jobs, farming/business, economy.
 [ ] Rumor/inquiry UI for major events and NPC knowledge.
 [ ] Isometric map/city HUD, fog, path, interaction cues, facility entry.
-[ ] Alchemy/forging interactive interfaces and auto-craft/auto-forge progression.
+[~] Crafting screen provides material selection, ordered process planning, execution-score controls, preview, craft, result details, knowledge status, and checkpoint controls. Real-time focus-circle, hammer-zone, rune-channel, quench, and one-click auto-craft/auto-forge interfaces remain pending.
 [ ] Legacy artifact review screen and heir selection/will inheritance UI.
 
 13. CROSS-SYSTEM INTERACTION ACCEPTANCE CHECKLIST

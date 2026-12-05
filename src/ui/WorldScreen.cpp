@@ -459,16 +459,20 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         for (const auto* stack : stacks) {
                             const auto item = session.items().items().find(stack->itemId);
                             if (item == session.items().items().end()) continue;
-                            ImGui::PushID(stack);
+                            const std::string identifier = stack->instanceId.empty()
+                                ? stack->itemId : stack->instanceId;
+                            ImGui::PushID(identifier.c_str());
+                            const int availableQuantity = stack->instanceId.empty()
+                                ? stack->quantity : 1;
                             ImGui::Text("%s x%d — %d stones each", item->second.name.c_str(),
-                                stack->quantity, session.towns().sellPrice(character, item->second));
+                                availableQuantity, session.towns().sellPrice(character, item->second));
                             ImGui::SameLine();
                             if (ImGui::Button("Sell")) {
                                 core::Command command;
                                 command.type = core::CommandType::SellItem;
-                                command.targetId = stack->itemId;
+                                command.targetId = identifier;
                                 command.amount = static_cast<double>(
-                                    std::min(sellAmount_, stack->quantity));
+                                    std::min(sellAmount_, availableQuantity));
                                 const auto result = session.execute(command);
                                 session.setStatus(result.message);
                             }

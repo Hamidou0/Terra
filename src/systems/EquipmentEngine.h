@@ -31,7 +31,8 @@ public:
     // Generated crafted items are resolved from their instance state. The
     // pointer must outlive the engine; GameSession binds its own state.
     void bindCraftingState(const core::CraftingState* crafting) { crafting_ = crafting; }
-    const core::ItemDefinition* resolveItem(const std::string& identifier) const;
+    const core::ItemDefinition* resolveItem(const std::string& identifier,
+                                            const core::Character* character = nullptr) const;
 
     std::vector<std::string> slotsFor(const core::ItemDefinition& item) const;
     EquipmentEvaluation evaluate(const core::Character& character,

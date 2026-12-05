@@ -10,8 +10,7 @@ bool isEquipmentCategory(const std::string& category) {
 }
 
 bool stackMatches(const core::InventoryStack& stack, const std::string& identifier) {
-    return stack.instanceId == identifier ||
-        (stack.instanceId.empty() && stack.itemId == identifier);
+    return stack.instanceId == identifier || stack.itemId == identifier;
 }
 }
 
@@ -20,11 +19,19 @@ EquipmentEngine::EquipmentEngine(const registry::GameDataRegistry& data,
                                  const config::BalanceConfig& balance)
     : data_(data), items_(items), balance_(balance) {}
 
-const core::ItemDefinition* EquipmentEngine::resolveItem(const std::string& identifier) const {
+const core::ItemDefinition* EquipmentEngine::resolveItem(const std::string& identifier,
+                                                          const core::Character* character) const {
     const auto direct = items_.items().find(identifier);
     if (direct != items_.items().end()) return &direct->second;
     const auto cached = instanceCache_.find(identifier);
     if (cached != instanceCache_.end()) return &cached->second;
+    if (character) {
+        const auto* stack = character->inventory.stackFor(identifier);
+        if (stack) {
+            const auto templateItem = items_.items().find(stack->itemId);
+            if (templateItem != items_.items().end()) return &templateItem->second;
+        }
+    }
     if (!crafting_) return nullptr;
     for (const auto& crafted : crafting_->craftedItems) {
         if (crafted.instanceId != identifier) continue;
@@ -103,7 +110,7 @@ EquipmentEvaluation EquipmentEngine::evaluate(const core::Character& character,
 
 bool EquipmentEngine::equip(core::Character& character, const std::string& slot,
                             const std::string& itemId, std::string& error) const {
-    const auto* found = resolveItem(itemId);
+    const auto* found = resolveItem(itemId, &character);
     if (!found || !isEquipmentCategory(found->category)) {
         error = "That item cannot be equipped.";
         return false;
@@ -162,7 +169,7 @@ const core::ItemDefinition* EquipmentEngine::equipped(const core::Character& cha
                                                       const std::string& slot) const {
     const auto found = character.inventory.equipmentSlots.find(slot);
     if (found == character.inventory.equipmentSlots.end()) return nullptr;
-    return resolveItem(found->second);
+    return resolveItem(found->second, &character);
 }
 
 double EquipmentEngine::anatomyCondition(const core::Character& character,
@@ -181,7 +188,7 @@ double EquipmentEngine::anatomyCondition(const core::Character& character,
 
 int EquipmentEngine::repairCost(const core::Character& character,
                                 const std::string& itemId) const {
-    const auto* found = resolveItem(itemId);
+    const auto* found = resolveItem(itemId, &character);
     if (!found) return 0;
     int durability = 0;
     for (const auto& stack : character.inventory.stacks) {
@@ -197,7 +204,7 @@ int EquipmentEngine::repairCost(const core::Character& character,
 
 bool EquipmentEngine::repair(core::Character& character, const std::string& itemId,
                              std::string& message) const {
-    const auto* found = resolveItem(itemId);
+    const auto* found = resolveItem(itemId, &character);
     if (!found) {
         message = "That item is not registered.";
         return false;
@@ -317,7 +324,7 @@ double EquipmentEngine::runeSoulDefense(const core::Character& character,
 
 bool EquipmentEngine::socketRune(core::Character& character, const std::string& itemId,
                                  const std::string& runeItemId, std::string& message) const {
-    const auto* item = resolveItem(itemId);
+    const auto* item = resolveItem(itemId, &character);
     const auto rune = items_.items().find(runeItemId);
     if (!item || rune == items_.items().end() ||
         rune->second.category != "rune") {
@@ -400,7 +407,7 @@ void EquipmentEngine::applyArmor(const core::Character& character,
     combatant.armorLayers.clear();
 
     for (const auto& [slot, itemId] : character.inventory.equipmentSlots) {
-        const auto* item = resolveItem(itemId);
+        const auto* item = resolveItem(itemId, &character);
         if (!item || item->category != "armor") continue;
         const auto evaluation = evaluate(character, *item);
         if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) continue;

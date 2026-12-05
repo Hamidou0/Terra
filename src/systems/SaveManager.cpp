@@ -237,7 +237,8 @@ json toJson(const core::Inventory& inventory) {
             {"durability", stack.durability}, {"runes", stack.runes},
             {"instanceId", stack.instanceId}});
     return {{"maximumWeight", inventory.maximumWeight}, {"carriedWeight", inventory.carriedWeight},
-            {"stacks", stacks}, {"equipmentSlots", inventory.equipmentSlots}};
+            {"stacks", stacks}, {"equipmentSlots", inventory.equipmentSlots},
+            {"nextInstanceSerial", inventory.nextInstanceSerial}};
 }
 
 core::Inventory inventoryFromJson(const json& source) {
@@ -258,6 +259,7 @@ core::Inventory inventoryFromJson(const json& source) {
     }
     if (source.contains("equipmentSlots"))
         inventory.equipmentSlots = source.at("equipmentSlots").get<std::unordered_map<std::string, std::string>>();
+    inventory.nextInstanceSerial = std::max(1, source.value("nextInstanceSerial", 1));
     return inventory;
 }
 
@@ -497,7 +499,8 @@ json toJson(const core::CraftingState& crafting) {
     return {{"knowledge", toJson(crafting.knowledge)},
             {"checkpointKnowledge", toJson(crafting.checkpointKnowledge)},
             {"craftedItems", items}, {"pausedBatches", paused},
-            {"nextInstanceNumber", crafting.nextInstanceNumber}};
+            {"nextInstanceNumber", crafting.nextInstanceNumber},
+            {"evaluatorVersion", crafting.evaluatorVersion}};
 }
 
 core::CraftingState craftingFromJson(const json& source) {
@@ -512,6 +515,7 @@ core::CraftingState craftingFromJson(const json& source) {
         for (const auto& batch : source.at("pausedBatches"))
             crafting.pausedBatches.push_back(pausedBatchFromJson(batch));
     crafting.nextInstanceNumber = std::max(1, source.value("nextInstanceNumber", 1));
+    crafting.evaluatorVersion = std::max(1, source.value("evaluatorVersion", 1));
     return crafting;
 }
 

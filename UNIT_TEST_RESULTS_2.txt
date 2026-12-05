@@ -1,0 +1,62 @@
+TERRA CRAFTING UNIT TEST RESULTS - FINAL AFTER EXECUTE_PLAN2 INSTANCE WORK
+Saturday, December 05, 2026
+
+Build
+-----
+Command: cmake --build --preset windows-msvc-debug -- /m:1
+Result: SUCCESS
+Targets:
+- TerraDomain.vcxproj -> build\Debug\TerraDomain.lib
+- TerraRPG.vcxproj -> build\Debug\TerraRPG.exe
+- TerraTests.vcxproj -> build\Debug\TerraTests.exe
+
+Focused test executable
+-----------------------
+Command: .\build\Debug\TerraTests.exe
+Result: All 1556 Terra domain checks passed.
+
+Full CTest
+----------
+Command: ctest --test-dir build -C Debug --output-on-failure
+Result: 100% tests passed out of 1
+Duration: ~2.93 seconds
+
+Test project C:/Users/hamid/OneDrive/Desktop/Terra/build
+    Start 1: TerraDomainTests
+1/1 Test #1: TerraDomainTests .................   Passed    2.92 sec
+
+100% tests passed out of 1
+Total Test time (real) = 2.93 sec
+
+New coverage added after the first test run
+-------------------------------------------
+- Three identical authored spears receive three unique instance IDs.
+- Equipping one spear instance does not equip the other two.
+- Duplicate spear instances keep independent durability and rune state.
+- Repairing one duplicate does not repair another.
+- Socketing a rune into one duplicate does not affect another.
+- Selling one duplicate removes only that instance.
+- Save/load preserves the exact equipped instance and per-instance runes.
+- Legacy non-stackable inventory stacks receive instance IDs on load.
+- Legacy equipment slot -> itemId references migrate to the matching instance ID.
+- Crafting evaluator version survives save/load.
+
+Failures
+--------
+None.
+
+Skipped features
+----------------
+These remain documented future work rather than test failures:
+- Real-time cursor-driven focus-circle rendering.
+- Real-time moving hammer-zone and rune-channel UI.
+- One-click auto-craft/auto-forge execution UI.
+- Full ordinary-death rollback integration for crafting knowledge.
+- NPC crafters using the evaluator.
+
+Verification
+------------
+- Build: success.
+- Unit checks: 1556/1556 passed.
+- CTest: 1/1 passed.
+- TerraRPG.exe launches successfully.

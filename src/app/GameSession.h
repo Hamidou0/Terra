@@ -112,6 +112,7 @@ public:
 private:
     void advanceDay();
     void ensureTownContent();
+    void ensureInventoryInstances();
     void updateNpcLocations();
 
     const registry::GameDataRegistry& data_;

@@ -55,7 +55,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::TableNextColumn();
                 continue;
             }
-            const auto* item = session.equipment().resolveItem(equipped->second);
+            const auto* item = session.equipment().resolveItem(equipped->second, &character);
             int durability = 0;
             for (const auto& stack : character.inventory.stacks)
                 if (stack.instanceId == equipped->second ||
@@ -145,11 +145,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TableHeadersRow();
         for (const auto* stackPtr : sortedStacks) {
             const auto& stack = *stackPtr;
-            ImGui::PushID(stackPtr);
             const auto found = catalog.find(stack.itemId);
             if (found == catalog.end()) continue;
             const std::string identifier = stack.instanceId.empty() ? stack.itemId : stack.instanceId;
-            const auto* resolved = session.equipment().resolveItem(identifier);
+            ImGui::PushID(identifier.c_str());
+            const auto* resolved = session.equipment().resolveItem(identifier, &character);
             const auto& item = resolved ? *resolved : found->second;
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -250,8 +250,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     ImGui::SameLine();
                 }
             }
-            if (ImGui::Button(("Drop##" + stack.itemId).c_str()))
-                toRemove = "drop:" + stack.itemId;
+            if (ImGui::Button(("Drop##" + identifier).c_str()))
+                toRemove = "drop:" + identifier;
             ImGui::PopID();
         }
         ImGui::EndTable();
@@ -286,7 +286,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         if (equipped == character.inventory.equipmentSlots.end()) {
             ImGui::TextDisabled("Equip a weapon with rune sockets first.");
         } else {
-            const auto* weapon = session.equipment().resolveItem(equipped->second);
+            const auto* weapon = session.equipment().resolveItem(equipped->second, &character);
             core::InventoryStack* weaponStack = nullptr;
             for (auto& stack : character.inventory.stacks)
                 if (stack.instanceId == equipped->second ||

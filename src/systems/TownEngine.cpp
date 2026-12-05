@@ -185,31 +185,41 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
     return true;
 }
 
-bool TownEngine::sell(core::Character& character, const std::string& itemId, int quantity,
+bool TownEngine::sell(core::Character& character, const std::string& identifier, int quantity,
                       std::string& message) const {
     if (quantity <= 0) {
         message = "Choose a positive quantity.";
         return false;
     }
+    const core::InventoryStack* target = character.inventory.stackFor(identifier);
+    if (!target) {
+        message = "That item is not in the inventory.";
+        return false;
+    }
     for (const auto& [slot, equippedId] : character.inventory.equipmentSlots) {
         (void)slot;
-        if (equippedId == itemId) {
+        if (equippedId == identifier || equippedId == target->itemId) {
             message = "Unequip that item before selling it.";
             return false;
         }
     }
-    const auto* definition = item(itemId);
+    const auto* definition = item(target->itemId);
     if (!definition) {
         message = "That item is not registered.";
         return false;
     }
-    if (!character.inventory.remove(itemId, quantity, definition->weight)) {
+    const bool isInstance = !target->instanceId.empty();
+    const int soldQuantity = isInstance ? 1 : quantity;
+    const bool removed = isInstance
+        ? character.inventory.removeInstance(target->instanceId, target->itemId, definition->weight)
+        : character.inventory.remove(target->itemId, quantity, definition->weight);
+    if (!removed) {
         message = "Not enough of that item to sell.";
         return false;
     }
-    const int gained = sellPrice(character, *definition) * quantity;
+    const int gained = sellPrice(character, *definition) * soldQuantity;
     character.spiritStones += gained;
-    message = "Sold " + std::to_string(quantity) + "x " + definition->name + " for " +
+    message = "Sold " + std::to_string(soldQuantity) + "x " + definition->name + " for " +
         std::to_string(gained) + " spirit stones.";
     return true;
 }

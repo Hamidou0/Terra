@@ -229,6 +229,7 @@ struct CraftingState {
     std::vector<CraftedItemInstance> craftedItems;
     std::vector<PausedBatch> pausedBatches;
     int nextInstanceNumber{1};
+    int evaluatorVersion{1};
 };
 
 struct CraftRequest {

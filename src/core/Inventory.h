@@ -64,6 +64,13 @@ struct Inventory {
     double carriedWeight{0.0};
     std::vector<InventoryStack> stacks;
     std::unordered_map<std::string, std::string> equipmentSlots;
+    // Serial used to mint stable per-object instance IDs for non-stackable and
+    // durability-bearing objects.
+    int nextInstanceSerial{1};
+
+    std::string newInstanceId(const std::string& itemId);
+    const InventoryStack* stackFor(const std::string& identifier) const;
+    InventoryStack* stackFor(const std::string& identifier);
 
     double weight(const std::unordered_map<std::string, ItemDefinition>& catalog) const;
     bool add(const ItemDefinition& item, int quantity);

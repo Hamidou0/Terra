@@ -13,22 +13,55 @@ double Inventory::weight(const std::unordered_map<std::string, ItemDefinition>& 
     return result;
 }
 
+std::string Inventory::newInstanceId(const std::string& itemId) {
+    return itemId + "#" + std::to_string(nextInstanceSerial++);
+}
+
+const InventoryStack* Inventory::stackFor(const std::string& identifier) const {
+    for (const auto& stack : stacks) {
+        if (stack.instanceId == identifier || stack.itemId == identifier)
+            return &stack;
+    }
+    return nullptr;
+}
+
+InventoryStack* Inventory::stackFor(const std::string& identifier) {
+    for (auto& stack : stacks) {
+        if (stack.instanceId == identifier || stack.itemId == identifier)
+            return &stack;
+    }
+    return nullptr;
+}
+
 bool Inventory::add(const ItemDefinition& item, int quantity) {
     if (quantity <= 0) return false;
     if (carriedWeight + item.weight * quantity > maximumWeight) return false;
     const bool durabilityItem = item.category == "weapon" || item.category == "armor";
+    const bool requiresInstance = durabilityItem || item.stackLimit <= 1;
     const int stackLimit = durabilityItem ? 1 : std::max(1, item.stackLimit);
     int remaining = quantity;
-    for (auto& stack : stacks) {
-        if (stack.itemId != item.id || stack.quantity >= stackLimit) continue;
-        const int amount = std::min(remaining, stackLimit - stack.quantity);
-        stack.quantity += amount;
-        remaining -= amount;
-        if (remaining == 0) return true;
+    if (!requiresInstance) {
+        for (auto& stack : stacks) {
+            if (!stack.instanceId.empty() || stack.itemId != item.id ||
+                stack.quantity >= stackLimit)
+                continue;
+            const int amount = std::min(remaining, stackLimit - stack.quantity);
+            stack.quantity += amount;
+            remaining -= amount;
+            if (remaining == 0) {
+                carriedWeight += item.weight * quantity;
+                return true;
+            }
+        }
     }
     while (remaining > 0) {
-        const int amount = std::min(remaining, stackLimit);
-        stacks.push_back({item.id, amount, std::max(1, item.maximumDurability)});
+        const int amount = requiresInstance ? 1 : std::min(remaining, stackLimit);
+        InventoryStack stack;
+        stack.itemId = item.id;
+        stack.quantity = amount;
+        stack.durability = std::max(1, item.maximumDurability);
+        if (requiresInstance) stack.instanceId = newInstanceId(item.id);
+        stacks.push_back(std::move(stack));
         remaining -= amount;
     }
     carriedWeight += item.weight * quantity;
@@ -66,11 +99,12 @@ bool Inventory::removeInstance(const std::string& instanceId, const std::string&
 bool Inventory::remove(const std::string& itemId, int quantity, double unitWeight) {
     if (quantity <= 0) return false;
     int available = 0;
-    for (const auto& stack : stacks) if (stack.itemId == itemId) available += stack.quantity;
+    for (const auto& stack : stacks)
+        if (stack.itemId == itemId && stack.instanceId.empty()) available += stack.quantity;
     if (available < quantity) return false;
     int remaining = quantity;
     for (auto it = stacks.begin(); it != stacks.end() && remaining > 0;) {
-        if (it->itemId != itemId) { ++it; continue; }
+        if (it->itemId != itemId || !it->instanceId.empty()) { ++it; continue; }
         const int amount = std::min(remaining, it->quantity);
         it->quantity -= amount;
         remaining -= amount;
@@ -80,15 +114,15 @@ bool Inventory::remove(const std::string& itemId, int quantity, double unitWeigh
     return true;
 }
 
-bool Inventory::equip(const std::string& slot, const std::string& itemId,
+bool Inventory::equip(const std::string& slot, const std::string& identifier,
                       const std::unordered_map<std::string, ItemDefinition>& catalog) {
-    const auto item = catalog.find(itemId);
-    if (item == catalog.end() || (item->second.category != "armor" && item->second.category != "weapon")) return false;
-    const bool owned = std::any_of(stacks.begin(), stacks.end(), [&itemId](const auto& stack) {
-        return stack.itemId == itemId && stack.quantity > 0;
-    });
-    if (!owned) return false;
-    equipmentSlots[slot] = itemId;
+    const InventoryStack* target = stackFor(identifier);
+    if (!target || target->quantity <= 0) return false;
+    const auto item = catalog.find(target->itemId);
+    if (item == catalog.end() ||
+        (item->second.category != "armor" && item->second.category != "weapon"))
+        return false;
+    equipmentSlots[slot] = identifier;
     return true;
 }
 

@@ -1,0 +1,163 @@
+TERRA DYNAMIC CRAFTING - AUTOMATED UNIT TEST RESULTS (RUN 1)
+================================================================
+
+Date: 2026-12-04
+Test executable: build\Debug\TerraTests.exe
+Test source: tests\Tests.cpp
+
+----------------------------------------------------------------
+BUILD
+----------------------------------------------------------------
+Command:
+  cmake --build --preset windows-msvc-debug -- /m:1
+
+Result: SUCCESS
+- TerraDomain.lib and TerraRPG.exe built.
+- TerraTests.exe built successfully.
+- No build errors.
+- Compiler emitted C4456 local-variable shadowing warnings in the new
+  save/load test scope only; these are warnings, not failures.
+
+----------------------------------------------------------------
+TEST COUNTS
+----------------------------------------------------------------
+Total checks executed: 1529
+Passed:               1529
+Failed:                  0
+
+Failing test labels: none.
+
+Note: the executable reports "All 1529 Terra domain checks passed."
+
+----------------------------------------------------------------
+CTEST OUTPUT SUMMARY
+----------------------------------------------------------------
+Command:
+  ctest --test-dir build -C Debug --output-on-failure
+
+Output:
+  Test project C:/Users/hamid/OneDrive/Desktop/Terra/build
+      Start 1: TerraDomainTests
+  1/1 Test #1: TerraDomainTests .................   Passed    2.31 sec
+
+  100% tests passed out of 1
+
+  Total Test time (real) =   2.32 sec
+
+----------------------------------------------------------------
+COVERAGE IMPLEMENTED
+----------------------------------------------------------------
+The suite covers:
+- Registry loading, duplicate/empty identifiers, negative and non-finite
+  values, quality bounds, unknown references, invalid schematic ranges,
+  optional-data defaults, and output-template validation.
+- Material profile separation, composition normalization, condition-weighted
+  batch combination, input-order independence, quantity/quality direction,
+  role/tag behavior, and invalid batch rejection.
+- Process composition/trait/loss/byproduct effects, process history, order
+  sensitivity, invalid operation ordering, heat volatility loss, binding and
+  stabilization, catalyst consumption, contamination/overwork/quench defects,
+  diminishing repeated refinement, and refinement caps.
+- Every configured trait interaction channel: reinforcement, opposition,
+  catalysis, spirit binding, volatile heat, neutralization, resonance
+  amplification, insulation, Qi conduction, corruption, purification, and
+  overwork, plus caps, neutrality, and iteration-order independence.
+- Conservation budgets for mass, potency, spiritual density, quality, traits,
+  and byproducts, including zero-budget and repeated-reprocessing cases.
+- Determinism and fingerprints, including input reordering, quantity/profile/
+  operation/score/evaluator-version changes, unordered-map order, paused-batch
+  replay, and save/load stability.
+- Schematic fit boundaries, zero-width ranges, missing values, weights,
+  dangerous overshoot, and high/medium/low/slag/dangerous outcome selection.
+- Pill, weapon, and armor output instances, family-appropriate stats, stat caps,
+  identity/template/quality/traits/defects/history/creator/fingerprint
+  preservation, and unsuitable-batch failure outcomes.
+- Authored-item stacking, generated equipment non-stacking, generated
+  consumable fingerprint stacking, different-fingerprint separation, unique
+  instance IDs, capacity-failure atomicity, and ownership failures.
+- Alchemy focus thresholds at 0.499/0.500/0.501, purity/grade monotonicity,
+  volatility/stability window effects, Qi Control/Fire affinity factors,
+  instability backlash, and auto-craft boundaries at 9/10/11 successes,
+  per-schematic separation, efficiency caps, and save/load persistence.
+- Forging smelt endpoints and clamping, correct/early/late outcomes,
+  Fire/Qi window widening, contamination, Strength strike reduction and
+  rounding, hammer threshold boundaries, missed-strike damage, rune
+  compatibility/capacity/control/corruption, quench timing/overquench/volatility,
+  phase replay protection, and failed forging outcomes.
+- Insight range narrowing, Divine Sense hidden-trait reveal thresholds,
+  preview non-mutation, preview clock/material/discovery isolation, experiment
+  recording/deduplication, and world evaluation of unlearned schematics.
+- Checkpoint knowledge round-trip, rollback removal of post-checkpoint
+  schematics/traits/experiments/auto-craft progress, restoration of checkpointed
+  knowledge, and separation of crafted-item existence from recipe knowledge.
+- Full crafting save/load round-trip (items, fingerprints, stats, durability,
+  defects, paused batches, knowledge, experiments, auto-craft, levels,
+  experience), schema-v1 migration defaults, future-version rejection, and
+  truncated-save failure without partial state.
+- GameSession craft/command parity with the evaluator, exact material
+  consumption and output, shared-clock advancement, NPC-needs clock effects,
+  invalid-request isolation, preview time isolation, checkpoint commands, and
+  session save/load without rerolling generated stats.
+
+----------------------------------------------------------------
+INTENTIONALLY SKIPPED TESTS (FEATURE/API NOT IMPLEMENTED)
+----------------------------------------------------------------
+These items from UNIT_TEST.txt could not be exercised as implemented behavior
+without changing production code, so they are explicitly skipped:
+
+1. Insight-driven experiment XP / process-understanding bonus.
+   CraftingKnowledgeEngine exposes discovery, observation, and experiment
+   recording, but no experiment XP or insight-learning field/API.
+
+2. Divine-Sense-driven spiritual binding strength.
+   CraftRequest carries divineSense, but CraftingEngine does not consume it and
+   no spiritual-binding hook exists in the evaluator or minigame.
+
+3. Alchemy schematic-fit and spiritual-density consequences on minigame
+   difficulty. AlchemyParameters carries difficulty and spiritualDensity, but
+   AlchemyMinigame::finish does not use them in scoring or failure.
+
+4. Dexterity/Forging-skill sweep-speed effects.
+   HammerParameters declares dexterity, forgingSkill, and sweepSpeed, but
+   evaluateHammer does not consume those fields.
+
+5. Forging Qi-channel cost and affordability checks.
+   RuneParameters has no Qi-cost or affordability field, so repeated-phase cost
+   duplication cannot be tested at this layer.
+
+6. Paused minigame-state persistence.
+   GameState persists PausedBatch crafting work, but no alchemy/forging minigame
+   runtime state is stored in the save schema.
+
+7. Evaluator-version persistence in saves.
+   The evaluator version is part of CraftingRegistry/fingerprint input, but
+   SaveManager schema 3 has no separate evaluator-version field to round-trip.
+
+8. Equipping/consuming a generated item through its stored instance stats.
+   There is no API to equip a CraftedItemInstance by instanceId; EquipmentEngine
+   resolves authored item templates. Generated stats were verified to survive
+   inventory insertion and save/load without rerolling.
+
+9. Seeded randomized presentation motion.
+   No random presentation/motion source exists in the headless domain layer.
+
+10. Experiment records containing dedicated process-history and trait lists.
+    ExperimentRecord stores schematic, family, fingerprint, success,
+    explanation, byproducts, and defects. Process/trait identity is captured
+    indirectly through the fingerprint and the crafted item's processHistory,
+    not as separate experiment fields.
+
+11. Insight revealing a configured interaction list in preview.
+    CraftPreview exposes likely defects and Divine-Sense-revealed hidden
+    traits, but has no field for explicitly revealed trait interactions.
+
+----------------------------------------------------------------
+NOTES
+----------------------------------------------------------------
+- Malformed-registry tests use isolated mixed-in temporary copies of the seven
+  crafting JSON files under the system temp directory and delete them
+  automatically. data\ was not modified.
+- Save tests use unique temporary files removed by RAII even when an assertion
+  fails.
+- Builds were run serially as required for OneDrive/MSBuild stability.
+- No production source or data files were modified.

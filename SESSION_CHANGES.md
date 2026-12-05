@@ -486,3 +486,21 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraRPG.exe` launches and remains running.
 
+## 40. Inventory instance identity for duplicate non-stackable items
+
+- Every non-stackable or durability-bearing inventory object now receives a unique `instanceId`, including authored weapons, armor, tools, manuals, and generated crafted items.
+- Stackable items keep item-level identity and continue to merge; durability gear and non-stackable objects never merge.
+- Equipment slots now store the equipped object's `instanceId`. Equipping one of three identical spears no longer marks all three as equipped.
+- Unequip, repair, durability loss, rune socketing, rune removal, selling, dropping, effective weapon calculation, and armor-layer creation resolve the exact instance.
+- Generated crafted gear continues to resolve generated stats through the instance path.
+- Saving stores `nextInstanceSerial`, per-stack instance IDs, and equipped instance IDs.
+- Loading backfills missing instance IDs for legacy non-stackable stacks and converts legacy `slot -> itemId` equipment references to the first deterministic matching instance.
+- Inventory and merchant-row ImGui IDs use the instance identity.
+- Added tests for three identical spears, independent equip state, independent durability and runes, instance-only repair, instance-only selling, save/load of the exact equipped instance, and legacy instance migration.
+
+## 41. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraRPG.exe` launches and remains running.
+
