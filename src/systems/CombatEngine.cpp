@@ -29,7 +29,7 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
         target.anatomyCritical = {{"head", true}, {"torso", false}, {"arm", false}, {"leg", false}};
         target.anatomyTargetingFactor = {{"head", 0.5}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
         target.anatomyTargetDamageMultiplier = {{"head", 1.2}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
-        target.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.60}, {"arm", 1.0}, {"leg", 1.0}};
+        target.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20}, {"arm", 1.0}, {"leg", 1.0}};
         target.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75}, {"arm", 1.0}, {"leg", 1.0}};
         target.anatomyNames = {{"head", "Head"}, {"torso", "Torso"}, {"arm", "Arm"}, {"leg", "Leg"}};
     }
@@ -489,17 +489,23 @@ terra::core::CombatResult CombatEngine::useDefensiveSkill(terra::core::Combatant
         return {"Defense unavailable: wrong type or insufficient resources.", 0, 0, false, false};
     *defender.sharedCurrentQi -= skill.qiCost;
     defender.physicalStamina -= skill.staminaCost;
+    bool redirected = false;
+    const std::string actualTarget = resolveTargetedNode(attacker, defender,
+        attacker.targetAnatomy, redirected);
     const double physical = std::max(0.0,
         incomingPhysical(attacker, incomingPhysicalDamage) - totalBodyDefense(defender) -
         skill.physicalDefense);
     const double soul = std::max(0.0, incomingSoulDamage - totalSoulDefense(defender) -
         skill.soulDefense);
-    const auto damage = applyDamage(defender, physical, soul, "torso");
+    const auto damage = applyDamage(defender, physical, soul, actualTarget);
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
     else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
     std::string message = defender.alive ? skill.name + " mitigates the incoming attack."
                                          : defender.name + " is defeated.";
-    appendTargetFallback(message, damage, "torso");
+    if (redirected)
+        message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
+            " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
+    appendTargetFallback(message, damage, actualTarget);
     return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false,
             damage.physicalApplied <= 0.0 && damage.soulApplied <= 0.0, false, true};
 }
@@ -516,15 +522,22 @@ terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& 
         return {"Quick Defense failed: insufficient Qi or stamina.", 0, 0, false, false};
     *defender.sharedCurrentQi -= skill.qiCost;
     defender.physicalStamina -= skill.staminaCost;
+    bool redirected = false;
+    const std::string actualTarget = resolveTargetedNode(attacker, defender,
+        attacker.targetAnatomy, redirected);
     const double dexRatio = defender.dexterity / std::max(0.01, attacker.dexterity);
     if (dexRatio < skill.quickDefenseAttributeRequirement) {
-        auto failed = performBasicDefense(defender, incomingPhysical(attacker, incomingPhysicalDamage), incomingSoulDamage);
+        auto failed = performBasicDefense(defender, incomingPhysical(attacker, incomingPhysicalDamage),
+            incomingSoulDamage, actualTarget);
         if (failed.physicalDamage > 0.0 || failed.soulDamage > 0.0) onAttackLanded(attacker, defender);
         else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
         failed.succeeded = false;
         failed.attackConnected = true;
         failed.defenseApplied = false;
         failed.message = "Quick Defense failed its Dexterity check; " + failed.message;
+        if (redirected)
+            failed.message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
+                " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
         return failed;
     }
     const double physical = std::max(0.0,
@@ -533,12 +546,15 @@ terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& 
     const double soul = std::max(0.0,
         incomingSoulDamage - totalSoulDefense(defender) -
         skill.soulDefense * balance_.combat.quickDefenseEffectiveness);
-    const auto damage = applyDamage(defender, physical, soul, "torso");
+    const auto damage = applyDamage(defender, physical, soul, actualTarget);
     onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
     std::string message = defender.alive
         ? "Quick Defense succeeded using " + skill.name + " at half strength."
         : defender.name + " is defeated.";
-    appendTargetFallback(message, damage, "torso");
+    if (redirected)
+        message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
+            " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
+    appendTargetFallback(message, damage, actualTarget);
     return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false, true,
             true, true};
 }
@@ -561,14 +577,15 @@ double CombatEngine::restoreStaminaAfterRound(terra::core::Combatant& fighter, b
 }
 
 terra::core::CombatResult CombatEngine::performBasicDefense(terra::core::Combatant& defender,
-        double incomingPhysicalDamage, double incomingSoulDamage) {
+        double incomingPhysicalDamage, double incomingSoulDamage,
+        const std::string& anatomyNode) {
     const double physical = std::max(0.0, incomingPhysicalDamage - totalBodyDefense(defender));
     const double soul = std::max(0.0, incomingSoulDamage - totalSoulDefense(defender));
-    const auto damage = applyDamage(defender, physical, soul, "torso");
+    const auto damage = applyDamage(defender, physical, soul, anatomyNode);
     std::string message = defender.alive
         ? "Basic defense takes the full attack against natural defenses."
         : defender.name + " is defeated.";
-    appendTargetFallback(message, damage, "torso");
+    appendTargetFallback(message, damage, anatomyNode);
     return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false, false,
             true, false};
 }
@@ -576,17 +593,26 @@ terra::core::CombatResult CombatEngine::performBasicDefense(terra::core::Combata
 terra::core::CombatResult CombatEngine::resolveReaction(terra::core::Combatant& defender,
         terra::core::Combatant& attacker, terra::core::CombatAction reaction, double physical, double soul) {
     const double rawPhysical = incomingPhysical(attacker, physical);
+    bool redirected = false;
+    const std::string actualTarget = resolveTargetedNode(attacker, defender,
+        attacker.targetAnatomy, redirected);
+    const auto annotate = [&](terra::core::CombatResult result) {
+        if (redirected)
+            result.message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
+                " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
+        return result;
+    };
     const auto settleBasic = [&](terra::core::CombatResult result) {
         if (result.physicalDamage > 0.0 || result.soulDamage > 0.0)
             onAttackLanded(attacker, defender);
         else
             onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
         result.succeeded = result.physicalDamage <= 0.0 && result.soulDamage <= 0.0;
-        return result;
+        return annotate(result);
     };
 
     if (reaction == terra::core::CombatAction::Endure || reaction == terra::core::CombatAction::Defend)
-        return settleBasic(performBasicDefense(defender, rawPhysical, soul));
+        return settleBasic(performBasicDefense(defender, rawPhysical, soul, actualTarget));
 
     const double chance = evadeChance(defender, attacker);
     if (reaction == terra::core::CombatAction::Evade) {
@@ -595,47 +621,48 @@ terra::core::CombatResult CombatEngine::resolveReaction(terra::core::Combatant& 
                 balance_.combat.evadeDamageFraction;
             const double takenSoul = std::max(0.0, soul - totalSoulDefense(defender)) *
                 balance_.combat.evadeDamageFraction;
-            const auto damage = applyDamage(defender, takenPhysical, takenSoul, "torso");
+            const auto damage = applyDamage(defender, takenPhysical, takenSoul, actualTarget);
             onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
             const int avoided = static_cast<int>(std::round((1.0 - balance_.combat.evadeDamageFraction) * 100.0));
             std::string message = "Evade succeeded; " + std::to_string(avoided) +
                 "% of the post-defense damage was avoided.";
-            appendTargetFallback(message, damage, "torso");
-            return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false, true};
+            appendTargetFallback(message, damage, actualTarget);
+            return annotate({message, damage.physicalApplied, damage.soulApplied,
+                !defender.alive, false, true});
         }
-        auto failed = performBasicDefense(defender, rawPhysical, soul);
+        auto failed = performBasicDefense(defender, rawPhysical, soul, actualTarget);
         onAttackLanded(attacker, defender);
         failed.succeeded = false;
         failed.message = "Evade failed: the incoming attack was not avoided. " + failed.message;
-        return failed;
+        return annotate(failed);
     }
     if (reaction == terra::core::CombatAction::Parry) {
         const double strengthRatio = defender.strength / std::max(0.01, attacker.strength);
         if (chance <= 0.0 || strengthRatio < balance_.combat.parryMinimumStrengthRatio ||
             defender.dexterity / std::max(0.01, attacker.dexterity) < balance_.combat.parryMinimumDexRatio ||
             !check(chance)) {
-            auto failed = performBasicDefense(defender, rawPhysical, soul);
+            auto failed = performBasicDefense(defender, rawPhysical, soul, actualTarget);
             onAttackLanded(attacker, defender);
             failed.succeeded = false;
             failed.message = "Parry failed: the Dexterity/Strength requirement or success roll was not met. " + failed.message;
-            return failed;
+            return annotate(failed);
         }
         const double takenPhysical = std::max(0.0, rawPhysical - totalBodyDefense(defender)) *
             balance_.combat.parryDamageFraction;
         const double takenSoul = std::max(0.0, soul - totalSoulDefense(defender)) *
             balance_.combat.parryDamageFraction;
-        const auto damage = applyDamage(defender, takenPhysical, takenSoul, "torso");
+        const auto damage = applyDamage(defender, takenPhysical, takenSoul, actualTarget);
         onDefenseSucceeded(defender, balance_.combat.parryMomentumGain);
         std::string message = defender.alive
             ? "Parry succeeded; momentum surged for the next exchange."
             : defender.name + " is defeated.";
-        appendTargetFallback(message, damage, "torso");
-        return {message, damage.physicalApplied, damage.soulApplied,
-                !defender.alive, false, true, true, false};
+        appendTargetFallback(message, damage, actualTarget);
+        return annotate({message, damage.physicalApplied, damage.soulApplied,
+                !defender.alive, false, true, true, false});
     }
     if (reaction == terra::core::CombatAction::QuickDefense)
         return {"Choose a learned defensive technique for Quick Defense.", 0, 0, false, false, false};
-    return settleBasic(performBasicDefense(defender, rawPhysical, soul));
+    return settleBasic(performBasicDefense(defender, rawPhysical, soul, actualTarget));
 }
 
 terra::core::CombatResult CombatEngine::reactToAttack(terra::core::Combatant& defender,

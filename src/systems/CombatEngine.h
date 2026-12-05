@@ -63,7 +63,8 @@ public:
     double restoreStaminaAfterRound(terra::core::Combatant& fighter, bool defenseVsDefense);
     terra::core::CombatResult performBasicDefense(terra::core::Combatant& defender,
                                                   double incomingPhysicalDamage,
-                                                  double incomingSoulDamage);
+                                                  double incomingSoulDamage,
+                                                  const std::string& anatomyNode = "torso");
     terra::core::CombatResult resolveReaction(terra::core::Combatant& defender,
                                               terra::core::Combatant& attacker,
                                               terra::core::CombatAction reaction,

@@ -1231,7 +1231,7 @@ int main() {
         chanceTarget.anatomyWeights["torso"] = 3.0;
         chanceTarget.anatomySoulNodes["torso"] = false;
         chanceTarget.anatomyCritical["torso"] = false;
-        chanceTarget.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.60},
+        chanceTarget.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20},
             {"heart", 1.0}, {"lungs", 1.0}, {"lower_dantian", 1.0}, {"left_arm", 1.0},
             {"right_arm", 1.0}, {"left_leg", 1.0}, {"right_leg", 1.0}};
         chanceTarget.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75},
@@ -1240,8 +1240,8 @@ int main() {
         chanceTarget.dexterity = 5.0;
         checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "head"), 0.15, 1.0e-9,
             "head has a low base hit chance at equal Dexterity");
-        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "torso"), 0.60, 1.0e-9,
-            "torso is a large target with a much higher base hit chance");
+        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "torso"), 0.20, 1.0e-9,
+            "torso has a low base hit chance at equal Dexterity");
         attacker.dexterity = 10.0;
         checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "head"), 0.50, 1.0e-9,
             "higher attacker Dexterity raises head hit chance");
@@ -1272,6 +1272,30 @@ int main() {
             terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
         check(leftRedirect.message.find("left_arm") != std::string::npos,
             "failed head strike falls back to the left arm when the right arm is unavailable");
+
+        auto reactionTarget = chanceTarget;
+        reactionTarget.anatomyTargetHitChance["torso"] = 0.0;
+        attacker.dexterity = 1.0;
+        reactionTarget.dexterity = 100.0;
+        attacker.targetAnatomy = "torso";
+        const auto reaction = anatomyCombat.resolveReaction(reactionTarget, attacker,
+            terra::core::CombatAction::Endure, 20.0, 0.0);
+        check(reaction.message.find("right_arm") != std::string::npos,
+            "basic reactions use the selected torso target and redirect on failure");
+        checkNear(reactionTarget.anatomyHealth["torso"], 100.0, 1.0e-9,
+            "failed torso strike does not damage the torso during a reaction");
+        check(reactionTarget.anatomyHealth["right_arm"] < 100.0,
+            "failed torso strike damages the arm during a reaction");
+
+        auto successfulTorso = chanceTarget;
+        successfulTorso.anatomyTargetHitChance["torso"] = 1.0;
+        attacker.targetAnatomy = "torso";
+        const auto landedTorso = anatomyCombat.resolveReaction(successfulTorso, attacker,
+            terra::core::CombatAction::Endure, 20.0, 0.0);
+        check(landedTorso.message.find("instead") == std::string::npos,
+            "successful torso strike does not redirect");
+        check(successfulTorso.anatomyHealth["torso"] < 100.0,
+            "successful torso strike damages the torso");
     }
 
     // Weapons and techniques scale with required-limb condition.

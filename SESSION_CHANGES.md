@@ -420,7 +420,14 @@ This file records the changes made during the current implementation session so 
 - Added real-time world progression: one in-game hour per configured real interval while in playable screens, with active activities advanced through the same clock.
 - Updated the specification and functionality tracker.
 
-## 33. Verification
+## 33. Torso targeting reaction-path fix
+
+- Restored Torso base hit chance to 20% (Head remains 15%).
+- Fixed the actual bug: basic defensive reactions (Endure/Defend/Evade/Parry) and Quick Defense were applying damage directly to `torso`, bypassing the target roll entirely.
+- All defensive resolution paths now use the attacker's selected target, perform the Dexterity-scaled hit roll, and redirect failed Head/Torso strikes to an arm with explicit feedback.
+- Added regression coverage proving failed torso attacks during reactions land on an arm while successful rolls damage the torso.
+
+## 34. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
