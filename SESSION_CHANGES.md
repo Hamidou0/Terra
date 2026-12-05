@@ -579,3 +579,23 @@ This file records the changes made during the current implementation session so 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 50. Material tiers, knowledge lists, and realm-scaled item power
+
+- Added major-realm material tiers 0-12 in `data/material_tiers.json`. Requirements use the expected realm attribute benchmark; item power uses the realm-matched 3x curve, then 10x at the Spirit World break, with tiers after Grand Ascension divided by three.
+- Added reusable material knowledge lists in `data/knowledge_lists.json`: basic, intermediate, advanced, and immortal lists for plants, ores, beasts, and crystals. Basic lists cover tiers 0-3; later bands cover three realms each.
+- Materials now carry tier, rarity, and knowledge-list metadata. Existing materials default to tier 0 so existing balance remains stable. Added tier-4 Nascent materials and three tier-4 schematics as the first scaled content.
+- Material identity and properties are hidden until the player has learned the matching knowledge list and encountered the material. Unknown materials display as `Unknown Herb`, `Unknown Ore`, and so on.
+- Books are reusable codex items. Study is a timed `MaterialStudy` activity. Basic study is 480 base hours at average comprehension; later bands are 2,400, 14,400, and 100,800 hours. Effective time depends on Insight versus the list benchmark and on realm gap.
+- Formal teachers can teach whole lists; NPC alchemists, armorers, weaponsmiths, and librarians carry teaching-list metadata. Individual samples can be studied directly from the crafting material picker.
+- Added the `Show known properties` crafting toggle. Composition and traits show only for known materials, unknown facts are masked, and hidden traits require the list's Divine Sense threshold.
+- Crafted items now carry tier, rarity, scaled attribute requirements, and scaled value. Item power scales generated stats and durability; requirements scale with the realm attribute curve.
+- Added realm pressure: using or crafting materials above the character's realm is possible but sharply inefficient and dangerous.
+- Crafted value uses the tier price curve and rarity multiplier.
+
+## 51. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all 1611 checks passed.
+- `build\Debug\TerraRPG.exe` launches and remains running.

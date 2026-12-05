@@ -45,6 +45,18 @@ std::unordered_map<std::string, double> characterAttributes(const app::GameSessi
             core::effectiveAttributeValue(session.character(), definition.id);
     return attributes;
 }
+
+std::unordered_map<std::string, double> scaledRecipeRequirements(
+        const app::GameSession& session, const core::SchematicDefinition* schematic) {
+    std::unordered_map<std::string, double> requirements;
+    if (!schematic) return requirements;
+    double scale = 1.0;
+    if (const auto* tier = session.data().crafting().materialTier(schematic->tier))
+        scale = tier->expectedAttribute / 5.0;
+    for (const auto& [attributeId, value] : schematic->attributeRequirements)
+        requirements[attributeId] = value * scale;
+    return requirements;
+}
 }
 
 std::string CraftingScreen::requestSignature(const app::GameSession& session) const {
@@ -135,12 +147,47 @@ core::CraftRequest CraftingScreen::buildRequest(const app::GameSession& session)
     const auto fire = session.character().affinities.find("fire");
     request.fireAffinity = fire == session.character().affinities.end()
         ? 1.0 : std::max(0.1, fire->second.currentValue);
+    request.realmTier = session.realmTier();
     return request;
 }
 
 void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
+    session.recordEncounteredMaterials();
     const auto& materials = session.data().crafting().materials();
     const auto& inventory = session.character().inventory;
+    auto& activity = session.state().activity;
+    if (activity.active && activity.kind == core::ActivityKind::MaterialStudy) {
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Studying knowledge");
+        ImGui::SameLine();
+        ImGui::TextDisabled("%d / %d h", activity.completedHours, activity.totalHours);
+        const float progress = activity.totalHours > 0
+            ? static_cast<float>(activity.completedHours) /
+              static_cast<float>(activity.totalHours) : 0.0f;
+        ImGui::ProgressBar(progress, ImVec2(-1.0f, 0.0f));
+        if (ImGui::Button("Study 8 h##knowledge")) {
+            core::Command command;
+            command.type = core::CommandType::AdvanceActivity;
+            command.amount = 8.0;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Complete study")) {
+            core::Command command;
+            command.type = core::CommandType::AdvanceActivity;
+            command.amount = 0.0;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Stop study")) {
+            core::Command command;
+            command.type = core::CommandType::StopActivity;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::Separator();
+    }
     std::vector<std::string> categories{"All"};
     for (const auto& material : materials) {
         if (std::find(categories.begin(), categories.end(), material.category) == categories.end())
@@ -161,6 +208,11 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
     ImGui::SameLine();
     ImGui::Checkbox("Owned only", &ownedOnly_);
     ImGui::SameLine();
+    ImGui::Checkbox("Show known properties", &showMaterialProperties_);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip(
+            "Composition and traits appear only for materials you have learned through a knowledge list, teacher, or direct study.");
+    ImGui::SameLine();
     if (ImGui::Button("Clear materials")) quantities_.clear();
     const std::string search = lowercase(materialSearch_);
     const std::string selectedCategory = materialFilter_ == 0
@@ -177,25 +229,48 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
         int owned = 0;
         for (const auto& stack : inventory.stacks)
             if (stack.itemId == material.id) owned += stack.quantity;
+        const bool known = session.isMaterialKnown(material.id);
+        const std::string displayName = session.materialDisplayName(material.id);
+        const std::string shownName = displayName.empty() ? material.name : displayName;
         if (!selectedCategory.empty() && material.category != selectedCategory) continue;
         if (ownedOnly_ && owned <= 0) continue;
         if (!search.empty()) {
-            std::string haystack = lowercase(material.name + " " + material.id + " " +
-                material.description);
+            std::string haystack = lowercase(shownName + " " + material.category);
+            if (known) haystack += " " + lowercase(material.id + " " + material.description);
             for (const auto& tag : material.tags) haystack += " " + lowercase(tag);
             for (const auto& role : material.roles) haystack += " " + lowercase(role);
             if (haystack.find(search) == std::string::npos) continue;
         }
         int& quantity = quantities_[material.id];
+        const auto* knowledgeList = session.data().crafting().knowledgeListForMaterial(material);
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted(material.name.c_str());
+        ImGui::TextUnformatted(shownName.c_str());
         if (ImGui::IsItemHovered()) {
             ImGui::BeginTooltip();
-            ImGui::TextUnformatted(material.description.c_str());
-            ImGui::Text("Potency %.2f | Spiritual %.2f | Mass %.2f",
-                material.potency, material.spiritualDensity, material.mass);
+            if (known) {
+                ImGui::TextUnformatted(material.description.c_str());
+                ImGui::Text("Tier %d | %s | %s", material.tier,
+                    material.rarity.c_str(),
+                    knowledgeList ? knowledgeList->name.c_str() : "Unknown list");
+                ImGui::Text("Potency %.2f | Spiritual %.2f | Mass %.2f",
+                    material.potency, material.spiritualDensity, material.mass);
+            } else {
+                ImGui::TextDisabled("Unidentified %s material.", material.category.c_str());
+                ImGui::TextDisabled("Learn %s to recognize it.",
+                    knowledgeList ? knowledgeList->name.c_str() : "the matching knowledge list");
+            }
             ImGui::EndTooltip();
+        }
+        if (!known && owned > 0) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(("Study##study-" + material.id).c_str())) {
+                std::string message;
+                if (session.beginKnowledgeStudy("", material.id, "", message))
+                    session.setStatus(message);
+                else
+                    session.setStatus(message);
+            }
         }
         ImGui::TableNextColumn();
         ImGui::Text("%d", owned);
@@ -205,19 +280,35 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
         ImGui::InputInt(("##qty-" + material.id).c_str(), &quantity, 1, 5);
         quantity = std::clamp(quantity, 0, owned);
         ImGui::TableNextColumn();
-        std::string composition;
-        for (const auto& [category, share] : material.composition) {
-            if (!composition.empty()) composition += ", ";
-            composition += category + " " + std::to_string(static_cast<int>(share * 100.0)) + "%";
+        if (!showMaterialProperties_ || !known) {
+            ImGui::TextDisabled("%s", showMaterialProperties_ ? "Unknown" : "Hidden");
+        } else {
+            std::string composition;
+            for (const auto& [category, share] : material.composition) {
+                if (!composition.empty()) composition += ", ";
+                composition += category + " " +
+                    std::to_string(static_cast<int>(share * 100.0)) + "%";
+            }
+            ImGui::TextWrapped("%s", composition.c_str());
         }
-        ImGui::TextWrapped("%s", composition.c_str());
         ImGui::TableNextColumn();
-        std::string traits;
-        for (const auto& [trait, value] : material.traits) {
-            if (!traits.empty()) traits += ", ";
-            traits += trait + " " + std::to_string(static_cast<int>(value * 10.0) / 10.0);
+        if (!showMaterialProperties_ || !known) {
+            ImGui::TextDisabled("%s", showMaterialProperties_ ? "Unknown" : "Hidden");
+        } else {
+            const auto& knowledge = session.state().crafting.knowledge;
+            std::string traits;
+            for (const auto& [trait, value] : material.traits) {
+                const std::string key = material.id + ":" + trait;
+                if (std::find(knowledge.observedMaterialTraits.begin(),
+                        knowledge.observedMaterialTraits.end(), key) ==
+                    knowledge.observedMaterialTraits.end()) continue;
+                if (!traits.empty()) traits += ", ";
+                traits += trait + " " +
+                    std::to_string(static_cast<int>(value * 10.0) / 10.0);
+            }
+            if (traits.empty()) traits = "No traits observed";
+            ImGui::TextWrapped("%s", traits.c_str());
         }
-        ImGui::TextWrapped("%s", traits.c_str());
     }
     ImGui::EndTable();
 }
@@ -357,12 +448,12 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             minigameRequirements_.clear();
             double recipeDifficulty = selected ? selected->difficulty : 20.0;
             if (selected) {
-                minigameRequirements_ = selected->attributeRequirements;
+                minigameRequirements_ = scaledRecipeRequirements(session, selected);
             } else {
                 const core::CraftResult match = session.previewCraft(buildRequest(session));
                 if (const auto* matched = session.data().crafting().schematic(
                         match.matchedSchematicId)) {
-                    minigameRequirements_ = matched->attributeRequirements;
+                    minigameRequirements_ = scaledRecipeRequirements(session, matched);
                     recipeDifficulty = matched->difficulty;
                 }
                 if (minigameRequirements_.empty()) {
@@ -417,9 +508,10 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
         }
         ImGui::SameLine();
         ImGui::TextDisabled("Control scales with the recipe's attribute requirements.");
-        if (selected && !selected->attributeRequirements.empty()) {
+        const auto selectedRequirements = scaledRecipeRequirements(session, selected);
+        if (!selectedRequirements.empty()) {
             ImGui::TextDisabled("Required attributes:");
-            for (const auto& [id, value] : selected->attributeRequirements) {
+            for (const auto& [id, value] : selectedRequirements) {
                 ImGui::SameLine();
                 ImGui::TextDisabled(" %s %.1f", id.c_str(), value);
             }
@@ -708,9 +800,10 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             if (level < 2) ImGui::TextDisabled("More practice reveals more process detail.");
             ImGui::EndTooltip();
         }
-        if (!selected->attributeRequirements.empty()) {
+        const auto scaledRequirements = scaledRecipeRequirements(session, selected);
+        if (!scaledRequirements.empty()) {
             std::string requirements;
-            for (const auto& [id, value] : selected->attributeRequirements) {
+            for (const auto& [id, value] : scaledRequirements) {
                 if (!requirements.empty()) requirements += ", ";
                 requirements += id + " " +
                     std::to_string(static_cast<int>(std::lround(value)));

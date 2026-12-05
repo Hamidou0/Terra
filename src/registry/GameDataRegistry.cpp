@@ -619,6 +619,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 npc.name = npcJson.at("name").get<std::string>();
                 npc.occupation = npcJson.at("occupation").get<std::string>();
                 npc.craftingDomains = stringArray(npcJson, "craftingDomains");
+                npc.teachingKnowledgeLists = stringArray(npcJson, "teachingKnowledgeLists");
                 npc.buildingId = npcJson.value("buildingId", std::string{});
                 npc.homeId = npcJson.value("homeId", std::string{});
                 npc.workStartHour = npcJson.value("workStartHour", 8);
@@ -784,6 +785,11 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             (void)itemId;
             if (!item.grantedSkillId.empty() && !technique(item.grantedSkillId))
                 throw std::runtime_error("Item references unknown technique: " + item.grantedSkillId);
+            for (const auto& listId : item.knowledgeListIds) {
+                if (!crafting_.knowledgeList(listId))
+                    throw std::runtime_error("Item references unknown knowledge list: " +
+                        item.id + " -> " + listId);
+            }
             if (!item.attachedSkillId.empty() && !technique(item.attachedSkillId))
                 throw std::runtime_error("Item references unknown attached technique: " +
                     item.attachedSkillId);

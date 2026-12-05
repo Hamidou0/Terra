@@ -42,7 +42,7 @@
     "recipeEvolutionMaximumLevel": 2,
     "insightFeedbackMinimum": 4,
     "divineSenseFeedbackMinimum": 1,
-    "starterSchematicIds": ["qi_gathering_pill", "iron_blade"]
+    "starterSchematicIds": ["qi_gathering_pill", "iron_blade", "nascent_qi_pill", "nascent_star_blade", "nascent_void_robe"]
   },
   "perception": {
     "insightPredictionBase": 0.35,

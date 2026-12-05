@@ -1,185 +1,703 @@
-{
-  "schemaVersion": 1,
-  "materials": [
-    {
-      "id": "spirit_ginseng",
-      "name": "Spirit Ginseng",
-      "category": "herb",
-      "description": "A Qi-rich root used in pills.",
-      "composition": {"plant": 0.70, "water": 0.10, "spirit": 0.20},
-      "traits": {"medicinal": 4.0, "tonic": 2.0, "spiritResonance": 1.5, "binding": 0.3, "qiConductivity": 0.5, "spiritualDensity": 1.5},
-      "quality": {"grade": "C", "purity": 0.88, "maturity": 0.86, "contamination": 0.03, "moisture": 0.12, "damage": 0.0, "structuralIntegrity": 1.0, "spiritualCoherence": 0.86},
-      "potency": 3.5,
-      "spiritualDensity": 1.5,
-      "mass": 0.10,
-      "unit": "root",
-      "tags": ["herb", "spirit-aligned", "edible"],
-      "roles": ["medicinalIngredient", "binder"]
-    },
-    {
-      "id": "fire_pepper",
-      "name": "Fire Pepper",
-      "category": "herb",
-      "description": "A warming herb used in fire recipes.",
-      "composition": {"plant": 0.60, "water": 0.10, "ash": 0.30},
-      "traits": {"medicinal": 0.5, "fireResonance": 4.0, "volatility": 2.5, "heatTolerance": 3.0, "toxicity": 0.2},
-      "quality": {"grade": "C", "purity": 0.82, "maturity": 0.90, "contamination": 0.04, "moisture": 0.08, "damage": 0.0, "structuralIntegrity": 1.0, "spiritualCoherence": 0.78},
-      "potency": 2.8,
-      "spiritualDensity": 0.8,
-      "mass": 0.05,
-      "unit": "pod",
-      "tags": ["herb", "fire-aligned", "volatile", "edible"],
-      "roles": ["medicinalIngredient", "fuel"]
-    },
-    {
-      "id": "moon_lotus",
-      "name": "Moon Lotus Petal",
-      "category": "herb",
-      "description": "A cool herb valued by soul healers.",
-      "composition": {"plant": 0.50, "water": 0.30, "spirit": 0.20},
-      "traits": {"medicinal": 2.0, "waterResonance": 3.0, "yinResonance": 2.0, "stabilizing": 2.0, "spiritualDensity": 1.4},
-      "quality": {"grade": "B", "purity": 0.90, "maturity": 0.88, "contamination": 0.02, "moisture": 0.20, "damage": 0.0, "structuralIntegrity": 0.95, "spiritualCoherence": 0.92},
-      "potency": 3.0,
-      "spiritualDensity": 2.0,
-      "mass": 0.05,
-      "unit": "petal",
-      "tags": ["herb", "water-aligned", "edible"],
-      "roles": ["medicinalIngredient", "binder"]
-    },
-    {
-      "id": "beast_bloodvine",
-      "name": "Beast Bloodvine",
-      "category": "herb",
-      "description": "A blood-red vine that carries beast vitality.",
-      "composition": {"plant": 0.50, "beast": 0.30, "blood": 0.20},
-      "traits": {"medicinal": 2.0, "poison": 0.4, "toxicity": 0.5, "yangResonance": 1.5, "binding": 0.4, "toughness": 1.0},
-      "quality": {"grade": "C", "purity": 0.76, "maturity": 0.82, "contamination": 0.12, "moisture": 0.10, "damage": 0.0, "structuralIntegrity": 0.90, "spiritualCoherence": 0.72},
-      "potency": 3.0,
-      "spiritualDensity": 0.7,
-      "mass": 0.08,
-      "unit": "vine",
-      "tags": ["herb", "beast", "toxic", "raw"],
-      "roles": ["medicinalIngredient", "poisonBase", "binder"]
-    },
-    {
-      "id": "spirit_stone_shard",
-      "name": "Spirit Stone Shard",
-      "category": "crystal",
-      "description": "A fragment of condensed ambient Qi.",
-      "composition": {"mineral": 0.50, "crystal": 0.30, "spirit": 0.20},
-      "traits": {"spiritResonance": 4.0, "qiConductivity": 3.0, "catalyst": 2.0, "spiritualDensity": 3.0, "conductive": 2.0},
-      "quality": {"grade": "C", "purity": 0.84, "maturity": 1.0, "contamination": 0.03, "moisture": 0.0, "damage": 0.05, "structuralIntegrity": 0.92, "spiritualCoherence": 0.88},
-      "potency": 4.0,
-      "spiritualDensity": 4.0,
-      "mass": 0.20,
-      "unit": "shard",
-      "tags": ["crystal", "spirit-aligned", "magical", "refined"],
-      "roles": ["catalyst", "runeMedium"]
-    },
-    {
-      "id": "iron_ore",
-      "name": "Iron Ore",
-      "category": "ore",
-      "description": "Raw iron-bearing rock.",
-      "composition": {"mineral": 0.40, "metal": 0.50, "earth": 0.10},
-      "traits": {"metalResonance": 3.0, "hardness": 4.0, "toughness": 3.0, "abrasive": 1.0},
-      "quality": {"grade": "C", "purity": 0.72, "maturity": 0.90, "contamination": 0.18, "moisture": 0.04, "damage": 0.0, "structuralIntegrity": 0.90, "spiritualCoherence": 0.55},
-      "potency": 4.0,
-      "spiritualDensity": 0.4,
-      "mass": 1.0,
-      "unit": "chunk",
-      "tags": ["ore", "metal", "raw"],
-      "roles": ["metalSubstrate", "abrasive"]
-    },
-    {
-      "id": "beast_hide",
-      "name": "Beast Hide",
-      "category": "hide",
-      "description": "Thick hide suitable for light armor.",
-      "composition": {"hide": 0.70, "beast": 0.30},
-      "traits": {"toughness": 3.0, "elasticity": 2.0, "binding": 0.2, "heatTolerance": 1.0},
-      "quality": {"grade": "C", "purity": 0.80, "maturity": 0.85, "contamination": 0.08, "moisture": 0.10, "damage": 0.02, "structuralIntegrity": 0.94, "spiritualCoherence": 0.60},
-      "potency": 2.0,
-      "spiritualDensity": 0.3,
-      "mass": 0.80,
-      "unit": "hide",
-      "tags": ["hide", "beast", "raw"],
-      "roles": ["binder"]
-    },
-    {
-      "id": "ember_herb",
-      "name": "Ember Herb",
-      "category": "herb",
-      "description": "A red-veined herb that holds a faint ember warmth.",
-      "composition": {"plant": 0.65, "water": 0.10, "spirit": 0.15, "ash": 0.10},
-      "traits": {"medicinal": 2.0, "fireResonance": 3.0, "volatility": 0.8, "toxicity": 0.1, "binding": 0.2, "qiConductivity": 0.4, "spiritualDensity": 1.0},
-      "quality": {"grade": "C", "purity": 0.82, "maturity": 0.90, "contamination": 0.05, "moisture": 0.12, "damage": 0.0, "structuralIntegrity": 1.0, "spiritualCoherence": 0.78},
-      "potency": 3.2,
-      "spiritualDensity": 1.4,
-      "mass": 0.05,
-      "unit": "leaf",
-      "tags": ["herb", "fire-aligned", "volatile"],
-      "roles": ["medicinalIngredient"]
-    },
-    {
-      "id": "spirit_stone_dust",
-      "name": "Spirit Stone Dust",
-      "category": "crystal",
-      "description": "Fine dust left by shaping spirit stones.",
-      "composition": {"mineral": 0.40, "crystal": 0.40, "spirit": 0.20},
-      "traits": {"spiritResonance": 3.0, "qiConductivity": 2.5, "catalyst": 1.0, "spiritualDensity": 2.0, "conductive": 2.0},
-      "quality": {"grade": "C", "purity": 0.78, "maturity": 1.0, "contamination": 0.06, "moisture": 0.0, "damage": 0.0, "structuralIntegrity": 1.0, "spiritualCoherence": 0.82},
-      "potency": 2.5,
-      "spiritualDensity": 2.5,
-      "mass": 0.05,
-      "unit": "pinch",
-      "tags": ["crystal", "spirit-aligned", "magical", "refined"],
-      "roles": ["catalyst", "runeMedium"]
-    },
-    {
-      "id": "spring_water",
-      "name": "Spring Water",
-      "category": "liquid",
-      "description": "Clean water carrying a trace of mountain Qi.",
-      "composition": {"water": 0.95, "spirit": 0.05},
-      "traits": {"waterResonance": 1.0, "insulating": 0.5, "stabilizing": 0.4},
-      "quality": {"grade": "D", "purity": 0.92, "maturity": 1.0, "contamination": 0.01, "moisture": 1.0, "damage": 0.0, "structuralIntegrity": 1.0, "spiritualCoherence": 0.40},
-      "potency": 1.0,
-      "spiritualDensity": 0.2,
-      "mass": 1.0,
-      "unit": "flask",
-      "tags": ["water-aligned", "raw"],
-      "roles": ["quenchingMedium"]
-    },
-    {
-      "id": "slag",
-      "name": "Slag",
-      "category": "byproduct",
-      "description": "Impure waste left after smelting.",
-      "composition": {"mineral": 0.70, "earth": 0.30},
-      "traits": {"hardness": 1.0, "toxicity": 0.2, "abrasive": 1.0},
-      "quality": {"grade": "D", "purity": 0.30, "maturity": 1.0, "contamination": 0.90, "moisture": 0.0, "damage": 0.0, "structuralIntegrity": 0.60, "spiritualCoherence": 0.10},
-      "potency": 0.2,
-      "spiritualDensity": 0.0,
-      "mass": 1.0,
-      "unit": "lump",
-      "tags": ["ore", "raw", "toxic"],
-      "roles": ["abrasive"]
-    },
-    {
-      "id": "impure_powder",
-      "name": "Impure Powder",
-      "category": "byproduct",
-      "description": "Rejected powder and contaminants.",
-      "composition": {"plant": 0.50, "mineral": 0.50},
-      "traits": {"toxicity": 1.0, "volatility": 0.3},
-      "quality": {"grade": "D", "purity": 0.25, "maturity": 1.0, "contamination": 0.80, "moisture": 0.0, "damage": 0.0, "structuralIntegrity": 0.50, "spiritualCoherence": 0.10},
-      "potency": 0.5,
-      "spiritualDensity": 0.1,
-      "mass": 0.10,
-      "unit": "pinch",
-      "tags": ["raw", "toxic"],
-      "roles": ["poisonBase"]
-    }
-  ]
+﻿{
+    "schemaVersion":  1,
+    "materials":  [
+                      {
+                          "id":  "spirit_ginseng",
+                          "name":  "Spirit Ginseng",
+                          "category":  "herb",
+                          "description":  "A Qi-rich root used in pills.",
+                          "composition":  {
+                                              "plant":  0.70,
+                                              "water":  0.10,
+                                              "spirit":  0.20
+                                          },
+                          "traits":  {
+                                         "medicinal":  4.0,
+                                         "tonic":  2.0,
+                                         "spiritResonance":  1.5,
+                                         "binding":  0.3,
+                                         "qiConductivity":  0.5,
+                                         "spiritualDensity":  1.5
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.88,
+                                          "maturity":  0.86,
+                                          "contamination":  0.03,
+                                          "moisture":  0.12,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  1.0,
+                                          "spiritualCoherence":  0.86
+                                      },
+                          "potency":  3.5,
+                          "spiritualDensity":  1.5,
+                          "mass":  0.10,
+                          "unit":  "root",
+                          "tags":  [
+                                       "herb",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_plants"
+                      },
+                      {
+                          "id":  "fire_pepper",
+                          "name":  "Fire Pepper",
+                          "category":  "herb",
+                          "description":  "A warming herb used in fire recipes.",
+                          "composition":  {
+                                              "plant":  0.60,
+                                              "water":  0.10,
+                                              "ash":  0.30
+                                          },
+                          "traits":  {
+                                         "medicinal":  0.5,
+                                         "fireResonance":  4.0,
+                                         "volatility":  2.5,
+                                         "heatTolerance":  3.0,
+                                         "toxicity":  0.2
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.90,
+                                          "contamination":  0.04,
+                                          "moisture":  0.08,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  1.0,
+                                          "spiritualCoherence":  0.78
+                                      },
+                          "potency":  2.8,
+                          "spiritualDensity":  0.8,
+                          "mass":  0.05,
+                          "unit":  "pod",
+                          "tags":  [
+                                       "herb",
+                                       "fire-aligned",
+                                       "volatile",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "fuel"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_plants"
+                      },
+                      {
+                          "id":  "moon_lotus",
+                          "name":  "Moon Lotus Petal",
+                          "category":  "herb",
+                          "description":  "A cool herb valued by soul healers.",
+                          "composition":  {
+                                              "plant":  0.50,
+                                              "water":  0.30,
+                                              "spirit":  0.20
+                                          },
+                          "traits":  {
+                                         "medicinal":  2.0,
+                                         "waterResonance":  3.0,
+                                         "yinResonance":  2.0,
+                                         "stabilizing":  2.0,
+                                         "spiritualDensity":  1.4
+                                     },
+                          "quality":  {
+                                          "grade":  "B",
+                                          "purity":  0.90,
+                                          "maturity":  0.88,
+                                          "contamination":  0.02,
+                                          "moisture":  0.20,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  0.95,
+                                          "spiritualCoherence":  0.92
+                                      },
+                          "potency":  3.0,
+                          "spiritualDensity":  2.0,
+                          "mass":  0.05,
+                          "unit":  "petal",
+                          "tags":  [
+                                       "herb",
+                                       "water-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_plants"
+                      },
+                      {
+                          "id":  "beast_bloodvine",
+                          "name":  "Beast Bloodvine",
+                          "category":  "herb",
+                          "description":  "A blood-red vine that carries beast vitality.",
+                          "composition":  {
+                                              "plant":  0.50,
+                                              "beast":  0.30,
+                                              "blood":  0.20
+                                          },
+                          "traits":  {
+                                         "medicinal":  2.0,
+                                         "poison":  0.4,
+                                         "toxicity":  0.5,
+                                         "yangResonance":  1.5,
+                                         "binding":  0.4,
+                                         "toughness":  1.0
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.76,
+                                          "maturity":  0.82,
+                                          "contamination":  0.12,
+                                          "moisture":  0.10,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  0.90,
+                                          "spiritualCoherence":  0.72
+                                      },
+                          "potency":  3.0,
+                          "spiritualDensity":  0.7,
+                          "mass":  0.08,
+                          "unit":  "vine",
+                          "tags":  [
+                                       "herb",
+                                       "beast",
+                                       "toxic",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "poisonBase",
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_plants"
+                      },
+                      {
+                          "id":  "spirit_stone_shard",
+                          "name":  "Spirit Stone Shard",
+                          "category":  "crystal",
+                          "description":  "A fragment of condensed ambient Qi.",
+                          "composition":  {
+                                              "mineral":  0.50,
+                                              "crystal":  0.30,
+                                              "spirit":  0.20
+                                          },
+                          "traits":  {
+                                         "spiritResonance":  4.0,
+                                         "qiConductivity":  3.0,
+                                         "catalyst":  2.0,
+                                         "spiritualDensity":  3.0,
+                                         "conductive":  2.0
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.84,
+                                          "maturity":  1.0,
+                                          "contamination":  0.03,
+                                          "moisture":  0.0,
+                                          "damage":  0.05,
+                                          "structuralIntegrity":  0.92,
+                                          "spiritualCoherence":  0.88
+                                      },
+                          "potency":  4.0,
+                          "spiritualDensity":  4.0,
+                          "mass":  0.20,
+                          "unit":  "shard",
+                          "tags":  [
+                                       "crystal",
+                                       "spirit-aligned",
+                                       "magical",
+                                       "refined"
+                                   ],
+                          "roles":  [
+                                        "catalyst",
+                                        "runeMedium"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_crystals"
+                      },
+                      {
+                          "id":  "iron_ore",
+                          "name":  "Iron Ore",
+                          "category":  "ore",
+                          "description":  "Raw iron-bearing rock.",
+                          "composition":  {
+                                              "mineral":  0.40,
+                                              "metal":  0.50,
+                                              "earth":  0.10
+                                          },
+                          "traits":  {
+                                         "metalResonance":  3.0,
+                                         "hardness":  4.0,
+                                         "toughness":  3.0,
+                                         "abrasive":  1.0
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.72,
+                                          "maturity":  0.90,
+                                          "contamination":  0.18,
+                                          "moisture":  0.04,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  0.90,
+                                          "spiritualCoherence":  0.55
+                                      },
+                          "potency":  4.0,
+                          "spiritualDensity":  0.4,
+                          "mass":  1.0,
+                          "unit":  "chunk",
+                          "tags":  [
+                                       "ore",
+                                       "metal",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "metalSubstrate",
+                                        "abrasive"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_ores"
+                      },
+                      {
+                          "id":  "beast_hide",
+                          "name":  "Beast Hide",
+                          "category":  "hide",
+                          "description":  "Thick hide suitable for light armor.",
+                          "composition":  {
+                                              "hide":  0.70,
+                                              "beast":  0.30
+                                          },
+                          "traits":  {
+                                         "toughness":  3.0,
+                                         "elasticity":  2.0,
+                                         "binding":  0.2,
+                                         "heatTolerance":  1.0
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.80,
+                                          "maturity":  0.85,
+                                          "contamination":  0.08,
+                                          "moisture":  0.10,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.94,
+                                          "spiritualCoherence":  0.60
+                                      },
+                          "potency":  2.0,
+                          "spiritualDensity":  0.3,
+                          "mass":  0.80,
+                          "unit":  "hide",
+                          "tags":  [
+                                       "hide",
+                                       "beast",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "ember_herb",
+                          "name":  "Ember Herb",
+                          "category":  "herb",
+                          "description":  "A red-veined herb that holds a faint ember warmth.",
+                          "composition":  {
+                                              "plant":  0.65,
+                                              "water":  0.10,
+                                              "spirit":  0.15,
+                                              "ash":  0.10
+                                          },
+                          "traits":  {
+                                         "medicinal":  2.0,
+                                         "fireResonance":  3.0,
+                                         "volatility":  0.8,
+                                         "toxicity":  0.1,
+                                         "binding":  0.2,
+                                         "qiConductivity":  0.4,
+                                         "spiritualDensity":  1.0
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.90,
+                                          "contamination":  0.05,
+                                          "moisture":  0.12,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  1.0,
+                                          "spiritualCoherence":  0.78
+                                      },
+                          "potency":  3.2,
+                          "spiritualDensity":  1.4,
+                          "mass":  0.05,
+                          "unit":  "leaf",
+                          "tags":  [
+                                       "herb",
+                                       "fire-aligned",
+                                       "volatile"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_plants"
+                      },
+                      {
+                          "id":  "spirit_stone_dust",
+                          "name":  "Spirit Stone Dust",
+                          "category":  "crystal",
+                          "description":  "Fine dust left by shaping spirit stones.",
+                          "composition":  {
+                                              "mineral":  0.40,
+                                              "crystal":  0.40,
+                                              "spirit":  0.20
+                                          },
+                          "traits":  {
+                                         "spiritResonance":  3.0,
+                                         "qiConductivity":  2.5,
+                                         "catalyst":  1.0,
+                                         "spiritualDensity":  2.0,
+                                         "conductive":  2.0
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.78,
+                                          "maturity":  1.0,
+                                          "contamination":  0.06,
+                                          "moisture":  0.0,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  1.0,
+                                          "spiritualCoherence":  0.82
+                                      },
+                          "potency":  2.5,
+                          "spiritualDensity":  2.5,
+                          "mass":  0.05,
+                          "unit":  "pinch",
+                          "tags":  [
+                                       "crystal",
+                                       "spirit-aligned",
+                                       "magical",
+                                       "refined"
+                                   ],
+                          "roles":  [
+                                        "catalyst",
+                                        "runeMedium"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_crystals"
+                      },
+                      {
+                          "id":  "spring_water",
+                          "name":  "Spring Water",
+                          "category":  "liquid",
+                          "description":  "Clean water carrying a trace of mountain Qi.",
+                          "composition":  {
+                                              "water":  0.95,
+                                              "spirit":  0.05
+                                          },
+                          "traits":  {
+                                         "waterResonance":  1.0,
+                                         "insulating":  0.5,
+                                         "stabilizing":  0.4
+                                     },
+                          "quality":  {
+                                          "grade":  "D",
+                                          "purity":  0.92,
+                                          "maturity":  1.0,
+                                          "contamination":  0.01,
+                                          "moisture":  1.0,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  1.0,
+                                          "spiritualCoherence":  0.40
+                                      },
+                          "potency":  1.0,
+                          "spiritualDensity":  0.2,
+                          "mass":  1.0,
+                          "unit":  "flask",
+                          "tags":  [
+                                       "water-aligned",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "quenchingMedium"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_plants"
+                      },
+                      {
+                          "id":  "slag",
+                          "name":  "Slag",
+                          "category":  "byproduct",
+                          "description":  "Impure waste left after smelting.",
+                          "composition":  {
+                                              "mineral":  0.70,
+                                              "earth":  0.30
+                                          },
+                          "traits":  {
+                                         "hardness":  1.0,
+                                         "toxicity":  0.2,
+                                         "abrasive":  1.0
+                                     },
+                          "quality":  {
+                                          "grade":  "D",
+                                          "purity":  0.30,
+                                          "maturity":  1.0,
+                                          "contamination":  0.90,
+                                          "moisture":  0.0,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  0.60,
+                                          "spiritualCoherence":  0.10
+                                      },
+                          "potency":  0.2,
+                          "spiritualDensity":  0.0,
+                          "mass":  1.0,
+                          "unit":  "lump",
+                          "tags":  [
+                                       "ore",
+                                       "raw",
+                                       "toxic"
+                                   ],
+                          "roles":  [
+                                        "abrasive"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_ores"
+                      },
+                      {
+                          "id":  "impure_powder",
+                          "name":  "Impure Powder",
+                          "category":  "byproduct",
+                          "description":  "Rejected powder and contaminants.",
+                          "composition":  {
+                                              "plant":  0.50,
+                                              "mineral":  0.50
+                                          },
+                          "traits":  {
+                                         "toxicity":  1.0,
+                                         "volatility":  0.3
+                                     },
+                          "quality":  {
+                                          "grade":  "D",
+                                          "purity":  0.25,
+                                          "maturity":  1.0,
+                                          "contamination":  0.80,
+                                          "moisture":  0.0,
+                                          "damage":  0.0,
+                                          "structuralIntegrity":  0.50,
+                                          "spiritualCoherence":  0.10
+                                      },
+                          "potency":  0.5,
+                          "spiritualDensity":  0.1,
+                          "mass":  0.10,
+                          "unit":  "pinch",
+                          "tags":  [
+                                       "raw",
+                                       "toxic"
+                                   ],
+                          "roles":  [
+                                        "poisonBase"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_ores"
+                      },
+                      {
+                          "id":  "nascent_soul_lotus",
+                          "name":  "Nascent Soul Lotus",
+                          "category":  "herb",
+                          "description":  "A lotus that blooms only where a Nascent Soul has shed its old shell.",
+                          "tier":  4,
+                          "rarity":  "rare",
+                          "knowledgeListId":  "intermediate_plants",
+                          "composition":  {
+                                              "plant":  0.45,
+                                              "water":  0.15,
+                                              "spirit":  0.4
+                                          },
+                          "traits":  {
+                                         "medicinal":  6,
+                                         "spiritResonance":  5,
+                                         "stabilizing":  4,
+                                         "spiritualDensity":  4,
+                                         "yinResonance":  3
+                                     },
+                          "quality":  {
+                                          "grade":  "A",
+                                          "purity":  0.94,
+                                          "maturity":  0.95,
+                                          "contamination":  0.01,
+                                          "moisture":  0.1,
+                                          "damage":  0,
+                                          "structuralIntegrity":  1,
+                                          "spiritualCoherence":  0.95
+                                      },
+                          "potency":  12,
+                          "spiritualDensity":  8,
+                          "mass":  0.05,
+                          "unit":  "petal",
+                          "tags":  [
+                                       "herb",
+                                       "spirit-aligned",
+                                       "magical",
+                                       "refined"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "binder"
+                                    ]
+                      },
+                      {
+                          "id":  "starforged_ore",
+                          "name":  "Starforged Ore",
+                          "category":  "ore",
+                          "description":  "Ore fallen from a shattered star, still warm with foreign Qi.",
+                          "tier":  4,
+                          "rarity":  "rare",
+                          "knowledgeListId":  "intermediate_ores",
+                          "composition":  {
+                                              "mineral":  0.35,
+                                              "metal":  0.55,
+                                              "spirit":  0.1
+                                          },
+                          "traits":  {
+                                         "metalResonance":  6,
+                                         "hardness":  7,
+                                         "toughness":  5,
+                                         "heatTolerance":  4,
+                                         "spiritualDensity":  4
+                                     },
+                          "quality":  {
+                                          "grade":  "A",
+                                          "purity":  0.9,
+                                          "maturity":  1,
+                                          "contamination":  0.02,
+                                          "moisture":  0,
+                                          "damage":  0,
+                                          "structuralIntegrity":  0.98,
+                                          "spiritualCoherence":  0.92
+                                      },
+                          "potency":  10,
+                          "spiritualDensity":  6,
+                          "mass":  1.1,
+                          "unit":  "chunk",
+                          "tags":  [
+                                       "ore",
+                                       "metal",
+                                       "magical",
+                                       "refined"
+                                   ],
+                          "roles":  [
+                                        "metalSubstrate",
+                                        "abrasive"
+                                    ]
+                      },
+                      {
+                          "id":  "voidbeast_hide",
+                          "name":  "Voidbeast Hide",
+                          "category":  "hide",
+                          "description":  "Hide from a beast that hunted between spaces.",
+                          "tier":  4,
+                          "rarity":  "rare",
+                          "knowledgeListId":  "intermediate_beasts",
+                          "composition":  {
+                                              "hide":  0.55,
+                                              "beast":  0.3,
+                                              "spirit":  0.15
+                                          },
+                          "traits":  {
+                                         "toughness":  7,
+                                         "elasticity":  5,
+                                         "binding":  3,
+                                         "yinResonance":  4,
+                                         "spiritualDensity":  3
+                                     },
+                          "quality":  {
+                                          "grade":  "A",
+                                          "purity":  0.9,
+                                          "maturity":  0.95,
+                                          "contamination":  0.03,
+                                          "moisture":  0.05,
+                                          "damage":  0,
+                                          "structuralIntegrity":  0.97,
+                                          "spiritualCoherence":  0.9
+                                      },
+                          "potency":  9,
+                          "spiritualDensity":  5,
+                          "mass":  0.9,
+                          "unit":  "hide",
+                          "tags":  [
+                                       "hide",
+                                       "beast",
+                                       "magical",
+                                       "refined"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ]
+                      },
+                      {
+                          "id":  "nascent_core_crystal",
+                          "name":  "Nascent Core Crystal",
+                          "category":  "crystal",
+                          "description":  "A crystal grown from the condensed essence of a Nascent Soul.",
+                          "tier":  4,
+                          "rarity":  "precious",
+                          "knowledgeListId":  "intermediate_crystals",
+                          "composition":  {
+                                              "mineral":  0.3,
+                                              "crystal":  0.4,
+                                              "spirit":  0.3
+                                          },
+                          "traits":  {
+                                         "spiritResonance":  7,
+                                         "qiConductivity":  6,
+                                         "catalyst":  5,
+                                         "spiritualDensity":  7,
+                                         "conductive":  5
+                                     },
+                          "quality":  {
+                                          "grade":  "S",
+                                          "purity":  0.96,
+                                          "maturity":  1,
+                                          "contamination":  0.01,
+                                          "moisture":  0,
+                                          "damage":  0,
+                                          "structuralIntegrity":  0.99,
+                                          "spiritualCoherence":  0.97
+                                      },
+                          "potency":  15,
+                          "spiritualDensity":  12,
+                          "mass":  0.15,
+                          "unit":  "crystal",
+                          "tags":  [
+                                       "crystal",
+                                       "spirit-aligned",
+                                       "magical",
+                                       "refined"
+                                   ],
+                          "roles":  [
+                                        "catalyst",
+                                        "runeMedium"
+                                    ]
+                      }
+                  ]
 }
+

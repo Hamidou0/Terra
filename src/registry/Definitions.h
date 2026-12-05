@@ -282,6 +282,7 @@ struct TownNpcDefinition {
     std::string name;
     std::string occupation;
     std::vector<std::string> craftingDomains;
+    std::vector<std::string> teachingKnowledgeLists;
     std::string buildingId;
     std::string homeId;
     int workStartHour{8};

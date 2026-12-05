@@ -43,6 +43,11 @@ const core::ItemDefinition* EquipmentEngine::resolveItem(const std::string& iden
         item.id = crafted.instanceId;
         item.name = crafted.name;
         item.stats = crafted.stats;
+        item.tier = crafted.tier;
+        item.rarity = crafted.rarity;
+        item.value = crafted.value;
+        if (!crafted.attributeRequirements.empty())
+            item.attributeRequirements = crafted.attributeRequirements;
         item.maximumDurability = std::max(1, crafted.maximumDurability);
         if (item.stats.contains("physicalDamage"))
             item.physicalDamage = item.stats.at("physicalDamage");
@@ -94,6 +99,19 @@ std::vector<std::string> EquipmentEngine::slotsFor(const core::ItemDefinition& i
 EquipmentEvaluation EquipmentEngine::evaluate(const core::Character& character,
                                               const core::ItemDefinition& item) const {
     EquipmentEvaluation result;
+    const int realmTier = data_.crafting().realmTierFor(character.cultivation.realmId);
+    if (item.tier > realmTier + 1) {
+        result.effectiveness = EquipmentEffectiveness::Unusable;
+        result.multiplier = 0.0;
+        result.reason = "The item's realm pressure overwhelms your cultivation.";
+        return result;
+    }
+    if (item.tier > realmTier) {
+        result.effectiveness = EquipmentEffectiveness::Reduced;
+        result.multiplier = 0.33;
+        result.reason = "A higher-realm item resists your control; effectiveness is sharply reduced.";
+        return result;
+    }
     if (item.attributeRequirements.empty()) return result;
     bool missing = false;
     bool belowHalf = false;

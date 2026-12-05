@@ -72,6 +72,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
         cultivation_.calculateQiRecoveryPerDay(state_.character);
     ensureTownContent();
     updateNpcLocations();
+    recordEncounteredMaterials();
     recordEvent(core::DomainEventType::CharacterCreated,
         state_.character.name + " begins a new journey as a " + state_.character.subraceName + ".");
 }
@@ -93,6 +94,22 @@ int materialQuantity(double quantity) {
 
 bool containsString(const std::vector<std::string>& values, const std::string& value) {
     return std::find(values.begin(), values.end(), value) != values.end();
+}
+
+double rarityMultiplier(const std::string& rarity) {
+    if (rarity == "legendary") return 2.2;
+    if (rarity == "precious") return 1.7;
+    if (rarity == "rare") return 1.35;
+    if (rarity == "uncommon") return 1.15;
+    return 1.0;
+}
+
+int rarityRank(const std::string& rarity) {
+    if (rarity == "legendary") return 5;
+    if (rarity == "precious") return 4;
+    if (rarity == "rare") return 3;
+    if (rarity == "uncommon") return 2;
+    return 1;
 }
 
 std::vector<std::string> inferCraftingDomains(const std::string& occupation) {
@@ -136,6 +153,12 @@ core::CraftResult GameSession::craft(const core::CraftRequest& request) {
         result.unknown = false;
     }
 
+    const double craftingDivineSense = effectiveAttribute(character(), "divine_sense");
+    for (const auto& lot : request.lots) {
+        if (const auto* material = data_.crafting().material(lot.materialId))
+            craftingKnowledge_.encounterMaterial(state_.crafting.knowledge, *material,
+                craftingDivineSense);
+    }
     core::Inventory backup = state_.character.inventory;
     std::vector<std::pair<std::string, int>> consumed;
     for (const auto& lot : request.lots) {
@@ -176,6 +199,10 @@ core::CraftResult GameSession::craft(const core::CraftRequest& request) {
     core::ItemDefinition output = templateIt->second;
     output.maximumDurability = std::max(1, result.item.maximumDurability > 0
         ? result.item.maximumDurability : output.maximumDurability);
+    output.tier = result.item.tier;
+    output.rarity = result.item.rarity;
+    if (!result.item.attributeRequirements.empty())
+        output.attributeRequirements = result.item.attributeRequirements;
     for (const auto& [key, value] : result.item.stats) output.stats[key] = value;
     if (result.item.stats.contains("physicalDamage"))
         output.physicalDamage = result.item.stats.at("physicalDamage");
@@ -194,6 +221,12 @@ core::CraftResult GameSession::craft(const core::CraftRequest& request) {
     if (result.item.stats.contains("absorptionCap"))
         output.absorptionCap = result.item.stats.at("absorptionCap");
 
+    const auto* tierDefinition = data_.crafting().materialTier(result.item.tier);
+    const double pricePower = tierDefinition ? tierDefinition->pricePower : 1.0;
+    output.value = std::max(1, static_cast<int>(std::lround(
+        static_cast<double>(output.value) * pricePower *
+        rarityMultiplier(result.item.rarity))));
+    result.item.value = output.value;
     result.item.maximumDurability = output.maximumDurability;
     result.item.durability = result.item.maximumDurability;
     const auto* family = data_.crafting().outputFamily(result.item.family);
@@ -370,6 +403,155 @@ int GameSession::appraisalFee(const core::CraftedItemInstance& item) const {
         balance.appraisalBaseFee + difficulty * balance.appraisalFeePerDifficulty)));
 }
 
+bool GameSession::isMaterialKnown(const std::string& materialId) const {
+    return craftingKnowledge_.knowsMaterial(state_.crafting.knowledge, materialId);
+}
+
+std::string GameSession::materialDisplayName(const std::string& materialId) const {
+    const auto* material = data_.crafting().material(materialId);
+    if (!material) return {};
+    if (isMaterialKnown(materialId)) return material->name;
+    std::string category = material->category.empty() ? "material" : material->category;
+    if (!category.empty())
+        category[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(category[0])));
+    return "Unknown " + category;
+}
+
+void GameSession::recordEncounteredMaterials() {
+    const double divineSense = effectiveAttribute(character(), "divine_sense");
+    for (const auto& stack : state_.character.inventory.stacks) {
+        const auto* material = data_.crafting().material(stack.itemId);
+        if (material && stack.quantity > 0)
+            craftingKnowledge_.encounterMaterial(state_.crafting.knowledge, *material, divineSense);
+    }
+}
+
+int GameSession::realmTier() const {
+    return data_.crafting().realmTierFor(state_.character.cultivation.realmId);
+}
+
+bool GameSession::beginKnowledgeStudy(const std::string& listId, const std::string& materialId,
+                                      const std::string& teacherId, std::string& message) {
+    if (state_.activity.active) {
+        message = "Stop the current activity before beginning study.";
+        return false;
+    }
+    const registry::KnowledgeListDefinition* list = data_.crafting().knowledgeList(listId);
+    if (!list && !materialId.empty()) {
+        if (const auto* material = data_.crafting().material(materialId))
+            list = data_.crafting().knowledgeListForMaterial(*material);
+    }
+    if (!list) {
+        message = "That material knowledge is not recorded.";
+        return false;
+    }
+    const double divineSense = effectiveAttribute(character(), "divine_sense");
+    const int realmGapForStudy = std::max(0, list->minimumTier - realmTier());
+    if (realmGapForStudy > 0 && divineSense + 1.0e-9 < list->hiddenTraitDivineSense) {
+        message = "This knowledge is beyond your cultivation and Divine Sense. "
+            "Raise your realm or Divine Sense before attempting it.";
+        return false;
+    }
+    std::string targetId;
+    double baseHours = list->baseStudyHours;
+    if (!materialId.empty()) {
+        const auto* material = data_.crafting().material(materialId);
+        if (!material) {
+            message = "That material is not recorded.";
+            return false;
+        }
+        if (isMaterialKnown(materialId)) {
+            message = "You already know " + material->name + ".";
+            return false;
+        }
+        const bool held = std::any_of(state_.character.inventory.stacks.begin(),
+            state_.character.inventory.stacks.end(), [&materialId](const auto& stack) {
+                return stack.itemId == materialId && stack.quantity > 0;
+            });
+        if (!held) {
+            message = "You need a sample of that material to study it.";
+            return false;
+        }
+        baseHours = std::max(24.0, list->baseStudyHours * 0.35);
+        targetId = "material:" + materialId;
+    } else {
+        if (craftingKnowledge_.knowsKnowledgeList(state_.crafting.knowledge, listId)) {
+            message = "You have already learned " + list->name + ".";
+            return false;
+        }
+        if (!teacherId.empty()) {
+            const core::Npc* teacher = npc(teacherId);
+            if (!teacher || !teacher->alive || teacher->settlementId != state_.currentTownId ||
+                teacher->currentLocationId != teacher->workplaceId) {
+                message = "That teacher is not available at their workshop.";
+                return false;
+            }
+            if (!containsString(teacher->teachingKnowledgeLists, listId)) {
+                message = teacher->character.name + " does not teach " + list->name + ".";
+                return false;
+            }
+            baseHours *= 0.7;
+            targetId = "list:" + listId;
+        } else {
+            const core::ItemDefinition* book = nullptr;
+            for (const auto& [itemId, item] : items_.items()) {
+                (void)itemId;
+                if (std::find(item.knowledgeListIds.begin(), item.knowledgeListIds.end(),
+                        listId) != item.knowledgeListIds.end() &&
+                    std::any_of(state_.character.inventory.stacks.begin(),
+                        state_.character.inventory.stacks.end(), [&itemId](const auto& stack) {
+                            return stack.itemId == itemId && stack.quantity > 0;
+                        })) {
+                    book = &item;
+                    break;
+                }
+            }
+            if (!book) {
+                message = "You need a codex or a teacher for " + list->name + ".";
+                return false;
+            }
+            if (book->studyHours > 0.0) baseHours = std::min(baseHours, book->studyHours);
+            targetId = "list:" + listId;
+        }
+    }
+    const double insight = effectiveAttribute(character(), "insight");
+    const double comprehension = std::clamp(std::pow(
+        list->requiredInsight / std::max(1.0, insight), 1.5), 0.15, 12.0);
+    const double aboveRealm = std::pow(1.8, static_cast<double>(realmGapForStudy));
+    const int totalHours = std::max(1, static_cast<int>(std::lround(
+        baseHours * comprehension * aboveRealm)));
+    std::string error;
+    if (!activityEngine_.start(state_.activity, character(), core::ActivityKind::MaterialStudy,
+        targetId, totalHours, error)) {
+        message = error;
+        return false;
+    }
+    message = "Began studying " + list->name + " for " + std::to_string(totalHours) + " hours.";
+    recordEvent(core::DomainEventType::Training, message);
+    return true;
+}
+
+void GameSession::finishKnowledgeStudy(const std::string& targetId) {
+    const double divineSense = effectiveAttribute(character(), "divine_sense");
+    if (targetId.rfind("material:", 0) == 0) {
+        const std::string materialId = targetId.substr(9);
+        if (const auto* material = data_.crafting().material(materialId)) {
+            craftingKnowledge_.observeMaterial(state_.crafting.knowledge, *material, divineSense);
+            recordEvent(core::DomainEventType::Training,
+                "Studied " + material->name + " and learned its properties.");
+        }
+        return;
+    }
+    if (targetId.rfind("list:", 0) == 0) {
+        const std::string listId = targetId.substr(5);
+        const auto* list = data_.crafting().knowledgeList(listId);
+        craftingKnowledge_.learnKnowledgeList(state_.crafting.knowledge, listId, divineSense);
+        if (list)
+            recordEvent(core::DomainEventType::Training,
+                "Mastered " + list->name + ".");
+    }
+}
+
 const core::CraftedItemInstance* GameSession::craftedItem(const std::string& instanceId) const {
     for (const auto& item : state_.crafting.craftedItems)
         if (item.instanceId == instanceId) return &item;
@@ -458,6 +640,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "The item could not be added to the pack.";
                 return result;
             }
+            if (const auto* material = data_.crafting().material(item->first))
+                craftingKnowledge_.encounterMaterial(state_.crafting.knowledge, *material,
+                    effectiveAttribute(character(), "divine_sense"));
             result.success = true;
             result.message = "Added " + item->second.name + ".";
             recordEvent(core::DomainEventType::Item, result.message);
@@ -612,6 +797,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 advanceHours(1.0);
                 if (!state_.activity.active) break;
             }
+            if (!interrupted && state_.activity.kind == core::ActivityKind::MaterialStudy &&
+                !state_.activity.active && state_.activity.completedHours >=
+                    state_.activity.totalHours)
+                finishKnowledgeStudy(state_.activity.targetId);
             result.success = true;
             if (interrupted) {
                 state_.activity.active = false;
@@ -688,7 +877,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = townEngine_.buy(state_, command.locationId, command.buildingId,
                 command.targetId, message);
             result.message = message;
-            if (result.success) recordEvent(core::DomainEventType::Item, message);
+            if (result.success) {
+                if (const auto* material = data_.crafting().material(command.targetId))
+                    craftingKnowledge_.encounterMaterial(state_.crafting.knowledge, *material,
+                        effectiveAttribute(character(), "divine_sense"));
+                recordEvent(core::DomainEventType::Item, message);
+            }
             return result;
         }
         case core::CommandType::SellItem: {
@@ -789,6 +983,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const auto fire = character().affinities.find("fire");
             request.fireAffinity = fire == character().affinities.end()
                 ? 1.0 : std::max(0.1, fire->second.currentValue);
+            request.realmTier = realmTier();
             const core::CraftResult crafted = craft(request);
             result.success = crafted.success;
             result.message = crafted.success
@@ -1014,6 +1209,7 @@ void GameSession::ensureTownContent() {
             npc.craftingDomains = definition.craftingDomains;
             if (npc.craftingDomains.empty())
                 npc.craftingDomains = inferCraftingDomains(definition.occupation);
+            npc.teachingKnowledgeLists = definition.teachingKnowledgeLists;
             npc.workplaceId = definition.buildingId;
             npc.homeId = definition.homeId;
             npc.dialogue = definition.dialogue;
@@ -1035,6 +1231,7 @@ void GameSession::ensureTownContent() {
             for (const auto& definition : town.npcs) {
                 if (definition.id != npc.persistentId) continue;
                 npc.craftingDomains = definition.craftingDomains;
+                npc.teachingKnowledgeLists = definition.teachingKnowledgeLists;
             }
         }
         if (npc.craftingDomains.empty())
@@ -1154,6 +1351,7 @@ bool GameSession::load(std::string& message) {
         cultivation_.calculateQiRecoveryPerDay(state_.character);
     ensureTownContent();
     updateNpcLocations();
+    recordEncounteredMaterials();
     events_.clear();
     message = "Game loaded from " + savePath_ + ".";
     recordEvent(core::DomainEventType::Load, message);

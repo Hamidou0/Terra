@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "lists": [
+    {"id": "basic_plants", "name": "Basic Plants Conservatory", "categories": ["herb", "liquid"], "minimumTier": 0, "maximumTier": 3, "baseStudyHours": 480.0, "requiredInsight": 5.0, "hiddenTraitDivineSense": 2.0},
+    {"id": "basic_ores", "name": "Basic Ore Knowledge", "categories": ["ore", "byproduct"], "minimumTier": 0, "maximumTier": 3, "baseStudyHours": 480.0, "requiredInsight": 5.0, "hiddenTraitDivineSense": 2.0},
+    {"id": "basic_beasts", "name": "Basic Beast Lore", "categories": ["hide", "beast"], "minimumTier": 0, "maximumTier": 3, "baseStudyHours": 480.0, "requiredInsight": 5.0, "hiddenTraitDivineSense": 2.0},
+    {"id": "basic_crystals", "name": "Basic Crystal Lore", "categories": ["crystal"], "minimumTier": 0, "maximumTier": 3, "baseStudyHours": 480.0, "requiredInsight": 5.0, "hiddenTraitDivineSense": 2.0},
+
+    {"id": "intermediate_plants", "name": "Intermediate Spirit Flora", "categories": ["herb", "liquid"], "minimumTier": 4, "maximumTier": 6, "baseStudyHours": 2400.0, "requiredInsight": 405.0, "hiddenTraitDivineSense": 100.0},
+    {"id": "intermediate_ores", "name": "Intermediate Spirit Metallurgy", "categories": ["ore", "byproduct"], "minimumTier": 4, "maximumTier": 6, "baseStudyHours": 2400.0, "requiredInsight": 405.0, "hiddenTraitDivineSense": 100.0},
+    {"id": "intermediate_beasts", "name": "Intermediate Beast Lore", "categories": ["hide", "beast"], "minimumTier": 4, "maximumTier": 6, "baseStudyHours": 2400.0, "requiredInsight": 405.0, "hiddenTraitDivineSense": 100.0},
+    {"id": "intermediate_crystals", "name": "Intermediate Crystal Lore", "categories": ["crystal"], "minimumTier": 4, "maximumTier": 6, "baseStudyHours": 2400.0, "requiredInsight": 405.0, "hiddenTraitDivineSense": 100.0},
+
+    {"id": "advanced_plants", "name": "Advanced Spiritual Botany", "categories": ["herb", "liquid"], "minimumTier": 7, "maximumTier": 9, "baseStudyHours": 14400.0, "requiredInsight": 36450.0, "hiddenTraitDivineSense": 6000.0},
+    {"id": "advanced_ores", "name": "Advanced Heaven-Earth Metallurgy", "categories": ["ore", "byproduct"], "minimumTier": 7, "maximumTier": 9, "baseStudyHours": 14400.0, "requiredInsight": 36450.0, "hiddenTraitDivineSense": 6000.0},
+    {"id": "advanced_beasts", "name": "Advanced Beast Lore", "categories": ["hide", "beast"], "minimumTier": 7, "maximumTier": 9, "baseStudyHours": 14400.0, "requiredInsight": 36450.0, "hiddenTraitDivineSense": 6000.0},
+    {"id": "advanced_crystals", "name": "Advanced Crystal Lore", "categories": ["crystal"], "minimumTier": 7, "maximumTier": 9, "baseStudyHours": 14400.0, "requiredInsight": 36450.0, "hiddenTraitDivineSense": 6000.0},
+
+    {"id": "immortal_plants", "name": "Immortal Flora Scripture", "categories": ["herb", "liquid"], "minimumTier": 10, "maximumTier": 12, "baseStudyHours": 100800.0, "requiredInsight": 3645000.0, "hiddenTraitDivineSense": 600000.0},
+    {"id": "immortal_ores", "name": "Immortal Metallurgy Scripture", "categories": ["ore", "byproduct"], "minimumTier": 10, "maximumTier": 12, "baseStudyHours": 100800.0, "requiredInsight": 3645000.0, "hiddenTraitDivineSense": 600000.0},
+    {"id": "immortal_beasts", "name": "Immortal Beast Scripture", "categories": ["hide", "beast"], "minimumTier": 10, "maximumTier": 12, "baseStudyHours": 100800.0, "requiredInsight": 3645000.0, "hiddenTraitDivineSense": 600000.0},
+    {"id": "immortal_crystals", "name": "Immortal Crystal Scripture", "categories": ["crystal"], "minimumTier": 10, "maximumTier": 12, "baseStudyHours": 100800.0, "requiredInsight": 3645000.0, "hiddenTraitDivineSense": 600000.0}
+  ]
+}

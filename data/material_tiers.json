@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "tiers": [
+    {"tier": 0, "realmId": "mortal_body_tempering", "name": "Mortal", "expectedAttribute": 5.0, "itemPower": 1.0, "pricePower": 1.0},
+    {"tier": 1, "realmId": "qi_condensation", "name": "Qi Condensation", "expectedAttribute": 15.0, "itemPower": 3.0, "pricePower": 2.41},
+    {"tier": 2, "realmId": "foundation_establishment", "name": "Foundation Establishment", "expectedAttribute": 45.0, "itemPower": 9.0, "pricePower": 5.8},
+    {"tier": 3, "realmId": "core_formation", "name": "Golden Core", "expectedAttribute": 135.0, "itemPower": 27.0, "pricePower": 13.97},
+    {"tier": 4, "realmId": "nascent_soul", "name": "Nascent Soul", "expectedAttribute": 405.0, "itemPower": 81.0, "pricePower": 33.62},
+    {"tier": 5, "realmId": "deity_transformation", "name": "Deity Transformation", "expectedAttribute": 1215.0, "itemPower": 243.0, "pricePower": 80.9},
+    {"tier": 6, "realmId": "spatial_tempering", "name": "Spatial Tempering", "expectedAttribute": 3645.0, "itemPower": 729.0, "pricePower": 194.8},
+    {"tier": 7, "realmId": "body_integration", "name": "Body Integration", "expectedAttribute": 36450.0, "itemPower": 7290.0, "pricePower": 1229.0},
+    {"tier": 8, "realmId": "grand_ascension", "name": "Grand Ascension", "expectedAttribute": 364500.0, "itemPower": 72900.0, "pricePower": 7881.0},
+    {"tier": 9, "realmId": "true_immortal", "name": "True Immortal", "expectedAttribute": 3645000.0, "itemPower": 243000.0, "pricePower": 20300.0},
+    {"tier": 10, "realmId": "golden_immortal", "name": "Golden Immortal", "expectedAttribute": 36450000.0, "itemPower": 2430000.0, "pricePower": 143000.0},
+    {"tier": 11, "realmId": "taiyi_jade_immortal", "name": "High Zenith", "expectedAttribute": 364500000.0, "itemPower": 24300000.0, "pricePower": 1010000.0},
+    {"tier": 12, "realmId": "dao_ancestor", "name": "Dao Ancestor", "expectedAttribute": 3645000000.0, "itemPower": 243000000.0, "pricePower": 7100000.0}
+  ]
+}

@@ -14,6 +14,11 @@ struct ItemDefinition {
     int stackLimit{1};
     double weight{};
     int value{};
+    int tier{0};
+    std::string rarity{"common"};
+    // Reusable codex books identify a broad material knowledge list.
+    std::vector<std::string> knowledgeListIds;
+    double studyHours{0.0};
     std::unordered_map<std::string, double> stats;
     // Typed equipment data. Legacy stats remain supported for simple bonuses.
     std::vector<std::string> equipmentSlots;

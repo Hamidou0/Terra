@@ -1,4 +1,4 @@
-TERRA CRAFTING UNIT TEST RESULTS - FINAL AFTER EXECUTE_PLAN2 INSTANCE WORK
+﻿TERRA CRAFTING UNIT TEST RESULTS - FINAL AFTER EXECUTE_PLAN2 INSTANCE WORK
 Saturday, December 05, 2026
 
 Build
@@ -51,6 +51,14 @@ New coverage added after the first test run
 - Appraisal without a crafting NPC is rejected.
 - NPC appraisal charges the configured fee, reveals the item name, and does not grant the recipe.
 - New games spawn sixteen persistent town NPCs, including alchemists and crafting service metadata.
+- Realm-tier lookup and realm-matched item power curves load correctly.
+- Post-Grand-Ascension item power is divided by three.
+- Encountering a material without its knowledge list does not identify it.
+- Learning a list identifies encountered materials but not unencountered materials.
+- Later encounters are identified by an already-learned list.
+- Codex study starts the material-study activity, records the learned list, and reveals encountered material names.
+- Unidentified materials use generic display names.
+- Tier-4 recipe output carries tier-4 stats and scaled attribute requirements.
 
 Failures
 --------
@@ -67,6 +75,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1589/1589 passed.
+- Unit checks: 1611/1611 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

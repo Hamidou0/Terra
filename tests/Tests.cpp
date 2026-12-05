@@ -126,8 +126,9 @@ struct TempFile {
     TempFile& operator=(const TempFile&) = delete;
 };
 
-const std::array<const char*, 7> kCraftingDataFiles = {
-    "materials.json", "material_traits.json", "trait_interactions.json",
+const std::array<const char*, 9> kCraftingDataFiles = {
+    "materials.json", "material_tiers.json", "knowledge_lists.json",
+    "material_traits.json", "trait_interactions.json",
     "processes.json", "schematics.json", "output_families.json",
     "minigame_balance.json"
 };
@@ -4730,6 +4731,95 @@ int main() {
                 session.state().crafting.knowledge.discoveredSchematics.end(), "iron_blade") ==
                 session.state().crafting.knowledge.discoveredSchematics.end(),
             "appraisal does not grant the recipe");
+    }
+
+    // Material tiers, knowledge lists, and item scaling.
+    {
+        check(data.crafting().realmTierFor("nascent_soul") == 4,
+            "realm tier lookup finds Nascent Soul at tier 4");
+        const auto* tier4 = data.crafting().materialTier(4);
+        const auto* tier9 = data.crafting().materialTier(9);
+        check(tier4 && tier4->itemPower == 81.0,
+            "Nascent item power follows the realm-matched curve");
+        check(tier9 && tier9->itemPower == 243000.0,
+            "post-Grand-Ascension item power is divided by three");
+
+        terra::systems::CraftingKnowledgeEngine knowledgeEngine(data.crafting());
+        terra::core::CraftingKnowledgeState knowledge;
+        const auto* ginseng = data.crafting().material("spirit_ginseng");
+        const auto* moonLotus = data.crafting().material("moon_lotus");
+        check(ginseng && moonLotus, "knowledge test materials are registered");
+        if (ginseng && moonLotus) {
+            knowledgeEngine.encounterMaterial(knowledge, *ginseng, 0.0);
+            check(!knowledgeEngine.knowsMaterial(knowledge, "spirit_ginseng"),
+                "encountering a material before learning its list does not identify it");
+            knowledgeEngine.learnKnowledgeList(knowledge, "basic_plants", 0.0);
+            check(knowledgeEngine.knowsMaterial(knowledge, "spirit_ginseng"),
+                "learning a list identifies encountered materials");
+            check(std::find(knowledge.observedMaterialTraits.begin(),
+                    knowledge.observedMaterialTraits.end(), "spirit_ginseng:medicinal") !=
+                    knowledge.observedMaterialTraits.end(),
+                "list knowledge reveals visible material traits");
+            check(!knowledgeEngine.knowsMaterial(knowledge, "moon_lotus"),
+                "learning a list does not identify unencountered materials");
+            knowledgeEngine.encounterMaterial(knowledge, *moonLotus, 0.0);
+            check(knowledgeEngine.knowsMaterial(knowledge, "moon_lotus"),
+                "later encounters are identified by a learned list");
+        }
+    }
+
+    // Codex study, unknown names, and material identification.
+    {
+        terra::app::GameSession session(data, fixture.items, fixture.balance);
+        session.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0));
+        check(addItemToCharacter(session.character(), "spirit_ginseng", 1),
+            "study session receives ginseng");
+        check(addItemToCharacter(session.character(), "codex_basic_plants", 1),
+            "study session receives the Plants Conservatory");
+        session.recordEncounteredMaterials();
+        check(session.materialDisplayName("spirit_ginseng") == "Unknown Herb",
+            "unidentified materials use a generic display name");
+        std::string studyMessage;
+        check(session.beginKnowledgeStudy("basic_plants", "", "", studyMessage),
+            "codex study starts: " + studyMessage);
+        check(session.state().activity.kind == terra::core::ActivityKind::MaterialStudy,
+            "codex study uses the material study activity");
+        session.state().activity.totalHours = 1;
+        terra::core::Command advance;
+        advance.type = terra::core::CommandType::AdvanceActivity;
+        advance.amount = 0.0;
+        const auto advanced = session.execute(advance);
+        check(advanced.success, "codex study completes: " + advanced.message);
+        check(std::find(session.state().crafting.knowledge.learnedKnowledgeLists.begin(),
+                session.state().crafting.knowledge.learnedKnowledgeLists.end(),
+                "basic_plants") !=
+                session.state().crafting.knowledge.learnedKnowledgeLists.end(),
+            "codex study records the learned list");
+        check(session.materialDisplayName("spirit_ginseng") == "Spirit Ginseng",
+            "learning a list reveals encountered material names");
+        check(session.state().activity.kind == terra::core::ActivityKind::MaterialStudy,
+            "study activity identity remains readable after completion");
+    }
+
+    // Tiered recipe output and scaled requirements.
+    {
+        terra::systems::CraftingEngine engine(data.crafting());
+        terra::core::CraftRequest request;
+        request.schematicId = "nascent_qi_pill";
+        request.lots = {{"nascent_soul_lotus", 2.0}, {"nascent_core_crystal", 1.0}};
+        request.plan.operations = {"grind", "boil", "infuse_qi"};
+        request.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        request.realmTier = 4;
+        const auto result = engine.evaluate(request);
+        check(result.valid, "tiered recipe evaluates");
+        check(result.item.tier == 4, "tiered recipe produces a tier-4 instance");
+        check(result.item.attributeRequirements.contains("insight") &&
+            result.item.attributeRequirements.at("insight") > 100.0,
+            "tiered item requirements scale with the realm attribute curve");
+        if (result.item.stats.contains("qiRestore"))
+            check(result.item.stats.at("qiRestore") > 0.0,
+                "tiered pill output has scaled Qi restoration");
     }
 
     if (failures == 0) {

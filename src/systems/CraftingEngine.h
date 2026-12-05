@@ -58,7 +58,7 @@ private:
                                            const core::SchematicDefinition& schematic,
                                            const core::OutputFamilyDefinition& family,
                                            const core::CraftRequest& request, double fit,
-                                           double control) const;
+                                           double control, int itemTier) const;
 
     const registry::CraftingRegistry& registry_;
 };

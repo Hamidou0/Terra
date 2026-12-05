@@ -219,6 +219,52 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
         }
         if (traits_.empty()) throw std::runtime_error("Trait registry is empty");
 
+        json tiersJson;
+        const auto& tiersRoot = readFile(root + "material_tiers.json", tiersJson);
+        requireArray(tiersRoot, "tiers");
+        for (const auto& entry : tiersRoot.at("tiers")) {
+            MaterialTierDefinition tier;
+            tier.tier = integer(entry, "tier", -1);
+            tier.realmId = text(entry, "realmId");
+            tier.name = text(entry, "name", tier.realmId);
+            tier.expectedAttribute = number(entry, "expectedAttribute", 5.0);
+            tier.itemPower = number(entry, "itemPower", 1.0);
+            tier.pricePower = number(entry, "pricePower", tier.itemPower);
+            if (tier.tier < 0 || tier.realmId.empty() || tier.expectedAttribute <= 0.0 ||
+                tier.itemPower <= 0.0 || tier.pricePower <= 0.0)
+                throw std::runtime_error("Invalid material tier definition");
+            if (std::any_of(materialTiers_.begin(), materialTiers_.end(),
+                    [&tier](const auto& existing) { return existing.tier == tier.tier; }))
+                throw std::runtime_error("Duplicate material tier: " + std::to_string(tier.tier));
+            realmTierIndex_[tier.realmId] = tier.tier;
+            materialTiers_.push_back(std::move(tier));
+        }
+        if (materialTiers_.empty()) throw std::runtime_error("Material tier registry is empty");
+        std::sort(materialTiers_.begin(), materialTiers_.end(),
+            [](const auto& left, const auto& right) { return left.tier < right.tier; });
+
+        json knowledgeJson;
+        const auto& knowledgeRoot = readFile(root + "knowledge_lists.json", knowledgeJson);
+        requireArray(knowledgeRoot, "lists");
+        for (const auto& entry : knowledgeRoot.at("lists")) {
+            KnowledgeListDefinition list;
+            list.id = text(entry, "id");
+            list.name = text(entry, "name", list.id);
+            list.categories = readStrings(entry, "categories");
+            list.minimumTier = integer(entry, "minimumTier", 0);
+            list.maximumTier = integer(entry, "maximumTier", 3);
+            list.baseStudyHours = number(entry, "baseStudyHours", 480.0);
+            list.requiredInsight = number(entry, "requiredInsight", 5.0);
+            list.hiddenTraitDivineSense = number(entry, "hiddenTraitDivineSense", 2.0);
+            if (list.id.empty() || list.categories.empty() || list.minimumTier < 0 ||
+                list.maximumTier < list.minimumTier || list.baseStudyHours <= 0.0 ||
+                list.requiredInsight <= 0.0)
+                throw std::runtime_error("Invalid knowledge list definition: " + list.id);
+            requireUnique(knowledgeListIndex_, list.id, "knowledge list");
+            knowledgeLists_.push_back(std::move(list));
+        }
+        if (knowledgeLists_.empty()) throw std::runtime_error("Knowledge list registry is empty");
+
         json materialsJson;
         const auto& materialsRoot = readFile(root + "materials.json", materialsJson);
         requireArray(materialsRoot, "materials");
@@ -237,6 +283,35 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             material.unit = text(entry, "unit", material.unit);
             material.tags = readStrings(entry, "tags");
             material.roles = readStrings(entry, "roles");
+            material.tier = integer(entry, "tier", material.tier);
+            material.rarity = text(entry, "rarity", material.rarity);
+            material.knowledgeListId = text(entry, "knowledgeListId", material.knowledgeListId);
+            if (material.knowledgeListId.empty()) {
+                for (const auto& candidate : knowledgeLists_) {
+                    if (material.tier < candidate.minimumTier ||
+                        material.tier > candidate.maximumTier) continue;
+                    if (std::find(candidate.categories.begin(), candidate.categories.end(),
+                            material.category) == candidate.categories.end()) continue;
+                    material.knowledgeListId = candidate.id;
+                    break;
+                }
+                if (material.knowledgeListId.empty()) {
+                    for (const auto& candidate : knowledgeLists_) {
+                        if (material.tier >= candidate.minimumTier &&
+                            material.tier <= candidate.maximumTier) {
+                            material.knowledgeListId = candidate.id;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!knowledgeListIndex_.contains(material.knowledgeListId))
+                throw std::runtime_error("Material references unknown knowledge list: " +
+                    material.id + " -> " + material.knowledgeListId);
+            const auto& knowledgeList = knowledgeLists_[knowledgeListIndex_.at(material.knowledgeListId)];
+            if (material.tier < knowledgeList.minimumTier || material.tier > knowledgeList.maximumTier)
+                throw std::runtime_error("Material tier is outside its knowledge list range: " +
+                    material.id);
             if (material.composition.empty())
                 throw std::runtime_error("Material has no composition: " + material.id);
             double compositionTotal = 0.0;
@@ -374,6 +449,7 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             schematic.name = text(entry, "name", schematic.id);
             schematic.family = text(entry, "family");
             schematic.outputTemplate = text(entry, "outputTemplate");
+            schematic.tier = integer(entry, "tier", schematic.tier);
             schematic.difficulty = number(entry, "difficulty", schematic.difficulty);
             schematic.requiredSkill = text(entry, "requiredSkill", schematic.requiredSkill);
             schematic.requiredLevel = integer(entry, "requiredLevel", schematic.requiredLevel);
@@ -424,8 +500,9 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
                 throw std::runtime_error("Schematic references unknown family: " + schematic.id);
             if (schematic.outputTemplate.empty())
                 throw std::runtime_error("Schematic has no output template: " + schematic.id);
-            if (schematic.difficulty < 0.0 || schematic.requiredLevel < 0)
-                throw std::runtime_error("Invalid schematic difficulty: " + schematic.id);
+            if (schematic.difficulty < 0.0 || schematic.requiredLevel < 0 ||
+                !materialTier(schematic.tier))
+                throw std::runtime_error("Invalid schematic difficulty or tier: " + schematic.id);
             requireUnique(schematicIndex_, schematic.id, "schematic");
             schematics_.push_back(std::move(schematic));
         }
@@ -461,6 +538,37 @@ const core::SchematicDefinition* CraftingRegistry::schematic(const std::string& 
 const core::TraitDefinition* CraftingRegistry::trait(const std::string& id) const {
     const auto it = traitIndex_.find(id);
     return it == traitIndex_.end() ? nullptr : &traits_[it->second];
+}
+
+const MaterialTierDefinition* CraftingRegistry::materialTier(int tier) const {
+    const auto it = std::find_if(materialTiers_.begin(), materialTiers_.end(),
+        [tier](const auto& entry) { return entry.tier == tier; });
+    return it == materialTiers_.end() ? nullptr : &*it;
+}
+
+const KnowledgeListDefinition* CraftingRegistry::knowledgeList(const std::string& id) const {
+    const auto it = knowledgeListIndex_.find(id);
+    return it == knowledgeListIndex_.end() ? nullptr : &knowledgeLists_[it->second];
+}
+
+const KnowledgeListDefinition* CraftingRegistry::knowledgeListForMaterial(
+        const core::MaterialProfile& material) const {
+    return knowledgeList(material.knowledgeListId);
+}
+
+int CraftingRegistry::realmTierFor(const std::string& realmId) const {
+    const auto it = realmTierIndex_.find(realmId);
+    return it == realmTierIndex_.end() ? 0 : it->second;
+}
+
+double CraftingRegistry::itemPower(int tier) const {
+    const auto* definition = materialTier(tier);
+    return definition ? definition->itemPower : 1.0;
+}
+
+double CraftingRegistry::pricePower(int tier) const {
+    const auto* definition = materialTier(tier);
+    return definition ? definition->pricePower : 1.0;
 }
 
 bool CraftingRegistry::hasTag(const std::string& id) const {

@@ -374,6 +374,8 @@ json toJson(const core::CraftedItemInstance& item) {
             {"traitsGranted", item.traitsGranted}, {"stats", item.stats},
             {"defects", item.defects}, {"processHistory", item.processHistory},
             {"durability", item.durability}, {"maximumDurability", item.maximumDurability},
+            {"tier", item.tier}, {"rarity", item.rarity}, {"value", item.value},
+            {"attributeRequirements", item.attributeRequirements},
             {"unidentified", item.unidentified}, {"renamed", item.renamed},
             {"baseName", item.baseName}, {"matchedSchematicId", item.matchedSchematicId}};
 }
@@ -401,6 +403,12 @@ core::CraftedItemInstance craftedItemFromJson(const json& source) {
         item.processHistory = source.at("processHistory").get<std::vector<std::string>>();
     item.durability = source.value("durability", 0);
     item.maximumDurability = source.value("maximumDurability", 0);
+    item.tier = source.value("tier", 0);
+    item.rarity = source.value("rarity", std::string{"common"});
+    item.value = source.value("value", 0);
+    if (source.contains("attributeRequirements"))
+        item.attributeRequirements = source.at("attributeRequirements")
+            .get<std::unordered_map<std::string, double>>();
     item.unidentified = source.value("unidentified", false);
     item.renamed = source.value("renamed", false);
     item.baseName = source.value("baseName", item.name);
@@ -455,6 +463,8 @@ json toJson(const core::CraftingKnowledgeState& knowledge) {
             {"identifiedTemplates", knowledge.identifiedTemplates},
             {"observedMaterialTraits", knowledge.observedMaterialTraits},
             {"knownMaterials", knowledge.knownMaterials},
+            {"encounteredMaterials", knowledge.encounteredMaterials},
+            {"learnedKnowledgeLists", knowledge.learnedKnowledgeLists},
             {"recipeCrafts", knowledge.recipeCrafts},
             {"recipeLevels", knowledge.recipeLevels},
             {"experiments", experiments},
@@ -478,6 +488,10 @@ core::CraftingKnowledgeState knowledgeFromJson(const json& source) {
         knowledge.observedMaterialTraits = source.at("observedMaterialTraits").get<std::vector<std::string>>();
     if (source.contains("knownMaterials"))
         knowledge.knownMaterials = source.at("knownMaterials").get<std::vector<std::string>>();
+    if (source.contains("encounteredMaterials"))
+        knowledge.encounteredMaterials = source.at("encounteredMaterials").get<std::vector<std::string>>();
+    if (source.contains("learnedKnowledgeLists"))
+        knowledge.learnedKnowledgeLists = source.at("learnedKnowledgeLists").get<std::vector<std::string>>();
     if (source.contains("experiments"))
         for (const auto& record : source.at("experiments"))
             knowledge.experiments.push_back(experimentFromJson(record));
@@ -793,6 +807,7 @@ core::Character characterFromJson(const json& source) {
 json toJson(const core::Npc& npc) {
     return {{"persistentId", npc.persistentId}, {"settlementId", npc.settlementId},
             {"occupation", npc.occupation}, {"craftingDomains", npc.craftingDomains},
+            {"teachingKnowledgeLists", npc.teachingKnowledgeLists},
             {"workplaceId", npc.workplaceId},
             {"homeId", npc.homeId}, {"dialogue", npc.dialogue},
             {"workStartHour", npc.workStartHour}, {"workEndHour", npc.workEndHour},
@@ -810,6 +825,9 @@ core::Npc npcFromJson(const json& source) {
     npc.occupation = source.value("occupation", std::string{});
     if (source.contains("craftingDomains"))
         npc.craftingDomains = source.at("craftingDomains").get<std::vector<std::string>>();
+    if (source.contains("teachingKnowledgeLists"))
+        npc.teachingKnowledgeLists = source.at("teachingKnowledgeLists")
+            .get<std::vector<std::string>>();
     npc.workplaceId = source.value("workplaceId", std::string{});
     npc.homeId = source.value("homeId", std::string{});
     npc.dialogue = source.value("dialogue", std::string{});

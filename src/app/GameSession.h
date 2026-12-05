@@ -77,6 +77,16 @@ public:
     core::CraftResult craft(const core::CraftRequest& request);
     core::CraftResult previewCraft(const core::CraftRequest& request) const;
     const core::CraftedItemInstance* craftedItem(const std::string& instanceId) const;
+    // Material knowledge and discovery.
+    bool isMaterialKnown(const std::string& materialId) const;
+    std::string materialDisplayName(const std::string& materialId) const;
+    // Marks currently held crafting materials as encountered.
+    void recordEncounteredMaterials();
+    // Starts a timed study of a broad knowledge list, an individual sample, or
+    // both (a list through a formal teacher).
+    bool beginKnowledgeStudy(const std::string& listId, const std::string& materialId,
+                             const std::string& teacherId, std::string& message);
+    int realmTier() const;
     // Consumes crafting materials after a failed minigame. Returns false and
     // leaves inventory untouched when the requested lots are not available.
     bool consumeCraftingMaterials(const std::vector<core::MaterialLot>& lots,
@@ -124,6 +134,7 @@ private:
     void ensureTownContent();
     void ensureInventoryInstances();
     void updateNpcLocations();
+    void finishKnowledgeStudy(const std::string& targetId);
 
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;

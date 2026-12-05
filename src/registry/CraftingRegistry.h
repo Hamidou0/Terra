@@ -8,6 +8,31 @@
 
 namespace terra::registry {
 
+// One power band per major cultivation realm. Requirements use expectedAttribute;
+// generated item strength uses itemPower, which intentionally softens the top
+// realms so gear does not completely eclipse cultivation.
+struct MaterialTierDefinition {
+    int tier{0};
+    std::string realmId;
+    std::string name;
+    double expectedAttribute{5.0};
+    double itemPower{1.0};
+    double pricePower{1.0};
+};
+
+// Broad knowledge lists: a category and a range of material tiers. A scholar
+// who learns the list understands every material in it that they encounter.
+struct KnowledgeListDefinition {
+    std::string id;
+    std::string name;
+    std::vector<std::string> categories;
+    int minimumTier{0};
+    int maximumTier{3};
+    double baseStudyHours{480.0};
+    double requiredInsight{5.0};
+    double hiddenTraitDivineSense{2.0};
+};
+
 struct CraftingBalance {
     int evaluatorVersion{1};
     double minimumBatchMass{0.001};
@@ -56,6 +81,8 @@ public:
     bool load(const std::string& dataDirectory, std::string& error);
 
     const std::vector<core::MaterialProfile>& materials() const { return materials_; }
+    const std::vector<MaterialTierDefinition>& materialTiers() const { return materialTiers_; }
+    const std::vector<KnowledgeListDefinition>& knowledgeLists() const { return knowledgeLists_; }
     const std::vector<core::TraitDefinition>& traits() const { return traits_; }
     const std::vector<core::TraitInteractionDefinition>& interactions() const { return interactions_; }
     const std::vector<core::ProcessDefinition>& processes() const { return processes_; }
@@ -68,6 +95,12 @@ public:
     const core::OutputFamilyDefinition* outputFamily(const std::string& id) const;
     const core::SchematicDefinition* schematic(const std::string& id) const;
     const core::TraitDefinition* trait(const std::string& id) const;
+    const MaterialTierDefinition* materialTier(int tier) const;
+    const KnowledgeListDefinition* knowledgeList(const std::string& id) const;
+    const KnowledgeListDefinition* knowledgeListForMaterial(const core::MaterialProfile& material) const;
+    int realmTierFor(const std::string& realmId) const;
+    double itemPower(int tier) const;
+    double pricePower(int tier) const;
     bool hasTag(const std::string& id) const;
     bool hasRole(const std::string& id) const;
 
@@ -77,6 +110,8 @@ public:
 
 private:
     std::vector<core::MaterialProfile> materials_;
+    std::vector<MaterialTierDefinition> materialTiers_;
+    std::vector<KnowledgeListDefinition> knowledgeLists_;
     std::vector<core::TraitDefinition> traits_;
     std::vector<core::TraitInteractionDefinition> interactions_;
     std::vector<core::ProcessDefinition> processes_;
@@ -84,6 +119,8 @@ private:
     std::vector<core::SchematicDefinition> schematics_;
     CraftingBalance balance_;
     std::unordered_map<std::string, std::size_t> materialIndex_;
+    std::unordered_map<std::string, std::size_t> knowledgeListIndex_;
+    std::unordered_map<std::string, int> realmTierIndex_;
     std::unordered_map<std::string, std::size_t> traitIndex_;
     std::unordered_map<std::string, std::size_t> processIndex_;
     std::unordered_map<std::string, std::size_t> outputFamilyIndex_;

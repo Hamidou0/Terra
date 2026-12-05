@@ -30,6 +30,7 @@ private:
     std::vector<int> operationAmounts_;
     int materialFilter_{0};
     bool ownedOnly_{false};
+    bool showMaterialProperties_{false};
     char materialSearch_[64]{};
     core::ExecutionScores scores_;
     bool minigameActive_{false};

@@ -39,6 +39,12 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
             return false;
         }
         break;
+    case core::ActivityKind::MaterialStudy:
+        if (targetId.empty()) {
+            error = "Choose material knowledge to study.";
+            return false;
+        }
+        break;
     case core::ActivityKind::Activity:
         if (!std::any_of(data_.activities().begin(), data_.activities().end(),
             [&targetId](const auto& activity) { return activity.id == targetId; })) {
@@ -92,6 +98,10 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         result.message = study.message;
         break;
     }
+    case core::ActivityKind::MaterialStudy:
+        result.success = true;
+        result.message = "Studied material knowledge for 1 h.";
+        break;
     case core::ActivityKind::Activity: {
         const auto found = std::find_if(data_.activities().begin(), data_.activities().end(),
             [&state](const auto& activity) { return activity.id == state.targetId; });

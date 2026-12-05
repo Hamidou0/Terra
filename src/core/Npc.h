@@ -14,6 +14,8 @@ struct Npc {
     std::string occupation;
     // Crafting domains this NPC can appraise (alchemy, forging, ...).
     std::vector<std::string> craftingDomains;
+    // Knowledge lists this NPC can teach formally.
+    std::vector<std::string> teachingKnowledgeLists;
     std::string workplaceId;
     std::string homeId;
     std::string dialogue;

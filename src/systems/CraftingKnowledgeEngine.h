@@ -40,6 +40,17 @@ public:
                            const std::string& schematicId) const;
     void observeMaterial(core::CraftingKnowledgeState& knowledge,
                          const core::MaterialProfile& material, double divineSense) const;
+    // Records a physical encounter. If the relevant broad list is already
+    // known, the material is identified immediately.
+    void encounterMaterial(core::CraftingKnowledgeState& knowledge,
+                           const core::MaterialProfile& material, double divineSense) const;
+    // Learns a broad knowledge list and identifies all encountered members.
+    void learnKnowledgeList(core::CraftingKnowledgeState& knowledge,
+                            const std::string& listId, double divineSense) const;
+    bool knowsKnowledgeList(const core::CraftingKnowledgeState& knowledge,
+                            const std::string& listId) const;
+    bool knowsMaterial(const core::CraftingKnowledgeState& knowledge,
+                       const std::string& materialId) const;
     void recordExperiment(core::CraftingKnowledgeState& knowledge,
                           const core::ExperimentRecord& record) const;
     void recordSuccess(core::CraftingKnowledgeState& knowledge,

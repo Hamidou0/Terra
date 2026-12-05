@@ -29,10 +29,14 @@ bool CraftingKnowledgeEngine::revealsHiddenTraits(double divineSense) const {
 std::vector<std::string> CraftingKnowledgeEngine::visibleTraitIds(
         const core::MaterialProfile& material, double divineSense) const {
     std::vector<std::string> ids;
+    double hiddenThreshold = 5.0;
+    if (const auto* list = registry_.knowledgeListForMaterial(material))
+        hiddenThreshold = list->hiddenTraitDivineSense;
+    const bool revealsHidden = divineSense + 1.0e-9 >= hiddenThreshold;
     for (const auto& [id, value] : material.traits) {
         (void)value;
         const auto* definition = registry_.trait(id);
-        if (definition && definition->hidden && !revealsHiddenTraits(divineSense)) continue;
+        if (definition && definition->hidden && !revealsHidden) continue;
         ids.push_back(id);
     }
     std::sort(ids.begin(), ids.end());
@@ -98,9 +102,42 @@ void CraftingKnowledgeEngine::discoverSchematic(core::CraftingKnowledgeState& kn
 
 void CraftingKnowledgeEngine::observeMaterial(core::CraftingKnowledgeState& knowledge,
         const core::MaterialProfile& material, double divineSense) const {
+    addUnique(knowledge.encounteredMaterials, material.id);
     addUnique(knowledge.knownMaterials, material.id);
     for (const auto& traitId : visibleTraitIds(material, divineSense))
         addUnique(knowledge.observedMaterialTraits, material.id + ":" + traitId);
+}
+
+void CraftingKnowledgeEngine::encounterMaterial(core::CraftingKnowledgeState& knowledge,
+        const core::MaterialProfile& material, double divineSense) const {
+    addUnique(knowledge.encounteredMaterials, material.id);
+    if (knowsKnowledgeList(knowledge, material.knowledgeListId))
+        observeMaterial(knowledge, material, divineSense);
+}
+
+void CraftingKnowledgeEngine::learnKnowledgeList(core::CraftingKnowledgeState& knowledge,
+        const std::string& listId, double divineSense) const {
+    if (listId.empty()) return;
+    addUnique(knowledge.learnedKnowledgeLists, listId);
+    for (const auto& material : registry_.materials()) {
+        if (material.knowledgeListId != listId) continue;
+        const bool encountered = std::find(knowledge.encounteredMaterials.begin(),
+            knowledge.encounteredMaterials.end(), material.id) !=
+            knowledge.encounteredMaterials.end();
+        if (encountered) observeMaterial(knowledge, material, divineSense);
+    }
+}
+
+bool CraftingKnowledgeEngine::knowsKnowledgeList(const core::CraftingKnowledgeState& knowledge,
+        const std::string& listId) const {
+    return std::find(knowledge.learnedKnowledgeLists.begin(),
+        knowledge.learnedKnowledgeLists.end(), listId) != knowledge.learnedKnowledgeLists.end();
+}
+
+bool CraftingKnowledgeEngine::knowsMaterial(const core::CraftingKnowledgeState& knowledge,
+        const std::string& materialId) const {
+    return std::find(knowledge.knownMaterials.begin(), knowledge.knownMaterials.end(),
+        materialId) != knowledge.knownMaterials.end();
 }
 
 void CraftingKnowledgeEngine::recordExperiment(core::CraftingKnowledgeState& knowledge,

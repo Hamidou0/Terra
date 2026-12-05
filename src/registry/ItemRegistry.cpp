@@ -22,6 +22,11 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.stackLimit = entry.value("stackLimit", 1);
             item.weight = entry.value("weight", 0.0);
             item.value = entry.value("value", 0);
+            item.tier = entry.value("tier", 0);
+            item.rarity = entry.value("rarity", std::string{"common"});
+            item.studyHours = entry.value("studyHours", 0.0);
+            if (entry.contains("knowledgeListIds"))
+                item.knowledgeListIds = entry.at("knowledgeListIds").get<std::vector<std::string>>();
             item.grantedSkillId = entry.value("grantedSkillId", std::string{});
             item.attachedSkillId = entry.value("attachedSkillId", std::string{});
             item.runeSlots = entry.value("runeSlots", 0);

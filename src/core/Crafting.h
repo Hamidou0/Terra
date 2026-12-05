@@ -25,6 +25,10 @@ struct MaterialProfile {
     std::string name;
     std::string category;
     std::string description;
+    // Major-realm power band and the broad knowledge list that identifies it.
+    int tier{0};
+    std::string rarity{"common"};
+    std::string knowledgeListId;
     // Broad physical/spiritual makeup, normalized to 1.0 at load time.
     std::unordered_map<std::string, double> composition;
     // Behavioural/mechanical properties. Elemental resonance lives here, never
@@ -137,6 +141,7 @@ struct SchematicDefinition {
     std::string name;
     std::string family;
     std::string outputTemplate;
+    int tier{0};
     double difficulty{10.0};
     std::string requiredSkill{"alchemy"};
     int requiredLevel{1};
@@ -183,6 +188,10 @@ struct CraftedItemInstance {
     std::string instanceId;
     std::string family;
     std::string templateId;
+    int tier{0};
+    std::string rarity{"common"};
+    int value{0};
+    std::unordered_map<std::string, double> attributeRequirements;
     std::string name;
     std::string qualityGrade;
     std::string creatorId;
@@ -229,6 +238,10 @@ struct CraftingKnowledgeState {
     std::vector<std::string> identifiedTemplates;
     std::vector<std::string> observedMaterialTraits;
     std::vector<std::string> knownMaterials;
+    // Materials physically acquired at least once. Learning a knowledge list
+    // only identifies encountered materials, not the whole world.
+    std::vector<std::string> encounteredMaterials;
+    std::vector<std::string> learnedKnowledgeLists;
     // Successful crafts per schematic, used for recipe evolution and batch
     // mode. recipeLevels is the effective detail bonus earned by practice.
     std::unordered_map<std::string, int> recipeCrafts;
@@ -277,6 +290,8 @@ struct CraftRequest {
     double divineSense{1.0};
     double fireAffinity{1.0};
     double qiControl{1.0};
+    // Major-realm tier of the crafter, used to price above-realm danger.
+    int realmTier{0};
 };
 
 struct CraftResult {

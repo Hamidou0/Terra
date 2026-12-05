@@ -15,6 +15,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
     auto& character = session.character();
+    session.recordEncounteredMaterials();
     const auto& catalog = session.items().items();
     const auto& data = session.data();
 
@@ -158,17 +159,24 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             const auto& item = resolved ? *resolved : found->second;
             const auto* crafted = stack.instanceId.empty()
                 ? nullptr : session.craftedItem(stack.instanceId);
-            const std::string displayName = crafted ? crafted->name : item.name;
+            std::string displayName = crafted ? crafted->name : item.name;
+            const std::string materialName = session.materialDisplayName(stack.itemId);
+            const bool materialUnknown = !materialName.empty() &&
+                materialName.rfind("Unknown ", 0) == 0;
+            if (!materialName.empty()) displayName = materialName;
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(displayName.c_str());
-            if (crafted && crafted->unidentified) {
+            if ((crafted && crafted->unidentified) || materialUnknown) {
                 ImGui::SameLine();
                 ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "(unknown)");
             }
             if (ImGui::IsItemHovered() && ImGui::BeginTooltip()) {
                 ImGui::PushTextWrapPos(360.0f);
-                ImGui::TextUnformatted(item.description.c_str());
+                if (materialUnknown)
+                    ImGui::TextDisabled("You lack the knowledge to identify this material.");
+                else
+                    ImGui::TextUnformatted(item.description.c_str());
                 if (!item.attributeRequirements.empty()) {
                     ImGui::Separator();
                     for (const auto& [attributeId, value] : item.attributeRequirements)
@@ -420,6 +428,60 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     }
                 }
             }
+        }
+    }
+    if (ImGui::CollapsingHeader("Material codices", ImGuiTreeNodeFlags_DefaultOpen)) {
+        bool anyCodex = false;
+        for (const auto& [id, item] : catalog) {
+            if (item.knowledgeListIds.empty()) continue;
+            int owned = 0;
+            for (const auto& stack : character.inventory.stacks)
+                if (stack.itemId == id) owned += stack.quantity;
+            if (owned <= 0) continue;
+            anyCodex = true;
+            ImGui::PushID(("codex-" + id).c_str());
+            ImGui::Text("%s x%d", item.name.c_str(), owned);
+            for (const auto& listId : item.knowledgeListIds) {
+                const auto* list = session.data().crafting().knowledgeList(listId);
+                ImGui::SameLine();
+                const bool learned = std::find(
+                    session.state().crafting.knowledge.learnedKnowledgeLists.begin(),
+                    session.state().crafting.knowledge.learnedKnowledgeLists.end(),
+                    listId) !=
+                    session.state().crafting.knowledge.learnedKnowledgeLists.end();
+                if (learned) {
+                    ImGui::TextDisabled("[%s learned]", list ? list->name.c_str() : listId.c_str());
+                } else if (ImGui::SmallButton(("Study " +
+                        (list ? list->name : listId) + "##" + listId).c_str())) {
+                    std::string message;
+                    session.beginKnowledgeStudy(listId, "", "", message);
+                    session.setStatus(message);
+                }
+            }
+            ImGui::PopID();
+        }
+        if (!anyCodex) ImGui::TextDisabled("No material codices in the pack.");
+        auto& activity = session.state().activity;
+        if (activity.active && activity.kind == core::ActivityKind::MaterialStudy) {
+            ImGui::Separator();
+            ImGui::Text("Studying: %d / %d h", activity.completedHours, activity.totalHours);
+            ImGui::BeginDisabled(activity.completedHours >= activity.totalHours);
+            if (ImGui::Button("Study 8 h##inventory")) {
+                core::Command command;
+                command.type = core::CommandType::AdvanceActivity;
+                command.amount = 8.0;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Complete study##inventory")) {
+                core::Command command;
+                command.type = core::CommandType::AdvanceActivity;
+                command.amount = 0.0;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::EndDisabled();
         }
     }
     if (ImGui::CollapsingHeader("Readable manuals in the world")) {

@@ -379,7 +379,10 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                                     if (stock != stockTown->second.end()) remaining = stock->second;
                                 }
                                 ImGui::TableNextRow();
-                                ImGui::TableNextColumn(); ImGui::TextUnformatted(item->second.name.c_str());
+                                ImGui::TableNextColumn();
+                                const std::string stockName = session.materialDisplayName(itemId);
+                                ImGui::TextUnformatted(stockName.empty()
+                                    ? item->second.name.c_str() : stockName.c_str());
                                 ImGui::TableNextColumn(); ImGui::Text("%d",
                                     session.towns().buyPrice(character, item->second, remaining,
                                         session.balance().town.restockQuantity));
@@ -470,7 +473,9 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                             ImGui::PushID(identifier.c_str());
                             const int availableQuantity = stack->instanceId.empty()
                                 ? stack->quantity : 1;
-                            ImGui::Text("%s x%d — %d stones each", item->second.name.c_str(),
+                            const std::string sellName = session.materialDisplayName(stack->itemId);
+                            ImGui::Text("%s x%d — %d stones each", sellName.empty()
+                                ? item->second.name.c_str() : sellName.c_str(),
                                 availableQuantity, session.towns().sellPrice(character, item->second));
                             ImGui::SameLine();
                             if (ImGui::Button("Sell")) {
@@ -508,6 +513,30 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         ImGui::TextDisabled("[appraises %s]", domains.c_str());
                     }
                     if (!npc.dialogue.empty()) ImGui::TextDisabled("  \"%s\"", npc.dialogue.c_str());
+                    if (npc.settlementId == state.currentTownId && working &&
+                        !npc.teachingKnowledgeLists.empty()) {
+                        ImGui::Indent();
+                        for (const auto& listId : npc.teachingKnowledgeLists) {
+                            const bool learned = std::find(
+                                session.state().crafting.knowledge.learnedKnowledgeLists.begin(),
+                                session.state().crafting.knowledge.learnedKnowledgeLists.end(),
+                                listId) !=
+                                session.state().crafting.knowledge.learnedKnowledgeLists.end();
+                            if (learned) continue;
+                            const auto* list = session.data().crafting().knowledgeList(listId);
+                            if (!list) continue;
+                            const std::string label = "Study " + list->name + "##teach-" +
+                                npc.persistentId + "-" + listId;
+                            if (ImGui::SmallButton(label.c_str())) {
+                                std::string message;
+                                session.beginKnowledgeStudy(listId, "", npc.persistentId, message);
+                                session.setStatus(message);
+                            }
+                            ImGui::SameLine();
+                        }
+                        ImGui::NewLine();
+                        ImGui::Unindent();
+                    }
                 }
             }
             endScrollableContent();

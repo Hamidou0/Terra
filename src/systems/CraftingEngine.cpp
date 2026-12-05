@@ -23,6 +23,22 @@ void addUnique(std::vector<std::string>& values, const std::string& value) {
     if (std::find(values.begin(), values.end(), value) == values.end()) values.push_back(value);
 }
 
+int rarityRank(const std::string& rarity) {
+    if (rarity == "legendary") return 5;
+    if (rarity == "precious") return 4;
+    if (rarity == "rare") return 3;
+    if (rarity == "uncommon") return 2;
+    return 1;
+}
+
+std::string rarityName(int rank) {
+    if (rank >= 5) return "legendary";
+    if (rank == 4) return "precious";
+    if (rank == 3) return "rare";
+    if (rank == 2) return "uncommon";
+    return "common";
+}
+
 void normalize(std::unordered_map<std::string, double>& values) {
     double total = 0.0;
     for (const auto& [key, value] : values) {
@@ -504,11 +520,18 @@ std::string CraftingEngine::qualityGrade(double score) const {
 core::CraftedItemInstance CraftingEngine::generateItem(
         const core::Batch& batch, const core::SchematicDefinition& schematic,
         const core::OutputFamilyDefinition& family, const core::CraftRequest& request,
-        double fit, double control) const {
+        double fit, double control, int itemTier) const {
     core::CraftedItemInstance item;
     item.family = family.id;
     item.templateId = schematic.outputTemplate;
+    item.tier = itemTier;
     item.creatorId = request.creatorId;
+    int bestRarity = 1;
+    for (const auto& lot : request.lots) {
+        if (const auto* material = registry_.material(lot.materialId))
+            bestRarity = std::max(bestRarity, rarityRank(material->rarity));
+    }
+    item.rarity = rarityName(bestRarity);
     item.fingerprint = fingerprint(batch, request.plan);
     item.instanceId = "crafted_" + item.fingerprint.substr(0, 16);
     item.quality = batch.quality;
@@ -531,32 +554,62 @@ core::CraftedItemInstance CraftingEngine::generateItem(
         const auto it = batch.properties.find(name);
         if (it != batch.properties.end()) item.properties[name] = it->second;
     }
+    const double rarityPower = [&item]() {
+        if (item.rarity == "legendary") return 1.55;
+        if (item.rarity == "precious") return 1.32;
+        if (item.rarity == "rare") return 1.18;
+        if (item.rarity == "uncommon") return 1.08;
+        return 1.0;
+    }();
+    const double tierPower = registry_.itemPower(item.tier) * rarityPower;
+    const double durabilityPower = std::pow(tierPower, 0.85);
     if (family.category == "consumable") {
-        item.stats["healing"] = property("potency") * 5.0;
-        item.stats["qiRestore"] = property("potency") * 4.0;
+        item.stats["healing"] = property("potency") * 5.0 * tierPower;
+        item.stats["qiRestore"] = property("potency") * 4.0 * tierPower;
         item.stats["stability"] = property("stability");
         item.stats["toxicity"] = property("toxicity");
         item.stats["durationHours"] = property("duration");
     } else if (family.category == "weapon") {
-        item.stats["physicalDamage"] = 2.0 + property("edge") * 1.2;
-        item.stats["soulDamage"] = property("resonance") * 0.5;
-        item.stats["maximumDurability"] = property("durability");
+        item.stats["physicalDamage"] = (2.0 + property("edge") * 1.2) * tierPower;
+        item.stats["soulDamage"] = property("resonance") * 0.5 * tierPower;
+        item.stats["maximumDurability"] = property("durability") * durabilityPower;
         item.stats["runeSlots"] = property("runeCapacity");
     } else if (family.category == "armor") {
-        item.stats["physicalDefense"] = property("toughness") * 0.8 +
-            property("hardness") * 0.5;
+        item.stats["physicalDefense"] = (property("toughness") * 0.8 +
+            property("hardness") * 0.5) * tierPower;
         item.stats["physicalReductionPercent"] = std::min(0.5,
             property("toughness") * 0.02);
-        item.stats["absorptionCap"] = property("durability") * 0.05;
-        item.stats["maximumDurability"] = property("durability");
+        item.stats["absorptionCap"] = property("durability") * 0.05 * tierPower;
+        item.stats["maximumDurability"] = property("durability") * durabilityPower;
     } else {
-        item.stats["potency"] = property("potency");
+        item.stats["potency"] = property("potency") * tierPower;
         item.stats["purity"] = property("purity");
     }
     item.maximumDurability = family.baseDurability > 0.0
-        ? static_cast<int>(std::round(family.baseDurability + property("durability") * 0.2))
+        ? static_cast<int>(std::round((family.baseDurability + property("durability") * 0.2) *
+            durabilityPower))
         : 0;
     item.durability = item.maximumDurability;
+    // Authored requirements are tier-0 baselines. Scale them by the same
+    // attribute curve that governs realm entry so a realm-N item expects a
+    // realm-N cultivator.
+    const auto* tierDefinition = registry_.materialTier(item.tier);
+    const double attributeScale = tierDefinition
+        ? tierDefinition->expectedAttribute / 5.0 : 1.0;
+    for (const auto& [attributeId, value] : schematic.attributeRequirements)
+        item.attributeRequirements[attributeId] = value * attributeScale;
+    const int realmGap = std::max(0, itemTier - request.realmTier);
+    if (realmGap > 0) {
+        const double penalty = std::pow(0.7, static_cast<double>(realmGap));
+        for (auto& [key, value] : item.stats) {
+            if (key == "runeSlots" || key == "durationHours") continue;
+            value *= penalty;
+        }
+        item.maximumDurability = std::max(1, static_cast<int>(std::round(
+            item.maximumDurability * penalty)));
+        item.durability = item.maximumDurability;
+        addUnique(item.defects, "realmBacklash");
+    }
     return item;
 }
 
@@ -693,7 +746,7 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
                 result.error = "Slag output family is missing";
                 return result;
             }
-            result.item = generateItem(result.batch, failed, *slagFamily, request, 0.0, 0.5);
+            result.item = generateItem(result.batch, failed, *slagFamily, request, 0.0, 0.5, 0);
             result.item.name = "Unstable Mixture";
             result.item.baseName = result.item.name;
             result.item.templateId = "slag";
@@ -717,6 +770,25 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
     }
 
     result.fingerprint = fingerprint(result.batch, request.plan);
+    double weightedTier = 0.0;
+    double tierWeight = 0.0;
+    for (const auto& lot : request.lots) {
+        if (const auto* material = registry_.material(lot.materialId)) {
+            weightedTier += static_cast<double>(material->tier) * lot.quantity;
+            tierWeight += lot.quantity;
+        }
+    }
+    const int materialTier = tierWeight > 0.0
+        ? static_cast<int>(std::lround(weightedTier / tierWeight)) : schematic->tier;
+    // The ingredients determine the actual output band. A high-tier recipe fed
+    // low-tier materials produces a correspondingly weaker item, while
+    // high-tier materials can raise a lower-tier recipe into a dangerous
+    // overreach.
+    const int itemTier = materialTier;
+    const int realmGap = std::max(0, itemTier - request.realmTier);
+    if (realmGap > 0)
+        result.fit = clamp(result.fit * std::pow(0.65, static_cast<double>(realmGap)),
+            0.0, 1.0);
     const auto* family = registry_.outputFamily(schematic->family);
     if (!family) {
         result.error = "Schematic references an unknown output family: " + schematic->family;
@@ -737,7 +809,7 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
     else if (result.fit >= registry_.balance().lowFitThreshold) result.outcome = "unstable";
     else result.outcome = "slag";
 
-    const double control = request.plan.operations.empty() ? 0.5 : [&]() {
+    double control = request.plan.operations.empty() ? 0.5 : [&]() {
         double total = 0.0;
         for (const auto& operationId : request.plan.operations) {
             const auto* process = registry_.process(operationId);
@@ -745,6 +817,8 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
         }
         return total / static_cast<double>(request.plan.operations.size());
     }();
+    if (realmGap > 0)
+        control *= std::pow(0.7, static_cast<double>(realmGap));
 
     result.family = result.outcome == "slag" ? "slag" : family->id;
     result.success = result.fit >= registry_.balance().mediumFitThreshold &&
@@ -752,14 +826,17 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
     if (!result.success)
         result.failureReason = result.outcome == "dangerous"
             ? "The batch overshot a dangerous target range"
-            : "The batch did not match the schematic closely enough";
+            : (realmGap > 0
+                ? "The material's realm pressure overwhelms your control"
+                : "The batch did not match the schematic closely enough");
 
     const core::OutputFamilyDefinition* outputFamily = family;
     if (result.outcome == "slag") {
         outputFamily = registry_.outputFamily("slag");
         if (!outputFamily) outputFamily = family;
     }
-    result.item = generateItem(result.batch, *schematic, *outputFamily, request, result.fit, control);
+    result.item = generateItem(result.batch, *schematic, *outputFamily, request, result.fit,
+        control, itemTier);
     result.item.baseName = result.item.name;
     result.item.matchedSchematicId = schematic->id;
     if (result.freeCraft && result.success) {
