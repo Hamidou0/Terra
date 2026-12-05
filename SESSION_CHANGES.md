@@ -504,3 +504,19 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraRPG.exe` launches and remains running.
 
+## 42. Process amounts and recipe proximity
+
+- Added per-process amount/intensity ranges to process data: grind 1-10, boil 1-10, Qi infusion 1-1000, smelt 1-10000, hammering 1-10, quench 1-100, and channel Qi 1-1000. Other operations use configured defaults.
+- Added schematic target-amount ranges for each MVP recipe. For example, Qi Gathering Pill targets grind 2-4, boil 1-3, and Qi infusion 300-700.
+- Process amounts now scale operation effects and losses, not just fit: higher intensity applies stronger composition/trait changes, higher volatile loss, and higher material/potency losses.
+- Added amount fit to evaluation. Amounts inside the schematic target score full fit; amounts outside the range reduce final fit and product quality. The result reports both schematic fit and amount fit.
+- Process amounts are part of the deterministic fingerprint and are persisted in process plans.
+- Crafting screen now shows each selected operation's editable amount, its allowed range, and the schematic's target range.
+- Added regression tests for full amount fit, out-of-target fit reduction, amount-sensitive fingerprints, and invalid amount rejection.
+
+## 43. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraRPG.exe` launches and remains running.
+

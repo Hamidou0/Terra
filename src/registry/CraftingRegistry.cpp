@@ -280,6 +280,9 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             process.name = text(entry, "name", process.id);
             process.domain = text(entry, "domain", "alchemy");
             process.timeHours = number(entry, "timeHours", process.timeHours);
+            process.minimumAmount = number(entry, "minimumAmount", process.minimumAmount);
+            process.maximumAmount = number(entry, "maximumAmount", process.maximumAmount);
+            process.defaultAmount = number(entry, "defaultAmount", process.defaultAmount);
             process.attribute = text(entry, "attribute", process.attribute);
             process.skill = text(entry, "skill", process.skill);
             process.scoreWeights = readMap(entry, "scoreWeights");
@@ -301,6 +304,10 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             if (process.domain != "alchemy" && process.domain != "forging")
                 throw std::runtime_error("Unknown process domain: " + process.id);
             if (process.timeHours < 0.0) throw std::runtime_error("Negative process time: " + process.id);
+            if (process.minimumAmount < 0.0 || process.maximumAmount <= process.minimumAmount ||
+                process.defaultAmount < process.minimumAmount ||
+                process.defaultAmount > process.maximumAmount)
+                throw std::runtime_error("Invalid process amount range: " + process.id);
             if (process.losses.massFraction < 0.0 || process.losses.massFraction > 1.0 ||
                 process.losses.potencyFraction < 0.0 || process.losses.potencyFraction > 1.0 ||
                 process.losses.spiritualFraction < 0.0 || process.losses.spiritualFraction > 1.0)
@@ -373,7 +380,14 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             schematic.targetComposition = readRanges(entry, "targetComposition");
             schematic.targetTraits = readRanges(entry, "targetTraits");
             schematic.targetProperties = readRanges(entry, "targetProperties");
+            schematic.targetOperationAmounts = readRanges(entry, "targetOperationAmounts");
             schematic.weights = readMap(entry, "weights");
+            for (const auto& [processId, range] : schematic.targetOperationAmounts) {
+                (void)range;
+                if (!processIndex_.contains(processId))
+                    throw std::runtime_error("Schematic references unknown target process: " +
+                        schematic.id + " -> " + processId);
+            }
             if (!outputFamilyIndex_.contains(schematic.family))
                 throw std::runtime_error("Schematic references unknown family: " + schematic.id);
             if (schematic.outputTemplate.empty())

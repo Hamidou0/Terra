@@ -3,6 +3,7 @@
 #include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
 
@@ -32,6 +33,13 @@ core::CraftRequest CraftingScreen::buildRequest(const app::GameSession& session)
             request.lots.push_back({material.id, static_cast<double>(it->second)});
     }
     request.plan.operations = operations_;
+    request.plan.operationAmounts.clear();
+    for (std::size_t index = 0; index < operations_.size(); ++index) {
+        const auto* process = session.data().crafting().process(operations_[index]);
+        const double fallback = process ? process->defaultAmount : 1.0;
+        request.plan.operationAmounts.push_back(index < operationAmounts_.size()
+            ? static_cast<double>(operationAmounts_[index]) : fallback);
+    }
     request.plan.scores = scores_;
     request.creatorId = session.character().name;
     request.skillLevel = request.domain == "forging"
@@ -99,9 +107,22 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
 
 void CraftingScreen::drawProcessPlanner(app::GameSession& session) {
     const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
+    const core::SchematicDefinition* selectedSchematic = nullptr;
+    {
+        std::vector<const core::SchematicDefinition*> filtered;
+        for (const auto& schematic : session.data().crafting().schematics())
+            if (schematic.requiredSkill == domain) filtered.push_back(&schematic);
+        if (!filtered.empty()) {
+            const int index = std::clamp(schematicIndex_, 0, static_cast<int>(filtered.size()) - 1);
+            selectedSchematic = filtered[static_cast<std::size_t>(index)];
+        }
+    }
     ImGui::Text("Process plan");
     ImGui::SameLine();
-    if (ImGui::SmallButton("Clear")) operations_.clear();
+    if (ImGui::SmallButton("Clear")) {
+        operations_.clear();
+        operationAmounts_.clear();
+    }
     if (ImGui::BeginTable("process-available", 2,
         ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextRow();
@@ -109,27 +130,59 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session) {
         ImGui::TextDisabled("Available");
         for (const auto& process : session.data().crafting().processes()) {
             if (process.domain != domain) continue;
-            if (ImGui::Button((process.name + "##add-" + process.id).c_str()))
+            if (ImGui::Button((process.name + "##add-" + process.id).c_str())) {
                 operations_.push_back(process.id);
+                operationAmounts_.push_back(static_cast<int>(std::lround(process.defaultAmount)));
+            }
             if (ImGui::IsItemHovered()) {
                 ImGui::BeginTooltip();
                 ImGui::Text("%.2f h | %s | %s", process.timeHours,
                     flight(process.attribute).c_str(), flight(process.kind).c_str());
+                ImGui::Text("Amount %.0f..%.0f, default %.0f", process.minimumAmount,
+                    process.maximumAmount, process.defaultAmount);
                 ImGui::EndTooltip();
             }
         }
         ImGui::TableNextColumn();
-        ImGui::TextDisabled("Selected order");
+        ImGui::TextDisabled("Selected order and amount");
         for (std::size_t index = 0; index < operations_.size(); ++index) {
             const auto* process = session.data().crafting().process(operations_[index]);
+            if (operationAmounts_.size() <= index)
+                operationAmounts_.resize(index + 1,
+                    process ? static_cast<int>(std::lround(process->defaultAmount)) : 1);
             ImGui::PushID(static_cast<int>(index));
             ImGui::Text("%zu. %s", index + 1, process ? process->name.c_str() : operations_[index].c_str());
+            if (process) {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(110.0f);
+                int amount = std::clamp(operationAmounts_[index],
+                    static_cast<int>(std::lround(process->minimumAmount)),
+                    static_cast<int>(std::lround(process->maximumAmount)));
+                if (ImGui::InputInt(("##amount-" + process->id).c_str(), &amount, 1, 10))
+                    operationAmounts_[index] = amount;
+                operationAmounts_[index] = std::clamp(operationAmounts_[index],
+                    static_cast<int>(std::lround(process->minimumAmount)),
+                    static_cast<int>(std::lround(process->maximumAmount)));
+                if (ImGui::IsItemHovered())
+                    ImGui::SetTooltip("Range %.0f..%.0f", process->minimumAmount,
+                        process->maximumAmount);
+                if (selectedSchematic) {
+                    const auto target = selectedSchematic->targetOperationAmounts.find(process->id);
+                    if (target != selectedSchematic->targetOperationAmounts.end())
+                        ImGui::SameLine(),
+                        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                            "target %.0f..%.0f", target->second.minimum, target->second.maximum);
+                }
+            }
             ImGui::SameLine();
-            if (ImGui::SmallButton("Up") && index > 0)
+            if (ImGui::SmallButton("Up") && index > 0) {
                 std::swap(operations_[index], operations_[index - 1]);
+                std::swap(operationAmounts_[index], operationAmounts_[index - 1]);
+            }
             ImGui::SameLine();
             if (ImGui::SmallButton("X")) {
                 operations_.erase(operations_.begin() + static_cast<std::ptrdiff_t>(index));
+                operationAmounts_.erase(operationAmounts_.begin() + static_cast<std::ptrdiff_t>(index));
                 ImGui::PopID();
                 break;
             }
@@ -138,6 +191,8 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session) {
     }
     ImGui::EndTable();
     ImGui::Text("Execution scores");
+    ImGui::TextDisabled("These simulate minigame control: accuracy, timing, stability, precision, "
+        "Qi binding, and overwork. Process amounts above are separate recipe quantities.");
     const auto slider = [](const char* label, double& value) {
         float temporary = static_cast<float>(value);
         ImGui::SetNextItemWidth(180.0f);
@@ -166,8 +221,8 @@ void CraftingScreen::drawResult(app::GameSession& session) {
         ImGui::TextColored(ImVec4(0.9f, 0.45f, 0.35f, 1.0f), "Invalid: %s", result.error.c_str());
         return;
     }
-    ImGui::Text("Family: %s | Outcome: %s | Fit %.2f", result.family.c_str(),
-        result.outcome.c_str(), result.fit);
+    ImGui::Text("Family: %s | Outcome: %s | Fit %.2f | Amount fit %.2f",
+        result.family.c_str(), result.outcome.c_str(), result.fit, result.amountFit);
     ImGui::Text("Output: %s (%s)", result.item.name.c_str(), result.item.qualityGrade.c_str());
     if (!result.failureReason.empty())
         ImGui::TextColored(ImVec4(0.9f, 0.65f, 0.35f, 1.0f), "%s", result.failureReason.c_str());

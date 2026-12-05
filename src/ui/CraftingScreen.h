@@ -22,6 +22,7 @@ private:
     int schematicIndex_{0};
     std::unordered_map<std::string, int> quantities_;
     std::vector<std::string> operations_;
+    std::vector<int> operationAmounts_;
     core::ExecutionScores scores_;
     core::CraftResult preview_;
     core::CraftResult lastResult_;

@@ -22,8 +22,14 @@ public:
     // Applies one operation to the batch. The operation is not applied when it
     // is structurally invalid (unknown id, wrong domain, unmet ordering rule).
     bool applyOperation(core::Batch& batch, const core::ProcessDefinition& process,
-                        const core::ExecutionScores& scores, double skillLevel,
+                        double amount, const core::ExecutionScores& scores, double skillLevel,
                         std::string& error) const;
+    // Compatibility overload using the process's configured default amount.
+    bool applyOperation(core::Batch& batch, const core::ProcessDefinition& process,
+                        const core::ExecutionScores& scores, double skillLevel,
+                        std::string& error) const {
+        return applyOperation(batch, process, process.defaultAmount, scores, skillLevel, error);
+    }
 
     // Full deterministic evaluation: combine, process, interact, fit, and
     // generate an output instance. Invalid input returns valid=false.

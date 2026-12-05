@@ -48,6 +48,7 @@ struct Command {
     std::string craftingDomain{"alchemy"};
     std::vector<MaterialLot> materials;
     std::vector<std::string> operations;
+    std::vector<double> operationAmounts;
     ExecutionScores craftingScores;
 };
 

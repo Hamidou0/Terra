@@ -12,6 +12,7 @@
       "targetComposition": {"plant": [0.25, 0.80], "spirit": [0.05, 0.35]},
       "targetTraits": {"medicinal": [1.0, 5.0], "spiritualDensity": [1.0, 4.0], "toxicity": [0.0, 0.40], "volatility": [0.0, 1.50]},
       "targetProperties": {"potency": [1.5, 5.0], "stability": [1.5, 5.0]},
+      "targetOperationAmounts": {"grind": [2, 4], "boil": [1, 3], "infuse_qi": [300, 700]},
       "weights": {"composition": 0.25, "traits": 0.40, "properties": 0.35}
     },
     {
@@ -25,6 +26,7 @@
       "targetComposition": {"plant": [0.35, 0.85], "spirit": [0.03, 0.30]},
       "targetTraits": {"medicinal": [2.0, 6.0], "toxicity": [0.0, 0.30], "spiritualDensity": [0.5, 3.5]},
       "targetProperties": {"potency": [2.0, 4.5], "stability": [1.5, 4.0]},
+      "targetOperationAmounts": {"grind": [2, 5], "boil": [1, 3], "infuse_qi": [100, 400]},
       "weights": {"composition": 0.20, "traits": 0.50, "properties": 0.30}
     },
     {
@@ -38,6 +40,7 @@
       "targetComposition": {"plant": [0.25, 0.75], "water": [0.05, 0.40]},
       "targetTraits": {"medicinal": [0.5, 4.0], "fireResonance": [1.0, 5.0], "volatility": [0.0, 3.0]},
       "targetProperties": {"potency": [1.0, 4.0], "stability": [1.0, 3.5]},
+      "targetOperationAmounts": {"grind": [1, 4], "boil": [2, 4], "infuse_qi": [100, 300]},
       "weights": {"composition": 0.20, "traits": 0.45, "properties": 0.35}
     },
     {
@@ -51,6 +54,7 @@
       "targetComposition": {"metal": [0.35, 0.80], "mineral": [0.05, 0.40]},
       "targetTraits": {"hardness": [2.0, 7.0], "toughness": [1.0, 5.0], "metalResonance": [1.0, 5.0]},
       "targetProperties": {"hardness": [2.0, 7.0], "toughness": [1.0, 5.0], "durability": [40.0, 170.0], "edge": [2.0, 9.0]},
+      "targetOperationAmounts": {"smelt": [6000, 7400], "hammer_impurities": [4, 6], "quench": [30, 70]},
       "weights": {"composition": 0.20, "traits": 0.35, "properties": 0.45}
     },
     {
@@ -64,6 +68,7 @@
       "targetComposition": {"hide": [0.45, 0.90], "beast": [0.05, 0.40]},
       "targetTraits": {"toughness": [1.5, 6.0], "elasticity": [0.5, 4.0]},
       "targetProperties": {"durability": [30.0, 130.0], "flexibility": [1.0, 4.0]},
+      "targetOperationAmounts": {"smelt": [5000, 7000], "hammer_impurities": [3, 5], "quench": [20, 60]},
       "weights": {"composition": 0.25, "traits": 0.40, "properties": 0.35}
     }
   ]

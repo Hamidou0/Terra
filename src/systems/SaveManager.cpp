@@ -309,13 +309,17 @@ core::ExecutionScores executionScoresFromJson(const json& source) {
 }
 
 json toJson(const core::ProcessPlan& plan) {
-    return {{"operations", plan.operations}, {"scores", toJson(plan.scores)}};
+    return {{"operations", plan.operations},
+            {"operationAmounts", plan.operationAmounts},
+            {"scores", toJson(plan.scores)}};
 }
 
 core::ProcessPlan processPlanFromJson(const json& source) {
     core::ProcessPlan plan;
     if (source.contains("operations"))
         plan.operations = source.at("operations").get<std::vector<std::string>>();
+    if (source.contains("operationAmounts"))
+        plan.operationAmounts = source.at("operationAmounts").get<std::vector<double>>();
     if (source.contains("scores")) plan.scores = executionScoresFromJson(source.at("scores"));
     return plan;
 }

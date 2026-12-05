@@ -193,11 +193,18 @@ double CraftingEngine::operationControl(const core::ProcessDefinition& process,
 }
 
 bool CraftingEngine::applyOperation(core::Batch& batch, const core::ProcessDefinition& process,
-                                    const core::ExecutionScores& scores, double skillLevel,
-                                    std::string& error) const {
+                                    double amount, const core::ExecutionScores& scores,
+                                    double skillLevel, std::string& error) const {
     error.clear();
     if (process.domain != "alchemy" && process.domain != "forging") {
         error = "Unknown crafting domain for process: " + process.id;
+        return false;
+    }
+    if (!std::isfinite(amount) || amount < process.minimumAmount ||
+        amount > process.maximumAmount) {
+        error = "Amount for '" + process.id + "' must be between " +
+            std::to_string(process.minimumAmount) + " and " +
+            std::to_string(process.maximumAmount);
         return false;
     }
     if (!process.requiresAnyPrevious.empty()) {
@@ -221,7 +228,9 @@ bool CraftingEngine::applyOperation(core::Batch& batch, const core::ProcessDefin
     const double repeatEfficiency = process.refines
         ? std::pow(registry_.balance().repeatedOperationEfficiency, priorCount)
         : 1.0;
-    const double effect = control * repeatEfficiency;
+    const double amountRatio = amount / std::max(0.001, process.defaultAmount);
+    const double intensity = clamp(0.5 + 0.5 * amountRatio, 0.25, 2.0);
+    const double effect = control * repeatEfficiency * intensity;
     batch.processHistory.push_back(process.id);
 
     for (const auto& [category, delta] : process.compositionChanges) {
@@ -240,7 +249,8 @@ bool CraftingEngine::applyOperation(core::Batch& batch, const core::ProcessDefin
         const double binding = traitValue(batch, "binding");
         const double protectedFraction = clamp(binding / (binding + 2.0), 0.0, 1.0);
         const double volatility = traitValue(batch, "volatility");
-        const double loss = volatility * process.volatileLossScale * 0.5 * (1.0 - protectedFraction);
+        const double loss = volatility * process.volatileLossScale * 0.5 *
+            (1.0 - protectedFraction) * clamp(amountRatio, 0.25, 2.0);
         batch.traits["volatility"] = std::max(0.0, volatility - loss);
     }
 
@@ -254,7 +264,8 @@ bool CraftingEngine::applyOperation(core::Batch& batch, const core::ProcessDefin
         }
     }
 
-    const double lossScale = 1.0 - 0.25 * control;
+    const double amountLossScale = clamp(0.5 + 0.5 * amountRatio, 0.5, 1.5);
+    const double lossScale = (1.0 - 0.25 * control) * amountLossScale;
     batch.mass = std::max(0.0, batch.mass * (1.0 - process.losses.massFraction * lossScale));
     batch.potency = std::max(0.0, batch.potency * (1.0 - process.losses.potencyFraction * lossScale));
     batch.spiritualDensity = std::max(0.0,
@@ -463,7 +474,11 @@ std::string CraftingEngine::fingerprint(const core::Batch& batch,
     }
     std::sort(traitKeys.begin(), traitKeys.end());
     for (const auto& key : traitKeys) source << "|t:" << key << ':' << batch.traits.at(key);
-    for (const auto& operation : plan.operations) source << "|op:" << operation;
+    for (std::size_t index = 0; index < plan.operations.size(); ++index) {
+        source << "|op:" << plan.operations[index];
+        if (index < plan.operationAmounts.size())
+            source << "@" << plan.operationAmounts[index];
+    }
     source << "|scores:" << plan.scores.accuracy << ':' << plan.scores.timing << ':'
            << plan.scores.stability << ':' << plan.scores.precision << ':'
            << plan.scores.qiBinding << ':' << plan.scores.overwork;
@@ -597,13 +612,38 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
             result.error = "Process '" + operationId + "' is not available in domain " + request.domain;
             return result;
         }
-        if (!applyOperation(result.batch, *process, request.plan.scores, request.skillLevel, result.error))
+        const double amount = index < request.plan.operationAmounts.size()
+            ? request.plan.operationAmounts[index] : process->defaultAmount;
+        if (!applyOperation(result.batch, *process, amount, request.plan.scores,
+            request.skillLevel, result.error))
             return result;
     }
     applyInteractions(result.batch);
     deriveProperties(result.batch);
     clampBudgets(result.batch);
     result.fit = fitScore(result.batch, *schematic);
+    double amountDistance = 0.0;
+    int amountCount = 0;
+    for (const auto& [processId, range] : schematic->targetOperationAmounts) {
+        double actual = 0.0;
+        for (std::size_t index = 0; index < request.plan.operations.size(); ++index) {
+            if (request.plan.operations[index] != processId) continue;
+            actual = index < request.plan.operationAmounts.size()
+                ? request.plan.operationAmounts[index]
+                : (registry_.process(processId) ? registry_.process(processId)->defaultAmount : 0.0);
+            break;
+        }
+        if (actual < range.minimum) {
+            amountDistance += (range.minimum - actual) / std::max(0.001, range.minimum);
+        } else if (actual > range.maximum) {
+            amountDistance += (actual - range.maximum) / std::max(0.001, range.maximum * 0.25);
+        }
+        ++amountCount;
+    }
+    result.amountFit = amountCount > 0
+        ? clamp(1.0 - amountDistance / amountCount, 0.0, 1.0) : 1.0;
+    if (amountCount > 0)
+        result.fit = clamp(result.fit * (0.75 + 0.25 * result.amountFit), 0.0, 1.0);
     result.fingerprint = fingerprint(result.batch, request.plan);
     result.defects = result.batch.defects;
     result.byproducts = result.batch.byproducts;

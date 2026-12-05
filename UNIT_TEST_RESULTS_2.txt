@@ -13,7 +13,7 @@ Targets:
 Focused test executable
 -----------------------
 Command: .\build\Debug\TerraTests.exe
-Result: All 1563 Terra domain checks passed.
+Result: All 1569 Terra domain checks passed.
 
 Full CTest
 ----------
@@ -41,6 +41,10 @@ New coverage added after the first test run
 - Legacy equipment slot -> itemId references migrate to the matching instance ID.
 - Crafting evaluator version survives save/load.
 - Generated forged weapon equips by instance ID, resolves stored generated stats, and contributes effective physical damage.
+- Process amounts inside schematic target ranges score full amount fit.
+- Out-of-target but in-range amounts reduce amount fit and final fit.
+- Amount changes alter the deterministic fingerprint.
+- Amounts outside a process's configured range are rejected.
 
 Failures
 --------
@@ -58,6 +62,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1563/1563 passed.
+- Unit checks: 1569/1569 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

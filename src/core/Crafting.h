@@ -79,6 +79,11 @@ struct ProcessDefinition {
     std::string name;
     std::string domain; // alchemy or forging
     double timeHours{0.5};
+    // Amount/intensity range for this process. Amounts are compared against
+    // schematic target ranges and also scale the operation's effects.
+    double minimumAmount{1.0};
+    double maximumAmount{10.0};
+    double defaultAmount{5.0};
     std::string attribute{"dexterity"};
     std::string skill{"alchemy"};
     std::unordered_map<std::string, double> scoreWeights;
@@ -107,6 +112,8 @@ struct ExecutionScores {
 
 struct ProcessPlan {
     std::vector<std::string> operations;
+    // Parallel to operations. Missing entries use each process's default.
+    std::vector<double> operationAmounts;
     ExecutionScores scores;
 };
 
@@ -136,6 +143,9 @@ struct SchematicDefinition {
     std::unordered_map<std::string, Range> targetComposition;
     std::unordered_map<std::string, Range> targetTraits;
     std::unordered_map<std::string, Range> targetProperties;
+    // Process ID -> preferred amount/intensity range. Closeness improves the
+    // final fit; being outside the range weakens the result.
+    std::unordered_map<std::string, Range> targetOperationAmounts;
     std::unordered_map<std::string, double> weights;
 };
 
@@ -253,6 +263,7 @@ struct CraftResult {
     std::string family;
     std::string outcome;
     double fit{0.0};
+    double amountFit{1.0};
     Batch batch;
     CraftedItemInstance item;
     std::vector<std::string> defects;

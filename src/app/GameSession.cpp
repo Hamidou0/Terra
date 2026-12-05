@@ -642,6 +642,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             request.schematicId = command.targetId;
             request.domain = command.craftingDomain;
             request.plan.operations = command.operations;
+            request.plan.operationAmounts = command.operationAmounts;
             request.plan.scores = command.craftingScores;
             request.creatorId = character().name;
             const auto& knowledge = state_.crafting.knowledge;

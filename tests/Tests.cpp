@@ -2859,6 +2859,28 @@ int main() {
         check(craftingEngine.evaluate(changedScores).fingerprint != first.fingerprint,
             "changing execution scores changes the fingerprint");
 
+        terra::core::CraftRequest targeted = request;
+        targeted.plan.operationAmounts = {3.0, 2.0, 500.0};
+        const auto targetedResult = craftingEngine.evaluate(targeted);
+        check(targetedResult.valid && targetedResult.amountFit > 0.99,
+            "amounts inside the schematic target range score full amount fit");
+
+        terra::core::CraftRequest overshot = request;
+        overshot.plan.operationAmounts = {10.0, 10.0, 1000.0};
+        const auto overshotResult = craftingEngine.evaluate(overshot);
+        check(overshotResult.valid, "out-of-target but in-range amounts are a valid experiment");
+        check(overshotResult.amountFit < targetedResult.amountFit,
+            "amounts farther from the target range reduce amount fit");
+        check(overshotResult.fit < targetedResult.fit,
+            "amount distance reduces final schematic fit");
+        check(overshotResult.fingerprint != targetedResult.fingerprint,
+            "changing process amounts changes the fingerprint");
+
+        terra::core::CraftRequest invalidAmount = request;
+        invalidAmount.plan.operationAmounts = {3.0, 2.0, 1001.0};
+        check(!craftingEngine.evaluate(invalidAmount).valid,
+            "amounts outside the process range are rejected");
+
         // Map insertion order cannot leak into the fingerprint.
         terra::core::Batch mapA = first.batch;
         terra::core::Batch mapB;
