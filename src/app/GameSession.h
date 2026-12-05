@@ -116,6 +116,7 @@ private:
     std::vector<core::DomainEvent> events_;
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;
+    int lastStarvationEventDay_{-1};
     std::string savePath_;
     std::string status_;
 };

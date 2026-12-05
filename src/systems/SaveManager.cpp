@@ -207,7 +207,8 @@ core::CultivationMethodState methodFromJson(const json& source) {
 json toJson(const core::Inventory& inventory) {
     json stacks = json::array();
     for (const auto& stack : inventory.stacks)
-        stacks.push_back({{"itemId", stack.itemId}, {"quantity", stack.quantity}, {"durability", stack.durability}});
+        stacks.push_back({{"itemId", stack.itemId}, {"quantity", stack.quantity},
+            {"durability", stack.durability}, {"runes", stack.runes}});
     return {{"maximumWeight", inventory.maximumWeight}, {"carriedWeight", inventory.carriedWeight},
             {"stacks", stacks}, {"equipmentSlots", inventory.equipmentSlots}};
 }
@@ -222,6 +223,8 @@ core::Inventory inventoryFromJson(const json& source) {
             stack.itemId = stackJson.value("itemId", std::string{});
             stack.quantity = stackJson.value("quantity", 0);
             stack.durability = stackJson.value("durability", 100);
+            if (stackJson.contains("runes"))
+                stack.runes = stackJson.at("runes").get<std::vector<std::string>>();
             if (!stack.itemId.empty() && stack.quantity > 0) inventory.stacks.push_back(std::move(stack));
         }
     }

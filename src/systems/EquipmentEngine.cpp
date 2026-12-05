@@ -189,13 +189,17 @@ double EquipmentEngine::effectiveWeaponPhysical(const core::Character& character
     const auto evaluation = evaluate(character, item);
     if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) return 0.0;
     double multiplier = evaluation.multiplier * anatomyCondition(character, item);
+    if (!item.scalingAttribute.empty()) {
+        multiplier *= 1.0 + std::max(0.0,
+            core::effectiveAttributeValue(character, item.scalingAttribute)) * item.scalingPerPoint;
+    }
     if (!item.elementId.empty()) {
         const auto affinity = character.affinities.find(item.elementId);
         if (affinity != character.affinities.end())
             multiplier *= 1.0 + std::max(0.0, affinity->second.currentValue) *
                 balance_.affinity.techniqueDamagePerPoint;
     }
-    return weaponPhysical(item) * multiplier;
+    return (weaponPhysical(item) + runeDamage(character, item.id)) * multiplier;
 }
 
 double EquipmentEngine::effectiveWeaponSoul(const core::Character& character,
@@ -203,13 +207,125 @@ double EquipmentEngine::effectiveWeaponSoul(const core::Character& character,
     const auto evaluation = evaluate(character, item);
     if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) return 0.0;
     double multiplier = evaluation.multiplier * anatomyCondition(character, item);
+    if (!item.scalingAttribute.empty()) {
+        multiplier *= 1.0 + std::max(0.0,
+            core::effectiveAttributeValue(character, item.scalingAttribute)) * item.scalingPerPoint;
+    }
     if (!item.elementId.empty()) {
         const auto affinity = character.affinities.find(item.elementId);
         if (affinity != character.affinities.end())
             multiplier *= 1.0 + std::max(0.0, affinity->second.currentValue) *
                 balance_.affinity.techniqueDamagePerPoint;
     }
-    return weaponSoul(item) * multiplier;
+    return (weaponSoul(item) + runeSoulDamage(character, item.id)) * multiplier;
+}
+
+double EquipmentEngine::runeDamage(const core::Character& character,
+                                   const std::string& itemId) const {
+    double total = 0.0;
+    for (const auto& stack : character.inventory.stacks) {
+        if (stack.itemId != itemId) continue;
+        for (const auto& runeId : stack.runes) {
+            const auto rune = items_.items().find(runeId);
+            if (rune != items_.items().end()) total += itemStat(rune->second, "physicalDamage");
+        }
+        break;
+    }
+    return total;
+}
+
+double EquipmentEngine::runeSoulDamage(const core::Character& character,
+                                       const std::string& itemId) const {
+    double total = 0.0;
+    for (const auto& stack : character.inventory.stacks) {
+        if (stack.itemId != itemId) continue;
+        for (const auto& runeId : stack.runes) {
+            const auto rune = items_.items().find(runeId);
+            if (rune != items_.items().end()) total += itemStat(rune->second, "soulDamage");
+        }
+        break;
+    }
+    return total;
+}
+
+double EquipmentEngine::runePhysicalDefense(const core::Character& character,
+                                            const std::string& itemId) const {
+    double total = 0.0;
+    for (const auto& stack : character.inventory.stacks) {
+        if (stack.itemId != itemId) continue;
+        for (const auto& runeId : stack.runes) {
+            const auto rune = items_.items().find(runeId);
+            if (rune != items_.items().end()) total += itemStat(rune->second, "physicalDefense");
+        }
+        break;
+    }
+    return total;
+}
+
+double EquipmentEngine::runeSoulDefense(const core::Character& character,
+                                        const std::string& itemId) const {
+    double total = 0.0;
+    for (const auto& stack : character.inventory.stacks) {
+        if (stack.itemId != itemId) continue;
+        for (const auto& runeId : stack.runes) {
+            const auto rune = items_.items().find(runeId);
+            if (rune != items_.items().end()) total += itemStat(rune->second, "soulDefense");
+        }
+        break;
+    }
+    return total;
+}
+
+bool EquipmentEngine::socketRune(core::Character& character, const std::string& itemId,
+                                 const std::string& runeItemId, std::string& message) const {
+    const auto item = items_.items().find(itemId);
+    const auto rune = items_.items().find(runeItemId);
+    if (item == items_.items().end() || rune == items_.items().end() ||
+        rune->second.category != "rune") {
+        message = "That rune or item is not valid.";
+        return false;
+    }
+    core::InventoryStack* target = nullptr;
+    for (auto& stack : character.inventory.stacks) {
+        if (stack.itemId == itemId) { target = &stack; break; }
+    }
+    if (!target || item->second.runeSlots <= 0) {
+        message = item->second.name + " has no rune sockets.";
+        return false;
+    }
+    if (static_cast<int>(target->runes.size()) >= item->second.runeSlots) {
+        message = item->second.name + " has no free rune sockets.";
+        return false;
+    }
+    if (!character.inventory.remove(runeItemId, 1, rune->second.weight)) {
+        message = "That rune is not in the inventory.";
+        return false;
+    }
+    target->runes.push_back(runeItemId);
+    message = "Socketed " + rune->second.name + " into " + item->second.name + ".";
+    return true;
+}
+
+bool EquipmentEngine::unsocketRune(core::Character& character, const std::string& itemId,
+                                   int runeIndex, std::string& message) const {
+    for (auto& stack : character.inventory.stacks) {
+        if (stack.itemId != itemId) continue;
+        if (runeIndex < 0 || runeIndex >= static_cast<int>(stack.runes.size())) {
+            message = "That rune socket is empty.";
+            return false;
+        }
+        const std::string runeId = stack.runes[static_cast<std::size_t>(runeIndex)];
+        const auto rune = items_.items().find(runeId);
+        if (rune == items_.items().end() || !character.inventory.add(rune->second, 1)) {
+            message = "The rune cannot be removed into the pack.";
+            return false;
+        }
+        stack.runes.erase(stack.runes.begin() + runeIndex);
+        message = "Removed " + rune->second.name + " from the socket.";
+        return true;
+    }
+    message = "That item is not in the inventory.";
+    return false;
 }
 
 core::CombatSkill EquipmentEngine::applyWeapon(const core::Character& character,
@@ -257,8 +373,10 @@ void EquipmentEngine::applyArmor(const core::Character& character,
         if (durability <= 0) continue;
 
         const double multiplier = evaluation.multiplier;
-        const double physicalFlat = itemStat(item->second, "physicalDefense") * multiplier;
-        const double soulFlat = itemStat(item->second, "soulDefense") * multiplier;
+        const double physicalFlat = (itemStat(item->second, "physicalDefense") +
+            runePhysicalDefense(character, itemId)) * multiplier;
+        const double soulFlat = (itemStat(item->second, "soulDefense") +
+            runeSoulDefense(character, itemId)) * multiplier;
         combatant.armorFlatPhysicalDefense += physicalFlat;
         combatant.armorFlatSoulDefense += soulFlat;
         combatant.armorPhysicalReductionPercent += item->second.physicalReductionPercent * multiplier;

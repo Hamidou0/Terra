@@ -1,6 +1,9 @@
 #include "InventoryScreen.h"
 
 #include <imgui.h>
+#include <algorithm>
+#include <string>
+#include <vector>
 
 namespace terra::ui {
 
@@ -206,6 +209,60 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 }
             }
             ImGui::PopID();
+        }
+    }
+    if (ImGui::CollapsingHeader("Rune socketing", ImGuiTreeNodeFlags_DefaultOpen)) {
+        const auto equipped = character.inventory.equipmentSlots.find("main_hand");
+        if (equipped == character.inventory.equipmentSlots.end()) {
+            ImGui::TextDisabled("Equip a weapon with rune sockets first.");
+        } else {
+            const auto weapon = catalog.find(equipped->second);
+            core::InventoryStack* weaponStack = nullptr;
+            for (auto& stack : character.inventory.stacks)
+                if (stack.itemId == equipped->second) { weaponStack = &stack; break; }
+            if (weapon == catalog.end() || !weaponStack || weapon->second.runeSlots <= 0) {
+                ImGui::TextDisabled("The equipped weapon has no rune sockets.");
+            } else {
+                ImGui::Text("%s — sockets %d / %d", weapon->second.name.c_str(),
+                    static_cast<int>(weaponStack->runes.size()), weapon->second.runeSlots);
+                for (int i = 0; i < static_cast<int>(weaponStack->runes.size()); ++i) {
+                    const auto rune = catalog.find(weaponStack->runes[static_cast<std::size_t>(i)]);
+                    ImGui::BulletText("%s", rune == catalog.end()
+                        ? weaponStack->runes[static_cast<std::size_t>(i)].c_str()
+                        : rune->second.name.c_str());
+                    ImGui::SameLine();
+                    ImGui::PushID(i);
+                    if (ImGui::SmallButton("Remove")) {
+                        std::string message;
+                        session.equipment().unsocketRune(character, weapon->second.id, i, message);
+                        session.setStatus(message);
+                    }
+                    ImGui::PopID();
+                }
+                std::vector<const core::ItemDefinition*> runes;
+                for (const auto& stack : character.inventory.stacks) {
+                    const auto item = catalog.find(stack.itemId);
+                    if (item != catalog.end() && item->second.category == "rune")
+                        runes.push_back(&item->second);
+                }
+                if (runes.empty()) {
+                    ImGui::TextDisabled("No runes are carried.");
+                } else if (static_cast<int>(weaponStack->runes.size()) < weapon->second.runeSlots) {
+                    runeItemIndex_ = std::clamp(runeItemIndex_, 0,
+                        static_cast<int>(runes.size()) - 1);
+                    std::vector<const char*> names;
+                    for (const auto* rune : runes) names.push_back(rune->name.c_str());
+                    ImGui::SetNextItemWidth(240.0f);
+                    ImGui::Combo("Rune", &runeItemIndex_, names.data(),
+                        static_cast<int>(names.size()));
+                    if (ImGui::Button("Socket rune")) {
+                        std::string message;
+                        session.equipment().socketRune(character, weapon->second.id,
+                            runes[static_cast<std::size_t>(runeItemIndex_)]->id, message);
+                        session.setStatus(message);
+                    }
+                }
+            }
         }
     }
     if (ImGui::CollapsingHeader("Readable manuals in the world")) {

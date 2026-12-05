@@ -190,6 +190,9 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
     }
     for (const auto& [elementId, affinity] : character.affinities)
         combatant.elementalResistance[elementId] = affinity.resistance;
+    for (std::size_t i = 0; i < data_.realms().size(); ++i)
+        if (data_.realms()[i].id == character.cultivation.realmId)
+            combatant.realmRank = static_cast<int>(i);
     combatant.powerRating = combatant.maximumPhysicalHp + combatant.maximumSoulHp +
         combatant.bodyDefense * 10.0 + combatant.soulDefense * 10.0 +
         combatant.maximumPhysicalStamina * 0.5 + combatant.strength * 5.0 +

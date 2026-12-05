@@ -137,6 +137,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         needs.fatigueDebuffThreshold = read(needsJson, "fatigueDebuffThreshold",
             needs.fatigueDebuffThreshold);
         needs.fatigueDebuffScale = read(needsJson, "fatigueDebuffScale", needs.fatigueDebuffScale);
+        needs.forcedSleepHours = read(needsJson, "forcedSleepHours", needs.forcedSleepHours);
+        needs.starvationMaxQiLossPerDay = read(needsJson, "starvationMaxQiLossPerDay",
+            needs.starvationMaxQiLossPerDay);
         if (needsJson.contains("realmNeedMultipliers")) {
             needs.realmNeedMultipliers.clear();
             for (const auto& [realmId, value] : needsJson.at("realmNeedMultipliers").items())
@@ -154,7 +157,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             needs.sleepSleepRecoveryPerHour < 0.0 || needs.sleepPhysicalRecoveryPerHour < 0.0 ||
             needs.sleepMentalRecoveryPerHour < 0.0 || needs.fatigueDebuffThreshold < 0.0 ||
             needs.fatigueDebuffThreshold > 100.0 || needs.fatigueDebuffScale < 0.0 ||
-            needs.fatigueDebuffScale > 1.0)
+            needs.fatigueDebuffScale > 1.0 || needs.forcedSleepHours < 0.0 ||
+            needs.starvationMaxQiLossPerDay < 0.0)
             throw std::runtime_error("Invalid needs settings");
         for (const auto& [realmId, value] : needs.realmNeedMultipliers) {
             (void)realmId;
@@ -180,10 +184,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         perception.magicalDivineSenseWeight = read(perceptionJson, "magicalDivineSenseWeight",
             perception.magicalDivineSenseWeight);
         perception.powerHideRatio = read(perceptionJson, "powerHideRatio", perception.powerHideRatio);
+        perception.realmHideGap = readInt(perceptionJson, "realmHideGap", perception.realmHideGap);
         if (perception.enemyHpInsight < 0 || perception.externalAnatomyInsight < 0 ||
             perception.internalAnatomyInsight < 0 || perception.internalDivineSense < 0 ||
             perception.techniqueInsight < 0 || perception.magicalInsight < 0 ||
-            perception.magicalDivineSenseWeight < 0.0 || perception.powerHideRatio < 0.0)
+            perception.magicalDivineSenseWeight < 0.0 || perception.powerHideRatio < 0.0 ||
+            perception.realmHideGap < 0)
             throw std::runtime_error("Invalid perception settings");
 
         const auto& townJson = section(root, "town");
@@ -193,9 +199,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             town.reputationDiscountPerPoint);
         town.maximumReputationDiscount = read(townJson, "maximumReputationDiscount",
             town.maximumReputationDiscount);
+        town.scarcityPriceScale = read(townJson, "scarcityPriceScale", town.scarcityPriceScale);
+        town.abundanceSellScale = read(townJson, "abundanceSellScale", town.abundanceSellScale);
         if (town.restockIntervalDays <= 0 || town.restockQuantity < 0 ||
             town.reputationDiscountPerPoint < 0.0 || town.maximumReputationDiscount < 0.0 ||
-            town.maximumReputationDiscount > 1.0)
+            town.maximumReputationDiscount > 1.0 || town.scarcityPriceScale < 0.0 ||
+            town.abundanceSellScale < 0.0 || town.abundanceSellScale > 1.0)
             throw std::runtime_error("Invalid town restock settings");
 
         const auto& equipmentJson = section(root, "equipment");

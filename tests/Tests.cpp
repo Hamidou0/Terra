@@ -835,6 +835,33 @@ int main() {
                 "repaired gear can be equipped again: " + equipError);
             check(!equipment.equip(equippedCharacter, "main_hand", "iron_sword", equipError),
                 "occupied slot requires an explicit swap");
+
+            const auto rune = catalog.find("flame_rune");
+            check(rune != catalog.end(), "rune item is registered");
+            if (rune != catalog.end()) {
+                equippedCharacter.inventory.add(rune->second, 1);
+                const double beforeRune = equipment.effectiveWeaponPhysical(equippedCharacter,
+                    spear->second);
+                std::string runeMessage;
+                check(equipment.socketRune(equippedCharacter, "spear", "flame_rune", runeMessage),
+                    "rune sockets into a weapon: " + runeMessage);
+                const double afterRune = equipment.effectiveWeaponPhysical(equippedCharacter,
+                    spear->second);
+                check(afterRune > beforeRune, "socketed rune increases weapon damage");
+                check(equipment.unsocketRune(equippedCharacter, "spear", 0, runeMessage),
+                    "rune can be unsocketed: " + runeMessage);
+            }
+
+            terra::core::ItemDefinition scaled = sword->second;
+            scaled.scalingAttribute = "strength";
+            scaled.scalingPerPoint = 0.05;
+            auto weakArms = equippedCharacter;
+            weakArms.attributes["strength"].value = 1.0;
+            auto strongArms = equippedCharacter;
+            strongArms.attributes["strength"].value = 10.0;
+            check(equipment.effectiveWeaponPhysical(strongArms, scaled) >
+                equipment.effectiveWeaponPhysical(weakArms, scaled),
+                "weapon damage scales with its configured attribute");
         }
     }
 
@@ -978,6 +1005,12 @@ int main() {
                     "town sale succeeds: " + message);
                 check(townState.character.spiritStones > beforeStones - expectedPrice,
                     "sale grants adjusted value");
+                check(towns.buyPrice(townState.character, item->second, 0,
+                    fixture.balance.town.restockQuantity) >=
+                    towns.buyPrice(townState.character, item->second,
+                        fixture.balance.town.restockQuantity,
+                        fixture.balance.town.restockQuantity),
+                    "low stock raises the purchase price");
             }
         }
     }
@@ -996,6 +1029,35 @@ int main() {
         for (const auto& npc : session.state().world.npcs)
             if (npc.persistentId == "green_river_merchant") foundNpc = true;
         check(foundNpc, "town service NPC identity is persistent");
+        double npcHungerBefore = 0.0;
+        for (const auto& npc : session.state().world.npcs)
+            if (npc.persistentId == "green_river_merchant")
+                npcHungerBefore = npc.character.needs.hunger;
+        session.advanceHours(24.0);
+        double npcHungerAfter = 0.0;
+        for (const auto& npc : session.state().world.npcs)
+            if (npc.persistentId == "green_river_merchant")
+                npcHungerAfter = npc.character.needs.hunger;
+        check(npcHungerAfter > npcHungerBefore, "NPC needs advance with the shared clock");
+
+        terra::app::GameSession collapseSession(data, fixture.items, fixture.balance);
+        collapseSession.beginNewGame(hero);
+        collapseSession.character().needs.physicalFatigue = 0.0;
+        collapseSession.character().needs.mentalFatigue = 0.0;
+        terra::core::Command restDay;
+        restDay.type = terra::core::CommandType::AdvanceDay;
+        collapseSession.execute(restDay);
+        check(collapseSession.state().activity.kind == terra::core::ActivityKind::Sleep,
+            "extreme fatigue forces sleep");
+
+        terra::app::GameSession starvingSession(data, fixture.items, fixture.balance);
+        starvingSession.beginNewGame(hero);
+        starvingSession.character().cultivation.maximumQi = 100.0;
+        starvingSession.character().cultivation.currentQi = 100.0;
+        starvingSession.character().needs.hunger = 100.0;
+        starvingSession.execute(restDay);
+        check(starvingSession.character().cultivation.maximumQi < 100.0,
+            "starvation erodes maximum Qi");
         terra::core::Command buy;
         buy.type = terra::core::CommandType::BuyItem;
         buy.locationId = "green_river_town";
@@ -1258,8 +1320,8 @@ int main() {
             anatomyCharacter.anatomy.nodes["right_arm"].integrity =
                 anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.6;
             const auto twoHanded = equipment.applyWeapon(anatomyCharacter, baseSkill);
-            checkNear(twoHanded.physicalDamage, 6.0 * 0.6, 1.0e-9,
-                "two-handed weapons use the weaker required arm");
+            checkNear(twoHanded.physicalDamage, 6.0 * 0.6 * (1.0 + 10.0 * 0.03), 1.0e-9,
+                "two-handed weapons use the weaker required arm and attribute scaling");
 
             const auto* ironStrike = data.technique("iron_strike");
             check(ironStrike != nullptr, "anatomy-dependent technique is registered");
@@ -1304,6 +1366,11 @@ int main() {
         profile = perception.evaluate(observer, target.powerRating, farStronger);
         check(!profile.seeEnemyHp && !profile.seeInternalAnatomy,
             "vastly stronger opponents remain concealed");
+        auto higherRealm = target;
+        higherRealm.realmRank = 3;
+        profile = perception.evaluate(observer, target.powerRating, higherRealm);
+        check(!profile.seeEnemyHp && !profile.seeInternalAnatomy,
+            "higher-realm opponents remain concealed");
         check(target.anatomyInternal.contains("heart") && target.anatomyInternal.at("heart"),
             "heart is marked as internal anatomy");
     }

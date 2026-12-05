@@ -43,6 +43,14 @@ public:
                                    const core::ItemDefinition& item) const;
     double effectiveWeaponSoul(const core::Character& character,
                                const core::ItemDefinition& item) const;
+    bool socketRune(core::Character& character, const std::string& itemId,
+                    const std::string& runeItemId, std::string& message) const;
+    bool unsocketRune(core::Character& character, const std::string& itemId, int runeIndex,
+                      std::string& message) const;
+    double runeDamage(const core::Character& character, const std::string& itemId) const;
+    double runeSoulDamage(const core::Character& character, const std::string& itemId) const;
+    double runePhysicalDefense(const core::Character& character, const std::string& itemId) const;
+    double runeSoulDefense(const core::Character& character, const std::string& itemId) const;
 
     core::CombatSkill applyWeapon(const core::Character& character, core::CombatSkill skill) const;
     void applyArmor(const core::Character& character, core::Combatant& combatant) const;

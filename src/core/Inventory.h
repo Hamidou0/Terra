@@ -37,12 +37,16 @@ struct ItemDefinition {
     // Weapon/armor skill available while the item is equipped.
     std::string attachedSkillId;
     std::string skillRole;
+    int runeSlots{0};
+    std::string scalingAttribute;
+    double scalingPerPoint{0.0};
 };
 
 struct InventoryStack {
     std::string itemId;
     int quantity{};
     int durability{};
+    std::vector<std::string> runes;
 };
 
 struct Inventory {

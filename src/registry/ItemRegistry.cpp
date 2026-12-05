@@ -24,6 +24,9 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.value = entry.value("value", 0);
             item.grantedSkillId = entry.value("grantedSkillId", std::string{});
             item.attachedSkillId = entry.value("attachedSkillId", std::string{});
+            item.runeSlots = entry.value("runeSlots", 0);
+            item.scalingAttribute = entry.value("scalingAttribute", std::string{});
+            item.scalingPerPoint = entry.value("scalingPerPoint", 0.0);
             item.skillRole = entry.value("skillRole", std::string{});
             item.breakthroughDifficultyReduction = entry.value("breakthroughDifficultyReduction", 0.0);
             item.magical = entry.value("magical", false);
@@ -52,7 +55,8 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
                 item.breakthroughDifficultyReduction < 0.0 || item.physicalDamage < 0.0 ||
                 item.soulDamage < 0.0 || item.physicalReductionPercent < 0.0 ||
                 item.soulReductionPercent < 0.0 || item.absorptionCap < 0.0 ||
-                item.maximumDurability <= 0 || item.hungerReduction < 0.0)
+                item.maximumDurability <= 0 || item.hungerReduction < 0.0 ||
+                item.runeSlots < 0 || item.scalingPerPoint < 0.0)
                 throw std::runtime_error("Invalid item definition: " + item.id);
             if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
             if (!loaded.emplace(item.id, std::move(item)).second)

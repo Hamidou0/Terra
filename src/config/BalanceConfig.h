@@ -105,6 +105,8 @@ struct NeedsBalance {
     double sleepMentalRecoveryPerHour{8.0};
     double fatigueDebuffThreshold{50.0};
     double fatigueDebuffScale{0.2};
+    double forcedSleepHours{8.0};
+    double starvationMaxQiLossPerDay{0.01};
     // Realm ID -> multiplier for hunger/sleep growth. Missing IDs use 1.0.
     std::unordered_map<std::string, double> realmNeedMultipliers;
     // Realm ID -> multiplier for activity fatigue accumulation.
@@ -120,6 +122,7 @@ struct PerceptionBalance {
     int magicalInsight{4};
     double magicalDivineSenseWeight{0.5};
     double powerHideRatio{1.5};
+    int realmHideGap{1};
 };
 
 struct TownBalance {
@@ -128,6 +131,8 @@ struct TownBalance {
     // Best organization reputation reduces buy prices and improves sale value.
     double reputationDiscountPerPoint{0.002};
     double maximumReputationDiscount{0.20};
+    double scarcityPriceScale{0.50};
+    double abundanceSellScale{0.30};
 };
 
 struct EquipmentBalance {

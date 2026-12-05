@@ -72,14 +72,32 @@ double TownEngine::reputationDiscount(const core::Character& character) const {
 
 int TownEngine::buyPrice(const core::Character& character,
                          const core::ItemDefinition& item) const {
-    return std::max(0, static_cast<int>(std::lround(
-        item.value * (1.0 - reputationDiscount(character)))));
+    return buyPrice(character, item, balance_.town.restockQuantity,
+        balance_.town.restockQuantity);
 }
 
 int TownEngine::sellPrice(const core::Character& character,
                           const core::ItemDefinition& item) const {
-    return std::max(0, static_cast<int>(std::lround(
-        (item.value / 2.0) * (1.0 + reputationDiscount(character)))));
+    return sellPrice(character, item, balance_.town.restockQuantity,
+        balance_.town.restockQuantity);
+}
+
+int TownEngine::buyPrice(const core::Character& character, const core::ItemDefinition& item,
+                         int remainingStock, int baseStock) const {
+    const double base = std::max(1, baseStock);
+    const double scarcity = std::clamp((base - std::max(0, remainingStock)) / base, 0.0, 1.0);
+    const double price = item.value * (1.0 - reputationDiscount(character)) *
+        (1.0 + scarcity * balance_.town.scarcityPriceScale);
+    return std::max(0, static_cast<int>(std::lround(price)));
+}
+
+int TownEngine::sellPrice(const core::Character& character, const core::ItemDefinition& item,
+                          int remainingStock, int baseStock) const {
+    const double base = std::max(1, baseStock);
+    const double abundance = std::clamp(std::max(0, remainingStock) / base, 0.0, 1.0);
+    const double price = (item.value / 2.0) * (1.0 + reputationDiscount(character)) *
+        (1.0 - abundance * balance_.town.abundanceSellScale);
+    return std::max(0, static_cast<int>(std::lround(price)));
 }
 
 int TownEngine::currentHour(const core::GameState& state) const {
@@ -100,6 +118,10 @@ bool TownEngine::serviceAvailable(const core::GameState& state, const registry::
         [&building](const auto& entry) { return entry.persistentId == building->npcId; });
     if (npc == state.world.npcs.end() || !npc->alive) {
         reason = "The service keeper is unavailable.";
+        return false;
+    }
+    if (npc->character.needs.limitingFatigue() < 5.0) {
+        reason = npc->character.name + " is exhausted and cannot serve customers.";
         return false;
     }
     const int hour = currentHour(state);
@@ -146,7 +168,8 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         message = definition->name + " is out of stock.";
         return false;
     }
-    const int price = buyPrice(state.character, *definition);
+    const int price = buyPrice(state.character, *definition, available,
+        balance_.town.restockQuantity);
     if (state.character.spiritStones < price) {
         message = "Not enough spirit stones.";
         return false;

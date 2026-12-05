@@ -293,7 +293,8 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                                 ImGui::TableNextRow();
                                 ImGui::TableNextColumn(); ImGui::TextUnformatted(item->second.name.c_str());
                                 ImGui::TableNextColumn(); ImGui::Text("%d",
-                                    session.towns().buyPrice(character, item->second));
+                                    session.towns().buyPrice(character, item->second, remaining,
+                                        session.balance().town.restockQuantity));
                                 ImGui::TableNextColumn(); ImGui::Text("%d", remaining);
                                 ImGui::TableNextColumn();
                                 ImGui::BeginDisabled(!available || remaining <= 0);

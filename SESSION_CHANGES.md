@@ -400,7 +400,17 @@ This file records the changes made during the current implementation session so 
 - Added tests for elemental resistance, perception thresholds, AI tiers, and leg-injury escape behavior.
 - Updated the specification and functionality tracker.
 
-## 31. Verification
+## 31. Remaining-gap completion
+
+- Added rune sockets to equipment stacks with socket/unsocket support, rune damage/defense bonuses, persistence, inventory UI, and tests.
+- Added attribute-based weapon scaling with configured scaling attribute and per-point coefficient.
+- Added supply/demand pricing: low stock raises buy prices and abundant stock lowers sale value.
+- NPC needs now advance through the shared clock, and exhausted service NPCs refuse customers.
+- Extreme player fatigue forces sleep; starvation progressively erodes maximum Qi and reports a world event.
+- Perception now also conceals targets that are ahead by a configured realm gap, in addition to the power-rating gap.
+- Added tests for runes, weapon attribute scaling, scarcity pricing, NPC needs, forced sleep, starvation, and higher-realm concealment.
+
+## 32. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

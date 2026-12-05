@@ -486,7 +486,44 @@ void GameSession::advanceHours(double hours) {
         recordEvent(core::DomainEventType::World,
             std::to_string(healedInjuries) + " injur" +
             (healedInjuries == 1 ? "y" : "ies") + " finished healing.");
+    if (character().needs.limitingFatigue() <= 0.0 &&
+        state_.activity.kind != core::ActivityKind::Sleep) {
+        std::string error;
+        state_.activity = core::ActivityState{};
+        if (activityEngine_.start(state_.activity, character(), core::ActivityKind::Sleep,
+            std::string{}, static_cast<int>(std::lround(balance_.needs.forcedSleepHours)), error)) {
+            recordEvent(core::DomainEventType::World,
+                "Exhaustion overwhelms the body; the character collapses into forced sleep.");
+        }
+    }
     needsEngine_.advanceHours(character(), hours, state_.activity.kind);
+    auto& playerNeeds = character().needs;
+    if (playerNeeds.hunger >= 100.0 && character().cultivation.maximumQi > 1.0) {
+        const double loss = character().cultivation.maximumQi *
+            balance_.needs.starvationMaxQiLossPerDay * (hours / 24.0);
+        character().cultivation.maximumQi = std::max(1.0,
+            character().cultivation.maximumQi - loss);
+        character().cultivation.currentQi = std::min(character().cultivation.currentQi,
+            character().cultivation.maximumQi);
+        if (lastStarvationEventDay_ != state_.world.day) {
+            lastStarvationEventDay_ = static_cast<int>(state_.world.day);
+            recordEvent(core::DomainEventType::World,
+                "Starvation erodes the Dantian; maximum Qi is falling.");
+        }
+    }
+
+    const double projectedHourValue = std::fmod(state_.hoursIntoDay + hours, 24.0);
+    const int projectedHour = static_cast<int>(std::floor(projectedHourValue));
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.alive) continue;
+        const bool working = npc.workStartHour <= npc.workEndHour
+            ? projectedHour >= npc.workStartHour && projectedHour < npc.workEndHour
+            : projectedHour >= npc.workStartHour || projectedHour < npc.workEndHour;
+        const core::ActivityKind kind = working ? core::ActivityKind::Activity :
+            (projectedHour < 6 || projectedHour >= 22 ? core::ActivityKind::Sleep
+                                                       : core::ActivityKind::Wait);
+        needsEngine_.advanceHours(npc.character, hours, kind);
+    }
     state_.hoursIntoDay += hours;
     while (state_.hoursIntoDay >= 24.0) {
         state_.hoursIntoDay -= 24.0;

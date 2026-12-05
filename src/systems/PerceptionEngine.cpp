@@ -17,8 +17,15 @@ PerceptionProfile PerceptionEngine::evaluate(const core::Character& observer,
         core::effectiveAttributeValue(observer, "insight")));
     profile.divineSense = static_cast<int>(std::lround(
         core::effectiveAttributeValue(observer, "divine_sense")));
-    profile.outclassed = observerPower > 0.0 && target.powerRating >
+    int observerRealmRank = 0;
+    for (std::size_t i = 0; i < data_.realms().size(); ++i)
+        if (data_.realms()[i].id == observer.cultivation.realmId)
+            observerRealmRank = static_cast<int>(i);
+    const bool realmConcealed = target.realmRank >
+        observerRealmRank + std::max(0, balance_.perception.realmHideGap);
+    const bool powerConcealed = observerPower > 0.0 && target.powerRating >
         observerPower * std::max(1.0, balance_.perception.powerHideRatio);
+    profile.outclassed = realmConcealed || powerConcealed;
     if (profile.outclassed) return profile;
 
     const auto& perception = balance_.perception;

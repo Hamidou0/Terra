@@ -80,6 +80,8 @@
     "sleepMentalRecoveryPerHour": 8.0,
     "fatigueDebuffThreshold": 50.0,
     "fatigueDebuffScale": 0.2,
+    "forcedSleepHours": 8.0,
+    "starvationMaxQiLossPerDay": 0.01,
     "realmNeedMultipliers": {
       "mortal_body_tempering": 1.0,
       "qi_condensation": 1.0,
@@ -119,13 +121,16 @@
     "techniqueInsight": 6,
     "magicalInsight": 4,
     "magicalDivineSenseWeight": 0.5,
-    "powerHideRatio": 1.5
+    "powerHideRatio": 1.5,
+    "realmHideGap": 1
   },
   "town": {
     "restockIntervalDays": 7,
     "restockQuantity": 3,
     "reputationDiscountPerPoint": 0.002,
-    "maximumReputationDiscount": 0.20
+    "maximumReputationDiscount": 0.20,
+    "scarcityPriceScale": 0.50,
+    "abundanceSellScale": 0.30
   },
   "equipment": {
     "repairMinimumCost": 1.0,

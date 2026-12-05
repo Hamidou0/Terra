@@ -21,6 +21,10 @@ public:
     double reputationDiscount(const core::Character& character) const;
     int buyPrice(const core::Character& character, const core::ItemDefinition& item) const;
     int sellPrice(const core::Character& character, const core::ItemDefinition& item) const;
+    int buyPrice(const core::Character& character, const core::ItemDefinition& item,
+                 int remainingStock, int baseStock) const;
+    int sellPrice(const core::Character& character, const core::ItemDefinition& item,
+                  int remainingStock, int baseStock) const;
     bool serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
                           const std::string& buildingId, std::string& reason) const;
     bool buy(core::GameState& state, const std::string& townId, const std::string& buildingId,

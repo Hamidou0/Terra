@@ -784,6 +784,7 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                 requireKnown(equipmentSlotIds, slot, "item equipment slot");
             for (const auto& nodeId : item.requiredAnatomy)
                 requireKnown(knownAnatomy, nodeId, "item anatomy requirement");
+            requireKnown(knownAttributes, item.scalingAttribute, "item scaling attribute");
             requireKnown(knownElements, item.elementId, "item element");
         }
         return true;
