@@ -25,14 +25,16 @@ const core::ItemDefinition* EquipmentEngine::resolveItem(const std::string& iden
     if (direct != items_.items().end()) return &direct->second;
     const auto cached = instanceCache_.find(identifier);
     if (cached != instanceCache_.end()) return &cached->second;
-    if (character) {
-        const auto* stack = character->inventory.stackFor(identifier);
-        if (stack) {
-            const auto templateItem = items_.items().find(stack->itemId);
-            if (templateItem != items_.items().end()) return &templateItem->second;
+    if (!crafting_) {
+        if (character) {
+            const auto* stack = character->inventory.stackFor(identifier);
+            if (stack) {
+                const auto templateItem = items_.items().find(stack->itemId);
+                if (templateItem != items_.items().end()) return &templateItem->second;
+            }
         }
+        return nullptr;
     }
-    if (!crafting_) return nullptr;
     for (const auto& crafted : crafting_->craftedItems) {
         if (crafted.instanceId != identifier) continue;
         const auto templateItem = items_.items().find(crafted.templateId);
@@ -58,6 +60,13 @@ const core::ItemDefinition* EquipmentEngine::resolveItem(const std::string& iden
         const auto [it, inserted] = instanceCache_.emplace(identifier, std::move(item));
         (void)inserted;
         return &it->second;
+    }
+    if (character) {
+        const auto* stack = character->inventory.stackFor(identifier);
+        if (stack) {
+            const auto templateItem = items_.items().find(stack->itemId);
+            if (templateItem != items_.items().end()) return &templateItem->second;
+        }
     }
     return nullptr;
 }

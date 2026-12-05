@@ -4561,6 +4561,48 @@ int main() {
                 "legacy equipped itemId is migrated to the matching instance identity");
         }
         std::filesystem::remove(legacyInstancePath, ignored);
+
+        terra::app::GameSession forgeSession(data, fixture.items, fixture.balance);
+        forgeSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7003));
+        auto addMaterial = [&forgeSession](const std::string& itemId, int quantity) {
+            terra::core::Command command;
+            command.type = terra::core::CommandType::AddItem;
+            command.targetId = itemId;
+            command.amount = static_cast<double>(quantity);
+            return forgeSession.execute(command).success;
+        };
+        check(addMaterial("iron_ore", 3) && addMaterial("beast_hide", 1) &&
+              addMaterial("spirit_stone_shard", 1),
+            "forging materials can be added for a crafted weapon test");
+        terra::core::CraftRequest forgeRequest;
+        forgeRequest.schematicId = "iron_blade";
+        forgeRequest.domain = "forging";
+        forgeRequest.lots = {{"iron_ore", 3.0}, {"beast_hide", 1.0},
+                             {"spirit_stone_shard", 1.0}};
+        forgeRequest.plan.operations = {"smelt", "hammer_impurities", "quench"};
+        forgeRequest.plan.scores = {0.9, 0.9, 0.9, 0.9, 0.9, 0.0};
+        const auto forged = forgeSession.craft(forgeRequest);
+        check(forged.valid, "forged weapon request is valid: " + forged.error);
+        if (forged.valid && forged.item.family == "weapon") {
+            std::string forgeEquipError;
+            check(forgeSession.equipment().equip(forgeSession.character(), "main_hand",
+                forged.item.instanceId, forgeEquipError),
+                "generated weapon can be equipped by instance: " + forgeEquipError);
+            const auto* resolvedForge = forgeSession.equipment().resolveItem(
+                forged.item.instanceId, &forgeSession.character());
+            check(resolvedForge != nullptr, "generated weapon instance resolves");
+            if (resolvedForge) {
+                check(resolvedForge->stats == forged.item.stats,
+                    "equipped generated weapon uses stored instance stats");
+                check(forgeSession.equipment().effectiveWeaponPhysical(
+                    forgeSession.character(), *resolvedForge) > 0.0,
+                    "generated weapon contributes effective physical damage");
+            }
+            check(forgeSession.character().inventory.equipmentSlots["main_hand"] ==
+                forged.item.instanceId,
+                "generated weapon equipment slot stores the instance identity");
+        }
     }
 
     if (failures == 0) {

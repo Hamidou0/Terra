@@ -13,7 +13,7 @@ Targets:
 Focused test executable
 -----------------------
 Command: .\build\Debug\TerraTests.exe
-Result: All 1556 Terra domain checks passed.
+Result: All 1563 Terra domain checks passed.
 
 Full CTest
 ----------
@@ -40,6 +40,7 @@ New coverage added after the first test run
 - Legacy non-stackable inventory stacks receive instance IDs on load.
 - Legacy equipment slot -> itemId references migrate to the matching instance ID.
 - Crafting evaluator version survives save/load.
+- Generated forged weapon equips by instance ID, resolves stored generated stats, and contributes effective physical damage.
 
 Failures
 --------
@@ -57,6 +58,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1556/1556 passed.
+- Unit checks: 1563/1563 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

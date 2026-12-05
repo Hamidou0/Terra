@@ -100,15 +100,24 @@ bool Inventory::remove(const std::string& itemId, int quantity, double unitWeigh
     if (quantity <= 0) return false;
     int available = 0;
     for (const auto& stack : stacks)
-        if (stack.itemId == itemId && stack.instanceId.empty()) available += stack.quantity;
+        if (stack.itemId == itemId) available += stack.quantity;
     if (available < quantity) return false;
     int remaining = quantity;
-    for (auto it = stacks.begin(); it != stacks.end() && remaining > 0;) {
-        if (it->itemId != itemId || !it->instanceId.empty()) { ++it; continue; }
-        const int amount = std::min(remaining, it->quantity);
-        it->quantity -= amount;
-        remaining -= amount;
-        if (it->quantity == 0) it = stacks.erase(it); else ++it;
+    // Prefer ordinary stackable piles before consuming instance-bearing
+    // stacks, but allow explicit item-level consumption such as eating a
+    // crafted pill or using a non-stackable consumable.
+    for (int pass = 0; pass < 2 && remaining > 0; ++pass) {
+        for (auto it = stacks.begin(); it != stacks.end() && remaining > 0;) {
+            const bool instance = !it->instanceId.empty();
+            if (it->itemId != itemId || (pass == 0 && instance) || (pass == 1 && !instance)) {
+                ++it;
+                continue;
+            }
+            const int amount = std::min(remaining, it->quantity);
+            it->quantity -= amount;
+            remaining -= amount;
+            if (it->quantity == 0) it = stacks.erase(it); else ++it;
+        }
     }
     carriedWeight = std::max(0.0, carriedWeight - unitWeight * quantity);
     return true;
