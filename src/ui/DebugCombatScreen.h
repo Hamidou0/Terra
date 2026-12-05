@@ -50,6 +50,7 @@ private:
     void ensureInitialized(app::GameSession& session);
     void buildActions(const app::GameSession& session);
     void resetFighters(app::GameSession& session);
+    void rebuildTargetLists();
     void drawFighterPanel(const app::GameSession& session, const char* id, core::Combatant& fighter,
                           Intent& intent, int& attackIndex, int& defenseIndex, bool& aiControlled,
                           int& aiTier, char* nameBuffer, char* targetBuffer, double& qi,
@@ -125,6 +126,12 @@ private:
     char nameB_[64]{"Fighter B"};
     char targetA_[32]{"torso"};
     char targetB_[32]{"torso"};
+    std::vector<std::string> targetIdsA_;
+    std::vector<std::string> targetNamesA_;
+    std::vector<std::string> targetIdsB_;
+    std::vector<std::string> targetNamesB_;
+    int targetIndexA_{0};
+    int targetIndexB_{0};
     double qiA_{10.0};
     double maxQiA_{10.0};
     double qiB_{10.0};

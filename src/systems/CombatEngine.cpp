@@ -45,6 +45,9 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
         ? std::max(0.0, target.anatomyTargetDamageMultiplier.at(node)) : 1.0;
     const double prePhysical = std::max(0.0, physical) * targetMultiplier;
     const double preSoul = std::max(0.0, soul) * targetMultiplier;
+    result.targetMultiplier = targetMultiplier;
+    result.physicalBeforeArmor = prePhysical;
+    result.soulBeforeArmor = preSoul;
     double appliedPhysical = prePhysical;
     double appliedSoul = preSoul;
     if (!target.armorLayers.empty()) {
@@ -84,7 +87,10 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
             target.armorSoulAbsorptionCap);
     }
 
-    const auto damageArmorLayer = [&target](double damage, bool soulDamage) {
+    int armorDurabilityLost = 0;
+    std::string armorSlots;
+    const auto damageArmorLayer = [&target, &armorDurabilityLost, &armorSlots](
+            double damage, bool soulDamage) {
         terra::core::CombatArmorLayer* best = nullptr;
         double bestCap = 0.0;
         for (auto& layer : target.armorLayers) {
@@ -96,12 +102,14 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
             }
         }
         if (!best || bestCap <= 0.0 || damage <= 0.0) return;
-        if (damage >= bestCap * 2.0) {
-            best->durability = 0;
-            int& pending = target.pendingArmorDurabilityLossBySlot[best->slot];
-            pending = std::max(pending, best->maximumDurability);
-        } else if (damage > 0.0) {
-            ++target.pendingArmorDurabilityLossBySlot[best->slot];
+        int lost = 1;
+        if (damage >= bestCap * 2.0) lost = std::max(1, best->durability);
+        best->durability = std::max(0, best->durability - lost);
+        target.pendingArmorDurabilityLossBySlot[best->slot] += lost;
+        armorDurabilityLost += lost;
+        if (armorSlots.find(best->slot) == std::string::npos) {
+            if (!armorSlots.empty()) armorSlots += ", ";
+            armorSlots += best->slot;
         }
     };
     if (!target.armorLayers.empty()) {
@@ -117,13 +125,19 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
     } else if (target.armorDurability > 0) {
         if (prePhysical >= target.armorPhysicalAbsorptionCap * 2.0 ||
             preSoul >= target.armorSoulAbsorptionCap * 2.0) {
+            armorDurabilityLost = target.armorDurability;
             target.armorDurability = 0;
             target.pendingArmorDurabilityLoss = std::max(target.pendingArmorDurabilityLoss,
                 target.armorMaximumDurability);
         } else if (prePhysical > 0.0 || preSoul > 0.0) {
+            armorDurabilityLost = 1;
             ++target.pendingArmorDurabilityLoss;
         }
     }
+    result.physicalAbsorbed = std::max(0.0, prePhysical - appliedPhysical);
+    result.soulAbsorbed = std::max(0.0, preSoul - appliedSoul);
+    result.armorDurabilityLost = armorDurabilityLost;
+    result.armorSlots = armorSlots;
     target.soulHp = std::clamp(target.soulHp - appliedSoul, 0.0, target.maximumSoulHp);
     result.physicalApplied = std::max(0.0, appliedPhysical);
     result.soulApplied = std::max(0.0, appliedSoul);
@@ -381,12 +395,20 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
     std::ostringstream detail;
-    detail << "VERBOSE attack: base " << basePhysicalDamage << " + Str " << attacker.strength
-        << " - Def " << totalBodyDefense(defender) << " | momentum x"
-        << (1.0 + momentumBonus) << " | element x" << elementMultiplier
-        << " | target " << actualTarget << " | armor " << defender.armorPhysicalReductionPercent * 100.0
-        << "% cap " << defender.armorPhysicalAbsorptionCap << " | applied "
-        << damage.physicalApplied << " physical / " << damage.soulApplied << " soul";
+    detail << "VERBOSE attack: skill base " << basePhysicalDamage << " phys / "
+        << baseSoulDamage << " soul | +Str " << attacker.strength
+        << " | -Def " << totalBodyDefense(defender) << " phys / "
+        << totalSoulDefense(defender) << " soul | momentum x" << (1.0 + momentumBonus)
+        << " | element x" << elementMultiplier
+        << " | target " << actualTarget << " dmg x" << damage.targetMultiplier
+        << " | pre-armor " << damage.physicalBeforeArmor << " phys / "
+        << damage.soulBeforeArmor << " soul"
+        << " | armor " << defender.armorPhysicalReductionPercent * 100.0 << "% cap "
+        << defender.armorPhysicalAbsorptionCap << " absorbed " << damage.physicalAbsorbed
+        << " phys / " << damage.soulAbsorbed << " soul"
+        << " | applied " << damage.physicalApplied << " phys / " << damage.soulApplied
+        << " soul | durability -" << damage.armorDurabilityLost
+        << (damage.armorSlots.empty() ? "" : " (" + damage.armorSlots + ")");
     return {message, damage.physicalApplied, damage.soulApplied,
             !defender.alive, false, damage.physicalApplied > 0.0 || damage.soulApplied > 0.0,
             true, false, detail.str()};
@@ -500,13 +522,21 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
     std::ostringstream detail;
-    detail << "VERBOSE attack-vs-defense: attack " << attack.name << " dmg "
-        << attack.physicalDamage << "/" << attack.soulDamage << " + Str " << attacker.strength
-        << " | defense " << defense.name << " def " << defense.physicalDefense << "/"
-        << defense.soulDefense << " | target " << actualTarget << " | armor "
-        << defender.armorPhysicalReductionPercent * 100.0 << "% cap "
-        << defender.armorPhysicalAbsorptionCap << " | applied " << damage.physicalApplied
-        << " physical / " << damage.soulApplied << " soul";
+    detail << "VERBOSE attack-vs-defense: " << attack.name << " base "
+        << attack.physicalDamage << " phys / " << attack.soulDamage << " soul | +Str "
+        << attacker.strength << " | action scale x" << scale
+        << " | defense " << defense.name << " " << defense.physicalDefense << " phys / "
+        << defense.soulDefense << " soul | -Def " << totalBodyDefense(defender) << " / "
+        << totalSoulDefense(defender) << " | element x" << elementMultiplier
+        << " | target " << actualTarget << " dmg x" << damage.targetMultiplier
+        << " | pre-armor " << damage.physicalBeforeArmor << " / "
+        << damage.soulBeforeArmor
+        << " | armor " << defender.armorPhysicalReductionPercent * 100.0 << "% cap "
+        << defender.armorPhysicalAbsorptionCap << " absorbed " << damage.physicalAbsorbed
+        << " / " << damage.soulAbsorbed
+        << " | applied " << damage.physicalApplied << " / " << damage.soulApplied
+        << " | durability -" << damage.armorDurabilityLost
+        << (damage.armorSlots.empty() ? "" : " (" + damage.armorSlots + ")");
     return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false,
             damage.physicalApplied > 0.0 || damage.soulApplied > 0.0, true, true, detail.str()};
 }

@@ -9,6 +9,13 @@ namespace terra::systems {
 struct DamageApplication {
     double physicalApplied{0.0};
     double soulApplied{0.0};
+    double targetMultiplier{1.0};
+    double physicalBeforeArmor{0.0};
+    double soulBeforeArmor{0.0};
+    double physicalAbsorbed{0.0};
+    double soulAbsorbed{0.0};
+    int armorDurabilityLost{0};
+    std::string armorSlots;
     std::string node;
     bool fallback{false};
 };

@@ -104,6 +104,7 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
         fighterA_.targetAnatomy = session.combat().deterministicAnatomyTarget(fighterA_);
     if (!session.combat().validAnatomyTarget(fighterB_, fighterB_.targetAnatomy))
         fighterB_.targetAnatomy = session.combat().deterministicAnatomyTarget(fighterB_);
+    rebuildTargetLists();
 
     std::snprintf(nameA_, sizeof(nameA_), "%s", fighterA_.name.c_str());
     std::snprintf(nameB_, sizeof(nameB_), "%s", fighterB_.name.c_str());
@@ -124,6 +125,32 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
     log("=== Combat sandbox initialized ===", false, true);
     log("Phase 1: each fighter selects Attack, Defend, or Flee, with separate attack and defense "
         "technique picks. If both attack, the slower fighter gets a Phase 2 reaction prompt.");
+}
+
+void DebugCombatScreen::rebuildTargetLists() {
+    auto build = [](const core::Combatant& target, std::vector<std::string>& ids,
+                    std::vector<std::string>& names) {
+        ids.clear();
+        names.clear();
+        for (const auto& [id, health] : target.anatomyHealth) {
+            (void)health;
+            if (target.anatomySoulNodes.contains(id) && target.anatomySoulNodes.at(id)) continue;
+            ids.push_back(id);
+        }
+        std::sort(ids.begin(), ids.end());
+        for (const auto& id : ids) {
+            const auto name = target.anatomyNames.find(id);
+            names.push_back(name == target.anatomyNames.end() ? id : name->second);
+        }
+    };
+    build(fighterB_, targetIdsA_, targetNamesA_);
+    build(fighterA_, targetIdsB_, targetNamesB_);
+    targetIndexA_ = 0;
+    targetIndexB_ = 0;
+    for (std::size_t i = 0; i < targetIdsA_.size(); ++i)
+        if (targetIdsA_[i] == fighterA_.targetAnatomy) targetIndexA_ = static_cast<int>(i);
+    for (std::size_t i = 0; i < targetIdsB_.size(); ++i)
+        if (targetIdsB_[i] == fighterB_.targetAnatomy) targetIndexB_ = static_cast<int>(i);
 }
 
 void DebugCombatScreen::log(const std::string& line, bool failure, bool header) {
@@ -354,6 +381,17 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
     for (const auto& layer : fighter.armorLayers)
         ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
             layer.maximumDurability);
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.82f, 0.65f, 0.29f, 1.0f));
+    for (const auto& [nodeId, health] : fighter.anatomyHealth) {
+        const double maximum = fighter.anatomyMaximumHealth.contains(nodeId)
+            ? std::max(0.001, fighter.anatomyMaximumHealth.at(nodeId)) : 100.0;
+        const float fraction = static_cast<float>(std::clamp(health / maximum, 0.0, 1.0));
+        const auto name = fighter.anatomyNames.find(nodeId);
+        ImGui::TextDisabled("%s %.0f%%", name == fighter.anatomyNames.end()
+            ? nodeId.c_str() : name->second.c_str(), fraction * 100.0);
+        ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f));
+    }
+    ImGui::PopStyleColor();
     ImGui::PopID();
 }
 
@@ -850,6 +888,24 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
                        "attempts the Phase 1 attack with stagger scaling.");
     ImGui::Text("Round %d — %s", round_,
         phase_ == Phase::Phase1 ? "Phase 1" : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit");
+
+    if (!targetIdsA_.empty() && !targetIdsB_.empty()) {
+        std::vector<const char*> namesA;
+        std::vector<const char*> namesB;
+        for (const auto& name : targetNamesA_) namesA.push_back(name.c_str());
+        for (const auto& name : targetNamesB_) namesB.push_back(name.c_str());
+        targetIndexA_ = std::clamp(targetIndexA_, 0, static_cast<int>(namesA.size()) - 1);
+        targetIndexB_ = std::clamp(targetIndexB_, 0, static_cast<int>(namesB.size()) - 1);
+        ImGui::SetNextItemWidth(220.0f);
+        if (ImGui::Combo("Fighter A target", &targetIndexA_, namesA.data(),
+            static_cast<int>(namesA.size())))
+            fighterA_.targetAnatomy = targetIdsA_[static_cast<std::size_t>(targetIndexA_)];
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(220.0f);
+        if (ImGui::Combo("Fighter B target", &targetIndexB_, namesB.data(),
+            static_cast<int>(namesB.size())))
+            fighterB_.targetAnatomy = targetIdsB_[static_cast<std::size_t>(targetIndexB_)];
+    }
 
     if (ImGui::BeginTable("fighter-panels", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextRow();

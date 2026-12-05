@@ -449,7 +449,16 @@ This file records the changes made during the current implementation session so 
 - Kept the adjustable time-speed slider and Repeat Last Activity control in the HUD.
 - World screen also shows Day, HH:MM, and phase in its header.
 
-## 36. Verification
+## 36. Armor durability, verbose details, and sandbox parity
+
+- Armor durability now decrements on every absorbed hit, including hits fully absorbed with no player damage. Perfect zero-damage evasion still causes no armor loss.
+- Expanded verbose combat details to include skill base physical/soul, Strength, physical/soul defense, momentum/action scale, element multiplier, target damage multiplier, pre-armor damage, armor absorbed, final applied damage, and armor durability loss with affected slot.
+- Sandbox fighter panels now show anatomy condition bars.
+- Sandbox now uses physical anatomy target dropdowns for both fighters instead of relying only on free-text target entry.
+- Sandbox verbose-log toggle uses the same detailed combat results as Sparring.
+- Added tests for absorbed-hit durability loss.
+
+## 37. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
