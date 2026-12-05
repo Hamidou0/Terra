@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "nodes": [
     { "id": "head", "name": "Head", "category": "vital", "weight": 2.0, "critical": true, "targetingFactor": 0.55, "targetingDamageMultiplier": 1.25, "targetingHitChance": 0.15, "targetingSpeedMultiplier": 0.65, "effects": { "physicalHp": -0.90, "attackSpeed": -0.15 } },
-    { "id": "torso", "name": "Torso", "category": "body", "weight": 3.0, "targetingFactor": 0.35, "targetingDamageMultiplier": 1.00, "targetingHitChance": 0.20, "targetingSpeedMultiplier": 0.75, "effects": {} },
+    { "id": "torso", "name": "Torso", "category": "body", "weight": 3.0, "targetingFactor": 0.60, "targetingDamageMultiplier": 1.00, "targetingHitChance": 0.60, "targetingSpeedMultiplier": 0.75, "effects": {} },
     { "id": "heart", "name": "Heart", "category": "vital", "weight": 1.0, "critical": true, "targetingFactor": 0.45, "targetingDamageMultiplier": 1.50, "targetingSpeedMultiplier": 0.60, "effects": { "physicalHp": -0.80 } },
     { "id": "lungs", "name": "Lungs", "category": "vital", "weight": 1.0, "critical": true, "targetingFactor": 0.55, "targetingDamageMultiplier": 1.20, "targetingSpeedMultiplier": 0.70, "effects": { "physicalHp": -0.40, "movementSpeed": -0.20 } },
     { "id": "lower_dantian", "name": "Lower Dantian", "category": "cultivation", "weight": 1.0, "critical": true, "targetingFactor": 0.65, "targetingDamageMultiplier": 1.20, "targetingSpeedMultiplier": 0.75, "effects": { "qiRecovery": -0.30, "physicalHp": -0.10 } },

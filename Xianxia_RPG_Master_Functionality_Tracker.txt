@@ -286,7 +286,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 =========================================
 [~] Character creation: background, race/subrace, ancestry presentation as allowed, stats/rerolls, family context; current screen supports race/subrace, background, parent lineage, rerolls, and draft review. Master Mode reuses the flow with editable attributes, potential grades, lifespan/movement, Spiritual Root, affinities, items, techniques, and methods before beginning.
 [ ] Attribute/affinity/root screens distinguish current numeric value, potential grade, XP, and birth-fixed traits.
-[ ] HUD: Physical HP, Soul HP, stamina, current/max Qi, Divine Sense; clear separation of current Qi vs max Qi.
+[~] HUD: Physical HP, Soul HP, stamina, current/max Qi, Divine Sense, and a real-time global day/phase clock. Full combat HUD slot/grimoire work remains.
 [ ] Combat HUD: six quick slots, full grimoire, auto/manual anatomy targeting, reaction prompts, flee every prompt.
 [ ] Show technique rank penalty and mastery level distinctly.
 [ ] Show method active/inventory state, Novice/Initiate/Master, compatibility estimate where known, hidden data only after reveal.

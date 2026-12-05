@@ -1231,7 +1231,7 @@ int main() {
         chanceTarget.anatomyWeights["torso"] = 3.0;
         chanceTarget.anatomySoulNodes["torso"] = false;
         chanceTarget.anatomyCritical["torso"] = false;
-        chanceTarget.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20},
+        chanceTarget.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.60},
             {"heart", 1.0}, {"lungs", 1.0}, {"lower_dantian", 1.0}, {"left_arm", 1.0},
             {"right_arm", 1.0}, {"left_leg", 1.0}, {"right_leg", 1.0}};
         chanceTarget.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75},
@@ -1240,8 +1240,8 @@ int main() {
         chanceTarget.dexterity = 5.0;
         checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "head"), 0.15, 1.0e-9,
             "head has a low base hit chance at equal Dexterity");
-        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "torso"), 0.20, 1.0e-9,
-            "torso has a low base hit chance at equal Dexterity");
+        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "torso"), 0.60, 1.0e-9,
+            "torso is a large target with a much higher base hit chance");
         attacker.dexterity = 10.0;
         checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "head"), 0.50, 1.0e-9,
             "higher attacker Dexterity raises head hit chance");

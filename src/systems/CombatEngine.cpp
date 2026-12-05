@@ -29,7 +29,7 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
         target.anatomyCritical = {{"head", true}, {"torso", false}, {"arm", false}, {"leg", false}};
         target.anatomyTargetingFactor = {{"head", 0.5}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
         target.anatomyTargetDamageMultiplier = {{"head", 1.2}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
-        target.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20}, {"arm", 1.0}, {"leg", 1.0}};
+        target.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.60}, {"arm", 1.0}, {"leg", 1.0}};
         target.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75}, {"arm", 1.0}, {"leg", 1.0}};
         target.anatomyNames = {{"head", "Head"}, {"torso", "Torso"}, {"arm", "Arm"}, {"leg", "Leg"}};
     }

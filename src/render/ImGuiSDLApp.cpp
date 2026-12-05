@@ -14,6 +14,7 @@
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
+#include <algorithm>
 #include <cmath>
 
 namespace terra::render {
@@ -23,7 +24,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     if (!SDL_Init(SDL_INIT_VIDEO)) return false;
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
-    if (!SDL_CreateWindowAndRenderer("Terra — Xianxia RPG", 1280, 800, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
+    if (!SDL_CreateWindowAndRenderer("Terra — Xianxia RPG", 1600, 1000, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
         SDL_Quit();
         return false;
     }
@@ -46,15 +47,38 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     ui::DebugCombatScreen debugCombat;
 
     bool running = true;
+    Uint64 lastTicks = SDL_GetTicks();
+    double worldClockAccumulator = 0.0;
     while (running) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             if (event.type == SDL_EVENT_QUIT) running = false;
         }
+        const Uint64 nowTicks = SDL_GetTicks();
+        const double elapsedSeconds = std::min(5.0,
+            static_cast<double>(nowTicks - lastTicks) / 1000.0);
+        lastTicks = nowTicks;
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
+
+        if (session.hasCharacter() && screen != app::AppScreen::MainMenu &&
+            screen != app::AppScreen::CharacterCreation &&
+            balance.world.realSecondsPerGameHour > 0.0) {
+            worldClockAccumulator += elapsedSeconds;
+            while (worldClockAccumulator >= balance.world.realSecondsPerGameHour) {
+                worldClockAccumulator -= balance.world.realSecondsPerGameHour;
+                if (session.state().activity.active) {
+                    core::Command advance;
+                    advance.type = core::CommandType::AdvanceActivity;
+                    advance.amount = 1.0;
+                    session.execute(advance);
+                } else {
+                    session.advanceHours(1.0);
+                }
+            }
+        }
 
         switch (screen) {
             case app::AppScreen::MainMenu:

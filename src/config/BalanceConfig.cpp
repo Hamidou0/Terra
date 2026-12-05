@@ -169,6 +169,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             if (value < 0.0) throw std::runtime_error("Invalid realm fatigue multiplier");
         }
 
+        const auto& worldJson = section(root, "world");
+        world.realSecondsPerGameHour = read(worldJson, "realSecondsPerGameHour",
+            world.realSecondsPerGameHour);
+        if (world.realSecondsPerGameHour <= 0.0)
+            throw std::runtime_error("realSecondsPerGameHour must be positive");
+
         const auto& perceptionJson = section(root, "perception");
         perception.enemyHpInsight = readInt(perceptionJson, "enemyHpInsight", perception.enemyHpInsight);
         perception.externalAnatomyInsight = readInt(perceptionJson, "externalAnatomyInsight",

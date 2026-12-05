@@ -113,6 +113,9 @@
       "dao_ancestor": 0.01
     }
   },
+  "world": {
+    "realSecondsPerGameHour": 60.0
+  },
   "perception": {
     "enemyHpInsight": 5,
     "externalAnatomyInsight": 4,

@@ -1,5 +1,6 @@
 #include "InventoryScreen.h"
 
+#include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
 #include <string>
@@ -16,8 +17,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const auto& catalog = session.items().items();
     const auto& data = session.data();
 
-    ImGui::SetNextWindowSize(ImVec2(1000, 720), ImGuiCond_FirstUseEver);
-    ImGui::Begin("Inventory");
+    beginMainScreen("Inventory");
     if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
     ImGui::SameLine();
     if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
@@ -28,14 +28,85 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::SameLine();
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::Separator();
+    beginScrollableContent("inventory-content");
 
     ImGui::Text("Carried weight %.1f / %.1f", character.inventory.carriedWeight,
         character.inventory.maximumWeight);
     ImGui::SameLine();
     ImGui::TextDisabled("| %d stack(s)", static_cast<int>(character.inventory.stacks.size()));
     ImGui::Separator();
+    ImGui::Text("Equipment");
+    if (ImGui::BeginTable("equipment-slots", 3,
+        ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("Slot");
+        ImGui::TableSetupColumn("Item");
+        ImGui::TableSetupColumn("Actions");
+        ImGui::TableHeadersRow();
+        const char* slots[] = {"head", "body", "main_hand", "off_hand", "accessory", "trinket"};
+        for (const char* slot : slots) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn(); ImGui::TextUnformatted(slot);
+            ImGui::TableNextColumn();
+            const auto equipped = character.inventory.equipmentSlots.find(slot);
+            if (equipped == character.inventory.equipmentSlots.end()) {
+                ImGui::TextDisabled("Empty");
+                ImGui::TableNextColumn();
+                continue;
+            }
+            const auto item = catalog.find(equipped->second);
+            int durability = 0;
+            for (const auto& stack : character.inventory.stacks)
+                if (stack.itemId == equipped->second) { durability = stack.durability; break; }
+            ImGui::Text("%s (%d/%d)", item == catalog.end()
+                ? equipped->second.c_str() : item->second.name.c_str(), durability,
+                item == catalog.end() ? 0 : item->second.maximumDurability);
+            ImGui::TableNextColumn();
+            ImGui::PushID(("slot-" + std::string(slot)).c_str());
+            if (ImGui::SmallButton("Unequip")) {
+                std::string equipError;
+                if (session.equipment().unequip(character, slot, equipError))
+                    session.setStatus("Unequipped " + equipped->second + ".");
+                else
+                    session.setStatus(equipError);
+            }
+            if (item != catalog.end() && durability < item->second.maximumDurability) {
+                ImGui::SameLine();
+                const int cost = session.equipment().repairCost(character, equipped->second);
+                const std::string label = "Repair (" + std::to_string(cost) + ")";
+                if (ImGui::SmallButton(label.c_str())) {
+                    std::string repairMessage;
+                    session.equipment().repair(character, equipped->second, repairMessage);
+                    session.setStatus(repairMessage);
+                }
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    ImGui::Separator();
 
     std::string toRemove;
+    std::vector<const core::InventoryStack*> sortedStacks;
+    for (const auto& stack : character.inventory.stacks) sortedStacks.push_back(&stack);
+    if (!sortedStacks.empty()) {
+        const char* sortModes[] = {"Name", "Category", "Quantity", "Value"};
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::Combo("Sort inventory", &inventorySort_, sortModes, IM_ARRAYSIZE(sortModes));
+        std::sort(sortedStacks.begin(), sortedStacks.end(), [this, &catalog](const auto* a, const auto* b) {
+            const auto itemA = catalog.find(a->itemId);
+            const auto itemB = catalog.find(b->itemId);
+            const std::string nameA = itemA == catalog.end() ? a->itemId : itemA->second.name;
+            const std::string nameB = itemB == catalog.end() ? b->itemId : itemB->second.name;
+            switch (inventorySort_) {
+            case 1: return itemA == catalog.end() || itemB == catalog.end()
+                ? nameA < nameB : itemA->second.category < itemB->second.category;
+            case 2: return a->quantity > b->quantity;
+            case 3: return itemA == catalog.end() || itemB == catalog.end()
+                ? nameA < nameB : itemA->second.value > itemB->second.value;
+            default: return nameA < nameB;
+            }
+        });
+    }
     if (character.inventory.stacks.empty()) {
         ImGui::TextDisabled("The pack is empty.");
     } else if (ImGui::BeginTable("inventory-table", 6,
@@ -47,7 +118,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TableSetupColumn("Durability");
         ImGui::TableSetupColumn("Actions");
         ImGui::TableHeadersRow();
-        for (const auto& stack : character.inventory.stacks) {
+        for (const auto* stackPtr : sortedStacks) {
+            const auto& stack = *stackPtr;
             const auto found = catalog.find(stack.itemId);
             if (found == catalog.end()) continue;
             const auto& item = found->second;
@@ -180,37 +252,6 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
 
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Equipment slots")) {
-        if (character.inventory.equipmentSlots.empty()) ImGui::TextDisabled("Nothing equipped.");
-        for (const auto& [slot, itemId] : character.inventory.equipmentSlots) {
-            const auto item = catalog.find(itemId);
-            int durability = 0;
-            for (const auto& stack : character.inventory.stacks)
-                if (stack.itemId == itemId) { durability = stack.durability; break; }
-            ImGui::PushID(("equipped-" + slot).c_str());
-            ImGui::Text("%s: %s (durability %d)", slot.c_str(),
-                item == catalog.end() ? itemId.c_str() : item->second.name.c_str(), durability);
-            ImGui::SameLine();
-            if (ImGui::Button("Unequip")) {
-                std::string equipError;
-                if (session.equipment().unequip(character, slot, equipError))
-                    session.setStatus("Unequipped " + itemId + ".");
-                else
-                    session.setStatus(equipError);
-            }
-            if (item != catalog.end() && durability < item->second.maximumDurability) {
-                ImGui::SameLine();
-                const int cost = session.equipment().repairCost(character, itemId);
-                const std::string label = "Repair (" + std::to_string(cost) + ")";
-                if (ImGui::Button(label.c_str())) {
-                    std::string repairMessage;
-                    session.equipment().repair(character, itemId, repairMessage);
-                    session.setStatus(repairMessage);
-                }
-            }
-            ImGui::PopID();
-        }
-    }
     if (ImGui::CollapsingHeader("Rune socketing", ImGuiTreeNodeFlags_DefaultOpen)) {
         const auto equipped = character.inventory.equipmentSlots.find("main_hand");
         if (equipped == character.inventory.equipmentSlots.end()) {
@@ -273,6 +314,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 technique ? technique->name.c_str() : item.grantedSkillId.c_str());
         }
     }
+    endScrollableContent();
     ImGui::End();
 }
 

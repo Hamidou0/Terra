@@ -1,5 +1,6 @@
 #include "CultivationScreen.h"
 
+#include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
 #include <string>
@@ -24,8 +25,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     const double chance = engine.breakthroughChance(character, character.cultivation);
     const auto perHour = engine.estimateMeditation(character, character.cultivation, 1.0, 1.0);
 
-    ImGui::SetNextWindowSize(ImVec2(1000, 760), ImGuiCond_FirstUseEver);
-    ImGui::Begin("Cultivation");
+    beginMainScreen("Cultivation");
     if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
     ImGui::SameLine();
     if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
@@ -36,6 +36,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::SameLine();
     if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::Separator();
+    beginScrollableContent("cultivation-content");
 
     ImGui::Text("Realm: %s — %s", realm ? realm->name.c_str() : character.cultivation.realmId.c_str(),
         stage ? stage->name.c_str() : "Unknown stage");
@@ -302,6 +303,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         ImGui::BulletText("Day %lld — %s", events[static_cast<std::size_t>(index)].day,
             events[static_cast<std::size_t>(index)].message.c_str());
     }
+    endScrollableContent();
     ImGui::End();
 }
 

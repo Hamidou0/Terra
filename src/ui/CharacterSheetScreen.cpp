@@ -1,5 +1,6 @@
 #include "CharacterSheetScreen.h"
 
+#include "Theme.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/DerivedStatsEngine.h"
 
@@ -49,10 +50,10 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     const auto* stage = session.cultivation().currentStage(character.cultivation);
     const auto* realm = session.cultivation().currentRealm(character.cultivation);
 
-    ImGui::SetNextWindowSize(ImVec2(1080, 760), ImGuiCond_FirstUseEver);
-    ImGui::Begin("Character Sheet");
+    beginMainScreen("Character Sheet");
     navigation(session, screen);
     ImGui::Separator();
+    beginScrollableContent("character-sheet-content");
 
     ImGui::Text("%s", character.name.c_str());
     ImGui::SameLine();
@@ -546,6 +547,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         }
         ImGui::EndTabBar();
     }
+    endScrollableContent();
     ImGui::End();
 }
 

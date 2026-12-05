@@ -4,6 +4,22 @@
 
 namespace terra::ui {
 
+void beginMainScreen(const char* name) {
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->WorkPos, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(viewport->WorkSize, ImGuiCond_Always);
+    ImGui::Begin(name, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+}
+
+void beginScrollableContent(const char* childId) {
+    ImGui::BeginChild(childId, ImVec2(0.0f, 0.0f), ImGuiChildFlags_None,
+        ImGuiWindowFlags_AlwaysVerticalScrollbar);
+}
+
+void endScrollableContent() {
+    ImGui::EndChild();
+}
+
 void applyTerraTheme() {
     ImGuiStyle& style = ImGui::GetStyle();
     style.WindowRounding = 4.0f;

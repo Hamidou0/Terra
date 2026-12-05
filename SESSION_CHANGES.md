@@ -410,7 +410,17 @@ This file records the changes made during the current implementation session so 
 - Perception now also conceals targets that are ahead by a configured realm gap, in addition to the power-rating gap.
 - Added tests for runes, weapon attribute scaling, scarcity pricing, NPC needs, forced sleep, starvation, and higher-realm concealment.
 
-## 32. Verification
+## 32. Layout, merchant, sorting, torso, and real-time clock polish
+
+- Torso targeting is now reliable: base torso hit chance 60% versus 15% for the head.
+- Increased the initial window to 1600x1000 and moved playable screens to full-viewport layouts with an internal scroll pane. Long content no longer requires scrolling the main game window.
+- Inventory now shows a fixed RPG-style equipment slot table for head, body, main hand, off hand, accessory, and trinket.
+- Town trading now requires selecting a merchant/service first. Sell lists only appear for the selected non-tavern merchant and are tied to that selection.
+- Added sortable inventory, merchant stock, and sell lists.
+- Added real-time world progression: one in-game hour per configured real interval while in playable screens, with active activities advanced through the same clock.
+- Updated the specification and functionality tracker.
+
+## 33. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

@@ -1,5 +1,6 @@
 #include "SparringScreen.h"
 
+#include "Theme.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 
@@ -676,8 +677,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
 
-    ImGui::SetNextWindowSize(ImVec2(1080, 860), ImGuiCond_FirstUseEver);
-    ImGui::Begin("Sparring Grounds");
+    beginMainScreen("Sparring Grounds");
     if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
     ImGui::SameLine();
     if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
@@ -713,6 +713,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
 
+    beginScrollableContent("sparring-content");
     const auto perception = session.perception().evaluate(session.character(),
         player_.powerRating, opponent_);
     auto bar = [](const char* label, double current, double maximum) {
@@ -914,6 +915,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         scrollLog_ = false;
     }
     ImGui::EndChild();
+    endScrollableContent();
     ImGui::End();
 }
 

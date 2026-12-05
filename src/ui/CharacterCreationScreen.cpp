@@ -1,5 +1,6 @@
 #include "CharacterCreationScreen.h"
 
+#include "Theme.h"
 #include "systems/AncestryEngine.h"
 #include "systems/CultivationEngine.h"
 
@@ -372,7 +373,8 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     }
 
     ImGui::SetNextWindowSize(ImVec2(1080, 760), ImGuiCond_FirstUseEver);
-    ImGui::Begin(masterMode_ ? "Master Mode — Character Creation" : "Character Creation — First Cultivation");
+    beginMainScreen(masterMode_ ? "Master Mode - Character Creation" : "Character Creation - First Cultivation");
+    beginScrollableContent("character-creation-content");
     if (masterMode_) {
         ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
             "Master Mode: roll or choose an origin, then freely edit attributes, characteristics, items, "
@@ -580,6 +582,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     ImGui::EndDisabled();
     ImGui::SameLine();
     if (ImGui::Button("Back to Main Menu")) screen = app::AppScreen::MainMenu;
+    endScrollableContent();
     ImGui::End();
 }
 

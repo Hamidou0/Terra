@@ -1,5 +1,6 @@
 #include "DebugCombatScreen.h"
 
+#include "Theme.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 
@@ -802,8 +803,7 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
 
 void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ensureInitialized(session);
-    ImGui::SetNextWindowSize(ImVec2(1240, 860), ImGuiCond_FirstUseEver);
-    ImGui::Begin("Combat Sandbox — Debug");
+    beginMainScreen("Combat Sandbox — Debug");
     if (ImGui::Button("Back to Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::SameLine();
     if (ImGui::Button("Reset fighters")) resetFighters(session);
@@ -831,6 +831,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     }
     ImGui::SameLine();
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
+    beginScrollableContent("debug-combat-content");
 
     ImGui::TextWrapped("Phase 1 locks in Attack, Defend, or Flee, with separate attack and defense technique "
                        "picks. If both attack, the faster strike is pending and the slower fighter gets a Phase 2 "
@@ -904,6 +905,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         scrollLog_ = false;
     }
     ImGui::EndChild();
+    endScrollableContent();
     ImGui::End();
 }
 

@@ -10,6 +10,7 @@ public:
 
 private:
     int runeItemIndex_{0};
+    int inventorySort_{0};
 };
 
 } // namespace terra::ui

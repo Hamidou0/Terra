@@ -1,5 +1,6 @@
 #include "WorldScreen.h"
 
+#include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
 #include <string>
@@ -16,8 +17,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const auto& state = session.state();
     const auto& character = session.character();
 
-    ImGui::SetNextWindowSize(ImVec2(1080, 760), ImGuiCond_FirstUseEver);
-    ImGui::Begin("The World");
+    beginMainScreen("The World");
     if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
     ImGui::SameLine();
     if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
@@ -35,6 +35,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         session.setStatus(result.message);
     }
     ImGui::Separator();
+    beginScrollableContent("world-content");
 
     const auto templateEntry = std::find_if(data.worldTemplates().begin(), data.worldTemplates().end(),
         [&state](const auto& entry) { return entry.id == state.worldTemplateId; });
@@ -235,7 +236,27 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 }
                 ImGui::Text("Local hour: %02d:00 | Spirit stones: %d", session.towns().currentHour(state),
                     character.spiritStones);
+                bool merchantFound = false;
+                for (const auto& building : town.buildings)
+                    if (building.id == selectedMerchantBuildingId_) merchantFound = true;
+                if (!merchantFound)
+                    selectedMerchantBuildingId_ = town.buildings.empty() ? "" : town.buildings.front().id;
+                if (!town.buildings.empty()) {
+                    std::vector<const char*> merchantNames;
+                    int merchantIndex = 0;
+                    for (std::size_t i = 0; i < town.buildings.size(); ++i) {
+                        merchantNames.push_back(town.buildings[i].name.c_str());
+                        if (town.buildings[i].id == selectedMerchantBuildingId_)
+                            merchantIndex = static_cast<int>(i);
+                    }
+                    ImGui::SetNextItemWidth(320.0f);
+                    if (ImGui::Combo("Select merchant / service", &merchantIndex,
+                        merchantNames.data(), static_cast<int>(merchantNames.size())))
+                        selectedMerchantBuildingId_ = town.buildings[
+                            static_cast<std::size_t>(merchantIndex)].id;
+                }
                 for (const auto& building : town.buildings) {
+                    if (building.id != selectedMerchantBuildingId_) continue;
                     ImGui::Separator();
                     std::string availability;
                     const bool available = session.towns().serviceAvailable(state, town,
@@ -274,6 +295,35 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         continue;
                     }
                     if (!building.stockItemIds.empty()) {
+                        const char* sortModes[] = {"Name", "Price", "Stock"};
+                        ImGui::SetNextItemWidth(180.0f);
+                        ImGui::Combo(("Sort stock##" + building.id).c_str(), &stockSort_,
+                            sortModes, IM_ARRAYSIZE(sortModes));
+                        std::vector<std::string> stockIds = building.stockItemIds;
+                        std::sort(stockIds.begin(), stockIds.end(), [&](const auto& a, const auto& b) {
+                            const auto itemA = session.items().items().find(a);
+                            const auto itemB = session.items().items().find(b);
+                            const std::string nameA = itemA == session.items().items().end()
+                                ? a : itemA->second.name;
+                            const std::string nameB = itemB == session.items().items().end()
+                                ? b : itemB->second.name;
+                            if (stockSort_ == 1)
+                                return itemA != session.items().items().end() &&
+                                    itemB != session.items().items().end() &&
+                                    itemA->second.value < itemB->second.value;
+                            if (stockSort_ == 2) {
+                                const auto stockTown = state.townStock.find(town.id);
+                                int ra = 0, rb = 0;
+                                if (stockTown != state.townStock.end()) {
+                                    const auto sa = stockTown->second.find(building.id + ":" + a);
+                                    const auto sb = stockTown->second.find(building.id + ":" + b);
+                                    if (sa != stockTown->second.end()) ra = sa->second;
+                                    if (sb != stockTown->second.end()) rb = sb->second;
+                                }
+                                return ra < rb;
+                            }
+                            return nameA < nameB;
+                        });
                         if (ImGui::BeginTable(("stock-" + building.id).c_str(), 4,
                             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
                             ImGui::TableSetupColumn("Stock");
@@ -281,7 +331,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                             ImGui::TableSetupColumn("Remaining");
                             ImGui::TableSetupColumn("Action");
                             ImGui::TableHeadersRow();
-                            for (const auto& itemId : building.stockItemIds) {
+                            for (const auto& itemId : stockIds) {
                                 const auto item = session.items().items().find(itemId);
                                 if (item == session.items().items().end()) continue;
                                 const auto stockTown = state.townStock.find(town.id);
@@ -315,26 +365,54 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 }
 
                 ImGui::Separator();
-                ImGui::Text("Sell from pack");
-                if (character.inventory.stacks.empty()) {
-                    ImGui::TextDisabled("Nothing to sell.");
+                const registry::TownBuildingDefinition* selectedBuilding = nullptr;
+                for (const auto& building : town.buildings)
+                    if (building.id == selectedMerchantBuildingId_) selectedBuilding = &building;
+                if (!selectedBuilding || selectedBuilding->serviceType == "tavern") {
+                    ImGui::TextDisabled("Select a shop or library merchant before selling items.");
                 } else {
-                    for (const auto& stack : character.inventory.stacks) {
-                        const auto item = session.items().items().find(stack.itemId);
-                        if (item == session.items().items().end()) continue;
-                        ImGui::PushID(("sell-" + stack.itemId).c_str());
-                        ImGui::Text("%s x%d — %d stones each", item->second.name.c_str(),
-                            stack.quantity, session.towns().sellPrice(character, item->second));
-                        ImGui::SameLine();
-                        if (ImGui::Button("Sell 1")) {
-                            core::Command command;
-                            command.type = core::CommandType::SellItem;
-                            command.targetId = stack.itemId;
-                            command.amount = 1.0;
-                            const auto result = session.execute(command);
-                            session.setStatus(result.message);
+                    ImGui::Text("Sell to %s", selectedBuilding->name.c_str());
+                    if (character.inventory.stacks.empty()) {
+                        ImGui::TextDisabled("Nothing to sell.");
+                    } else {
+                        const char* sellSortModes[] = {"Name", "Quantity", "Value"};
+                        ImGui::SetNextItemWidth(180.0f);
+                        ImGui::Combo("Sort sell list", &sellSort_, sellSortModes,
+                            IM_ARRAYSIZE(sellSortModes));
+                        std::vector<const core::InventoryStack*> stacks;
+                        for (const auto& stack : character.inventory.stacks)
+                            stacks.push_back(&stack);
+                        std::sort(stacks.begin(), stacks.end(), [&](const auto* a, const auto* b) {
+                            const auto itemA = session.items().items().find(a->itemId);
+                            const auto itemB = session.items().items().find(b->itemId);
+                            const std::string nameA = itemA == session.items().items().end()
+                                ? a->itemId : itemA->second.name;
+                            const std::string nameB = itemB == session.items().items().end()
+                                ? b->itemId : itemB->second.name;
+                            if (sellSort_ == 1) return a->quantity > b->quantity;
+                            if (sellSort_ == 2)
+                                return itemA != session.items().items().end() &&
+                                    itemB != session.items().items().end() &&
+                                    itemA->second.value > itemB->second.value;
+                            return nameA < nameB;
+                        });
+                        for (const auto* stack : stacks) {
+                            const auto item = session.items().items().find(stack->itemId);
+                            if (item == session.items().items().end()) continue;
+                            ImGui::PushID(("sell-" + stack->itemId).c_str());
+                            ImGui::Text("%s x%d — %d stones each", item->second.name.c_str(),
+                                stack->quantity, session.towns().sellPrice(character, item->second));
+                            ImGui::SameLine();
+                            if (ImGui::Button("Sell 1")) {
+                                core::Command command;
+                                command.type = core::CommandType::SellItem;
+                                command.targetId = stack->itemId;
+                                command.amount = 1.0;
+                                const auto result = session.execute(command);
+                                session.setStatus(result.message);
+                            }
+                            ImGui::PopID();
                         }
-                        ImGui::PopID();
                     }
                 }
 
@@ -388,6 +466,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
         ImGui::EndTabBar();
     }
+    endScrollableContent();
     ImGui::End();
 }
 

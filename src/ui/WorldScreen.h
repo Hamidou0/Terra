@@ -15,6 +15,9 @@ private:
     int activityHours_{1};
     int townIndex_{0};
     std::string lastTownId_;
+    std::string selectedMerchantBuildingId_;
+    int stockSort_{0};
+    int sellSort_{0};
 };
 
 } // namespace terra::ui

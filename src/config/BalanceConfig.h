@@ -113,6 +113,11 @@ struct NeedsBalance {
     std::unordered_map<std::string, double> realmFatigueMultipliers;
 };
 
+struct WorldBalance {
+    // Real seconds required to advance one in-game hour while the world runs.
+    double realSecondsPerGameHour{60.0};
+};
+
 struct PerceptionBalance {
     int enemyHpInsight{5};
     int externalAnatomyInsight{4};
@@ -268,6 +273,7 @@ struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
     NeedsBalance needs;
+    WorldBalance world;
     PerceptionBalance perception;
     TownBalance town;
     EquipmentBalance equipment;
