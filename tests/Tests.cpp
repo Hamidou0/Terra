@@ -4627,6 +4627,28 @@ int main() {
         }
     }
 
+    {
+        terra::systems::CraftingEngine engine(data.crafting());
+        terra::core::CraftRequest free;
+        free.freeCraft = true;
+        free.domain = "alchemy";
+        free.lots = {{"spirit_ginseng", 2.0}, {"moon_lotus", 1.0},
+                     {"fire_pepper", 1.0}};
+        free.plan.operations = {"grind", "boil", "infuse_qi"};
+        free.plan.scores = {0.8, 0.8, 0.8, 0.8, 0.8, 0.0};
+        const auto freeResult = engine.evaluate(free);
+        check(freeResult.valid, "free craft evaluates without a selected schematic");
+        check(freeResult.freeCraft, "free craft result is marked as free");
+        check(!freeResult.matchedSchematicId.empty(),
+            "free craft records the closest matched schematic");
+        if (freeResult.success) {
+            check(freeResult.item.unidentified,
+                "free craft success starts unidentified");
+            check(freeResult.item.name.rfind("Unknown ", 0) == 0,
+                "unidentified free craft uses an Unknown name");
+        }
+    }
+
     if (failures == 0) {
         std::cout << "All " << checks << " Terra domain checks passed.\n";
         return 0;

@@ -31,6 +31,8 @@ enum class CommandType {
     TravelToTown,
     MasterAdjustQi,
     CraftItem,
+    AppraiseItem,
+    RenameItem,
     SaveCraftCheckpoint,
     RestoreCraftCheckpoint,
     Save,
@@ -46,6 +48,8 @@ struct Command {
     ActivityKind activityKind{ActivityKind::None};
     // Crafting command payload.
     std::string craftingDomain{"alchemy"};
+    bool freeCraft{false};
+    std::string customName;
     std::vector<MaterialLot> materials;
     std::vector<std::string> operations;
     std::vector<double> operationAmounts;

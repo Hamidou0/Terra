@@ -89,6 +89,10 @@ int materialQuantity(double quantity) {
     const double rounded = std::round(quantity);
     return std::abs(quantity - rounded) < 1e-6 ? static_cast<int>(rounded) : 0;
 }
+
+bool containsString(const std::vector<std::string>& values, const std::string& value) {
+    return std::find(values.begin(), values.end(), value) != values.end();
+}
 } // namespace
 
 core::CraftResult GameSession::craft(const core::CraftRequest& request) {
@@ -96,6 +100,25 @@ core::CraftResult GameSession::craft(const core::CraftRequest& request) {
         state_.crafting.evaluatorVersion = data_.crafting().balance().evaluatorVersion;
     core::CraftResult result = craftingEngine_.evaluate(request);
     if (!result.valid) return result;
+
+    auto& knowledge = state_.crafting.knowledge;
+    if (result.freeCraft && result.item.unidentified) {
+        const bool identified =
+            containsString(knowledge.identifiedTemplates, result.matchedSchematicId) ||
+            containsString(knowledge.discoveredSchematics, result.matchedSchematicId) ||
+            containsString(data_.crafting().balance().starterSchematicIds,
+                result.matchedSchematicId);
+        if (identified) {
+            result.item.unidentified = false;
+            result.item.name = result.item.baseName;
+            result.unknown = false;
+        }
+    }
+    if (!result.freeCraft) {
+        result.item.unidentified = false;
+        result.item.name = result.item.baseName;
+        result.unknown = false;
+    }
 
     core::Inventory backup = state_.character.inventory;
     std::vector<std::pair<std::string, int>> consumed;
@@ -158,7 +181,7 @@ core::CraftResult GameSession::craft(const core::CraftRequest& request) {
     result.item.maximumDurability = output.maximumDurability;
     result.item.durability = result.item.maximumDurability;
     const auto* family = data_.crafting().outputFamily(result.item.family);
-    const bool stackable = family && family->stackable;
+    const bool stackable = family && family->stackable && !result.item.unidentified;
     bool stacked = false;
     if (stackable) {
         for (const auto& existing : state_.crafting.craftedItems) {
@@ -202,23 +225,63 @@ core::CraftResult GameSession::craft(const core::CraftRequest& request) {
             state_.character.inventory.add(byproductItem->second, 1);
     }
 
-    auto& mutableKnowledge = state_.crafting.knowledge;
-    craftingKnowledge_.discoverSchematic(mutableKnowledge, request.schematicId);
+    const std::string knowledgeSchematic = !result.matchedSchematicId.empty()
+        ? result.matchedSchematicId : request.schematicId;
+    if (!request.freeCraft)
+        craftingKnowledge_.discoverSchematic(knowledge, request.schematicId);
     const double focus = (request.plan.scores.accuracy + request.plan.scores.timing +
         request.plan.scores.stability) / 3.0;
-    if (result.success) {
-        craftingKnowledge_.recordSuccess(mutableKnowledge, request.schematicId, focus,
-            result.fit);
+    if (result.success && !request.freeCraft) {
+        craftingKnowledge_.recordSuccess(knowledge, request.schematicId, focus, result.fit);
+        const int crafts = ++knowledge.recipeCrafts[request.schematicId];
+        const int level = std::min(data_.crafting().balance().recipeEvolutionMaximumLevel,
+            crafts / std::max(1, data_.crafting().balance().recipeEvolutionCrafts));
+        knowledge.recipeLevels[request.schematicId] = std::max(0, level);
+    }
+    // Insight-heavy cultivators can diagnose how far each process amount was
+    // from the recipe's target. Divine Sense supplies the spiritual half.
+    const int insightValue = static_cast<int>(std::floor(effectiveAttribute(character(), "insight")));
+    const int divineSenseValue = static_cast<int>(std::floor(
+        effectiveAttribute(character(), "divine_sense")));
+    if (!request.freeCraft && result.success &&
+        insightValue >= data_.crafting().balance().insightFeedbackMinimum &&
+        divineSenseValue >= data_.crafting().balance().divineSenseFeedbackMinimum) {
+        if (const auto* schematic = data_.crafting().schematic(request.schematicId)) {
+            for (const auto& [processId, range] : schematic->targetOperationAmounts) {
+                double actual = 0.0;
+                for (std::size_t index = 0; index < request.plan.operations.size(); ++index) {
+                    if (request.plan.operations[index] != processId) continue;
+                    actual = index < request.plan.operationAmounts.size()
+                        ? request.plan.operationAmounts[index]
+                        : (data_.crafting().process(processId)
+                            ? data_.crafting().process(processId)->defaultAmount : 0.0);
+                    break;
+                }
+                if (actual < range.minimum) {
+                    result.feedback.push_back(processId + ": " + std::to_string(
+                        static_cast<int>(std::lround(actual))) + " is " + std::to_string(
+                        static_cast<int>(std::lround(range.minimum - actual))) +
+                        " below the target range");
+                } else if (actual > range.maximum) {
+                    result.feedback.push_back(processId + ": " + std::to_string(
+                        static_cast<int>(std::lround(actual))) + " is " + std::to_string(
+                        static_cast<int>(std::lround(actual - range.maximum))) +
+                        " above the target range");
+                } else {
+                    result.feedback.push_back(processId + ": within target range");
+                }
+            }
+        }
     }
     core::ExperimentRecord record;
-    record.schematicId = request.schematicId;
+    record.schematicId = knowledgeSchematic;
     record.family = result.family;
     record.fingerprint = result.fingerprint;
     record.success = result.success;
     record.explanation = result.success ? result.outcome : result.failureReason;
     record.byproducts = result.byproducts;
     record.defects = result.defects;
-    craftingKnowledge_.recordExperiment(mutableKnowledge, record);
+    craftingKnowledge_.recordExperiment(knowledge, record);
 
     double hours = 0.0;
     for (const auto& operation : request.plan.operations) {
@@ -640,6 +703,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             core::CraftRequest request;
             request.lots = command.materials;
             request.schematicId = command.targetId;
+            request.freeCraft = command.freeCraft;
             request.domain = command.craftingDomain;
             request.plan.operations = command.operations;
             request.plan.operationAmounts = command.operationAmounts;
@@ -660,6 +724,51 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 ? "Crafted " + crafted.item.name + " (" + crafted.item.qualityGrade + ")."
                 : (crafted.valid ? "Crafting failed: " + crafted.failureReason : crafted.error);
             setStatus(result.message);
+            return result;
+        }
+        case core::CommandType::AppraiseItem: {
+            for (auto& item : state_.crafting.craftedItems) {
+                if (item.instanceId != command.targetId) continue;
+                if (!item.unidentified) {
+                    result.message = item.name + " is already identified.";
+                    return result;
+                }
+                item.unidentified = false;
+                if (!item.renamed) item.name = item.baseName;
+                auto& identified = state_.crafting.knowledge.identifiedTemplates;
+                if (!item.matchedSchematicId.empty() &&
+                    std::find(identified.begin(), identified.end(), item.matchedSchematicId) ==
+                        identified.end())
+                    identified.push_back(item.matchedSchematicId);
+                if (std::find(identified.begin(), identified.end(), item.templateId) ==
+                    identified.end())
+                    identified.push_back(item.templateId);
+                result.success = true;
+                result.message = "Appraised: " + item.name + ".";
+                recordEvent(core::DomainEventType::Item, result.message);
+                return result;
+            }
+            result.message = "That crafted item is not in the inventory.";
+            return result;
+        }
+        case core::CommandType::RenameItem: {
+            std::string name = command.customName;
+            const auto first = name.find_first_not_of(" \t");
+            const auto last = name.find_last_not_of(" \t");
+            name = first == std::string::npos ? std::string{} : name.substr(first, last - first + 1);
+            if (name.empty() || name.size() > 48) {
+                result.message = "Choose a name between 1 and 48 characters.";
+                return result;
+            }
+            for (auto& item : state_.crafting.craftedItems) {
+                if (item.instanceId != command.targetId) continue;
+                item.name = name;
+                item.renamed = true;
+                result.success = true;
+                result.message = "Renamed crafted item to " + name + ".";
+                return result;
+            }
+            result.message = "That crafted item is not in the inventory.";
             return result;
         }
         case core::CommandType::SaveCraftCheckpoint:

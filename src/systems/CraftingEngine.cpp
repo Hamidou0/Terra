@@ -562,8 +562,7 @@ core::CraftedItemInstance CraftingEngine::generateItem(
 
 core::CraftResult CraftingEngine::evaluate(const core::CraftRequest& request) const {
     core::CraftResult result;
-    const auto* schematic = registry_.schematic(request.schematicId);
-    if (!schematic) {
+    if (!request.freeCraft && !registry_.schematic(request.schematicId)) {
         result.error = "Unknown schematic: " + request.schematicId;
         return result;
     }
@@ -592,13 +591,14 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
                                                     std::size_t startOperation) const {
     core::CraftResult result;
     result.batch = std::move(batch);
-    const auto* schematic = registry_.schematic(request.schematicId);
-    if (!schematic) {
-        result.error = "Unknown schematic: " + request.schematicId;
-        return result;
-    }
     if (request.domain != "alchemy" && request.domain != "forging") {
         result.error = "Unknown crafting domain: " + request.domain;
+        return result;
+    }
+    const auto* selectedSchematic = request.freeCraft
+        ? nullptr : registry_.schematic(request.schematicId);
+    if (!request.freeCraft && !selectedSchematic) {
+        result.error = "Unknown schematic: " + request.schematicId;
         return result;
     }
     for (std::size_t index = startOperation; index < request.plan.operations.size(); ++index) {
@@ -621,39 +621,108 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
     applyInteractions(result.batch);
     deriveProperties(result.batch);
     clampBudgets(result.batch);
-    result.fit = fitScore(result.batch, *schematic);
-    double amountDistance = 0.0;
-    int amountCount = 0;
-    for (const auto& [processId, range] : schematic->targetOperationAmounts) {
-        double actual = 0.0;
-        for (std::size_t index = 0; index < request.plan.operations.size(); ++index) {
-            if (request.plan.operations[index] != processId) continue;
-            actual = index < request.plan.operationAmounts.size()
-                ? request.plan.operationAmounts[index]
-                : (registry_.process(processId) ? registry_.process(processId)->defaultAmount : 0.0);
-            break;
-        }
-        if (actual < range.minimum) {
-            amountDistance += (range.minimum - actual) / std::max(0.001, range.minimum);
-        } else if (actual > range.maximum) {
-            amountDistance += (actual - range.maximum) / std::max(0.001, range.maximum * 0.25);
-        }
-        ++amountCount;
-    }
-    result.amountFit = amountCount > 0
-        ? clamp(1.0 - amountDistance / amountCount, 0.0, 1.0) : 1.0;
-    if (amountCount > 0)
-        result.fit = clamp(result.fit * (0.75 + 0.25 * result.amountFit), 0.0, 1.0);
-    result.fingerprint = fingerprint(result.batch, request.plan);
+    result.freeCraft = request.freeCraft;
     result.defects = result.batch.defects;
     result.byproducts = result.batch.byproducts;
 
+    const auto amountFitFor = [&](const core::SchematicDefinition& schematic) {
+        double amountDistance = 0.0;
+        int amountCount = 0;
+        for (const auto& [processId, range] : schematic.targetOperationAmounts) {
+            double actual = 0.0;
+            for (std::size_t index = 0; index < request.plan.operations.size(); ++index) {
+                if (request.plan.operations[index] != processId) continue;
+                actual = index < request.plan.operationAmounts.size()
+                    ? request.plan.operationAmounts[index]
+                    : (registry_.process(processId) ? registry_.process(processId)->defaultAmount : 0.0);
+                break;
+            }
+            if (actual < range.minimum) {
+                amountDistance += (range.minimum - actual) / std::max(0.001, range.minimum);
+            } else if (actual > range.maximum) {
+                amountDistance += (actual - range.maximum) / std::max(0.001, range.maximum * 0.25);
+            }
+            ++amountCount;
+        }
+        return amountCount > 0 ? clamp(1.0 - amountDistance / amountCount, 0.0, 1.0) : 1.0;
+    };
+
+    const core::SchematicDefinition* schematic = selectedSchematic;
+    if (request.freeCraft) {
+        double bestCombined = -1.0;
+        double bestBase = 0.0;
+        double bestAmount = 1.0;
+        for (const auto& candidate : registry_.schematics()) {
+            if (candidate.requiredSkill != request.domain) continue;
+            // Free craft matches the recipe's material/trait profile first.
+            // Absolute property totals depend heavily on batch size, so they
+            // refine the generated item rather than deciding whether a known
+            // recipe was recognized.
+            core::SchematicDefinition matchTarget = candidate;
+            matchTarget.targetProperties.clear();
+            const double base = fitScore(result.batch, matchTarget);
+            const double amountFit = amountFitFor(candidate);
+            const double combined = clamp(base * (0.75 + 0.25 * amountFit), 0.0, 1.0);
+            if (combined > bestCombined) {
+                bestCombined = combined;
+                bestBase = base;
+                bestAmount = amountFit;
+                schematic = &candidate;
+            }
+        }
+        if (!schematic || bestCombined < registry_.balance().freeCraftMatchThreshold) {
+            result.valid = true;
+            result.success = false;
+            result.freeCraft = true;
+            result.unknown = true;
+            result.outcome = "slag";
+            result.failureReason = "No known recipe matched the finished batch";
+            result.fit = std::max(0.0, bestCombined);
+            result.amountFit = bestAmount;
+            result.family = "slag";
+            result.fingerprint = fingerprint(result.batch, request.plan);
+            core::SchematicDefinition failed;
+            failed.id = "free_craft_failed";
+            failed.name = "Unstable Mixture";
+            failed.family = "slag";
+            failed.outputTemplate = "slag";
+            failed.difficulty = 0.0;
+            failed.requiredSkill = request.domain;
+            const auto* slagFamily = registry_.outputFamily("slag");
+            if (!slagFamily) {
+                result.error = "Slag output family is missing";
+                return result;
+            }
+            result.item = generateItem(result.batch, failed, *slagFamily, request, 0.0, 0.5);
+            result.item.name = "Unstable Mixture";
+            result.item.baseName = result.item.name;
+            result.item.templateId = "slag";
+            result.item.stats.clear();
+            result.item.stats["value"] = 0.0;
+            result.item.matchedSchematicId = failed.id;
+            result.item.unidentified = false;
+            result.item.qualityGrade = "D";
+            return result;
+        }
+        result.matchedSchematicId = schematic->id;
+        result.fit = bestCombined;
+        result.amountFit = bestAmount;
+        result.unknown = true;
+    } else {
+        result.matchedSchematicId = schematic->id;
+        result.fit = fitScore(result.batch, *schematic);
+        result.amountFit = amountFitFor(*schematic);
+        if (!schematic->targetOperationAmounts.empty())
+            result.fit = clamp(result.fit * (0.75 + 0.25 * result.amountFit), 0.0, 1.0);
+    }
+
+    result.fingerprint = fingerprint(result.batch, request.plan);
     const auto* family = registry_.outputFamily(schematic->family);
     if (!family) {
         result.error = "Schematic references an unknown output family: " + schematic->family;
         return result;
     }
-    const bool dangerous = [&]() {
+    const bool dangerous = request.freeCraft ? false : [&]() {
         for (const auto& [name, range] : schematic->targetProperties) {
             const auto it = result.batch.properties.find(name);
             if (it != result.batch.properties.end() &&
@@ -691,12 +760,20 @@ core::CraftResult CraftingEngine::evaluateProcessed(const core::CraftRequest& re
         if (!outputFamily) outputFamily = family;
     }
     result.item = generateItem(result.batch, *schematic, *outputFamily, request, result.fit, control);
+    result.item.baseName = result.item.name;
+    result.item.matchedSchematicId = schematic->id;
+    if (result.freeCraft && result.success) {
+        result.item.unidentified = true;
+        result.item.name = "Unknown " + family->name;
+    }
     if (result.outcome == "slag") {
-        result.item.name = "Slag";
+        result.item.name = result.freeCraft ? "Unstable Mixture" : "Slag";
         result.item.templateId = "slag";
         result.item.stats.clear();
         result.item.stats["value"] = 0.0;
         result.item.qualityGrade = "D";
+        result.item.unidentified = false;
+        result.item.baseName = result.item.name;
     }
     result.valid = true;
     return result;

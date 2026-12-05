@@ -3,6 +3,7 @@
 #include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -151,9 +152,16 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::PushID(identifier.c_str());
             const auto* resolved = session.equipment().resolveItem(identifier, &character);
             const auto& item = resolved ? *resolved : found->second;
+            const auto* crafted = stack.instanceId.empty()
+                ? nullptr : session.craftedItem(stack.instanceId);
+            const std::string displayName = crafted ? crafted->name : item.name;
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted(item.name.c_str());
+            ImGui::TextUnformatted(displayName.c_str());
+            if (crafted && crafted->unidentified) {
+                ImGui::SameLine();
+                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "(unknown)");
+            }
             if (ImGui::IsItemHovered() && ImGui::BeginTooltip()) {
                 ImGui::PushTextWrapPos(360.0f);
                 ImGui::TextUnformatted(item.description.c_str());
@@ -194,6 +202,23 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 if (ImGui::Button(("Study##" + stack.itemId).c_str()))
                     toRemove = "study:" + stack.itemId;
                 ImGui::EndDisabled();
+                ImGui::SameLine();
+            }
+            if (crafted) {
+                if (crafted->unidentified) {
+                    if (ImGui::SmallButton(("Appraise##" + identifier).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::AppraiseItem;
+                        command.targetId = identifier;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    ImGui::SameLine();
+                }
+                if (ImGui::SmallButton(("Rename##" + identifier).c_str())) {
+                    renameInstance_ = identifier;
+                    std::snprintf(renameBuffer_, sizeof(renameBuffer_), "%s", crafted->name.c_str());
+                }
                 ImGui::SameLine();
             }
             const auto itemSlots = session.equipment().slotsFor(item);
@@ -255,6 +280,25 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::PopID();
         }
         ImGui::EndTable();
+    }
+
+    if (!renameInstance_.empty()) {
+        ImGui::Separator();
+        ImGui::Text("Rename crafted item");
+        ImGui::SetNextItemWidth(320.0f);
+        ImGui::InputText("##rename-item", renameBuffer_, sizeof(renameBuffer_));
+        ImGui::SameLine();
+        if (ImGui::Button("Save name")) {
+            core::Command command;
+            command.type = core::CommandType::RenameItem;
+            command.targetId = renameInstance_;
+            command.customName = renameBuffer_;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+            if (result.success) renameInstance_.clear();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) renameInstance_.clear();
     }
 
     if (!toRemove.empty()) {

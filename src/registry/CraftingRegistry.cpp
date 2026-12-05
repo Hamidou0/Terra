@@ -159,6 +159,18 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
                                                   balance_.forgingFailureThreshold);
         balance_.forgingOverworkPenalty = number(forging, "overworkPenalty",
                                                  balance_.forgingOverworkPenalty);
+        const auto& freeCraft = balanceRoot.value("freeCraft", json::object());
+        balance_.freeCraftMatchThreshold = number(freeCraft, "matchThreshold",
+                                                 balance_.freeCraftMatchThreshold);
+        balance_.recipeEvolutionCrafts = integer(freeCraft, "recipeEvolutionCrafts",
+                                                 balance_.recipeEvolutionCrafts);
+        balance_.recipeEvolutionMaximumLevel = integer(freeCraft, "recipeEvolutionMaximumLevel",
+                                                       balance_.recipeEvolutionMaximumLevel);
+        balance_.insightFeedbackMinimum = integer(freeCraft, "insightFeedbackMinimum",
+                                                  balance_.insightFeedbackMinimum);
+        balance_.divineSenseFeedbackMinimum = integer(freeCraft, "divineSenseFeedbackMinimum",
+                                                      balance_.divineSenseFeedbackMinimum);
+        balance_.starterSchematicIds = readStrings(freeCraft, "starterSchematicIds");
         const auto& autoCraft = balanceRoot.value("autoCraft", json::object());
         balance_.autoCraftSuccessesRequired = number(autoCraft, "successesRequired",
                                                      balance_.autoCraftSuccessesRequired);
@@ -361,6 +373,15 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             schematic.difficulty = number(entry, "difficulty", schematic.difficulty);
             schematic.requiredSkill = text(entry, "requiredSkill", schematic.requiredSkill);
             schematic.requiredLevel = integer(entry, "requiredLevel", schematic.requiredLevel);
+            schematic.detailLevel = integer(entry, "detailLevel", schematic.detailLevel);
+            schematic.revealsIngredients = entry.value("revealsIngredients",
+                schematic.detailLevel >= 2);
+            schematic.revealsOperationOrder = entry.value("revealsOperationOrder",
+                schematic.detailLevel >= 1);
+            schematic.revealsAmounts = entry.value("revealsAmounts",
+                schematic.detailLevel >= 1);
+            if (schematic.detailLevel < 0 || schematic.detailLevel > 2)
+                throw std::runtime_error("Invalid schematic detail level: " + schematic.id);
             const auto readRanges = [](const json& node, const char* key) {
                 std::unordered_map<std::string, core::Range> ranges;
                 if (!node.contains(key)) return ranges;

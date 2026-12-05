@@ -13,7 +13,7 @@ Targets:
 Focused test executable
 -----------------------
 Command: .\build\Debug\TerraTests.exe
-Result: All 1569 Terra domain checks passed.
+Result: All 1574 Terra domain checks passed.
 
 Full CTest
 ----------
@@ -45,6 +45,7 @@ New coverage added after the first test run
 - Out-of-target but in-range amounts reduce amount fit and final fit.
 - Amount changes alter the deterministic fingerprint.
 - Amounts outside a process's configured range are rejected.
+- Free Craft evaluates without a selected schematic, records a closest match, and starts unidentified with an Unknown name.
 
 Failures
 --------
@@ -62,6 +63,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1569/1569 passed.
+- Unit checks: 1574/1574 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

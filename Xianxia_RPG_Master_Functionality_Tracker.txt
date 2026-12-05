@@ -257,11 +257,11 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Typed item stats include durability, physical/soul damage/defense, reduction percentages, absorption cap, requirements, required anatomy, two-handed flag, magical flag, element, attached skill, rune sockets, scaling attribute, and scaling coefficient. Weapon affinity/attribute scaling, rune sockets, repair costs, reputation and supply/demand town prices, and attached combat skills are implemented; more advanced rune effects remain pending.
 [x] Material quality affects alchemy and forging output through composition, traits, condition, potency, spiritual density, conservation budgets, fit scoring, and generated stats.
 [~] Alchemy process timeline, ordered operations, per-operation amounts, and schematic target-amount ranges are data-driven and affect fit/output; a rendered ingredient-placement timeline UI remains pending.
-[~] Headless alchemy focus-circle state/scoring is implemented with Dexterity/Fire affinity/Qi Control/Alchemy-level inputs; mouse-driven focus-circle rendering remains pending.
+[x] Alchemy focus-circle minigame is implemented with real-time mouse tracking, focus-ratio scoring, and a 50% success threshold in the Crafting screen.
 [x] Alchemy failure below 50% focus time and success at/above 50%; purity/grade scale from focus, material quality, and defects.
 [~] Same-schematic Auto-Craft progress unlocks at 10 successes, stores average focus/quality, and improves efficiency; a one-click auto-craft execution UI remains pending.
-[~] Headless smelt/alloy timeline evaluator is implemented with Fire affinity/Qi Control window expansion and schematic target amounts; rendered timeline UI remains pending.
-[~] Headless hammering evaluator scales impurity removal, hardness, brittleness, and structural damage from Strength/toughness/contamination; moving-zone UI remains pending.
+[x] Forging smelt timing minigame is implemented with a moving marker, visible heat band, and schematic target amounts.
+[x] Forging hammer minigame is implemented with five real-time strikes against a moving impurity band, feeding precision and overwork scores.
 [~] Rune compatibility/capacity/channel integrity and quench timing/hardness/elasticity/rune integrity evaluators are implemented; channel-hold and quench UI remain pending.
 [x] Forging failure below 50% and bounded grade/stat scaling above it are implemented in the evaluator.
 [~] Same-schematic Auto-Forge uses the shared auto-craft knowledge structure; a separate execution UI remains pending.
@@ -294,7 +294,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [ ] Settlement UI for family/relationships, lineage resources, clan/sect ranks and contributions, jobs, farming/business, economy.
 [ ] Rumor/inquiry UI for major events and NPC knowledge.
 [ ] Isometric map/city HUD, fog, path, interaction cues, facility entry.
-[~] Crafting screen provides material selection, ordered process planning, execution-score controls, preview, craft, result details, knowledge status, and checkpoint controls. Real-time focus-circle, hammer-zone, rune-channel, quench, and one-click auto-craft/auto-forge interfaces remain pending.
+[~] Crafting screen provides material selection, ordered process planning, real-time alchemy focus and forging smelt/hammer/quench minigames, Free Craft matching, unknown-item appraisal/renaming, recipe detail/evolution, preview, craft/batch craft, result feedback, knowledge status, and checkpoint controls. Rune-channel UI and fully animated minigame presentation remain pending.
 [ ] Legacy artifact review screen and heir selection/will inheritance UI.
 
 13. CROSS-SYSTEM INTERACTION ACCEPTANCE CHECKLIST

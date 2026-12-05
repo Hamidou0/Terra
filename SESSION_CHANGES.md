@@ -520,3 +520,26 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraRPG.exe` launches and remains running.
 
+## 44. Crafting minigames, Free Craft, unknown items, and recipe evolution
+
+- Removed the execution-score sliders. Crafting control now comes from real-time minigames.
+- Alchemy minigame: a moving focus circle must be followed for six seconds. The time inside the circle becomes accuracy, timing, stability, precision, and Qi-binding control. Below 50% focus fails the minigame and disables crafting until retried.
+- Forging minigame: a smelt marker must stop inside the heat band, five hammer attempts must hit the impurity band, and the quench marker must stop inside the cooling band. The results become control, timing, precision, overwork, and Qi-binding scores. Overall control below 50% fails and disables crafting until retried.
+- Added Free Craft for both alchemy and forging. It accepts any materials and process plan, then compares the finished batch against known recipes.
+- Free Craft uses composition and trait proximity for recognition, with process-amount fit as a secondary modifier. Absolute property totals then shape the generated item rather than deciding whether the recipe was recognized.
+- A close Free Craft match produces the matched recipe's item family and attributes but is presented as `Unknown Pill`, `Unknown Weapon`, and so on.
+- Unknown results are unique item instances and do not stack. They can be renamed in the inventory.
+- Added appraisal. Appraising an unknown item reveals its canonical name and records the identity, but does not grant the recipe.
+- Once an item identity is appraised, later Free Crafts that match it use the known name instead of the unknown name.
+- Added recipe detail levels and practice-based evolution. Sparse recipes reveal less; partial recipes reveal some process detail; full recipes reveal ingredient hints, order, and target amounts.
+- Recipe practice increments per successful recipe craft. Every configured number of crafts raises the effective detail level, revealing more target information.
+- Added Insight/Divine Sense process diagnosis after recipe crafts. With enough Insight (mostly) and Divine Sense, the result reports each operation amount relative to its target range.
+- Batch mode remains gated behind the configured successful-craft count; the UI now only exposes it for known recipes and after the minigame has been completed.
+- Starter recipes remain usable without being written into discovered-recipe state, preserving the preview-discovery contract.
+
+## 45. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraRPG.exe` launches and remains running.
+

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <sstream>
 
 namespace terra::ui {
 
@@ -13,17 +14,65 @@ namespace {
 std::string flight(const std::string& value) {
     return value.empty() ? "-" : value;
 }
+
+bool contains(const std::vector<std::string>& values, const std::string& value) {
+    return std::find(values.begin(), values.end(), value) != values.end();
+}
+
+bool recipeKnown(const app::GameSession& session, const std::string& schematicId) {
+    const auto& knowledge = session.state().crafting.knowledge;
+    return contains(knowledge.discoveredSchematics, schematicId) ||
+        contains(session.data().crafting().balance().starterSchematicIds, schematicId);
+}
+
+const char* detailName(int level) {
+    if (level <= 0) return "Sparse";
+    if (level == 1) return "Partial";
+    return "Full";
+}
+}
+
+std::string CraftingScreen::requestSignature(const app::GameSession& session) const {
+    std::ostringstream source;
+    source << (domainIndex_ == 0 ? "alchemy" : "forging") << '|' << (freeCraft_ ? 1 : 0)
+           << '|' << schematicIndex_;
+    for (const auto& [id, quantity] : quantities_) source << '|' << id << ':' << quantity;
+    for (std::size_t index = 0; index < operations_.size(); ++index) {
+        source << '|' << operations_[index] << ':'
+               << (index < operationAmounts_.size() ? operationAmounts_[index] : 0);
+    }
+    (void)session;
+    return source.str();
+}
+
+void CraftingScreen::resetMinigame() {
+    minigameActive_ = false;
+    minigameReady_ = false;
+    minigameFailed_ = false;
+    minigamePhase_ = 0;
+    minigameTime_ = 0.0;
+    focusTime_ = 0.0;
+    marker_ = 0.0;
+    markerDirection_ = 1.0;
+    hammerHits_ = 0;
+    hammerAttempts_ = 0;
+    smeltScore_ = 0.0;
+    quenchScore_ = 0.0;
+    scores_ = {};
+    minigameMessage_.clear();
 }
 
 core::CraftRequest CraftingScreen::buildRequest(const app::GameSession& session) const {
     core::CraftRequest request;
-    const auto& schematics = session.data().crafting().schematics();
-    const char* domain = domainIndex_ == 0 ? "alchemy" : "forging";
+    const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
     request.domain = domain;
+    const auto& knowledge = session.state().crafting.knowledge;
     std::vector<const core::SchematicDefinition*> filtered;
-    for (const auto& schematic : schematics)
-        if (schematic.requiredSkill == domain) filtered.push_back(&schematic);
-    if (!filtered.empty()) {
+    for (const auto& schematic : session.data().crafting().schematics())
+        if (schematic.requiredSkill == domain && recipeKnown(session, schematic.id))
+            filtered.push_back(&schematic);
+    request.freeCraft = freeCraft_ || filtered.empty();
+    if (!request.freeCraft) {
         const int index = std::clamp(schematicIndex_, 0, static_cast<int>(filtered.size()) - 1);
         request.schematicId = filtered[static_cast<std::size_t>(index)]->id;
     }
@@ -105,13 +154,15 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
     ImGui::EndTable();
 }
 
-void CraftingScreen::drawProcessPlanner(app::GameSession& session) {
+void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTargets) {
     const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
+    const auto& knowledge = session.state().crafting.knowledge;
     const core::SchematicDefinition* selectedSchematic = nullptr;
     {
         std::vector<const core::SchematicDefinition*> filtered;
         for (const auto& schematic : session.data().crafting().schematics())
-            if (schematic.requiredSkill == domain) filtered.push_back(&schematic);
+            if (schematic.requiredSkill == domain && recipeKnown(session, schematic.id))
+                filtered.push_back(&schematic);
         if (!filtered.empty()) {
             const int index = std::clamp(schematicIndex_, 0, static_cast<int>(filtered.size()) - 1);
             selectedSchematic = filtered[static_cast<std::size_t>(index)];
@@ -166,10 +217,9 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session) {
                 if (ImGui::IsItemHovered())
                     ImGui::SetTooltip("Range %.0f..%.0f", process->minimumAmount,
                         process->maximumAmount);
-                if (selectedSchematic) {
+                if (selectedSchematic && revealTargets) {
                     const auto target = selectedSchematic->targetOperationAmounts.find(process->id);
                     if (target != selectedSchematic->targetOperationAmounts.end())
-                        ImGui::SameLine(),
                         ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
                             "target %.0f..%.0f", target->second.minimum, target->second.maximum);
                 }
@@ -190,31 +240,185 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session) {
         }
     }
     ImGui::EndTable();
-    ImGui::Text("Execution scores");
-    ImGui::TextDisabled("These simulate minigame control: accuracy, timing, stability, precision, "
-        "Qi binding, and overwork. Process amounts above are separate recipe quantities.");
-    const auto slider = [](const char* label, double& value) {
-        float temporary = static_cast<float>(value);
-        ImGui::SetNextItemWidth(180.0f);
-        if (ImGui::SliderFloat(label, &temporary, 0.0f, 1.0f)) value = temporary;
-    };
-    slider("Accuracy", scores_.accuracy);
-    ImGui::SameLine();
-    slider("Timing", scores_.timing);
-    ImGui::SameLine();
-    slider("Stability", scores_.stability);
-    slider("Precision", scores_.precision);
-    ImGui::SameLine();
-    slider("Qi binding", scores_.qiBinding);
-    ImGui::SameLine();
-    slider("Overwork", scores_.overwork);
+}
+
+void CraftingScreen::drawMinigame(app::GameSession& session) {
+    const std::string signature = requestSignature(session);
+    if (signature != minigameSignature_) {
+        minigameSignature_ = signature;
+        resetMinigame();
+    }
+    const bool alchemy = domainIndex_ == 0;
+    if (!minigameActive_ && !minigameReady_) {
+        if (ImGui::Button(alchemy ? "Start Alchemy Minigame" : "Start Forging Minigame")) {
+            minigameActive_ = true;
+            minigameReady_ = false;
+            minigameFailed_ = false;
+            minigamePhase_ = 0;
+            minigameTime_ = 0.0;
+            focusTime_ = 0.0;
+            marker_ = 0.0;
+            markerDirection_ = 1.0;
+            hammerHits_ = 0;
+            hammerAttempts_ = 0;
+            smeltScore_ = 0.0;
+            quenchScore_ = 0.0;
+            minigameMessage_.clear();
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("The minigame replaces the old execution-score sliders.");
+        return;
+    }
+    if (minigameReady_) {
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", minigameMessage_.c_str());
+        if (ImGui::Button("Run minigame again")) resetMinigame();
+        return;
+    }
+
+    ImGui::BeginChild("craft-minigame", ImVec2(0.0f, 220.0f), ImGuiChildFlags_Borders);
+    const ImVec2 canvasPosition = ImGui::GetCursorScreenPos();
+    const ImVec2 canvasSize(std::max(200.0f, ImGui::GetContentRegionAvail().x), 180.0f);
+    ImGui::InvisibleButton("minigame-canvas", canvasSize);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(canvasPosition,
+        ImVec2(canvasPosition.x + canvasSize.x, canvasPosition.y + canvasSize.y),
+        IM_COL32(12, 14, 18, 255));
+    const double delta = std::min(0.05, static_cast<double>(ImGui::GetIO().DeltaTime));
+    minigameTime_ += delta;
+
+    if (alchemy) {
+        const double duration = 6.0;
+        const float radius = 58.0f;
+        const ImVec2 center(canvasPosition.x + canvasSize.x * 0.5f +
+            static_cast<float>(std::sin(minigameTime_ * 1.7) * canvasSize.x * 0.28),
+            canvasPosition.y + canvasSize.y * 0.5f +
+            static_cast<float>(std::cos(minigameTime_ * 2.3) * canvasSize.y * 0.25));
+        const ImVec2 mouse = ImGui::GetMousePos();
+        const float dx = mouse.x - center.x;
+        const float dy = mouse.y - center.y;
+        const bool inside = std::sqrt(dx * dx + dy * dy) <= radius;
+        if (inside) focusTime_ += delta;
+        draw->AddCircle(center, radius, inside ? IM_COL32(120, 220, 160, 255)
+                                              : IM_COL32(190, 140, 80, 255), 48, 3.0f);
+        draw->AddCircleFilled(center, 5.0f, IM_COL32(230, 210, 150, 255));
+        draw->AddCircle(mouse, 6.0f, IM_COL32(220, 220, 220, 255));
+        ImGui::ProgressBar(static_cast<float>(std::min(1.0, minigameTime_ / duration)),
+            ImVec2(-1.0f, 0.0f));
+        if (minigameTime_ >= duration) {
+            const double focus = std::clamp(focusTime_ / duration, 0.0, 1.0);
+            scores_.accuracy = focus;
+            scores_.timing = focus;
+            scores_.stability = focus;
+            scores_.precision = focus;
+            scores_.qiBinding = focus;
+            scores_.overwork = 0.0;
+            minigameActive_ = false;
+            minigameReady_ = true;
+            minigameFailed_ = focus < 0.5;
+            minigameMessage_ = focus >= 0.5
+                ? "Focus " + std::to_string(static_cast<int>(focus * 100.0)) +
+                  "% - the cauldron holds."
+                : "Focus " + std::to_string(static_cast<int>(focus * 100.0)) +
+                  "% - the mixture destabilizes. Run the minigame again.";
+        }
+    } else {
+        const core::SchematicDefinition* recipe = nullptr;
+        std::vector<const core::SchematicDefinition*> filtered;
+        for (const auto& schematic : session.data().crafting().schematics())
+            if (schematic.requiredSkill == "forging" && recipeKnown(session, schematic.id))
+                filtered.push_back(&schematic);
+        if (!freeCraft_ && !filtered.empty()) {
+            const int index = std::clamp(schematicIndex_, 0, static_cast<int>(filtered.size()) - 1);
+            recipe = filtered[static_cast<std::size_t>(index)];
+        }
+        auto targetRange = [&](const char* processId, double fallbackMin, double fallbackMax) {
+            if (recipe) {
+                const auto it = recipe->targetOperationAmounts.find(processId);
+                if (it != recipe->targetOperationAmounts.end())
+                    return std::pair<double, double>{it->second.minimum, it->second.maximum};
+            }
+            return std::pair<double, double>{fallbackMin, fallbackMax};
+        };
+        const auto drawBar = [&](double position, double minimum, double maximum,
+                                 double targetMin, double targetMax, const char* label) {
+            const float left = canvasPosition.x + 20.0f;
+            const float right = canvasPosition.x + canvasSize.x - 20.0f;
+            const float y = canvasPosition.y + 70.0f;
+            draw->AddLine(ImVec2(left, y), ImVec2(right, y), IM_COL32(180, 180, 180, 255), 4.0f);
+            const auto xFor = [&](double value) {
+                return left + static_cast<float>((value - minimum) / (maximum - minimum)) *
+                    (right - left);
+            };
+            draw->AddRectFilled(ImVec2(xFor(targetMin), y - 12.0f),
+                ImVec2(xFor(targetMax), y + 12.0f), IM_COL32(80, 160, 110, 120));
+            draw->AddCircleFilled(ImVec2(xFor(position), y), 9.0f, IM_COL32(230, 200, 100, 255));
+            draw->AddText(ImVec2(left, y - 36.0f), IM_COL32(220, 220, 220, 255), label);
+        };
+        if (minigamePhase_ == 0) {
+            marker_ += markerDirection_ * delta * 8000.0;
+            if (marker_ > 10000.0) { marker_ = 10000.0; markerDirection_ = -1.0; }
+            if (marker_ < 0.0) { marker_ = 0.0; markerDirection_ = 1.0; }
+            const auto [targetMin, targetMax] = targetRange("smelt", 6000.0, 7400.0);
+            drawBar(marker_, 0.0, 10000.0, targetMin, targetMax, "Smelt: strike inside the band");
+            if (ImGui::Button("Strike smelt")) {
+                smeltScore_ = marker_ >= targetMin && marker_ <= targetMax ? 1.0
+                    : std::max(0.0, 1.0 - std::abs(marker_ - (targetMin + targetMax) * 0.5) / 5000.0);
+                minigamePhase_ = 1;
+                marker_ = 0.0;
+                markerDirection_ = 1.0;
+            }
+        } else if (minigamePhase_ == 1) {
+            marker_ += markerDirection_ * delta * 90.0;
+            if (marker_ > 100.0) { marker_ = 100.0; markerDirection_ = -1.0; }
+            if (marker_ < 0.0) { marker_ = 0.0; markerDirection_ = 1.0; }
+            drawBar(marker_, 0.0, 100.0, 40.0, 60.0, "Hammer: hit the impurity band");
+            if (ImGui::Button("Hammer")) {
+                ++hammerAttempts_;
+                if (marker_ >= 40.0 && marker_ <= 60.0) ++hammerHits_;
+                if (hammerAttempts_ >= 5) {
+                    minigamePhase_ = 2;
+                    marker_ = 0.0;
+                    markerDirection_ = 1.0;
+                }
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("Strikes %d / 5", hammerAttempts_);
+        } else {
+            marker_ += markerDirection_ * delta * 120.0;
+            if (marker_ > 100.0) { marker_ = 100.0; markerDirection_ = -1.0; }
+            if (marker_ < 0.0) { marker_ = 0.0; markerDirection_ = 1.0; }
+            const auto [targetMin, targetMax] = targetRange("quench", 30.0, 70.0);
+            drawBar(marker_, 0.0, 100.0, targetMin, targetMax, "Quench: stop inside the band");
+            if (ImGui::Button("Quench")) {
+                quenchScore_ = marker_ >= targetMin && marker_ <= targetMax ? 1.0
+                    : std::max(0.0, 1.0 - std::abs(marker_ - (targetMin + targetMax) * 0.5) / 50.0);
+                const double precision = hammerHits_ / 5.0;
+                scores_.accuracy = precision;
+                scores_.timing = (smeltScore_ + quenchScore_) * 0.5;
+                scores_.stability = precision;
+                scores_.precision = precision;
+                scores_.qiBinding = (smeltScore_ + quenchScore_) * 0.5;
+                scores_.overwork = (5 - hammerHits_) / 5.0;
+                const double overall = (smeltScore_ + precision + quenchScore_) / 3.0;
+                minigameActive_ = false;
+                minigameReady_ = true;
+                minigameFailed_ = overall < 0.5;
+                minigameMessage_ = "Smelt " +
+                    std::to_string(static_cast<int>(smeltScore_ * 100.0)) + "%, hammer " +
+                    std::to_string(hammerHits_) + "/5, quench " +
+                    std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%." +
+                    (minigameFailed_ ? " Overall control below 50%; run it again." : "");
+            }
+        }
+    }
+    ImGui::EndChild();
 }
 
 void CraftingScreen::drawResult(app::GameSession& session) {
     const core::CraftResult& result = hasResult_ ? lastResult_ : preview_;
     const bool has = hasResult_ || hasPreview_;
     if (!has) {
-        ImGui::TextDisabled("Select materials and a process plan, then preview or craft.");
+        ImGui::TextDisabled("Select materials and a process plan, run the minigame, then craft.");
         return;
     }
     if (!result.valid) {
@@ -224,6 +428,14 @@ void CraftingScreen::drawResult(app::GameSession& session) {
     ImGui::Text("Family: %s | Outcome: %s | Fit %.2f | Amount fit %.2f",
         result.family.c_str(), result.outcome.c_str(), result.fit, result.amountFit);
     ImGui::Text("Output: %s (%s)", result.item.name.c_str(), result.item.qualityGrade.c_str());
+    if (result.unknown)
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+            "Unidentified result. Appraise it in the inventory to reveal its name.");
+    if (!result.feedback.empty()) {
+        ImGui::Separator();
+        ImGui::TextDisabled("Process diagnosis");
+        for (const auto& line : result.feedback) ImGui::BulletText("%s", line.c_str());
+    }
     if (!result.failureReason.empty())
         ImGui::TextColored(ImVec4(0.9f, 0.65f, 0.35f, 1.0f), "%s", result.failureReason.c_str());
     if (!result.defects.empty()) {
@@ -282,51 +494,121 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::RadioButton("Alchemy", &domainIndex_, 0);
     ImGui::SameLine();
     ImGui::RadioButton("Forging", &domainIndex_, 1);
-    schematicIndex_ = std::max(0, schematicIndex_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Free Craft", &freeCraft_);
+    ImGui::SameLine();
+    ImGui::TextDisabled("No recipe selected: the finished batch is matched and may be unidentified");
+
     const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
-    std::vector<const core::SchematicDefinition*> filtered;
+    const auto& knowledge = session.state().crafting.knowledge;
+    std::vector<const core::SchematicDefinition*> known;
     for (const auto& schematic : session.data().crafting().schematics())
-        if (schematic.requiredSkill == domain) filtered.push_back(&schematic);
-    if (!filtered.empty()) {
-        schematicIndex_ = std::clamp(schematicIndex_, 0, static_cast<int>(filtered.size()) - 1);
+        if (schematic.requiredSkill == domain && recipeKnown(session, schematic.id))
+            known.push_back(&schematic);
+    if (known.empty()) freeCraft_ = true;
+    const core::SchematicDefinition* selected = nullptr;
+    if (!freeCraft_ && !known.empty()) {
+        schematicIndex_ = std::clamp(schematicIndex_, 0, static_cast<int>(known.size()) - 1);
         std::vector<const char*> names;
-        for (const auto* schematic : filtered) names.push_back(schematic->name.c_str());
+        for (const auto* schematic : known) names.push_back(schematic->name.c_str());
         ImGui::SetNextItemWidth(320.0f);
-        ImGui::Combo("Schematic", &schematicIndex_, names.data(), static_cast<int>(names.size()));
-        const auto& schematic = *filtered[static_cast<std::size_t>(schematicIndex_)];
+        ImGui::Combo("Recipe", &schematicIndex_, names.data(), static_cast<int>(names.size()));
+        selected = known[static_cast<std::size_t>(schematicIndex_)];
+        const int level = std::min(2, selected->detailLevel +
+            (knowledge.recipeLevels.contains(selected->id)
+                ? knowledge.recipeLevels.at(selected->id) : 0));
         ImGui::SameLine();
-        ImGui::TextDisabled("Difficulty %.0f | Level %d", schematic.difficulty,
-            schematic.requiredLevel);
+        ImGui::TextDisabled("Detail: %s | Difficulty %.0f", detailName(level), selected->difficulty);
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("Recipe evolution: %d successful craft(s)", knowledge.recipeCrafts.contains(
+                selected->id) ? knowledge.recipeCrafts.at(selected->id) : 0);
+            if (level < 2) ImGui::TextDisabled("More practice reveals more process detail.");
+            ImGui::EndTooltip();
+        }
+    }
+    if (freeCraft_) {
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+            "Free Craft: you choose the materials and process. A close match becomes a known "
+            "item type, but it may be an Unknown item until appraised.");
+    }
+    bool revealTargets = false;
+    if (selected) {
+        const int level = std::min(2, selected->detailLevel +
+            (knowledge.recipeLevels.contains(selected->id)
+                ? knowledge.recipeLevels.at(selected->id) : 0));
+        revealTargets = level >= 1 || selected->revealsAmounts;
+        if (level >= 2 || selected->revealsIngredients) {
+            std::string hints;
+            for (const auto& [category, range] : selected->targetComposition) {
+                (void)range;
+                if (!hints.empty()) hints += ", ";
+                hints += category;
+            }
+            ImGui::TextDisabled("Ingredient hints: %s", hints.c_str());
+        }
     }
     ImGui::Separator();
     drawMaterialPicker(session);
     ImGui::Separator();
-    drawProcessPlanner(session);
+    drawProcessPlanner(session, revealTargets);
     ImGui::Separator();
+    drawMinigame(session);
+    ImGui::Separator();
+    const bool canCraft = minigameReady_ && !minigameActive_ && !minigameFailed_;
+    ImGui::BeginDisabled(!canCraft);
+    if (ImGui::Button("Craft")) {
+        const core::CraftRequest request = buildRequest(session);
+        lastResult_ = session.craft(request);
+        hasResult_ = true;
+        hasPreview_ = false;
+        resetMinigame();
+        session.setStatus(lastResult_.valid
+            ? (lastResult_.success ? "Crafted " + lastResult_.item.name
+                                   : "Crafting failed: " + lastResult_.failureReason)
+            : lastResult_.error);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(minigameActive_ || !minigameReady_ || minigameFailed_);
     if (ImGui::Button("Preview")) {
         const core::CraftRequest request = buildRequest(session);
         preview_ = session.previewCraft(request);
         hasPreview_ = true;
         hasResult_ = false;
     }
-    ImGui::SameLine();
-    if (ImGui::Button("Craft")) {
-        const core::CraftRequest request = buildRequest(session);
-        lastResult_ = session.craft(request);
-        hasResult_ = true;
-        hasPreview_ = false;
-        session.setStatus(lastResult_.valid
-            ? (lastResult_.success ? "Crafted " + lastResult_.item.name
-                                   : "Crafting failed: " + lastResult_.failureReason)
-            : lastResult_.error);
+    ImGui::EndDisabled();
+    if (!freeCraft_ && selected) {
+        const bool batchUnlocked = session.craftingKnowledge().autoCraftUnlocked(knowledge,
+            selected->id) && minigameReady_ && !minigameFailed_;
+        if (batchUnlocked) {
+            ImGui::SameLine();
+            if (ImGui::Button("Batch craft x10")) {
+                const core::CraftRequest request = buildRequest(session);
+                int completed = 0;
+                for (int attempt = 0; attempt < 10; ++attempt) {
+                    const core::CraftResult batchResult = session.craft(request);
+                    lastResult_ = batchResult;
+                    hasResult_ = true;
+                    hasPreview_ = false;
+                    if (!batchResult.valid || !batchResult.success) break;
+                    ++completed;
+                }
+                resetMinigame();
+                session.setStatus("Batch craft completed " + std::to_string(completed) +
+                    " item(s).");
+            }
+        } else {
+            ImGui::SameLine();
+            ImGui::TextDisabled("Batch mode unlocks after enough successful crafts.");
+        }
     }
     ImGui::SameLine();
     ImGui::TextDisabled("%s", session.status().c_str());
     ImGui::Separator();
     drawResult(session);
     ImGui::Separator();
-    const auto& knowledge = session.state().crafting.knowledge;
-    ImGui::Text("Knowledge: %d schematic(s), %d experiment(s)",
+    ImGui::Text("Knowledge: %d recipe(s), %d experiment(s)",
         static_cast<int>(knowledge.discoveredSchematics.size()),
         static_cast<int>(knowledge.experiments.size()));
     if (ImGui::Button("Save knowledge checkpoint"))
@@ -336,7 +618,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         session.execute({core::CommandType::RestoreCraftCheckpoint});
     for (const auto& [schematicId, progress] : knowledge.autoCraft) {
         if (!progress.unlocked) continue;
-        ImGui::TextDisabled("Auto-craft %s: %.2f focus, +%.0f%% efficiency",
+        ImGui::TextDisabled("Batch mode %s: %.2f focus, +%.0f%% efficiency",
             schematicId.c_str(), progress.averageFocus, progress.efficiency * 100.0);
     }
     endScrollableContent();

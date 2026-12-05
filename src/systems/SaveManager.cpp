@@ -373,7 +373,9 @@ json toJson(const core::CraftedItemInstance& item) {
             {"traits", item.traits}, {"properties", item.properties},
             {"traitsGranted", item.traitsGranted}, {"stats", item.stats},
             {"defects", item.defects}, {"processHistory", item.processHistory},
-            {"durability", item.durability}, {"maximumDurability", item.maximumDurability}};
+            {"durability", item.durability}, {"maximumDurability", item.maximumDurability},
+            {"unidentified", item.unidentified}, {"renamed", item.renamed},
+            {"baseName", item.baseName}, {"matchedSchematicId", item.matchedSchematicId}};
 }
 
 core::CraftedItemInstance craftedItemFromJson(const json& source) {
@@ -399,6 +401,10 @@ core::CraftedItemInstance craftedItemFromJson(const json& source) {
         item.processHistory = source.at("processHistory").get<std::vector<std::string>>();
     item.durability = source.value("durability", 0);
     item.maximumDurability = source.value("maximumDurability", 0);
+    item.unidentified = source.value("unidentified", false);
+    item.renamed = source.value("renamed", false);
+    item.baseName = source.value("baseName", item.name);
+    item.matchedSchematicId = source.value("matchedSchematicId", std::string{});
     return item;
 }
 
@@ -446,8 +452,12 @@ json toJson(const core::CraftingKnowledgeState& knowledge) {
     json experiments = json::array();
     for (const auto& record : knowledge.experiments) experiments.push_back(toJson(record));
     return {{"discoveredSchematics", knowledge.discoveredSchematics},
+            {"identifiedTemplates", knowledge.identifiedTemplates},
             {"observedMaterialTraits", knowledge.observedMaterialTraits},
-            {"knownMaterials", knowledge.knownMaterials}, {"experiments", experiments},
+            {"knownMaterials", knowledge.knownMaterials},
+            {"recipeCrafts", knowledge.recipeCrafts},
+            {"recipeLevels", knowledge.recipeLevels},
+            {"experiments", experiments},
             {"autoCraft", autoCraft}, {"alchemyLevel", knowledge.alchemyLevel},
             {"forgingLevel", knowledge.forgingLevel},
             {"alchemyExperience", knowledge.alchemyExperience},
@@ -458,6 +468,12 @@ core::CraftingKnowledgeState knowledgeFromJson(const json& source) {
     core::CraftingKnowledgeState knowledge;
     if (source.contains("discoveredSchematics"))
         knowledge.discoveredSchematics = source.at("discoveredSchematics").get<std::vector<std::string>>();
+    if (source.contains("identifiedTemplates"))
+        knowledge.identifiedTemplates = source.at("identifiedTemplates").get<std::vector<std::string>>();
+    if (source.contains("recipeCrafts"))
+        knowledge.recipeCrafts = source.at("recipeCrafts").get<std::unordered_map<std::string, int>>();
+    if (source.contains("recipeLevels"))
+        knowledge.recipeLevels = source.at("recipeLevels").get<std::unordered_map<std::string, int>>();
     if (source.contains("observedMaterialTraits"))
         knowledge.observedMaterialTraits = source.at("observedMaterialTraits").get<std::vector<std::string>>();
     if (source.contains("knownMaterials"))

@@ -32,6 +32,14 @@
     "efficiencyBonus": 0.05,
     "maximumEfficiency": 0.25
   },
+  "freeCraft": {
+    "matchThreshold": 0.55,
+    "recipeEvolutionCrafts": 5,
+    "recipeEvolutionMaximumLevel": 2,
+    "insightFeedbackMinimum": 4,
+    "divineSenseFeedbackMinimum": 1,
+    "starterSchematicIds": ["qi_gathering_pill", "iron_blade"]
+  },
   "perception": {
     "insightPredictionBase": 0.35,
     "insightPredictionPerPoint": 0.02,

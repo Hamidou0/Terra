@@ -140,6 +140,11 @@ struct SchematicDefinition {
     double difficulty{10.0};
     std::string requiredSkill{"alchemy"};
     int requiredLevel{1};
+    // 0 = sparse, 1 = partial, 2 = full. Recipes improve with practice.
+    int detailLevel{2};
+    bool revealsIngredients{true};
+    bool revealsOperationOrder{true};
+    bool revealsAmounts{true};
     std::unordered_map<std::string, Range> targetComposition;
     std::unordered_map<std::string, Range> targetTraits;
     std::unordered_map<std::string, Range> targetProperties;
@@ -179,6 +184,12 @@ struct CraftedItemInstance {
     std::string qualityGrade;
     std::string creatorId;
     std::string fingerprint;
+    // Free-craft results may be unidentified until appraised. The base name is
+    // the canonical crafted name revealed by appraisal.
+    bool unidentified{false};
+    bool renamed{false};
+    std::string baseName;
+    std::string matchedSchematicId;
     QualityProfile quality;
     std::unordered_map<std::string, double> traits;
     std::unordered_map<std::string, double> properties;
@@ -210,8 +221,15 @@ struct AutoCraftProgress {
 
 struct CraftingKnowledgeState {
     std::vector<std::string> discoveredSchematics;
+    // Item/schematic names learned through appraisal. This does not grant the
+    // recipe, only the identity of the crafted result.
+    std::vector<std::string> identifiedTemplates;
     std::vector<std::string> observedMaterialTraits;
     std::vector<std::string> knownMaterials;
+    // Successful crafts per schematic, used for recipe evolution and batch
+    // mode. recipeLevels is the effective detail bonus earned by practice.
+    std::unordered_map<std::string, int> recipeCrafts;
+    std::unordered_map<std::string, int> recipeLevels;
     std::vector<ExperimentRecord> experiments;
     // Keyed by schematic ID.
     std::unordered_map<std::string, AutoCraftProgress> autoCraft;
@@ -245,6 +263,9 @@ struct CraftingState {
 struct CraftRequest {
     std::vector<MaterialLot> lots;
     std::string schematicId;
+    // Free craft has no selected schematic; the evaluator matches the finished
+    // batch against known recipes and produces an unknown result if close.
+    bool freeCraft{false};
     std::string domain{"alchemy"};
     ProcessPlan plan;
     std::string creatorId{"player"};
@@ -264,6 +285,10 @@ struct CraftResult {
     std::string outcome;
     double fit{0.0};
     double amountFit{1.0};
+    bool freeCraft{false};
+    bool unknown{false};
+    std::string matchedSchematicId;
+    std::vector<std::string> feedback;
     Batch batch;
     CraftedItemInstance item;
     std::vector<std::string> defects;

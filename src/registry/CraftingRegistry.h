@@ -39,6 +39,12 @@ struct CraftingBalance {
     double insightMinimumRange{0.05};
     double divineSenseRevealPerPoint{0.10};
     double divineSenseBindingPerPoint{0.05};
+    double freeCraftMatchThreshold{0.55};
+    int recipeEvolutionCrafts{5};
+    int recipeEvolutionMaximumLevel{2};
+    int insightFeedbackMinimum{4};
+    int divineSenseFeedbackMinimum{1};
+    std::vector<std::string> starterSchematicIds;
     std::vector<std::string> knownTags;
     std::vector<std::string> knownRoles;
 };
