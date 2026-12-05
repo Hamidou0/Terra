@@ -1829,6 +1829,7 @@ int main() {
     state.world.day = 42;
     state.hoursIntoDay = 7.25;
     state.character.spiritStones = 17;
+    state.character.goldCoins = 23;
     state.activity.active = true;
     state.activity.kind = terra::core::ActivityKind::Activity;
     state.activity.targetId = "study";
@@ -1890,6 +1891,7 @@ int main() {
     check(loaded.world.day == 42, "loaded world day");
     checkNear(loaded.hoursIntoDay, 7.25, 1.0e-9, "loaded hours inside the current day");
     check(loaded.character.spiritStones == 17, "loaded spirit stones");
+    check(loaded.character.goldCoins == 23, "loaded gold coins");
     check(loaded.activity.active && loaded.activity.targetId == "study",
         "loaded active activity identity");
     check(loaded.activity.completedHours == 2 && loaded.activity.totalHours == 5,

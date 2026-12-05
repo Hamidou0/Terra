@@ -52,6 +52,9 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     bool running = true;
     Uint64 lastTicks = SDL_GetTicks();
     double worldClockAccumulator = 0.0;
+    const float textScaleValues[] = {0.85f, 1.0f, 1.15f, 1.30f, 1.50f};
+    const char* textScaleLabels[] = {"0.85x", "1.0x", "1.15x", "1.30x", "1.50x"};
+    int textScaleIndex = 1;
     while (running) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -65,6 +68,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
+        ImGui::GetIO().FontGlobalScale = textScaleValues[textScaleIndex];
 
         if (session.hasCharacter() && screen != app::AppScreen::MainMenu &&
             screen != app::AppScreen::CharacterCreation &&
@@ -117,6 +121,12 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                         selected))
                     session.setWorldClockSpeedMultiplier(speeds[index]);
             }
+            ImGui::SameLine(0.0f, 24.0f);
+            ImGui::TextUnformatted("Text scale");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(90.0f);
+            ImGui::Combo("##text-scale", &textScaleIndex, textScaleLabels,
+                IM_ARRAYSIZE(textScaleLabels));
             if (state.activity.active) {
                 ImGui::SameLine(0.0f, 24.0f);
                 ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),

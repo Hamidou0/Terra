@@ -389,7 +389,8 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
         const auto name = fighter.anatomyNames.find(nodeId);
         ImGui::TextDisabled("%s %.0f%%", name == fighter.anatomyNames.end()
             ? nodeId.c_str() : name->second.c_str(), fraction * 100.0);
-        ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f));
+        ImGui::SameLine(0.0f, 4.0f);
+        ImGui::ProgressBar(fraction, ImVec2(88.0f, 0.0f), "");
     }
     ImGui::PopStyleColor();
     ImGui::PopID();

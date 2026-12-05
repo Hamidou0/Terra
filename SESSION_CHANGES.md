@@ -599,3 +599,16 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all 1611 checks passed.
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 52. Combat anatomy bars, currency display, and text scaling
+
+- Reduced combat anatomy health bars to compact inline bars beside each body-part label instead of full-width bars. Applied to both Sparring and the debug combat sandbox.
+- Added a persistent gold-coin field to characters and save migration.
+- Inventory and World now display both gold coins and spirit stones.
+- Added global UI text-scale choices in the HUD: 0.85x, 1.0x, 1.15x, 1.30x, and 1.50x.
+
+## 53. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraRPG.exe` launches and remains running.

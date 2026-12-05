@@ -756,7 +756,8 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             const auto name = player_.anatomyNames.find(id);
             ImGui::TextDisabled("%s %.0f%%", name == player_.anatomyNames.end()
                 ? id.c_str() : name->second.c_str(), fraction * 100.0);
-            ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f));
+            ImGui::SameLine(0.0f, 4.0f);
+            ImGui::ProgressBar(fraction, ImVec2(88.0f, 0.0f), "");
         }
         ImGui::PopStyleColor();
         ImGui::TableNextColumn();
@@ -791,7 +792,8 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 const auto name = opponent_.anatomyNames.find(id);
                 ImGui::TextDisabled("%s %.0f%%", name == opponent_.anatomyNames.end()
                     ? id.c_str() : name->second.c_str(), fraction * 100.0);
-                ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f));
+                ImGui::SameLine(0.0f, 4.0f);
+                ImGui::ProgressBar(fraction, ImVec2(88.0f, 0.0f), "");
             }
         }
         ImGui::EndTable();

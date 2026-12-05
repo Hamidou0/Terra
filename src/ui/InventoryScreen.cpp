@@ -36,7 +36,9 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::Text("Carried weight %.1f / %.1f", character.inventory.carriedWeight,
         character.inventory.maximumWeight);
     ImGui::SameLine();
-    ImGui::TextDisabled("| %d stack(s)", static_cast<int>(character.inventory.stacks.size()));
+    ImGui::TextDisabled("| %d stack(s) | Gold %d | Spirit Stones %d",
+        static_cast<int>(character.inventory.stacks.size()), character.goldCoins,
+        character.spiritStones);
     ImGui::Separator();
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const float equipmentHeight = std::max(150.0f, available.y * 0.30f);

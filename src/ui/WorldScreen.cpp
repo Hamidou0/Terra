@@ -52,9 +52,10 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const double clockHourValue = std::fmod(state.hoursIntoDay, 24.0);
     const int clockHour = static_cast<int>(std::floor(clockHourValue));
     const int clockMinute = static_cast<int>((clockHourValue - clockHour) * 60.0);
-    ImGui::Text("Day %lld %02d:%02d | Character age %d | %d simulated NPCs | Spirit Stones %d",
+    ImGui::Text("Day %lld %02d:%02d | Character age %d | %d simulated NPCs | Gold %d | Spirit Stones %d",
         state.world.day, clockHour, clockMinute, character.age,
-        static_cast<int>(state.world.npcs.size()), character.spiritStones);
+        static_cast<int>(state.world.npcs.size()), character.goldCoins,
+        character.spiritStones);
     if (!session.status().empty()) {
         ImGui::TextWrapped("%s", session.status().c_str());
     }
@@ -246,7 +247,8 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         session.setStatus(result.message);
                     }
                 }
-                ImGui::Text("Local hour: %02d:00 | Spirit stones: %d", session.towns().currentHour(state),
+                ImGui::Text("Local hour: %02d:00 | Gold: %d | Spirit stones: %d",
+                    session.towns().currentHour(state), character.goldCoins,
                     character.spiritStones);
                 bool merchantFound = false;
                 for (const auto& building : town.buildings)

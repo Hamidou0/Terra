@@ -67,6 +67,7 @@ struct Character {
     int maximumLifespan{80};
     int rerollsRemaining{3};
     int spiritStones{0};
+    int goldCoins{0};
     NeedsState needs;
     double movementMultiplier{1.0};
     std::unordered_map<std::string, AttributeState> attributes;

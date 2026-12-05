@@ -59,6 +59,7 @@ New coverage added after the first test run
 - Codex study starts the material-study activity, records the learned list, and reveals encountered material names.
 - Unidentified materials use generic display names.
 - Tier-4 recipe output carries tier-4 stats and scaled attribute requirements.
+- Gold coins persist through save/load.
 
 Failures
 --------
@@ -75,6 +76,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1611/1611 passed.
+- Unit checks: 1612/1612 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

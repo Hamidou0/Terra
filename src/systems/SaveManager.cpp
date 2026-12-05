@@ -72,6 +72,8 @@ void migrateV1ToV2(json& root) {
     ensureArray(character, "rememberedKnowledge");
     if (!character.contains("spiritStones") || !character.at("spiritStones").is_number_integer())
         character["spiritStones"] = 0;
+    if (!character.contains("goldCoins") || !character.at("goldCoins").is_number_integer())
+        character["goldCoins"] = 0;
     ensureObject(character, "cultivation");
     auto& cultivation = character.at("cultivation");
     if (!cultivation.contains("realmId") || !cultivation.at("realmId").is_string())
@@ -689,7 +691,7 @@ json toJson(const core::Character& character) {
         {"age", character.age}, {"elapsedDaysInYear", character.elapsedDaysInYear},
         {"lifespanYears", character.lifespanYears},
         {"maximumLifespan", character.maximumLifespan}, {"rerollsRemaining", character.rerollsRemaining},
-        {"spiritStones", character.spiritStones},
+        {"spiritStones", character.spiritStones}, {"goldCoins", character.goldCoins},
         {"needs", toJson(character.needs)},
         {"movementMultiplier", character.movementMultiplier},
         {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
@@ -738,6 +740,7 @@ core::Character characterFromJson(const json& source) {
     character.maximumLifespan = source.value("maximumLifespan", character.lifespanYears);
     character.rerollsRemaining = source.value("rerollsRemaining", 0);
     character.spiritStones = std::max(0, source.value("spiritStones", 0));
+    character.goldCoins = std::max(0, source.value("goldCoins", 0));
     if (source.contains("needs")) character.needs = needsFromJson(source.at("needs"));
     character.movementMultiplier = source.value("movementMultiplier", 1.0);
     if (source.contains("attributes")) {
