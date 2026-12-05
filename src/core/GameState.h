@@ -13,6 +13,7 @@ struct GameState {
     // Master Mode games keep their origination flag so sandbox controls remain
     // available in-game and across save/load.
     bool masterMode{false};
+    bool verboseCombatLog{false};
     std::string worldTemplateId{"frontier"};
     // Whole-hour clock progress inside the current world day. Training and
     // other timed activities advance this accumulator and roll over into

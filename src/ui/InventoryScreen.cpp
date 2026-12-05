@@ -86,10 +86,30 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::Separator();
 
     std::string toRemove;
+    std::vector<std::string> categories{"All"};
+    for (const auto& [id, item] : catalog) {
+        (void)id;
+        if (std::find(categories.begin(), categories.end(), item.category) == categories.end())
+            categories.push_back(item.category);
+    }
+    std::vector<const char*> categoryNames;
+    for (const auto& category : categories) categoryNames.push_back(category.c_str());
+    categoryFilter_ = std::clamp(categoryFilter_, 0, static_cast<int>(categoryNames.size()) - 1);
+    ImGui::SetNextItemWidth(180.0f);
+    ImGui::Combo("Category filter", &categoryFilter_, categoryNames.data(),
+        static_cast<int>(categoryNames.size()));
     std::vector<const core::InventoryStack*> sortedStacks;
-    for (const auto& stack : character.inventory.stacks) sortedStacks.push_back(&stack);
+    for (const auto& stack : character.inventory.stacks) {
+        if (categoryFilter_ != 0) {
+            const auto item = catalog.find(stack.itemId);
+            if (item == catalog.end() || item->second.category != categories[
+                static_cast<std::size_t>(categoryFilter_)]) continue;
+        }
+        sortedStacks.push_back(&stack);
+    }
     if (!sortedStacks.empty()) {
         const char* sortModes[] = {"Name", "Category", "Quantity", "Value"};
+        ImGui::SameLine();
         ImGui::SetNextItemWidth(180.0f);
         ImGui::Combo("Sort inventory", &inventorySort_, sortModes, IM_ARRAYSIZE(sortModes));
         std::sort(sortedStacks.begin(), sortedStacks.end(), [this, &catalog](const auto* a, const auto* b) {
@@ -120,6 +140,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TableHeadersRow();
         for (const auto* stackPtr : sortedStacks) {
             const auto& stack = *stackPtr;
+            ImGui::PushID(stackPtr);
             const auto found = catalog.find(stack.itemId);
             if (found == catalog.end()) continue;
             const auto& item = found->second;
@@ -224,6 +245,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             }
             if (ImGui::Button(("Drop##" + stack.itemId).c_str()))
                 toRemove = "drop:" + stack.itemId;
+            ImGui::PopID();
         }
         ImGui::EndTable();
     }

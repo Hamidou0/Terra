@@ -434,6 +434,7 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
             " is not a physical anatomy node of " + defender.name + ".", 0, 0, false, false, false};
     if (!attackSkill.anatomyUsable)
         return {attackSkill.anatomyBlockReason, 0, 0, false, false, false};
+    attacker.activeTargetingBonuses = attackSkill.targetingBonuses;
     const auto finish = [&](core::CombatResult result) {
         recordRaw(attacker, result);
         awardCombatXp(session, attacker, &attack, result.attackConnected);
@@ -442,6 +443,9 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
             result.message.find("Invalid target") != std::string::npos ||
             result.message.find("cannot be used") != std::string::npos)
             log(result.message, true);
+        if (session.state().verboseCombatLog && !result.detail.empty())
+            log(result.detail);
+        attacker.activeTargetingBonuses.clear();
         return result;
     };
 
@@ -532,8 +536,13 @@ void DebugCombatScreen::resolveAttackVersusDefense(app::GameSession& session, in
 
     const core::CombatResult result = executeAttack(session, attacker, defender, attack, &defense, 1.0);
     const std::string attackerResult = attackOutcome(result);
-    const std::string defenderResult = (result.physicalDamage + result.soulDamage <= 0.0)
-        ? "defended with full technique stats" : "defense failed; natural defense only";
+    const bool usedDefenseTechnique = defense.kind == ActionKind::DefensiveTechnique &&
+        defense.technique;
+    const std::string defenderResult = usedDefenseTechnique
+        ? (result.physicalDamage + result.soulDamage <= 0.0
+            ? "defended fully with technique" : "technique defended; some damage got through")
+        : (result.physicalDamage + result.soulDamage <= 0.0
+            ? "held defense" : "took damage");
 
     if (attackerIndex == 0) {
         actionResultA_ = attackerResult;
@@ -831,6 +840,8 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     }
     ImGui::SameLine();
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
     beginScrollableContent("debug-combat-content");
 
     ImGui::TextWrapped("Phase 1 locks in Attack, Defend, or Flee, with separate attack and defense technique "

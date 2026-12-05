@@ -128,7 +128,7 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
     character.backgroundName = background.name;
     character.ancestry = ancestry;
     character.rerollsRemaining = std::clamp(rerollsRemaining, 0, balance_.character.rerollLimit);
-    character.learnedCombatSkills = {"basic_offense", "basic_defensive", "push_ups"};
+    character.learnedCombatSkills = {"basic_offense", "basic_defensive", "do_nothing", "push_ups"};
     for (const auto& skillId : character.learnedCombatSkills) {
         if (const auto* technique = data_.technique(skillId)) {
             core::TechniqueMasteryState mastery;

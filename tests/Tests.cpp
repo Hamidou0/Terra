@@ -1242,6 +1242,19 @@ int main() {
             "head has a low base hit chance at equal Dexterity");
         checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "torso"), 0.20, 1.0e-9,
             "torso has a low base hit chance at equal Dexterity");
+        chanceTarget.anatomyProtectedByTorso["heart"] = true;
+        chanceTarget.anatomyHealth["torso"] = 100.0;
+        checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "heart"), 0.01, 1.0e-9,
+            "protected organs are nearly impossible to hit through a healthy torso");
+        chanceTarget.anatomyHealth["torso"] = 50.0;
+        check(anatomyCombat.targetedHitChance(attacker, chanceTarget, "heart") > 0.30,
+            "damaged torso exposes protected organs");
+        chanceTarget.anatomyHealth["left_arm"] = 0.0;
+        chanceTarget.anatomyHealth["right_arm"] = 0.0;
+        check(anatomyCombat.targetedHitChance(attacker, chanceTarget, "torso") > 0.60,
+            "damaged arms expose the torso");
+        chanceTarget.anatomyHealth["left_arm"] = 100.0;
+        chanceTarget.anatomyHealth["right_arm"] = 100.0;
         attacker.dexterity = 10.0;
         checkNear(anatomyCombat.targetedHitChance(attacker, chanceTarget, "head"), 0.50, 1.0e-9,
             "higher attacker Dexterity raises head hit chance");
@@ -1275,6 +1288,9 @@ int main() {
 
         auto reactionTarget = chanceTarget;
         reactionTarget.anatomyTargetHitChance["torso"] = 0.0;
+        reactionTarget.anatomyHealth["torso"] = 100.0;
+        reactionTarget.anatomyHealth["left_arm"] = 100.0;
+        reactionTarget.anatomyHealth["right_arm"] = 100.0;
         attacker.dexterity = 1.0;
         reactionTarget.dexterity = 100.0;
         attacker.targetAnatomy = "torso";
@@ -1441,6 +1457,56 @@ int main() {
         runner.anatomyHealth["right_leg"] = 0.0;
         check(fleeCombat.canCatchFleeing(runner, pursuer),
             "injured legs prevent a clean escape");
+    }
+
+    // Armor loses durability even when it fully absorbs an incoming hit.
+    {
+        terra::systems::CombatEngine armorCombat(fixture.balance);
+        terra::core::Combatant attacker;
+        attacker.strength = 0.0;
+        attacker.targetAnatomy = "torso";
+        terra::core::Combatant defender;
+        defender.maximumPhysicalHp = defender.physicalHp = 1000.0;
+        defender.maximumSoulHp = defender.soulHp = 1000.0;
+        defender.bodyDefense = 0.0;
+        defender.soulDefense = 0.0;
+        defender.anatomyHealth = {{"torso", 100.0}};
+        defender.anatomyMaximumHealth = defender.anatomyHealth;
+        defender.anatomyWeights = {{"torso", 1.0}};
+        defender.anatomySoulNodes = {{"torso", false}};
+        defender.anatomyCritical = {{"torso", false}};
+        defender.anatomyTargetHitChance = {{"torso", 1.0}};
+        terra::core::CombatArmorLayer layer;
+        layer.slot = "body";
+        layer.durability = 100;
+        layer.maximumDurability = 100;
+        layer.physicalReductionPercent = 0.50;
+        layer.physicalAbsorptionCap = 10.0;
+        defender.armorLayers.push_back(layer);
+        armorCombat.resolveAttack(attacker, defender, terra::core::CombatAction::Attack,
+            2.0, 0.0, 1.0);
+        check(defender.pendingArmorDurabilityLossBySlot.contains("body"),
+            "fully absorbed hit still damages armor durability");
+    }
+
+    // Stackable items merge; durability gear uses separate stacks.
+    {
+        auto stackCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 0);
+        const auto ration = fixture.items.items().find("travel_ration");
+        const auto sword = fixture.items.items().find("iron_sword");
+        if (ration != fixture.items.items().end() && sword != fixture.items.items().end()) {
+            stackCharacter.inventory.add(ration->second, 5);
+            int rationStacks = 0;
+            for (const auto& stack : stackCharacter.inventory.stacks)
+                if (stack.itemId == "travel_ration") ++rationStacks;
+            check(rationStacks == 1, "stackable items use one inventory line");
+            stackCharacter.inventory.add(sword->second, 2);
+            int swordStacks = 0;
+            for (const auto& stack : stackCharacter.inventory.stacks)
+                if (stack.itemId == "iron_sword") ++swordStacks;
+            check(swordStacks == 2, "durability gear does not stack");
+        }
     }
 
     // Elemental resistance reduces matching elemental damage.

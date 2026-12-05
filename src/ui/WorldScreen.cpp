@@ -3,6 +3,7 @@
 #include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -47,9 +48,12 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     } else {
         ImGui::Text("World template: %s", state.worldTemplateId.c_str());
     }
-    ImGui::Text("Day %lld | Character age %d | %d simulated NPCs | Spirit Stones %d",
-        state.world.day, character.age, static_cast<int>(state.world.npcs.size()),
-        character.spiritStones);
+    const double clockHourValue = std::fmod(state.hoursIntoDay, 24.0);
+    const int clockHour = static_cast<int>(std::floor(clockHourValue));
+    const int clockMinute = static_cast<int>((clockHourValue - clockHour) * 60.0);
+    ImGui::Text("Day %lld %02d:%02d | Character age %d | %d simulated NPCs | Spirit Stones %d",
+        state.world.day, clockHour, clockMinute, character.age,
+        static_cast<int>(state.world.npcs.size()), character.spiritStones);
     if (!session.status().empty()) {
         ImGui::TextWrapped("%s", session.status().c_str());
     }
@@ -295,11 +299,37 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         continue;
                     }
                     if (!building.stockItemIds.empty()) {
+                        std::vector<std::string> stockCategories{"All"};
+                        for (const auto& itemId : building.stockItemIds) {
+                            const auto item = session.items().items().find(itemId);
+                            if (item != session.items().items().end() &&
+                                std::find(stockCategories.begin(), stockCategories.end(),
+                                    item->second.category) == stockCategories.end())
+                                stockCategories.push_back(item->second.category);
+                        }
+                        std::vector<const char*> stockCategoryNames;
+                        for (const auto& category : stockCategories)
+                            stockCategoryNames.push_back(category.c_str());
+                        stockCategoryFilter_ = std::clamp(stockCategoryFilter_, 0,
+                            static_cast<int>(stockCategoryNames.size()) - 1);
+                        ImGui::SetNextItemWidth(180.0f);
+                        ImGui::Combo(("Category##stock" + building.id).c_str(),
+                            &stockCategoryFilter_, stockCategoryNames.data(),
+                            static_cast<int>(stockCategoryNames.size()));
+                        ImGui::SameLine();
                         const char* sortModes[] = {"Name", "Price", "Stock"};
                         ImGui::SetNextItemWidth(180.0f);
                         ImGui::Combo(("Sort stock##" + building.id).c_str(), &stockSort_,
                             sortModes, IM_ARRAYSIZE(sortModes));
-                        std::vector<std::string> stockIds = building.stockItemIds;
+                        std::vector<std::string> stockIds;
+                        for (const auto& itemId : building.stockItemIds) {
+                            const auto item = session.items().items().find(itemId);
+                            if (stockCategoryFilter_ != 0 &&
+                                (item == session.items().items().end() ||
+                                 item->second.category != stockCategories[
+                                    static_cast<std::size_t>(stockCategoryFilter_)])) continue;
+                            stockIds.push_back(itemId);
+                        }
                         std::sort(stockIds.begin(), stockIds.end(), [&](const auto& a, const auto& b) {
                             const auto itemA = session.items().items().find(a);
                             const auto itemB = session.items().items().find(b);
@@ -375,13 +405,41 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     if (character.inventory.stacks.empty()) {
                         ImGui::TextDisabled("Nothing to sell.");
                     } else {
+                        std::vector<std::string> sellCategories{"All"};
+                        for (const auto& stack : character.inventory.stacks) {
+                            const auto item = session.items().items().find(stack.itemId);
+                            if (item != session.items().items().end() &&
+                                std::find(sellCategories.begin(), sellCategories.end(),
+                                    item->second.category) == sellCategories.end())
+                                sellCategories.push_back(item->second.category);
+                        }
+                        std::vector<const char*> sellCategoryNames;
+                        for (const auto& category : sellCategories)
+                            sellCategoryNames.push_back(category.c_str());
+                        sellCategoryFilter_ = std::clamp(sellCategoryFilter_, 0,
+                            static_cast<int>(sellCategoryNames.size()) - 1);
+                        ImGui::SetNextItemWidth(180.0f);
+                        ImGui::Combo("Category##sell", &sellCategoryFilter_,
+                            sellCategoryNames.data(),
+                            static_cast<int>(sellCategoryNames.size()));
+                        ImGui::SameLine();
                         const char* sellSortModes[] = {"Name", "Quantity", "Value"};
                         ImGui::SetNextItemWidth(180.0f);
                         ImGui::Combo("Sort sell list", &sellSort_, sellSortModes,
                             IM_ARRAYSIZE(sellSortModes));
+                        ImGui::SameLine();
+                        ImGui::SetNextItemWidth(100.0f);
+                        ImGui::InputInt("Sell amount", &sellAmount_);
+                        sellAmount_ = std::clamp(sellAmount_, 1, 999);
                         std::vector<const core::InventoryStack*> stacks;
-                        for (const auto& stack : character.inventory.stacks)
+                        for (const auto& stack : character.inventory.stacks) {
+                            const auto item = session.items().items().find(stack.itemId);
+                            if (sellCategoryFilter_ != 0 &&
+                                (item == session.items().items().end() ||
+                                 item->second.category != sellCategories[
+                                    static_cast<std::size_t>(sellCategoryFilter_)])) continue;
                             stacks.push_back(&stack);
+                        }
                         std::sort(stacks.begin(), stacks.end(), [&](const auto* a, const auto* b) {
                             const auto itemA = session.items().items().find(a->itemId);
                             const auto itemB = session.items().items().find(b->itemId);
@@ -399,15 +457,16 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         for (const auto* stack : stacks) {
                             const auto item = session.items().items().find(stack->itemId);
                             if (item == session.items().items().end()) continue;
-                            ImGui::PushID(("sell-" + stack->itemId).c_str());
+                            ImGui::PushID(stack);
                             ImGui::Text("%s x%d — %d stones each", item->second.name.c_str(),
                                 stack->quantity, session.towns().sellPrice(character, item->second));
                             ImGui::SameLine();
-                            if (ImGui::Button("Sell 1")) {
+                            if (ImGui::Button("Sell")) {
                                 core::Command command;
                                 command.type = core::CommandType::SellItem;
                                 command.targetId = stack->itemId;
-                                command.amount = 1.0;
+                                command.amount = static_cast<double>(
+                                    std::min(sellAmount_, stack->quantity));
                                 const auto result = session.execute(command);
                                 session.setStatus(result.message);
                             }

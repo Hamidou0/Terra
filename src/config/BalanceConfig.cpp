@@ -341,6 +341,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.elementResistanceScale);
         combat.elementMinimumDamageMultiplier = read(combatJson, "elementMinimumDamageMultiplier",
             combat.elementMinimumDamageMultiplier);
+        combat.armExposureChanceScale = read(combatJson, "armExposureChanceScale",
+            combat.armExposureChanceScale);
+        combat.internalBaseHitChance = read(combatJson, "internalBaseHitChance",
+            combat.internalBaseHitChance);
+        combat.internalExposureChanceScale = read(combatJson, "internalExposureChanceScale",
+            combat.internalExposureChanceScale);
 
         const auto& derivedJson = section(root, "derived");
         derived.physicalHpBase = read(derivedJson, "physicalHpBase", derived.physicalHpBase);
@@ -388,7 +394,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.targetedDexterityChanceScale < 0.0 ||
             combat.elementResistanceScale < 0.0 ||
             combat.elementMinimumDamageMultiplier < 0.0 ||
-            combat.elementMinimumDamageMultiplier > 1.0)
+            combat.elementMinimumDamageMultiplier > 1.0 ||
+            combat.armExposureChanceScale < 0.0 || combat.internalBaseHitChance < 0.0 ||
+            combat.internalExposureChanceScale < 0.0)
             throw std::runtime_error("Invalid combat targeting settings");
         return true;
     } catch (const std::exception& exception) {

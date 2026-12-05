@@ -46,6 +46,8 @@ void migrateV1ToV2(json& root) {
         root["hasCharacter"] = false;
     if (!root.contains("masterMode") || !root.at("masterMode").is_boolean())
         root["masterMode"] = false;
+    if (!root.contains("verboseCombatLog") || !root.at("verboseCombatLog").is_boolean())
+        root["verboseCombatLog"] = false;
     if (!root.contains("hoursIntoDay") || !root.at("hoursIntoDay").is_number())
         root["hoursIntoDay"] = 0.0;
     ensureObject(root, "activity");
@@ -529,6 +531,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"worldTemplateId", state.worldTemplateId},
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
+            {"verboseCombatLog", state.verboseCombatLog},
             {"hoursIntoDay", state.hoursIntoDay},
             {"activity", toJson(state.activity)},
             {"currentTownId", state.currentTownId},
@@ -564,6 +567,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);
+        loaded.verboseCombatLog = root.value("verboseCombatLog", false);
         loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
         if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));
         loaded.currentTownId = root.value("currentTownId", std::string{"green_river_town"});

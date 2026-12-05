@@ -18,6 +18,9 @@ private:
     std::string selectedMerchantBuildingId_;
     int stockSort_{0};
     int sellSort_{0};
+    int stockCategoryFilter_{0};
+    int sellCategoryFilter_{0};
+    int sellAmount_{1};
 };
 
 } // namespace terra::ui

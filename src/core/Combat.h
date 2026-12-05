@@ -42,7 +42,9 @@ struct Combatant {
     std::unordered_map<std::string, bool> anatomySoulNodes;
     std::unordered_map<std::string, bool> anatomyCritical;
     std::unordered_map<std::string, bool> anatomyInternal;
+    std::unordered_map<std::string, bool> anatomyProtectedByTorso;
     std::unordered_map<std::string, std::string> anatomyNames;
+    std::unordered_map<std::string, double> activeTargetingBonuses;
     // Relative combat strength used by perception/concealment checks.
     double powerRating{0.0};
     int realmRank{0};
@@ -82,6 +84,7 @@ struct CombatSkill {
     double staminaCost{};
     double speed{};
     std::string elementId;
+    std::unordered_map<std::string, double> targetingBonuses;
     double quickDefenseAttributeRequirement{0.7};
     // Anatomy gate: below the configured limb threshold the technique/weapon
     // cannot be used. Effective stats may also be scaled by the weakest
@@ -116,6 +119,7 @@ struct CombatResult {
     // attack. It remains true when some damage gets through, but false when the
     // defense was not executed or fell back to a basic defense.
     bool defenseApplied{};
+    std::string detail;
 };
 
 struct CombatTurnState {

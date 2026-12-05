@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <sstream>
 #include <vector>
 
 namespace terra::systems {
@@ -99,7 +100,7 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
             best->durability = 0;
             int& pending = target.pendingArmorDurabilityLossBySlot[best->slot];
             pending = std::max(pending, best->maximumDurability);
-        } else if (damage > bestCap) {
+        } else if (damage > 0.0) {
             ++target.pendingArmorDurabilityLossBySlot[best->slot];
         }
     };
@@ -119,8 +120,7 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
             target.armorDurability = 0;
             target.pendingArmorDurabilityLoss = std::max(target.pendingArmorDurabilityLoss,
                 target.armorMaximumDurability);
-        } else if (prePhysical > target.armorPhysicalAbsorptionCap ||
-                   preSoul > target.armorSoulAbsorptionCap) {
+        } else if (prePhysical > 0.0 || preSoul > 0.0) {
             ++target.pendingArmorDurabilityLoss;
         }
     }
@@ -202,10 +202,21 @@ double CombatEngine::targetedHitChance(const terra::core::Combatant& attacker,
     const auto found = defender.anatomyTargetHitChance.find(nodeId);
     const double base = found == defender.anatomyTargetHitChance.end()
         ? 1.0 : std::clamp(found->second, 0.0, 1.0);
-    if (base >= 1.0) return 1.0;
+    const bool protectedOrgan = defender.anatomyProtectedByTorso.contains(nodeId) &&
+        defender.anatomyProtectedByTorso.at(nodeId);
+    if (base >= 1.0 && !protectedOrgan) return 1.0;
+    double chance = base;
+    if (protectedOrgan) {
+        const double torso = nodeCondition(defender, "torso");
+        chance = balance_.combat.internalBaseHitChance +
+            (1.0 - torso) * balance_.combat.internalExposureChanceScale;
+    }
     const double ratio = attacker.dexterity / std::max(0.01, defender.dexterity);
-    return std::clamp(base + (ratio - 1.0) * balance_.combat.targetedDexterityChanceScale,
-        0.0, 1.0);
+    chance += (ratio - 1.0) * balance_.combat.targetedDexterityChanceScale;
+    chance += (1.0 - armsCondition(defender)) * balance_.combat.armExposureChanceScale;
+    const auto bonus = attacker.activeTargetingBonuses.find(nodeId);
+    if (bonus != attacker.activeTargetingBonuses.end()) chance += bonus->second;
+    return std::clamp(chance, 0.0, 1.0);
 }
 
 std::string CombatEngine::anatomyName(const terra::core::Combatant& target,
@@ -369,8 +380,16 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
         message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
+    std::ostringstream detail;
+    detail << "VERBOSE attack: base " << basePhysicalDamage << " + Str " << attacker.strength
+        << " - Def " << totalBodyDefense(defender) << " | momentum x"
+        << (1.0 + momentumBonus) << " | element x" << elementMultiplier
+        << " | target " << actualTarget << " | armor " << defender.armorPhysicalReductionPercent * 100.0
+        << "% cap " << defender.armorPhysicalAbsorptionCap << " | applied "
+        << damage.physicalApplied << " physical / " << damage.soulApplied << " soul";
     return {message, damage.physicalApplied, damage.soulApplied,
-            !defender.alive, false, damage.physicalApplied > 0.0 || damage.soulApplied > 0.0, true, false};
+            !defender.alive, false, damage.physicalApplied > 0.0 || damage.soulApplied > 0.0,
+            true, false, detail.str()};
 }
 
 bool CombatEngine::canCatchFleeing(const terra::core::Combatant& runner,
@@ -419,8 +438,11 @@ terra::core::CombatResult CombatEngine::useOffensiveSkill(terra::core::Combatant
         return {"Invalid target: " + attacker.targetAnatomy + " is not a physical anatomy node of " +
             defender.name + ".", 0, 0, false, false};
     spendSkillCost(attacker, skill);
-    return resolveAttack(attacker, defender, reaction, skill.physicalDamage, skill.soulDamage,
-        damageScale, skill.elementId);
+    attacker.activeTargetingBonuses = skill.targetingBonuses;
+    auto result = resolveAttack(attacker, defender, reaction, skill.physicalDamage,
+        skill.soulDamage, damageScale, skill.elementId);
+    attacker.activeTargetingBonuses.clear();
+    return result;
 }
 
 bool CombatEngine::canAfford(const terra::core::Combatant& user, const terra::core::CombatSkill& skill) const {
@@ -477,8 +499,16 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
         message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
+    std::ostringstream detail;
+    detail << "VERBOSE attack-vs-defense: attack " << attack.name << " dmg "
+        << attack.physicalDamage << "/" << attack.soulDamage << " + Str " << attacker.strength
+        << " | defense " << defense.name << " def " << defense.physicalDefense << "/"
+        << defense.soulDefense << " | target " << actualTarget << " | armor "
+        << defender.armorPhysicalReductionPercent * 100.0 << "% cap "
+        << defender.armorPhysicalAbsorptionCap << " | applied " << damage.physicalApplied
+        << " physical / " << damage.soulApplied << " soul";
     return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false,
-            damage.physicalApplied > 0.0 || damage.soulApplied > 0.0, true, true};
+            damage.physicalApplied > 0.0 || damage.soulApplied > 0.0, true, true, detail.str()};
 }
 
 terra::core::CombatResult CombatEngine::useDefensiveSkill(terra::core::Combatant& defender,

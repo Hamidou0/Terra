@@ -427,7 +427,22 @@ This file records the changes made during the current implementation session so 
 - All defensive resolution paths now use the attacker's selected target, perform the Dexterity-scaled hit roll, and redirect failed Head/Torso strikes to an arm with explicit feedback.
 - Added regression coverage proving failed torso attacks during reactions land on an arm while successful rolls damage the torso.
 
-## 34. Verification
+## 34. Combat feedback, anatomy protection, UI filters, and sandbox polish
+
+- Fixed Phase 1 defense feedback so selected defense techniques report “defended” rather than “failed” when some damage gets through; only Quick Defense can fail.
+- Added player anatomy condition bars with a distinct gold presentation in Sparring.
+- Damaged arms now increase the chance to hit the head/torso.
+- Heart, lungs, and dantians are protected by the torso: 1% base hit chance at full torso condition, rising as torso condition falls. Techniques can add per-node targeting bonuses.
+- Restarting a bout resets the sparring partner's anatomy to full.
+- Added real-time clock speed control (default 0.5×, so 120 seconds per game hour) and world time display.
+- Armor now loses durability whenever it absorbs any damage, even if the player takes none; perfect evasion still avoids armor damage.
+- Added Master Mode verbose combat-log toggle and detailed attack/armor calculation output.
+- Added category filters to inventory, merchant stock, and sell lists, plus a sell-amount input.
+- Fixed duplicate stack-row IDs with per-stack ImGui IDs; durability gear no longer stacks while stackable items merge.
+- Added the default “Do Nothing” defense technique and exposed verbose logging in the combat sandbox.
+- Added tests for arm exposure, torso-protected organs, armor durability on fully absorbed hits, and stack behavior.
+
+## 35. Verification
 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).

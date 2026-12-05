@@ -211,7 +211,10 @@
     "defenseVsDefenseStaminaBonus": 0.05,
     "targetedDexterityChanceScale": 0.35,
     "elementResistanceScale": 0.05,
-    "elementMinimumDamageMultiplier": 0.5
+    "elementMinimumDamageMultiplier": 0.5,
+    "armExposureChanceScale": 0.50,
+    "internalBaseHitChance": 0.01,
+    "internalExposureChanceScale": 0.80
   },
   "derived": {
     "physicalHpBase": 50.0,

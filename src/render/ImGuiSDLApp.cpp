@@ -67,8 +67,10 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             screen != app::AppScreen::CharacterCreation &&
             balance.world.realSecondsPerGameHour > 0.0) {
             worldClockAccumulator += elapsedSeconds;
-            while (worldClockAccumulator >= balance.world.realSecondsPerGameHour) {
-                worldClockAccumulator -= balance.world.realSecondsPerGameHour;
+            const double secondsPerHour = balance.world.realSecondsPerGameHour /
+                std::max(0.1, session.worldClockSpeedMultiplier());
+            while (worldClockAccumulator >= secondsPerHour) {
+                worldClockAccumulator -= secondsPerHour;
                 if (session.state().activity.active) {
                     core::Command advance;
                     advance.type = core::CommandType::AdvanceActivity;
@@ -126,6 +128,10 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             const char* phase = hour < 5 ? "Night" : hour < 8 ? "Dawn" :
                 hour < 17 ? "Day" : hour < 20 ? "Dusk" : "Night";
             ImGui::TextDisabled("%s", phase);
+            float speed = static_cast<float>(session.worldClockSpeedMultiplier());
+            ImGui::SetNextItemWidth(130.0f);
+            if (ImGui::SliderFloat("Time speed", &speed, 0.1f, 4.0f, "%.2fx"))
+                session.setWorldClockSpeedMultiplier(speed);
             if (state.activity.active) {
                 ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),
                     state.activity.completedHours, state.activity.totalHours);

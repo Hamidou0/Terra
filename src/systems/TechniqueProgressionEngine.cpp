@@ -98,6 +98,7 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     skill.id = technique.id;
     skill.name = technique.name;
     skill.elementId = technique.elementId;
+    skill.targetingBonuses = technique.targetingBonuses;
     skill.defensive = technique.role == "defense";
     skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier * anatomyCondition;
     skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier * anatomyCondition;

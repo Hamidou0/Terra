@@ -16,16 +16,18 @@ double Inventory::weight(const std::unordered_map<std::string, ItemDefinition>& 
 bool Inventory::add(const ItemDefinition& item, int quantity) {
     if (quantity <= 0) return false;
     if (carriedWeight + item.weight * quantity > maximumWeight) return false;
+    const bool durabilityItem = item.category == "weapon" || item.category == "armor";
+    const int stackLimit = durabilityItem ? 1 : std::max(1, item.stackLimit);
     int remaining = quantity;
     for (auto& stack : stacks) {
-        if (stack.itemId != item.id || stack.quantity >= item.stackLimit) continue;
-        const int amount = std::min(remaining, item.stackLimit - stack.quantity);
+        if (stack.itemId != item.id || stack.quantity >= stackLimit) continue;
+        const int amount = std::min(remaining, stackLimit - stack.quantity);
         stack.quantity += amount;
         remaining -= amount;
         if (remaining == 0) return true;
     }
     while (remaining > 0) {
-        const int amount = std::min(remaining, item.stackLimit);
+        const int amount = std::min(remaining, stackLimit);
         stacks.push_back({item.id, amount, std::max(1, item.maximumDurability)});
         remaining -= amount;
     }

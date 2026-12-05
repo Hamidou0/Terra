@@ -91,6 +91,10 @@ public:
     bool saveExists() const;
     const std::string& savePath() const { return savePath_; }
     void setSavePath(const std::string& path) { savePath_ = path; }
+    double worldClockSpeedMultiplier() const { return worldClockSpeedMultiplier_; }
+    void setWorldClockSpeedMultiplier(double value) {
+        worldClockSpeedMultiplier_ = std::clamp(value, 0.1, 4.0);
+    }
 
 private:
     void advanceDay();
@@ -117,6 +121,7 @@ private:
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;
     int lastStarvationEventDay_{-1};
+    double worldClockSpeedMultiplier_{0.5};
     std::string savePath_;
     std::string status_;
 };

@@ -244,6 +244,11 @@ struct CombatBalance {
     // Elemental resistance reduces matching elemental damage.
     double elementResistanceScale{0.05};
     double elementMinimumDamageMultiplier{0.5};
+    // Damaged arms expose the head/torso.
+    double armExposureChanceScale{0.50};
+    // Torso-protected organs are nearly impossible to hit through a healthy torso.
+    double internalBaseHitChance{0.01};
+    double internalExposureChanceScale{0.80};
 };
 
 struct DerivedStatBalance {

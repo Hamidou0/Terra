@@ -165,6 +165,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             node.critical = item.value("critical", false);
             node.internal = item.value("internal", node.category == "vital" ||
                 node.category == "cultivation" || node.category == "soul");
+            node.protectedByTorso = item.value("protectedByTorso", false);
             node.targetingFactor = item.value("targetingFactor", 1.0);
             node.targetingDamageMultiplier = item.value("targetingDamageMultiplier", 1.0);
             node.targetingHitChance = item.value("targetingHitChance", 1.0);
@@ -425,6 +426,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 technique.requirements.anatomyNodes = stringArray(requirements, "anatomy");
             }
             technique.combatAnatomyNodes = stringArray(item, "combatAnatomy");
+            if (item.contains("targetingBonuses")) {
+                for (const auto& [nodeId, bonus] : item.at("targetingBonuses").items())
+                    technique.targetingBonuses[nodeId] = bonus.get<double>();
+            }
             techniques.push_back(std::move(technique));
         }
 
@@ -675,6 +680,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             for (const auto& elementId : technique.requirements.elements) requireKnown(elementIds, elementId, "technique element");
             for (const auto& nodeId : technique.requirements.anatomyNodes) requireKnown(anatomyNodeIds, nodeId, "technique anatomy");
             for (const auto& nodeId : technique.combatAnatomyNodes) requireKnown(anatomyNodeIds, nodeId, "technique combat anatomy");
+            for (const auto& [nodeId, bonus] : technique.targetingBonuses) {
+                (void)bonus;
+                requireKnown(anatomyNodeIds, nodeId, "technique targeting bonus");
+            }
             for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
                 (void)rate;
                 requireKnown(attributeIds, attributeId, "technique XP attribute");

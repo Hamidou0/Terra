@@ -169,6 +169,7 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         if (const auto* definition = data_.anatomyNode(id)) {
             combatant.anatomyCritical[id] = definition->critical;
             combatant.anatomyInternal[id] = definition->internal;
+            combatant.anatomyProtectedByTorso[id] = definition->protectedByTorso;
             combatant.anatomyTargetingFactor[id] = definition->targetingFactor;
             combatant.anatomyTargetDamageMultiplier[id] = definition->targetingDamageMultiplier;
             combatant.anatomyTargetHitChance[id] = definition->targetingHitChance;
@@ -182,6 +183,7 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomySoulNodes = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyCritical = {{"head", true}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyInternal = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
+        combatant.anatomyProtectedByTorso = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyNames = {{"head", "Head"}, {"torso", "Torso"}, {"arm", "Arm"}, {"leg", "Leg"}};
         combatant.anatomyTargetingFactor = {{"head", 0.5}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetDamageMultiplier = {{"head", 1.2}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};

@@ -105,6 +105,7 @@ void SparringScreen::reset(app::GameSession& session) {
     session.progression().beginCombatEncounter();
     player_ = session.derived().makeCombatant(session.character(), session.character().name + " (you)");
     opponent_ = session.derived().makeCombatant(session.character(), "Sparring Partner");
+    opponent_.anatomyHealth = opponent_.anatomyMaximumHealth;
     session.equipment().applyArmor(session.character(), player_);
     session.equipment().applyArmor(session.character(), opponent_);
     opponent_.maximumPhysicalHp = std::max(20.0, player_.maximumPhysicalHp * 0.9);
@@ -240,6 +241,8 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
             " is not a physical anatomy node of " + defender.name + ".", 0, 0, false, false, false};
     if (hasAttackSkill && !attackSkill.anatomyUsable)
         return {attackSkill.anatomyBlockReason, 0, 0, false, false, false};
+    attacker.activeTargetingBonuses.clear();
+    if (hasAttackSkill) attacker.activeTargetingBonuses = attackSkill.targetingBonuses;
 
     const auto finish = [&](core::CombatResult result) {
         recordRaw(attacker, result);
@@ -249,6 +252,9 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
             result.message.find("Invalid target") != std::string::npos ||
             result.message.find("cannot be used") != std::string::npos)
             log(result.message, true);
+        if (session.state().verboseCombatLog && !result.detail.empty())
+            log(result.detail);
+        attacker.activeTargetingBonuses.clear();
         return result;
     };
 
@@ -476,8 +482,13 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
         const auto& defense = playerIsAttacker ? roundActionOpponent_ : roundActionPlayer_;
         const core::CombatResult result = executeAttack(session, attacker, defender, attack, &defense, 1.0);
         const std::string attackerResult = attackOutcome(result);
-        const std::string defenderResult = (result.physicalDamage + result.soulDamage <= 0.0)
-            ? "defended with full technique stats" : "defense failed; natural defense only";
+        const bool usedDefenseTechnique = defense.kind == ActionKind::DefensiveTechnique &&
+            defense.technique;
+        const std::string defenderResult = usedDefenseTechnique
+            ? (result.physicalDamage + result.soulDamage <= 0.0
+                ? "defended fully with technique" : "technique defended; some damage got through")
+            : (result.physicalDamage + result.soulDamage <= 0.0
+                ? "held defense" : "took damage");
         if (playerIsAttacker) {
             actionResultPlayer_ = attackerResult;
             actionResultOpponent_ = defenderResult;
@@ -696,6 +707,10 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     if (ImGui::Button("Restart bout")) reset(session);
     ImGui::SameLine();
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
+    if (session.state().masterMode) {
+        ImGui::SameLine();
+        ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
+    }
 
     if (!active_) {
         ImGui::Separator();
@@ -732,6 +747,17 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         for (const auto& layer : player_.armorLayers)
             ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
                 layer.maximumDurability);
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.82f, 0.65f, 0.29f, 1.0f));
+        for (const auto& [id, health] : player_.anatomyHealth) {
+            const double maximum = player_.anatomyMaximumHealth.contains(id)
+                ? std::max(0.001, player_.anatomyMaximumHealth.at(id)) : 100.0;
+            const float fraction = static_cast<float>(std::clamp(health / maximum, 0.0, 1.0));
+            const auto name = player_.anatomyNames.find(id);
+            ImGui::TextDisabled("%s %.0f%%", name == player_.anatomyNames.end()
+                ? id.c_str() : name->second.c_str(), fraction * 100.0);
+            ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f));
+        }
+        ImGui::PopStyleColor();
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(opponent_.name.c_str());
         if (perception.seeEnemyHp) {

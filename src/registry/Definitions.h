@@ -42,6 +42,8 @@ struct AnatomyNodeDefinition {
     bool critical{false};
     // Internal nodes are concealed from low-Insight observers.
     bool internal{false};
+    // Protected organs become easier to hit only as the torso is damaged.
+    bool protectedByTorso{false};
     // Auto-target score and per-node outgoing damage multiplier.
     double targetingFactor{1.0};
     double targetingDamageMultiplier{1.0};
@@ -175,6 +177,7 @@ struct TechniqueDefinition {
     // Limb/soul-node dependencies for using the technique in combat. This is
     // separate from requirements.anatomyNodes, which are learning prerequisites.
     std::vector<std::string> combatAnatomyNodes;
+    std::unordered_map<std::string, double> targetingBonuses;
     TechniqueRequirements requirements;
 };
 
