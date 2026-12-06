@@ -1,8 +1,9 @@
-#include "CraftingRegistry.h"
+﻿#include "CraftingRegistry.h"
 
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <iostream>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <stdexcept>

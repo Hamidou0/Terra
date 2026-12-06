@@ -25,6 +25,16 @@ public:
         : data_(data), balance_(balance) {}
 
     bool switchActiveMethod(terra::core::Character& character, const std::string& methodId);
+    bool checkMethodRequirements(const terra::core::Character& character,
+                                 const registry::MethodDefinition& definition,
+                                 std::string& reason) const;
+    // 0 incompatible, 1 straining, 2 stable, 3 compatible.
+    int methodCompatibilityTier(const terra::core::Character& character,
+                                const registry::MethodDefinition& definition) const;
+    bool learnMethod(terra::core::Character& character,
+                     const registry::MethodDefinition& definition,
+                     const std::string& sourceQuality, std::string& message,
+                     const bool* flawOverride = nullptr);
     terra::core::CultivationResult meditate(terra::core::Character& character,
                                             terra::core::CultivationState& state,
                                             double hours,

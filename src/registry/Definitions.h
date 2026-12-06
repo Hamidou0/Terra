@@ -136,6 +136,11 @@ struct MethodRequirements {
     std::unordered_map<std::string, double> attributes;
     std::vector<std::string> elements;
     std::vector<std::string> anatomyNodes;
+    // Any of these race/subrace ids may practice the method (empty = any).
+    std::vector<std::string> raceTags;
+    std::string minimumRootGrade;
+    double minimumRootValue{0.0};
+    std::string minimumRealmId;
 };
 
 struct MethodDefinition {
@@ -149,6 +154,14 @@ struct MethodDefinition {
     double lifespanMultiplier{1.0};
     MethodRequirements requirements;
     std::vector<std::string> tags;
+    double affinityTrainingMultiplier{1.0};
+    double comprehensionMultiplier{1.0};
+    std::vector<std::string> preferredElements;
+    std::vector<std::string> opposedElements;
+    std::vector<std::string> preferredTags;
+    std::vector<std::string> opposedTags;
+    std::vector<std::string> complementaryMethodIds;
+    std::string flawText;
 };
 
 struct TechniqueRequirements {
@@ -358,6 +371,14 @@ struct CombatStyleTrainingOffer {
     std::unordered_map<std::string, int> techniqueLessonCosts;
 };
 
+struct MethodOfferDefinition {
+    std::string methodId;
+    std::string quality{"Common"};
+    int price{0};
+    core::Currency currency{core::Currency::Gold};
+    int minimumFavor{0};
+};
+
 struct TownNpcDefinition {
     std::string id;
     std::string name;
@@ -374,6 +395,8 @@ struct TownNpcDefinition {
     int realmTier{0};
     // Activities this NPC personally offers, independent of their workplace.
     std::vector<std::string> offeredActivityIds;
+    // Cultivation methods this NPC will teach for favor and payment.
+    std::vector<MethodOfferDefinition> methodOffers;
     std::string buildingId;
     std::string homeId;
     int workStartHour{8};

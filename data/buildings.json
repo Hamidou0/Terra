@@ -21,6 +21,7 @@
     { "id": "training_arena", "name": "Training Arena", "facilityType": "training", "description": "A fighting ground for martial styles, sparring, and physical work.", "serviceActivityIds": ["physical_training", "ring_fighting"] },
     { "id": "exchange", "name": "Spirit Stone Exchange", "facilityType": "trade", "description": "A counter for converting mortal gold and cultivator spirit stones.", "serviceActivityIds": [] },
     { "id": "market", "name": "Market", "facilityType": "trade", "description": "A public market for the town's everyday trade.", "serviceActivityIds": ["shopkeeping", "hauling"] },
-    { "id": "shopfront", "name": "Shopfront", "facilityType": "business", "description": "A small business and its network of suppliers.", "serviceActivityIds": ["shopkeeping"] }
+    { "id": "shopfront", "name": "Shopfront", "facilityType": "business", "description": "A small business and its network of suppliers.", "serviceActivityIds": ["shopkeeping"] },
+    { "id": "method_shop", "name": "Method Shop", "facilityType": "trade", "description": "Cultivation method manuals, graded and sealed by quality.", "serviceActivityIds": [] }
   ]
 }

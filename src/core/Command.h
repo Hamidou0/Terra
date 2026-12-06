@@ -19,6 +19,14 @@ enum class CommandType {
     UseBreakthroughItem,
     TrainTechnique,
     LearnCombatTechnique,
+    LearnMethod,
+    CreateTechnique,
+    DeriveTechnique,
+    WriteTechniqueManual,
+    TravelToLocation,
+    Discover,
+    AppraiseTarget,
+    BreakthroughChoice,
     StudyAffinity,
     BeginActivity,
     AdvanceActivity,
@@ -55,6 +63,21 @@ struct Command {
     std::string craftingDomain{"alchemy"};
     bool freeCraft{false};
     std::string customName;
+    // Technique creation/derivation allocation payload.
+    double specPhysical{0.0};
+    double specSoul{0.0};
+    double specPhysicalDefense{0.0};
+    double specSoulDefense{0.0};
+    double specSpeed{1.0};
+    double specQiCost{0.0};
+    double specStaminaCost{0.0};
+    std::string specElementId;
+    std::string specStyleId;
+    std::string derivedFromId;
+    // Breakthrough mini-encounter choice: cautious, push, withdraw.
+    std::string encounterChoice;
+    // Discovery/appraisal target kind: npc, item, location, method, technique.
+    std::string discoverTargetKind;
     std::vector<MaterialLot> materials;
     std::vector<std::string> operations;
     std::vector<double> operationAmounts;

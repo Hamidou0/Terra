@@ -739,6 +739,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             core::pay(character(), {cost, lessonCurrency});
+            state_.npcFavor[command.actorId] += balance_.town.favorPerLesson;
             character().learnedCombatSkills.push_back(technique->id);
             core::TechniqueMasteryState mastery;
             mastery.techniqueId = technique->id;
@@ -748,6 +749,88 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = "Learned " + technique->name + " from " + npc->character.name +
                 (cost > 0 ? " for " + core::formatCurrency({cost, lessonCurrency}) + "." : ".");
             recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
+        case core::CommandType::LearnMethod: {
+            const auto* definition = data_.method(command.targetId);
+            if (!definition) {
+                result.message = "Unknown cultivation method.";
+                return result;
+            }
+            const auto itemIt = items_.items().find(command.actorId);
+            if (itemIt != items_.items().end() && !itemIt->second.grantedMethodId.empty()) {
+                if (itemIt->second.grantedMethodId != definition->id) {
+                    result.message = "That manual teaches a different method.";
+                    return result;
+                }
+                const auto stack = std::find_if(character().inventory.stacks.begin(),
+                    character().inventory.stacks.end(),
+                    [&command](const core::InventoryStack& entry) {
+                        return entry.itemId == command.actorId && entry.quantity > 0;
+                    });
+                if (stack == character().inventory.stacks.end()) {
+                    result.message = "The manual is not in the inventory.";
+                    return result;
+                }
+                const std::string quality = itemIt->second.sourceQuality.empty()
+                    ? "Common" : itemIt->second.sourceQuality;
+                std::string message;
+                result.success = cultivation_.learnMethod(character(), *definition, quality,
+                    message);
+                result.message = message;
+                if (result.success) {
+                    if (--stack->quantity <= 0)
+                        character().inventory.stacks.erase(stack);
+                    recordEvent(core::DomainEventType::Training, message);
+                }
+                return result;
+            }
+            const auto* town = townEngine_.town(state_.currentTownId);
+            const auto* npcDefinition = town ? townEngine_.townNpc(*town, command.actorId)
+                : nullptr;
+            const auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.actorId;
+                });
+            if (!town || !npcDefinition || npc == state_.world.npcs.end() || !npc->alive ||
+                npc->settlementId != state_.currentTownId ||
+                !townEngine_.npcWorking(state_, *npc)) {
+                result.message = "That teacher is unavailable.";
+                return result;
+            }
+            const auto offer = std::find_if(npcDefinition->methodOffers.begin(),
+                npcDefinition->methodOffers.end(),
+                [&definition](const registry::MethodOfferDefinition& entry) {
+                    return entry.methodId == definition->id;
+                });
+            if (offer == npcDefinition->methodOffers.end()) {
+                result.message = npc->character.name + " does not offer that method.";
+                return result;
+            }
+            const int favor = state_.npcFavor[command.actorId];
+            if (favor < offer->minimumFavor) {
+                result.message = npc->character.name +
+                    " does not know you well enough to entrust that method (favor " +
+                    std::to_string(favor) + "/" + std::to_string(offer->minimumFavor) + ").";
+                return result;
+            }
+            if (!core::pay(character(), {offer->price, offer->currency})) {
+                result.message = "You need " +
+                    std::to_string(offer->price) + " " +
+                    std::string(core::currencyName(offer->currency)) + " for that lesson.";
+                return result;
+            }
+            std::string message;
+            result.success = cultivation_.learnMethod(character(), *definition, offer->quality,
+                message);
+            if (!result.success) {
+                core::credit(character(), {offer->price, offer->currency});
+                result.message = message;
+                return result;
+            }
+            state_.npcFavor[command.actorId] += balance_.town.favorPerLesson;
+            result.message = message;
+            recordEvent(core::DomainEventType::Training, message);
             return result;
         }
         case core::CommandType::AddItem: {
@@ -981,6 +1064,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (requested <= 0) requested = remaining;
             const int toAdvance = std::min(requested, remaining);
             int advanced = 0;
+            const std::string activityActorId = state_.activity.actorId;
+            const core::ActivityKind activityKind = state_.activity.kind;
             std::string lastMessage = state_.activity.lastMessage;
             bool interrupted = false;
             std::string interruptionReason;
@@ -1042,6 +1127,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 !state_.activity.active && state_.activity.completedHours >=
                     state_.activity.totalHours)
                 finishKnowledgeStudy(state_.activity.targetId);
+            if (!interrupted && !state_.activity.active && advanced > 0 &&
+                activityKind == core::ActivityKind::Activity && !activityActorId.empty())
+                state_.npcFavor[activityActorId] += balance_.town.favorPerPersonalJob;
             result.success = true;
             if (interrupted) {
                 state_.activity.active = false;

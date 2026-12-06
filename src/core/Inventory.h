@@ -48,6 +48,12 @@ struct ItemDefinition {
     // Typed breakthrough aid: reduces the next breakthrough's difficulty.
     double breakthroughDifficultyReduction{0.0};
     std::string grantedSkillId;
+    // Method manual teaching this cultivation method, at this source quality.
+    std::string grantedMethodId;
+    std::string sourceQuality;
+    // Spiritual Root mutation effect key: grade_up, value_up, add_leaning.
+    std::string rootMutation;
+    double rootMutationValue{0.0};
     // Weapon/armor skill available while the item is equipped.
     std::string attachedSkillId;
     std::string skillRole;

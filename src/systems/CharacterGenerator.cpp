@@ -295,6 +295,10 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
             state.attributeGrowthMultipliers = method->attributeGrowthMultipliers;
             state.qiCapacityMultiplier = method->qiCapacityMultiplier;
             state.qiRecoveryMultiplier = method->qiRecoveryMultiplier;
+            state.lifespanMultiplier = method->lifespanMultiplier;
+            state.affinityTrainingMultiplier = method->affinityTrainingMultiplier;
+            state.comprehensionMultiplier = method->comprehensionMultiplier;
+            state.sourceQuality = "Common";
             character.cultivation.methods.push_back(std::move(state));
         }
     }

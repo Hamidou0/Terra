@@ -307,7 +307,8 @@
           "homeId": "cliffside_home",
           "workStartHour": 10,
           "workEndHour": 16,
-          "dialogue": "I have one pill, one shard, and very little patience."
+          "dialogue": "I have one pill, one shard, and very little patience.",
+          "methodOffers": [{ "methodId": "azure_breath", "quality": "Common", "price": 150, "currency": "gold", "minimumFavor": 10 }]
         },
         {
           "id": "cloudstep_patron",
@@ -383,7 +384,7 @@
           "npcId": "azure_librarian",
           "marketClass": "cultivator_public",
           "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["skill_flame_palm", "skill_shadow_cut", "skill_thunder_lance", "skill_stone_guard", "skill_water_veil", "skill_soul_lantern", "skill_wind_step", "skill_mirror_aegis", "codex_basic_plants", "codex_basic_ores", "codex_basic_beasts", "codex_basic_crystals", "codex_intermediate_plants", "codex_intermediate_ores", "codex_intermediate_beasts", "codex_intermediate_crystals"]
+          "stockItemIds": ["skill_flame_palm", "skill_shadow_cut", "skill_thunder_lance", "skill_stone_guard", "skill_water_veil", "skill_soul_lantern", "skill_wind_step", "skill_mirror_aegis", "codex_basic_plants", "codex_basic_ores", "codex_basic_beasts", "codex_basic_crystals", "codex_intermediate_plants", "codex_intermediate_ores", "codex_intermediate_beasts", "codex_intermediate_crystals", "method_ember_cycle_manual", "method_moonlit_script_manual"]
         },
         {
           "id": "azure_weapon_hall",
@@ -412,6 +413,16 @@
           "serviceType": "cultivation_chamber",
           "npcId": "",
           "marketClass": "service"
+        },
+        {
+          "id": "azure_method_shop",
+          "buildingId": "method_shop",
+          "name": "Azure Method Repository",
+          "serviceType": "method_shop",
+          "npcId": "azure_method_seller",
+          "marketClass": "cultivator_public",
+          "acceptedCurrencies": ["spirit_stones"],
+          "stockItemIds": ["method_void_step_manual", "method_astral_light_manual", "method_world_root_manual", "root_elixir"]
         },
         {
           "id": "azure_mission",
@@ -516,6 +527,18 @@
           "workEndHour": 18,
           "teachingKnowledgeLists": ["basic_plants", "basic_ores", "basic_beasts", "basic_crystals", "intermediate_plants", "intermediate_ores", "intermediate_beasts", "intermediate_crystals"],
           "dialogue": "Every manual is a locked door. The fee is the key."
+        },
+        {
+          "id": "azure_method_seller",
+          "name": "Keeper Sui",
+          "occupation": "Method Repository Keeper",
+          "realmTier": 3,
+          "buildingId": "azure_method_shop",
+          "homeId": "azure_cultivator_home",
+          "workStartHour": 8,
+          "workEndHour": 18,
+          "methodOffers": [{ "methodId": "world_root", "quality": "Profound", "price": 500, "currency": "spirit_stones", "minimumFavor": 40 }],
+          "dialogue": "Methods are not sold. They are entrusted, and entrusted only to the proven."
         },
         {
           "id": "azure_weapon_master",

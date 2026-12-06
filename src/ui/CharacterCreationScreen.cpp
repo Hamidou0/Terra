@@ -46,6 +46,10 @@ void learnMethod(core::Character& character, const registry::MethodDefinition& m
     state.attributeGrowthMultipliers = method.attributeGrowthMultipliers;
     state.qiCapacityMultiplier = method.qiCapacityMultiplier;
     state.qiRecoveryMultiplier = method.qiRecoveryMultiplier;
+    state.lifespanMultiplier = method.lifespanMultiplier;
+    state.affinityTrainingMultiplier = method.affinityTrainingMultiplier;
+    state.comprehensionMultiplier = method.comprehensionMultiplier;
+    state.sourceQuality = "Common";
     state.activelyCultivated = std::none_of(character.cultivation.methods.begin(),
         character.cultivation.methods.end(), [](const auto& known) { return known.activelyCultivated; });
     character.cultivation.methods.push_back(std::move(state));

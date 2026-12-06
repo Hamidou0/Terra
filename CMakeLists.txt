@@ -83,6 +83,10 @@ add_executable(TerraTests
 target_link_libraries(TerraTests PRIVATE TerraDomain)
 
 if(MSVC)
+    # Registry loading nests several large frames in Debug; give the
+    # executables headroom beyond the 1 MB default stack.
+    target_link_options(TerraRPG PRIVATE /STACK:8388608)
+    target_link_options(TerraTests PRIVATE /STACK:8388608)
     target_compile_options(TerraDomain PRIVATE /W4 /permissive- /EHsc)
     target_compile_options(TerraRPG PRIVATE /W4 /permissive- /EHsc)
     target_compile_options(TerraTests PRIVATE /W4 /permissive- /EHsc)

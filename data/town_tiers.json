@@ -55,7 +55,7 @@
       "commonItemTierCap": 2,
       "rareItemTierCap": 4,
       "materialTierCap": 4,
-      "allowedServiceTypes": ["general_store", "armorer", "weaponsmith", "library", "tavern", "training_arena", "farm", "mission_hall", "town_hall", "clinic", "exchange", "spirit_vendor", "market", "alchemist", "cultivation_chamber", "spirit_forge", "spirit_market"],
+      "allowedServiceTypes": ["general_store", "armorer", "weaponsmith", "library", "tavern", "training_arena", "farm", "mission_hall", "town_hall", "clinic", "exchange", "spirit_vendor", "market", "alchemist", "cultivation_chamber", "spirit_forge", "spirit_market", "method_shop"],
       "allowedStyleCategories": ["weapon", "unarmed", "elemental"],
       "maxStyleRank": 6,
       "maxElementalStyleRank": 5,

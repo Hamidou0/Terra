@@ -33,6 +33,10 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             if (entry.contains("knowledgeListIds"))
                 item.knowledgeListIds = entry.at("knowledgeListIds").get<std::vector<std::string>>();
             item.grantedSkillId = entry.value("grantedSkillId", std::string{});
+            item.grantedMethodId = entry.value("grantedMethodId", std::string{});
+            item.sourceQuality = entry.value("sourceQuality", std::string{});
+            item.rootMutation = entry.value("rootMutation", std::string{});
+            item.rootMutationValue = entry.value("rootMutationValue", 0.0);
             item.attachedSkillId = entry.value("attachedSkillId", std::string{});
             item.runeSlots = entry.value("runeSlots", 0);
             item.scalingAttribute = entry.value("scalingAttribute", std::string{});

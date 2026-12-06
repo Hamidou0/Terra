@@ -79,6 +79,8 @@ struct CultivationBalance {
     double methodXpPerMeditationHour{1.0};
     double methodXpPerCombatUse{0.25};
     double methodXpPerBreakthrough{5.0};
+    double methodLearnBaseXp{10.0};
+    double mismatchBacklashChancePerHour{0.02};
     double methodRankInitiateXp{50.0};
     double methodRankMasterXp{150.0};
     double methodRankInitiateMultiplier{1.15};
@@ -213,6 +215,8 @@ struct TownBalance {
     double pulseJobPayMultiplierMaximum{1.50};
     // Service keepers refuse work below this limiting fatigue.
     double serviceFatigueThreshold{5.0};
+    int favorPerPersonalJob{5};
+    int favorPerLesson{2};
     // Town-event demand by item category ("*" catches every category).
     // Bandit roads make medicine and gear dearer; a caravan makes goods cheaper.
     std::unordered_map<std::string, std::unordered_map<std::string, double>>

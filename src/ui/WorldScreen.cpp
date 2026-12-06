@@ -750,6 +750,44 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
                 }
             }
         }
+        {
+            const auto definition = std::find_if(town.npcs.begin(), town.npcs.end(),
+                [&npc](const registry::TownNpcDefinition& entry) {
+                    return entry.id == npc.persistentId;
+                });
+            if (definition != town.npcs.end()) {
+                const auto favorIt = state.npcFavor.find(npc.persistentId);
+                const int favor = favorIt == state.npcFavor.end() ? 0 : favorIt->second;
+                for (const auto& offer : definition->methodOffers) {
+                    const auto* method = session.data().method(offer.methodId);
+                    if (!method) continue;
+                    const bool known = std::any_of(session.character().cultivation.methods.begin(),
+                        session.character().cultivation.methods.end(),
+                        [&offer](const core::CultivationMethodState& knownMethod) {
+                            return knownMethod.id == offer.methodId;
+                        });
+                    const bool affordable = core::purse(session.character(), offer.currency) >=
+                        offer.price;
+                    const bool unlocked = favor >= offer.minimumFavor;
+                    ImGui::TextDisabled("Teaches: %s (%s, %d %s, favor %d/%d)",
+                        method->name.c_str(), offer.quality.c_str(), offer.price,
+                        core::currencyName(offer.currency), favor, offer.minimumFavor);
+                    ImGui::BeginDisabled(!working || known || !unlocked || !affordable);
+                    if (ImGui::SmallButton(("Learn##offer" + offer.methodId).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::LearnMethod;
+                        command.targetId = offer.methodId;
+                        command.actorId = npc.persistentId;
+                        command.locationId = town.id;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    ImGui::EndDisabled();
+                    if (!unlocked)
+                        ImGui::TextDisabled("Needs more favor with %s.", npc.character.name.c_str());
+                }
+            }
+        }
         ImGui::Separator();
         ImGui::PopID();
     }

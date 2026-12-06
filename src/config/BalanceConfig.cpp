@@ -102,6 +102,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.methodXpPerCombatUse);
         cultivation.methodXpPerBreakthrough = read(cultivationJson, "methodXpPerBreakthrough",
             cultivation.methodXpPerBreakthrough);
+        cultivation.methodLearnBaseXp = read(cultivationJson, "methodLearnBaseXp",
+            cultivation.methodLearnBaseXp);
+        cultivation.mismatchBacklashChancePerHour = read(cultivationJson,
+            "mismatchBacklashChancePerHour", cultivation.mismatchBacklashChancePerHour);
         cultivation.methodRankInitiateXp = read(cultivationJson, "methodRankInitiateXp",
             cultivation.methodRankInitiateXp);
         cultivation.methodRankMasterXp = read(cultivationJson, "methodRankMasterXp",
@@ -334,6 +338,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             town.pulseJobPayMultiplierMaximum);
         town.serviceFatigueThreshold = read(townJson, "serviceFatigueThreshold",
             town.serviceFatigueThreshold);
+        town.favorPerPersonalJob = readInt(townJson, "favorPerPersonalJob",
+            town.favorPerPersonalJob);
+        town.favorPerLesson = readInt(townJson, "favorPerLesson", town.favorPerLesson);
         town.pulseEventDemandMultipliers.clear();
         if (townJson.contains("pulseEventDemandMultipliers")) {
             for (const auto& [kind, categories] :
@@ -365,7 +372,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             town.pulseStockSaleChanceAt25kPopulation > 1.0 ||
             town.pulseJobPayMultiplierMinimum <= 0.0 ||
             town.pulseJobPayMultiplierMaximum < town.pulseJobPayMultiplierMinimum ||
-            town.serviceFatigueThreshold < 0.0 || town.serviceFatigueThreshold > 100.0)
+            town.serviceFatigueThreshold < 0.0 || town.serviceFatigueThreshold > 100.0 ||
+            town.favorPerPersonalJob < 0 || town.favorPerLesson < 0)
             throw std::runtime_error("Invalid town restock settings");
 
         const auto& equipmentJson = section(root, "equipment");
@@ -612,6 +620,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.learningInsightDivisor <= 0.0 ||
             cultivation.beyondCeilingFactor < 0.0 || cultivation.beyondCeilingFactor > 1.0 ||
             cultivation.methodXpPerMeditationHour < 0.0 || cultivation.methodXpPerCombatUse < 0.0 ||
+            cultivation.methodLearnBaseXp < 0.0 ||
+            cultivation.mismatchBacklashChancePerHour < 0.0 ||
+            cultivation.mismatchBacklashChancePerHour > 1.0 ||
             cultivation.methodRankMasterXp < cultivation.methodRankInitiateXp ||
             cultivation.passiveMaxQiFractionPerDay < 0.0 ||
             cultivation.passiveMaxQiFractionPerDay > 1.0 ||

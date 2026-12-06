@@ -224,6 +224,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::EndDisabled();
                 ImGui::SameLine();
             }
+            if (!item.grantedMethodId.empty()) {
+                if (ImGui::Button(("Learn method##" + stack.itemId).c_str()))
+                    toRemove = "method:" + stack.itemId;
+                ImGui::SameLine();
+            }
             if (crafted) {
                 if (ImGui::SmallButton(("Rename##" + identifier).c_str())) {
                     renameInstance_ = identifier;
@@ -363,6 +368,16 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             core::Command command;
             command.type = core::CommandType::StudyManual;
             command.targetId = toRemove.substr(6);
+            const auto result = session.execute(command);
+            message = result.message;
+        } else if (toRemove.rfind("method:", 0) == 0) {
+            const std::string itemId = toRemove.substr(7);
+            const auto itemIt = session.items().items().find(itemId);
+            core::Command command;
+            command.type = core::CommandType::LearnMethod;
+            command.targetId = itemIt == session.items().items().end()
+                ? std::string{} : itemIt->second.grantedMethodId;
+            command.actorId = itemId;
             const auto result = session.execute(command);
             message = result.message;
         } else if (toRemove.rfind("drop:", 0) == 0) {

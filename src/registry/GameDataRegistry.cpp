@@ -1,9 +1,10 @@
-#include "GameDataRegistry.h"
+﻿#include "GameDataRegistry.h"
 
 #include "ItemRegistry.h"
 
 #include <algorithm>
 #include <fstream>
+#include <iostream>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <stdexcept>
@@ -447,7 +448,32 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
                 method.requirements.elements = stringArray(requirements, "elements");
                 method.requirements.anatomyNodes = stringArray(requirements, "anatomy");
+                method.requirements.raceTags = stringArray(requirements, "raceTags");
+                method.requirements.minimumRootGrade =
+                    requirements.value("minimumRootGrade", std::string{});
+                method.requirements.minimumRootValue =
+                    requirements.value("minimumRootValue", 0.0);
+                method.requirements.minimumRealmId =
+                    requirements.value("minimumRealmId", std::string{});
             }
+            if (item.contains("effects")) {
+                const auto& effects = item.at("effects");
+                method.affinityTrainingMultiplier =
+                    effects.value("affinity_training", 1.0);
+                method.comprehensionMultiplier = effects.value("comprehension", 1.0);
+                if (method.affinityTrainingMultiplier < 0.0 || method.comprehensionMultiplier < 0.0)
+                    throw std::runtime_error("Invalid method effect multiplier: " + method.id);
+            }
+            if (item.contains("compatibility")) {
+                const auto& compatibility = item.at("compatibility");
+                method.preferredElements = stringArray(compatibility, "preferredElements");
+                method.opposedElements = stringArray(compatibility, "opposedElements");
+                method.preferredTags = stringArray(compatibility, "preferredTags");
+                method.opposedTags = stringArray(compatibility, "opposedTags");
+                method.complementaryMethodIds =
+                    stringArray(compatibility, "complementaryMethods");
+            }
+            method.flawText = item.value("flawText", std::string{});
             methods.push_back(std::move(method));
         }
 
@@ -780,6 +806,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     building.serviceType != "town_hall" && building.serviceType != "clinic" &&
                     building.serviceType != "exchange" && building.serviceType != "spirit_vendor" &&
                     building.serviceType != "market" && building.serviceType != "spirit_forge" &&
+                    building.serviceType != "method_shop" &&
                     building.serviceType != "spirit_market")
                     throw std::runtime_error("Unknown town service type: " + building.serviceType);
                 if (building.mealPrice < 0.0 || building.mealHungerReduction < 0.0 ||
@@ -825,6 +852,18 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     }
                 }
                 npc.offeredActivityIds = stringArray(npcJson, "offeredActivityIds");
+                if (npcJson.contains("methodOffers")) {
+                    for (const auto& offerJson : npcJson.at("methodOffers")) {
+                        MethodOfferDefinition offer;
+                        offer.methodId = offerJson.at("methodId").get<std::string>();
+                        offer.quality = offerJson.value("quality", std::string{"Common"});
+                        offer.price = std::max(0, offerJson.value("price", 0));
+                        offer.currency = core::currencyFromId(
+                            offerJson.value("currency", std::string{"gold"}));
+                        offer.minimumFavor = std::max(0, offerJson.value("minimumFavor", 0));
+                        npc.methodOffers.push_back(std::move(offer));
+                    }
+                }
                 npc.buildingId = npcJson.value("buildingId", std::string{});
                 npc.homeId = npcJson.value("homeId", std::string{});
                 npc.workStartHour = npcJson.value("workStartHour", 8);
@@ -877,6 +916,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
             for (const auto& elementId : method.requirements.elements) requireKnown(elementIds, elementId, "method element");
             for (const auto& nodeId : method.requirements.anatomyNodes) requireKnown(anatomyNodeIds, nodeId, "method anatomy");
+            for (const auto& elementId : method.preferredElements) requireKnown(elementIds, elementId, "method preferred element");
+            for (const auto& elementId : method.opposedElements) requireKnown(elementIds, elementId, "method opposed element");
+            for (const auto& complementaryId : method.complementaryMethodIds)
+                requireKnown(methodIds, complementaryId, "method complementary");
+            requireKnown(realmIds, method.requirements.minimumRealmId, "method minimum realm");
         }
         for (const auto& technique : techniques) {
             requireKnown(elementIds, technique.elementId, "technique element");
@@ -1021,6 +1065,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     if (activity != activities.end() && activity->jobClass == "cultivator")
                         ++personalCultivatorJobs;
                 }
+                for (const auto& offer : npc.methodOffers)
+                    requireKnown(methodIds, offer.methodId, "NPC method offer");
             }
             if (personalCultivatorJobs > tier->maxPersonalCultivatorJobs)
                 throw std::runtime_error("Too many personal cultivator jobs in town: " + town.id);
@@ -1121,6 +1167,8 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             (void)itemId;
             if (!item.grantedSkillId.empty() && !technique(item.grantedSkillId))
                 throw std::runtime_error("Item references unknown technique: " + item.grantedSkillId);
+            if (!item.grantedMethodId.empty() && !method(item.grantedMethodId))
+                throw std::runtime_error("Item references unknown method: " + item.grantedMethodId);
             for (const auto& listId : item.knowledgeListIds) {
                 if (!crafting_.knowledgeList(listId))
                     throw std::runtime_error("Item references unknown knowledge list: " +

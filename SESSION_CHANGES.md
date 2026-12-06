@@ -768,3 +768,11 @@ This file records the changes made during the current implementation session so 
 - Added a passive cultivation tick over world time (small maximum-Qi and Qi-experience growth, suppressed by severe hunger/exhaustion) for both the player and NPCs.
 - Meditation now uses the current town's ambient Qi instead of a hardcoded 1.0.
 - Save schema v8 stores method/technique flaw state, method XP, creation meters, custom techniques, NPC favor, outdoor location, discovery cooldowns, and breakthrough encounter state, with a v7->v8 migration.
+
+## 71. Methods: acquisition, requirements, compatibility, and flawed sources (plan phase 2)
+
+- Rewrote method data with enforced requirements (attributes, elements, anatomy, race tags, minimum Spiritual Root grade/value, minimum realm), compatibility preferences/oppositions and complementary pairs, affinity-training/comprehension effects, and flaw text. `lifespanMultiplier` is now stored on learned method state.
+- Added method manuals (`grantedMethodId` + `sourceQuality` on items): Poor/Common manuals in Cloudstep's library, Good manuals in Azure Cloud's library, and a new Azure method shop selling Excellent/Profound manuals and a root elixir. Green River remains mortal-only.
+- Cultivator NPCs can teach methods for favor and payment (Old Master Shen, Keeper Sui). Favor is earned from personal jobs for that NPC and paid lessons, and gates method offers.
+- Learning a method rolls its permanent talent, applies source-quality learning/flaw chances, computes a compatibility tier, and can produce flawed methods that weaken it until a better source corrects them. Incompatible methods debuff cultivation and can backlash during meditation; straining methods tire the mind.
+- The Cultivation screen shows mastery rank/XP, compatibility, revealed flaws, and hides method multipliers until revealed or in Master Mode. Debug executables reserve a larger stack now that registry loading has grown.

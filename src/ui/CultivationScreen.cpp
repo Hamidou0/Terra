@@ -64,9 +64,20 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
             activeDefinition ? activeDefinition->name.c_str() : activeState->name.c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("(%s grade)", grade);
-        ImGui::Text("Talent %.2fx | Recovery spec %.2fx | Capacity spec %.2fx",
-            activeState->talentMultiplier, activeState->qiRecoveryMultiplier,
-            activeState->qiCapacityMultiplier);
+        ImGui::TextDisabled("Mastery %s · %.1f XP · %s%s",
+            activeState->masteryRank >= 3 ? "Master" :
+            activeState->masteryRank >= 2 ? "Initiate" : "Novice",
+            activeState->methodExperience,
+            activeState->compatibilityTier >= 3 ? "Compatible" :
+            activeState->compatibilityTier == 2 ? "Stable" :
+            activeState->compatibilityTier == 1 ? "Straining" : "Incompatible",
+            activeState->flawed && activeState->flawRevealed ? " · flawed" : "");
+        if (activeState->revealed || session.state().masterMode)
+            ImGui::Text("Talent %.2fx | Recovery spec %.2fx | Capacity spec %.2fx",
+                activeState->talentMultiplier, activeState->qiRecoveryMultiplier,
+                activeState->qiCapacityMultiplier);
+        else
+            ImGui::TextDisabled("Method properties are hidden until studied or appraised.");
         if (activeDefinition && !activeDefinition->description.empty())
             ImGui::TextWrapped("%s", activeDefinition->description.c_str());
     } else {
@@ -92,9 +103,16 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
             ImGui::TextUnformatted(definition ? definition->name.c_str() : method.name.c_str());
             ImGui::TableNextColumn(); ImGui::TextUnformatted(definition ? definition->grade.c_str() : "—");
             ImGui::TableNextColumn();
-            if (method.talentMultiplier > 0.0) ImGui::Text("%.2fx", method.talentMultiplier);
-            else ImGui::TextDisabled("—");
-            ImGui::TableNextColumn(); ImGui::Text("%d", method.masteryRank);
+            if (method.revealed || session.state().masterMode) {
+                if (method.talentMultiplier > 0.0) ImGui::Text("%.2fx", method.talentMultiplier);
+                else ImGui::TextDisabled("—");
+            } else ImGui::TextDisabled("hidden");
+            ImGui::TableNextColumn();
+            ImGui::Text("%s %.0f XP%s",
+                method.masteryRank >= 3 ? "Master" :
+                method.masteryRank >= 2 ? "Initiate" : "Novice",
+                method.methodExperience,
+                method.flawed && method.flawRevealed ? " · flawed" : "");
             ImGui::TableNextColumn();
             ImGui::BeginDisabled(method.activelyCultivated);
             if (ImGui::Button(("Cultivate##" + method.id).c_str())) {
@@ -119,8 +137,10 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         const int remaining = std::max(0,
             meditationActivity.totalHours - meditationActivity.completedHours);
         if (remaining > 0) {
-            const auto remainingPreview = engine.estimateMeditation(character, character.cultivation,
-                static_cast<double>(remaining), 1.0);
+            const auto* currentTown = session.towns().town(session.state().currentTownId);
+        const auto remainingPreview = engine.estimateMeditation(character, character.cultivation,
+                static_cast<double>(remaining),
+                currentTown ? currentTown->ambientQi : 1.0);
             ImGui::Text("Projected for remaining %d h: Qi +%.3f | Max Qi +%.3f", remaining,
                 remainingPreview.qiGained, remainingPreview.maximumQiGained);
         }

@@ -59,6 +59,8 @@
     "methodXpPerMeditationHour": 1.0,
     "methodXpPerCombatUse": 0.25,
     "methodXpPerBreakthrough": 5.0,
+    "methodLearnBaseXp": 10.0,
+    "mismatchBacklashChancePerHour": 0.02,
     "methodRankInitiateXp": 50.0,
     "methodRankMasterXp": 150.0,
     "methodRankInitiateMultiplier": 1.15,
@@ -188,6 +190,8 @@
     "pulseJobPayMultiplierMinimum": 0.80,
     "pulseJobPayMultiplierMaximum": 1.50,
     "serviceFatigueThreshold": 5.0,
+    "favorPerPersonalJob": 5,
+    "favorPerLesson": 2,
     "pulseEventDemandMultipliers": {
       "bandits": { "pill": 1.25, "weapon": 1.15, "armor": 1.20, "food": 1.10, "tool": 1.05 },
       "beast": { "food": 1.20, "pill": 1.10, "material": 1.05 },

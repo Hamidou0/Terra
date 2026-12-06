@@ -1,4 +1,4 @@
-#include "app/GameSession.h"
+﻿#include "app/GameSession.h"
 #include "config/BalanceConfig.h"
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
@@ -1346,6 +1346,67 @@ int main() {
         const double starvedGain = cultivation.passiveTick(learner, 24.0, 1.0);
         checkNear(starvedGain, 0.0, 1.0e-12,
             "severe hunger blocks passive cultivation");
+
+        // Method learning: requirements, compatibility, flaws, manuals, favor.
+        auto scholar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7302);
+        std::string learnMessage;
+        const auto* azureBreath = data.method("azure_breath");
+        check(azureBreath != nullptr &&
+                cultivation.learnMethod(scholar, *azureBreath, "Common", learnMessage),
+            "manual method learning succeeds: " + learnMessage);
+        check(std::any_of(scholar.cultivation.methods.begin(),
+                scholar.cultivation.methods.end(),
+                [](const terra::core::CultivationMethodState& method) {
+                    return method.id == "azure_breath" && method.masteryRank >= 1;
+                }),
+            "learned method is stored with mastery progress");
+        const auto* worldRoot = data.method("world_root");
+        scholar.spiritualRoot.grade = "D";
+        scholar.spiritualRoot.currentValue = 0.0;
+        check(worldRoot != nullptr &&
+                !cultivation.learnMethod(scholar, *worldRoot, "Profound", learnMessage),
+            "root requirements refuse an unqualified method");
+        check(learnMessage.find("requires") != std::string::npos,
+            "requirement refusal explains itself");
+        const bool forcedFlaw = true;
+        const auto* emberCycle = data.method("ember_cycle");
+        auto flawedScholar = scholar;
+        flawedScholar.affinities["fire"].currentValue = 10.0;
+        flawedScholar.attributes["qi_control"].value = 10.0;
+        check(emberCycle != nullptr &&
+                cultivation.learnMethod(flawedScholar, *emberCycle, "Poor", learnMessage,
+                    &forcedFlaw),
+            "poor source can teach a flawed method");
+        check(std::any_of(flawedScholar.cultivation.methods.begin(),
+                flawedScholar.cultivation.methods.end(),
+                [](const terra::core::CultivationMethodState& method) {
+                    return method.id == "ember_cycle" && method.flawed;
+                }),
+            "flawed method records its flaw");
+
+        terra::app::GameSession methodSession(data, fixture.items, fixture.balance);
+        methodSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7303));
+        check(addItemToCharacter(methodSession.character(), "method_azure_breath_manual", 1),
+            "method manual can be carried");
+        terra::core::Command learnFromManual;
+        learnFromManual.type = terra::core::CommandType::LearnMethod;
+        learnFromManual.targetId = "azure_breath";
+        learnFromManual.actorId = "method_azure_breath_manual";
+        check(methodSession.execute(learnFromManual).success,
+            "studying a method manual learns the method");
+        check(methodSession.character().inventory.stackFor(
+                "method_azure_breath_manual") == nullptr,
+            "method manual is consumed on study");
+        terra::core::Command learnFromShen;
+        learnFromShen.type = terra::core::CommandType::LearnMethod;
+        learnFromShen.targetId = "azure_breath";
+        learnFromShen.actorId = "cloudstep_retired_cultivator";
+        learnFromShen.locationId = "cloudstep_market";
+        const auto gated = methodSession.execute(learnFromShen);
+        check(!gated.success,
+            "NPC method offers refuse without enough favor");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.
@@ -1632,8 +1693,8 @@ int main() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         session.beginNewGame(hero);
-        check(session.state().world.npcs.size() == 40,
-            "new game spawns forty persistent town NPCs");
+        check(session.state().world.npcs.size() == 41,
+            "new game spawns forty-one persistent town NPCs");
         check(session.state().townStock.size() == 3, "new game initializes all three town stocks");
         session.state().hoursIntoDay = 12.0;
         session.character().goldCoins = 1000;

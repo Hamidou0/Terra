@@ -176,6 +176,186 @@ bool CultivationEngine::switchActiveMethod(terra::core::Character& character, co
     return true;
 }
 
+bool CultivationEngine::checkMethodRequirements(const terra::core::Character& character,
+                                                const registry::MethodDefinition& definition,
+                                                std::string& reason) const {
+    const auto& requirements = definition.requirements;
+    for (const auto& [attributeId, required] : requirements.attributes) {
+        const double current = core::effectiveAttributeValue(character, attributeId);
+        if (current + 1.0e-9 < required) {
+            reason = definition.name + " requires " + attributeId + " >= " +
+                formatQuantity(required) + " (current " + formatQuantity(current) + ").";
+            return false;
+        }
+    }
+    for (const auto& elementId : requirements.elements) {
+        const auto affinity = character.affinities.find(elementId);
+        if (affinity == character.affinities.end() || affinity->second.currentValue < 1.0) {
+            reason = definition.name + " requires at least a trace of " + elementId +
+                " affinity.";
+            return false;
+        }
+    }
+    for (const auto& nodeId : requirements.anatomyNodes) {
+        const auto node = character.anatomy.nodes.find(nodeId);
+        if (node == character.anatomy.nodes.end() ||
+            node->second.maximumIntegrity <= 0.0 ||
+            node->second.integrity / node->second.maximumIntegrity < 0.25) {
+            reason = definition.name + " requires a sound " + nodeId + ".";
+            return false;
+        }
+    }
+    if (!requirements.raceTags.empty() &&
+        std::find(requirements.raceTags.begin(), requirements.raceTags.end(),
+            character.raceId) == requirements.raceTags.end() &&
+        std::find(requirements.raceTags.begin(), requirements.raceTags.end(),
+            character.subraceId) == requirements.raceTags.end()) {
+        reason = definition.name + " can only be practiced by certain bloodlines.";
+        return false;
+    }
+    if (!requirements.minimumRootGrade.empty() &&
+        data_.gradeRank(character.spiritualRoot.grade) <
+            data_.gradeRank(requirements.minimumRootGrade)) {
+        reason = definition.name + " requires a Spiritual Root grade of at least " +
+            requirements.minimumRootGrade + ".";
+        return false;
+    }
+    if (character.spiritualRoot.currentValue + 1.0e-9 < requirements.minimumRootValue) {
+        reason = definition.name + " requires a Spiritual Root value of at least " +
+            formatQuantity(requirements.minimumRootValue) + ".";
+        return false;
+    }
+    if (!requirements.minimumRealmId.empty()) {
+        const auto& realms = data_.realms();
+        const auto wanted = std::find_if(realms.begin(), realms.end(),
+            [&requirements](const registry::RealmDefinition& realm) {
+                return realm.id == requirements.minimumRealmId;
+            });
+        const auto current = std::find_if(realms.begin(), realms.end(),
+            [&character](const registry::RealmDefinition& realm) {
+                return realm.id == character.cultivation.realmId;
+            });
+        if (wanted != realms.end() && current != realms.end() && current < wanted) {
+            reason = definition.name + " requires the " + wanted->name + " realm.";
+            return false;
+        }
+    }
+    return true;
+}
+
+int CultivationEngine::methodCompatibilityTier(
+        const terra::core::Character& character,
+        const registry::MethodDefinition& definition) const {
+    int score = 2;
+    const auto& root = character.spiritualRoot;
+    const auto rootLeans = [&root](const std::string& elementId) {
+        return std::find(root.elementalLeanings.begin(), root.elementalLeanings.end(),
+            elementId) != root.elementalLeanings.end();
+    };
+    const auto affinityValue = [&character](const std::string& elementId) {
+        const auto found = character.affinities.find(elementId);
+        return found == character.affinities.end() ? 0.0 : found->second.currentValue;
+    };
+    for (const auto& elementId : definition.preferredElements)
+        if (rootLeans(elementId) || affinityValue(elementId) >= 5.0)
+            score = std::min(3, score + 1);
+    for (const auto& elementId : definition.opposedElements)
+        if (rootLeans(elementId) || affinityValue(elementId) >= 7.0)
+            score = std::max(0, score - 1);
+    const auto tagMatches = [&character](const std::string& tag) {
+        return tag == character.raceId || tag == character.subraceId ||
+            tag == character.backgroundId;
+    };
+    for (const auto& tag : definition.preferredTags)
+        if (tagMatches(tag)) score = std::min(3, score + 1);
+    for (const auto& tag : definition.opposedTags)
+        if (tagMatches(tag)) score = std::max(0, score - 1);
+    for (const auto& nodeId : definition.requirements.anatomyNodes) {
+        const auto node = character.anatomy.nodes.find(nodeId);
+        if (node != character.anatomy.nodes.end() && node->second.maximumIntegrity > 0.0 &&
+            node->second.integrity / node->second.maximumIntegrity < 0.5)
+            score = std::max(0, score - 1);
+    }
+    if (score == 1) {
+        for (const auto& known : character.cultivation.methods) {
+            if (std::find(definition.complementaryMethodIds.begin(),
+                    definition.complementaryMethodIds.end(), known.id) !=
+                definition.complementaryMethodIds.end()) {
+                score = 2;
+                break;
+            }
+        }
+    }
+    return std::clamp(score, 0, 3);
+}
+
+bool CultivationEngine::learnMethod(terra::core::Character& character,
+                                    const registry::MethodDefinition& definition,
+                                    const std::string& sourceQuality,
+                                    std::string& message,
+                                    const bool* flawOverride) {
+    std::string reason;
+    if (!checkMethodRequirements(character, definition, reason)) {
+        message = reason;
+        return false;
+    }
+    const auto qualityOf = [this](const std::string& quality) {
+        const auto found = balance_.cultivation.sourceQualities.find(quality);
+        return found == balance_.cultivation.sourceQualities.end()
+            ? config::CultivationBalance::SourceQualityBalance{}
+            : found->second;
+    };
+    const auto quality = qualityOf(sourceQuality);
+    for (auto& known : character.cultivation.methods) {
+        if (known.id != definition.id) continue;
+        if (known.flawed &&
+            quality.learningMultiplier > qualityOf(known.sourceQuality).learningMultiplier) {
+            known.flawed = false;
+            known.flawSeverity = 0.0;
+            known.flawRevealed = true;
+            known.revealed = true;
+            known.sourceQuality = sourceQuality;
+            message = "A better source exposed the flaws in your " + definition.name +
+                "; they are corrected.";
+            return true;
+        }
+        message = "You already know " + definition.name + ".";
+        return false;
+    }
+    const bool flawed = flawOverride != nullptr ? *flawOverride
+        : std::bernoulli_distribution(std::clamp(quality.flawChance, 0.0, 1.0))(rng());
+    core::CultivationMethodState state;
+    state.id = definition.id;
+    state.name = definition.name;
+    state.masteryRank = 1;
+    state.talentMultiplier = rollMethodTalent(balance_, definition.grade);
+    state.attributeGrowthMultipliers = definition.attributeGrowthMultipliers;
+    state.qiCapacityMultiplier = definition.qiCapacityMultiplier;
+    state.qiRecoveryMultiplier = definition.qiRecoveryMultiplier;
+    state.lifespanMultiplier = std::max(0.0, definition.lifespanMultiplier);
+    state.affinityTrainingMultiplier = std::max(0.0, definition.affinityTrainingMultiplier);
+    state.comprehensionMultiplier = std::max(0.0, definition.comprehensionMultiplier);
+    state.sourceQuality = sourceQuality;
+    state.flawed = flawed;
+    state.flawSeverity = flawed
+        ? std::clamp(1.0 - 0.5 * quality.learningMultiplier, 0.1, 0.6) : 0.0;
+    state.flawRevealed = false;
+    state.revealed = true;
+    state.compatibilityTier = methodCompatibilityTier(character, definition);
+    state.methodExperience = balance_.cultivation.methodLearnBaseXp *
+        std::max(0.0, quality.learningMultiplier) * (flawed ? 0.5 : 1.0);
+    if (state.methodExperience >= balance_.cultivation.methodRankMasterXp)
+        state.masteryRank = 3;
+    else if (state.methodExperience >= balance_.cultivation.methodRankInitiateXp)
+        state.masteryRank = 2;
+    character.cultivation.methods.push_back(std::move(state));
+    static const char* tierNames[] = {"Incompatible", "Straining", "Stable", "Compatible"};
+    message = "Learned " + definition.name + " (" + sourceQuality + " source, " +
+        tierNames[std::clamp(character.cultivation.methods.back().compatibilityTier, 0, 3)] +
+        ")" + (flawed ? ", but the transcription seems flawed." : ".");
+    return true;
+}
+
 terra::core::CultivationResult CultivationEngine::estimateMeditation(
     const terra::core::Character& character, const terra::core::CultivationState& state,
     double hours, double ambientQiDensity, double elementalFactor) const {
@@ -243,6 +423,26 @@ terra::core::CultivationResult CultivationEngine::meditate(terra::core::Characte
     if (!result.success) return result;
 
     awardMethodExperience(character, hours * balance_.cultivation.methodXpPerMeditationHour);
+    if (const auto* active = activeMethod(state)) {
+        if (active->compatibilityTier == 1) {
+            character.needs.mentalFatigue =
+                std::max(0.0, character.needs.mentalFatigue - 1.0 * hours);
+            result.message += " The method strains the meridians.";
+        } else if (active->compatibilityTier == 0 &&
+                   std::bernoulli_distribution(std::min(1.0,
+                       balance_.cultivation.mismatchBacklashChancePerHour * hours))(rng())) {
+            core::Injury backlash;
+            backlash.id = "method_backlash";
+            backlash.type = "method_backlash";
+            backlash.anatomyNode = "meridians";
+            backlash.severity = core::InjurySeverity::Minor;
+            backlash.healingHoursRemaining = balance_.injury.minorHealingHours;
+            backlash.totalHealingHours = balance_.injury.minorHealingHours;
+            backlash.description = "Qi backlash from an incompatible method.";
+            character.injuries.push_back(std::move(backlash));
+            result.message += " The method is incompatible; Qi backlash injures you!";
+        }
+    }
     state.maximumQi += result.maximumQiGained;
     state.currentQi += result.qiGained;
 
