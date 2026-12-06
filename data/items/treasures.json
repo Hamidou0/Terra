@@ -1,0 +1,113 @@
+﻿{
+    "schemaVersion":  1,
+    "items":  [
+                  {
+                      "id":  "heavenly_breakthrough_talisman",
+                      "name":  "Heavenly Breakthrough Talisman",
+                      "category":  "treasure",
+                      "description":  "A rare talisman that suppresses heavenly tribulation pressure.",
+                      "stackLimit":  5,
+                      "weight":  0.1,
+                      "value":  900,
+                      "breakthroughDifficultyReduction":  35,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stone_low",
+                      "name":  "Low Spirit Stone",
+                      "category":  "treasure",
+                      "description":  "A small-denominations spirit stone. Ten make a mid stone.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stone_mid",
+                      "name":  "Mid Spirit Stone",
+                      "category":  "treasure",
+                      "description":  "Ten low stones fused into one. Worth ten low stones.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  10,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stone_high",
+                      "name":  "High Spirit Stone",
+                      "category":  "treasure",
+                      "description":  "Ten mid stones fused into one. Worth one hundred low stones.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  100,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stone_supreme",
+                      "name":  "Supreme Spirit Stone",
+                      "category":  "treasure",
+                      "description":  "Ten high stones fused into one. Worth a thousand low stones.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  1000,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "root_elixir",
+                      "name":  "Root-Nurturing Elixir",
+                      "category":  "treasure",
+                      "description":  "A rare elixir that nourishes the Spiritual Root itself.",
+                      "stackLimit":  1,
+                      "weight":  0.1,
+                      "value":  300,
+                      "rootMutation":  "value_up",
+                      "rootMutationValue":  2.0,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "root_essence",
+                      "name":  "Root Essence Pearl",
+                      "category":  "treasure",
+                      "description":  "A pearl that raises the grade of a Spiritual Root.",
+                      "stackLimit":  1,
+                      "weight":  0.1,
+                      "value":  800,
+                      "rootMutation":  "grade_up",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "root_wood_elixir",
+                      "name":  "Wood-Leaning Root Elixir",
+                      "category":  "treasure",
+                      "description":  "An elixir that teaches a root to lean toward wood.",
+                      "stackLimit":  1,
+                      "weight":  0.1,
+                      "value":  600,
+                      "rootMutation":  "add_leaning",
+                      "elementId":  "wood",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "moonvein_pendant",
+                      "name":  "Moonvein Pendant",
+                      "category":  "treasure",
+                      "description":  "A unique jade pendant veined with moonlight. Breakthroughs feel gentler near it.",
+                      "stackLimit":  1,
+                      "weight":  0.3,
+                      "value":  6000,
+                      "tier":  3,
+                      "rarity":  "epic",
+                      "unique":  true,
+                      "shopEligible":  false,
+                      "equipmentSlots":  [
+                                             "trinket"
+                                         ],
+                      "breakthroughDifficultyReduction":  18,
+                      "runeSlots":  1,
+                      "stats":  {
+                                    "qi_recovery":  3
+                                },
+                      "currency":  "spirit_stones"
+                  }
+              ]
+}

@@ -66,7 +66,8 @@ struct Fixture {
             std::cerr << "Data load failed: " << error << '\n';
             return false;
         }
-        if (!items.load(std::string(TERRA_DATA_DIR) + "/items.json", error)) {
+        if (!items.loadCatalog(std::string(TERRA_DATA_DIR) + "/items",
+                std::string(TERRA_DATA_DIR) + "/item_templates.json", error)) {
             std::cerr << "Item load failed: " << error << '\n';
             return false;
         }
@@ -2196,6 +2197,38 @@ int main() {
             check(lootLoaded.load(loadMessage) && lootLoaded.state().pendingLoot.active &&
                     lootLoaded.state().pendingLoot.entries.size() == 2,
                 "pending loot persists across save/load");
+        }
+
+        // Item catalog: split authored files + deterministic template generation.
+        {
+            int generatedCount = 0;
+            int authoredCount = 0;
+            for (const auto& [id, def] : fixture.items.items()) {
+                (void)id;
+                if (def.generated) ++generatedCount; else ++authoredCount;
+            }
+            check(authoredCount >= 98, "authored split catalog keeps every original item");
+            check(generatedCount >= 150, "templates mass-generate tiered variants");
+            const auto* ironSword = fixture.items.items().count("iron_sword")
+                ? &fixture.items.items().at("iron_sword") : nullptr;
+            check(ironSword && ironSword->physicalDamage == 7.0 && !ironSword->generated,
+                "authored items survive the split unchanged");
+            const auto* starfall = fixture.items.items().count("starfall_blade")
+                ? &fixture.items.items().at("starfall_blade") : nullptr;
+            check(starfall && starfall->unique && !starfall->shopEligible,
+                "hand-authored unique is flagged and not shop-eligible");
+            check(fixture.items.items().contains("gen_sword_t2_ember_1"),
+                "generated items use stable content-derived ids");
+            terra::registry::ItemRegistry itemsAgain;
+            std::string reloadError;
+            check(itemsAgain.loadCatalog(std::string(TERRA_DATA_DIR) + "/items",
+                    std::string(TERRA_DATA_DIR) + "/item_templates.json", reloadError),
+                "catalog reloads for the determinism check");
+            check(itemsAgain.items().size() == fixture.items.items().size() &&
+                    itemsAgain.items().at("gen_sword_t2_ember_1").physicalDamage ==
+                        fixture.items.items().at("gen_sword_t2_ember_1").physicalDamage,
+                "template generation is deterministic across loads");
+            check(fixture.items.catalogVersion() >= 1, "catalog carries a version");
         }
 
         // Technique deck: toggle, limit, and ordering source.

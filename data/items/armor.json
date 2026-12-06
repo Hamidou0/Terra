@@ -1,0 +1,179 @@
+﻿{
+    "schemaVersion":  1,
+    "items":  [
+                  {
+                      "id":  "padded_hood",
+                      "name":  "Padded Hood",
+                      "category":  "armor",
+                      "description":  "A layered cloth hood that protects the head.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  40,
+                      "stats":  {
+                                    "physicalDefense":  1
+                                },
+                      "equipmentSlots":  [
+                                             "head"
+                                         ],
+                      "physicalReductionPercent":  0.05,
+                      "absorptionCap":  3,
+                      "maximumDurability":  80,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "cloth_vest",
+                      "name":  "Padded Cloth Vest",
+                      "category":  "armor",
+                      "description":  "A simple travel vest.",
+                      "stackLimit":  1,
+                      "weight":  2.0,
+                      "value":  35,
+                      "stats":  {
+                                    "physicalDefense":  2
+                                },
+                      "equipmentSlots":  [
+                                             "body"
+                                         ],
+                      "physicalReductionPercent":  0.08,
+                      "absorptionCap":  4,
+                      "maximumDurability":  100,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "leather_vest",
+                      "name":  "Leather Vest",
+                      "category":  "armor",
+                      "description":  "Light hide armor.",
+                      "stackLimit":  1,
+                      "weight":  3.0,
+                      "value":  220,
+                      "stats":  {
+                                    "physicalDefense":  4
+                                },
+                      "equipmentSlots":  [
+                                             "body"
+                                         ],
+                      "requirements":  {
+                                           "strength":  2
+                                       },
+                      "physicalReductionPercent":  0.12,
+                      "absorptionCap":  6,
+                      "maximumDurability":  120,
+                      "craftingFamily":  "armor",
+                      "craftable":  true,
+                      "baseProperties":  {
+                                             "hardness":  2.0,
+                                             "toughness":  3.0,
+                                             "durability":  100.0,
+                                             "flexibility":  2.0
+                                         },
+                      "baseQualityGrade":  "C",
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "scale_coat",
+                      "name":  "Bronze Scale Coat",
+                      "category":  "armor",
+                      "description":  "Overlapping bronze scales.",
+                      "stackLimit":  1,
+                      "weight":  8.0,
+                      "value":  900,
+                      "stats":  {
+                                    "physicalDefense":  9
+                                },
+                      "equipmentSlots":  [
+                                             "body"
+                                         ],
+                      "requirements":  {
+                                           "strength":  4
+                                       },
+                      "physicalReductionPercent":  0.20,
+                      "absorptionCap":  12,
+                      "maximumDurability":  160,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "jade_robe",
+                      "name":  "Jade-Thread Robe",
+                      "category":  "armor",
+                      "description":  "A robe that steadies Qi circulation.",
+                      "stackLimit":  1,
+                      "weight":  2.5,
+                      "value":  120,
+                      "stats":  {
+                                    "soulDefense":  3,
+                                    "qiControl":  1
+                                },
+                      "equipmentSlots":  [
+                                             "body"
+                                         ],
+                      "requirements":  {
+                                           "spiritual_essence":  3
+                                       },
+                      "magical":  true,
+                      "soulReductionPercent":  0.12,
+                      "absorptionCap":  8,
+                      "maximumDurability":  100,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_guard",
+                      "name":  "Spirit-Guard Mantle",
+                      "category":  "armor",
+                      "description":  "A mantle woven with protective sigils.",
+                      "stackLimit":  1,
+                      "weight":  3.0,
+                      "value":  250,
+                      "stats":  {
+                                    "physicalDefense":  4,
+                                    "soulDefense":  6
+                                },
+                      "equipmentSlots":  [
+                                             "body"
+                                         ],
+                      "requirements":  {
+                                           "divine_sense":  4
+                                       },
+                      "magical":  true,
+                      "physicalReductionPercent":  0.12,
+                      "soulReductionPercent":  0.18,
+                      "absorptionCap":  10,
+                      "maximumDurability":  140,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "nascent_void_robe",
+                      "name":  "Voidweave Robe",
+                      "category":  "armor",
+                      "description":  "A robe woven from voidbeast hide and Nascent essence.",
+                      "stackLimit":  1,
+                      "weight":  3.0,
+                      "value":  16000,
+                      "tier":  4,
+                      "rarity":  "rare",
+                      "stats":  {
+                                    "physicalDefense":  30,
+                                    "soulDefense":  24
+                                },
+                      "equipmentSlots":  [
+                                             "body"
+                                         ],
+                      "magical":  true,
+                      "physicalReductionPercent":  0.22,
+                      "soulReductionPercent":  0.22,
+                      "absorptionCap":  180,
+                      "maximumDurability":  800,
+                      "craftingFamily":  "armor",
+                      "craftable":  true,
+                      "baseProperties":  {
+                                             "hardness":  5.0,
+                                             "toughness":  8.0,
+                                             "durability":  800.0,
+                                             "flexibility":  4.0,
+                                             "qiConductivity":  4.0
+                                         },
+                      "baseQualityGrade":  "B",
+                      "currency":  "spirit_stones"
+                  }
+              ]
+}

@@ -1,0 +1,246 @@
+﻿{
+    "schemaVersion":  1,
+    "items":  [
+                  {
+                      "id":  "herb_knife",
+                      "name":  "Herb Knife",
+                      "category":  "tool",
+                      "description":  "A small knife for harvesting plants.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  55,
+                      "stats":  {
+                                    "harvesting":  1
+                                },
+                      "currency":  "gold",
+                      "toolCategory":  "harvesting",
+                      "toolPower":  1,
+                      "toolWearPerHour":  1,
+                      "maximumDurability":  120,
+                      "equipmentSlots":  [
+                                             "tool_harvesting"
+                                         ]
+                  },
+                  {
+                      "id":  "field_hoe",
+                      "name":  "Field Hoe",
+                      "category":  "tool",
+                      "description":  "A sturdy farming hoe.",
+                      "stackLimit":  1,
+                      "weight":  3.0,
+                      "value":  90,
+                      "stats":  {
+                                    "farming":  2
+                                },
+                      "currency":  "gold",
+                      "toolCategory":  "farming",
+                      "toolPower":  2,
+                      "toolWearPerHour":  1,
+                      "maximumDurability":  150,
+                      "equipmentSlots":  [
+                                             "tool_farming"
+                                         ]
+                  },
+                  {
+                      "id":  "travel_cauldron",
+                      "name":  "Travel Cauldron",
+                      "category":  "tool",
+                      "description":  "A portable alchemy vessel.",
+                      "stackLimit":  1,
+                      "weight":  6.0,
+                      "value":  45,
+                      "stats":  {
+                                    "alchemy":  1
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "smith_hammer",
+                      "name":  "Smithing Hammer",
+                      "category":  "tool",
+                      "description":  "A basic forging hammer.",
+                      "stackLimit":  1,
+                      "weight":  4.0,
+                      "value":  180,
+                      "stats":  {
+                                    "forging":  2
+                                },
+                      "currency":  "gold",
+                      "toolCategory":  "forging",
+                      "toolPower":  2,
+                      "toolWearPerHour":  1,
+                      "maximumDurability":  180,
+                      "equipmentSlots":  [
+                                             "tool_forging"
+                                         ]
+                  },
+                  {
+                      "id":  "spirit_compass",
+                      "name":  "Spirit Compass",
+                      "category":  "tool",
+                      "description":  "Points toward nearby ambient Qi.",
+                      "stackLimit":  1,
+                      "weight":  0.8,
+                      "value":  60,
+                      "stats":  {
+                                    "discovery":  1
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "toolCategory":  "farming",
+                      "id":  "crude_hoe",
+                      "category":  "tool",
+                      "toolWearPerHour":  2,
+                      "equipmentSlots":  [
+                                             "tool_farming"
+                                         ],
+                      "name":  "Crude Hoe",
+                      "description":  "A cheap, poorly balanced hoe. It works, but not well.",
+                      "maximumDurability":  40,
+                      "value":  12,
+                      "stackLimit":  1,
+                      "stats":  {
+                                    "farming":  0.5
+                                },
+                      "currency":  "gold",
+                      "toolPower":  0.5,
+                      "weight":  3
+                  },
+                  {
+                      "toolCategory":  "harvesting",
+                      "id":  "crude_knife",
+                      "category":  "tool",
+                      "toolWearPerHour":  2,
+                      "equipmentSlots":  [
+                                             "tool_harvesting"
+                                         ],
+                      "name":  "Crude Knife",
+                      "description":  "A dull harvesting knife with a loose handle.",
+                      "maximumDurability":  35,
+                      "value":  8,
+                      "stackLimit":  1,
+                      "stats":  {
+                                    "harvesting":  0.4
+                                },
+                      "currency":  "gold",
+                      "toolPower":  0.4,
+                      "weight":  0.5
+                  },
+                  {
+                      "toolCategory":  "woodcutting",
+                      "id":  "crude_axe",
+                      "category":  "tool",
+                      "toolWearPerHour":  2,
+                      "equipmentSlots":  [
+                                             "tool_woodcutting"
+                                         ],
+                      "name":  "Crude Axe",
+                      "description":  "A chipped axe for rough woodcutting.",
+                      "maximumDurability":  45,
+                      "value":  15,
+                      "stackLimit":  1,
+                      "stats":  {
+                                    "woodcutting":  0.5
+                                },
+                      "currency":  "gold",
+                      "toolPower":  0.5,
+                      "weight":  3.5
+                  },
+                  {
+                      "toolCategory":  "mining",
+                      "id":  "crude_pick",
+                      "category":  "tool",
+                      "toolWearPerHour":  2,
+                      "equipmentSlots":  [
+                                             "tool_mining"
+                                         ],
+                      "name":  "Crude Pick",
+                      "description":  "A bent pick that struggles through hard stone.",
+                      "maximumDurability":  45,
+                      "value":  18,
+                      "stackLimit":  1,
+                      "stats":  {
+                                    "mining":  0.5
+                                },
+                      "currency":  "gold",
+                      "toolPower":  0.5,
+                      "weight":  3.5
+                  },
+                  {
+                      "id":  "crude_cauldron",
+                      "name":  "Crude Cauldron",
+                      "category":  "cauldron",
+                      "description":  "A soot-blackened cauldron for simple pills. Its tier caps pill quality.",
+                      "stackLimit":  1,
+                      "weight":  8,
+                      "value":  150,
+                      "tier":  0,
+                      "maximumDurability":  200,
+                      "stats":  {
+                                    "alchemy":  1
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "iron_cauldron",
+                      "name":  "Iron Cauldron",
+                      "category":  "cauldron",
+                      "description":  "A sturdy iron cauldron that holds heat evenly.",
+                      "stackLimit":  1,
+                      "weight":  10,
+                      "value":  60,
+                      "tier":  1,
+                      "maximumDurability":  300,
+                      "stats":  {
+                                    "alchemy":  2
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "jade_cauldron",
+                      "name":  "Jade Cauldron",
+                      "category":  "cauldron",
+                      "description":  "A jade cauldron prized by pill refiners. Fine pills begin here.",
+                      "stackLimit":  1,
+                      "weight":  9,
+                      "value":  350,
+                      "tier":  2,
+                      "maximumDurability":  400,
+                      "stats":  {
+                                    "alchemy":  3
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "star_cauldron",
+                      "name":  "Star Cauldron",
+                      "category":  "cauldron",
+                      "description":  "Forged under a star fall. Excellent pills are possible in its belly.",
+                      "stackLimit":  1,
+                      "weight":  12,
+                      "value":  1800,
+                      "tier":  3,
+                      "maximumDurability":  600,
+                      "stats":  {
+                                    "alchemy":  4
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "heavenly_cauldron",
+                      "name":  "Heavenly Cauldron",
+                      "category":  "cauldron",
+                      "description":  "A legendary vessel that whispers with furnace grace. Peerless pills are within reach.",
+                      "stackLimit":  1,
+                      "weight":  14,
+                      "value":  9000,
+                      "tier":  4,
+                      "maximumDurability":  900,
+                      "stats":  {
+                                    "alchemy":  5
+                                },
+                      "currency":  "spirit_stones"
+                  }
+              ]
+}

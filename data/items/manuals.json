@@ -1,0 +1,424 @@
+﻿{
+    "schemaVersion":  1,
+    "items":  [
+                  {
+                      "id":  "skill_iron_strike",
+                      "name":  "Iron Strike Manual",
+                      "category":  "combat_skill",
+                      "description":  "A direct physical strike that rewards strength.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  80,
+                      "grantedSkillId":  "iron_strike",
+                      "skillRole":  "offense",
+                      "stats":  {
+                                    "physicalDamage":  12,
+                                    "soulDamage":  0,
+                                    "qiCost":  1,
+                                    "staminaCost":  8,
+                                    "speed":  1
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "custom_technique_manual",
+                      "name":  "Written Technique Manual",
+                      "category":  "manual",
+                      "description":  "Blank folded pages for recording a created technique.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  25,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "method_azure_breath_manual",
+                      "name":  "Azure Breath Method (Common)",
+                      "category":  "manual",
+                      "description":  "A steady breathing method, transcribed by a careful hand.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  120,
+                      "grantedMethodId":  "azure_breath",
+                      "sourceQuality":  "Common",
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "method_stone_body_manual",
+                      "name":  "Stone Body Refinement (Poor)",
+                      "category":  "manual",
+                      "description":  "A rough, incomplete transcription of body tempering steps.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  60,
+                      "grantedMethodId":  "stone_body",
+                      "sourceQuality":  "Poor",
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "method_ember_cycle_manual",
+                      "name":  "Ember Cycle Art (Good)",
+                      "category":  "manual",
+                      "description":  "A careful fire-cycle manual with meridian diagrams.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  15,
+                      "grantedMethodId":  "ember_cycle",
+                      "sourceQuality":  "Good",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "method_moonlit_script_manual",
+                      "name":  "Moonlit Script (Good)",
+                      "category":  "manual",
+                      "description":  "Recitation verses for refining Divine Sense.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  15,
+                      "grantedMethodId":  "moonlit_script",
+                      "sourceQuality":  "Good",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "method_void_step_manual",
+                      "name":  "Void Step Scripture (Excellent)",
+                      "category":  "manual",
+                      "description":  "A spatial movement scripture of unusual clarity.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  40,
+                      "grantedMethodId":  "void_step",
+                      "sourceQuality":  "Excellent",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "method_astral_light_manual",
+                      "name":  "Astral Light Canon (Excellent)",
+                      "category":  "manual",
+                      "description":  "Starlight condensation notes, annotated by a master.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  40,
+                      "grantedMethodId":  "astral_light",
+                      "sourceQuality":  "Excellent",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "method_world_root_manual",
+                      "name":  "World-Root Eternal Method (Profound)",
+                      "category":  "manual",
+                      "description":  "A legendary rooting method, guarded like a sect treasure.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  500,
+                      "grantedMethodId":  "world_root",
+                      "sourceQuality":  "Profound",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_rising_spear",
+                      "name":  "Rising Spear Manual",
+                      "category":  "combat_skill",
+                      "description":  "A quick rising thrust.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  100,
+                      "grantedSkillId":  "rising_spear",
+                      "skillRole":  "offense",
+                      "stats":  {
+                                    "physicalDamage":  9,
+                                    "soulDamage":  0,
+                                    "qiCost":  2,
+                                    "staminaCost":  6,
+                                    "speed":  1.3
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "skill_flame_palm",
+                      "name":  "Flame Palm Manual",
+                      "category":  "combat_skill",
+                      "description":  "A fire-infused palm strike.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  40,
+                      "grantedSkillId":  "flame_palm",
+                      "skillRole":  "offense",
+                      "stats":  {
+                                    "physicalDamage":  7,
+                                    "soulDamage":  5,
+                                    "qiCost":  5,
+                                    "staminaCost":  4,
+                                    "speed":  0.9
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_shadow_cut",
+                      "name":  "Shadow-Cut Manual",
+                      "category":  "combat_skill",
+                      "description":  "A swift strike aimed at an opening.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  45,
+                      "grantedSkillId":  "shadow_cut",
+                      "skillRole":  "offense",
+                      "stats":  {
+                                    "physicalDamage":  10,
+                                    "soulDamage":  2,
+                                    "qiCost":  4,
+                                    "staminaCost":  5,
+                                    "speed":  1.5
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_thunder_lance",
+                      "name":  "Thunder Lance Manual",
+                      "category":  "combat_skill",
+                      "description":  "A forceful lightning technique with a long windup.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  75,
+                      "grantedSkillId":  "thunder_lance",
+                      "skillRole":  "offense",
+                      "stats":  {
+                                    "physicalDamage":  14,
+                                    "soulDamage":  8,
+                                    "qiCost":  10,
+                                    "staminaCost":  7,
+                                    "speed":  0.6
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_stone_guard",
+                      "name":  "Stone Guard Manual",
+                      "category":  "combat_skill",
+                      "description":  "Brace behind a layer of earth Qi.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  22,
+                      "grantedSkillId":  "stone_guard",
+                      "skillRole":  "defense",
+                      "stats":  {
+                                    "physicalDefense":  8,
+                                    "soulDefense":  1,
+                                    "qiCost":  3,
+                                    "staminaCost":  3,
+                                    "speed":  1
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_water_veil",
+                      "name":  "Water Veil Manual",
+                      "category":  "combat_skill",
+                      "description":  "A flowing defense that turns aside force.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  32,
+                      "grantedSkillId":  "water_veil",
+                      "skillRole":  "defense",
+                      "stats":  {
+                                    "physicalDefense":  4,
+                                    "soulDefense":  4,
+                                    "qiCost":  4,
+                                    "staminaCost":  2,
+                                    "speed":  1.2
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_soul_lantern",
+                      "name":  "Soul Lantern Manual",
+                      "category":  "combat_skill",
+                      "description":  "A ward against attacks on the soul.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  50,
+                      "grantedSkillId":  "soul_lantern",
+                      "skillRole":  "defense",
+                      "stats":  {
+                                    "physicalDefense":  1,
+                                    "soulDefense":  9,
+                                    "qiCost":  6,
+                                    "staminaCost":  1,
+                                    "speed":  0.8
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_wind_step",
+                      "name":  "Wind Step Manual",
+                      "category":  "combat_skill",
+                      "description":  "A defensive movement technique.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  34,
+                      "grantedSkillId":  "wind_step",
+                      "skillRole":  "defense",
+                      "stats":  {
+                                    "physicalDefense":  3,
+                                    "soulDefense":  2,
+                                    "qiCost":  3,
+                                    "staminaCost":  5,
+                                    "speed":  1.5
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_mirror_aegis",
+                      "name":  "Mirror Aegis Manual",
+                      "category":  "combat_skill",
+                      "description":  "Reflect a portion of incoming force.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  68,
+                      "grantedSkillId":  "mirror_aegis",
+                      "skillRole":  "defense",
+                      "stats":  {
+                                    "physicalDefense":  6,
+                                    "soulDefense":  6,
+                                    "qiCost":  8,
+                                    "staminaCost":  3,
+                                    "speed":  0.7
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "skill_push_ups",
+                      "name":  "Push-Ups Manual",
+                      "category":  "training_manual",
+                      "description":  "A simple conditioning routine. Reading it teaches the Push-Ups training technique.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  30,
+                      "grantedSkillId":  "push_ups",
+                      "skillRole":  "training",
+                      "stats":  {
+
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "codex_basic_plants",
+                      "name":  "Basic Plants Conservatory",
+                      "category":  "material_codex",
+                      "description":  "A reusable guide to mortal and low-realm plants and liquids. Studying it is a months-long commitment for an average reader.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  80,
+                      "tier":  0,
+                      "knowledgeListIds":  [
+                                               "basic_plants"
+                                           ],
+                      "studyHours":  480,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "codex_basic_ores",
+                      "name":  "Basic Ore Knowledge",
+                      "category":  "material_codex",
+                      "description":  "A reusable survey of ores used from Qi Condensation through Golden Core.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  80,
+                      "tier":  0,
+                      "knowledgeListIds":  [
+                                               "basic_ores"
+                                           ],
+                      "studyHours":  480,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "codex_basic_beasts",
+                      "name":  "Basic Beast Lore",
+                      "category":  "material_codex",
+                      "description":  "A reusable guide to common hides and beast materials.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  70,
+                      "tier":  0,
+                      "knowledgeListIds":  [
+                                               "basic_beasts"
+                                           ],
+                      "studyHours":  480,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "codex_basic_crystals",
+                      "name":  "Basic Crystal Lore",
+                      "category":  "material_codex",
+                      "description":  "A reusable guide to spirit stones, shards, dust, and common crystals.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  90,
+                      "tier":  0,
+                      "knowledgeListIds":  [
+                                               "basic_crystals"
+                                           ],
+                      "studyHours":  480,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "codex_intermediate_plants",
+                      "name":  "Intermediate Spirit Flora",
+                      "category":  "material_codex",
+                      "description":  "A rare flora codex covering Nascent Soul through Spatial Tempering materials.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  2400,
+                      "tier":  4,
+                      "knowledgeListIds":  [
+                                               "intermediate_plants"
+                                           ],
+                      "studyHours":  2400,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "codex_intermediate_ores",
+                      "name":  "Intermediate Spirit Metallurgy",
+                      "category":  "material_codex",
+                      "description":  "A rare metallurgy codex covering Nascent Soul through Spatial Tempering ores.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  2400,
+                      "tier":  4,
+                      "knowledgeListIds":  [
+                                               "intermediate_ores"
+                                           ],
+                      "studyHours":  2400,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "codex_intermediate_beasts",
+                      "name":  "Intermediate Beast Lore",
+                      "category":  "material_codex",
+                      "description":  "A rare beast-lore codex covering Nascent Soul through Spatial Tempering materials.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  2200,
+                      "tier":  4,
+                      "knowledgeListIds":  [
+                                               "intermediate_beasts"
+                                           ],
+                      "studyHours":  2400,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "codex_intermediate_crystals",
+                      "name":  "Intermediate Crystal Lore",
+                      "category":  "material_codex",
+                      "description":  "A rare crystal codex covering Nascent Soul through Spatial Tempering materials.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  2600,
+                      "tier":  4,
+                      "knowledgeListIds":  [
+                                               "intermediate_crystals"
+                                           ],
+                      "studyHours":  2400,
+                      "currency":  "spirit_stones"
+                  }
+              ]
+}

@@ -1,0 +1,285 @@
+﻿{
+    "schemaVersion":  1,
+    "items":  [
+                  {
+                      "id":  "wooden_sword",
+                      "name":  "Practice Sword",
+                      "category":  "weapon",
+                      "description":  "A balanced wooden training blade.",
+                      "stackLimit":  1,
+                      "weight":  1.5,
+                      "value":  20,
+                      "combatStyleId":  "sword",
+                      "stats":  {
+                                    "physicalDamage":  2
+                                },
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requiredAnatomy":  [
+                                              "right_arm"
+                                          ],
+                      "physicalDamage":  2,
+                      "maximumDurability":  80,
+                      "scalingAttribute":  "strength",
+                      "scalingPerPoint":  0.02,
+                      "runeSlots":  1,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "iron_sword",
+                      "name":  "Iron Sword",
+                      "category":  "weapon",
+                      "description":  "A plain, dependable sword.",
+                      "stackLimit":  1,
+                      "weight":  3.0,
+                      "value":  320,
+                      "combatStyleId":  "sword",
+                      "stats":  {
+                                    "physicalDamage":  7
+                                },
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requirements":  {
+                                           "strength":  3
+                                       },
+                      "requiredAnatomy":  [
+                                              "right_arm"
+                                          ],
+                      "physicalDamage":  7,
+                      "maximumDurability":  150,
+                      "attachedSkillId":  "iron_strike",
+                      "scalingAttribute":  "strength",
+                      "scalingPerPoint":  0.04,
+                      "runeSlots":  1,
+                      "craftingFamily":  "weapon",
+                      "craftable":  true,
+                      "baseProperties":  {
+                                             "hardness":  4.0,
+                                             "toughness":  3.0,
+                                             "edge":  5.0,
+                                             "durability":  150.0,
+                                             "qiConductivity":  1.0
+                                         },
+                      "baseQualityGrade":  "C",
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "spear",
+                      "name":  "Ashwood Spear",
+                      "category":  "weapon",
+                      "description":  "A long reach weapon with an iron head.",
+                      "stackLimit":  1,
+                      "weight":  3.5,
+                      "value":  280,
+                      "combatStyleId":  "spear",
+                      "stats":  {
+                                    "physicalDamage":  6,
+                                    "reach":  1
+                                },
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requirements":  {
+                                           "strength":  3,
+                                           "dexterity":  4
+                                       },
+                      "requiredAnatomy":  [
+                                              "left_arm",
+                                              "right_arm"
+                                          ],
+                      "twoHanded":  true,
+                      "physicalDamage":  6,
+                      "maximumDurability":  130,
+                      "attachedSkillId":  "rising_spear",
+                      "scalingAttribute":  "strength",
+                      "scalingPerPoint":  0.03,
+                      "runeSlots":  2,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "iron_dagger",
+                      "name":  "Iron Dagger",
+                      "category":  "weapon",
+                      "description":  "A short, quick blade suited to precise openings.",
+                      "stackLimit":  1,
+                      "weight":  1.0,
+                      "value":  180,
+                      "combatStyleId":  "dagger",
+                      "stats":  {
+                                    "physicalDamage":  4
+                                },
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requirements":  {
+                                           "dexterity":  3
+                                       },
+                      "requiredAnatomy":  [
+                                              "right_arm"
+                                          ],
+                      "physicalDamage":  4,
+                      "maximumDurability":  100,
+                      "scalingAttribute":  "dexterity",
+                      "scalingPerPoint":  0.05,
+                      "runeSlots":  1,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "short_bow",
+                      "name":  "Hunting Bow",
+                      "category":  "weapon",
+                      "description":  "A compact bow for hunting.",
+                      "stackLimit":  1,
+                      "weight":  2.0,
+                      "value":  260,
+                      "stats":  {
+                                    "physicalDamage":  5,
+                                    "range":  2
+                                },
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requirements":  {
+                                           "dexterity":  4
+                                       },
+                      "requiredAnatomy":  [
+                                              "left_arm",
+                                              "right_arm"
+                                          ],
+                      "twoHanded":  true,
+                      "physicalDamage":  5,
+                      "maximumDurability":  100,
+                      "scalingAttribute":  "dexterity",
+                      "scalingPerPoint":  0.04,
+                      "runeSlots":  1,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "jade_fan",
+                      "name":  "Jade-Inlaid Fan",
+                      "category":  "weapon",
+                      "description":  "A light fan suited to precise Qi techniques.",
+                      "stackLimit":  1,
+                      "weight":  1.0,
+                      "value":  90,
+                      "stats":  {
+                                    "physicalDamage":  3,
+                                    "qiControl":  2
+                                },
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requirements":  {
+                                           "qi_control":  4
+                                       },
+                      "requiredAnatomy":  [
+                                              "right_arm"
+                                          ],
+                      "magical":  true,
+                      "elementId":  "light",
+                      "physicalDamage":  3,
+                      "soulDamage":  2,
+                      "maximumDurability":  100,
+                      "attachedSkillId":  "flame_palm",
+                      "scalingAttribute":  "qi_control",
+                      "scalingPerPoint":  0.04,
+                      "runeSlots":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "nascent_star_blade",
+                      "name":  "Starforged Blade",
+                      "category":  "weapon",
+                      "description":  "A blade forged from star-metal and quenched in voidfrost.",
+                      "stackLimit":  1,
+                      "weight":  4.0,
+                      "value":  18000,
+                      "tier":  4,
+                      "rarity":  "rare",
+                      "combatStyleId":  "sword",
+                      "stats":  {
+                                    "physicalDamage":  40
+                                },
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requiredAnatomy":  [
+                                              "right_arm"
+                                          ],
+                      "physicalDamage":  40,
+                      "maximumDurability":  900,
+                      "attachedSkillId":  "iron_strike",
+                      "scalingAttribute":  "strength",
+                      "scalingPerPoint":  0.04,
+                      "runeSlots":  2,
+                      "craftingFamily":  "weapon",
+                      "craftable":  true,
+                      "baseProperties":  {
+                                             "hardness":  8.0,
+                                             "toughness":  7.0,
+                                             "edge":  9.0,
+                                             "durability":  900.0,
+                                             "qiConductivity":  5.0
+                                         },
+                      "baseQualityGrade":  "B",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "maximumDurability":  50,
+                      "physicalDamage":  3,
+                      "scalingPerPoint":  0.01,
+                      "runeSlots":  0,
+                      "stackLimit":  1,
+                      "twoHanded":  false,
+                      "weight":  3,
+                      "requiredAnatomy":  [
+                                              "right_arm"
+                                          ],
+                      "id":  "crude_spear",
+                      "currency":  "gold",
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "category":  "weapon",
+                      "description":  "A rough spear with a soft iron head.",
+                      "scalingAttribute":  "strength",
+                      "stats":  {
+                                    "physicalDamage":  3
+                                },
+                      "name":  "Crude Spear",
+                      "value":  35
+                  },
+                  {
+                      "id":  "starfall_blade",
+                      "name":  "Starfall Blade",
+                      "category":  "weapon",
+                      "description":  "A one-of-a-kind blade said to have fallen with a star. Its edge remembers the descent.",
+                      "stackLimit":  1,
+                      "weight":  3.4,
+                      "value":  18000,
+                      "tier":  4,
+                      "rarity":  "legendary",
+                      "unique":  true,
+                      "shopEligible":  false,
+                      "combatStyleId":  "sword",
+                      "equipmentSlots":  [
+                                             "main_hand"
+                                         ],
+                      "requirements":  {
+                                           "strength":  10
+                                       },
+                      "requiredAnatomy":  [
+                                              "right_arm"
+                                          ],
+                      "physicalDamage":  26,
+                      "maximumDurability":  400,
+                      "attachedSkillId":  "sword_cleave",
+                      "scalingAttribute":  "strength",
+                      "scalingPerPoint":  0.06,
+                      "runeSlots":  2,
+                      "currency":  "spirit_stones"
+                  }
+              ]
+}

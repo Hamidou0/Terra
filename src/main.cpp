@@ -16,7 +16,8 @@ int main() {
     }
 
     terra::registry::ItemRegistry items;
-    if (!items.load(std::string(TERRA_DATA_DIR) + "/items.json", error)) {
+    if (!items.loadCatalog(std::string(TERRA_DATA_DIR) + "/items",
+            std::string(TERRA_DATA_DIR) + "/item_templates.json", error)) {
         std::cerr << "Item data validation failed: " << error << '\n';
         return 1;
     }

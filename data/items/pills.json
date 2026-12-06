@@ -1,0 +1,140 @@
+﻿{
+    "schemaVersion":  1,
+    "items":  [
+                  {
+                      "id":  "healing_pill",
+                      "name":  "Minor Healing Pill",
+                      "category":  "pill",
+                      "description":  "Restores a small amount of physical vitality.",
+                      "stackLimit":  20,
+                      "weight":  0.05,
+                      "value":  10,
+                      "stats":  {
+                                    "healing":  15
+                                },
+                      "craftingFamily":  "pill",
+                      "craftable":  true,
+                      "baseProperties":  {
+                                             "potency":  2.0,
+                                             "stability":  2.0,
+                                             "toxicity":  0.0
+                                         },
+                      "baseQualityGrade":  "C",
+                      "effectTags":  [
+                                         "healing"
+                                     ],
+                      "durationHours":  1.0,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "qi_pill",
+                      "name":  "Qi Recovery Pill",
+                      "category":  "pill",
+                      "description":  "Restores current Qi.",
+                      "stackLimit":  20,
+                      "weight":  0.05,
+                      "value":  18,
+                      "stats":  {
+                                    "qiRestore":  10
+                                },
+                      "craftingFamily":  "pill",
+                      "craftable":  true,
+                      "baseProperties":  {
+                                             "potency":  2.0,
+                                             "stability":  2.0,
+                                             "toxicity":  0.0
+                                         },
+                      "baseQualityGrade":  "C",
+                      "effectTags":  [
+                                         "qiRecovery"
+                                     ],
+                      "durationHours":  1.0,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "focus_pill",
+                      "name":  "Clear-Mind Pill",
+                      "category":  "pill",
+                      "description":  "Supports concentration and study.",
+                      "stackLimit":  20,
+                      "weight":  0.05,
+                      "value":  24,
+                      "stats":  {
+                                    "insight":  1
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "detox_pill",
+                      "name":  "Detoxification Pill",
+                      "category":  "pill",
+                      "description":  "Counters common toxins.",
+                      "stackLimit":  20,
+                      "weight":  0.05,
+                      "value":  15,
+                      "stats":  {
+                                    "detox":  1
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "soul_nourish_pill",
+                      "name":  "Soul-Nourishing Pill",
+                      "category":  "pill",
+                      "description":  "A basic remedy for soul fatigue.",
+                      "stackLimit":  10,
+                      "weight":  0.05,
+                      "value":  55,
+                      "stats":  {
+                                    "soulHealing":  8
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "breakthrough_pill",
+                      "name":  "Breakthrough Pill",
+                      "category":  "pill",
+                      "description":  "Smooths the meridians and eases the next breakthrough.",
+                      "stackLimit":  10,
+                      "weight":  0.05,
+                      "value":  120,
+                      "breakthroughDifficultyReduction":  10,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_condensation_pill",
+                      "name":  "Spirit-Condensation Pill",
+                      "category":  "pill",
+                      "description":  "Condenses stray Qi and lowers the next breakthrough\u0027s difficulty.",
+                      "stackLimit":  10,
+                      "weight":  0.05,
+                      "value":  260,
+                      "breakthroughDifficultyReduction":  20,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "nascent_qi_pill",
+                      "name":  "Nascent Qi Pill",
+                      "category":  "pill",
+                      "description":  "A pill that restores Qi on a Nascent Soul scale.",
+                      "stackLimit":  10,
+                      "weight":  0.05,
+                      "value":  14000,
+                      "tier":  4,
+                      "rarity":  "rare",
+                      "craftingFamily":  "pill",
+                      "craftable":  true,
+                      "baseProperties":  {
+                                             "potency":  8.0,
+                                             "stability":  6.0,
+                                             "toxicity":  0.0
+                                         },
+                      "baseQualityGrade":  "B",
+                      "effectTags":  [
+                                         "qiRecovery"
+                                     ],
+                      "durationHours":  2.0,
+                      "currency":  "spirit_stones"
+                  }
+              ]
+}

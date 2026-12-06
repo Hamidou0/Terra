@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "catalogSeed": 20261206,
+  "catalogVersion": 1,
+  "templates": [
+    {
+      "id": "sword", "category": "weapon", "combatStyleId": "sword",
+      "equipmentSlots": ["main_hand"], "attachedSkillId": "iron_strike", "attachedFromTier": 2,
+      "scalingAttribute": "strength", "scalingPerPoint": 0.04,
+      "namePatterns": ["{theme} Blade", "{theme} Saber"],
+      "themes": [{"name": "Ember", "elementId": "fire"}, {"name": "Iron"}, {"name": "Moonlit", "elementId": "water"}, {"name": "Starforged"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "damage": [3, 6], "durability": 90, "weight": 2.6, "value": [25, 70], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 2, "damage": [7, 13], "durability": 140, "weight": 2.9, "value": [120, 300], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 2, "damage": [15, 26], "durability": 220, "weight": 3.1, "value": [30, 90], "currency": "spirit_stones"},
+        {"tier": 3, "variantsPerTheme": 1, "damage": [28, 44], "durability": 340, "weight": 3.3, "value": [160, 420], "currency": "spirit_stones"},
+        {"tier": 4, "variantsPerTheme": 1, "damage": [48, 72], "durability": 520, "weight": 3.5, "value": [1200, 3200], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "spear", "category": "weapon", "combatStyleId": "spear",
+      "equipmentSlots": ["main_hand"], "attachedSkillId": "rising_spear", "attachedFromTier": 2,
+      "scalingAttribute": "strength", "scalingPerPoint": 0.04,
+      "namePatterns": ["{theme} Spear", "{theme} Lance"],
+      "themes": [{"name": "Tidal", "elementId": "water"}, {"name": "Oak"}, {"name": "Thunder", "elementId": "metal"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "damage": [3, 6], "durability": 90, "weight": 3.0, "value": [25, 65], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 2, "damage": [7, 13], "durability": 140, "weight": 3.2, "value": [110, 280], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 2, "damage": [15, 27], "durability": 220, "weight": 3.4, "value": [28, 85], "currency": "spirit_stones"},
+        {"tier": 3, "variantsPerTheme": 1, "damage": [29, 45], "durability": 340, "weight": 3.6, "value": [150, 400], "currency": "spirit_stones"},
+        {"tier": 4, "variantsPerTheme": 1, "damage": [50, 74], "durability": 520, "weight": 3.8, "value": [1100, 3000], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "dagger", "category": "weapon", "combatStyleId": "dagger",
+      "equipmentSlots": ["main_hand"], "attachedSkillId": "shadow_cut", "attachedFromTier": 2,
+      "scalingAttribute": "dexterity", "scalingPerPoint": 0.05,
+      "namePatterns": ["{theme} Fang", "{theme} Stiletto"],
+      "themes": [{"name": "Shadow", "elementId": "darkness"}, {"name": "Silver"}, {"name": "Frost", "elementId": "water"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "damage": [2, 5], "durability": 80, "weight": 0.9, "value": [20, 55], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 2, "damage": [6, 11], "durability": 130, "weight": 1.0, "value": [100, 240], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 2, "damage": [13, 22], "durability": 210, "weight": 1.1, "value": [25, 70], "currency": "spirit_stones"},
+        {"tier": 3, "variantsPerTheme": 1, "damage": [24, 38], "durability": 330, "weight": 1.2, "value": [140, 360], "currency": "spirit_stones"},
+        {"tier": 4, "variantsPerTheme": 1, "damage": [42, 63], "durability": 500, "weight": 1.3, "value": [1000, 2700], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "armor_body", "category": "armor",
+      "equipmentSlots": ["body"],
+      "namePatterns": ["{theme} Coat", "{theme} Vest"],
+      "themes": [{"name": "Hidebound"}, {"name": "Scaled"}, {"name": "Moonweave", "elementId": "water"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "reduction": [4, 8], "absorption": [3, 5], "durability": 110, "weight": 3.2, "value": [40, 90], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 2, "reduction": [9, 15], "absorption": [6, 10], "durability": 170, "weight": 3.6, "value": [180, 420], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 2, "reduction": [16, 24], "absorption": [11, 18], "durability": 260, "weight": 3.9, "value": [45, 130], "currency": "spirit_stones"},
+        {"tier": 3, "variantsPerTheme": 1, "reduction": [25, 34], "absorption": [19, 28], "durability": 400, "weight": 4.2, "value": [220, 560], "currency": "spirit_stones"},
+        {"tier": 4, "variantsPerTheme": 1, "reduction": [35, 48], "absorption": [30, 44], "durability": 600, "weight": 4.5, "value": [1600, 4200], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "armor_head", "category": "armor",
+      "equipmentSlots": ["head"],
+      "namePatterns": ["{theme} Hood", "{theme} Circlet"],
+      "themes": [{"name": "Pilgrim"}, {"name": "Raven"}, {"name": "Jade"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "reduction": [2, 5], "absorption": [2, 4], "durability": 90, "weight": 0.8, "value": [30, 70], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 2, "reduction": [6, 10], "absorption": [4, 7], "durability": 150, "weight": 0.9, "value": [140, 320], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 2, "reduction": [11, 17], "absorption": [8, 13], "durability": 240, "weight": 1.0, "value": [35, 100], "currency": "spirit_stones"},
+        {"tier": 3, "variantsPerTheme": 1, "reduction": [18, 25], "absorption": [14, 20], "durability": 380, "weight": 1.1, "value": [180, 460], "currency": "spirit_stones"},
+        {"tier": 4, "variantsPerTheme": 1, "reduction": [26, 36], "absorption": [22, 32], "durability": 560, "weight": 1.2, "value": [1300, 3400], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "tool_farming", "category": "tool", "toolCategory": "farming",
+      "equipmentSlots": ["tool_farming"],
+      "namePatterns": ["{theme} Hoe", "{theme} Plowshare"],
+      "themes": [{"name": "Field"}, {"name": "Terrace"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "toolPower": [1.0, 1.4], "durability": 100, "weight": 2.0, "value": [20, 50], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 1, "toolPower": [1.5, 2.0], "durability": 180, "weight": 2.2, "value": [110, 260], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 1, "toolPower": [2.1, 2.8], "durability": 300, "weight": 2.4, "value": [30, 80], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "tool_harvesting", "category": "tool", "toolCategory": "harvesting",
+      "equipmentSlots": ["tool_harvesting"],
+      "namePatterns": ["{theme} Sickle", "{theme} Herb Knife"],
+      "themes": [{"name": "Garden"}, {"name": "Grove"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "toolPower": [1.0, 1.4], "durability": 100, "weight": 0.8, "value": [20, 45], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 1, "toolPower": [1.5, 2.0], "durability": 180, "weight": 0.9, "value": [100, 240], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 1, "toolPower": [2.1, 2.8], "durability": 300, "weight": 1.0, "value": [28, 75], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "tool_mining", "category": "tool", "toolCategory": "mining",
+      "equipmentSlots": ["tool_mining"],
+      "namePatterns": ["{theme} Pick", "{theme} Hammer"],
+      "themes": [{"name": "Quarry"}, {"name": "Deepvein"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "toolPower": [1.0, 1.4], "durability": 120, "weight": 3.0, "value": [25, 60], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 1, "toolPower": [1.5, 2.0], "durability": 200, "weight": 3.2, "value": [130, 300], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 1, "toolPower": [2.1, 2.8], "durability": 320, "weight": 3.4, "value": [35, 95], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "tool_woodcutting", "category": "tool", "toolCategory": "woodcutting",
+      "equipmentSlots": ["tool_woodcutting"],
+      "namePatterns": ["{theme} Axe", "{theme} Wedge"],
+      "themes": [{"name": "Timber"}, {"name": "Forest"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "toolPower": [1.0, 1.4], "durability": 120, "weight": 2.8, "value": [25, 60], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 1, "toolPower": [1.5, 2.0], "durability": 200, "weight": 3.0, "value": [130, 300], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 1, "toolPower": [2.1, 2.8], "durability": 320, "weight": 3.2, "value": [35, 95], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "pill_batch", "category": "pill",
+      "namePatterns": ["{theme} Pill"],
+      "themes": [{"name": "Ember", "elementId": "fire"}, {"name": "Moonlit", "elementId": "water"}, {"name": "Stonebound"}, {"name": "Verdant"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "statRanges": {"healing": [8, 14]}, "durability": 50, "weight": 0.05, "value": [8, 16], "currency": "spirit_stones"},
+        {"tier": 1, "variantsPerTheme": 1, "statRanges": {"healing": [15, 26]}, "durability": 50, "weight": 0.05, "value": [20, 45], "currency": "spirit_stones"},
+        {"tier": 2, "variantsPerTheme": 1, "statRanges": {"healing": [28, 48]}, "durability": 50, "weight": 0.05, "value": [60, 140], "currency": "spirit_stones"},
+        {"tier": 3, "variantsPerTheme": 1, "statRanges": {"healing": [50, 85]}, "durability": 50, "weight": 0.05, "value": [220, 520], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "talisman", "category": "treasure",
+      "namePatterns": ["{theme} Talisman", "{theme} Token"],
+      "themes": [{"name": "Heavenly"}, {"name": "Moonlit", "elementId": "water"}, {"name": "Starforged"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "breakthrough": [2, 4], "runeSlots": 0, "durability": 60, "weight": 0.1, "value": [60, 120], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 1, "breakthrough": [5, 9], "runeSlots": 1, "durability": 90, "weight": 0.1, "value": [18, 45], "currency": "spirit_stones"},
+        {"tier": 2, "variantsPerTheme": 1, "breakthrough": [10, 16], "runeSlots": 1, "durability": 140, "weight": 0.1, "value": [80, 200], "currency": "spirit_stones"},
+        {"tier": 3, "variantsPerTheme": 1, "breakthrough": [18, 28], "runeSlots": 2, "durability": 220, "weight": 0.1, "value": [320, 800], "currency": "spirit_stones"}
+      ]
+    },
+    {
+      "id": "trail_food", "category": "food",
+      "namePatterns": ["{theme} Cake", "{theme} Preserve"],
+      "themes": [{"name": "Honeyed"}, {"name": "Salted"}, {"name": "Spirit"}],
+      "tiers": [
+        {"tier": 0, "variantsPerTheme": 1, "hunger": [18, 28], "durability": 40, "weight": 0.25, "value": [3, 7], "currency": "gold"},
+        {"tier": 1, "variantsPerTheme": 1, "hunger": [30, 45], "durability": 40, "weight": 0.25, "value": [8, 16], "currency": "gold"},
+        {"tier": 2, "variantsPerTheme": 1, "hunger": [48, 70], "durability": 40, "weight": 0.3, "value": [14, 30], "currency": "spirit_stones"}
+      ]
+    }
+  ]
+}

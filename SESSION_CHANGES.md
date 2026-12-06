@@ -902,3 +902,9 @@ This file records the changes made during the current implementation session so 
 - Winning travel/gather ambushes now builds an enemy from its profile and leaves a pending loot pile instead of granting items directly. Sparring, training, and tournaments never produce piles (tournament purse money stays automatic).
 - Loot is managed on a World-screen loot panel: take all / take 1 / partial takes, currency takes, pack pane with drop-to-pile weight swapping, take-all and leave-rest actions. Piles expire after two days and are abandoned on travel.
 - New commands TakeLoot/TakeAllLoot/LeaveLoot/MoveToLoot; save schema v13 persists the pending pile.
+
+## 92. Item split + template generation (loot/items plan phase M)
+
+- data/items.json split into data/items/*.json by class (weapons, armor, tools, pills, manuals, materials, treasures, food, misc) with ids/stats preserved; ItemRegistry::loadCatalog loads the sorted directory.
+- New data/item_templates.json expands deterministically at load into 150+ generated tiered items (weapons/armor/tools/pills/talismans/food x tiers 0-4, elemental themes, stable gen_<template>_t<tier>_<theme>_<n> ids, authored ids win collisions). The generated catalog is regenerated at load and is not stored in saves; catalogVersion is carried for validation.
+- Hand-authored uniques added (Starfall Blade, Moonvein Pendant: unique, not shop-eligible), five cauldron tiers, and treasure maps. ItemDefinition gains generated/templateId/unique/shopEligible flags.

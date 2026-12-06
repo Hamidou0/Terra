@@ -1,0 +1,29 @@
+﻿{
+    "schemaVersion":  1,
+    "items":  [
+                  {
+                      "id":  "treasure_map",
+                      "name":  "Aged Treasure Map",
+                      "category":  "misc",
+                      "description":  "A brittle map marking a hidden place. Use it to reveal what it marks.",
+                      "stackLimit":  5,
+                      "weight":  0.05,
+                      "value":  250,
+                      "tier":  1,
+                      "rarity":  "uncommon",
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "star_chart_map",
+                      "name":  "Star Chart Map",
+                      "category":  "misc",
+                      "description":  "A star chart marking an old ruin known only to cartographers.",
+                      "stackLimit":  5,
+                      "weight":  0.05,
+                      "value":  40,
+                      "tier":  3,
+                      "rarity":  "rare",
+                      "currency":  "spirit_stones"
+                  }
+              ]
+}
