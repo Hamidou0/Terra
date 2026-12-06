@@ -987,3 +987,8 @@ This file records the changes made during the current implementation session so 
 - Crafting: recipe list shows schematic tiers, warns when the resolved station tier is too low, and the material picker uses the shared item filter (search/category/tier/rarity/element/source) alongside owned-only and known-properties toggles.
 - Sparring attack list is annotated with its grouping (weapon attacks, learned deck techniques, innate skills). The global HUD collapses secondary details (pack/condition/weather) below 900px width.
 - Master tracker refreshed to current state (save v18, deterministic suite, deferred items restated).
+
+## 107. Item spectrum fill (next-run phase C0)
+
+- Appended tier 3-4 tools, tier-3 trail food, and tier-4 pills/talismans to item_templates.json (catalogVersion 2; 199 generated items, +26). Existing generated ids are unchanged (golden test locks a sample of ids and stat bands).
+- Loot audit test: mortal-area tables (bandit road, low cave chest, wild beast) never yield items above tier 1.

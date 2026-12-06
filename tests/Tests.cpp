@@ -3154,6 +3154,45 @@ int main() {
                 "v17 saves migrate to v18 with the default RNG seed");
         }
 
+        // Item spectrum fill (C0): appended tiers, stable golden ids, loot audit.
+        {
+            check(fixture.items.catalogVersion() == 2, "catalog version bumped to 2");
+            int generatedNow = 0;
+            for (const auto& [id, def] : fixture.items.items()) {
+                (void)id;
+                if (def.generated) ++generatedNow;
+            }
+            check(generatedNow == 199, "generated catalog grew by the appended tiers");
+            const auto goldenSword = fixture.items.items().find("gen_sword_t2_ember_1");
+            check(goldenSword != fixture.items.items().end() &&
+                    goldenSword->second.physicalDamage >= 15.0 &&
+                    goldenSword->second.physicalDamage <= 26.0,
+                "golden generated sword id stable with in-band damage");
+            check(fixture.items.items().contains("gen_sword_t0_iron_1") &&
+                    fixture.items.items().contains("gen_sword_t4_starforged_1"),
+                "earliest and latest sword generations both present");
+            check(fixture.items.items().contains("gen_tool_farming_t4_field_1") &&
+                    fixture.items.items().contains("gen_pill_batch_t4_ember_1") &&
+                    fixture.items.items().contains("gen_talisman_t4_heavenly_1") &&
+                    fixture.items.items().contains("gen_trail_food_t3_honeyed_1"),
+                "appended high-tier items generated");
+            for (const char* tableId : {"bandit_road", "cave_chest_low", "beast_wild"}) {
+                const auto* table = data.lootTable(tableId);
+                check(table != nullptr, "low-tier loot table exists");
+                if (!table) continue;
+                bool withinBand = true;
+                for (const auto& roll : table->rolls) {
+                    if (!roll.itemId.empty()) {
+                        const auto itemIt = fixture.items.items().find(roll.itemId);
+                        if (itemIt == fixture.items.items().end() || itemIt->second.tier > 1)
+                            withinBand = false;
+                    }
+                    if (roll.tier > 1) withinBand = false;
+                }
+                check(withinBand, "mortal-area loot never exceeds tier 1");
+            }
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;
