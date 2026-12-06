@@ -319,7 +319,11 @@
     "elementMinimumDamageMultiplier": 0.5,
     "armExposureChanceScale": 0.50,
     "internalBaseHitChance": 0.01,
-    "internalExposureChanceScale": 0.80
+    "internalExposureChanceScale": 0.80,
+    "torsoSpilloverThreshold": 0.40,
+    "torsoSpilloverMinFraction": 0.15,
+    "torsoSpilloverMaxFraction": 0.60,
+    "torsoSpilloverChanceScale": 0.50
   },
   "derived": {
     "physicalHpBase": 50.0,

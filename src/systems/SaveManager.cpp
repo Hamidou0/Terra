@@ -413,6 +413,8 @@ json toJson(const core::CustomTechniqueState& technique) {
             {"physicalDefense", technique.physicalDefense},
             {"soulDefense", technique.soulDefense}, {"rank", technique.rank},
             {"maxLevel", technique.maxLevel},
+            {"actuationNode", technique.actuationNode},
+            {"requiresFreeHand", technique.requiresFreeHand},
             {"attributeXpPerHour", technique.attributeXpPerHour},
             {"combatAnatomyNodes", technique.combatAnatomyNodes},
             {"derivedFromId", technique.derivedFromId}};
@@ -436,6 +438,8 @@ core::CustomTechniqueState customTechniqueFromJson(const json& source) {
     technique.soulDefense = std::max(0.0, source.value("soulDefense", 0.0));
     technique.rank = std::max(1, source.value("rank", 1));
     technique.maxLevel = std::max(1, source.value("maxLevel", 10));
+    technique.actuationNode = source.value("actuationNode", std::string{"right_arm"});
+    technique.requiresFreeHand = source.value("requiresFreeHand", false);
     if (source.contains("attributeXpPerHour"))
         technique.attributeXpPerHour = source.at("attributeXpPerHour")
             .get<std::unordered_map<std::string, double>>();

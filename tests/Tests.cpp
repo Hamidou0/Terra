@@ -771,7 +771,7 @@ int main() {
     // Technique mastery raises effective stats and evolves rank at max level.
     {
         auto pupil = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
-        terra::systems::TechniqueProgressionEngine techniques(data, fixture.balance);
+        terra::systems::TechniqueProgressionEngine techniques(data, fixture.items, fixture.balance);
         const auto* ironStrike = data.technique("iron_strike");
         check(ironStrike != nullptr, "Iron Strike is registered for mastery tests");
         if (ironStrike) {
@@ -840,7 +840,7 @@ int main() {
         checkNear(fighter.affinities["fire"].experience, 1.0, 1.0e-9,
             "successful elemental combat use awards affinity XP");
 
-        terra::systems::TechniqueProgressionEngine techniques(data, fixture.balance);
+        terra::systems::TechniqueProgressionEngine techniques(data, fixture.items, fixture.balance);
         const auto* flamePalm = data.technique("flame_palm");
         check(flamePalm != nullptr, "Flame Palm is registered");
         if (flamePalm) {
@@ -1419,7 +1419,7 @@ int main() {
             "NPC method offers refuse without enough favor");
 
         // Technique ranks, creation, derivation, and written manuals.
-        terra::systems::TechniqueProgressionEngine techniqueEngine(data, fixture.balance);
+        terra::systems::TechniqueProgressionEngine techniqueEngine(data, fixture.items, fixture.balance);
         auto creator = generator.generate("human", "common_human",
             data.backgrounds().front().id, 7304);
         creator.attributeCreationXp["strength"] = 1000.0;
@@ -1662,6 +1662,63 @@ int main() {
         const auto& stored = appraisalSession.character().cultivation.methods.back();
         check(stored.revealed && stored.flawRevealed,
             "appraisal reveals method properties and flaws");
+
+        // Actuation availability: free-hand and weapon requirements.
+        terra::systems::TechniqueProgressionEngine availabilityEngine(data, fixture.items,
+            fixture.balance);
+        auto armed = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7321);
+        const auto* basicPunch = data.technique("basic_offense");
+        const auto* ironStrikeDef = data.technique("iron_strike");
+        check(basicPunch != nullptr && ironStrikeDef != nullptr,
+            "availability test techniques exist");
+        if (basicPunch && ironStrikeDef) {
+            check(availabilityEngine.skillAvailability(armed, *basicPunch).usable,
+                "unarmed skill usable with empty hands");
+            check(!availabilityEngine.skillAvailability(armed, *ironStrikeDef).usable,
+                "sword skill blocked without a sword");
+            check(armed.inventory.add(fixture.items.items().at("iron_sword"), 1),
+                "iron sword carried");
+            const auto& swordStack = armed.inventory.stacks.back();
+            armed.inventory.equipmentSlots["main_hand"] = swordStack.instanceId;
+            const auto punchCheck = availabilityEngine.skillAvailability(armed, *basicPunch);
+            check(!punchCheck.usable &&
+                    punchCheck.reason.find("free hand") != std::string::npos,
+                "equipping a sword blocks unarmed skills");
+            check(availabilityEngine.skillAvailability(armed, *ironStrikeDef).usable,
+                "sword skill usable with a sword equipped");
+        }
+
+        // Torso spillover into heart/lungs.
+        terra::systems::CombatEngine combatEngine(fixture.balance);
+        combatEngine.seedRandom(12345);
+        auto attackerChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7322);
+        auto defenderChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7323);
+        terra::systems::DerivedStatsEngine derivedEngine(data, fixture.balance);
+        auto attacker = derivedEngine.makeCombatant(attackerChar, "Attacker");
+        auto defender = derivedEngine.makeCombatant(defenderChar, "Defender");
+        attacker.targetAnatomy = "torso";
+        attacker.strength = 30.0;
+        defender.anatomyTargetHitChance["torso"] = 1.0;
+        if (basicPunch) {
+            const auto punch = availabilityEngine.combatSkill(attackerChar, *basicPunch);
+            const double heartBefore = defender.anatomyHealth["heart"];
+            const double lungsBefore = defender.anatomyHealth["lungs"];
+            combatEngine.useOffensiveSkill(attacker, defender, punch, terra::core::CombatAction::Endure);
+            check(defender.anatomyHealth["heart"] >= heartBefore - 1.0 &&
+                    defender.anatomyHealth["lungs"] >= lungsBefore - 1.0,
+                "full-health torso takes no spillover");
+            defender.anatomyHealth["torso"] = 30.0;
+            const double heartBefore2 = defender.anatomyHealth["heart"];
+            const double lungsBefore2 = defender.anatomyHealth["lungs"];
+            const auto punch2 = availabilityEngine.combatSkill(attackerChar, *basicPunch);
+            combatEngine.useOffensiveSkill(attacker, defender, punch2, terra::core::CombatAction::Endure);
+            check(defender.anatomyHealth["heart"] < heartBefore2 ||
+                    defender.anatomyHealth["lungs"] < lungsBefore2,
+                "torso below the threshold spills damage into organs");
+        }
 
         // Gathering: yields, Qi tier caps, sell-to-restock, hive tending.
         terra::app::GameSession gatherSession(data, fixture.items, fixture.balance);
@@ -2425,7 +2482,7 @@ int main() {
         check(sword != catalog.end() && spear != catalog.end(), "anatomy weapons are registered");
         if (sword != catalog.end() && spear != catalog.end()) {
             terra::systems::EquipmentEngine equipment(data, fixture.items, fixture.balance);
-            terra::systems::TechniqueProgressionEngine techniques(data, fixture.balance);
+            terra::systems::TechniqueProgressionEngine techniques(data, fixture.items, fixture.balance);
             anatomyCharacter.inventory.add(sword->second, 1);
             anatomyCharacter.inventory.add(spear->second, 1);
             anatomyCharacter.anatomy.nodes["right_arm"].integrity =

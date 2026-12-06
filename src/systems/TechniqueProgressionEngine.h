@@ -24,6 +24,11 @@ struct TechniqueMasteryGain {
     std::string message;
 };
 
+struct SkillAvailability {
+    bool usable{true};
+    std::string reason;
+};
+
 struct TechniqueCreationSpec {
     std::string name;
     std::string role{"offense"};
@@ -43,6 +48,10 @@ struct TechniqueCreationSpec {
 class TechniqueProgressionEngine {
 public:
     TechniqueProgressionEngine(const registry::GameDataRegistry& data,
+                               const registry::ItemRegistry& items,
+                               const config::BalanceConfig& balance);
+    // Without an item catalog, weapon checks degrade to slot occupancy.
+    TechniqueProgressionEngine(const registry::GameDataRegistry& data,
                                const config::BalanceConfig& balance);
 
     core::TechniqueMasteryState masteryFor(const core::Character& character,
@@ -52,6 +61,8 @@ public:
                                  int maxLevel) const;
     core::CombatSkill combatSkill(const core::Character& character,
                                   const registry::TechniqueDefinition& technique) const;
+    SkillAvailability skillAvailability(const core::Character& character,
+                                        const registry::TechniqueDefinition& technique) const;
 
     TechniqueMasteryGain awardUse(core::Character& character, const std::string& techniqueId);
     TechniqueMasteryGain awardTraining(core::Character& character, const std::string& techniqueId,
@@ -82,6 +93,7 @@ private:
                         std::string& message, const bool* flawOverride);
 
     const registry::GameDataRegistry& data_;
+    const registry::ItemRegistry* items_{nullptr};
     const config::BalanceConfig& balance_;
     CultivationEngine cultivation_;
 };

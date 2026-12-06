@@ -189,6 +189,10 @@ struct TechniqueDefinition {
     double soulDefense{};
     int rank{1};
     int maxLevel{10};
+    // Primary body part performing the skill (anatomy node id).
+    std::string actuationNode;
+    // Unarmed techniques are unavailable while a weapon fills the main hand.
+    bool requiresFreeHand{false};
     // Attribute XP credited per hour of deliberate training. The same rates
     // apply to successful combat uses, which are credited as one hour each.
     // Keyed by core attribute ID.

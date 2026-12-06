@@ -388,6 +388,11 @@ struct CombatBalance {
     double armExposureChanceScale{0.50};
     // Torso-protected organs are nearly impossible to hit through a healthy torso.
     double internalBaseHitChance{0.01};
+    // Torso spillover: hits on the torso wound heart/lungs behind it.
+    double torsoSpilloverThreshold{0.40};
+    double torsoSpilloverMinFraction{0.15};
+    double torsoSpilloverMaxFraction{0.60};
+    double torsoSpilloverChanceScale{0.50};
     double internalExposureChanceScale{0.80};
 };
 

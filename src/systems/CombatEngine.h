@@ -18,6 +18,8 @@ struct DamageApplication {
     std::string armorSlots;
     std::string node;
     bool fallback{false};
+    std::string spillNode;
+    double spillAmount{0.0};
 };
 
 class CombatEngine {

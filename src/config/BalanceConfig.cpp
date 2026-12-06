@@ -600,6 +600,14 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.internalBaseHitChance);
         combat.internalExposureChanceScale = read(combatJson, "internalExposureChanceScale",
             combat.internalExposureChanceScale);
+        combat.torsoSpilloverThreshold = read(combatJson, "torsoSpilloverThreshold",
+            combat.torsoSpilloverThreshold);
+        combat.torsoSpilloverMinFraction = read(combatJson, "torsoSpilloverMinFraction",
+            combat.torsoSpilloverMinFraction);
+        combat.torsoSpilloverMaxFraction = read(combatJson, "torsoSpilloverMaxFraction",
+            combat.torsoSpilloverMaxFraction);
+        combat.torsoSpilloverChanceScale = read(combatJson, "torsoSpilloverChanceScale",
+            combat.torsoSpilloverChanceScale);
 
         const auto& derivedJson = section(root, "derived");
         derived.physicalHpBase = read(derivedJson, "physicalHpBase", derived.physicalHpBase);
@@ -668,7 +676,11 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.elementMinimumDamageMultiplier < 0.0 ||
             combat.elementMinimumDamageMultiplier > 1.0 ||
             combat.armExposureChanceScale < 0.0 || combat.internalBaseHitChance < 0.0 ||
-            combat.internalExposureChanceScale < 0.0)
+            combat.internalExposureChanceScale < 0.0 ||
+            combat.torsoSpilloverThreshold < 0.0 || combat.torsoSpilloverThreshold > 1.0 ||
+            combat.torsoSpilloverMinFraction < 0.0 || combat.torsoSpilloverMaxFraction < 0.0 ||
+            combat.torsoSpilloverMaxFraction > 1.0 ||
+            combat.torsoSpilloverChanceScale < 0.0)
             throw std::runtime_error("Invalid combat targeting settings");
         return true;
     } catch (const std::exception& exception) {

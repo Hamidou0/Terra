@@ -1,5 +1,7 @@
 #include "TechniqueProgressionEngine.h"
 
+#include "registry/ItemRegistry.h"
+
 #include <algorithm>
 #include <cctype>
 #include <random>
@@ -17,6 +19,11 @@ std::string fixed(double value, int precision = 2) {
     return stream.str();
 }
 } // namespace
+
+TechniqueProgressionEngine::TechniqueProgressionEngine(const registry::GameDataRegistry& data,
+                                                       const registry::ItemRegistry& items,
+                                                       const config::BalanceConfig& balance)
+    : data_(data), items_(&items), balance_(balance), cultivation_(data, balance) {}
 
 TechniqueProgressionEngine::TechniqueProgressionEngine(const registry::GameDataRegistry& data,
                                                        const config::BalanceConfig& balance)
@@ -53,6 +60,52 @@ double TechniqueProgressionEngine::experienceToNextLevel(
     if (state.masteryLevel >= maxLevel) return 0.0;
     return std::max(0.0, balance_.technique.masteryXpBasePerLevel +
         state.masteryLevel * balance_.technique.masteryXpLevelScale);
+}
+
+SkillAvailability TechniqueProgressionEngine::skillAvailability(
+        const core::Character& character,
+        const registry::TechniqueDefinition& technique) const {
+    SkillAvailability result;
+    if (!technique.actuationNode.empty()) {
+        const auto node = character.anatomy.nodes.find(technique.actuationNode);
+        if (node != character.anatomy.nodes.end() && node->second.maximumIntegrity > 0.0 &&
+            node->second.integrity / node->second.maximumIntegrity <
+                balance_.injury.minimumLimbCondition) {
+            const auto* definition = data_.anatomyNode(technique.actuationNode);
+            result.usable = false;
+            result.reason = (definition ? definition->name : technique.actuationNode) +
+                " is too injured";
+            return result;
+        }
+    }
+    const auto mainHand = character.inventory.equipmentSlots.find("main_hand");
+    const core::InventoryStack* weaponStack = mainHand == character.inventory.equipmentSlots.end()
+        ? nullptr : character.inventory.stackFor(mainHand->second);
+    const core::ItemDefinition* weapon = nullptr;
+    bool mainHandOccupied = weaponStack && weaponStack->durability > 0;
+    if (weaponStack && weaponStack->durability > 0 && items_) {
+        const auto found = items_->items().find(weaponStack->itemId);
+        if (found != items_->items().end()) {
+            if (found->second.category == "weapon") weapon = &found->second;
+            else mainHandOccupied = false;
+        }
+    }
+    if (technique.requiresFreeHand && mainHandOccupied) {
+        result.usable = false;
+        result.reason = "Needs a free hand";
+        return result;
+    }
+    if (!technique.combatStyleId.empty()) {
+        if (const auto* style = data_.combatStyle(technique.combatStyleId)) {
+            if (style->category == "weapon" &&
+                (!weapon || weapon->combatStyleId != technique.combatStyleId)) {
+                result.usable = false;
+                result.reason = "Requires a " + style->name + " weapon equipped";
+                return result;
+            }
+        }
+    }
+    return result;
 }
 
 core::CombatSkill TechniqueProgressionEngine::combatSkill(
@@ -205,6 +258,8 @@ std::optional<registry::TechniqueDefinition> TechniqueProgressionEngine::resolve
         definition.soulDefense = custom.soulDefense;
         definition.rank = custom.rank;
         definition.maxLevel = custom.maxLevel;
+        definition.actuationNode = custom.actuationNode;
+        definition.requiresFreeHand = custom.requiresFreeHand;
         definition.attributeXpPerHour = custom.attributeXpPerHour;
         definition.combatAnatomyNodes = custom.combatAnatomyNodes;
         return definition;
@@ -313,6 +368,8 @@ bool TechniqueProgressionEngine::createInternal(core::Character& character,
     custom.soulDefense = spec.soulDefense;
     custom.rank = 1;
     custom.maxLevel = 10;
+    custom.actuationNode = spec.role == "defense" ? "left_arm" : "right_arm";
+    custom.requiresFreeHand = spec.combatStyleId.empty();
     custom.derivedFromId = derivedFromId;
     if (spec.physicalDamage > 0.0) custom.attributeXpPerHour["strength"] = spec.physicalDamage / 10.0;
     if (spec.soulDamage > 0.0) custom.attributeXpPerHour["spiritual_essence"] = spec.soulDamage / 10.0;

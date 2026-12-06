@@ -90,6 +90,8 @@ struct CustomTechniqueState {
     double soulDefense{0.0};
     int rank{1};
     int maxLevel{10};
+    std::string actuationNode{"right_arm"};
+    bool requiresFreeHand{false};
     std::unordered_map<std::string, double> attributeXpPerHour;
     std::vector<std::string> combatAnatomyNodes;
     std::string derivedFromId;

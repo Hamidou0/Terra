@@ -503,6 +503,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             technique.soulDefense = optionalDouble(item, "soulDefense", 0.0);
             technique.rank = optionalInt(item, "rank", 1);
             technique.maxLevel = optionalInt(item, "maxLevel", 10);
+            technique.actuationNode = item.value("actuationNode",
+                technique.role == "defense" ? std::string{"left_arm"} :
+                technique.role == "training" ? std::string{"torso"} : std::string{"right_arm"});
+            technique.requiresFreeHand = item.value("requiresFreeHand",
+                technique.combatStyleId == "bare_fist");
             if (item.contains("attributeXpPerHour")) {
                 if (!item.at("attributeXpPerHour").is_object())
                     throw std::runtime_error("Technique attributeXpPerHour must be an object: " + technique.id);

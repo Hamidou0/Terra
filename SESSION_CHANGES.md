@@ -832,3 +832,9 @@ This file records the changes made during the current implementation session so 
 - Inter-town travel uses configured route hours (4h/10h/14h), with outdoor locations as rest stops (rough camping at one-third recovery).
 - The town pulse follows a festival calendar (Harvest Festival, Lantern Festival, Founding Day) and a weekly market day that tops up shelves. Arenas host monthly tournaments with entry fees, auto-resolved bouts, prizes, favor, and injury on defeat.
 - Farm buildings gained plots: plant wheat/rice/spirit rice from seeds, tend daily to hasten growth (season-scaled, ambient-gated for spirit rice), and harvest into the pack. The World header shows the current season.
+
+## 80. Combat repairs: attached skills, actuation, torso spillover (plan phase A)
+
+- Fixed attached weapon/armor skills never appearing: Sparring resolved equipment slots as catalog ids instead of instance ids. Action lists now resolve slot -> stack -> item -> attached skill, include custom techniques, and use a shared availability service.
+- Techniques gained an actuation body-part field (`actuationNode`, `requiresFreeHand` with data defaults). `skillAvailability` blocks skills whose actuation node is too injured, unarmed skills while a weapon is equipped ("Needs a free hand"), and weapon-style skills without the matching weapon; Sparring shows blocked skills greyed with the reason. Regression action locks are now enforced in sparring rounds.
+- Torso hits spill damage into the heart/lungs behind them: chance-based above 40% torso health (rarer the healthier the torso), guaranteed below it with a fraction rising from 15% to 60% as the torso fails. New `torsoSpillover*` balance fields; spillover appears in combat messages.

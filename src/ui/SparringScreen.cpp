@@ -45,36 +45,41 @@ void SparringScreen::log(const std::string& message, bool failure, bool header) 
 void SparringScreen::buildActions(app::GameSession& session) {
     attackActions_.clear();
     defenseActions_.clear();
-    for (const auto& skillId : session.character().learnedCombatSkills) {
-        const auto* technique = session.data().technique(skillId);
-        if (!technique) continue;
-        if (technique->role == "offense") {
-            attackActions_.push_back({"Attack: " + technique->name, ActionKind::OffensiveTechnique,
-                core::CombatAction::Attack, technique});
-        } else if (technique->role == "defense") {
-            defenseActions_.push_back({"Defend: " + technique->name, ActionKind::DefensiveTechnique,
-                core::CombatAction::Defend, technique});
-        }
-    }
-    for (const auto& [slot, itemId] : session.character().inventory.equipmentSlots) {
-        (void)slot;
-        const auto item = session.items().items().find(itemId);
-        if (item == session.items().items().end() || item->second.attachedSkillId.empty()) continue;
-        const auto* technique = session.data().technique(item->second.attachedSkillId);
-        if (!technique) continue;
-        const bool already = std::any_of(attackActions_.begin(), attackActions_.end(),
-            [technique](const auto& action) {
-                return action.technique && action.technique->id == technique->id;
+    resolvedStorage_.clear();
+    resolvedStorage_.reserve(128);
+    const auto consider = [this, &session](const std::string& skillId) {
+        if (skillId.empty()) return;
+        const bool already = std::any_of(resolvedStorage_.begin(), resolvedStorage_.end(),
+            [&skillId](const registry::TechniqueDefinition& entry) {
+                return entry.id == skillId;
             });
-        if (technique->role == "offense") {
-            if (!already)
-                attackActions_.push_back({"Attack: " + technique->name, ActionKind::OffensiveTechnique,
-                    core::CombatAction::Attack, technique});
-        } else if (technique->role == "defense") {
-            if (!already)
-                defenseActions_.push_back({"Defend: " + technique->name, ActionKind::DefensiveTechnique,
-                    core::CombatAction::Defend, technique});
+        if (already) return;
+        const auto resolved = session.techniques().resolveTechnique(session.character(), skillId);
+        if (resolved) resolvedStorage_.push_back(*resolved);
+    };
+    for (const auto& skillId : session.character().learnedCombatSkills) consider(skillId);
+    for (const auto& [slot, instanceId] : session.character().inventory.equipmentSlots) {
+        (void)slot;
+        const auto* stack = session.character().inventory.stackFor(instanceId);
+        if (!stack) continue;
+        const auto item = session.items().items().find(stack->itemId);
+        if (item == session.items().items().end() || item->second.attachedSkillId.empty()) continue;
+        consider(item->second.attachedSkillId);
+    }
+    for (const auto& technique : resolvedStorage_) {
+        const auto availability = session.techniques().skillAvailability(session.character(),
+            technique);
+        const std::string suffix = availability.usable ? " (equipped)" : " (unavailable)";
+        if (technique.role == "offense") {
+            attackActions_.push_back({"Attack: " + technique.name, ActionKind::OffensiveTechnique,
+                core::CombatAction::Attack, &technique, !availability.usable,
+                availability.reason});
+        } else if (technique.role == "defense") {
+            defenseActions_.push_back({"Defend: " + technique.name, ActionKind::DefensiveTechnique,
+                core::CombatAction::Defend, &technique, !availability.usable,
+                availability.reason});
         }
+        (void)suffix;
     }
     if (attackActions_.empty()) {
         for (const auto& technique : session.data().techniques()) {
@@ -535,6 +540,17 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
     }
 
     roundActionPlayer_ = actionFor(0);
+    if (roundActionPlayer_.unavailable) {
+        log(roundActionPlayer_.label + " unavailable: " +
+            roundActionPlayer_.unavailableReason + ".", true);
+        return;
+    }
+    if (session.character().cultivation.pendingActionLockTurns > 0) {
+        --session.character().cultivation.pendingActionLockTurns;
+        roundActionPlayer_ = {"Locked — recovering from regression",
+            ActionKind::Reaction, core::CombatAction::Endure, nullptr};
+        log("Realm regression locks your actions this turn.", true);
+    }
     roundActionOpponent_ = aiAction(session, opponent_);
 
     exchangeHpPlayer_ = player_.physicalHp;
@@ -991,6 +1007,9 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 return;
             }
             const auto& technique = *option.technique;
+            if (option.unavailable)
+                ImGui::TextColored(ImVec4(0.90f, 0.45f, 0.35f, 1.0f), "Unavailable: %s",
+                    option.unavailableReason.c_str());
             ImGui::TextWrapped("%s", technique.description.c_str());
             if (!perception.seeTechniqueDetails) {
                 ImGui::TextDisabled("%s | analysis requires higher Insight", technique.role.c_str());

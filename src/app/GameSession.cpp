@@ -36,7 +36,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
                          const config::BalanceConfig& balance)
     : data_(data), items_(items), balance_(balance),
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
-      progression_(data, balance), techniqueProgression_(data, balance),
+      progression_(data, balance), techniqueProgression_(data, items, balance),
       combatStyleEngine_(data, items, balance),
       affinityProgression_(data, balance), activityEngine_(data, items, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
@@ -1794,6 +1794,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 for (const auto& skillId : owner.learnedCombatSkills) {
                     const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
                     if (!resolved || resolved->role != "offense") continue;
+                    if (!techniqueProgression_.skillAvailability(owner, *resolved).usable)
+                        continue;
                     auto skill = techniqueProgression_.combatSkill(owner, *resolved);
                     if (!combat_.canAfford(combatant, skill)) continue;
                     const double score = skill.physicalDamage + skill.soulDamage -

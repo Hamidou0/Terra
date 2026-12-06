@@ -13,9 +13,11 @@ bool check(double chance) { return std::bernoulli_distribution(std::clamp(chance
 
 void appendTargetFallback(std::string& message, const DamageApplication& damage,
                           const std::string& requested) {
-    if (!damage.fallback) return;
-    message += " Requested target " + requested + " was unavailable; struck " + damage.node +
-        " instead.";
+    if (damage.fallback)
+        message += " Requested target " + requested + " was unavailable; struck " + damage.node +
+            " instead.";
+    if (damage.spillAmount > 0.0 && !damage.spillNode.empty())
+        message += " Spillover wounds the " + damage.spillNode + ".";
 }
 }
 
@@ -141,8 +143,36 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
     target.soulHp = std::clamp(target.soulHp - appliedSoul, 0.0, target.maximumSoulHp);
     result.physicalApplied = std::max(0.0, appliedPhysical);
     result.soulApplied = std::max(0.0, appliedSoul);
+    const double torsoFracBefore = node == "torso" ? nodeCondition(target, "torso") : 1.0;
     if (!node.empty())
         target.anatomyHealth[node] = std::max(0.0, target.anatomyHealth[node] - result.physicalApplied);
+
+    // Torso hits spill into the organs behind it: possible at high torso health,
+    // certain below the configured threshold, and worse as the torso fails.
+    if (node == "torso" && result.physicalApplied > 0.0) {
+        const double torsoFrac = torsoFracBefore;
+        const double threshold = std::clamp(balance_.combat.torsoSpilloverThreshold, 0.0, 1.0);
+        const bool guaranteed = torsoFrac < threshold;
+        const double chance = guaranteed ? 1.0
+            : std::clamp((1.0 - torsoFrac) * balance_.combat.torsoSpilloverChanceScale, 0.0, 1.0);
+        if (check(chance)) {
+            std::string organ = check(0.5) ? "heart" : "lungs";
+            if (!target.anatomyHealth.contains(organ))
+                organ = organ == "heart" ? "lungs" : "heart";
+            if (target.anatomyHealth.contains(organ)) {
+                const double fraction = guaranteed && threshold > 0.0
+                    ? balance_.combat.torsoSpilloverMinFraction +
+                        (balance_.combat.torsoSpilloverMaxFraction -
+                            balance_.combat.torsoSpilloverMinFraction) *
+                        std::clamp((threshold - torsoFrac) / threshold, 0.0, 1.0)
+                    : balance_.combat.torsoSpilloverMinFraction;
+                result.spillAmount = result.physicalApplied * std::max(0.0, fraction);
+                result.spillNode = organ;
+                target.anatomyHealth[organ] =
+                    std::max(0.0, target.anatomyHealth[organ] - result.spillAmount);
+            }
+        }
+    }
 
     double vitalFactor = 1.0;
     bool hasCritical = false;
