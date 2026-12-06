@@ -200,6 +200,13 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
             pulseIt->second.banditSuppressedUntilDay > 0 &&
             state.world.day <= pulseIt->second.banditSuppressedUntilDay)
             ImGui::TextDisabled("Roads are quiet: bandits lie low after recent defeats.");
+        const auto watchIt = state.townPulse.find(state.currentTownId);
+        if (watchIt != state.townPulse.end()) {
+            const int shifts = watchIt->second.completedGuardShifts;
+            ImGui::TextDisabled("Town watch: %s",
+                shifts >= 5 ? "strong — roads feel safer" :
+                shifts >= 2 ? "normal watch" : "thin watch");
+        }
     }
     for (const auto& buff : character.activeBuffs) {
         if (state.masterMode)
@@ -1731,7 +1738,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             }
             if (ImGui::Button(("Travel here (" +
                     formatDuration(travelHours * townWeatherMult *
-                        (session.hasMount() ? 0.6 : 1.0)) + ")##" + town.id).c_str())) {
+                        session.mountTravelFactor()) + ")##" + town.id).c_str())) {
                 core::Command command;
                 command.type = core::CommandType::TravelToTown;
                 command.locationId = town.id;
@@ -1898,6 +1905,24 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                     if (ImGui::Button(("Rest at the inn (15 gold)##" + location.id).c_str())) {
                         core::Command command;
                         command.type = core::CommandType::RestAtWaystation;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    ImGui::SameLine();
+                    for (const auto& [itemId, price] : std::vector<std::pair<const char*, int>>{
+                             {"travel_ration", 5}, {"healing_pill", 15}, {"qi_pill", 25}}) {
+                        if (ImGui::Button(("Buy " + std::string(itemId) + " (" +
+                                std::to_string(price) + "g)##" + location.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::BuyWaystationSupply;
+                            command.targetId = itemId;
+                            session.setStatus(session.execute(command).message);
+                        }
+                        ImGui::SameLine();
+                    }
+                    if (session.hasMount() &&
+                        ImGui::Button(("Stable horse (8 gold)##" + location.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::StableMount;
                         session.setStatus(session.execute(command).message);
                     }
                     ImGui::SameLine();

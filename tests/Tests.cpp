@@ -3575,6 +3575,37 @@ int main() {
                 "hardcore death stays permanent with no heir");
         }
 
+        // Waystation shop, stable feeding, and the mount speed factor.
+        {
+            terra::app::GameSession stableSession(data, fixture.items, fixture.balance);
+            stableSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 10011));
+            stableSession.character().goldCoins = 500;
+            terra::core::Command buySupply;
+            buySupply.type = terra::core::CommandType::BuyWaystationSupply;
+            buySupply.targetId = "travel_ration";
+            check(!stableSession.execute(buySupply).success,
+                "waystation supplies refuse town ground");
+            stableSession.state().currentLocationId = "midway_waystation";
+            check(stableSession.execute(buySupply).success &&
+                    stableSession.character().goldCoins == 495 &&
+                    stableSession.character().inventory.stackFor("travel_ration") != nullptr,
+                "waystation sells rations for gold");
+            check(!stableSession.hasMount() && stableSession.mountTravelFactor() == 1.0,
+                "no mount means the plain travel factor");
+            check(addItemToCharacter(stableSession.character(), "riding_horse", 1),
+                "horse acquired");
+            check(stableSession.mountTravelFactor() == 0.6,
+                "unfed horse still beats walking");
+            terra::core::Command stable;
+            stable.type = terra::core::CommandType::StableMount;
+            const int goldBeforeStable = stableSession.character().goldCoins;
+            check(stableSession.execute(stable).success &&
+                    stableSession.character().goldCoins == goldBeforeStable - 8 &&
+                    stableSession.mountTravelFactor() == 0.5,
+                "stabling feeds the horse and speeds travel");
+        }
+
         // Travel map model: fog of first visit, tints, site pins, persistence.
         {
             terra::app::GameSession mapSession(data, fixture.items, fixture.balance);

@@ -79,6 +79,8 @@ enum class CommandType {
     RoadAmbush,
     ClaimBounty,
     RestAtWaystation,
+    BuyWaystationSupply,
+    StableMount,
     CookRecipe,
     BuyLivestock,
     TendPen,

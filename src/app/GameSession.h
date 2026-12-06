@@ -104,6 +104,7 @@ public:
     // Current per-head bounty (gold, 0 = suspended) for display and claims.
     int bountyAmount(const std::string& townId, const std::string& kind) const;
     bool hasMount() const;
+    double mountTravelFactor() const;
     static constexpr int MapGridCols = 13;
     static constexpr int MapGridRows = 10;
     struct TravelMapNode {

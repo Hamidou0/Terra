@@ -1702,7 +1702,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 : std::max(0, location ? location->travelHours : 1) * 60;
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int minutes = std::max(1,
-                static_cast<int>(std::ceil(baseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
+                static_cast<int>(std::ceil(baseMinutes * weatherMult * mountTravelFactor())));
             state_.roadSegmentFromTown.clear();
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
@@ -1710,6 +1710,63 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             advanceHours(minutes / 60.0);
             result.success = true;
             result.message = "You return to town (" + formatDurationMinutes(minutes) + ").";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::BuyWaystationSupply: {
+            const auto* location = data_.location(state_.currentLocationId);
+            if (!location || location->kind != "waystation") {
+                result.message = "Supplies are sold at waystations and town shops.";
+                return result;
+            }
+            static const std::pair<const char*, int> stock[] = {
+                {"travel_ration", 5}, {"healing_pill", 15}, {"qi_pill", 25}};
+            const auto stockIt = std::find_if(std::begin(stock), std::end(stock),
+                [&command](const auto& entry) { return command.targetId == entry.first; });
+            if (stockIt == std::end(stock)) {
+                result.message = "The waystation does not sell that.";
+                return result;
+            }
+            const auto itemIt = items_.items().find(stockIt->first);
+            if (itemIt == items_.items().end() ||
+                !core::pay(character(), {stockIt->second, core::Currency::Gold})) {
+                result.message = "You cannot afford that supply.";
+                return result;
+            }
+            if (!character().inventory.add(itemIt->second, 1)) {
+                core::credit(character(), {stockIt->second, core::Currency::Gold});
+                result.message = "The pack cannot hold it.";
+                return result;
+            }
+            result.success = true;
+            result.message = "Bought " + itemIt->second.name + " for " +
+                std::to_string(stockIt->second) + " gold.";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::StableMount: {
+            const auto* location = data_.location(state_.currentLocationId);
+            if (!location || location->kind != "waystation") {
+                result.message = "Stabling is available at waystations.";
+                return result;
+            }
+            if (!hasMount()) {
+                result.message = "You have no horse to stable.";
+                return result;
+            }
+            if (!core::pay(character(), {8, core::Currency::Gold})) {
+                result.message = "Stabling costs 8 gold.";
+                return result;
+            }
+            std::erase_if(character().activeBuffs,
+                [](const core::BuffState& buff) { return buff.id == "horse_fed"; });
+            core::BuffState buff;
+            buff.id = "horse_fed";
+            buff.name = "Well-fed horse";
+            buff.hoursRemaining = 12.0;
+            character().activeBuffs.push_back(std::move(buff));
+            result.success = true;
+            result.message = "Your horse is fed and rested; the road will go easier.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -2808,7 +2865,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int baseMinutes = location->travelMinutes > 0
                 ? location->travelMinutes : std::max(0, location->travelHours) * 60;
             const int effectiveMinutes = baseMinutes <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
+                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult * mountTravelFactor())));
             advanceHours(effectiveMinutes / 60.0);
             if (std::find(state_.visitedLocationIds.begin(),
                     state_.visitedLocationIds.end(), location->id) ==
@@ -2865,7 +2922,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             const int effectiveMinutes = remainingBaseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(
-                      remainingBaseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
+                      remainingBaseMinutes * weatherMult * mountTravelFactor())));
             state_.roadSegmentFromTown.clear();
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
@@ -4907,6 +4964,13 @@ int GameSession::bountyAmount(const std::string& townId, const std::string& kind
         return found && it->second.activeEventKind == "beast"
             ? 80 * std::max(1, it->second.eventSeverity) : 30;
     return 0;
+}
+
+double GameSession::mountTravelFactor() const {
+    if (!hasMount()) return 1.0;
+    for (const auto& buff : character().activeBuffs)
+        if (buff.id == "horse_fed") return 0.5;
+    return 0.6;
 }
 
 bool GameSession::hasMount() const {

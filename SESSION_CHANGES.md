@@ -1031,3 +1031,8 @@ This file records the changes made during the current implementation session so 
 
 - Deaths (old age or violent) with an eligible heir now suspend the run in a pending-death state instead of auto-restoring or ending it: an adult child NPC of the same family inherits by name, or a generated successor steps in after old-age deaths.
 - The Character Sheet shows the succession panel; continuing as heir transfers properties/storage, half the coin and fame, and full notoriety, then takes a fresh checkpoint. Hardcore permadeath is unchanged. The world clock halts while succession is pending.
+
+## 116. Waystation shop, stable, and guard visibility (next-run item 3)
+
+- Waystations now sell travel_rations, healing pills, and qi pills for gold, and stable horses: feeding (8 gold) applies a 12h well-fed buff that improves the mount travel factor from 0.6 to 0.5.
+- Town header now reports the watch qualitatively (thin/normal/strong) from the day's completed guard shifts alongside road suppression status.
