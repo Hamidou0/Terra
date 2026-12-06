@@ -69,6 +69,10 @@ public:
                          std::string& message) const;
     bool sellSpiritStones(core::GameState& state, const std::string& townId, int stones,
                           std::string& message) const;
+    bool convertDenomination(core::GameState& state, const std::string& townId,
+                             const std::string& fromItemId, const std::string& toItemId,
+                             int count, std::string& message) const;
+    static int denominationStones(const std::string& itemId);
 
 private:
     const core::ItemDefinition* item(const std::string& itemId) const;

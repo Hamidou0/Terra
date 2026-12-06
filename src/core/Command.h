@@ -51,6 +51,7 @@ enum class CommandType {
     TavernLodge,
     ExchangeGoldForSpiritStones,
     ExchangeSpiritStonesForGold,
+    ConvertStones,
     TravelToTown,
     MasterAdjustQi,
     CraftItem,

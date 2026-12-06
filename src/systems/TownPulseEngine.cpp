@@ -203,6 +203,25 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             }
         }
 
+        // Keeper NPCs produce stock for their own shelves on some days.
+        for (const auto& building : town.buildings) {
+            if (building.stockItemIds.empty() || building.npcId.empty()) continue;
+            const auto keeper = std::find_if(state.world.npcs.begin(), state.world.npcs.end(),
+                [&building](const core::Npc& npc) {
+                    return npc.persistentId == building.npcId;
+                });
+            if (keeper == state.world.npcs.end() || !keeper->alive ||
+                keeper->character.needs.limitingFatigue() <= 20.0)
+                continue;
+            auto productionRng = rngFor(day, building.id, 9);
+            if (!std::bernoulli_distribution(0.35)(productionRng)) continue;
+            auto& stock = state.townStock[town.id];
+            for (const auto& itemId : building.stockItemIds) {
+                int& quantity = stock[stockKey(building.id, itemId)];
+                quantity = std::min(townBalance.restockQuantity * 3, quantity + 1);
+            }
+        }
+
         // Daily sales quietly draw down shelves (festival days are an
         // exception: crowds buy, but caravans also arrive, so stock holds).
         if (pulse.activeEventKind != "festival") {

@@ -449,6 +449,30 @@ void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDe
         session.setStatus(result.message);
     }
     ImGui::EndDisabled();
+    ImGui::Separator();
+    ImGui::Text("Denominations");
+    struct Conversion { const char* from; const char* to; int count; const char* label; };
+    static const Conversion conversions[] = {
+        {"spirit_stone_mid", "spirit_stone_low", 1, "Break 1 Mid"},
+        {"spirit_stone_low", "spirit_stone_mid", 10, "Make 1 Mid"},
+        {"spirit_stone_high", "spirit_stone_mid", 1, "Break 1 High"},
+        {"spirit_stone_mid", "spirit_stone_high", 10, "Make 1 High"},
+        {"spirit_stone_supreme", "spirit_stone_high", 1, "Break 1 Supreme"},
+        {"spirit_stone_high", "spirit_stone_supreme", 10, "Make 1 Supreme"}};
+    for (const auto& conversion : conversions) {
+        if (ImGui::SmallButton(conversion.label)) {
+            core::Command command;
+            command.type = core::CommandType::ConvertStones;
+            command.targetId = conversion.from;
+            command.specElementId = conversion.to;
+            command.amount = static_cast<double>(conversion.count);
+            command.locationId = town.id;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::SameLine();
+    }
+    ImGui::NewLine();
 }
 
 void WorldScreen::drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,

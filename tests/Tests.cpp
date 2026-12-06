@@ -2042,6 +2042,50 @@ int main() {
                     guardSession.state().techniqueDeck.end(),
             "seventh technique stays out of a full deck");
 
+        // Economy: denominations, NPC production, and property income.
+        terra::app::GameSession economySession(data, fixture.items, fixture.balance);
+        economySession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7331));
+        economySession.state().currentTownId = "cloudstep_market";
+        check(addItemToCharacter(economySession.character(), "spirit_stone_mid", 1),
+            "mid stone carried");
+        terra::core::Command convert;
+        convert.type = terra::core::CommandType::ConvertStones;
+        convert.targetId = "spirit_stone_mid";
+        convert.specElementId = "spirit_stone_low";
+        convert.amount = 1.0;
+        check(economySession.execute(convert).success,
+            "mid stone breaks into low stones at an exchange town");
+        const auto lowStack = economySession.character().inventory.stackFor("spirit_stone_low");
+        check(lowStack != nullptr && lowStack->quantity == 10,
+            "one mid stone becomes ten low stones");
+
+        economySession.state().townStock["green_river_town"]
+            ["green_river_general:travel_ration"] = 0;
+        for (int day = 0; day < 30; ++day) {
+            terra::core::Command pass;
+            pass.type = terra::core::CommandType::AdvanceDay;
+            economySession.execute(pass);
+            if (economySession.state().townStock["green_river_town"]
+                    ["green_river_general:travel_ration"] > 0)
+                break;
+        }
+        check(economySession.state().townStock["green_river_town"]
+                ["green_river_general:travel_ration"] > 0,
+            "keeper NPCs produce shelf stock over time");
+
+        economySession.character().spiritStones = 0;
+        terra::core::OwnedPropertyState workshop;
+        workshop.propertyId = "azure_land";
+        workshop.facilityId = "forge_workshop";
+        workshop.facilityReadyDay = economySession.state().world.day;
+        economySession.state().ownedProperties["azure_land"] = workshop;
+        terra::core::Command passIncome;
+        passIncome.type = terra::core::CommandType::AdvanceDay;
+        economySession.execute(passIncome);
+        check(economySession.character().spiritStones > 0,
+            "ready forge workshop earns daily income");
+
         // Jobs live at their source building or location, not the town hall.
         terra::app::GameSession jobSession(data, fixture.items, fixture.balance);
         jobSession.beginNewGame(generator.generate("human", "common_human",

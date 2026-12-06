@@ -164,6 +164,61 @@ bool TownEngine::sellSpiritStones(core::GameState& state, const std::string& tow
     return true;
 }
 
+int TownEngine::denominationStones(const std::string& itemId) {
+    if (itemId == "spirit_stone_low") return 1;
+    if (itemId == "spirit_stone_mid") return 10;
+    if (itemId == "spirit_stone_high") return 100;
+    if (itemId == "spirit_stone_supreme") return 1000;
+    return 0;
+}
+
+bool TownEngine::convertDenomination(core::GameState& state, const std::string& townId,
+                                     const std::string& fromItemId,
+                                     const std::string& toItemId, int count,
+                                     std::string& message) const {
+    const auto* town = this->town(townId);
+    const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
+    if (!town || !tier || !tier->exchange.enabled) {
+        message = "Denominations change only at an exchange town.";
+        return false;
+    }
+    const int fromRate = denominationStones(fromItemId);
+    const int toRate = denominationStones(toItemId);
+    if (fromRate <= 0 || toRate <= 0 || count <= 0) {
+        message = "Choose valid spirit-stone denominations.";
+        return false;
+    }
+    const int total = fromRate * count;
+    if (total % toRate != 0) {
+        message = "That conversion does not divide evenly.";
+        return false;
+    }
+    const auto fromIt = items_.items().find(fromItemId);
+    const auto toIt = items_.items().find(toItemId);
+    if (fromIt == items_.items().end() || toIt == items_.items().end()) {
+        message = "Unknown denomination item.";
+        return false;
+    }
+    const auto* stack = state.character.inventory.stackFor(fromItemId);
+    if (!stack || stack->quantity < count) {
+        message = "Not enough of that denomination in the pack.";
+        return false;
+    }
+    if (!state.character.inventory.remove(fromItemId, count, fromIt->second.weight)) {
+        message = "Could not gather the denominations.";
+        return false;
+    }
+    const int gained = total / toRate;
+    if (!state.character.inventory.add(toIt->second, gained)) {
+        state.character.inventory.add(fromIt->second, count);
+        message = "The pack cannot hold the converted stones.";
+        return false;
+    }
+    message = "Converted " + std::to_string(count) + "x " + fromIt->second.name + " into " +
+        std::to_string(gained) + "x " + toIt->second.name + ".";
+    return true;
+}
+
 bool TownEngine::restockIfDue(core::GameState& state) const {
     if (balance_.town.restockIntervalDays <= 0) return false;
     if (state.world.day - state.townLastRestockDay < balance_.town.restockIntervalDays)

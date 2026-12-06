@@ -2047,6 +2047,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             return result;
         }
+        case core::CommandType::ConvertStones: {
+            std::string message;
+            result.success = townEngine_.convertDenomination(state_, state_.currentTownId,
+                command.targetId, command.specElementId,
+                std::max(1, static_cast<int>(std::lround(command.amount))), message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::World, message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -2715,6 +2724,21 @@ void GameSession::advanceDay() {
                 recordEvent(core::DomainEventType::World,
                     "Upkeep for " + definition->name + " is overdue.");
         }
+    }
+    for (const auto& [propertyId, owned] : state_.ownedProperties) {
+        if (owned.facilityId.empty() || state_.world.day < owned.facilityReadyDay) continue;
+        const auto* facility = data_.facility(owned.facilityId);
+        const auto* property = data_.property(propertyId);
+        if (!facility || !property) continue;
+        if (facility->id != "forge_workshop" && facility->id != "alchemy_lab" &&
+            facility->id != "guest_rooms")
+            continue;
+        const int income = std::max(1, static_cast<int>(std::ceil(facility->price * 0.02 *
+            (1.0 + ambientForTown(property->townId)))));
+        core::credit(character(), {income, facility->currency});
+        recordEvent(core::DomainEventType::World,
+            facility->name + " at " + property->name + " earned " +
+            core::formatCurrency({income, facility->currency}) + ".");
     }
     auto& player = character();
     ++player.elapsedDaysInYear;

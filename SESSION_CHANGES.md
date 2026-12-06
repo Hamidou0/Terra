@@ -873,3 +873,9 @@ This file records the changes made during the current implementation session so 
 
 - Characters carry a six-technique quick-select deck (toggle from the Techniques tab, persisted in save v12). Sparring lists deck techniques first, then the rest of the learned grimoire, with unavailable skills greyed and explained.
 - Predictive/counter AI upgrades are deliberately deferred until the combat system is final; encounters and tournaments keep using the existing heuristic tiers.
+
+## 87. Economy depth: NPC production, denominations, property income (plan phase H)
+
+- Keeper NPCs now produce stock for their own shelves on some days (scaled by their fatigue), so town supply comes from people, not only weekly restocks.
+- Spirit stones gained denominations (Low/Mid/High/Supreme items) convertible at exchange towns in the exchange panel, breaking or fusing by tens.
+- Ready forge/alchemy/guest-room facilities on owned property earn daily income scaled by price and town ambient Qi.

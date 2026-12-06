@@ -788,6 +788,46 @@
                       "currency":  "gold"
                   },
                   {
+                      "id":  "spirit_stone_low",
+                      "name":  "Low Spirit Stone",
+                      "category":  "treasure",
+                      "description":  "A small-denominations spirit stone. Ten make a mid stone.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stone_mid",
+                      "name":  "Mid Spirit Stone",
+                      "category":  "treasure",
+                      "description":  "Ten low stones fused into one. Worth ten low stones.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  10,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stone_high",
+                      "name":  "High Spirit Stone",
+                      "category":  "treasure",
+                      "description": "Ten mid stones fused into one. Worth one hundred low stones.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  100,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stone_supreme",
+                      "name":  "Supreme Spirit Stone",
+                      "category":  "treasure",
+                      "description": "Ten high stones fused into one. Worth a thousand low stones.",
+                      "stackLimit":  999,
+                      "weight":  0.05,
+                      "value":  1000,
+                      "currency":  "spirit_stones"
+                  },
+                  {
                       "id":  "timber",
                       "name":  "Timber",
                       "category":  "material",
