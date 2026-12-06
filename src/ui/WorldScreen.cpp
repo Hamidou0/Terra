@@ -97,6 +97,10 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             drawTravelTab(session);
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem("Journal")) {
+            drawJournalTab(session);
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Organizations")) {
             drawOrganizationsTab(session);
             ImGui::EndTabItem();
@@ -1310,6 +1314,102 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             ImGui::Separator();
         }
     }
+    endScrollableContent();
+}
+
+void WorldScreen::drawJournalTab(app::GameSession& session) {
+    beginScrollableContent("world-journal");
+    const auto& state = session.state();
+    const auto& data = session.data();
+    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Journal");
+    ImGui::Separator();
+    ImGui::Text("Active");
+    bool anyActive = false;
+    for (const auto& definition : data.quests()) {
+        const auto found = state.quests.find(definition.id);
+        if (found == state.quests.end() || found->second.stage != 1) continue;
+        anyActive = true;
+        ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s", definition.name.c_str());
+        ImGui::TextWrapped("%s", definition.description.c_str());
+        for (std::size_t i = 0; i < definition.objectives.size(); ++i) {
+            const auto& objective = definition.objectives[i];
+            int have = 0;
+            std::string label;
+            if (objective.type == "activity") {
+                const auto* activity = findActivity(data, objective.activityId);
+                label = "Work: " + std::string(activity ? activity->name : objective.activityId);
+                const auto p = found->second.progress.find(static_cast<int>(i));
+                have = p == found->second.progress.end() ? 0 : p->second;
+            } else if (objective.type == "gather_item" || objective.type == "deliver_item") {
+                const auto* stack = session.character().inventory.stackFor(objective.itemId);
+                have = stack ? stack->quantity : 0;
+                label = std::string(objective.type == "deliver_item" ? "Deliver: " : "Gather: ") +
+                    objective.itemId;
+            } else if (objective.type == "travel") {
+                label = "Travel to: " + objective.townId;
+                const auto p = found->second.progress.find(static_cast<int>(i));
+                have = p == found->second.progress.end() ? 0 : p->second;
+            } else if (objective.type == "tournament_win") {
+                label = "Win a tournament";
+                const auto p = found->second.progress.find(static_cast<int>(i));
+                have = p == found->second.progress.end() ? 0 : p->second;
+            } else if (objective.type == "reach_realm") {
+                label = "Reach realm: " + objective.townId;
+                const auto p = found->second.progress.find(static_cast<int>(i));
+                have = p == found->second.progress.end() ? 0 : p->second;
+            }
+            ImGui::BulletText("%s (%d/%d)", label.c_str(), have, objective.count);
+        }
+        const bool ready = session.quests().objectivesMet(state, definition);
+        ImGui::BeginDisabled(!ready);
+        if (ImGui::Button(("Turn in##" + definition.id).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::TurnInQuest;
+            command.targetId = definition.id;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::EndDisabled();
+        ImGui::Separator();
+    }
+    if (!anyActive) ImGui::TextDisabled("No active quests. Givers in this town are listed below.");
+    ImGui::Text("Available here");
+    bool anyAvailable = false;
+    for (const auto& definition : data.quests()) {
+        if (state.quests.contains(definition.id)) continue;
+        const bool giverHere = std::any_of(state.world.npcs.begin(), state.world.npcs.end(),
+            [&definition, &state](const core::Npc& npc) {
+                return npc.persistentId == definition.giverNpcId && npc.alive &&
+                    npc.settlementId == state.currentTownId;
+            });
+        if (!giverHere) continue;
+        anyAvailable = true;
+        std::string reason;
+        const bool open = session.quests().prerequisitesMet(state, definition, reason);
+        ImGui::Text("%s", definition.name.c_str());
+        ImGui::TextWrapped("%s", definition.description.c_str());
+        ImGui::BeginDisabled(!open);
+        if (ImGui::Button(("Accept##" + definition.id).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::AcceptQuest;
+            command.targetId = definition.id;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::EndDisabled();
+        if (!open) ImGui::TextDisabled("%s", reason.c_str());
+        ImGui::Separator();
+    }
+    if (!anyAvailable) ImGui::TextDisabled("No quest givers are in this town right now.");
+    ImGui::Text("Completed");
+    bool anyCompleted = false;
+    for (const auto& [questId, questState] : state.quests) {
+        if (questState.stage != 2) continue;
+        anyCompleted = true;
+        const auto* definition = data.quest(questId);
+        ImGui::BulletText("%s", definition ? definition->name.c_str() : questId.c_str());
+    }
+    if (!anyCompleted) ImGui::TextDisabled("Nothing completed yet.");
     endScrollableContent();
 }
 

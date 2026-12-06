@@ -300,6 +300,11 @@ void migrateV7ToV8(json& root) {
     }
 }
 
+void migrateV8ToV9(json& root) {
+    // Version 9 adds quest journal state. Old saves start with no quests.
+    ensureObject(root, "quests");
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -310,6 +315,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 5: migrateV5ToV6(root); break;
             case 6: migrateV6ToV7(root); break;
             case 7: migrateV7ToV8(root); break;
+            case 8: migrateV8ToV9(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1251,6 +1257,17 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 return plots;
             }()},
             {"lastTournamentDay", state.lastTournamentDay},
+            {"quests", [&state] {
+                json quests = json::object();
+                for (const auto& [questId, questState] : state.quests) {
+                    json progress = json::object();
+                    for (const auto& [index, amount] : questState.progress)
+                        progress[std::to_string(index)] = amount;
+                    quests[questId] = {{"stage", questState.stage},
+                        {"acceptedDay", questState.acceptedDay}, {"progress", progress}};
+                }
+                return quests;
+            }()},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}},
             {"crafting", toJson(state.crafting)}
@@ -1353,6 +1370,18 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             }
         }
         loaded.lastTournamentDay = root.value("lastTournamentDay", -1000000LL);
+        if (root.contains("quests")) {
+            for (const auto& [questId, questJson] : root.at("quests").items()) {
+                core::QuestState questState;
+                questState.stage = std::clamp(questJson.value("stage", 1), 1, 2);
+                questState.acceptedDay = questJson.value("acceptedDay", 0LL);
+                if (questJson.contains("progress")) {
+                    for (const auto& [indexKey, amount] : questJson.at("progress").items())
+                        questState.progress[std::stoi(indexKey)] = amount.get<int>();
+                }
+                loaded.quests[questId] = questState;
+            }
+        }
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("crafting")) loaded.crafting = craftingFromJson(root.at("crafting"));
         if (root.contains("world")) {

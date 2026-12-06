@@ -37,6 +37,13 @@ struct FarmPlotState {
     int tendCount{0};
 };
 
+struct QuestState {
+    // 1 active, 2 completed.
+    int stage{1};
+    std::unordered_map<int, int> progress;
+    long long acceptedDay{0};
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -74,6 +81,7 @@ struct GameState {
     // Farm building id -> planted plot state.
     std::unordered_map<std::string, FarmPlotState> farmPlots;
     long long lastTournamentDay{-1000000};
+    std::unordered_map<std::string, QuestState> quests;
     Character character;
     WorldSimulation world;
     CraftingState crafting;

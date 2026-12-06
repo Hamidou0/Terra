@@ -43,6 +43,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
       townPulseEngine_(data, items, balance),
+      questEngine_(data, items, balance),
       craftingEngine_(data.crafting()),
       craftingKnowledge_(data.crafting()),
       savePath_(defaultSavePath()) {
@@ -603,6 +604,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = breakthrough.message;
             if (breakthrough.success) {
                 needsEngine_.refreshCondition(state_.character);
+                questEngine_.recordRealm(state_, character().cultivation.realmId);
                 recordEvent(core::DomainEventType::Breakthrough, breakthrough.message);
             }
             return result;
@@ -614,6 +616,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = encounter.message;
             if (encounter.success) {
                 needsEngine_.refreshCondition(state_.character);
+                questEngine_.recordRealm(state_, character().cultivation.realmId);
                 recordEvent(core::DomainEventType::Breakthrough, encounter.message);
             }
             return result;
@@ -1240,6 +1243,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int toAdvance = std::min(requested, remaining);
             int advanced = 0;
             const std::string activityActorId = state_.activity.actorId;
+            const std::string activityTargetId = state_.activity.targetId;
             const core::ActivityKind activityKind = state_.activity.kind;
             std::string lastMessage = state_.activity.lastMessage;
             bool interrupted = false;
@@ -1310,6 +1314,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (!interrupted && !state_.activity.active && advanced > 0 &&
                 activityKind == core::ActivityKind::Activity && !activityActorId.empty())
                 state_.npcFavor[activityActorId] += balance_.town.favorPerPersonalJob;
+            if (!interrupted && !state_.activity.active && advanced > 0 &&
+                activityKind == core::ActivityKind::Activity)
+                questEngine_.recordActivity(state_, activityTargetId);
             result.success = true;
             if (interrupted) {
                 state_.activity.active = false;
@@ -1630,6 +1637,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = "Traveled to " + (town ? town->name : state_.currentTownId) +
                 " in " + std::to_string(travelHours) + " hours.";
             recordEvent(core::DomainEventType::World, result.message);
+            questEngine_.recordTravel(state_, state_.currentTownId);
             return result;
         }
         case core::CommandType::Discover: {
@@ -1840,6 +1848,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     (void)styleId;
                     style.experience += 15.0;
                 }
+                questEngine_.recordTournamentWin(state_);
                 result.success = true;
                 result.message = "Tournament victory in " + std::to_string(rounds + 1) +
                     " rounds against " + opponentCharacter.name + "! Prize: " +
@@ -1859,6 +1868,33 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             recordEvent(core::DomainEventType::Training,
                 "Tournament: " + result.message);
+            return result;
+        }
+        case core::CommandType::AcceptQuest:
+        case core::CommandType::TurnInQuest: {
+            const auto* definition = data_.quest(command.targetId);
+            if (!definition) {
+                result.message = "Unknown quest.";
+                return result;
+            }
+            if (!definition->giverNpcId.empty()) {
+                const bool giverHere = std::any_of(state_.world.npcs.begin(),
+                    state_.world.npcs.end(),
+                    [this, &definition](const core::Npc& npc) {
+                        return npc.persistentId == definition->giverNpcId && npc.alive &&
+                            npc.settlementId == state_.currentTownId;
+                    });
+                if (!giverHere) {
+                    result.message = "The quest giver is not in this town.";
+                    return result;
+                }
+            }
+            std::string message;
+            result.success = command.type == core::CommandType::AcceptQuest
+                ? questEngine_.accept(state_, *definition, message)
+                : questEngine_.turnIn(state_, *definition, message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::Custom, message);
             return result;
         }
         case core::CommandType::MasterAdjustQi: {

@@ -480,6 +480,43 @@ struct LocationDefinition {
     std::vector<ResourceNodeDefinition> resources;
 };
 
+struct QuestObjectiveDefinition {
+    std::string type; // activity, gather_item, deliver_item, travel, tournament_win, reach_realm
+    std::string activityId;
+    std::string itemId;
+    std::string townId;
+    int count{1};
+};
+
+struct QuestRewardDefinition {
+    int gold{0};
+    int spiritStones{0};
+    std::string itemId;
+    int itemQuantity{0};
+    std::string organizationId;
+    double service{0.0};
+    double reputation{0.0};
+    double contribution{0.0};
+    double loyalty{0.0};
+    std::string favorNpcId;
+    int favor{0};
+};
+
+struct QuestDefinition {
+    std::string id;
+    std::string name;
+    std::string description;
+    std::string giverNpcId;
+    std::string requiredQuestId;
+    std::string requiredOrganizationId;
+    int requiredRealmTier{0};
+    int requiredFavor{0};
+    std::vector<QuestObjectiveDefinition> objectives;
+    QuestRewardDefinition rewards;
+    bool repeatable{false};
+    int expiresDays{0};
+};
+
 struct WorldTemplateDefinition {
     std::string id;
     std::string name;

@@ -24,6 +24,7 @@
 #include "systems/PerceptionEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
+#include "systems/QuestEngine.h"
 #include "systems/TownPulseEngine.h"
 
 #include <string>
@@ -85,6 +86,8 @@ public:
     systems::NeedsEngine& needs() { return needsEngine_; }
     systems::PerceptionEngine& perception() { return perceptionEngine_; }
     systems::TownEngine& towns() { return townEngine_; }
+    systems::QuestEngine& quests() { return questEngine_; }
+    const systems::QuestEngine& quests() const { return questEngine_; }
     const registry::LocationDefinition* playerLocation() const { return currentLocation(); }
     systems::CraftingEngine& crafting() { return craftingEngine_; }
     const systems::CraftingEngine& crafting() const { return craftingEngine_; }
@@ -199,6 +202,7 @@ private:
     systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
     systems::TownPulseEngine townPulseEngine_;
+    systems::QuestEngine questEngine_;
     systems::CraftingEngine craftingEngine_;
     systems::CraftingKnowledgeEngine craftingKnowledge_;
     std::vector<core::DomainEvent> events_;

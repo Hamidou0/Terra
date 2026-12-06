@@ -843,3 +843,10 @@ This file records the changes made during the current implementation session so 
 
 - Jobs are no longer listed in a global town-hall board. Each job is taken at its source building (farm, forge, library, arena, market, mission hall) or at an outdoor location listing it (woodcutting in forests, mining at cliffs/peaks, fishing at riverbanks/springs), or directly from the employer NPC. Session validation enforces the source.
 - The Town Hall tab is now the Civic Office: town notices (market day countdown, festival windows), your organization registrations, and the property registry placeholder for the housing phase. Town-pulse job postings still rotate pay multipliers for jobs taken at their source.
+
+## 82. Quests, contracts, and journal (plan phase C)
+
+- Added a quests registry and `QuestEngine`: data-driven quests with giver prerequisites (prior quest, organization membership, realm tier, favor), typed objectives (activity work, gather/deliver items, travel, tournament wins, realm attainment), repeatable contracts, and rewards in currency, items, organization ledgers, and NPC favor.
+- GameSession hooks record progress from job completions, town travel, tournament victories, and breakthroughs; item objectives are evaluated at turn-in (deliveries consume the goods).
+- New Journal tab in the World screen lists active quests with objective progress, locally available quests with acceptance, and completed work. Organization-flavored quests (sect herb run, harvest guard) double as repeatable contracts.
+- Save schema v9 stores quest journal state with migration.

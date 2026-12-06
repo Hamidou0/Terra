@@ -1860,6 +1860,51 @@ int main() {
         check(!farmSession.state().farmPlots.contains("green_river_farm"),
             "plot clears after harvest");
 
+        // Quests: accept, progress through work, deliver, and turn in.
+        terra::app::GameSession questSession(data, fixture.items, fixture.balance);
+        questSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7325));
+        terra::core::Command acceptHauling;
+        acceptHauling.type = terra::core::CommandType::AcceptQuest;
+        acceptHauling.targetId = "hauling_hands";
+        check(questSession.execute(acceptHauling).success, "quest accepted from the steward");
+        questSession.state().hoursIntoDay = 10.0;
+        const int goldBeforeQuest = questSession.character().goldCoins;
+        terra::core::Command haul;
+        haul.type = terra::core::CommandType::BeginActivity;
+        haul.activityKind = terra::core::ActivityKind::Activity;
+        haul.targetId = "hauling";
+        haul.buildingId = "green_river_general";
+        haul.locationId = "green_river_town";
+        haul.amount = 64.0;
+        check(questSession.execute(haul).success, "hauling job starts at the general store");
+        terra::core::Command advanceHaul;
+        advanceHaul.type = terra::core::CommandType::AdvanceActivity;
+        advanceHaul.amount = 64.0;
+        questSession.execute(advanceHaul);
+        terra::core::Command turnHauling;
+        turnHauling.type = terra::core::CommandType::TurnInQuest;
+        turnHauling.targetId = "hauling_hands";
+        check(questSession.execute(turnHauling).success,
+            "hauling quest turns in after the work");
+        check(questSession.character().goldCoins > goldBeforeQuest + 30,
+            "quest reward pays on top of job wages");
+        check(questSession.state().npcFavor["green_river_steward"] >= 10,
+            "quest turn-in grants giver favor");
+
+        terra::core::Command acceptHerb;
+        acceptHerb.type = terra::core::CommandType::AcceptQuest;
+        acceptHerb.targetId = "herb_for_healer";
+        check(questSession.execute(acceptHerb).success, "delivery quest accepted");
+        check(addItemToCharacter(questSession.character(), "ember_herb", 2),
+            "ember herbs carried for delivery");
+        terra::core::Command turnHerb;
+        turnHerb.type = terra::core::CommandType::TurnInQuest;
+        turnHerb.targetId = "herb_for_healer";
+        check(questSession.execute(turnHerb).success, "delivery quest turns in");
+        check(questSession.character().inventory.stackFor("ember_herb") == nullptr,
+            "delivered herbs are consumed");
+
         // Jobs live at their source building or location, not the town hall.
         terra::app::GameSession jobSession(data, fixture.items, fixture.balance);
         jobSession.beginNewGame(generator.generate("human", "common_human",

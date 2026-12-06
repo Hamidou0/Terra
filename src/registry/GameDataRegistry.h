@@ -39,6 +39,8 @@ public:
     const std::vector<TownTierDefinition>& townTiers() const { return townTiers_; }
     const std::vector<LocationDefinition>& locations() const { return locations_; }
     const LocationDefinition* location(const std::string& id) const;
+    const std::vector<QuestDefinition>& quests() const { return quests_; }
+    const QuestDefinition* quest(const std::string& id) const;
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
     const CraftingRegistry& crafting() const { return crafting_; }
@@ -74,6 +76,7 @@ private:
     std::vector<TownTierDefinition> townTiers_;
     std::vector<TownDefinition> towns_;
     std::vector<LocationDefinition> locations_;
+    std::vector<QuestDefinition> quests_;
     SpiritualRootRules spiritualRootRules_;
     double averageHumanNumericValue_{5.0};
     std::vector<RealmDefinition> realms_;

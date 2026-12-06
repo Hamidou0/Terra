@@ -81,6 +81,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto townTiersJson = readJson(dataDirectory + "/town_tiers.json");
         const auto townsJson = readJson(dataDirectory + "/towns.json");
         const auto locationsJson = readJson(dataDirectory + "/locations.json");
+        const auto questsJson = readJson(dataDirectory + "/quests.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -101,6 +102,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(townTiersJson, "town_tiers.json");
         requireSchema(townsJson, "towns.json");
         requireSchema(locationsJson, "locations.json");
+        requireSchema(questsJson, "quests.json");
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -888,6 +890,70 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             towns.push_back(std::move(town));
         }
 
+        std::vector<QuestDefinition> quests;
+        {
+            std::set<std::string> questIds;
+            std::set<std::string> allNpcIds;
+            for (const auto& town : towns)
+                for (const auto& npc : town.npcs) allNpcIds.insert(npc.id);
+            for (const auto& item : questsJson.at("quests")) {
+                QuestDefinition quest;
+                quest.id = item.at("id").get<std::string>();
+                requireUnique(questIds, quest.id, "quest");
+                quest.name = item.at("name").get<std::string>();
+                quest.description = item.value("description", std::string{});
+                quest.giverNpcId = item.value("giverNpcId", std::string{});
+                requireKnown(allNpcIds, quest.giverNpcId, "quest giver");
+                quest.requiredQuestId = item.value("requiredQuestId", std::string{});
+                quest.requiredOrganizationId =
+                    item.value("requiredOrganizationId", std::string{});
+                quest.requiredRealmTier = item.value("requiredRealmTier", 0);
+                quest.requiredFavor = item.value("requiredFavor", 0);
+                quest.repeatable = item.value("repeatable", false);
+                quest.expiresDays = item.value("expiresDays", 0);
+                for (const auto& objectiveJson : item.at("objectives")) {
+                    QuestObjectiveDefinition objective;
+                    objective.type = objectiveJson.at("type").get<std::string>();
+                    objective.activityId = objectiveJson.value("activityId", std::string{});
+                    objective.itemId = objectiveJson.value("itemId", std::string{});
+                    objective.townId = objectiveJson.value("townId", std::string{});
+                    objective.count = std::max(1, objectiveJson.value("count", 1));
+                    quest.objectives.push_back(std::move(objective));
+                }
+                if (item.contains("rewards")) {
+                    const auto& rewards = item.at("rewards");
+                    quest.rewards.gold = rewards.value("gold", 0);
+                    quest.rewards.spiritStones = rewards.value("spiritStones", 0);
+                    quest.rewards.itemId = rewards.value("itemId", std::string{});
+                    quest.rewards.itemQuantity = rewards.value("itemQuantity", 0);
+                    quest.rewards.organizationId =
+                        rewards.value("organizationId", std::string{});
+                    quest.rewards.service = rewards.value("service", 0.0);
+                    quest.rewards.reputation = rewards.value("reputation", 0.0);
+                    quest.rewards.contribution = rewards.value("contribution", 0.0);
+                    quest.rewards.loyalty = rewards.value("loyalty", 0.0);
+                    quest.rewards.favorNpcId = rewards.value("favorNpcId", std::string{});
+                    quest.rewards.favor = rewards.value("favor", 0);
+                }
+                quests.push_back(std::move(quest));
+            }
+            for (const auto& quest : quests) {
+                requireKnown(questIds, quest.requiredQuestId, "quest prerequisite");
+                for (const auto& objective : quest.objectives) {
+                    requireKnown(activityIds, objective.activityId, "quest activity");
+                    if (objective.type == "travel") {
+                        const bool knownTown = std::any_of(towns.begin(), towns.end(),
+                            [&objective](const TownDefinition& town) {
+                                return town.id == objective.townId;
+                            });
+                        if (!knownTown)
+                            throw std::runtime_error("Quest references unknown town: " +
+                                objective.townId);
+                    }
+                }
+            }
+        }
+
         std::vector<LocationDefinition> locations;
         {
             std::set<std::string> knownTownIds;
@@ -1146,6 +1212,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         townTiers_ = std::move(townTiers);
         towns_ = std::move(towns);
         locations_ = std::move(locations);
+        quests_ = std::move(quests);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         if (!crafting_.load(dataDirectory, error)) return false;
@@ -1220,6 +1287,15 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                     throw std::runtime_error("Unknown town meal item: " + building.mealItemId);
             }
         }
+        for (const auto& quest : quests_) {
+            for (const auto& objective : quest.objectives) {
+                if (!objective.itemId.empty() && !items.items().contains(objective.itemId))
+                    throw std::runtime_error("Quest references unknown item: " + objective.itemId);
+            }
+            if (!quest.rewards.itemId.empty() && !items.items().contains(quest.rewards.itemId))
+                throw std::runtime_error("Quest reward references unknown item: " +
+                    quest.rewards.itemId);
+        }
         for (const auto& location : locations_) {
             for (const auto& resource : location.resources) {
                 if (!items.items().contains(resource.itemId))
@@ -1273,6 +1349,12 @@ const LocationDefinition* GameDataRegistry::location(const std::string& id) cons
     const auto found = std::find_if(locations_.begin(), locations_.end(),
         [&id](const LocationDefinition& entry) { return entry.id == id; });
     return found == locations_.end() ? nullptr : &*found;
+}
+
+const QuestDefinition* GameDataRegistry::quest(const std::string& id) const {
+    const auto found = std::find_if(quests_.begin(), quests_.end(),
+        [&id](const QuestDefinition& entry) { return entry.id == id; });
+    return found == quests_.end() ? nullptr : &*found;
 }
 
 const MethodDefinition* GameDataRegistry::method(const std::string& id) const {

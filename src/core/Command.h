@@ -29,6 +29,8 @@ enum class CommandType {
     TendPlot,
     HarvestPlot,
     EnterTournament,
+    AcceptQuest,
+    TurnInQuest,
     Discover,
     AppraiseTarget,
     BreakthroughChoice,
