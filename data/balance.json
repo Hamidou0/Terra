@@ -69,7 +69,11 @@
   "needs": {
     "hungerPerHour": 0.2,
     "sleepDebtHoursPerAwakeHour": 1.0,
-    "sleepDebtRecoveryHoursPerSleepHour": 2.0,
+    "sleepDebtRecoveryHoursPerSleepHour": 1.0,
+    "sleepResetConsecutiveHours": 6.0,
+    "sleepDeprivationNapIntervalHours": 5.0,
+    "sleepDeprivationNapChance": 0.10,
+    "sleepDeprivationNapHours": 1.0,
     "passivePhysicalRecoveryPerHour": 0.5,
     "passiveMentalRecoveryPerHour": 0.4,
     "activityPhysicalCostPerHour": 1.0,
@@ -83,7 +87,7 @@
     "fatigueDebuffExponent": 1.5,
     "sleepDebtDebuffScale": 0.60,
     "sleepDebtDebuffExponent": 1.5,
-    "outdoorSleepRecoveryMultiplier": 0.3333333333,
+    "outdoorSleepRecoveryMultiplier": 0.3333333333333333,
     "sleepDebtDefaultThresholdHours": 1000000000.0,
     "sleepDebtThresholdHours": {
       "mortal_body_tempering": [30.0],

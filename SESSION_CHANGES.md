@@ -691,3 +691,21 @@ This file records the changes made during the current implementation session so 
 - `build\Debug\TerraTests.exe` reports all 2013 checks passed.
 - `build\Debug\TerraRPG.exe` launches and remains running.
 
+
+## 62. Consecutive-sleep reset, hidden sleep fields, and involuntary naps
+
+- A block of 6 or more consecutive sleep hours now resets hoursAwake to zero. Shorter sleep only subtracts the hours actually slept (scaled by sleep quality), so interrupted naps no longer wipe the debt clock.
+- Sleep quality still applies to short-rest debt recovery and fatigue recovery; outdoor sleep remains one third of sheltered recovery.
+- The generic clock now advances in one-hour steps (with a fractional final step for crafting times), so the reset and nap checks see individual hours even when a command requests a multi-hour block.
+- Added configurable sleep-deprivation naps: while past the realm/stage sleep-debt threshold, every 5 awake hours has a 10% chance to force a one-hour involuntary nap. The nap interrupts the current activity and uses rough (outdoor) recovery.
+- Removed the hours-awake and sleep-debt-threshold lines from the Character Sheet Condition tab and the awake value from the overview condition summary.
+- Persisted the consecutive-sleep streak in saves, with a default for older saves.
+- Added tests for short-rest subtraction, the six-hour reset, interrupted sleep, the cleared sleep-need meter, streak persistence, and deterministic involuntary naps.
+
+## 63. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
+- `build\Debug\TerraRPG.exe` launches and remains running.
+

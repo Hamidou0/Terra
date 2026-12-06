@@ -13,6 +13,9 @@ struct NeedsState {
     double hunger{0.0};
     double sleepNeed{0.0};
     double hoursAwake{0.0};
+    // Clock hours slept without a waking gap. Reaching the reset threshold
+    // clears hoursAwake entirely; a shorter rest only subtracts its duration.
+    double consecutiveSleepHours{0.0};
     double physicalFatigue{100.0};
     double mentalFatigue{100.0};
     double conditionAttributeMultiplier{1.0};

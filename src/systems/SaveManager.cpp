@@ -291,6 +291,7 @@ json toJson(const core::AffinityState& affinity) {
 json toJson(const core::NeedsState& needs) {
     return {{"hunger", needs.hunger}, {"sleepNeed", needs.sleepNeed},
             {"hoursAwake", needs.hoursAwake},
+            {"consecutiveSleepHours", needs.consecutiveSleepHours},
             {"physicalFatigue", needs.physicalFatigue}, {"mentalFatigue", needs.mentalFatigue}};
 }
 
@@ -299,6 +300,8 @@ core::NeedsState needsFromJson(const json& source) {
     needs.hunger = std::clamp(source.value("hunger", 0.0), 0.0, 100.0);
     needs.sleepNeed = std::clamp(source.value("sleepNeed", 0.0), 0.0, 100.0);
     needs.hoursAwake = std::clamp(source.value("hoursAwake", 0.0), 0.0, 1.0e9);
+    needs.consecutiveSleepHours = std::clamp(
+        source.value("consecutiveSleepHours", 0.0), 0.0, 1.0e9);
     needs.physicalFatigue = std::clamp(source.value("physicalFatigue", 100.0), 0.0, 100.0);
     needs.mentalFatigue = std::clamp(source.value("mentalFatigue", 100.0), 0.0, 100.0);
     return needs;

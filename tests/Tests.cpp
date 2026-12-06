@@ -1191,18 +1191,44 @@ int main() {
 
         auto indoors = sleeper;
         indoors.needs.hoursAwake = 20.0;
+        indoors.needs.consecutiveSleepHours = 0.0;
         indoors.needs.physicalFatigue = 20.0;
         indoors.needs.mentalFatigue = 20.0;
         auto outdoors = indoors;
-        needs.advanceHours(indoors, 8.0, terra::core::ActivityKind::Sleep, 1.0);
-        needs.advanceHours(outdoors, 8.0, terra::core::ActivityKind::Sleep,
+        needs.advanceHours(indoors, 4.0, terra::core::ActivityKind::Sleep, 1.0);
+        needs.advanceHours(outdoors, 4.0, terra::core::ActivityKind::Sleep,
             fixture.balance.needs.outdoorSleepRecoveryMultiplier);
-        checkNear(indoors.needs.physicalFatigue - 20.0, 64.0, 1.0e-6,
+        checkNear(indoors.needs.physicalFatigue - 20.0, 32.0, 1.0e-6,
             "sheltered sleep restores full fatigue");
-        checkNear(outdoors.needs.physicalFatigue - 20.0, 64.0 / 3.0, 1.0e-5,
+        checkNear(outdoors.needs.physicalFatigue - 20.0, 32.0 / 3.0, 1.0e-5,
             "outdoor sleep restores one third of fatigue");
         check(indoors.needs.hoursAwake < outdoors.needs.hoursAwake,
             "outdoor sleep clears less sleep debt");
+
+        auto shortRest = sleeper;
+        shortRest.needs.hoursAwake = 20.0;
+        shortRest.needs.consecutiveSleepHours = 0.0;
+        needs.advanceHours(shortRest, 5.0, terra::core::ActivityKind::Sleep, 1.0);
+        checkNear(shortRest.needs.hoursAwake, 15.0, 1.0e-9,
+            "short sleep subtracts only the hours slept");
+        checkNear(shortRest.needs.consecutiveSleepHours, 5.0, 1.0e-9,
+            "short sleep tracks the consecutive streak");
+        needs.advanceHours(shortRest, 1.0, terra::core::ActivityKind::Sleep, 1.0);
+        checkNear(shortRest.needs.hoursAwake, 0.0, 1.0e-9,
+            "six consecutive sleep hours reset the awake clock");
+        checkNear(shortRest.needs.sleepNeed, 0.0, 1.0e-9,
+            "resetting the awake clock clears the sleep need meter");
+
+        auto interrupted = sleeper;
+        interrupted.needs.hoursAwake = 20.0;
+        interrupted.needs.consecutiveSleepHours = 0.0;
+        needs.advanceHours(interrupted, 3.0, terra::core::ActivityKind::Sleep, 1.0);
+        needs.advanceHours(interrupted, 1.0, terra::core::ActivityKind::Wait, 1.0);
+        needs.advanceHours(interrupted, 3.0, terra::core::ActivityKind::Sleep, 1.0);
+        check(interrupted.needs.hoursAwake > 0.0,
+            "interrupted sleep does not reset the awake clock");
+        checkNear(interrupted.needs.consecutiveSleepHours, 3.0, 1.0e-9,
+            "waking clears the consecutive sleep streak");
 
         const auto hauling = std::find_if(data.activities().begin(), data.activities().end(),
             [](const auto& activity) { return activity.id == "hauling"; });
@@ -1321,6 +1347,28 @@ int main() {
         check(collapseSession.state().activity.completedHours ==
                 static_cast<int>(std::lround(fixture.balance.needs.forcedSleepHours)),
             "forced sleep records every completed hour");
+
+        terra::config::BalanceConfig napBalance = fixture.balance;
+        napBalance.needs.sleepDeprivationNapChance = 1.0;
+        napBalance.needs.sleepDeprivationNapIntervalHours = 5.0;
+        napBalance.needs.sleepDeprivationNapHours = 1.0;
+        terra::app::GameSession napSession(data, fixture.items, napBalance);
+        auto napHero = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7100);
+        napSession.beginNewGame(napHero);
+        napSession.character().needs.hoursAwake =
+            napSession.needs().sleepDebtThresholdHours(napSession.character()) + 1.0;
+        napSession.character().needs.physicalFatigue = 80.0;
+        napSession.character().needs.mentalFatigue = 80.0;
+        napSession.advanceHours(5.0);
+        check(napSession.state().activity.kind == terra::core::ActivityKind::Sleep,
+            "sleep deprivation can force a nap");
+        check(napSession.state().activity.completedHours == 1 &&
+                !napSession.state().activity.active,
+            "the involuntary nap lasts exactly one hour");
+        check(napSession.character().needs.hoursAwake <
+                napSession.needs().sleepDebtThresholdHours(napSession.character()) + 6.0,
+            "the nap recovers some sleep debt");
 
         terra::app::GameSession starvingSession(data, fixture.items, fixture.balance);
         starvingSession.beginNewGame(hero);
@@ -1939,6 +1987,7 @@ int main() {
     state.character.needs.hunger = 37.0;
     state.character.needs.sleepNeed = 44.0;
     state.character.needs.hoursAwake = 13.2;
+    state.character.needs.consecutiveSleepHours = 2.5;
     state.character.needs.physicalFatigue = 55.0;
     state.character.needs.mentalFatigue = 66.0;
     state.townStock["green_river_town"]["green_river_general:travel_ration"] = 2;
@@ -1996,6 +2045,8 @@ int main() {
     checkNear(loaded.character.needs.hunger, 37.0, 1.0e-9, "loaded hunger");
     checkNear(loaded.character.needs.sleepNeed, 44.0, 1.0e-9, "loaded sleep need");
     checkNear(loaded.character.needs.hoursAwake, 13.2, 1.0e-9, "loaded hours awake");
+    checkNear(loaded.character.needs.consecutiveSleepHours, 2.5, 1.0e-9,
+        "loaded consecutive sleep streak");
     checkNear(loaded.character.needs.physicalFatigue, 55.0, 1.0e-9, "loaded physical fatigue");
     checkNear(loaded.character.needs.mentalFatigue, 66.0, 1.0e-9, "loaded mental fatigue");
     check(loaded.townStock["green_river_town"]["green_river_general:travel_ration"] == 2,

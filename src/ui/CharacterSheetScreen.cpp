@@ -82,9 +82,8 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 derived.attackSpeed, derived.movementSpeed, derived.qiPower, derived.soulPower);
             ImGui::Text("Physical Stamina %.0f | Qi Recovery / round %.3f | Anatomy efficiency %.2f",
                 derived.physicalStamina, derived.qiRecoveryPerRound, derived.anatomyEfficiency);
-            ImGui::TextDisabled("Condition: hunger %.0f | awake %.0f h | limiting fatigue %.0f | injuries %d",
-                character.needs.hunger, character.needs.hoursAwake,
-                character.needs.limitingFatigue(),
+            ImGui::TextDisabled("Condition: hunger %.0f | limiting fatigue %.0f | injuries %d",
+                character.needs.hunger, character.needs.limitingFatigue(),
                 static_cast<int>(character.injuries.size()));
 
             ImGui::Separator();
@@ -137,11 +136,6 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             const double conditionMultiplier =
                 session.needs().attributeMultiplier(character);
             ImGui::Text("Hunger: %.1f / 100", character.needs.hunger);
-            ImGui::Text("Hours awake: %.1f h", character.needs.hoursAwake);
-            if (sleepThreshold < 1.0e6)
-                ImGui::Text("Sleep debt threshold: %.0f h awake", sleepThreshold);
-            else
-                ImGui::TextDisabled("Sleep debt threshold: irrelevant at this realm");
             ImGui::Text("Sleep need: %.1f / 100", character.needs.sleepNeed);
             ImGui::Text("Physical fatigue: %.1f / 100 remaining", character.needs.physicalFatigue);
             ImGui::Text("Mental fatigue: %.1f / 100 remaining", character.needs.mentalFatigue);

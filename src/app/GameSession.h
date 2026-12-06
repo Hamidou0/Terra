@@ -139,7 +139,7 @@ public:
     core::CommandResult execute(const core::Command& command);
     // Advances the in-game clock by whole hours, rolling complete days through
     // the normal day-advance path.
-    void advanceHours(double hours);
+    void advanceHours(double hours, bool allowSleepDeprivationNap = true);
     // Queues an interruption for the active timed activity. The next activity
     // hour stops before applying, so completed hours are never replayed.
     void interruptActivity(const std::string& reason);
@@ -160,6 +160,9 @@ public:
 
 private:
     void advanceDay();
+    void advanceHoursStep(double hours, bool allowSleepDeprivationNap);
+    bool sleepDeprived() const;
+    bool maybeBeginSleepDeprivationNap(double hours);
     void ensureTownContent();
     void ensureInventoryInstances();
     void updateNpcLocations();
@@ -189,6 +192,7 @@ private:
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;
     int lastStarvationEventDay_{-1};
+    double sleepDeprivationCheckHours_{0.0};
     double worldClockSpeedMultiplier_{0.5};
     std::string savePath_;
     std::string status_;

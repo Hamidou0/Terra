@@ -89,6 +89,10 @@ New coverage added after the first test run
 - Mortal sleep debt starts at 30 h, Qi Condensation layer 3 at 200 h, layer 10 at 1000 h, and is irrelevant from Foundation onward.
 - Sleep debt and fatigue weaken core attributes, and the penalties grow as condition worsens.
 - Outdoor sleep restores one third of the fatigue and sleep debt restored by sheltered rest.
+- Six or more consecutive sleep hours reset the awake clock; shorter sleep only subtracts the hours slept.
+- Interrupted sleep does not reset the awake clock.
+- Sleep deprivation can force a one-hour involuntary nap every five awake hours, interrupting the current activity.
+- The consecutive-sleep streak persists through save/load.
 - Work-based jobs complete faster with their governing attribute, while fatigue slows them.
 - Jobs pay for the full configured workload and retain the completion guard.
 - Forced sleep completes its recorded hours during Advance Day.
@@ -108,8 +112,10 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 2013/2013 passed.
+- Unit checks: all passed (the randomized crafting cases make the exact check count vary).
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.
+
+
 
 

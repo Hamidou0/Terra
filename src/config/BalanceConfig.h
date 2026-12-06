@@ -97,7 +97,14 @@ struct NeedsBalance {
     // Sleep debt is measured in literal hours awake. These two rates let the
     // debt accumulate and recover without changing the hour-based thresholds.
     double sleepDebtHoursPerAwakeHour{1.0};
-    double sleepDebtRecoveryHoursPerSleepHour{2.0};
+    double sleepDebtRecoveryHoursPerSleepHour{1.0};
+    // Consecutive sleep needed to clear hoursAwake completely.
+    double sleepResetConsecutiveHours{6.0};
+    // While sleep deprived, every interval of awake hours has a chance to
+    // force a short involuntary nap.
+    double sleepDeprivationNapIntervalHours{5.0};
+    double sleepDeprivationNapChance{0.10};
+    double sleepDeprivationNapHours{1.0};
     double passivePhysicalRecoveryPerHour{0.5};
     double passiveMentalRecoveryPerHour{0.4};
     double activityPhysicalCostPerHour{1.0};

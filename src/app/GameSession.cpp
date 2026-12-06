@@ -993,6 +993,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     interruptionReason = "A world event interrupts the activity.";
                     break;
                 }
+                // Sleep deprivation can turn this hour into an involuntary nap.
+                // The nap replaces the current activity and is advanced here so
+                // the clock, needs, and activity progress stay in step.
+                if (!(state_.activity.active &&
+                      state_.activity.kind == core::ActivityKind::Sleep) &&
+                    maybeBeginSleepDeprivationNap(1.0)) {
+                    advanceHours(1.0, false);
+                    activityEngine_.advanceHour(character(), state_.activity, 1.0);
+                    lastMessage = "Sleep deprivation forced a one-hour nap.";
+                    ++advanced;
+                    state_.activity.lastMessage = lastMessage;
+                    break;
+                }
                 const core::CurrencyAmount trainingFee{state_.activity.trainingCostPerHour,
                     state_.activity.trainingCurrency};
                 if (state_.activity.kind == core::ActivityKind::CombatStyleTraining &&
@@ -1015,7 +1028,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 lastMessage = step.message;
                 ++advanced;
-                advanceHours(1.0);
+                advanceHours(1.0, false);
                 if (!state_.activity.active) break;
             }
             if (!interrupted && state_.activity.kind == core::ActivityKind::MaterialStudy &&
@@ -1463,7 +1476,65 @@ void GameSession::interruptActivity(const std::string& reason) {
     activityInterruptReason_ = reason;
 }
 
-void GameSession::advanceHours(double hours) {
+bool GameSession::sleepDeprived() const {
+    if (!state_.hasCharacter) return false;
+    const double threshold = needsEngine_.sleepDebtThresholdHours(character());
+    return threshold < 1.0e6 && character().needs.hoursAwake > threshold;
+}
+
+bool GameSession::maybeBeginSleepDeprivationNap(double hours) {
+    if (state_.activity.active && state_.activity.kind == core::ActivityKind::Sleep)
+        return false;
+    // Only roll on whole clock hours so a fractional crafting step cannot
+    // stretch a one-hour nap across a partial hour.
+    if (hours < 1.0 - 1.0e-9) return false;
+    if (!sleepDeprived()) {
+        sleepDeprivationCheckHours_ = 0.0;
+        return false;
+    }
+    sleepDeprivationCheckHours_ += hours;
+    const double interval = std::max(0.01,
+        balance_.needs.sleepDeprivationNapIntervalHours);
+    if (sleepDeprivationCheckHours_ + 1.0e-9 < interval) return false;
+    // The check happens every interval whether or not it succeeds.
+    sleepDeprivationCheckHours_ = 0.0;
+    const double chance = std::clamp(balance_.needs.sleepDeprivationNapChance,
+        0.0, 1.0);
+    if (chance <= 0.0 || !std::bernoulli_distribution(chance)(activityRng()))
+        return false;
+    if (state_.activity.active) {
+        state_.activity.active = false;
+        recordEvent(core::DomainEventType::World,
+            "Sleep deprivation makes the character nod off and lose the current task.");
+    }
+    std::string error;
+    state_.activity = core::ActivityState{};
+    const int napHours = std::max(1,
+        static_cast<int>(std::lround(balance_.needs.sleepDeprivationNapHours)));
+    if (!activityEngine_.start(state_.activity, character(), core::ActivityKind::Sleep,
+        std::string{}, napHours, error))
+        return false;
+    // A nap happens wherever the character is, so treat it as rough sleep.
+    state_.activity.sleepRecoveryMultiplier =
+        balance_.needs.outdoorSleepRecoveryMultiplier;
+    recordEvent(core::DomainEventType::World,
+        "Sleep deprivation forces a short involuntary nap.");
+    return true;
+}
+
+void GameSession::advanceHours(double hours, bool allowSleepDeprivationNap) {
+    if (!std::isfinite(hours) || hours <= 0.0) return;
+    // Step the clock hour by hour so per-hour rules such as the involuntary
+    // nap and forced sleep land on the correct hour.
+    double remaining = hours;
+    while (remaining > 1.0e-9) {
+        const double step = std::min(1.0, remaining);
+        advanceHoursStep(step, allowSleepDeprivationNap);
+        remaining -= step;
+    }
+}
+
+void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) {
     if (!std::isfinite(hours) || hours <= 0.0) return;
     const int healedInjuries = injuryEngine_.advanceHours(character(), hours);
     if (healedInjuries > 0)
@@ -1472,7 +1543,12 @@ void GameSession::advanceHours(double hours) {
             (healedInjuries == 1 ? "y" : "ies") + " finished healing.");
     const bool alreadySleeping = state_.activity.active &&
         state_.activity.kind == core::ActivityKind::Sleep;
-    if (character().needs.limitingFatigue() <= 0.0 && !alreadySleeping) {
+    bool napStarted = false;
+    if (!alreadySleeping && allowSleepDeprivationNap)
+        napStarted = maybeBeginSleepDeprivationNap(hours);
+    const bool sleepingNow = state_.activity.active &&
+        state_.activity.kind == core::ActivityKind::Sleep;
+    if (character().needs.limitingFatigue() <= 0.0 && !sleepingNow) {
         std::string error;
         state_.activity = core::ActivityState{};
         if (activityEngine_.start(state_.activity, character(), core::ActivityKind::Sleep,
@@ -1485,8 +1561,18 @@ void GameSession::advanceHours(double hours) {
     }
     const core::ActivityKind effectiveKind = state_.activity.active
         ? state_.activity.kind : core::ActivityKind::Wait;
+    // Sleeping resets the "five hours awake" nap cadence.
+    if (effectiveKind == core::ActivityKind::Sleep)
+        sleepDeprivationCheckHours_ = 0.0;
     needsEngine_.advanceHours(character(), hours, effectiveKind,
         state_.activity.sleepRecoveryMultiplier);
+    if (napStarted) {
+        state_.activity.completedHours = std::min(state_.activity.totalHours,
+            state_.activity.completedHours + std::max(1,
+                static_cast<int>(std::lround(hours))));
+        if (state_.activity.completedHours >= state_.activity.totalHours)
+            state_.activity.active = false;
+    }
     auto& playerNeeds = character().needs;
     if (playerNeeds.hunger >= 100.0 && character().cultivation.maximumQi > 1.0) {
         const double loss = character().cultivation.maximumQi *

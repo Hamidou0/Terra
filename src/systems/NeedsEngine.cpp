@@ -77,9 +77,20 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
             recovery;
         needs.mentalFatigue += balance_.needs.sleepMentalRecoveryPerHour * hours *
             recovery;
-        needs.hoursAwake = std::max(0.0, needs.hoursAwake -
-            balance_.needs.sleepDebtRecoveryHoursPerSleepHour * hours * recovery);
+        // A full block of consecutive sleep resets the awake clock outright.
+        // Shorter rests only pay back the hours actually slept (reduced by
+        // sleep quality), so interrupted naps do not wipe out sleep debt.
+        needs.consecutiveSleepHours += hours;
+        if (balance_.needs.sleepResetConsecutiveHours <= 0.0 ||
+            needs.consecutiveSleepHours + 1.0e-9 >=
+                balance_.needs.sleepResetConsecutiveHours) {
+            needs.hoursAwake = 0.0;
+        } else {
+            needs.hoursAwake = std::max(0.0, needs.hoursAwake -
+                balance_.needs.sleepDebtRecoveryHoursPerSleepHour * hours * recovery);
+        }
     } else {
+        needs.consecutiveSleepHours = 0.0;
         needs.hoursAwake += balance_.needs.sleepDebtHoursPerAwakeHour * hours;
         const double fatigueMultiplier = realmFatigueMultiplier(character);
         switch (kind) {

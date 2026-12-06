@@ -119,6 +119,14 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             needs.sleepDebtHoursPerAwakeHour);
         needs.sleepDebtRecoveryHoursPerSleepHour = read(needsJson,
             "sleepDebtRecoveryHoursPerSleepHour", needs.sleepDebtRecoveryHoursPerSleepHour);
+        needs.sleepResetConsecutiveHours = read(needsJson, "sleepResetConsecutiveHours",
+            needs.sleepResetConsecutiveHours);
+        needs.sleepDeprivationNapIntervalHours = read(needsJson,
+            "sleepDeprivationNapIntervalHours", needs.sleepDeprivationNapIntervalHours);
+        needs.sleepDeprivationNapChance = read(needsJson, "sleepDeprivationNapChance",
+            needs.sleepDeprivationNapChance);
+        needs.sleepDeprivationNapHours = read(needsJson, "sleepDeprivationNapHours",
+            needs.sleepDeprivationNapHours);
         needs.passivePhysicalRecoveryPerHour = read(needsJson, "passivePhysicalRecoveryPerHour",
             needs.passivePhysicalRecoveryPerHour);
         needs.passiveMentalRecoveryPerHour = read(needsJson, "passiveMentalRecoveryPerHour",
@@ -178,6 +186,11 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         }
         if (needs.hungerPerHour < 0.0 || needs.sleepDebtHoursPerAwakeHour < 0.0 ||
             needs.sleepDebtRecoveryHoursPerSleepHour < 0.0 ||
+            needs.sleepResetConsecutiveHours < 0.0 ||
+            needs.sleepDeprivationNapIntervalHours <= 0.0 ||
+            needs.sleepDeprivationNapChance < 0.0 ||
+            needs.sleepDeprivationNapChance > 1.0 ||
+            needs.sleepDeprivationNapHours <= 0.0 ||
             needs.passivePhysicalRecoveryPerHour < 0.0 || needs.passiveMentalRecoveryPerHour < 0.0 ||
             needs.activityPhysicalCostPerHour < 0.0 || needs.activityMentalCostPerHour < 0.0 ||
             needs.studyMentalCostPerHour < 0.0 || needs.meditationMentalCostPerHour < 0.0 ||
