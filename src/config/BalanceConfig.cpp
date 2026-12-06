@@ -88,6 +88,61 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.combatTechniqueXpHoursPerUse);
         cultivation.combatTechniqueXpAttributeHourCap = read(cultivationJson, "combatTechniqueXpAttributeHourCap",
             cultivation.combatTechniqueXpAttributeHourCap);
+        cultivation.learningInsightBaseline = read(cultivationJson, "learningInsightBaseline",
+            cultivation.learningInsightBaseline);
+        cultivation.learningInsightDivisor = read(cultivationJson, "learningInsightDivisor",
+            cultivation.learningInsightDivisor);
+        cultivation.learningInsightThreshold = read(cultivationJson, "learningInsightThreshold",
+            cultivation.learningInsightThreshold);
+        cultivation.beyondCeilingFactor = read(cultivationJson, "beyondCeilingFactor",
+            cultivation.beyondCeilingFactor);
+        cultivation.methodXpPerMeditationHour = read(cultivationJson, "methodXpPerMeditationHour",
+            cultivation.methodXpPerMeditationHour);
+        cultivation.methodXpPerCombatUse = read(cultivationJson, "methodXpPerCombatUse",
+            cultivation.methodXpPerCombatUse);
+        cultivation.methodXpPerBreakthrough = read(cultivationJson, "methodXpPerBreakthrough",
+            cultivation.methodXpPerBreakthrough);
+        cultivation.methodRankInitiateXp = read(cultivationJson, "methodRankInitiateXp",
+            cultivation.methodRankInitiateXp);
+        cultivation.methodRankMasterXp = read(cultivationJson, "methodRankMasterXp",
+            cultivation.methodRankMasterXp);
+        cultivation.methodRankInitiateMultiplier = read(cultivationJson,
+            "methodRankInitiateMultiplier", cultivation.methodRankInitiateMultiplier);
+        cultivation.methodRankMasterMultiplier = read(cultivationJson,
+            "methodRankMasterMultiplier", cultivation.methodRankMasterMultiplier);
+        cultivation.methodIncompatibleMultiplier = read(cultivationJson,
+            "methodIncompatibleMultiplier", cultivation.methodIncompatibleMultiplier);
+        cultivation.methodStrainingMultiplier = read(cultivationJson,
+            "methodStrainingMultiplier", cultivation.methodStrainingMultiplier);
+        cultivation.methodCompatibleMultiplier = read(cultivationJson,
+            "methodCompatibleMultiplier", cultivation.methodCompatibleMultiplier);
+        cultivation.passiveMaxQiFractionPerDay = read(cultivationJson,
+            "passiveMaxQiFractionPerDay", cultivation.passiveMaxQiFractionPerDay);
+        cultivation.ambientElementalBonusPerLean = read(cultivationJson,
+            "ambientElementalBonusPerLean", cultivation.ambientElementalBonusPerLean);
+        cultivation.breakthroughThresholdRootGradeScale = read(cultivationJson,
+            "breakthroughThresholdRootGradeScale", cultivation.breakthroughThresholdRootGradeScale);
+        cultivation.breakthroughThresholdTalentDivisor = read(cultivationJson,
+            "breakthroughThresholdTalentDivisor", cultivation.breakthroughThresholdTalentDivisor);
+        cultivation.breakthroughThresholdComprehensionDivisor = read(cultivationJson,
+            "breakthroughThresholdComprehensionDivisor",
+            cultivation.breakthroughThresholdComprehensionDivisor);
+        cultivation.lawComprehensionDivisor = read(cultivationJson, "lawComprehensionDivisor",
+            cultivation.lawComprehensionDivisor);
+        if (cultivationJson.contains("sourceQualities")) {
+            cultivation.sourceQualities.clear();
+            for (const auto& [quality, values] : cultivationJson.at("sourceQualities").items()) {
+                if (!values.is_object())
+                    throw std::runtime_error("Invalid source quality entry: " + quality);
+                CultivationBalance::SourceQualityBalance entry;
+                entry.learningMultiplier = values.value("learningMultiplier", 1.0);
+                entry.flawChance = values.value("flawChance", 0.0);
+                if (entry.learningMultiplier < 0.0 || entry.flawChance < 0.0 ||
+                    entry.flawChance > 1.0)
+                    throw std::runtime_error("Invalid source quality entry: " + quality);
+                cultivation.sourceQualities[quality] = entry;
+            }
+        }
         cultivation.noActiveMethodCultivationMultiplier = read(cultivationJson, "noActiveMethodCultivationMultiplier",
             cultivation.noActiveMethodCultivationMultiplier);
         cultivation.startingBreakthroughQiCost = read(cultivationJson, "startingBreakthroughQiCost",
@@ -387,12 +442,38 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             affinity.techniqueQiCostReductionPerPoint);
         affinity.techniqueMinimumQiCostMultiplier = read(affinityJson, "techniqueMinimumQiCostMultiplier",
             affinity.techniqueMinimumQiCostMultiplier);
+        affinity.xpPerEnvironmentHour = read(affinityJson, "xpPerEnvironmentHour",
+            affinity.xpPerEnvironmentHour);
+        affinity.injurySuppressionFactor = read(affinityJson, "injurySuppressionFactor",
+            affinity.injurySuppressionFactor);
+        affinity.learningSpeedGrowthPerXp = read(affinityJson, "learningSpeedGrowthPerXp",
+            affinity.learningSpeedGrowthPerXp);
+        affinity.comprehensionGrowthPerXp = read(affinityJson, "comprehensionGrowthPerXp",
+            affinity.comprehensionGrowthPerXp);
+        affinity.resistanceGrowthPerHit = read(affinityJson, "resistanceGrowthPerHit",
+            affinity.resistanceGrowthPerHit);
+        affinity.secondaryMaximum = read(affinityJson, "secondaryMaximum",
+            affinity.secondaryMaximum);
+        affinity.rootSpecializationNeutral = read(affinityJson, "rootSpecializationNeutral",
+            affinity.rootSpecializationNeutral);
+        affinity.rootSpecializationOne = read(affinityJson, "rootSpecializationOne",
+            affinity.rootSpecializationOne);
+        affinity.rootSpecializationTwo = read(affinityJson, "rootSpecializationTwo",
+            affinity.rootSpecializationTwo);
+        affinity.rootSpecializationThree = read(affinityJson, "rootSpecializationThree",
+            affinity.rootSpecializationThree);
         if (affinity.xpBasePerLevel < 0.0 || affinity.xpValueScale < 0.0 ||
             affinity.xpPerCombatUse < 0.0 || affinity.xpPerStudyHour < 0.0 ||
             affinity.valueMaximum < 0.0 || affinity.techniqueDamagePerPoint < 0.0 ||
             affinity.techniqueQiCostReductionPerPoint < 0.0 ||
             affinity.techniqueMinimumQiCostMultiplier < 0.0 ||
-            affinity.techniqueMinimumQiCostMultiplier > 1.0)
+            affinity.techniqueMinimumQiCostMultiplier > 1.0 ||
+            affinity.xpPerEnvironmentHour < 0.0 ||
+            affinity.injurySuppressionFactor < 0.0 || affinity.injurySuppressionFactor > 1.0 ||
+            affinity.learningSpeedGrowthPerXp < 0.0 || affinity.comprehensionGrowthPerXp < 0.0 ||
+            affinity.resistanceGrowthPerHit < 0.0 || affinity.secondaryMaximum < 0.0 ||
+            affinity.rootSpecializationNeutral < 0.0 || affinity.rootSpecializationOne < 0.0 ||
+            affinity.rootSpecializationTwo < 0.0 || affinity.rootSpecializationThree < 0.0)
             throw std::runtime_error("Invalid affinity progression settings");
 
         const auto& techniqueJson = section(root, "technique");
@@ -410,10 +491,21 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         technique.rankStatMultiplier = read(techniqueJson, "rankStatMultiplier",
             technique.rankStatMultiplier);
         technique.maxRankFromUse = readInt(techniqueJson, "maxRankFromUse", technique.maxRankFromUse);
+        technique.maxRankFromManual = readInt(techniqueJson, "maxRankFromManual",
+            technique.maxRankFromManual);
+        technique.creationXpBasePerLevel = read(techniqueJson, "creationXpBasePerLevel",
+            technique.creationXpBasePerLevel);
+        technique.creationXpLevelScale = read(techniqueJson, "creationXpLevelScale",
+            technique.creationXpLevelScale);
+        technique.creationBudgetPerLevel = read(techniqueJson, "creationBudgetPerLevel",
+            technique.creationBudgetPerLevel);
         if (technique.masteryXpBasePerLevel < 0.0 || technique.masteryXpLevelScale < 0.0 ||
             technique.masteryXpPerUse < 0.0 || technique.masteryXpPerTrainingHour < 0.0 ||
             technique.masteryStatPerLevel < 0.0 || technique.masterySpeedPerLevel < 0.0 ||
-            technique.rankStatMultiplier < 1.0 || technique.maxRankFromUse < 1)
+            technique.rankStatMultiplier < 1.0 || technique.maxRankFromUse < 1 ||
+            technique.maxRankFromManual < technique.maxRankFromUse ||
+            technique.creationXpBasePerLevel < 0.0 || technique.creationXpLevelScale < 0.0 ||
+            technique.creationBudgetPerLevel < 0.0)
             throw std::runtime_error("Invalid technique mastery settings");
 
         const auto& exchangeJson = section(root, "exchange");
@@ -516,7 +608,16 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.failedBreakthroughDifficultyIncrease < 0.0 ||
             cultivation.maximumPendingBreakthroughReduction < 0.0 ||
             cultivation.combatTechniqueXpHoursPerUse < 0.0 ||
-            cultivation.combatTechniqueXpAttributeHourCap < 0.0)
+            cultivation.combatTechniqueXpAttributeHourCap < 0.0 ||
+            cultivation.learningInsightDivisor <= 0.0 ||
+            cultivation.beyondCeilingFactor < 0.0 || cultivation.beyondCeilingFactor > 1.0 ||
+            cultivation.methodXpPerMeditationHour < 0.0 || cultivation.methodXpPerCombatUse < 0.0 ||
+            cultivation.methodRankMasterXp < cultivation.methodRankInitiateXp ||
+            cultivation.passiveMaxQiFractionPerDay < 0.0 ||
+            cultivation.passiveMaxQiFractionPerDay > 1.0 ||
+            cultivation.breakthroughThresholdTalentDivisor <= 0.0 ||
+            cultivation.breakthroughThresholdComprehensionDivisor <= 0.0 ||
+            cultivation.lawComprehensionDivisor <= 0.0)
             throw std::runtime_error("Invalid cultivation breakthrough settings");
         for (const auto& [grade, range] : cultivation.methodTalentRanges) {
             (void)grade;

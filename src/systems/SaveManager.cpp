@@ -271,6 +271,28 @@ void migrateV6ToV7(json& root) {
     }
 }
 
+void migrateV7ToV8(json& root) {
+    // Version 8 adds learning/cultivation progression state: method XP and
+    // flaws, technique flaws, creation meters, custom techniques, NPC favor,
+    // outdoor locations, discovery cooldowns, and breakthrough encounters.
+    // All containers are optional in the parser, so old saves simply start
+    // with empty/default progression state.
+    ensureObject(root, "npcFavor");
+    ensureObject(root, "discoveryLastDay");
+    if (!root.contains("currentLocationId") || !root.at("currentLocationId").is_string())
+        root["currentLocationId"] = "";
+    if (root.contains("character") && root.at("character").is_object()) {
+        auto& character = root.at("character");
+        ensureObject(character, "attributeCreationXp");
+        ensureObject(character, "affinityCreationXp");
+        if (!character.contains("customTechniques") || !character.at("customTechniques").is_array())
+            character["customTechniques"] = json::array();
+        if (!character.contains("rootMutationCount") ||
+            !character.at("rootMutationCount").is_number_integer())
+            character["rootMutationCount"] = 0;
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -280,6 +302,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 4: migrateV4ToV5(root); break;
             case 5: migrateV5ToV6(root); break;
             case 6: migrateV6ToV7(root); break;
+            case 7: migrateV7ToV8(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -353,7 +376,9 @@ core::Injury injuryFromJson(const json& source) {
 json toJson(const core::TechniqueMasteryState& mastery) {
     return {{"techniqueId", mastery.techniqueId}, {"rank", mastery.rank},
             {"masteryLevel", mastery.masteryLevel},
-            {"masteryExperience", mastery.masteryExperience}};
+            {"masteryExperience", mastery.masteryExperience},
+            {"flawed", mastery.flawed}, {"flawSeverity", mastery.flawSeverity},
+            {"sourceRank", mastery.sourceRank}};
 }
 
 core::TechniqueMasteryState techniqueMasteryFromJson(const json& source) {
@@ -362,7 +387,54 @@ core::TechniqueMasteryState techniqueMasteryFromJson(const json& source) {
     mastery.rank = std::max(1, source.value("rank", 1));
     mastery.masteryLevel = std::max(0, source.value("masteryLevel", 0));
     mastery.masteryExperience = std::max(0.0, source.value("masteryExperience", 0.0));
+    mastery.flawed = source.value("flawed", false);
+    mastery.flawSeverity = std::clamp(source.value("flawSeverity", 0.0), 0.0, 1.0);
+    mastery.sourceRank = std::max(1, source.value("sourceRank", mastery.rank));
     return mastery;
+}
+
+json toJson(const core::CustomTechniqueState& technique) {
+    return {{"id", technique.id}, {"name", technique.name}, {"role", technique.role},
+            {"description", technique.description}, {"elementId", technique.elementId},
+            {"combatStyleId", technique.combatStyleId},
+            {"requiredStyleLevel", technique.requiredStyleLevel},
+            {"qiCost", technique.qiCost}, {"staminaCost", technique.staminaCost},
+            {"speed", technique.speed}, {"physicalDamage", technique.physicalDamage},
+            {"soulDamage", technique.soulDamage},
+            {"physicalDefense", technique.physicalDefense},
+            {"soulDefense", technique.soulDefense}, {"rank", technique.rank},
+            {"maxLevel", technique.maxLevel},
+            {"attributeXpPerHour", technique.attributeXpPerHour},
+            {"combatAnatomyNodes", technique.combatAnatomyNodes},
+            {"derivedFromId", technique.derivedFromId}};
+}
+
+core::CustomTechniqueState customTechniqueFromJson(const json& source) {
+    core::CustomTechniqueState technique;
+    technique.id = source.value("id", std::string{});
+    technique.name = source.value("name", technique.id);
+    technique.role = source.value("role", std::string{"offense"});
+    technique.description = source.value("description", std::string{});
+    technique.elementId = source.value("elementId", std::string{});
+    technique.combatStyleId = source.value("combatStyleId", std::string{});
+    technique.requiredStyleLevel = std::max(0, source.value("requiredStyleLevel", 0));
+    technique.qiCost = std::max(0.0, source.value("qiCost", 0.0));
+    technique.staminaCost = std::max(0.0, source.value("staminaCost", 0.0));
+    technique.speed = std::max(0.01, source.value("speed", 1.0));
+    technique.physicalDamage = std::max(0.0, source.value("physicalDamage", 0.0));
+    technique.soulDamage = std::max(0.0, source.value("soulDamage", 0.0));
+    technique.physicalDefense = std::max(0.0, source.value("physicalDefense", 0.0));
+    technique.soulDefense = std::max(0.0, source.value("soulDefense", 0.0));
+    technique.rank = std::max(1, source.value("rank", 1));
+    technique.maxLevel = std::max(1, source.value("maxLevel", 10));
+    if (source.contains("attributeXpPerHour"))
+        technique.attributeXpPerHour = source.at("attributeXpPerHour")
+            .get<std::unordered_map<std::string, double>>();
+    if (source.contains("combatAnatomyNodes"))
+        technique.combatAnatomyNodes = source.at("combatAnatomyNodes")
+            .get<std::vector<std::string>>();
+    technique.derivedFromId = source.value("derivedFromId", std::string{});
+    return technique;
 }
 
 core::AffinityState affinityFromJson(const json& source) {
@@ -383,7 +455,14 @@ json toJson(const core::CultivationMethodState& method) {
             {"talentMultiplier", method.talentMultiplier},
             {"attributeGrowthMultipliers", method.attributeGrowthMultipliers},
             {"qiCapacityMultiplier", method.qiCapacityMultiplier},
-            {"qiRecoveryMultiplier", method.qiRecoveryMultiplier}};
+            {"qiRecoveryMultiplier", method.qiRecoveryMultiplier},
+            {"methodExperience", method.methodExperience},
+            {"sourceQuality", method.sourceQuality}, {"flawed", method.flawed},
+            {"flawSeverity", method.flawSeverity}, {"flawRevealed", method.flawRevealed},
+            {"compatibilityTier", method.compatibilityTier}, {"revealed", method.revealed},
+            {"lifespanMultiplier", method.lifespanMultiplier},
+            {"affinityTrainingMultiplier", method.affinityTrainingMultiplier},
+            {"comprehensionMultiplier", method.comprehensionMultiplier}};
 }
 
 core::CultivationMethodState methodFromJson(const json& source) {
@@ -391,6 +470,18 @@ core::CultivationMethodState methodFromJson(const json& source) {
     method.id = source.value("id", std::string{});
     method.name = source.value("name", method.id);
     method.masteryRank = source.value("masteryRank", 0);
+    method.methodExperience = std::max(0.0, source.value("methodExperience", 0.0));
+    method.sourceQuality = source.value("sourceQuality", std::string{});
+    method.flawed = source.value("flawed", false);
+    method.flawSeverity = std::clamp(source.value("flawSeverity", 0.0), 0.0, 1.0);
+    method.flawRevealed = source.value("flawRevealed", false);
+    method.compatibilityTier = std::clamp(source.value("compatibilityTier", 2), 0, 3);
+    method.revealed = source.value("revealed", false);
+    method.lifespanMultiplier = std::max(0.0, source.value("lifespanMultiplier", 1.0));
+    method.affinityTrainingMultiplier =
+        std::max(0.0, source.value("affinityTrainingMultiplier", 1.0));
+    method.comprehensionMultiplier =
+        std::max(0.0, source.value("comprehensionMultiplier", 1.0));
     method.activelyCultivated = source.value("activelyCultivated", false);
     method.talentMultiplier = source.value("talentMultiplier", 0.0);
     if (source.contains("attributeGrowthMultipliers"))
@@ -857,6 +948,9 @@ json toJson(const core::Character& character) {
     }
     json injuries = json::array();
     for (const auto& injury : character.injuries) injuries.push_back(toJson(injury));
+    json customTechniques = json::array();
+    for (const auto& technique : character.customTechniques)
+        customTechniques.push_back(toJson(technique));
     json anatomy = json::object();
     for (const auto& [id, node] : character.anatomy.nodes) anatomy[id] = toJson(node);
 
@@ -878,6 +972,10 @@ json toJson(const core::Character& character) {
             {"neutral", character.spiritualRoot.neutral},
             {"elementalLeanings", character.spiritualRoot.elementalLeanings}}},
         {"techniqueMastery", techniqueMastery},
+        {"attributeCreationXp", character.attributeCreationXp},
+        {"affinityCreationXp", character.affinityCreationXp},
+        {"customTechniques", customTechniques},
+        {"rootMutationCount", character.rootMutationCount},
         {"combatStyles", combatStyles},
         {"injuries", injuries},
         {"cultivation", {{"realmId", character.cultivation.realmId},
@@ -890,6 +988,10 @@ json toJson(const core::Character& character) {
             {"lastBreakthroughQiCost", character.cultivation.lastBreakthroughQiCost},
             {"breakthroughDifficulty", character.cultivation.breakthroughDifficulty},
             {"pendingBreakthroughReduction", character.cultivation.pendingBreakthroughReduction},
+            {"breakthroughEncounterPhase", character.cultivation.breakthroughEncounterPhase},
+            {"breakthroughEncounterRealmId", character.cultivation.breakthroughEncounterRealmId},
+            {"breakthroughEncounterStageId", character.cultivation.breakthroughEncounterStageId},
+            {"pendingActionLockTurns", character.cultivation.pendingActionLockTurns},
             {"methods", methods}}},
         {"inventory", toJson(character.inventory)},
         {"anatomy", anatomy},
@@ -955,6 +1057,14 @@ core::Character characterFromJson(const json& source) {
         character.cultivation.breakthroughDifficulty = cultivation.value("breakthroughDifficulty", 0.0);
         character.cultivation.pendingBreakthroughReduction =
             cultivation.value("pendingBreakthroughReduction", 0.0);
+        character.cultivation.breakthroughEncounterPhase =
+            std::clamp(cultivation.value("breakthroughEncounterPhase", 0), 0, 3);
+        character.cultivation.breakthroughEncounterRealmId =
+            cultivation.value("breakthroughEncounterRealmId", std::string{});
+        character.cultivation.breakthroughEncounterStageId =
+            cultivation.value("breakthroughEncounterStageId", std::string{});
+        character.cultivation.pendingActionLockTurns =
+            std::max(0, cultivation.value("pendingActionLockTurns", 0));
         if (cultivation.contains("methods")) {
             for (const auto& methodJson : cultivation.at("methods"))
                 character.cultivation.methods.push_back(methodFromJson(methodJson));
@@ -976,6 +1086,17 @@ core::Character characterFromJson(const json& source) {
             character.techniqueMastery[id] = std::move(mastery);
         }
     }
+    if (source.contains("attributeCreationXp"))
+        character.attributeCreationXp = source.at("attributeCreationXp")
+            .get<std::unordered_map<std::string, double>>();
+    if (source.contains("affinityCreationXp"))
+        character.affinityCreationXp = source.at("affinityCreationXp")
+            .get<std::unordered_map<std::string, double>>();
+    if (source.contains("customTechniques")) {
+        for (const auto& techniqueJson : source.at("customTechniques"))
+            character.customTechniques.push_back(customTechniqueFromJson(techniqueJson));
+    }
+    character.rootMutationCount = std::max(0, source.value("rootMutationCount", 0));
     if (source.contains("combatStyles")) {
         for (const auto& [id, styleJson] : source.at("combatStyles").items()) {
             core::CombatStyleState style;
@@ -1091,6 +1212,9 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"townPulse", townPulse},
             {"organizationTaskPostings", organizationTaskPostings},
             {"organizationTasksPostedDay", state.organizationTasksPostedDay},
+            {"npcFavor", state.npcFavor},
+            {"currentLocationId", state.currentLocationId},
+            {"discoveryLastDay", state.discoveryLastDay},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}},
             {"crafting", toJson(state.crafting)}
@@ -1166,6 +1290,12 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                     tasksJson.get<std::vector<std::string>>();
         }
         loaded.organizationTasksPostedDay = root.value("organizationTasksPostedDay", 0LL);
+        if (root.contains("npcFavor"))
+            loaded.npcFavor = root.at("npcFavor").get<std::unordered_map<std::string, int>>();
+        loaded.currentLocationId = root.value("currentLocationId", std::string{});
+        if (root.contains("discoveryLastDay"))
+            loaded.discoveryLastDay = root.at("discoveryLastDay")
+                .get<std::unordered_map<std::string, long long>>();
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("crafting")) loaded.crafting = craftingFromJson(root.at("crafting"));
         if (root.contains("world")) {

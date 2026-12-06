@@ -759,3 +759,12 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 70. Learning/cultivation foundations: Insight scaling, ceilings, method XP, passive growth (plan phases 0-1)
+
+- Added a shared Insight learning factor (bonus only above the configured threshold) applied consistently to attribute XP, technique mastery XP, and affinity XP in both estimate and apply paths.
+- Attribute training now respects grade usual maxima: beyond the ceiling, level-ups cost XP at the configured reduced factor instead of progressing at full speed.
+- Methods award XP from meditating with them active and from successful technique uses in fights, with permanent Novice/Initiate/Master ranks that scale method effects alongside talent, flaws, and compatibility.
+- Added a passive cultivation tick over world time (small maximum-Qi and Qi-experience growth, suppressed by severe hunger/exhaustion) for both the player and NPCs.
+- Meditation now uses the current town's ambient Qi instead of a hardcoded 1.0.
+- Save schema v8 stores method/technique flaw state, method XP, creation meters, custom techniques, NPC favor, outdoor location, discovery cooldowns, and breakthrough encounter state, with a v7->v8 migration.

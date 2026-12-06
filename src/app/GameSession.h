@@ -164,6 +164,8 @@ public:
 
 private:
     void advanceDay();
+    double ambientForTown(const std::string& townId) const;
+    double currentAmbientDensity() const;
     void advanceHoursStep(double hours, bool allowSleepDeprivationNap);
     bool sleepDeprived() const;
     bool maybeBeginSleepDeprivationNap(double hours);

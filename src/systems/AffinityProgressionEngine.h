@@ -35,11 +35,23 @@ public:
     AffinityGain study(core::Character& character, const std::string& elementId, double hours);
     AffinityGain awardCombatUse(core::Character& character,
                                 const registry::TechniqueDefinition& technique);
+    // Affinity XP from spending time in a matching elemental environment.
+    AffinityGain awardEnvironment(core::Character& character, const std::string& elementId,
+                                  double hours);
+    // Resistance grows after taking elemental damage. Returns new resistance.
+    double awardResistance(core::Character& character, const std::string& elementId, double hits);
+    // Stored value reduced while a severe/critical injury is unhealed.
+    double effectiveValue(const core::Character& character,
+                          const core::AffinityState& affinity) const;
 
 private:
     AffinityGain apply(core::Character& character, const std::string& elementId,
                        double rawExperience, const std::string& source);
     double gradeGrowthMultiplier(const core::AffinityState& affinity) const;
+    double learningFactor(const core::Character& character, const core::AffinityState& affinity,
+                          const std::string& elementId) const;
+    double rootSpecializationFactor(const core::Character& character,
+                                    const std::string& elementId) const;
 
     const registry::GameDataRegistry& data_;
     const config::BalanceConfig& balance_;

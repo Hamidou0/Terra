@@ -793,8 +793,13 @@ int main() {
         auto affinityCharacter = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         auto& fire = affinityCharacter.affinities["fire"];
         fire.grade = "C";
+        fire.learningSpeed = 1.0;
+        fire.comprehension = 1.0;
         fire.currentValue = 1.0;
         fire.experience = 19.5;
+        affinityCharacter.spiritualRoot.neutral = true;
+        affinityCharacter.spiritualRoot.elementalLeanings.clear();
+        affinityCharacter.attributes["insight"].value = 0.0;
         terra::systems::AffinityProgressionEngine affinities(data, fixture.balance);
         const auto projection = affinities.estimateStudy(affinityCharacter, "fire", 1.0);
         check(projection.success, "affinity study projection succeeds");
@@ -805,6 +810,8 @@ int main() {
 
         auto fast = affinityCharacter;
         fast.affinities["fire"].grade = "S";
+        fast.affinities["fire"].learningSpeed = 4.0;
+        fast.affinities["fire"].comprehension = 1.0;
         fast.affinities["fire"].currentValue = 1.0;
         fast.affinities["fire"].experience = 0.0;
         affinities.study(fast, "fire", 1.0);
@@ -813,6 +820,8 @@ int main() {
 
         auto fighter = affinityCharacter;
         fighter.affinities["fire"].grade = "C";
+        fighter.affinities["fire"].comprehension = 1.0;
+        fighter.affinities["fire"].learningSpeed = 1.0;
         fighter.affinities["fire"].currentValue = 0.0;
         fighter.affinities["fire"].experience = 0.0;
         terra::systems::AttributeProgressionEngine progression(data, fixture.balance);
@@ -1281,6 +1290,62 @@ int main() {
             check(strongEfficiency > 1.0,
                 "high strength finishes work faster than the baseline");
         }
+    }
+
+    // Learning formulas: Insight scaling, grade ceilings, method XP, passive growth.
+    {
+        auto learner = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7301);
+        learner.attributes["insight"].value = 30.0;
+        check(terra::systems::learningInsightFactor(fixture.balance, learner) > 1.5,
+            "insight above the threshold accelerates learning");
+        learner.attributes["insight"].value = 5.0;
+        checkNear(terra::systems::learningInsightFactor(fixture.balance, learner), 1.0,
+            1.0e-9, "insight at or below the threshold keeps the baseline factor");
+
+        terra::systems::AttributeProgressionEngine progression(data, fixture.balance);
+        learner.attributes["strength"].value = 4.0;
+        learner.attributes["strength"].experience = 0.0;
+        learner.attributes["strength"].potentialGrade = "C";
+        checkNear(progression.usualMaximum(learner, "strength"), 5.0, 1.0e-9,
+            "usual maximum is the grade ceiling times the human baseline");
+        const std::unordered_map<std::string, double> rates{{"strength", 200.0}};
+        progression.trainRates(learner, rates, 1.0);
+        checkNear(learner.attributes["strength"].value, 5.0, 1.0e-9,
+            "beyond-ceiling training advances at the reduced factor");
+
+        terra::core::CultivationMethodState methodState;
+        methodState.id = "azure_breath";
+        methodState.name = "Azure Breath Method";
+        methodState.masteryRank = 1;
+        methodState.talentMultiplier = 1.0;
+        methodState.activelyCultivated = true;
+        learner.cultivation.methods.push_back(methodState);
+        terra::systems::CultivationEngine cultivation(data, fixture.balance);
+        cultivation.awardMethodExperience(learner,
+            fixture.balance.cultivation.methodRankInitiateXp);
+        check(learner.cultivation.methods.front().masteryRank == 2,
+            "method XP raises mastery to Initiate at the threshold");
+        cultivation.awardMethodExperience(learner,
+            fixture.balance.cultivation.methodRankMasterXp);
+        check(learner.cultivation.methods.front().masteryRank == 3,
+            "method XP raises mastery to Master at the threshold");
+        learner.cultivation.methods.front().activelyCultivated = false;
+        cultivation.awardMethodExperience(learner, 1000.0);
+        check(learner.cultivation.methods.front().masteryRank == 3,
+            "method mastery is permanent while dormant");
+
+        const double maxBefore = learner.cultivation.maximumQi;
+        learner.needs.hunger = 0.0;
+        learner.needs.physicalFatigue = 100.0;
+        learner.needs.mentalFatigue = 100.0;
+        const double gained = cultivation.passiveTick(learner, 24.0, 1.0);
+        check(gained > 0.0 && learner.cultivation.maximumQi > maxBefore,
+            "passive tick grows maximum Qi over a day");
+        learner.needs.hunger = 90.0;
+        const double starvedGain = cultivation.passiveTick(learner, 24.0, 1.0);
+        checkNear(starvedGain, 0.0, 1.0e-12,
+            "severe hunger blocks passive cultivation");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

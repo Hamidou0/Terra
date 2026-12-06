@@ -4,6 +4,7 @@
 #include "core/Character.h"
 #include "core/Combat.h"
 #include "registry/GameDataRegistry.h"
+#include "systems/CultivationEngine.h"
 
 #include <string>
 
@@ -50,6 +51,7 @@ private:
 
     const registry::GameDataRegistry& data_;
     const config::BalanceConfig& balance_;
+    CultivationEngine cultivation_;
 };
 
 } // namespace terra::systems

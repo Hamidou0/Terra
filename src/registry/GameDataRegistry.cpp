@@ -99,6 +99,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(townTiersJson, "town_tiers.json");
         requireSchema(townsJson, "towns.json");
 
+        averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
+
         std::vector<AttributeDefinition> attributes;
         std::vector<GradeDefinition> grades;
         std::set<std::string> attributeIds;

@@ -10,6 +10,18 @@ struct CultivationMethodState {
     std::string id;
     std::string name;
     int masteryRank{0}; // 0=unlearned, 1=Novice, 2=Initiate, 3=Master
+    double methodExperience{0.0};
+    // Source quality the method was learned from: Poor..Heavenly ("" = baseline).
+    std::string sourceQuality;
+    bool flawed{false};
+    double flawSeverity{0.0}; // 0..1, meaningful only when flawed
+    bool flawRevealed{false};
+    // 0 incompatible, 1 straining, 2 stable, 3 compatible.
+    int compatibilityTier{2};
+    bool revealed{false};
+    double lifespanMultiplier{1.0};
+    double affinityTrainingMultiplier{1.0};
+    double comprehensionMultiplier{1.0};
     bool activelyCultivated{false};
     // Permanent per-character talent roll for this method. 0 means unrolled;
     // saves from older versions are migrated from the method's grade.
@@ -34,6 +46,13 @@ struct CultivationState {
     double breakthroughDifficulty{0.0};
     // Difficulty reduction from pills/treasures, consumed by the next attempt.
     double pendingBreakthroughReduction{0.0};
+    // Major-breakthrough mini-encounter: 0 none, 1 Dantian, 2 soul baptism,
+    // 3 heart demon. Target ids identify the pending realm/stage entry.
+    int breakthroughEncounterPhase{0};
+    std::string breakthroughEncounterRealmId;
+    std::string breakthroughEncounterStageId;
+    // Turns the character cannot act after a mid-combat realm regression.
+    int pendingActionLockTurns{0};
     std::vector<CultivationMethodState> methods;
 };
 

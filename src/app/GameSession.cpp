@@ -585,7 +585,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
     switch (command.type) {
         case core::CommandType::Meditate: {
             const auto meditation = cultivation_.meditate(character(), character().cultivation,
-                command.amount, 1.0);
+                command.amount, currentAmbientDensity());
             result.success = meditation.success;
             result.message = meditation.message;
             if (meditation.success) {
@@ -1007,7 +1007,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                       state_.activity.kind == core::ActivityKind::Sleep) &&
                     maybeBeginSleepDeprivationNap(1.0)) {
                     advanceHours(1.0, false);
-                    activityEngine_.advanceHour(character(), state_.activity, 1.0);
+                    activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity());
                     lastMessage = "Sleep deprivation forced a one-hour nap.";
                     ++advanced;
                     state_.activity.lastMessage = lastMessage;
@@ -1024,7 +1024,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         return result;
                     }
                 }
-                const auto step = activityEngine_.advanceHour(character(), state_.activity, 1.0);
+                const auto step = activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity());
                 if (!step.success) {
                     if (state_.activity.kind == core::ActivityKind::CombatStyleTraining &&
                         trainingFee.amount > 0)
@@ -1573,6 +1573,7 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         sleepDeprivationCheckHours_ = 0.0;
     needsEngine_.advanceHours(character(), hours, effectiveKind,
         state_.activity.sleepRecoveryMultiplier);
+    cultivation_.passiveTick(character(), hours, currentAmbientDensity());
     if (napStarted) {
         state_.activity.completedHours = std::min(state_.activity.totalHours,
             state_.activity.completedHours + std::max(1,
@@ -1606,6 +1607,7 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
             (projectedHour < 6 || projectedHour >= 22 ? core::ActivityKind::Sleep
                                                        : core::ActivityKind::Wait);
         needsEngine_.advanceHours(npc.character, hours, kind);
+        cultivation_.passiveTick(npc.character, hours, ambientForTown(npc.settlementId));
     }
     state_.hoursIntoDay += hours;
     while (state_.hoursIntoDay >= 24.0) {
@@ -1716,6 +1718,15 @@ void GameSession::ensureTownContent() {
             }
         }
     }
+}
+
+double GameSession::ambientForTown(const std::string& townId) const {
+    const auto* town = townEngine_.town(townId);
+    return town ? std::max(0.0, town->ambientQi) : 1.0;
+}
+
+double GameSession::currentAmbientDensity() const {
+    return ambientForTown(state_.currentTownId);
 }
 
 void GameSession::advanceDay() {

@@ -18,7 +18,7 @@ std::string fixed(double value, int precision = 2) {
 
 TechniqueProgressionEngine::TechniqueProgressionEngine(const registry::GameDataRegistry& data,
                                                        const config::BalanceConfig& balance)
-    : data_(data), balance_(balance) {}
+    : data_(data), balance_(balance), cultivation_(data, balance) {}
 
 core::TechniqueMasteryState& TechniqueProgressionEngine::ensureState(
     core::Character& character, const registry::TechniqueDefinition& technique) const {
@@ -61,7 +61,9 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     const int baseRank = std::max(1, technique.rank);
     const double rankMultiplier = std::pow(std::max(0.0, balance_.technique.rankStatMultiplier),
         std::max(0, state.rank - baseRank));
-    const double statMultiplier = masteryMultiplier * rankMultiplier;
+    const double flawFactor = state.flawed
+        ? std::clamp(1.0 - 0.30 * std::clamp(state.flawSeverity, 0.0, 1.0), 0.05, 1.0) : 1.0;
+    const double statMultiplier = masteryMultiplier * rankMultiplier * flawFactor;
     const double speedMultiplier = std::max(0.0,
         1.0 + state.masteryLevel * balance_.technique.masterySpeedPerLevel);
 
@@ -70,7 +72,13 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     if (!technique.elementId.empty()) {
         const auto affinity = character.affinities.find(technique.elementId);
         if (affinity != character.affinities.end()) {
-            const double value = std::max(0.0, affinity->second.currentValue);
+            bool suppressed = false;
+            for (const auto& injury : character.injuries)
+                if (injury.severity != core::InjurySeverity::Minor &&
+                    injury.healingHoursRemaining > 0.0)
+                    suppressed = true;
+            const double value = std::max(0.0, affinity->second.currentValue) *
+                (suppressed ? balance_.affinity.injurySuppressionFactor : 1.0);
             elementMultiplier = 1.0 + value * balance_.affinity.techniqueDamagePerPoint;
             qiCostMultiplier = std::max(balance_.affinity.techniqueMinimumQiCostMultiplier,
                 1.0 - value * balance_.affinity.techniqueQiCostReductionPerPoint);
@@ -127,7 +135,11 @@ TechniqueMasteryGain TechniqueProgressionEngine::awardUse(core::Character& chara
         result.message = "Unknown technique: " + techniqueId + ".";
         return result;
     }
-    return awardExperience(character, *technique, balance_.technique.masteryXpPerUse);
+    auto result = awardExperience(character, *technique, balance_.technique.masteryXpPerUse);
+    cultivation_.awardMethodExperience(character, balance_.cultivation.methodXpPerCombatUse);
+    for (const auto& [attributeId, rate] : technique->attributeXpPerHour)
+        character.attributeCreationXp[attributeId] += rate;
+    return result;
 }
 
 TechniqueMasteryGain TechniqueProgressionEngine::awardTraining(core::Character& character,
@@ -145,8 +157,11 @@ TechniqueMasteryGain TechniqueProgressionEngine::awardTraining(core::Character& 
         result.message = "Choose a positive training duration.";
         return result;
     }
-    return awardExperience(character, *technique,
+    auto result = awardExperience(character, *technique,
         balance_.technique.masteryXpPerTrainingHour * hours);
+    for (const auto& [attributeId, rate] : technique->attributeXpPerHour)
+        character.attributeCreationXp[attributeId] += rate * hours;
+    return result;
 }
 
 TechniqueMasteryGain TechniqueProgressionEngine::awardExperience(
@@ -157,7 +172,10 @@ TechniqueMasteryGain TechniqueProgressionEngine::awardExperience(
     result.previousLevel = state.masteryLevel;
     result.previousRank = state.rank;
 
-    const double gained = std::max(0.0, std::isfinite(experience) ? experience : 0.0);
+    double gained = std::max(0.0, std::isfinite(experience) ? experience : 0.0);
+    gained *= learningInsightFactor(balance_, character);
+    if (state.flawed)
+        gained *= std::clamp(1.0 - 0.30 * std::clamp(state.flawSeverity, 0.0, 1.0), 0.05, 1.0);
     result.experienceGained = gained;
     state.masteryExperience += gained;
 

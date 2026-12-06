@@ -68,6 +68,47 @@ struct CultivationBalance {
     // attribute XP. Per-attribute credit is capped for the whole encounter.
     double combatTechniqueXpHoursPerUse{1.0};
     double combatTechniqueXpAttributeHourCap{10.0};
+    // Shared Insight learning factor: baseline + effective Insight / divisor,
+    // applied only above the threshold.
+    double learningInsightBaseline{1.0};
+    double learningInsightDivisor{20.0};
+    double learningInsightThreshold{10.0};
+    // XP beyond an attribute grade's usual maximum advances at this fraction.
+    double beyondCeilingFactor{0.25};
+    // Method XP from actively cultivating the method.
+    double methodXpPerMeditationHour{1.0};
+    double methodXpPerCombatUse{0.25};
+    double methodXpPerBreakthrough{5.0};
+    double methodRankInitiateXp{50.0};
+    double methodRankMasterXp{150.0};
+    double methodRankInitiateMultiplier{1.15};
+    double methodRankMasterMultiplier{1.30};
+    double methodIncompatibleMultiplier{0.50};
+    double methodStrainingMultiplier{0.85};
+    double methodCompatibleMultiplier{1.05};
+    // Passive cultivation: fraction of maximum Qi gained per full day.
+    double passiveMaxQiFractionPerDay{0.001};
+    // Meditation bonus per matching elemental lean at a location.
+    double ambientElementalBonusPerLean{0.15};
+    // Dynamic breakthrough threshold adjustments.
+    double breakthroughThresholdRootGradeScale{0.02};
+    double breakthroughThresholdTalentDivisor{10.0};
+    double breakthroughThresholdComprehensionDivisor{20.0};
+    double lawComprehensionDivisor{20.0};
+
+    struct SourceQualityBalance {
+        double learningMultiplier{1.0};
+        double flawChance{0.0};
+    };
+    // Source-quality ladder: Poor..Heavenly.
+    std::unordered_map<std::string, SourceQualityBalance> sourceQualities{
+        {"Poor", {0.60, 0.35}},
+        {"Common", {1.00, 0.15}},
+        {"Good", {1.30, 0.05}},
+        {"Excellent", {1.70, 0.01}},
+        {"Profound", {2.20, 0.0}},
+        {"Heavenly", {3.00, 0.0}}
+    };
 
     // A character with no active method cultivates at this fraction of a
     // baseline (C-grade) method. C-grade talent is around 1.0.
@@ -234,6 +275,18 @@ struct AffinityBalance {
     double techniqueDamagePerPoint{0.02};
     double techniqueQiCostReductionPerPoint{0.01};
     double techniqueMinimumQiCostMultiplier{0.5};
+    double xpPerEnvironmentHour{1.0};
+    // Effective affinity multiplier while a severe/critical injury is unhealed.
+    double injurySuppressionFactor{0.5};
+    double learningSpeedGrowthPerXp{0.001};
+    double comprehensionGrowthPerXp{0.001};
+    double resistanceGrowthPerHit{0.005};
+    double secondaryMaximum{3.0};
+    // Spiritual Root composition specialization bonuses.
+    double rootSpecializationNeutral{1.10};
+    double rootSpecializationOne{1.50};
+    double rootSpecializationTwo{1.25};
+    double rootSpecializationThree{1.15};
 };
 
 struct TechniqueBalance {
@@ -250,6 +303,12 @@ struct TechniqueBalance {
     // Use/training can evolve a technique to this rank. Higher ranks require
     // manual or authored content and are intentionally not automatic.
     int maxRankFromUse{2};
+    int maxRankFromManual{5};
+    // Technique creation meters: cost of the next creation level.
+    double creationXpBasePerLevel{20.0};
+    double creationXpLevelScale{10.0};
+    // Total stat budget granted per creation level spent.
+    double creationBudgetPerLevel{10.0};
 };
 
 struct ExchangeBalance {

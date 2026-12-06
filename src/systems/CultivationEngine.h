@@ -13,6 +13,11 @@ namespace terra::systems {
 // so older saves migrate without rerolling every load.
 double methodTalentFallback(const config::BalanceConfig& balance, const std::string& grade);
 double rollMethodTalent(const config::BalanceConfig& balance, const std::string& grade);
+// Shared Insight learning factor (1.0 at/below the configured threshold).
+double learningInsightFactor(const config::BalanceConfig& balance, const core::Character& character);
+// Rank/flaw/compatibility factor for one method state.
+double cultivationMethodFactor(const config::BalanceConfig& balance,
+                              const core::CultivationMethodState& method);
 
 class CultivationEngine {
 public:
@@ -23,12 +28,20 @@ public:
     terra::core::CultivationResult meditate(terra::core::Character& character,
                                             terra::core::CultivationState& state,
                                             double hours,
-                                            double ambientQiDensity);
+                                            double ambientQiDensity,
+                                            double elementalFactor = 1.0);
     // Non-mutating preview of the actual gains a meditation would produce.
     terra::core::CultivationResult estimateMeditation(const terra::core::Character& character,
                                                       const terra::core::CultivationState& state,
                                                       double hours,
-                                                      double ambientQiDensity) const;
+                                                      double ambientQiDensity,
+                                                      double elementalFactor = 1.0) const;
+    // Grants method XP to the actively cultivated method (scaled by talent,
+    // source quality, flaws, and compatibility). Returns XP actually applied.
+    double awardMethodExperience(terra::core::Character& character, double amount);
+    // Slow passive capacity growth over world time. Returns max Qi gained.
+    double passiveTick(terra::core::Character& character, double hours,
+                       double ambientQiDensity);
     double restoreQi(terra::core::Character& character, double elapsedHours, bool inCombat);
     double calculateQiRecoveryPerDay(const terra::core::Character& character) const;
     terra::core::CultivationResult attemptBreakthrough(terra::core::Character& character,

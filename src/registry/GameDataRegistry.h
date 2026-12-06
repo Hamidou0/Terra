@@ -40,6 +40,7 @@ public:
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
     const CraftingRegistry& crafting() const { return crafting_; }
+    double averageHumanNumericValue() const { return averageHumanNumericValue_; }
 
     const AnatomyNodeDefinition* anatomyNode(const std::string& id) const;
     const MethodDefinition* method(const std::string& id) const;
@@ -71,6 +72,7 @@ private:
     std::vector<TownTierDefinition> townTiers_;
     std::vector<TownDefinition> towns_;
     SpiritualRootRules spiritualRootRules_;
+    double averageHumanNumericValue_{5.0};
     std::vector<RealmDefinition> realms_;
     CraftingRegistry crafting_;
 };

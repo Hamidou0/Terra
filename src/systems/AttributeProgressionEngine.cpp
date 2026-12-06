@@ -36,8 +36,18 @@ double AttributeProgressionEngine::potentialGrowthMultiplier(const core::Charact
     return grade ? std::max(0.0, grade->growthMultiplier) : 1.0;
 }
 
+double AttributeProgressionEngine::usualMaximum(const core::Character& character,
+                                                const std::string& attributeId) const {
+    const auto found = character.attributes.find(attributeId);
+    if (found == character.attributes.end()) return 0.0;
+    const auto* grade = data_.grade(found->second.potentialGrade);
+    return data_.averageHumanNumericValue() *
+        (grade ? std::max(0.0, grade->maximumMultiplier) : 1.0);
+}
+
 double AttributeProgressionEngine::estimateValueGain(const core::AttributeState& state,
-                                                     double experienceApplied) const {
+                                                     double experienceApplied,
+                                                     double usualMaximum) const {
     if (!std::isfinite(experienceApplied) || experienceApplied <= 0.0) return 0.0;
     double value = state.value;
     double experience = state.experience + experienceApplied;
@@ -45,8 +55,15 @@ double AttributeProgressionEngine::estimateValueGain(const core::AttributeState&
     while (true) {
         const double threshold = balance_.cultivation.attributeXpBasePerLevel +
             value * balance_.cultivation.attributeXpValueScale;
-        if (threshold <= 0.0 || experience < threshold) break;
-        experience -= threshold;
+        if (threshold <= 0.0) break;
+        double cost = threshold;
+        if (value >= usualMaximum) {
+            const double beyond = balance_.cultivation.beyondCeilingFactor;
+            if (beyond <= 0.0) break;
+            cost = threshold / beyond;
+        }
+        if (experience < cost) break;
+        experience -= cost;
         value += 1.0;
         gained += 1.0;
     }
@@ -65,8 +82,10 @@ void AttributeProgressionEngine::appendEstimate(const registry::TechniqueDefinit
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        gain.experienceApplied = gain.rawExperience * potentialGrowthMultiplier(character, attributeId);
-        gain.valueGained = estimateValueGain(found->second, gain.experienceApplied);
+        gain.experienceApplied = gain.rawExperience * potentialGrowthMultiplier(character, attributeId) *
+            learningInsightFactor(balance_, character);
+        gain.valueGained = estimateValueGain(found->second, gain.experienceApplied,
+            usualMaximum(character, attributeId));
         result.gains.push_back(std::move(gain));
     }
 }
@@ -124,10 +143,12 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        const double multiplier = potentialGrowthMultiplier(character, attributeId);
+        const double multiplier = potentialGrowthMultiplier(character, attributeId) *
+            learningInsightFactor(balance_, character);
         gain.experienceApplied = gain.rawExperience * multiplier;
         gain.valueGained = cultivation_.trainAttribute(character, attributeId,
             gain.rawExperience, multiplier);
+        character.attributeCreationXp[attributeId] += gain.rawExperience;
         result.gains.push_back(std::move(gain));
     }
 
@@ -162,8 +183,10 @@ AttributeProgressionResult AttributeProgressionEngine::estimateRates(
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        gain.experienceApplied = gain.rawExperience * potentialGrowthMultiplier(character, attributeId);
-        gain.valueGained = estimateValueGain(found->second, gain.experienceApplied);
+        gain.experienceApplied = gain.rawExperience * potentialGrowthMultiplier(character, attributeId) *
+            learningInsightFactor(balance_, character);
+        gain.valueGained = estimateValueGain(found->second, gain.experienceApplied,
+            usualMaximum(character, attributeId));
         result.gains.push_back(std::move(gain));
     }
     if (result.gains.empty()) {
@@ -192,10 +215,12 @@ AttributeProgressionResult AttributeProgressionEngine::trainRates(
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        const double multiplier = potentialGrowthMultiplier(character, attributeId);
+        const double multiplier = potentialGrowthMultiplier(character, attributeId) *
+            learningInsightFactor(balance_, character);
         gain.experienceApplied = gain.rawExperience * multiplier;
         gain.valueGained = cultivation_.trainAttribute(character, attributeId,
             gain.rawExperience, multiplier);
+        character.attributeCreationXp[attributeId] += gain.rawExperience;
         result.gains.push_back(std::move(gain));
     }
     if (result.gains.empty()) {
@@ -245,10 +270,12 @@ AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
         gain.creditedHours = credited;
         gain.rawExperience = rate * credited;
         if (credited > 0.0) {
-            const double multiplier = potentialGrowthMultiplier(character, attributeId);
+            const double multiplier = potentialGrowthMultiplier(character, attributeId) *
+                learningInsightFactor(balance_, character);
             gain.experienceApplied = gain.rawExperience * multiplier;
             gain.valueGained = cultivation_.trainAttribute(character, attributeId,
                 gain.rawExperience, multiplier);
+            character.attributeCreationXp[attributeId] += gain.rawExperience;
             combatHoursByAttribute_[attributeId] = creditedBefore + credited;
         }
         gain.capped = credited < hoursPerUse;

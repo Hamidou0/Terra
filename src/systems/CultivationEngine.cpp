@@ -16,7 +16,25 @@ double attribute(const terra::core::Character& character, const std::string& id,
     return value == 0.0 ? fallback : value;
 }
 
-double activeMethodMultiplier(const terra::core::CultivationState& state, const std::string& attributeId) {
+double methodStateFactor(const config::BalanceConfig& balance,
+                         const terra::core::CultivationMethodState& method) {
+    double factor = 1.0;
+    if (method.masteryRank >= 3) factor *= balance.cultivation.methodRankMasterMultiplier;
+    else if (method.masteryRank >= 2) factor *= balance.cultivation.methodRankInitiateMultiplier;
+    if (method.flawed)
+        factor *= std::clamp(1.0 - 0.30 * std::clamp(method.flawSeverity, 0.0, 1.0), 0.05, 1.0);
+    switch (method.compatibilityTier) {
+    case 0: factor *= balance.cultivation.methodIncompatibleMultiplier; break;
+    case 1: factor *= balance.cultivation.methodStrainingMultiplier; break;
+    case 3: factor *= balance.cultivation.methodCompatibleMultiplier; break;
+    default: break;
+    }
+    return std::max(0.0, factor);
+}
+
+double activeMethodMultiplier(const config::BalanceConfig& balance,
+                              const terra::core::CultivationState& state,
+                              const std::string& attributeId) {
     double result = 1.0;
     for (const auto& method : state.methods) {
         if (!method.activelyCultivated) continue;
@@ -24,6 +42,7 @@ double activeMethodMultiplier(const terra::core::CultivationState& state, const 
         if (found != method.attributeGrowthMultipliers.end()) result *= found->second;
         if (attributeId == "qi_capacity") result *= method.qiCapacityMultiplier;
         if (attributeId == "qi_recovery") result *= method.qiRecoveryMultiplier;
+        result *= methodStateFactor(balance, method);
         break;
     }
     return result;
@@ -51,6 +70,71 @@ double rollMethodTalent(const config::BalanceConfig& balance, const std::string&
     const auto* range = talentRange(balance, grade);
     if (!range) return 1.0;
     return std::uniform_real_distribution<double>(range->first, range->second)(rng());
+}
+
+double cultivationMethodFactor(const config::BalanceConfig& balance,
+                               const core::CultivationMethodState& method) {
+    return methodStateFactor(balance, method);
+}
+
+double learningInsightFactor(const config::BalanceConfig& balance,
+                             const core::Character& character) {
+    const double insight = core::effectiveAttributeValue(character, "insight");
+    const double threshold = balance.cultivation.learningInsightThreshold;
+    if (insight <= threshold) return std::max(0.0, balance.cultivation.learningInsightBaseline);
+    return std::max(0.0, balance.cultivation.learningInsightBaseline) +
+        (insight - threshold) / std::max(0.001, balance.cultivation.learningInsightDivisor);
+}
+
+double CultivationEngine::awardMethodExperience(terra::core::Character& character,
+                                                double amount) {
+    if (!std::isfinite(amount) || amount <= 0.0) return 0.0;
+    auto& methods = character.cultivation.methods;
+    auto method = std::find_if(methods.begin(), methods.end(),
+        [](const core::CultivationMethodState& entry) { return entry.activelyCultivated; });
+    if (method == methods.end()) return 0.0;
+    double quality = 1.0;
+    const auto qualityIt = balance_.cultivation.sourceQualities.find(method->sourceQuality);
+    if (qualityIt != balance_.cultivation.sourceQualities.end())
+        quality = qualityIt->second.learningMultiplier;
+    double factor = activeMethodTalent(character.cultivation) * quality;
+    if (method->flawed)
+        factor *= std::clamp(1.0 - 0.30 * std::clamp(method->flawSeverity, 0.0, 1.0), 0.05, 1.0);
+    switch (method->compatibilityTier) {
+    case 0: factor *= balance_.cultivation.methodIncompatibleMultiplier; break;
+    case 1: factor *= balance_.cultivation.methodStrainingMultiplier; break;
+    case 3: factor *= balance_.cultivation.methodCompatibleMultiplier; break;
+    default: break;
+    }
+    const double applied = amount * std::max(0.0, factor);
+    method->methodExperience += applied;
+    int rank = std::max(1, method->masteryRank);
+    if (method->methodExperience >= balance_.cultivation.methodRankMasterXp) rank = 3;
+    else if (method->methodExperience >= balance_.cultivation.methodRankInitiateXp) rank = std::max(rank, 2);
+    method->masteryRank = rank;
+    return applied;
+}
+
+double CultivationEngine::passiveTick(terra::core::Character& character, double hours,
+                                      double ambientQiDensity) {
+    if (!std::isfinite(hours) || hours <= 0.0) return 0.0;
+    if (character.needs.hunger >= 80.0 || character.needs.limitingFatigue() <= 0.0) return 0.0;
+    auto& state = character.cultivation;
+    const double talent = cultivationTalentMultiplier(state);
+    const double root = std::max(0.0, character.spiritualRoot.currentValue);
+    const double rootFactor = std::max(0.05,
+        balance_.cultivation.meditationRootBaseline +
+            root / std::max(0.001, balance_.cultivation.meditationRootDivisor));
+    const double ambientFactor = std::max(0.0, 0.5 + 0.5 * std::max(0.0, ambientQiDensity));
+    const double gain = state.maximumQi * balance_.cultivation.passiveMaxQiFractionPerDay *
+        (hours / 24.0) * std::max(0.0, talent) * rootFactor *
+        currentQiGrowthMultiplier(state) * ambientFactor;
+    if (gain <= 0.0) return 0.0;
+    state.maximumQi += gain;
+    state.currentQi = std::min(state.maximumQi, state.currentQi + gain);
+    state.qiExperience += balance_.cultivation.passiveQiExperiencePerDay * (hours / 24.0) *
+        std::max(0.0, talent) * currentQiGrowthMultiplier(state);
+    return gain;
 }
 
 const terra::core::CultivationMethodState* CultivationEngine::activeMethod(
@@ -94,7 +178,7 @@ bool CultivationEngine::switchActiveMethod(terra::core::Character& character, co
 
 terra::core::CultivationResult CultivationEngine::estimateMeditation(
     const terra::core::Character& character, const terra::core::CultivationState& state,
-    double hours, double ambientQiDensity) const {
+    double hours, double ambientQiDensity, double elementalFactor) const {
     terra::core::CultivationResult result;
     if (!std::isfinite(hours) || hours <= 0.0 || !std::isfinite(ambientQiDensity) || ambientQiDensity < 0.0) {
         result.message = "Meditation requires positive time and non-negative ambient Qi.";
@@ -125,23 +209,24 @@ terra::core::CultivationResult CultivationEngine::estimateMeditation(
         balance_.cultivation.meditationDivineSenseBaseline +
         std::max(0.0, divineSense) / balance_.cultivation.meditationDivineSenseDivisor);
     const double talentMultiplier = cultivationTalentMultiplier(state);
-    const double capacityMultiplier = activeMethodMultiplier(state, "qi_capacity") * talentMultiplier;
-    const double recoveryMultiplier = activeMethodMultiplier(state, "qi_recovery") * talentMultiplier;
+    const double capacityMultiplier = activeMethodMultiplier(balance_, state, "qi_capacity") * talentMultiplier;
+    const double recoveryMultiplier = activeMethodMultiplier(balance_, state, "qi_recovery") * talentMultiplier;
     const double realmGrowthMultiplier = currentQiGrowthMultiplier(state);
 
     // Cultivation capacity grows from root quality, spiritual essence, body
     // foundation, comprehension, and the active method. Capacity is applied
     // before Qi intake so meditating at full capacity still visibly deepens the
     // Dantian. The current major realm's growth multiplier scales both gains.
+    const double elemental = std::max(0.0, elementalFactor);
     result.maximumQiGained = std::max(0.0, hours *
         balance_.cultivation.maximumQiGrowthBasePerHour * gradeMultiplier *
         rootMultiplier * essenceMultiplier * constitutionMultiplier *
-        insightMultiplier * capacityMultiplier * realmGrowthMultiplier);
+        insightMultiplier * capacityMultiplier * realmGrowthMultiplier) * elemental;
 
     result.qiPotential = hours *
         (balance_.cultivation.meditationBaseRate + ambientQiDensity * balance_.cultivation.meditationAmbientScale) *
         gradeMultiplier * rootMultiplier * controlMultiplier * essenceMultiplier *
-        divineSenseMultiplier * recoveryMultiplier * realmGrowthMultiplier;
+        divineSenseMultiplier * recoveryMultiplier * realmGrowthMultiplier * elemental;
     const double newMaximumQi = state.maximumQi + result.maximumQiGained;
     const double capacityRoom = std::max(0.0, newMaximumQi - state.currentQi);
     result.qiGained = std::min(capacityRoom, result.qiPotential);
@@ -152,10 +237,12 @@ terra::core::CultivationResult CultivationEngine::estimateMeditation(
 
 terra::core::CultivationResult CultivationEngine::meditate(terra::core::Character& character,
                                                             terra::core::CultivationState& state,
-                                                            double hours, double ambientQiDensity) {
-    auto result = estimateMeditation(character, state, hours, ambientQiDensity);
+                                                            double hours, double ambientQiDensity,
+                                                            double elementalFactor) {
+    auto result = estimateMeditation(character, state, hours, ambientQiDensity, elementalFactor);
     if (!result.success) return result;
 
+    awardMethodExperience(character, hours * balance_.cultivation.methodXpPerMeditationHour);
     state.maximumQi += result.maximumQiGained;
     state.currentQi += result.qiGained;
 
@@ -178,7 +265,7 @@ double CultivationEngine::calculateQiRecoveryPerDay(const terra::core::Character
     const double control = balance_.cultivation.qiRecoveryControlBaseline +
         qiControl / std::max(0.001, balance_.cultivation.qiRecoveryControlDivisor);
     return rootPotential * control *
-        activeMethodMultiplier(character.cultivation, "qi_recovery") *
+        activeMethodMultiplier(balance_, character.cultivation, "qi_recovery") *
         cultivationTalentMultiplier(character.cultivation) *
         currentQiGrowthMultiplier(character.cultivation) *
         std::max(0.0, 1.0 + character.anatomy.effect("qiRecovery", false));
@@ -258,7 +345,7 @@ double CultivationEngine::breakthroughChance(const terra::core::Character& chara
     const double root = character.spiritualRoot.currentValue;
     const double talent = activeMethodTalent(state);
     const double method = (talent > 0.0 ? talent : 1.0) *
-        activeMethodMultiplier(state, "breakthrough");
+        activeMethodMultiplier(balance_, state, "breakthrough");
     const double chance = destination->baseSuccessChance * curve *
         (balance_.cultivation.breakthroughInsightBaseline +
          insight / balance_.cultivation.breakthroughInsightDivisor) *
@@ -420,11 +507,22 @@ double CultivationEngine::trainAttribute(terra::core::Character& character, cons
     if (found == character.attributes.end() || experience <= 0.0 || gradeGrowthMultiplier <= 0.0) return 0.0;
     auto& state = found->second;
     const double previousValue = state.value;
+    const auto* grade = data_.grade(state.potentialGrade);
+    const double usualMaximum = data_.averageHumanNumericValue() *
+        (grade ? std::max(0.0, grade->maximumMultiplier) : 1.0);
     state.experience += experience * gradeGrowthMultiplier;
-    while (state.experience >= balance_.cultivation.attributeXpBasePerLevel +
-        state.value * balance_.cultivation.attributeXpValueScale) {
-        state.experience -= balance_.cultivation.attributeXpBasePerLevel +
+    while (true) {
+        const double threshold = balance_.cultivation.attributeXpBasePerLevel +
             state.value * balance_.cultivation.attributeXpValueScale;
+        if (threshold <= 0.0) break;
+        double cost = threshold;
+        if (state.value >= usualMaximum) {
+            const double beyond = balance_.cultivation.beyondCeilingFactor;
+            if (beyond <= 0.0) break;
+            cost = threshold / beyond;
+        }
+        if (state.experience < cost) break;
+        state.experience -= cost;
         state.value += 1.0;
     }
     return state.value - previousValue;

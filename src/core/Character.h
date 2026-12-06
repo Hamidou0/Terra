@@ -32,6 +32,34 @@ struct TechniqueMasteryState {
     int rank{1};
     int masteryLevel{0};
     double masteryExperience{0.0};
+    bool flawed{false};
+    double flawSeverity{0.0};
+    // Rank at which the technique was learned (reserved for observed learning).
+    int sourceRank{1};
+};
+
+// Character-local technique created or derived through the creation system.
+// Mirrors the registry technique fields the engines need.
+struct CustomTechniqueState {
+    std::string id;
+    std::string name;
+    std::string role{"offense"};
+    std::string description;
+    std::string elementId;
+    std::string combatStyleId;
+    int requiredStyleLevel{0};
+    double qiCost{0.0};
+    double staminaCost{0.0};
+    double speed{1.0};
+    double physicalDamage{0.0};
+    double soulDamage{0.0};
+    double physicalDefense{0.0};
+    double soulDefense{0.0};
+    int rank{1};
+    int maxLevel{10};
+    std::unordered_map<std::string, double> attributeXpPerHour;
+    std::vector<std::string> combatAnatomyNodes;
+    std::string derivedFromId;
 };
 
 struct AffinityState {
@@ -90,6 +118,11 @@ struct Character {
     std::vector<std::string> learnedCombatSkills;
     std::unordered_map<std::string, TechniqueMasteryState> techniqueMastery;
     std::unordered_map<std::string, CombatStyleState> combatStyles;
+    // Technique-creation meters keyed by attribute id / element id.
+    std::unordered_map<std::string, double> attributeCreationXp;
+    std::unordered_map<std::string, double> affinityCreationXp;
+    std::vector<CustomTechniqueState> customTechniques;
+    int rootMutationCount{0};
     std::vector<Injury> injuries;
     std::vector<std::string> rememberedKnowledge;
 };

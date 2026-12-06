@@ -1,5 +1,9 @@
 #include "AffinityProgressionEngine.h"
 
+#include "systems/CultivationEngine.h"
+
+#include <algorithm>
+
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -23,6 +27,66 @@ AffinityProgressionEngine::AffinityProgressionEngine(const registry::GameDataReg
 double AffinityProgressionEngine::gradeGrowthMultiplier(const core::AffinityState& affinity) const {
     const auto* grade = data_.grade(affinity.grade);
     return grade ? std::max(0.0, grade->growthMultiplier) : 1.0;
+}
+
+double AffinityProgressionEngine::rootSpecializationFactor(const core::Character& character,
+                                                           const std::string& elementId) const {
+    const auto& root = character.spiritualRoot;
+    const std::size_t count = root.elementalLeanings.size();
+    if (root.neutral || count == 0) return balance_.affinity.rootSpecializationNeutral;
+    const bool leaning = std::find(root.elementalLeanings.begin(), root.elementalLeanings.end(),
+        elementId) != root.elementalLeanings.end();
+    if (!leaning) return 1.0;
+    if (count == 1) return balance_.affinity.rootSpecializationOne;
+    if (count == 2) return balance_.affinity.rootSpecializationTwo;
+    return balance_.affinity.rootSpecializationThree;
+}
+
+double AffinityProgressionEngine::learningFactor(const core::Character& character,
+                                                 const core::AffinityState& affinity,
+                                                 const std::string& elementId) const {
+    double factor = std::max(0.0, affinity.learningSpeed);
+    if (factor <= 0.0) factor = gradeGrowthMultiplier(affinity);
+    factor *= learningInsightFactor(balance_, character);
+    const double comprehension = std::clamp(affinity.comprehension, 0.0,
+        std::max(0.1, balance_.affinity.secondaryMaximum));
+    factor *= 0.5 + 0.5 * comprehension;
+    factor *= rootSpecializationFactor(character, elementId);
+    for (const auto& method : character.cultivation.methods) {
+        if (!method.activelyCultivated) continue;
+        factor *= std::max(0.0, method.affinityTrainingMultiplier) *
+            cultivationMethodFactor(balance_, method);
+        break;
+    }
+    return std::max(0.0, factor);
+}
+
+double AffinityProgressionEngine::effectiveValue(const core::Character& character,
+                                                 const core::AffinityState& affinity) const {
+    bool suppressed = false;
+    for (const auto& injury : character.injuries)
+        if (injury.severity != core::InjurySeverity::Minor &&
+            injury.healingHoursRemaining > 0.0)
+            suppressed = true;
+    return std::max(0.0, affinity.currentValue) *
+        (suppressed ? balance_.affinity.injurySuppressionFactor : 1.0);
+}
+
+AffinityGain AffinityProgressionEngine::awardEnvironment(core::Character& character,
+                                                         const std::string& elementId,
+                                                         double hours) {
+    if (!std::isfinite(hours) || hours <= 0.0) return {};
+    return apply(character, elementId,
+        balance_.affinity.xpPerEnvironmentHour * hours, "Environment");
+}
+
+double AffinityProgressionEngine::awardResistance(core::Character& character,
+                                                  const std::string& elementId, double hits) {
+    const auto found = character.affinities.find(elementId);
+    if (found == character.affinities.end() || hits <= 0.0) return 0.0;
+    found->second.resistance = std::min(balance_.affinity.secondaryMaximum,
+        found->second.resistance + balance_.affinity.resistanceGrowthPerHit * hits);
+    return found->second.resistance;
 }
 
 double AffinityProgressionEngine::maximumValue(const core::AffinityState& affinity) const {
@@ -57,7 +121,7 @@ AffinityGain AffinityProgressionEngine::estimateStudy(const core::Character& cha
     result.value = found->second.currentValue;
     result.maximumValue = maximumValue(found->second);
     result.experienceApplied = balance_.affinity.xpPerStudyHour * hours *
-        gradeGrowthMultiplier(found->second);
+        learningFactor(character, found->second, elementId);
     double experience = found->second.experience + result.experienceApplied;
     while (result.value < result.maximumValue) {
         const double threshold = balance_.affinity.xpBasePerLevel +
@@ -114,8 +178,10 @@ AffinityGain AffinityProgressionEngine::apply(core::Character& character,
     result.elementName = element ? element->name : elementId;
     result.previousValue = affinity.currentValue;
     result.maximumValue = maximumValue(affinity);
-    result.experienceApplied = std::max(0.0, rawExperience) * gradeGrowthMultiplier(affinity);
+    result.experienceApplied = std::max(0.0, rawExperience) *
+        learningFactor(character, affinity, elementId);
     affinity.experience += result.experienceApplied;
+    character.affinityCreationXp[elementId] += result.experienceApplied;
 
     while (affinity.currentValue < result.maximumValue) {
         const double threshold = balance_.affinity.xpBasePerLevel +
@@ -125,6 +191,11 @@ AffinityGain AffinityProgressionEngine::apply(core::Character& character,
         affinity.currentValue += 1.0;
         result.valueGained += 1.0;
     }
+    const double secondaryCap = std::max(0.1, balance_.affinity.secondaryMaximum);
+    affinity.learningSpeed = std::min(secondaryCap, affinity.learningSpeed +
+        balance_.affinity.learningSpeedGrowthPerXp * result.experienceApplied);
+    affinity.comprehension = std::min(secondaryCap, affinity.comprehension +
+        balance_.affinity.comprehensionGrowthPerXp * (1.0 + result.valueGained));
     // Keep the bar bounded at the ceiling instead of accumulating unusable XP.
     if (affinity.currentValue >= result.maximumValue) {
         affinity.currentValue = result.maximumValue;

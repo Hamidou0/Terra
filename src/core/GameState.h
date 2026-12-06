@@ -51,6 +51,12 @@ struct GameState {
     // organizationId -> task ids currently posted for members.
     std::unordered_map<std::string, std::vector<std::string>> organizationTaskPostings;
     long long organizationTasksPostedDay{0};
+    // NPC id -> favor points earned through jobs, gifts, and lessons.
+    std::unordered_map<std::string, int> npcFavor;
+    // Outdoor location id when outside town proper; empty means town center.
+    std::string currentLocationId;
+    // Discover target key -> world day it was last attempted.
+    std::unordered_map<std::string, long long> discoveryLastDay;
     Character character;
     WorldSimulation world;
     CraftingState crafting;

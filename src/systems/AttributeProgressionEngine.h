@@ -43,6 +43,9 @@ public:
 
     double potentialGrowthMultiplier(const core::Character& character,
                                      const std::string& attributeId) const;
+    // Grade usual maximum for an attribute (average human value x grade cap).
+    double usualMaximum(const core::Character& character,
+                        const std::string& attributeId) const;
 
     // Non-mutating preview of a deliberate training session.
     AttributeProgressionResult estimateTechniqueTraining(const core::Character& character,
@@ -74,7 +77,8 @@ public:
     static std::string formatGains(const AttributeProgressionResult& result);
 
 private:
-    double estimateValueGain(const core::AttributeState& state, double experienceApplied) const;
+    double estimateValueGain(const core::AttributeState& state, double experienceApplied,
+                             double usualMaximum) const;
     void appendEstimate(const registry::TechniqueDefinition& technique, double hours,
                         const core::Character& character, AttributeProgressionResult& result) const;
 
