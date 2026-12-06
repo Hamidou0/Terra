@@ -1121,6 +1121,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 animal.growDays = std::max(0, item.value("growDays", 0));
                 animal.capacityCost = std::max(1, item.value("capacityCost", 1));
                 animal.feedItemId = item.value("feedItemId", std::string{});
+                animal.price = std::max(0, item.value("price", 0));
+                animal.currency = item.value("currency", std::string{"gold"});
+                animal.breedDays = std::max(0, item.value("breedDays", 0));
                 animals.push_back(std::move(animal));
             }
         }

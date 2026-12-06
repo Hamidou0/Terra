@@ -614,6 +614,9 @@ struct AnimalDefinition {
     int growDays{0};
     int capacityCost{1};
     std::string feedItemId;
+    int price{0};
+    std::string currency{"gold"};
+    int breedDays{0};
 };
 
 struct CookingIngredient {

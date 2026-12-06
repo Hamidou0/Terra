@@ -207,7 +207,10 @@
                         "produceDays":  2,
                         "growDays":  6,
                         "capacityCost":  1,
-                        "feedItemId":  "wheat_grain"
+                        "feedItemId":  "wheat_grain",
+                        "price":  40,
+                        "breedDays":  10,
+                        "currency":  "gold"
                     },
                     {
                         "id":  "goat",
@@ -223,7 +226,10 @@
                         "produceDays":  3,
                         "growDays":  20,
                         "capacityCost":  2,
-                        "feedItemId":  "wheat_grain"
+                        "feedItemId":  "wheat_grain",
+                        "price":  120,
+                        "breedDays":  30,
+                        "currency":  "gold"
                     },
                     {
                         "id":  "pig",
@@ -239,7 +245,10 @@
                         "produceDays":  0,
                         "growDays":  30,
                         "capacityCost":  3,
-                        "feedItemId":  "rice_grain"
+                        "feedItemId":  "rice_grain",
+                        "price":  200,
+                        "breedDays":  45,
+                        "currency":  "gold"
                     },
                     {
                         "id":  "ox",
@@ -255,7 +264,10 @@
                         "produceDays":  0,
                         "growDays":  45,
                         "capacityCost":  5,
-                        "feedItemId":  "wheat_grain"
+                        "feedItemId":  "wheat_grain",
+                        "price":  450,
+                        "breedDays":  90,
+                        "currency":  "gold"
                     }
                 ]
 }

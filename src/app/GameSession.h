@@ -227,6 +227,7 @@ private:
     std::string weatherKindFor(const std::string& townId) const;
     double weatherTravelMultiplier(const std::string& townId) const;
     bool banditSuppressed(const std::string& townId) const;
+    int penUsedUnits(const core::OwnedPropertyState& owned) const;
     void applyBanditSuppression(const std::string& townId);
     bool hasMount() const;
     void generateSiteRooms(core::DiscoveredSiteState& site,

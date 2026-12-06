@@ -142,6 +142,15 @@
                            "buildDays":  2,
                            "price":  80,
                            "currency":  "gold"
+                       },
+                       {
+                           "id":  "animal_pen",
+                           "name":  "Animal Pen",
+                           "description":  "Fenced ground for raising livestock.",
+                           "requiredKind":  "any",
+                           "buildDays":  3,
+                           "price":  150,
+                           "currency":  "gold"
                        }
                    ]
 }

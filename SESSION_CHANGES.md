@@ -1008,3 +1008,7 @@ This file records the changes made during the current implementation session so 
 
 - Recipes now cook at campfires (outdoors) or a buildable Kitchen facility, gated by a cooking skill level gained per dish (bonus yield at higher levels). A dozen dishes cover mundane meats through Qi-infused spirit meats.
 - Eating a dish can apply a timed buff (persisted, save v20): cultivation-speed, sleep-recovery, and hunger-rate effects tick down with the world clock and show in the HUD. Spirit dishes feed passive cultivation; alchemy remains the stronger, riskier path.
+
+## 111. Farm animal husbandry (next-run phase X3)
+
+- Animal Pen facility for houses/plots with a 20-unit capacity. Livestock (chicken/goat/pig/ox) are bought at the pen, eat grain from your pack when tended (10-minute action), grow only on fed days, produce eggs/milk as adults, breed pairs up to capacity, and can be culled for their meat — all persisted in save v21 and managed from the property panel.

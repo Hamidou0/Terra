@@ -567,6 +567,54 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                 session.setStatus(result.message);
             }
         }
+        if (owned.facilityId == "animal_pen") {
+            int usedUnits = 0;
+            for (const auto& penAnimal : owned.animals) {
+                const auto* def = session.data().animal(penAnimal.speciesId);
+                usedUnits += def != nullptr ? def->capacityCost : 1;
+                ImGui::TextDisabled("%s — growth %d%%, %s",
+                    def != nullptr ? def->name.c_str() : penAnimal.speciesId.c_str(),
+                    def != nullptr && def->growDays > 0
+                        ? std::min(100, penAnimal.growthDays * 100 / def->growDays)
+                        : 100,
+                    penAnimal.fedThroughDay >= state.world.day ? "fed" : "hungry");
+            }
+            ImGui::TextDisabled("Pen capacity: %d / 20", usedUnits);
+            for (const char* speciesId : {"chicken", "goat", "pig", "ox"}) {
+                const auto* def = session.data().animal(speciesId);
+                if (!def) continue;
+                if (ImGui::SmallButton(("Buy " + def->name + "##buypen" + propertyId +
+                        speciesId).c_str())) {
+                    core::Command command;
+                    command.type = core::CommandType::BuyLivestock;
+                    command.targetId = speciesId;
+                    command.actorId = propertyId;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::SameLine();
+            }
+            if (ImGui::SmallButton(("Tend pen##" + propertyId).c_str())) {
+                core::Command command;
+                command.type = core::CommandType::TendPen;
+                command.targetId = propertyId;
+                session.setStatus(session.execute(command).message);
+            }
+            std::set<std::string> culled;
+            for (const auto& penAnimal : owned.animals) {
+                if (!culled.insert(penAnimal.speciesId).second) continue;
+                const auto* def = session.data().animal(penAnimal.speciesId);
+                ImGui::SameLine();
+                if (ImGui::SmallButton(("Cull " +
+                        std::string(def != nullptr ? def->name : penAnimal.speciesId) +
+                        "##cull" + propertyId + penAnimal.speciesId).c_str())) {
+                    core::Command command;
+                    command.type = core::CommandType::CullAnimal;
+                    command.targetId = penAnimal.speciesId;
+                    command.actorId = propertyId;
+                    session.setStatus(session.execute(command).message);
+                }
+            }
+        }
         if (owned.rented)
             ImGui::TextDisabled("Rented until day %lld", owned.rentExpiryDay);
         const auto& character = session.character();

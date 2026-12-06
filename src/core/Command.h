@@ -80,6 +80,9 @@ enum class CommandType {
     ClaimBounty,
     RestAtWaystation,
     CookRecipe,
+    BuyLivestock,
+    TendPen,
+    CullAnimal,
     Save,
     Load
 };

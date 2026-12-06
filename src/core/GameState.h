@@ -54,6 +54,15 @@ struct QuestState {
     long long acceptedDay{0};
 };
 
+struct PenAnimalState {
+    std::string speciesId;
+    long long acquiredDay{0};
+    int growthDays{0};
+    long long fedThroughDay{-1};
+    long long nextProduceDay{0};
+    long long nextBreedDay{0};
+};
+
 struct OwnedPropertyState {
     std::string propertyId;
     std::string facilityId;
@@ -62,6 +71,7 @@ struct OwnedPropertyState {
     bool rented{false};
     long long rentExpiryDay{0};
     int rentPaid{0};
+    std::vector<PenAnimalState> animals;
 };
 
 // One takeable line in a pending loot pile. Currency entries carry no itemId.

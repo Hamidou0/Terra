@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <map>
 #include <cmath>
 #include <exception>
 #include <filesystem>
@@ -1468,6 +1469,115 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Treated the injury; remaining recovery time was reduced.";
             recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::BuyLivestock: {
+            const auto* animal = data_.animal(command.targetId);
+            const auto ownedIt = state_.ownedProperties.find(command.actorId);
+            if (!animal || !animal->farmable) {
+                result.message = "That is not livestock for sale.";
+                return result;
+            }
+            if (ownedIt == state_.ownedProperties.end() ||
+                ownedIt->second.facilityId != "animal_pen" ||
+                state_.world.day < ownedIt->second.facilityReadyDay) {
+                result.message = "Build an Animal Pen at a property first.";
+                return result;
+            }
+            if (penUsedUnits(ownedIt->second) + animal->capacityCost > 20) {
+                result.message = "The pen is full.";
+                return result;
+            }
+            const core::CurrencyAmount price{animal->price,
+                core::currencyFromId(animal->currency)};
+            if (!core::pay(character(), price)) {
+                result.message = "You cannot afford that livestock.";
+                return result;
+            }
+            core::PenAnimalState penAnimal;
+            penAnimal.speciesId = animal->id;
+            penAnimal.acquiredDay = state_.world.day;
+            penAnimal.fedThroughDay = state_.world.day;
+            penAnimal.nextProduceDay = state_.world.day + animal->growDays;
+            penAnimal.nextBreedDay = state_.world.day + animal->breedDays;
+            ownedIt->second.animals.push_back(std::move(penAnimal));
+            result.success = true;
+            result.message = "Bought a " + animal->name + " for the pen.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::TendPen: {
+            const auto ownedIt = state_.ownedProperties.find(command.targetId);
+            if (ownedIt == state_.ownedProperties.end() ||
+                ownedIt->second.facilityId != "animal_pen") {
+                result.message = "There is no animal pen there.";
+                return result;
+            }
+            advanceHours(1.0 / 6.0);
+            int fed = 0;
+            int unfed = 0;
+            int produced = 0;
+            for (auto& animal : ownedIt->second.animals) {
+                const auto* def = data_.animal(animal.speciesId);
+                if (!def) continue;
+                if (animal.fedThroughDay < state_.world.day) {
+                    const auto feedIt = items_.items().find(def->feedItemId);
+                    if (feedIt != items_.items().end() &&
+                        character().inventory.remove(def->feedItemId, 1,
+                            feedIt->second.weight)) {
+                        animal.fedThroughDay = state_.world.day;
+                        ++fed;
+                    } else {
+                        ++unfed;
+                    }
+                }
+                if (def->produceDays > 0 && !def->produceItemId.empty() &&
+                    animal.growthDays >= def->growDays &&
+                    state_.world.day >= animal.nextProduceDay) {
+                    const auto produceIt = items_.items().find(def->produceItemId);
+                    if (produceIt != items_.items().end() &&
+                        character().inventory.add(produceIt->second, 1)) {
+                        ++produced;
+                        animal.nextProduceDay = state_.world.day + def->produceDays;
+                    }
+                }
+            }
+            result.success = true;
+            result.message = "Tended the pen: fed " + std::to_string(fed) +
+                ", unfed " + std::to_string(unfed) + ", collected " +
+                std::to_string(produced) + " produce.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::CullAnimal: {
+            const auto ownedIt = state_.ownedProperties.find(command.actorId);
+            if (ownedIt == state_.ownedProperties.end()) {
+                result.message = "No pen there.";
+                return result;
+            }
+            const auto animalIt = std::find_if(ownedIt->second.animals.begin(),
+                ownedIt->second.animals.end(),
+                [&command](const core::PenAnimalState& entry) {
+                    return entry.speciesId == command.targetId;
+                });
+            if (animalIt == ownedIt->second.animals.end()) {
+                result.message = "No such animal in the pen.";
+                return result;
+            }
+            const auto* def = data_.animal(animalIt->speciesId);
+            const auto meatIt = def != nullptr
+                ? items_.items().find(def->meatItemId) : items_.items().end();
+            if (!def || meatIt == items_.items().end() ||
+                !character().inventory.add(meatIt->second, 1)) {
+                result.message = "The pack cannot hold the meat.";
+                return result;
+            }
+            const std::string speciesName = def->name;
+            ownedIt->second.animals.erase(animalIt);
+            result.success = true;
+            result.message = "Culled a " + speciesName + "; took " +
+                meatIt->second.name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::CookRecipe: {
@@ -4098,6 +4208,47 @@ void GameSession::advanceDay() {
             facility->name + " at " + property->name + " earned " +
             core::formatCurrency({income, facility->currency}) + ".");
     }
+    // Livestock: fed animals grow; adult pairs breed up to pen capacity.
+    for (auto& [propertyId, owned] : state_.ownedProperties) {
+        if (owned.facilityId != "animal_pen") continue;
+        for (auto& animal : owned.animals) {
+            const auto* def = data_.animal(animal.speciesId);
+            if (def && animal.fedThroughDay >= state_.world.day - 1 &&
+                animal.growthDays < def->growDays)
+                ++animal.growthDays;
+        }
+        std::map<std::string, int> adultsBySpecies;
+        for (const auto& animal : owned.animals) {
+            const auto* def = data_.animal(animal.speciesId);
+            if (def && animal.growthDays >= def->growDays)
+                adultsBySpecies[animal.speciesId] += 1;
+        }
+        for (const auto& [speciesId, adultCount] : adultsBySpecies) {
+            if (adultCount < 2) continue;
+            const auto* def = data_.animal(speciesId);
+            if (!def || def->breedDays <= 0) continue;
+            bool due = false;
+            for (auto& animal : owned.animals)
+                if (animal.speciesId == speciesId && animal.nextBreedDay <= state_.world.day)
+                    due = true;
+            if (!due) continue;
+            if (penUsedUnits(owned) + def->capacityCost > 20) continue;
+            core::PenAnimalState offspring;
+            offspring.speciesId = speciesId;
+            offspring.acquiredDay = state_.world.day;
+            offspring.fedThroughDay = state_.world.day;
+            offspring.nextProduceDay = state_.world.day + def->growDays;
+            offspring.nextBreedDay = state_.world.day + def->breedDays;
+            owned.animals.push_back(offspring);
+            for (auto& animal : owned.animals)
+                if (animal.speciesId == speciesId)
+                    animal.nextBreedDay = state_.world.day + def->breedDays;
+            const auto* property = data_.property(propertyId);
+            if (property && property->townId == state_.currentTownId)
+                recordEvent(core::DomainEventType::World,
+                    "A " + def->name + " is born at " + property->name + ".");
+        }
+    }
     auto& player = character();
     ++player.elapsedDaysInYear;
     if (player.elapsedDaysInYear >= 365) {
@@ -4491,6 +4642,15 @@ double GameSession::guardStaffingFactor(const std::string& townId) const {
     const auto it = state_.townPulse.find(townId);
     if (it == state_.townPulse.end()) return 1.0;
     return std::clamp(1.0 - it->second.completedGuardShifts * 0.1, 0.3, 1.0);
+}
+
+int GameSession::penUsedUnits(const core::OwnedPropertyState& owned) const {
+    int used = 0;
+    for (const auto& animal : owned.animals) {
+        const auto* def = data_.animal(animal.speciesId);
+        used += def != nullptr ? def->capacityCost : 1;
+    }
+    return used;
 }
 
 bool GameSession::banditSuppressed(const std::string& townId) const {

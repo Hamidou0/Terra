@@ -3353,6 +3353,102 @@ int main() {
                 "buff expires after its duration");
         }
 
+        // Husbandry: pen lifecycle (buy, feed, grow, produce, breed, cull).
+        {
+            terra::app::GameSession penSession(data, fixture.items, fixture.balance);
+            penSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9995));
+            penSession.character().goldCoins = 5000;
+            check(addItemToCharacter(penSession.character(), "wheat_grain", 20),
+                "pen feed packed");
+            terra::core::OwnedPropertyState plot;
+            plot.propertyId = "green_river_plot";
+            plot.facilityId = "animal_pen";
+            plot.facilityReadyDay = 0;
+            penSession.state().ownedProperties["green_river_plot"] = plot;
+            terra::core::Command buyChicken;
+            buyChicken.type = terra::core::CommandType::BuyLivestock;
+            buyChicken.targetId = "chicken";
+            buyChicken.actorId = "green_river_plot";
+            check(penSession.execute(buyChicken).success, "chicken bought into the pen");
+            check(penSession.execute(buyChicken).success, "second chicken bought");
+            check(penSession.state().ownedProperties["green_river_plot"]
+                      .animals.size() == 2,
+                "pen holds both chickens");
+            // Feed and grow over six days via tend + day advance.
+            for (int day = 0; day < 6; ++day) {
+                terra::core::Command tend;
+                tend.type = terra::core::CommandType::TendPen;
+                tend.targetId = "green_river_plot";
+                penSession.execute(tend);
+                terra::core::Command pass;
+                pass.type = terra::core::CommandType::AdvanceDay;
+                penSession.execute(pass);
+                penSession.character().injuries.clear();
+            }
+            const auto& grownAnimals =
+                penSession.state().ownedProperties["green_river_plot"].animals;
+            check(grownAnimals.size() >= 2 && grownAnimals.front().growthDays >= 6,
+                "fed chickens grow to adulthood");
+            terra::core::Command tendEggs;
+            tendEggs.type = terra::core::CommandType::TendPen;
+            tendEggs.targetId = "green_river_plot";
+            penSession.execute(tendEggs);
+            check(penSession.character().inventory.stackFor("egg") != nullptr,
+                "adult hens lay eggs collected by tending");
+            // Breeding: adult pair produces offspring on the next pulse.
+            const std::size_t animalsBefore =
+                penSession.state().ownedProperties["green_river_plot"].animals.size();
+            penSession.state().ownedProperties["green_river_plot"]
+                .animals.front().nextBreedDay = 0;
+            penSession.state().ownedProperties["green_river_plot"]
+                .animals[1].nextBreedDay = 0;
+            penSession.state().ownedProperties["green_river_plot"]
+                .animals.front().fedThroughDay = penSession.state().world.day + 1;
+            {
+                terra::core::Command pass;
+                pass.type = terra::core::CommandType::AdvanceDay;
+                penSession.execute(pass);
+            }
+            check(penSession.state().ownedProperties["green_river_plot"]
+                      .animals.size() > animalsBefore,
+                "adult pair breeds in the pen");
+            // Capacity: oxen cost 5 units each; pen cap is 20.
+            terra::core::Command buyOx;
+            buyOx.type = terra::core::CommandType::BuyLivestock;
+            buyOx.targetId = "ox";
+            buyOx.actorId = "green_river_plot";
+            penSession.execute(buyOx);
+            penSession.execute(buyOx);
+            penSession.execute(buyOx);
+            check(!penSession.execute(buyOx).success,
+                "pen capacity refuses over-capacity livestock");
+            // Cull yields meat and shrinks the pen.
+            terra::core::Command cull;
+            cull.type = terra::core::CommandType::CullAnimal;
+            cull.targetId = "ox";
+            cull.actorId = "green_river_plot";
+            const std::size_t beforeCull =
+                penSession.state().ownedProperties["green_river_plot"].animals.size();
+            check(penSession.execute(cull).success &&
+                    penSession.character().inventory.stackFor("beef") != nullptr &&
+                    penSession.state().ownedProperties["green_river_plot"]
+                        .animals.size() == beforeCull - 1,
+                "culling yields meat and shrinks the pen");
+            // Persistence.
+            TempDir penDir("terra_pen");
+            penSession.setSavePath((penDir.path / "save.json").string());
+            std::string penSaveMessage;
+            check(penSession.save(penSaveMessage), "pen state saves");
+            terra::app::GameSession penLoaded(data, fixture.items, fixture.balance);
+            penLoaded.setSavePath((penDir.path / "save.json").string());
+            std::string penLoadMessage;
+            check(penLoaded.load(penLoadMessage) &&
+                    !penLoaded.state().ownedProperties["green_river_plot"]
+                        .animals.empty(),
+                "pen animals persist across save/load");
+        }
+
         // Determinism: seeded RNG sequences, save/load continuation, v17->v18.
         {
             terra::app::GameSession rngA(data, fixture.items, fixture.balance);

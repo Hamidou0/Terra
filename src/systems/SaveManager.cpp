@@ -412,6 +412,17 @@ void migrateV19ToV20(json& root) {
         ensureDefaults(root.at("checkpoint").at("character"));
 }
 
+void migrateV20ToV21(json& root) {
+    // Version 21 adds pen animals to owned properties (default empty pens).
+    if (root.contains("ownedProperties") && root.at("ownedProperties").is_object()) {
+        for (auto& [propertyId, owned] : root.at("ownedProperties").items()) {
+            (void)propertyId;
+            if (owned.is_object() && !owned.contains("animals"))
+                owned["animals"] = json::array();
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -434,6 +445,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 17: migrateV17ToV18(root); break;
             case 18: migrateV18ToV19(root); break;
             case 19: migrateV19ToV20(root); break;
+            case 20: migrateV20ToV21(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1466,14 +1478,25 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"lastTournamentDay", state.lastTournamentDay},
             {"ownedProperties", [&state] {
                 json owned = json::object();
-                for (const auto& [key, ownedState] : state.ownedProperties)
+                for (const auto& [key, ownedState] : state.ownedProperties) {
+                    json animals = json::array();
+                    for (const auto& animal : ownedState.animals) {
+                        animals.push_back({{"speciesId", animal.speciesId},
+                            {"acquiredDay", animal.acquiredDay},
+                            {"growthDays", animal.growthDays},
+                            {"fedThroughDay", animal.fedThroughDay},
+                            {"nextProduceDay", animal.nextProduceDay},
+                            {"nextBreedDay", animal.nextBreedDay}});
+                    }
                     owned[key] = {{"propertyId", ownedState.propertyId},
                         {"facilityId", ownedState.facilityId},
                         {"purchaseDay", ownedState.purchaseDay},
                         {"facilityReadyDay", ownedState.facilityReadyDay},
                         {"rented", ownedState.rented},
                         {"rentExpiryDay", ownedState.rentExpiryDay},
-                        {"rentPaid", ownedState.rentPaid}};
+                        {"rentPaid", ownedState.rentPaid},
+                        {"animals", animals}};
+                }
                 return owned;
             }()},
             {"propertyStorage", [&state] {
@@ -1699,6 +1722,19 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 owned.rented = ownedJson.value("rented", false);
                 owned.rentExpiryDay = ownedJson.value("rentExpiryDay", 0LL);
                 owned.rentPaid = ownedJson.value("rentPaid", 0);
+                if (ownedJson.contains("animals")) {
+                    for (const auto& animalJson : ownedJson.at("animals")) {
+                        core::PenAnimalState animal;
+                        animal.speciesId = animalJson.value("speciesId", std::string{});
+                        animal.acquiredDay = animalJson.value("acquiredDay", 0LL);
+                        animal.growthDays = animalJson.value("growthDays", 0);
+                        animal.fedThroughDay = animalJson.value("fedThroughDay", -1LL);
+                        animal.nextProduceDay = animalJson.value("nextProduceDay", 0LL);
+                        animal.nextBreedDay = animalJson.value("nextBreedDay", 0LL);
+                        if (!animal.speciesId.empty())
+                            owned.animals.push_back(std::move(animal));
+                    }
+                }
                 loaded.ownedProperties[key] = owned;
             }
         }
