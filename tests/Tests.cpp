@@ -2485,6 +2485,9 @@ int main() {
             check(!refused.valid, "alchemy without a bench or cauldron is refused");
             check(addItemToCharacter(stationSession.character(), "crude_cauldron", 1),
                 "crude cauldron packed");
+            check(!stationSession.craft(stationRequest).valid,
+                "a carried cauldron alone still refuses without a bench");
+            stationSession.state().currentTownId = "azure_cloud_city";
             const auto capped = stationSession.craft(stationRequest);
             check(capped.valid, "crude cauldron allows tier-0 alchemy");
             check(capped.item.qualityGrade == "C" || capped.item.qualityGrade == "D",
@@ -6403,6 +6406,7 @@ int main() {
             data.backgrounds().front().id, 0));
         check(addItemToCharacter(stackSession.character(), "travel_cauldron", 1),
             "stacking session has a cauldron");
+        stackSession.state().currentTownId = "azure_cloud_city";
         check(addItemToCharacter(stackSession.character(), "spirit_ginseng", 8),
             "stacking session receives ginseng");
         check(addItemToCharacter(stackSession.character(), "spirit_stone_shard", 8),
@@ -6482,6 +6486,7 @@ int main() {
             data.backgrounds().front().id, 0));
         check(addItemToCharacter(capacitySession.character(), "travel_cauldron", 1),
             "capacity session has a cauldron");
+        capacitySession.state().currentTownId = "azure_cloud_city";
         check(addItemToCharacter(capacitySession.character(), "spirit_ginseng", 2),
             "capacity session receives ginseng");
         check(addItemToCharacter(capacitySession.character(), "spirit_stone_shard", 2),
@@ -6509,6 +6514,7 @@ int main() {
             data.backgrounds().front().id, 0));
         check(addItemToCharacter(emptySession.character(), "travel_cauldron", 1),
             "empty session has a cauldron");
+        emptySession.state().currentTownId = "azure_cloud_city";
         const int initialStacks = static_cast<int>(emptySession.character().inventory.stacks.size());
         const auto missingMaterials = emptySession.craft(stackRequest);
         check(!missingMaterials.valid, "missing materials are reported as invalid");
@@ -7058,6 +7064,7 @@ int main() {
             data.backgrounds().front().id, 0));
         check(addItemToCharacter(experimentSession.character(), "travel_cauldron", 1),
             "experiment session has a cauldron");
+        experimentSession.state().currentTownId = "azure_cloud_city";
         check(addItemToCharacter(experimentSession.character(), "spirit_ginseng", 6),
             "experiment session receives ginseng");
         check(addItemToCharacter(experimentSession.character(), "spirit_stone_shard", 6),
@@ -7494,6 +7501,7 @@ int main() {
             data.backgrounds().front().id, 0));
         check(addItemToCharacter(session.character(), "travel_cauldron", 1),
             "domain session has a cauldron");
+        session.state().currentTownId = "azure_cloud_city";
         check(addItemToCharacter(session.character(), "spirit_ginseng", 2),
             "domain session receives ginseng");
         check(addItemToCharacter(session.character(), "spirit_stone_shard", 2),
@@ -7551,6 +7559,7 @@ int main() {
             data.backgrounds().front().id, 0));
         check(addItemToCharacter(invalidSession.character(), "travel_cauldron", 1),
             "invalid session has a cauldron");
+        invalidSession.state().currentTownId = "azure_cloud_city";
         const double invalidHoursBefore = invalidSession.state().hoursIntoDay;
         terra::core::CraftRequest badRequest = request;
         badRequest.schematicId = "missing_schematic";
@@ -7581,6 +7590,7 @@ int main() {
             data.backgrounds().front().id, 0));
         check(addItemToCharacter(commandSession.character(), "travel_cauldron", 1),
             "command session has a cauldron");
+        commandSession.state().currentTownId = "azure_cloud_city";
         check(addItemToCharacter(commandSession.character(), "spirit_ginseng", 2),
             "command session receives ginseng");
         check(addItemToCharacter(commandSession.character(), "spirit_stone_shard", 2),

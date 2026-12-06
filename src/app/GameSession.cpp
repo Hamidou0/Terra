@@ -173,7 +173,7 @@ core::CraftResult GameSession::craft(core::CraftRequest request) {
         refused.valid = false;
         refused.error = request.domain == "forging"
             ? "No forge available. Find a weaponsmith or spirit forge, or build a forge workshop."
-            : "No alchemy bench or cauldron available. Buy a cauldron or find an alchemist.";
+            : "No alchemy bench available. Find an alchemist, or build an alchemy lab at a property.";
         return refused;
     }
     const auto* schematic = request.freeCraft
@@ -4573,21 +4573,21 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
 }
 
 GameSession::CraftStation GameSession::resolveCraftStation(const std::string& domain) const {
-    CraftStation best;
-    const auto consider = [&best](int tier, const std::string& source) {
-        if (tier > best.tier) {
-            best.available = true;
-            best.tier = tier;
-            best.source = source;
+    CraftStation bench;
+    const auto consider = [&bench](int tier, const std::string& source) {
+        if (tier > bench.tier) {
+            bench.available = true;
+            bench.tier = tier;
+            bench.source = source;
         }
     };
     const bool alchemy = domain != "forging";
-    // Owned/rented house fixtures and built facilities outrank public options
-    // only by tier; the best available station always wins.
+    // A bench is required: fixtures/labs at properties in the current town, or
+    // public buildings here. A carried cauldron alone never enables crafting.
     for (const auto& [propertyId, owned] : state_.ownedProperties) {
         if (owned.rented && state_.world.day > owned.rentExpiryDay) continue;
         const auto* definition = data_.property(propertyId);
-        if (!definition) continue;
+        if (!definition || definition->townId != state_.currentTownId) continue;
         consider(alchemy ? definition->cauldronTier : definition->forgeTier,
             definition->name);
         if (state_.world.day >= owned.facilityReadyDay) {
@@ -4609,18 +4609,28 @@ GameSession::CraftStation GameSession::resolveCraftStation(const std::string& do
                 consider(std::min(3, tierIndex + 1), building.name);
         }
     }
-    // A carried cauldron works anywhere (alchemy only).
-    if (alchemy) {
-        for (const auto& stack : character().inventory.stacks) {
-            const auto defIt = items_.items().find(stack.itemId);
-            if (defIt == items_.items().end()) continue;
-            if (defIt->second.category == "cauldron")
-                consider(defIt->second.tier, defIt->second.name);
-            else if (stack.itemId == "travel_cauldron")
-                consider(0, defIt->second.name);
+    if (!bench.available) return bench;
+    if (!alchemy) return bench;
+    // At a bench, the best carried cauldron governs quality; without one the
+    // bench's own vessel sets the tier.
+    int carriedTier = -1;
+    std::string carriedName;
+    for (const auto& stack : character().inventory.stacks) {
+        const auto defIt = items_.items().find(stack.itemId);
+        if (defIt == items_.items().end()) continue;
+        int tier = -1;
+        if (defIt->second.category == "cauldron") tier = defIt->second.tier;
+        else if (stack.itemId == "travel_cauldron") tier = 0;
+        if (tier > carriedTier) {
+            carriedTier = tier;
+            carriedName = defIt->second.name;
         }
     }
-    return best;
+    if (carriedTier >= 0) {
+        bench.tier = carriedTier;
+        bench.source += " with your " + carriedName;
+    }
+    return bench;
 }
 
 std::string GameSession::craftStationInfo(const std::string& domain) {
@@ -4629,7 +4639,7 @@ std::string GameSession::craftStationInfo(const std::string& domain) {
     if (!station.available)
         return label + ": none available" +
             (domain == "forging" ? " (find a forge, weaponsmith, or build a forge workshop)."
-                                 : " (buy a cauldron or find an alchemist).");
+                                 : " (find an alchemy bench: an alchemist, your lab, or a fixture cauldron at home).");
     return label + ": " + station.source + " (tier " + std::to_string(station.tier) + ")";
 }
 

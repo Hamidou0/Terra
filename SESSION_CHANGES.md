@@ -1046,3 +1046,7 @@ This file records the changes made during the current implementation session so 
 ## 118. Persisted presentation settings (next-run item 5)
 
 - Text scale and world-clock speed now persist to settings.json in the save directory and are restored at launch (clamped to valid ranges; corrupt files fall back to defaults).
+
+## 119. Bench-required crafting stations (field-gear run R1)
+
+- Carried cauldrons no longer enable alchemy anywhere: a bench is required (public alchemist/forge buildings, property fixtures, or ready labs/workshops in the current town). At a bench, your best carried cauldron governs quality and schematic tier; without one, the bench's own vessel sets the tier. No portable stations were added for either domain.
