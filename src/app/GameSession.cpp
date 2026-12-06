@@ -1500,10 +1500,40 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int minutes = std::max(1,
                 static_cast<int>(std::ceil(baseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
+            state_.roadSegmentFromTown.clear();
+            state_.roadSegmentToTown.clear();
+            state_.roadSegmentTraveledMinutes = 0;
             state_.currentLocationId.clear();
             advanceHours(minutes / 60.0);
             result.success = true;
             result.message = "You return to town (" + formatDurationMinutes(minutes) + ").";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::RestAtWaystation: {
+            const auto* location = data_.location(state_.currentLocationId);
+            if (!location || location->kind != "waystation") {
+                result.message = "There is no waystation inn here.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Finish the current activity before resting.";
+                return result;
+            }
+            if (!core::pay(character(), {15, core::Currency::Gold})) {
+                result.message = "Resting at the inn costs 15 gold.";
+                return result;
+            }
+            std::string error;
+            if (!activityEngine_.start(state_.activity, character(),
+                    core::ActivityKind::Sleep, location->id, 8, error)) {
+                core::credit(character(), {15, core::Currency::Gold});
+                result.message = error;
+                return result;
+            }
+            state_.activity.sleepRecoveryMultiplier = 1.0;
+            result.success = true;
+            result.message = "You take a room at the waystation inn and sleep.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -1574,8 +1604,37 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         }
                     }
                 }
+                {
+                    std::mt19937_64 ambientRng(systems::LootEngine::seedFor(
+                        "roadwait|ambient|" + state_.currentTownId, state_.world.day,
+                        static_cast<unsigned>(hour + 700)));
+                    if (std::uniform_real_distribution<double>(0.0, 1.0)(ambientRng) < 0.08) {
+                        const double what =
+                            std::uniform_real_distribution<double>(0.0, 1.0)(ambientRng);
+                        if (what < 0.4) {
+                            character().needs.hunger =
+                                std::max(0.0, character().needs.hunger - 10.0);
+                            message += " A passing traveler shares food and road news.";
+                        } else if (what < 0.7) {
+                            if (const auto* tmpl = pickSiteTemplate("",
+                                    townTierIndex(state_.currentTownId), false,
+                                    static_cast<unsigned>(ambientRng() & 0xffffffffull))) {
+                                std::string revealMessage;
+                                if (revealSite(*tmpl, state_.currentLocationId,
+                                        state_.currentTownId, revealMessage))
+                                    message += " A traveler describes a hidden place nearby: " +
+                                        tmpl->name + ".";
+                            }
+                        } else {
+                            message += " A farmer's cart gives you a lift partway along the road.";
+                            advanceHours(0.5);
+                        }
+                        continue;
+                    }
+                }
                 double banditChance = pulseBandits ? severity * 0.12 : 0.06;
                 if (banditSuppressed(state_.currentTownId)) banditChance *= 0.25;
+                banditChance *= guardStaffingFactor(state_.currentTownId);
                 double beastChance = pulseBeast ? severity * 0.10 : 0.03;
                 if (weatherKindFor(state_.currentTownId) == "snow") beastChance *= 1.5;
                 std::mt19937_64 rng(systems::LootEngine::seedFor(
@@ -1613,6 +1672,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         : " Bandits jump you from the roadside and are driven off; their loot awaits.";
                     if (escortActive) {
                         core::credit(character(), {escortFee, core::Currency::Gold});
+                        questEngine_.recordEscort(state_);
                         message += " The caravan pays your escort fee of " +
                             std::to_string(escortFee) + " gold.";
                         escortActive = false;
@@ -1643,6 +1703,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             if (escortActive && !stoppedByEncounter) {
                 core::credit(character(), {escortFee, core::Currency::Gold});
+                questEngine_.recordEscort(state_);
                 message += " The caravan pays your escort fee of " +
                     std::to_string(escortFee) + " gold.";
             }
@@ -1795,6 +1856,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 else if (location->kind == "forest" || location->kind == "cliffside")
                     chance = 0.18;
                 if (banditSuppressed(state_.currentTownId)) chance *= 0.25;
+                chance *= guardStaffingFactor(state_.currentTownId);
             } else if (kind == "beast" && pulseBeast) {
                 chance = 0.55;
             }
@@ -2437,6 +2499,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int effectiveMinutes = baseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
             advanceHours(effectiveMinutes / 60.0);
+            if (location->kind == "waystation" && !location->routeToTownId.empty()) {
+                state_.roadSegmentFromTown = location->townId;
+                state_.roadSegmentToTown = location->routeToTownId;
+                state_.roadSegmentTraveledMinutes = baseMinutes;
+            } else {
+                state_.roadSegmentFromTown.clear();
+                state_.roadSegmentToTown.clear();
+                state_.roadSegmentTraveledMinutes = 0;
+            }
             result.success = true;
             result.message = "Traveled to " + location->name + ".";
             recordEvent(core::DomainEventType::World, result.message);
@@ -2468,9 +2539,21 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 if (found != origin->travelHours.end()) travelHours = std::max(0, found->second);
             }
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
-            const int effectiveMinutes = travelHours <= 0 ? 0
+            int remainingBaseMinutes = travelHours * 60;
+            if (!state_.roadSegmentFromTown.empty() && !state_.roadSegmentToTown.empty()) {
+                if (command.locationId == state_.roadSegmentToTown)
+                    remainingBaseMinutes = std::max(30, travelHours * 60 -
+                        state_.roadSegmentTraveledMinutes);
+                else if (command.locationId == state_.roadSegmentFromTown)
+                    remainingBaseMinutes =
+                        std::max(30, state_.roadSegmentTraveledMinutes);
+            }
+            const int effectiveMinutes = remainingBaseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(
-                      travelHours * 60 * weatherMult * (hasMount() ? 0.6 : 1.0))));
+                      remainingBaseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
+            state_.roadSegmentFromTown.clear();
+            state_.roadSegmentToTown.clear();
+            state_.roadSegmentTraveledMinutes = 0;
             state_.currentTownId = command.locationId;
             state_.currentLocationId.clear();
             advanceHours(effectiveMinutes / 60.0);
@@ -2482,9 +2565,16 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 " in " + formatDurationMinutes(effectiveMinutes) + ".";
             recordEvent(core::DomainEventType::World, result.message);
             questEngine_.recordTravel(state_, state_.currentTownId);
-            if (const std::string encounter = resolveTravelEncounter(state_.currentTownId, 1.0);
-                !encounter.empty())
-                result.message += " " + encounter;
+            {
+                const int segments = std::max(1,
+                    static_cast<int>(std::ceil(effectiveMinutes / 240.0)));
+                for (int segment = 0; segment < segments; ++segment) {
+                    if (const std::string encounter =
+                            resolveTravelEncounter(state_.currentTownId, 1.0);
+                        !encounter.empty())
+                        result.message += " " + encounter;
+                }
+            }
             return result;
         }
         case core::CommandType::Discover: {
@@ -4169,6 +4259,12 @@ double GameSession::weatherTravelMultiplier(const std::string& townId) const {
     return 1.0;
 }
 
+double GameSession::guardStaffingFactor(const std::string& townId) const {
+    const auto it = state_.townPulse.find(townId);
+    if (it == state_.townPulse.end()) return 1.0;
+    return std::clamp(1.0 - it->second.completedGuardShifts * 0.1, 0.3, 1.0);
+}
+
 bool GameSession::banditSuppressed(const std::string& townId) const {
     const auto it = state_.townPulse.find(townId);
     return it != state_.townPulse.end() && it->second.banditSuppressedUntilDay > 0 &&
@@ -4345,8 +4441,11 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
         pulse.activeEventKind == "bandits" && pulse.banditSuppressedUntilDay > 0 &&
                 state_.world.day <= pulse.banditSuppressedUntilDay
             ? 0.25 : 1.0;
+    const double guardScale =
+        pulse.activeEventKind == "bandits" ? guardStaffingFactor(townId) : 1.0;
     const double chance = std::clamp(
-        pulse.eventSeverity * 0.15 * chanceScale * weatherScale * suppressionScale,
+        pulse.eventSeverity * 0.15 * chanceScale * weatherScale * suppressionScale *
+            guardScale,
         0.0, 1.0);
     if (!std::bernoulli_distribution(chance)(rng_)) return {};
     const bool beast = pulse.activeEventKind == "beast";

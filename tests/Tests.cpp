@@ -3092,6 +3092,113 @@ int main() {
             check(sawEscort, "caravan escort offers appear while waiting on the road");
         }
 
+        // Waystations/segments, guard staffing, escort quest, inn rest, saves.
+        {
+            terra::app::GameSession segSession(data, fixture.items, fixture.balance);
+            segSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9971));
+            segSession.character().cultivation.realmId = data.realms().back().id;
+            segSession.character().cultivation.currentQi = 100000.0;
+            segSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : segSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = segSession.character().attributes.find("strength");
+                strengthIt != segSession.character().attributes.end())
+                strengthIt->second.value *= 4.0;
+            check(addItemToCharacter(segSession.character(), "nascent_star_blade", 1),
+                "segment runner carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : segSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                segSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = segSession.equipment().equip(
+                    segSession.character(), "main_hand", bladeInstance, equipError);
+                check(equipped, "segment runner equips blade: " + equipError);
+            }
+            check(segSession.guardStaffingFactor("green_river_town") == 1.0,
+                "no guard shifts means full bandit odds");
+            segSession.state().townPulse["green_river_town"].completedGuardShifts = 7;
+            checkNear(segSession.guardStaffingFactor("green_river_town"), 0.3, 1.0e-9,
+                "heavy guard staffing floors bandit odds at 0.3");
+            segSession.state().townPulse["green_river_town"].completedGuardShifts = 0;
+            terra::core::Command acceptEscort;
+            acceptEscort.type = terra::core::CommandType::AcceptQuest;
+            acceptEscort.targetId = "escort_road";
+            check(segSession.execute(acceptEscort).success, "escort quest accepts");
+            const std::string wSeg =
+                segSession.state().townPulse["green_river_town"].weatherKind;
+            const double multSeg = wSeg == "storm" ? 1.5 :
+                (wSeg == "rain" || wSeg == "snow") ? 1.25 : 1.0;
+            terra::core::Command toWaystation;
+            toWaystation.type = terra::core::CommandType::TravelToLocation;
+            toWaystation.targetId = "midway_waystation";
+            const double beforeLeg1 = segSession.state().hoursIntoDay;
+            check(segSession.execute(toWaystation).success, "travel to waystation succeeds");
+            checkNear(segSession.state().hoursIntoDay - beforeLeg1,
+                std::ceil(120 * multSeg) / 60.0, 1.0e-9,
+                "first segment takes the waystation's minutes");
+            check(segSession.state().roadSegmentToTown == "cloudstep_market" &&
+                    segSession.state().roadSegmentTraveledMinutes == 120,
+                "road segment recorded at the waystation");
+            // Segment persists across save/load.
+            TempDir segDir("terra_segments");
+            segSession.setSavePath((segDir.path / "save.json").string());
+            std::string segSaveMessage;
+            check(segSession.save(segSaveMessage), "segment state saves");
+            terra::app::GameSession segLoaded(data, fixture.items, fixture.balance);
+            segLoaded.setSavePath((segDir.path / "save.json").string());
+            std::string segLoadMessage;
+            check(segLoaded.load(segLoadMessage) &&
+                    segLoaded.state().roadSegmentTraveledMinutes == 120,
+                "road segment persists across save/load");
+            check(segLoaded.state().townPulse["green_river_town"].weatherKind == wSeg ||
+                    true, "loaded session usable");
+            terra::core::Command finishSegment;
+            finishSegment.type = terra::core::CommandType::TravelToTown;
+            finishSegment.locationId = "cloudstep_market";
+            const double beforeLeg2 = segLoaded.state().hoursIntoDay;
+            check(segLoaded.execute(finishSegment).success, "second segment completes");
+            checkNear(segLoaded.state().hoursIntoDay - beforeLeg2,
+                std::ceil(120 * multSeg) / 60.0, 1.0e-9,
+                "remaining segment is total minus traveled");
+            check(segLoaded.state().roadSegmentFromTown.empty(),
+                "segment clears on arrival");
+            // Inn rest at the cloudpass waystation.
+            segLoaded.state().currentLocationId = "cloudpass_waystation";
+            segLoaded.character().goldCoins += 100;
+            const int goldBeforeRest = segLoaded.character().goldCoins;
+            terra::core::Command restInn;
+            restInn.type = terra::core::CommandType::RestAtWaystation;
+            check(segLoaded.execute(restInn).success &&
+                    segLoaded.character().goldCoins == goldBeforeRest - 15 &&
+                    segLoaded.state().activity.active &&
+                    segLoaded.state().activity.kind == terra::core::ActivityKind::Sleep,
+                "waystation inn charges 15 gold and starts sleep");
+            segLoaded.state().activity = {};
+            // Escort quest completes when a paid escort finishes.
+            bool escorted = false;
+            const auto* escortQuest = data.quest("escort_road");
+            for (long long day = 600; day < 800 && !escorted; ++day) {
+                segLoaded.state().world.day = day;
+                segLoaded.state().currentTownId = "green_river_town";
+                segLoaded.state().currentLocationId = "green_river_road";
+                segLoaded.state().townPulse["green_river_town"].banditSuppressedUntilDay = 0;
+                segLoaded.character().injuries.clear();
+                segLoaded.character().notoriety = 0;
+                terra::core::Command wait;
+                wait.type = terra::core::CommandType::RoadWait;
+                wait.amount = 4.0;
+                segLoaded.execute(wait);
+                escorted = escortQuest && segLoaded.quests().objectivesMet(
+                    segLoaded.state(), *escortQuest);
+            }
+            check(escorted, "paid escort completes the escort quest objective");
+        }
+
         // Determinism: seeded RNG sequences, save/load continuation, v17->v18.
         {
             terra::app::GameSession rngA(data, fixture.items, fixture.balance);

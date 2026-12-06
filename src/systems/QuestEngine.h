@@ -37,6 +37,7 @@ public:
     void recordTournamentWin(core::GameState& state);
     void recordRealm(core::GameState& state, const std::string& realmId);
     void recordSiteClear(core::GameState& state, const std::string& templateId);
+    void recordEscort(core::GameState& state);
 
 private:
     void addProgress(core::GameState& state, const std::string& type,

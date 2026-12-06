@@ -78,6 +78,7 @@ enum class CommandType {
     RoadWait,
     RoadAmbush,
     ClaimBounty,
+    RestAtWaystation,
     Save,
     Load
 };

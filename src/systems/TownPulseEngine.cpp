@@ -238,6 +238,7 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
     for (const auto& town : data_.towns()) {
         auto& pulse = state.townPulse[town.id];
         pulse.weatherKind = weatherFor(day, town.id);
+        pulse.completedGuardShifts = 0;
         const bool currentTown = town.id == state.currentTownId;
 
         // Expire yesterday's event before rolling a new one.

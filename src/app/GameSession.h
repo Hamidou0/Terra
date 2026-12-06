@@ -102,6 +102,7 @@ public:
     int craftStationTier(const std::string& domain);
     // Current per-head bounty (gold, 0 = suspended) for display and claims.
     int bountyAmount(const std::string& townId, const std::string& kind) const;
+    double guardStaffingFactor(const std::string& townId) const;
     // Deterministic RNG access (tests/debug): seed or draw the next value.
     void seedRng(std::uint64_t seed) {
         rng_.state = seed;

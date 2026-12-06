@@ -159,6 +159,10 @@ struct GameState {
     int activeRoomIndex{0};
     // Splitmix64 state for the session RNG (persisted for reproducibility).
     std::uint64_t rngState{0x9E3779B97F4A7C15ull};
+    // Active intercity road segment when stopped at a waystation.
+    std::string roadSegmentFromTown;
+    std::string roadSegmentToTown;
+    int roadSegmentTraveledMinutes{0};
     Character character;
     WorldSimulation world;
     CraftingState crafting;

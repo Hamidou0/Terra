@@ -193,4 +193,8 @@ void QuestEngine::recordSiteClear(core::GameState& state, const std::string& tem
     addProgress(state, "clear_site", templateId);
 }
 
+void QuestEngine::recordEscort(core::GameState& state) {
+    addProgress(state, "escort", "");
+}
+
 } // namespace terra::systems

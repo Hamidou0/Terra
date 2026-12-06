@@ -1113,6 +1113,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
                 location.travelHours = std::max(0, item.value("travelHours", 1));
                 location.travelMinutes = std::max(0, item.value("travelMinutes", 0));
+                location.routeToTownId = item.value("routeToTownId", std::string{});
                 location.activities = stringArray(item, "activities");
                 location.buildingId = item.value("buildingId", std::string{});
                 if (item.contains("resources")) {

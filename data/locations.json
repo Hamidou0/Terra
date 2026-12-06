@@ -432,6 +432,44 @@
                           "resources":  [
 
                                         ]
+                      },
+                      {
+                          "id":  "midway_waystation",
+                          "name":  "Midway Waystation",
+                          "townId":  "green_river_town",
+                          "kind":  "waystation",
+                          "ambientQi":  0.35,
+                          "elementalLean":  {
+
+                                            },
+                          "travelHours":  2,
+                          "travelMinutes":  120,
+                          "routeToTownId":  "cloudstep_market",
+                          "activities":  [
+                                             "camp"
+                                         ],
+                          "resources":  [
+
+                                        ]
+                      },
+                      {
+                          "id":  "cloudpass_waystation",
+                          "name":  "Cloudpass Waystation",
+                          "townId":  "cloudstep_market",
+                          "kind":  "waystation",
+                          "ambientQi":  0.9,
+                          "elementalLean":  {
+
+                                            },
+                          "travelHours":  5,
+                          "travelMinutes":  300,
+                          "routeToTownId":  "azure_cloud_city",
+                          "activities":  [
+                                             "camp"
+                                         ],
+                          "resources":  [
+
+                                        ]
                       }
                   ]
 }

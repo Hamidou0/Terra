@@ -310,6 +310,24 @@
                                        "favor":  5
                                    },
                        "repeatable":  true
+                   },
+                   {
+                       "id":  "escort_road",
+                       "name":  "Road Escort",
+                       "description":  "Caravans pay for an armed escort along the road. See a caravan through safely.",
+                       "giverNpcId":  "green_river_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "escort",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  250,
+                                       "favorNpcId":  "green_river_steward",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
                    }
                ]
 }

@@ -481,6 +481,7 @@ struct LocationDefinition {
     std::unordered_map<std::string, double> elementalLean;
     int travelHours{1};
     int travelMinutes{0}; // 0 = derive from travelHours
+    std::string routeToTownId; // waystations: the town the road continues to
     std::vector<std::string> activities;
     std::vector<ResourceNodeDefinition> resources;
 };

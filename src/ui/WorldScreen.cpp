@@ -1642,6 +1642,14 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                         ImGui::SameLine();
                     }
                 }
+                if (location.kind == "waystation") {
+                    if (ImGui::Button(("Rest at the inn (15 gold)##" + location.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::RestAtWaystation;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    ImGui::SameLine();
+                }
                 if (ImGui::Button(("Return to town##" + location.id).c_str())) {
                     core::Command command;
                     command.type = core::CommandType::LeaveLocation;

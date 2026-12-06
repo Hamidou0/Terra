@@ -992,3 +992,9 @@ This file records the changes made during the current implementation session so 
 
 - Appended tier 3-4 tools, tier-3 trail food, and tier-4 pills/talismans to item_templates.json (catalogVersion 2; 199 generated items, +26). Existing generated ids are unchanged (golden test locks a sample of ids and stat bands).
 - Loot audit test: mortal-area tables (bandit road, low cave chest, wild beast) never yield items above tier 1.
+
+## 108. Road depth: waystations, guard staffing, escort quests (next-run phase P3)
+
+- Waystation locations mid-route (Midway, Cloudpass) with paid inn rest; intercity travel through a waystation records a road segment (from/to town + traveled minutes, persisted in save v19) so the second leg only covers the remaining distance. Direct long trips roll one encounter per 4-hour segment.
+- Guard staffing is causal: completed guard shifts (reset daily) scale bandit encounter odds down to a 0.3 floor, stacking with suppression.
+- Escort contracts are now a quest objective type completed by paid RoadWait escorts; ambient road events (traveler food/rumors revealing hidden sites, cart rides) occur while waiting.
