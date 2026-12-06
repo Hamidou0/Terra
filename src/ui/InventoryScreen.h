@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ItemFilter.h"
 #include "app/GameSession.h"
 
 #include <string>
@@ -13,7 +14,7 @@ public:
 private:
     int runeItemIndex_{0};
     int inventorySort_{0};
-    int categoryFilter_{0};
+    ItemFilterState filter_;
     std::string renameInstance_;
     char renameBuffer_[64]{};
 };

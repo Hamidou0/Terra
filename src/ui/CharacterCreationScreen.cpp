@@ -1,5 +1,6 @@
 #include "CharacterCreationScreen.h"
 
+#include "ItemFilter.h"
 #include "Theme.h"
 #include "systems/AncestryEngine.h"
 #include "systems/CultivationEngine.h"
@@ -312,24 +313,37 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
     }
 
     if (ImGui::CollapsingHeader("Inventory items")) {
-        if (ImGui::Button("Add every item")) {
-            int added = 0;
-            for (const auto& [id, item] : session.items().items()) {
-                (void)id;
-                if (draft_.inventory.add(item, 1)) ++added;
-            }
-            message_ = "Added " + std::to_string(added) + " item(s) to the pack.";
-        }
-        ImGui::SameLine();
-        ImGui::TextDisabled("Carry weight is uncapped in Master Mode.");
-
+        drawItemFilterBar(masterItemFilter_, session.items().items(), "master");
         std::vector<const core::ItemDefinition*> catalog;
         for (const auto& [id, item] : session.items().items()) {
             (void)id;
-            catalog.push_back(&item);
+            if (itemMatchesFilter(masterItemFilter_, item)) catalog.push_back(&item);
         }
+        const int sortMode = masterItemFilter_.sort;
         std::sort(catalog.begin(), catalog.end(),
-            [](const auto* left, const auto* right) { return left->name < right->name; });
+            [sortMode](const auto* left, const auto* right) {
+                if (sortMode == 1 && left->category != right->category)
+                    return left->category < right->category;
+                if (sortMode == 2 && left->tier != right->tier)
+                    return left->tier > right->tier;
+                if (sortMode == 3 && left->value != right->value)
+                    return left->value > right->value;
+                return left->name < right->name;
+            });
+        std::unordered_map<std::string, int> ownedCounts;
+        for (const auto& stack : draft_.inventory.stacks)
+            ownedCounts[stack.itemId] += stack.quantity;
+        ImGui::TextDisabled("Showing %d of %d items", static_cast<int>(catalog.size()),
+            static_cast<int>(session.items().items().size()));
+        ImGui::SameLine();
+        if (ImGui::Button(("Add all filtered (" + std::to_string(catalog.size()) + ")").c_str())) {
+            int added = 0;
+            for (const auto* item : catalog)
+                if (draft_.inventory.add(*item, 1)) ++added;
+            message_ = "Added " + std::to_string(added) + " filtered item(s) to the pack.";
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("Carry weight is uncapped in Master Mode.");
 
         if (ImGui::BeginChild("master-item-list", ImVec2(0.0f, 280.0f), ImGuiChildFlags_Borders)) {
             if (ImGui::BeginTable("master-items", 4,
@@ -341,9 +355,9 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
                 ImGui::TableHeadersRow();
                 for (const auto* item : catalog) {
                     int owned = 0;
-                    for (const auto& stack : draft_.inventory.stacks) {
-                        if (stack.itemId == item->id) owned += stack.quantity;
-                    }
+                    if (const auto ownedIt = ownedCounts.find(item->id);
+                        ownedIt != ownedCounts.end())
+                        owned = ownedIt->second;
                     ImGui::PushID(item->id.c_str());
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(item->name.c_str());

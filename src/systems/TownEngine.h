@@ -41,6 +41,16 @@ public:
                               int baseStock) const;
     core::Price sellPriceQuote(const core::Character& character,
                                const core::ItemDefinition& item) const;
+    core::Price sellPriceQuote(const core::Character& character,
+                               const core::ItemDefinition& item,
+                               const registry::TownBuildingDefinition& building) const;
+    // Categories a merchant buys ({"*"} = everything), derived from data or
+    // service type, and the price modifier they pay relative to fair value.
+    std::vector<std::string> buyCategoriesFor(
+        const registry::TownBuildingDefinition& building) const;
+    double buildingSellModifier(const registry::TownBuildingDefinition& building) const;
+    bool buysCategory(const registry::TownBuildingDefinition& building,
+                      const core::ItemDefinition& item, std::string* reason = nullptr) const;
     bool serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
                           const std::string& buildingId, std::string& reason) const;
     const registry::TownBuildingDefinition* townBuilding(const registry::TownDefinition& town,

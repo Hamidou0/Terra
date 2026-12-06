@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ItemFilter.h"
 #include "app/GameSession.h"
 
 #include <string>
@@ -45,8 +46,10 @@ private:
     std::string selectedArenaStyleId_;
     int stockSort_{0};
     int sellSort_{0};
-    int stockCategoryFilter_{0};
-    int sellCategoryFilter_{0};
+    ItemFilterState stockFilter_;
+    ItemFilterState sellFilter_;
+    ItemFilterState lootFilter_;
+    ItemFilterState packFilter_;
     int sellAmount_{1};
 };
 

@@ -63,6 +63,7 @@ add_executable(TerraRPG
     src/ui/CharacterSheetScreen.cpp
     src/ui/CraftingScreen.cpp
     src/ui/InventoryScreen.cpp
+    src/ui/ItemFilter.cpp
     src/ui/CultivationScreen.cpp
     src/ui/SparringScreen.cpp
     src/ui/WorldScreen.cpp

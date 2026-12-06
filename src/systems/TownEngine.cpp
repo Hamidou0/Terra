@@ -332,6 +332,72 @@ core::Price TownEngine::sellPriceQuote(const core::Character& character,
     return {sellPrice(character, item), item.currency};
 }
 
+std::vector<std::string> TownEngine::buyCategoriesFor(
+        const registry::TownBuildingDefinition& building) const {
+    if (!building.buyCategories.empty()) return building.buyCategories;
+    const std::string& type = building.serviceType;
+    if (type == "general_store" || type == "market" || type == "spirit_market")
+        return {"*"};
+    if (type == "weaponsmith" || type == "spirit_forge")
+        return {"weapon", "tool", "material"};
+    if (type == "armorer")
+        return {"armor", "tool", "material"};
+    if (type == "alchemist")
+        return {"pill", "ingredient", "material", "cauldron"};
+    if (type == "spirit_vendor")
+        return {"treasure", "pill", "manual", "material", "cauldron"};
+    if (type == "library" || type == "method_shop")
+        return {"manual", "training_manual", "material_codex", "combat_skill"};
+    if (type == "tavern" || type == "farm")
+        return {"food", "ingredient"};
+    if (type == "clinic")
+        return {"pill", "ingredient"};
+    if (type == "exchange")
+        return {"treasure"};
+    return {"*"};
+}
+
+double TownEngine::buildingSellModifier(
+        const registry::TownBuildingDefinition& building) const {
+    if (building.sellPriceModifier > 0.0) return building.sellPriceModifier;
+    const std::string& type = building.serviceType;
+    if (type == "general_store") return 0.45;
+    if (type == "market" || type == "spirit_market") return 0.6;
+    if (type == "spirit_vendor") return 0.85;
+    return 0.9;
+}
+
+bool TownEngine::buysCategory(const registry::TownBuildingDefinition& building,
+                              const core::ItemDefinition& item,
+                              std::string* reason) const {
+    if (item.unique) {
+        if (reason) *reason = "No merchant buys a unique artifact like " + item.name + ".";
+        return false;
+    }
+    if (building.serviceType == "general_store" || building.serviceType == "market") {
+        if (item.category == "manual" || item.category == "training_manual" ||
+            item.category == "material_codex" || item.category == "combat_skill") {
+            if (reason) *reason = "The general store does not buy manuals or codices.";
+            return false;
+        }
+    }
+    const auto categories = buyCategoriesFor(building);
+    const bool accepted = std::find(categories.begin(), categories.end(), "*") != categories.end() ||
+        std::find(categories.begin(), categories.end(), item.category) != categories.end();
+    if (!accepted && reason)
+        *reason = building.name + " does not buy " + item.category + " goods.";
+    return accepted;
+}
+
+core::Price TownEngine::sellPriceQuote(const core::Character& character,
+                                       const core::ItemDefinition& item,
+                                       const registry::TownBuildingDefinition& building) const {
+    const int fair = sellPrice(character, item);
+    const int adjusted = std::max(0, static_cast<int>(std::floor(
+        fair * buildingSellModifier(building))));
+    return {adjusted, item.currency};
+}
+
 int TownEngine::currentHour(const core::GameState& state) const {
     double hours = std::fmod(state.hoursIntoDay, 24.0);
     if (hours < 0.0) hours += 24.0;
@@ -435,8 +501,15 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         return false;
     }
     const auto* building = findBuilding(*townDefinition, buildingId);
-    if (!building || std::find(building->stockItemIds.begin(), building->stockItemIds.end(), itemId) ==
-        building->stockItemIds.end()) {
+    if (!building) {
+        message = "That item is not sold here.";
+        return false;
+    }
+    ensureStock(state);
+    const bool listed = std::find(building->stockItemIds.begin(), building->stockItemIds.end(),
+        itemId) != building->stockItemIds.end();
+    const bool stocked = state.townStock[townId][stockKey(buildingId, itemId)] > 0;
+    if (!listed && !stocked) {
         message = "That item is not sold here.";
         return false;
     }
@@ -552,6 +625,11 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
             std::string(core::currencyName(definition->currency)) + " goods.";
         return false;
     }
+    std::string refusal;
+    if (!buysCategory(*building, *definition, &refusal)) {
+        message = refusal;
+        return false;
+    }
     const bool isInstance = !target->instanceId.empty();
     const int soldQuantity = isInstance ? 1 : quantity;
     const bool removed = isInstance
@@ -562,16 +640,14 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
         message = "Not enough of that item to sell.";
         return false;
     }
-    const auto gained = sellPriceQuote(state.character, *definition);
+    const auto gained = sellPriceQuote(state.character, *definition, *building);
     core::credit(state.character, {gained.amount * soldQuantity, gained.currency});
     message = "Sold " + std::to_string(soldQuantity) + "x " + definition->name + " for " +
         core::formatCurrency({gained.amount * soldQuantity, gained.currency}) + ".";
-    if (std::find(building->stockItemIds.begin(), building->stockItemIds.end(),
-            definition->id) != building->stockItemIds.end()) {
-        auto& stock = state.townStock[townId][stockKey(buildingId, definition->id)];
-        stock = std::min(balance_.town.restockQuantity * 3, stock + soldQuantity);
-        message += " The shelves are restocked a little.";
-    }
+    ensureStock(state);
+    auto& stock = state.townStock[townId][stockKey(buildingId, definition->id)];
+    stock = std::min(balance_.town.restockQuantity * 3, stock + soldQuantity);
+    message += " The shelves are restocked a little.";
     return true;
 }
 

@@ -1,5 +1,6 @@
 #include "InventoryScreen.h"
 
+#include "ItemFilter.h"
 #include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
@@ -99,29 +100,15 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     beginScrollableContent("inventory-items", itemsHeight);
 
     std::string toRemove;
-    std::vector<std::string> categories{"All"};
-    for (const auto& [id, item] : catalog) {
-        (void)id;
-        if (std::find(categories.begin(), categories.end(), item.category) == categories.end())
-            categories.push_back(item.category);
-    }
-    std::vector<const char*> categoryNames;
-    for (const auto& category : categories) categoryNames.push_back(category.c_str());
-    categoryFilter_ = std::clamp(categoryFilter_, 0, static_cast<int>(categoryNames.size()) - 1);
-    ImGui::SetNextItemWidth(180.0f);
-    ImGui::Combo("Category filter", &categoryFilter_, categoryNames.data(),
-        static_cast<int>(categoryNames.size()));
+    drawItemFilterBar(filter_, catalog, "inv");
     std::vector<const core::InventoryStack*> sortedStacks;
     for (const auto& stack : character.inventory.stacks) {
-        if (categoryFilter_ != 0) {
-            const auto item = catalog.find(stack.itemId);
-            if (item == catalog.end() || item->second.category != categories[
-                static_cast<std::size_t>(categoryFilter_)]) continue;
-        }
+        const auto item = catalog.find(stack.itemId);
+        if (item == catalog.end() || !itemMatchesFilter(filter_, item->second)) continue;
         sortedStacks.push_back(&stack);
     }
     if (!sortedStacks.empty()) {
-        const char* sortModes[] = {"Name", "Category", "Quantity", "Value"};
+        const char* sortModes[] = {"Name", "Category", "Quantity", "Value", "Tier"};
         ImGui::SameLine();
         ImGui::SetNextItemWidth(180.0f);
         ImGui::Combo("Sort inventory", &inventorySort_, sortModes, IM_ARRAYSIZE(sortModes));
@@ -136,6 +123,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             case 2: return a->quantity > b->quantity;
             case 3: return itemA == catalog.end() || itemB == catalog.end()
                 ? nameA < nameB : itemA->second.value > itemB->second.value;
+            case 4: return itemA == catalog.end() || itemB == catalog.end()
+                ? nameA < nameB : itemA->second.tier > itemB->second.tier;
             default: return nameA < nameB;
             }
         });

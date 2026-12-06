@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ItemFilter.h"
 #include "app/GameSession.h"
 #include "core/Character.h"
 
@@ -36,6 +37,7 @@ private:
     int fatherSubraceIndex_{0};
     bool useParents_{false};
     char name_[96]{"New Cultivator"};
+    ItemFilterState masterItemFilter_;
     std::string message_;
 };
 

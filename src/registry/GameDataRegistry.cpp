@@ -813,6 +813,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.lodgingCurrency = core::currencyFromId(
                     buildingJson.value("lodgingCurrency", std::string{"gold"}));
                 building.stockItemIds = stringArray(buildingJson, "stockItemIds");
+                building.buyCategories = stringArray(buildingJson, "buyCategories");
+                building.sellPriceModifier = std::clamp(
+                    buildingJson.value("sellPriceModifier", 0.0), 0.0, 3.0);
                 building.mealItemId = buildingJson.value("mealItemId", std::string{});
                 building.mealPrice = buildingJson.value("mealPrice", 0.0);
                 building.mealHungerReduction = buildingJson.value("mealHungerReduction", 0.0);

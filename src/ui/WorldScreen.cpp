@@ -1,5 +1,6 @@
 ﻿#include "WorldScreen.h"
 
+#include "ItemFilter.h"
 #include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
@@ -244,6 +245,10 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
         pile.sourceName.empty() ? "the ground" : pile.sourceName.c_str());
     ImGui::SameLine();
     ImGui::TextDisabled("Take what you can carry; drop pack items here to make room. Leaving discards the rest.");
+    ImGui::TextDisabled("Loot filter:");
+    drawItemFilterBar(lootFilter_, catalog, "lootpile");
+    ImGui::TextDisabled("Pack filter:");
+    drawItemFilterBar(packFilter_, catalog, "lootpack");
     if (ImGui::BeginTable("loot-table", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("Loot pile");
         ImGui::TableSetupColumn("Your pack");
@@ -253,6 +258,11 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
         const std::vector<core::LootEntry> entries = pile.entries;
         if (entries.empty()) ImGui::TextDisabled("Nothing left to take.");
         for (const auto& entry : entries) {
+            if (!entry.isCurrency) {
+                const auto defIt = catalog.find(entry.itemId);
+                if (defIt != catalog.end() && !itemMatchesFilter(lootFilter_, defIt->second))
+                    continue;
+            }
             ImGui::PushID(entry.entryId.c_str());
             std::string label;
             if (entry.isCurrency) {
@@ -291,6 +301,8 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
         const std::vector<core::InventoryStack> stacks = character.inventory.stacks;
         for (const auto& stack : stacks) {
             const auto found = catalog.find(stack.itemId);
+            if (found != catalog.end() && !itemMatchesFilter(packFilter_, found->second))
+                continue;
             const std::string identifier = stack.instanceId.empty() ? stack.itemId : stack.instanceId;
             ImGui::PushID(("pack" + identifier).c_str());
             ImGui::Text("%s x%d", found == catalog.end() ? stack.itemId.c_str()
@@ -1183,34 +1195,30 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                                    bool available) {
     const auto& state = session.state();
     const auto& character = session.character();
-    if (!building.stockItemIds.empty()) {
-        std::vector<std::string> stockCategories{"All"};
-        for (const auto& itemId : building.stockItemIds) {
-            const auto item = session.items().items().find(itemId);
-            if (item != session.items().items().end() &&
-                std::find(stockCategories.begin(), stockCategories.end(),
-                    item->second.category) == stockCategories.end())
-                stockCategories.push_back(item->second.category);
+    std::vector<std::string> candidateStockIds = building.stockItemIds;
+    if (const auto townStockIt = state.townStock.find(town.id);
+        townStockIt != state.townStock.end()) {
+        const std::string prefix = building.id + ":";
+        for (const auto& [key, count] : townStockIt->second) {
+            if (count <= 0 || !key.starts_with(prefix)) continue;
+            const std::string id = key.substr(prefix.size());
+            if (std::find(candidateStockIds.begin(), candidateStockIds.end(), id) ==
+                candidateStockIds.end())
+                candidateStockIds.push_back(id);
         }
-        std::vector<const char*> stockCategoryNames;
-        for (const auto& category : stockCategories) stockCategoryNames.push_back(category.c_str());
-        stockCategoryFilter_ = std::clamp(stockCategoryFilter_, 0,
-            static_cast<int>(stockCategoryNames.size()) - 1);
-        ImGui::SetNextItemWidth(180.0f);
-        ImGui::Combo(("Category##stock" + building.id).c_str(), &stockCategoryFilter_,
-            stockCategoryNames.data(), static_cast<int>(stockCategoryNames.size()));
+    }
+    if (!candidateStockIds.empty()) {
+        drawItemFilterBar(stockFilter_, session.items().items(), "stock");
         ImGui::SameLine();
         const char* sortModes[] = {"Name", "Price", "Stock"};
         ImGui::SetNextItemWidth(150.0f);
         ImGui::Combo(("Sort stock##" + building.id).c_str(), &stockSort_, sortModes,
             IM_ARRAYSIZE(sortModes));
         std::vector<std::string> stockIds;
-        for (const auto& itemId : building.stockItemIds) {
+        for (const auto& itemId : candidateStockIds) {
             const auto item = session.items().items().find(itemId);
-            if (stockCategoryFilter_ != 0 &&
-                (item == session.items().items().end() ||
-                 item->second.category != stockCategories[
-                    static_cast<std::size_t>(stockCategoryFilter_)])) continue;
+            if (item == session.items().items().end() ||
+                !itemMatchesFilter(stockFilter_, item->second)) continue;
             stockIds.push_back(itemId);
         }
         std::sort(stockIds.begin(), stockIds.end(), [&](const auto& a, const auto& b) {
@@ -1306,21 +1314,20 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         ImGui::TextDisabled("Nothing to sell.");
         return;
     }
-    std::vector<std::string> sellCategories{"All"};
-    for (const auto& stack : character.inventory.stacks) {
-        const auto item = session.items().items().find(stack.itemId);
-        if (item != session.items().items().end() &&
-            std::find(sellCategories.begin(), sellCategories.end(),
-                item->second.category) == sellCategories.end())
-            sellCategories.push_back(item->second.category);
+    {
+        std::string refusal;
+        (void)refusal;
+        ImGui::TextDisabled("Buys: %s (pays x%.2f)",
+            [&building, this, &session] {
+                const auto cats = session.towns().buyCategoriesFor(building);
+                if (cats.size() == 1 && cats.front() == "*") return std::string{"everything"};
+                std::string joined;
+                for (const auto& cat : cats) { if (!joined.empty()) joined += ", "; joined += cat; }
+                return joined;
+            }().c_str(),
+            session.towns().buildingSellModifier(building));
     }
-    std::vector<const char*> sellCategoryNames;
-    for (const auto& category : sellCategories) sellCategoryNames.push_back(category.c_str());
-    sellCategoryFilter_ = std::clamp(sellCategoryFilter_, 0,
-        static_cast<int>(sellCategoryNames.size()) - 1);
-    ImGui::SetNextItemWidth(160.0f);
-    ImGui::Combo("Category##sell", &sellCategoryFilter_, sellCategoryNames.data(),
-        static_cast<int>(sellCategoryNames.size()));
+    drawItemFilterBar(sellFilter_, session.items().items(), "sell");
     ImGui::SameLine();
     const char* sellSortModes[] = {"Name", "Quantity", "Value"};
     ImGui::SetNextItemWidth(150.0f);
@@ -1332,10 +1339,8 @@ void WorldScreen::drawShopServices(app::GameSession& session,
     std::vector<const core::InventoryStack*> stacks;
     for (const auto& stack : character.inventory.stacks) {
         const auto item = session.items().items().find(stack.itemId);
-        if (sellCategoryFilter_ != 0 &&
-            (item == session.items().items().end() ||
-             item->second.category != sellCategories[
-                static_cast<std::size_t>(sellCategoryFilter_)])) continue;
+        if (item == session.items().items().end() ||
+            !itemMatchesFilter(sellFilter_, item->second)) continue;
         stacks.push_back(&stack);
     }
     std::sort(stacks.begin(), stacks.end(), [&](const auto* a, const auto* b) {
@@ -1357,14 +1362,18 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         ImGui::PushID(identifier.c_str());
         const int availableQuantity = stack->instanceId.empty() ? stack->quantity : 1;
         const std::string sellName = session.materialDisplayName(stack->itemId);
-        const auto sellPrice = session.towns().sellPriceQuote(character, item->second);
-        const bool accepted = std::find(building.acceptedCurrencies.begin(),
+        const auto sellPrice = session.towns().sellPriceQuote(character, item->second, building);
+        std::string refusal;
+        const bool currencyOk = std::find(building.acceptedCurrencies.begin(),
             building.acceptedCurrencies.end(), item->second.currency) !=
             building.acceptedCurrencies.end();
-        ImGui::Text("%s x%d â€” %s each%s", sellName.empty() ? item->second.name.c_str()
+        const bool accepted = currencyOk &&
+            session.towns().buysCategory(building, item->second, &refusal);
+        if (!currencyOk) refusal = "not traded here";
+        ImGui::Text("%s x%d — %s each%s", sellName.empty() ? item->second.name.c_str()
                                                            : sellName.c_str(),
             availableQuantity, core::formatPrice(sellPrice).c_str(),
-            accepted ? "" : " (not traded here)");
+            accepted ? "" : (" (" + refusal + ")").c_str());
         ImGui::SameLine();
         ImGui::BeginDisabled(!available || !accepted);
         if (ImGui::Button("Sell")) {

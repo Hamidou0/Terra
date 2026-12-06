@@ -355,6 +355,10 @@ struct TownBuildingDefinition {
     std::string fightingGroup;
     std::string marketClass{"public_mortal"};
     std::vector<core::Currency> acceptedCurrencies{core::Currency::Gold};
+    // Item categories this merchant buys (empty = derive from serviceType).
+    // sellPriceModifier <= 0 = derive by service type (general store pays least).
+    std::vector<std::string> buyCategories;
+    double sellPriceModifier{0.0};
     core::Currency mealCurrency{core::Currency::Gold};
     core::Currency lodgingCurrency{core::Currency::Gold};
     std::vector<std::string> stockItemIds;

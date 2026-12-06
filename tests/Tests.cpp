@@ -2231,6 +2231,77 @@ int main() {
             check(fixture.items.catalogVersion() >= 1, "catalog carries a version");
         }
 
+        // Merchants: specialists refuse irrelevant goods; general store buys
+        // (almost) everything but pays much less; sold goods restock shelves.
+        {
+            terra::systems::TownEngine towns(data, fixture.items, fixture.balance);
+            const terra::registry::TownBuildingDefinition* weaponsmith = nullptr;
+            const terra::registry::TownBuildingDefinition* general = nullptr;
+            const terra::registry::TownDefinition* merchantTown = nullptr;
+            for (const auto& town : data.towns()) {
+                for (const auto& building : town.buildings) {
+                    if (building.serviceType == "weaponsmith" && !weaponsmith) {
+                        weaponsmith = &building;
+                        merchantTown = &town;
+                    }
+                    if (building.serviceType == "general_store" && !general &&
+                        town.id == "green_river_town") {
+                        general = &building;
+                        if (!merchantTown) merchantTown = &town;
+                    }
+                }
+            }
+            check(weaponsmith != nullptr && general != nullptr && merchantTown != nullptr,
+                "weaponsmith and general store exist");
+            const auto& foodDef = fixture.items.items().at("travel_ration");
+            const auto& weaponDef = fixture.items.items().at("iron_sword");
+            const auto& manualDef = fixture.items.items().at("method_azure_breath_manual");
+            const auto& uniqueDef = fixture.items.items().at("starfall_blade");
+            if (weaponsmith && general) {
+                check(!towns.buysCategory(*weaponsmith, foodDef),
+                    "weaponsmith refuses food");
+                check(towns.buysCategory(*weaponsmith, weaponDef),
+                    "weaponsmith buys weapons");
+                check(towns.buysCategory(*general, foodDef),
+                    "general store buys food");
+                check(!towns.buysCategory(*general, manualDef),
+                    "general store refuses manuals");
+                check(!towns.buysCategory(*general, uniqueDef),
+                    "no merchant buys unique artifacts");
+                check(towns.buildingSellModifier(*general) <
+                        towns.buildingSellModifier(*weaponsmith),
+                    "general store pays less than specialists");
+            }
+            if (merchantTown && general) {
+                terra::core::GameState merchantState;
+                merchantState.hasCharacter = true;
+                merchantState.character = generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 9201);
+                merchantState.currentTownId = merchantTown->id;
+                merchantState.hoursIntoDay = 12.0;
+                towns.ensureStock(merchantState);
+                check(addItemToCharacter(merchantState.character, "travel_ration", 1),
+                    "merchant test ration packed");
+                check(addItemToCharacter(merchantState.character, "starfall_blade", 1),
+                    "merchant test unique packed");
+                std::string message;
+                if (weaponsmith)
+                    check(!towns.sell(merchantState, merchantTown->id, weaponsmith->id,
+                            "travel_ration", 1, message),
+                        "weaponsmith sale of food is refused: " + message);
+                const std::string shelfKey = general->id + ":travel_ration";
+                const int shelfBefore = merchantState.townStock[merchantTown->id][shelfKey];
+                check(towns.sell(merchantState, merchantTown->id, general->id,
+                        "travel_ration", 1, message),
+                    "general store sale succeeds: " + message);
+                check(merchantState.townStock[merchantTown->id][shelfKey] == shelfBefore + 1,
+                    "sold goods restock the merchant shelf");
+                check(!towns.sell(merchantState, merchantTown->id, general->id,
+                        "starfall_blade", 1, message),
+                    "unique artifact sale is refused: " + message);
+            }
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;
@@ -2607,8 +2678,8 @@ int main() {
                     "purchase deducts the reputation-adjusted price");
                 check(towns.sell(townState, town.id, town.buildings.front().id, itemId, 1, message),
                     "town sale succeeds: " + message);
-                check(townState.character.goldCoins > beforeGold - expectedPrice,
-                    "sale grants adjusted value");
+                check(townState.character.goldCoins >= beforeGold - expectedPrice,
+                    "sale grants adjusted value (general store pays little for rations)");
                 check(towns.buyPrice(townState.character, item->second, 0,
                     fixture.balance.town.restockQuantity) >=
                     towns.buyPrice(townState.character, item->second,
