@@ -1,5 +1,6 @@
 #include "CraftingScreen.h"
 
+#include "ItemFilter.h"
 #include "Theme.h"
 #include <imgui.h>
 #include <algorithm>
@@ -189,24 +190,8 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
         }
         ImGui::Separator();
     }
-    std::vector<std::string> categories{"All"};
-    for (const auto& material : materials) {
-        if (std::find(categories.begin(), categories.end(), material.category) == categories.end())
-            categories.push_back(material.category);
-    }
-    std::vector<const char*> categoryNames;
-    for (const auto& category : categories) categoryNames.push_back(category.c_str());
-    materialFilter_ = std::clamp(materialFilter_, 0, static_cast<int>(categoryNames.size()) - 1);
     ImGui::Text("Materials");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(170.0f);
-    ImGui::Combo("Category##materials", &materialFilter_, categoryNames.data(),
-        static_cast<int>(categoryNames.size()));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(190.0f);
-    ImGui::InputTextWithHint("##material-search", "Search name or tag", materialSearch_,
-        sizeof(materialSearch_));
-    ImGui::SameLine();
+    drawItemFilterBar(materialItemFilter_, session.items().items(), "mat");
     ImGui::Checkbox("Owned only", &ownedOnly_);
     ImGui::SameLine();
     ImGui::Checkbox("Show known properties", &showMaterialProperties_);
@@ -215,9 +200,9 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
             "Composition and traits appear only for materials you have learned through a knowledge list, teacher, or direct study.");
     ImGui::SameLine();
     if (ImGui::Button("Clear materials")) quantities_.clear();
-    const std::string search = lowercase(materialSearch_);
-    const std::string selectedCategory = materialFilter_ == 0
-        ? std::string{} : categories[static_cast<std::size_t>(materialFilter_)];
+    const std::string search = lowercase(materialItemFilter_.search);
+    const std::string selectedCategory = materialItemFilter_.category == "All"
+        ? std::string{} : materialItemFilter_.category;
     if (!ImGui::BeginTable("crafting-materials", 5,
         ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) return;
     ImGui::TableSetupColumn("Material");
@@ -233,7 +218,14 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
         const bool known = session.isMaterialKnown(material.id);
         const std::string displayName = session.materialDisplayName(material.id);
         const std::string shownName = displayName.empty() ? material.name : displayName;
-        if (!selectedCategory.empty() && material.category != selectedCategory) continue;
+        const auto filterItemIt = session.items().items().find(material.id);
+        if (filterItemIt != session.items().items().end() &&
+            !itemMatchesFilter(materialItemFilter_, filterItemIt->second)) continue;
+        if (filterItemIt == session.items().items().end() &&
+            !selectedCategory.empty() && material.category != selectedCategory) continue;
+        if (filterItemIt == session.items().items().end() &&
+            (material.tier < materialItemFilter_.tierMin ||
+             material.tier > materialItemFilter_.tierMax)) continue;
         if (ownedOnly_ && owned <= 0) continue;
         if (!search.empty()) {
             std::string haystack = lowercase(shownName + " " + material.category);
@@ -816,9 +808,13 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const core::SchematicDefinition* selected = nullptr;
     if (!freeCraft_ && !known.empty()) {
         schematicIndex_ = std::clamp(schematicIndex_, 0, static_cast<int>(known.size()) - 1);
+        std::vector<std::string> nameStorage;
+        for (const auto* schematic : known)
+            nameStorage.push_back(schematic->name + " (tier " +
+                std::to_string(schematic->tier) + ")");
         std::vector<const char*> names;
-        for (const auto* schematic : known) names.push_back(schematic->name.c_str());
-        ImGui::SetNextItemWidth(320.0f);
+        for (const auto& name : nameStorage) names.push_back(name.c_str());
+        ImGui::SetNextItemWidth(340.0f);
         ImGui::Combo("Recipe", &schematicIndex_, names.data(), static_cast<int>(names.size()));
         selected = known[static_cast<std::size_t>(schematicIndex_)];
         const int level = std::min(2, selected->detailLevel +
@@ -832,6 +828,16 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 selected->id) ? knowledge.recipeCrafts.at(selected->id) : 0);
             if (level < 2) ImGui::TextDisabled("More practice reveals more process detail.");
             ImGui::EndTooltip();
+        }
+        {
+            const int stationTier = session.craftStationTier(domain);
+            if (stationTier >= 0 && selected->tier > stationTier)
+                ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.40f, 1.0f),
+                    "Station tier too low: this schematic needs tier %d (you have tier %d).",
+                    selected->tier, stationTier);
+            else if (stationTier < 0)
+                ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.40f, 1.0f),
+                    "No %s station available.", domain.c_str());
         }
         const auto scaledRequirements = scaledRecipeRequirements(session, selected);
         if (!scaledRequirements.empty()) {

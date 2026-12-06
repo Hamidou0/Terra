@@ -144,3 +144,10 @@ Verification
 
 
 
+
+UPDATE - 2026-12-06 (next-run P0/P1)
+-----------------------------------
+Build: cmake --build --preset windows-msvc-debug -- /m:1  -> SUCCESS
+Tests: .\build\Debug\TerraTests.exe -> All 2384 Terra domain checks passed
+       (deterministic: identical counts across 3 consecutive runs)
+CTest: 1/1 passed. Launch sanity: TerraRPG.exe starts and runs.

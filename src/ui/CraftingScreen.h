@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ItemFilter.h"
 #include "app/GameSession.h"
 
 #include <string>
@@ -28,10 +29,9 @@ private:
     std::unordered_map<std::string, int> quantities_;
     std::vector<std::string> operations_;
     std::vector<int> operationAmounts_;
-    int materialFilter_{0};
+    ItemFilterState materialItemFilter_;
     bool ownedOnly_{false};
     bool showMaterialProperties_{false};
-    char materialSearch_[64]{};
     core::ExecutionScores scores_;
     bool minigameActive_{false};
     bool minigameReady_{false};

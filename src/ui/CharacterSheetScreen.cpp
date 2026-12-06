@@ -12,19 +12,7 @@
 namespace terra::ui {
 namespace {
 void navigation(app::GameSession& session, app::AppScreen& screen) {
-    if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
-    ImGui::SameLine();
-    if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
-    ImGui::SameLine();
-    if (ImGui::Button("Crafting")) screen = app::AppScreen::Crafting;
-    ImGui::SameLine();
-    if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
-    ImGui::SameLine();
-    if (ImGui::Button("World")) screen = app::AppScreen::World;
-    ImGui::SameLine();
-    if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
-
-    ImGui::SameLine();
+    drawScreenNav(screen, app::AppScreen::CharacterSheet);
     if (ImGui::Button("Save")) {
         std::string message;
         session.save(message);

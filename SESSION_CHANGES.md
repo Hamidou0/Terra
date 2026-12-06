@@ -980,3 +980,10 @@ This file records the changes made during the current implementation session so 
 - All random_device engines replaced with a splitmix64 SeededRng whose state lives in GameState and persists in the save; GameSession binds it into Combat, Activity, Cultivation and TechniqueProgression engines. Combat rolls continue the same sequence across save/load.
 - NPC location updates now run on hour boundaries only (10-minute ticks no longer re-evaluate every NPC six times an hour).
 - Test suite is now fully deterministic: three consecutive runs produce identical results (2384 checks), and former retry-hacks (forge income) are strict single-day assertions again.
+
+## 106. UI completion pass (next-run phase P1)
+
+- Character Sheet now uses the shared screen navigation (current screen highlighted) with Save/Load on their own row.
+- Crafting: recipe list shows schematic tiers, warns when the resolved station tier is too low, and the material picker uses the shared item filter (search/category/tier/rarity/element/source) alongside owned-only and known-properties toggles.
+- Sparring attack list is annotated with its grouping (weapon attacks, learned deck techniques, innate skills). The global HUD collapses secondary details (pack/condition/weather) below 900px width.
+- Master tracker refreshed to current state (save v18, deterministic suite, deferred items restated).

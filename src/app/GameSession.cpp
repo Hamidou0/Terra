@@ -3993,6 +3993,11 @@ std::string GameSession::craftStationInfo(const std::string& domain) {
     return label + ": " + station.source + " (tier " + std::to_string(station.tier) + ")";
 }
 
+int GameSession::craftStationTier(const std::string& domain) {
+    const CraftStation station = resolveCraftStation(domain);
+    return station.available ? station.tier : -1;
+}
+
 void GameSession::applyStationQuality(core::CraftResult& result,
                                       const CraftStation& station) const {
     static const char* grades[] = {"D", "C", "B", "A", "S"};

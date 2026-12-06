@@ -1088,6 +1088,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         };
 
         if (intent_ == Intent::Attack) {
+            ImGui::TextDisabled("Weapon attacks first, then learned techniques (deck order); innate weapon skills are marked.");
             drawOptions("Attack technique", attackIndex_, attackActions_);
             if (!targetNodeIds_.empty()) {
                 targetNodeIndex_ = std::clamp(targetNodeIndex_, 0,

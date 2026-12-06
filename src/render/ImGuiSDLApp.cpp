@@ -164,12 +164,18 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                     pulseIt != state.townPulse.end() && !pulseIt->second.weatherKind.empty() &&
                     pulseIt->second.weatherKind != "clear")
                     weather = " | Weather: " + pulseIt->second.weatherKind;
-                ImGui::TextDisabled("%s%s | Gold %d | Stones %d | Pack %.1f/%.1f | %s, %s%s",
-                    townDef ? townDef->name.c_str() : state.currentTownId.c_str(),
-                    here ? (" — " + here->name).c_str() : "",
-                    character.goldCoins, character.spiritStones,
-                    character.inventory.carriedWeight, character.inventory.maximumWeight,
-                    condition, hungerWord, weather.c_str());
+                if (viewport->WorkSize.x >= 900.0f) {
+                    ImGui::TextDisabled("%s%s | Gold %d | Stones %d | Pack %.1f/%.1f | %s, %s%s",
+                        townDef ? townDef->name.c_str() : state.currentTownId.c_str(),
+                        here ? (" — " + here->name).c_str() : "",
+                        character.goldCoins, character.spiritStones,
+                        character.inventory.carriedWeight, character.inventory.maximumWeight,
+                        condition, hungerWord, weather.c_str());
+                } else {
+                    ImGui::TextDisabled("%s | Gold %d | Stones %d",
+                        townDef ? townDef->name.c_str() : state.currentTownId.c_str(),
+                        character.goldCoins, character.spiritStones);
+                }
                 ImGui::SameLine();
                 if (state.pendingLoot.active)
                     ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.35f, 1.0f), "Loot waiting!");
