@@ -83,6 +83,7 @@ private:
     static std::string attackOutcome(const core::CombatResult& result);
 
     bool initialized_{false};
+    std::vector<registry::TechniqueDefinition> weaponBasics_;
     std::vector<ActionOption> attackActions_;
     std::vector<ActionOption> defenseActions_;
     std::vector<ActionOption> phase2Options_;

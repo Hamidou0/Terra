@@ -47,6 +47,16 @@ void DebugCombatScreen::ensureInitialized(app::GameSession& session) {
 void DebugCombatScreen::buildActions(const app::GameSession& session) {
     attackActions_.clear();
     defenseActions_.clear();
+    weaponBasics_.clear();
+    weaponBasics_.reserve(8);
+    if (session.hasCharacter()) {
+        for (const auto& basic : session.weaponBasicTechniques(session.character())) {
+            weaponBasics_.push_back(basic);
+            attackActions_.push_back({"Attack: " + weaponBasics_.back().name,
+                ActionKind::OffensiveTechnique, core::CombatAction::Attack,
+                &weaponBasics_.back()});
+        }
+    }
 
     for (const auto& technique : session.data().techniques()) {
         if (technique.role == "offense") {

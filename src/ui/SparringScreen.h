@@ -94,6 +94,7 @@ private:
     double opponentQi_{10.0};
     double opponentMaximumQi_{10.0};
     std::vector<registry::TechniqueDefinition> resolvedStorage_;
+    std::vector<registry::TechniqueDefinition> weaponBasics_;
     std::vector<ActionOption> attackActions_;
     std::vector<ActionOption> defenseActions_;
     std::vector<ActionOption> opponentAttackActions_;

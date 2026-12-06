@@ -2759,6 +2759,45 @@ core::CombatSkill GameSession::combatSkill(const core::Character& character,
     return combatStyleEngine_.apply(character, technique, std::move(skill));
 }
 
+std::vector<registry::TechniqueDefinition> GameSession::weaponBasicTechniques(
+        const core::Character& character) const {
+    std::vector<registry::TechniqueDefinition> basics;
+    bool mainTwoHanded = false;
+    for (const char* slotName : {"main_hand", "off_hand"}) {
+        const std::string slot = slotName;
+        if (slot == "off_hand" && mainTwoHanded) break;
+        const auto slotIt = character.inventory.equipmentSlots.find(slot);
+        if (slotIt == character.inventory.equipmentSlots.end()) continue;
+        const auto* stack = character.inventory.stackFor(slotIt->second);
+        if (!stack || stack->durability <= 0) continue;
+        const auto defIt = items_.items().find(stack->itemId);
+        if (defIt == items_.items().end() || defIt->second.category != "weapon") continue;
+        const core::ItemDefinition& weapon = defIt->second;
+        if (equipmentEngine_.evaluate(character, weapon).effectiveness ==
+            systems::EquipmentEffectiveness::Unusable)
+            continue;
+        registry::TechniqueDefinition basic;
+        basic.id = slot == "main_hand" ? "weapon_attack_main" : "weapon_attack_off";
+        basic.name = weapon.twoHanded
+            ? weapon.name + " (main hand)"
+            : weapon.name + " attack (" + (slot == "main_hand" ? "main hand" : "off hand") + ")";
+        basic.role = "offense";
+        basic.description = weapon.name;
+        basic.combatStyleId = weapon.combatStyleId;
+        basic.actuationNode = slot == "main_hand" ? "right_arm" : "left_arm";
+        basic.requiresFreeHand = false;
+        basic.physicalDamage = 0.0;
+        basic.soulDamage = 0.0;
+        basic.staminaCost = std::clamp(1.0 + weapon.weight * 0.5, 1.0, 10.0);
+        basic.speed = 1.0;
+        basic.rank = 1;
+        basic.combatAnatomyNodes = weapon.requiredAnatomy;
+        basics.push_back(std::move(basic));
+        if (slot == "main_hand" && weapon.twoHanded) mainTwoHanded = true;
+    }
+    return basics;
+}
+
 bool GameSession::isActivityOfferedAt(const std::string& activityId,
                                       const std::string& buildingId,
                                       const std::string& actorId,
@@ -3397,14 +3436,35 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
                                   const core::Combatant& combatant) {
         std::optional<core::CombatSkill> best;
         double bestScore = -1.0;
-        for (const auto& skillId : owner.learnedCombatSkills) {
-            const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
-            if (!resolved || resolved->role != "offense") continue;
-            if (!techniqueProgression_.skillAvailability(owner, *resolved).usable) continue;
-            auto skill = techniqueProgression_.combatSkill(owner, *resolved);
-            if (!combat_.canAfford(combatant, skill)) continue;
+        const auto consider = [&](const registry::TechniqueDefinition& technique) {
+            if (technique.role != "offense") return;
+            if (!techniqueProgression_.skillAvailability(owner, technique).usable) return;
+            auto skill = combatSkill(owner, technique);
+            if (!combat_.canAfford(combatant, skill)) return;
             const double score = skill.physicalDamage + skill.soulDamage - skill.qiCost * 0.05;
             if (score > bestScore) { bestScore = score; best = skill; }
+        };
+        for (const auto& skillId : owner.learnedCombatSkills) {
+            if (const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId))
+                consider(*resolved);
+        }
+        // Innate attached skills from equipped weapons/armor.
+        for (const auto& [slot, instanceId] : owner.inventory.equipmentSlots) {
+            (void)slot;
+            const auto* stack = owner.inventory.stackFor(instanceId);
+            if (!stack) continue;
+            const auto item = items_.items().find(stack->itemId);
+            if (item == items_.items().end() || item->second.attachedSkillId.empty()) continue;
+            if (const auto resolved = techniqueProgression_.resolveTechnique(
+                    owner, item->second.attachedSkillId))
+                consider(*resolved);
+        }
+        // Basic per-slot weapon attacks (always available while armed).
+        for (const auto& basic : weaponBasicTechniques(owner)) consider(basic);
+        if (!best) {
+            if (const auto fallback = techniqueProgression_.resolveTechnique(
+                    owner, "basic_offense"))
+                best = combatSkill(owner, *fallback);
         }
         return best;
     };
@@ -3545,6 +3605,19 @@ core::Character GameSession::makeProfileEnemy(
     }
     if (!profile.techniqueIds.empty())
         enemy.learnedCombatSkills = profile.techniqueIds;
+    if (profile.kind != "beast" && profile.kind != "prey") {
+        const char* weaponId = clampedTier >= 2 ? "gen_sword_t2_ember_1" :
+            clampedTier == 1 ? "gen_sword_t1_iron_1" : "wooden_sword";
+        const auto weaponIt = items_.items().find(weaponId);
+        if (weaponIt != items_.items().end() && enemy.inventory.add(weaponIt->second, 1)) {
+            for (const auto& stack : enemy.inventory.stacks) {
+                if (stack.itemId == weaponId && !stack.instanceId.empty()) {
+                    enemy.inventory.equipmentSlots["main_hand"] = stack.instanceId;
+                    break;
+                }
+            }
+        }
+    }
     return enemy;
 }
 

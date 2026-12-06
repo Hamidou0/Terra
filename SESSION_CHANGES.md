@@ -947,3 +947,8 @@ This file records the changes made during the current implementation session so 
 
 - One shared drawScreenNav row (Character/Inventory/Crafting/Cultivation/World/Main Menu) with the current screen highlighted and disabled, now used by Inventory, Cultivation and Crafting; Character Sheet keeps its Save/Load row alongside.
 - Sparring intentionally stays arena-entered only. Domain tests and launch sanity remain green after the UI passes.
+
+## 100. Equipped weapons are real attacks (addendum phase W1)
+
+- Every equipped weapon now generates a basic attack in addition to learned techniques and its innate skill: "<Name> attack (main hand/off hand)", or just "<Name> (main hand)" for two-handed weapons (which suppress the off-hand entry). Innate skills are labeled "(innate · <weapon>)".
+- Shared weaponBasicTechniques builder feeds sparring, debug combat and auto-bouts; auto-bouts now apply weapon damage via GameSession::combatSkill, consider attached skills, and fall back to basic/unarmed attacks instead of idling. Profile enemies receive tier-appropriate equipped weapons.

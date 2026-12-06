@@ -2684,6 +2684,64 @@ int main() {
                 "recovered artifact is kept, not consumed");
         }
 
+        // Equipped weapons: per-slot basic attacks in addition to learned and
+        // innate skills; auto-bouts apply weapon damage and never idle.
+        {
+            terra::app::GameSession weaponSession(data, fixture.items, fixture.balance);
+            weaponSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9601));
+            weaponSession.character().learnedCombatSkills = {"basic_offense"};
+            check(addItemToCharacter(weaponSession.character(), "iron_sword", 1),
+                "weapon test sword packed");
+            {
+                std::string swordInstance;
+                for (const auto& stack : weaponSession.character().inventory.stacks)
+                    if (stack.itemId == "iron_sword") swordInstance = stack.instanceId;
+                std::string equipError;
+                weaponSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = weaponSession.equipment().equip(
+                    weaponSession.character(), "main_hand", swordInstance, equipError);
+                check(equipped, "weapon test sword equips: " + equipError);
+            }
+            const auto basics = weaponSession.weaponBasicTechniques(
+                weaponSession.character());
+            check(basics.size() == 1 &&
+                    basics.front().name == "Iron Sword attack (main hand)",
+                "main-hand weapon lists its own named attack");
+            const auto weaponSkill = weaponSession.combatSkill(
+                weaponSession.character(), basics.front());
+            check(weaponSkill.physicalDamage >= 7.0,
+                "weapon basic attack carries the weapon damage");
+            // Auto-bout: armed-but-unskilled fighter still fights and wins
+            // against a deliberately feeble opponent.
+            terra::core::Character dummy = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9602);
+            for (auto& [attrId, attr] : dummy.attributes) {
+                (void)attrId;
+                attr.value *= 0.05;
+            }
+            dummy.name = "Feeble Dummy";
+            int rounds = 0;
+            const bool won = weaponSession.runAutoBout(dummy, rounds);
+            check(won && rounds < 25,
+                "auto-bout uses the equipped weapon and resolves");
+            // Two-handed: label is the weapon name only, no off-hand attack.
+            check(addItemToCharacter(weaponSession.character(), "spear", 1),
+                "weapon test spear packed");
+            {
+                std::string spearInstance;
+                for (const auto& stack : weaponSession.character().inventory.stacks)
+                    if (stack.itemId == "spear") spearInstance = stack.instanceId;
+                weaponSession.character().inventory.equipmentSlots.erase("main_hand");
+                weaponSession.character().inventory.equipmentSlots["main_hand"] = spearInstance;
+                const auto twoHanded = weaponSession.weaponBasicTechniques(
+                    weaponSession.character());
+                check(twoHanded.size() == 1 &&
+                        twoHanded.front().name == "Ashwood Spear (main hand)",
+                    "two-handed weapon lists only its name on the main hand");
+            }
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;

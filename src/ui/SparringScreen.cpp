@@ -47,16 +47,24 @@ void SparringScreen::buildActions(app::GameSession& session) {
     defenseActions_.clear();
     resolvedStorage_.clear();
     resolvedStorage_.reserve(128);
-    const auto consider = [this, &session](const std::string& skillId) {
-        if (skillId.empty()) return;
+    const auto considerDef = [this](const registry::TechniqueDefinition& definition) {
         const bool already = std::any_of(resolvedStorage_.begin(), resolvedStorage_.end(),
-            [&skillId](const registry::TechniqueDefinition& entry) {
-                return entry.id == skillId;
+            [&definition](const registry::TechniqueDefinition& entry) {
+                return entry.id == definition.id;
             });
-        if (already) return;
-        const auto resolved = session.techniques().resolveTechnique(session.character(), skillId);
-        if (resolved) resolvedStorage_.push_back(*resolved);
+        if (!already) resolvedStorage_.push_back(definition);
     };
+    const auto consider = [this, &session, &considerDef](const std::string& skillId) {
+        if (skillId.empty()) return;
+        const auto resolved = session.techniques().resolveTechnique(session.character(), skillId);
+        if (resolved) considerDef(*resolved);
+    };
+    weaponBasics_.clear();
+    weaponBasics_.reserve(16);
+    for (const auto& basic : session.weaponBasicTechniques(session.character())) {
+        weaponBasics_.push_back(basic);
+        considerDef(weaponBasics_.back());
+    }
     for (const auto& skillId : session.character().learnedCombatSkills) consider(skillId);
     for (const auto& [slot, instanceId] : session.character().inventory.equipmentSlots) {
         (void)slot;
@@ -79,21 +87,32 @@ void SparringScreen::buildActions(app::GameSession& session) {
             session.state().techniqueDeck.end();
         if (!inDeck) ordered.push_back(&technique);
     }
+    std::unordered_map<std::string, std::string> innateWeapons;
+    for (const auto& [slot, instanceId] : session.character().inventory.equipmentSlots) {
+        (void)slot;
+        const auto* stack = session.character().inventory.stackFor(instanceId);
+        if (!stack) continue;
+        const auto item = session.items().items().find(stack->itemId);
+        if (item != session.items().items().end() && !item->second.attachedSkillId.empty())
+            innateWeapons[item->second.attachedSkillId] = item->second.name;
+    }
     for (const auto* techniquePtr : ordered) {
         const auto& technique = *techniquePtr;
         const auto availability = session.techniques().skillAvailability(session.character(),
             technique);
-        const std::string suffix = availability.usable ? " (equipped)" : " (unavailable)";
+        std::string displayName = technique.name;
+        if (const auto innateIt = innateWeapons.find(technique.id);
+            innateIt != innateWeapons.end())
+            displayName += " (innate · " + innateIt->second + ")";
         if (technique.role == "offense") {
-            attackActions_.push_back({"Attack: " + technique.name, ActionKind::OffensiveTechnique,
+            attackActions_.push_back({"Attack: " + displayName, ActionKind::OffensiveTechnique,
                 core::CombatAction::Attack, &technique, !availability.usable,
                 availability.reason});
         } else if (technique.role == "defense") {
-            defenseActions_.push_back({"Defend: " + technique.name, ActionKind::DefensiveTechnique,
+            defenseActions_.push_back({"Defend: " + displayName, ActionKind::DefensiveTechnique,
                 core::CombatAction::Defend, &technique, !availability.usable,
                 availability.reason});
         }
-        (void)suffix;
     }
     if (attackActions_.empty()) {
         for (const auto& technique : session.data().techniques()) {
@@ -143,6 +162,14 @@ void SparringScreen::buildOpponentActions(app::GameSession& session) {
     for (const auto& skillId : opponentCharacter_->learnedCombatSkills) {
         if (const auto* technique = session.data().technique(skillId))
             addTechnique(*technique);
+    }
+    {
+        const auto basics = session.weaponBasicTechniques(*opponentCharacter_);
+        weaponBasics_.reserve(weaponBasics_.size() + basics.size());
+        for (const auto& basic : basics) {
+            weaponBasics_.push_back(basic);
+            addTechnique(weaponBasics_.back());
+        }
     }
     if (const auto* style = session.data().combatStyle(activeStyleId_)) {
         for (const auto& unlock : style->unlocks) {
