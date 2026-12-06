@@ -2061,6 +2061,37 @@ int main() {
                 }),
             "created method is learned");
 
+        // NPC life: migration, births, and deaths over world time.
+        terra::app::GameSession lifeSession(data, fixture.items, fixture.balance);
+        lifeSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7334));
+        const std::size_t npcCountBefore = lifeSession.state().world.npcs.size();
+        std::unordered_map<std::string, std::string> settlementsBefore;
+        for (const auto& npc : lifeSession.state().world.npcs)
+            settlementsBefore[npc.persistentId] = npc.settlementId;
+        lifeSession.state().world.npcs.front().character.age =
+            lifeSession.state().world.npcs.front().character.maximumLifespan;
+        const std::string dyingId = lifeSession.state().world.npcs.front().persistentId;
+        for (int day = 0; day < 45; ++day) {
+            terra::core::Command passLifeDay;
+            passLifeDay.type = terra::core::CommandType::AdvanceDay;
+            lifeSession.execute(passLifeDay);
+        }
+        check(lifeSession.state().world.npcs.size() > npcCountBefore,
+            "children are born over time");
+        bool anyMigrated = false;
+        for (const auto& npc : lifeSession.state().world.npcs) {
+            const auto before = settlementsBefore.find(npc.persistentId);
+            if (before != settlementsBefore.end() && before->second != npc.settlementId)
+                anyMigrated = true;
+        }
+        check(anyMigrated, "NPCs migrate between towns over time");
+        const auto deceased = std::find_if(lifeSession.state().world.npcs.begin(),
+            lifeSession.state().world.npcs.end(),
+            [&dyingId](const terra::core::Npc& npc) { return npc.persistentId == dyingId; });
+        check(deceased != lifeSession.state().world.npcs.end() && !deceased->alive,
+            "NPCs die at their lifespan end");
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;

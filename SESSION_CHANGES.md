@@ -890,3 +890,8 @@ This file records the changes made during the current implementation session so 
 
 - Techniques can now be observed in two steps (2h each): first recognize the form, then piece it together as an observed form at reduced rank with the source rank recorded. Observing learned techniques reveals flawed forms.
 - Cultivators can create their own methods once they have enough creation insight and a strong affinity, with multipliers derived from that affinity and a permanent talent roll. The Cultivation screen gained a create-method panel.
+
+## 90. NPC life: migration, births, and deaths (plan phase K)
+
+- Townsfolk now die at their lifespan end, adults migrate between towns monthly, and children are born periodically while a town is below its population cap. All three are seeded by day/town for determinism and reported when they touch the current town.
+- This completes the execution plan: combat repairs, Town Hall/job-source rework, quests, property, checkpoints/death, causal events and encounters, combat interface, economy depth, crafting finish, observation/method creation, and NPC life. The isometric map remains deferred by design.

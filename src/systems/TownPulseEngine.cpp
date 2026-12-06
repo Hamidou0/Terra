@@ -1,5 +1,7 @@
 #include "TownPulseEngine.h"
 
+#include "systems/CharacterGenerator.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -150,6 +152,72 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
     ensure(state);
     const long long day = state.world.day;
     const auto& townBalance = balance_.town;
+
+    // NPC life: deaths at lifespan end, monthly migration, periodic births.
+    for (auto& npc : state.world.npcs) {
+        if (!npc.alive) continue;
+        if (npc.character.maximumLifespan > 0 &&
+            npc.character.age >= npc.character.maximumLifespan) {
+            npc.alive = false;
+            if (npc.settlementId == state.currentTownId)
+                messages.push_back(npc.character.name + " has died of old age.");
+        }
+    }
+    if (day > 0 && day % 30 == 0) {
+        const auto& towns = data_.towns();
+        for (std::size_t townIndex = 0; townIndex < towns.size(); ++townIndex) {
+            const auto& town = towns[townIndex];
+            std::vector<core::Npc*> adults;
+            for (auto& npc : state.world.npcs)
+                if (npc.alive && npc.settlementId == town.id && npc.character.age >= 16)
+                    adults.push_back(&npc);
+            if (adults.empty() || towns.size() < 2) continue;
+            auto rng = rngFor(day, town.id, 21);
+            std::uniform_int_distribution<int> pickNpc(0, static_cast<int>(adults.size()) - 1);
+            std::uniform_int_distribution<int> pickTown(0, static_cast<int>(towns.size()) - 2);
+            int destinationIndex = pickTown(rng);
+            if (static_cast<std::size_t>(destinationIndex) >= townIndex) ++destinationIndex;
+            const auto& destination = towns[static_cast<std::size_t>(destinationIndex)];
+            core::Npc* mover = adults[static_cast<std::size_t>(pickNpc(rng))];
+            const std::string moverName = mover->character.name;
+            mover->settlementId = destination.id;
+            mover->workplaceId.clear();
+            mover->currentLocationId = destination.npcs.empty()
+                ? std::string{} : destination.npcs.front().homeId;
+            if (town.id == state.currentTownId || destination.id == state.currentTownId)
+                messages.push_back(moverName + " moved from " + town.name + " to " +
+                    destination.name + ".");
+        }
+    }
+    if (day > 0 && day % 30 == 15) {
+        const auto& towns = data_.towns();
+        for (std::size_t townIndex = 0; townIndex < towns.size(); ++townIndex) {
+            const auto& town = towns[townIndex];
+            long long aliveCount = 0;
+            for (const auto& npc : state.world.npcs)
+                if (npc.alive && npc.settlementId == town.id) ++aliveCount;
+            const long long cap = town.population / 1000 + 16;
+            if (aliveCount >= cap) continue;
+            CharacterGenerator generator(data_, items_, balance_);
+            auto child = generator.generate("human", "common_human",
+                data_.backgrounds().front().id,
+                static_cast<unsigned>(day * 100 + static_cast<long long>(townIndex) * 7 + 3));
+            child.age = 0;
+            child.lifeStage = "child";
+            core::Npc newborn;
+            newborn.persistentId = "born_" + town.id + "_" + std::to_string(day);
+            newborn.character = std::move(child);
+            newborn.settlementId = town.id;
+            newborn.occupation = "Child";
+            newborn.homeId = town.npcs.empty() ? std::string{} : town.npcs.front().homeId;
+            newborn.currentLocationId = newborn.homeId;
+            newborn.lifeStage = "child";
+            const std::string childName = newborn.character.name;
+            state.world.npcs.push_back(std::move(newborn));
+            if (town.id == state.currentTownId)
+                messages.push_back("A child, " + childName + ", is born in " + town.name + ".");
+        }
+    }
 
     for (const auto& town : data_.towns()) {
         auto& pulse = state.townPulse[town.id];
