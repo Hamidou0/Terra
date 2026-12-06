@@ -932,3 +932,8 @@ This file records the changes made during the current implementation session so 
 - Regional specialties (balance.json): permanent town x category demand multipliers affecting buy and sell prices (Cloudstep pays premiums for food/ingredients; Green River food is cheap).
 - Fame/notoriety: tournament wins, bandit/guardian victories, and quest turn-ins raise fame; being robbed by bandits raises notoriety. Both nudge sale prices and show on the Character Sheet overview. Repair costs now scale with item tier.
 - New quest objectives clear_site and recover_artifact (artifact kept on turn-in) with three authored quests; category+tier loot rolls now pull from the generated catalog, Starfall Blade drops from ruin guardians, maps are stocked (Cloudstep curiosity shop, Azure spirit market) and found in camps/chests.
+
+## 97. UI redo foundation: theme + HUD (newUI phase U1-U2)
+
+- New branch tinsel_alpha_newUI. Theme overhaul: deeper palette with gold accents, larger rounding/spacing/scrollbars, gold tab overline, shared sectionHeading and rarityColor helpers.
+- Global HUD grew to two rows: town/location, currency, pack weight, condition and hunger words, weather, loot-waiting indicator, and Master/Hardcore badges beside the clock controls.

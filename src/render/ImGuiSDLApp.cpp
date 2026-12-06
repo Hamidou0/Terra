@@ -148,6 +148,39 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                     session.setStatus(result.message);
                 }
             }
+            {
+                const auto& character = session.character();
+                const auto* townDef = session.towns().town(state.currentTownId);
+                const auto* here = session.playerLocation();
+                const double limiting = character.needs.limitingFatigue();
+                const char* condition = limiting > 70.0 ? "Fresh" :
+                    limiting > 40.0 ? "Tired" : limiting > 15.0 ? "Exhausted" : "Collapse risk";
+                const char* hungerWord = character.needs.hunger < 25.0 ? "Full" :
+                    character.needs.hunger < 60.0 ? "Peckish" :
+                    character.needs.hunger < 85.0 ? "Hungry" : "Starving";
+                std::string weather;
+                if (const auto pulseIt = state.townPulse.find(state.currentTownId);
+                    pulseIt != state.townPulse.end() && !pulseIt->second.weatherKind.empty() &&
+                    pulseIt->second.weatherKind != "clear")
+                    weather = " | Weather: " + pulseIt->second.weatherKind;
+                ImGui::TextDisabled("%s%s | Gold %d | Stones %d | Pack %.1f/%.1f | %s, %s%s",
+                    townDef ? townDef->name.c_str() : state.currentTownId.c_str(),
+                    here ? (" — " + here->name).c_str() : "",
+                    character.goldCoins, character.spiritStones,
+                    character.inventory.carriedWeight, character.inventory.maximumWeight,
+                    condition, hungerWord, weather.c_str());
+                ImGui::SameLine();
+                if (state.pendingLoot.active)
+                    ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.35f, 1.0f), "Loot waiting!");
+                if (state.masterMode) {
+                    ImGui::SameLine();
+                    ImGui::TextColored(ImVec4(0.80f, 0.55f, 0.95f, 1.0f), "[Master Mode]");
+                }
+                if (state.hardcoreMode) {
+                    ImGui::SameLine();
+                    ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.40f, 1.0f), "[Hardcore]");
+                }
+            }
             ImGui::End();
         }
 
