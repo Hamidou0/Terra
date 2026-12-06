@@ -167,6 +167,8 @@ public:
     // Ordinary death restores the settlement checkpoint; hardcore death and
     // old-age death are permanent (legacy artifact written, save deleted).
     bool handleLethalDeath(const std::string& cause);
+    bool runAutoBout(core::Character& opponentCharacter, int& rounds);
+    std::string resolveTravelEncounter(const std::string& townId, double chanceScale);
     bool restoreCheckpoint();
     double worldClockSpeedMultiplier() const { return worldClockSpeedMultiplier_; }
     void setWorldClockSpeedMultiplier(double value) {

@@ -863,3 +863,8 @@ This file records the changes made during the current implementation session so 
 - Arriving in a town (and starting a game) records a settlement checkpoint of the character and possessions. Ordinary lethal defeat restores that checkpoint while the world clock, towns, and journal keep moving.
 - Hardcore mode (chosen at creation) disables manual saves and makes death permanent. Old-age death is permanent in normal play too. Every death writes a legacy artifact JSON (name, cause, realm, wealth, property, quests) beside the save before the slot is deleted.
 - Save schema v11 stores the hardcore flag and checkpoint snapshot, with migration.
+
+## 85. Causal town events and travel/gather encounters (plan phase F)
+
+- Town events now have causes: low shelves make shortages likelier, completed guard shifts deter bandits (militia towns still suffer more), and worn-down townsfolk invite epidemics. Guard shifts are recorded from completed guard work and consumed each pulse day.
+- Traveling between towns, traveling to outdoor locations, and starting to gather can now trigger road encounters scaled by the destination town's active bandit/beast event, resolved with the shared auto-bout helper: victory pays loot, defeat costs gold and leaves an injury.

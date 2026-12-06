@@ -262,10 +262,50 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
                     std::clamp(townBalance.pulseEventChancePerTownPerDay, 0.0, 1.0))(rng)) {
                 static const std::vector<std::string> kinds{
                     "shortage", "bandits", "merchant", "beast", "epidemic", "festival"};
-                std::uniform_int_distribution<int> pickKind(
-                    0, static_cast<int>(kinds.size()) - 1);
+                // Causal weights: low shelves invite shortages, guard shifts
+                // deter bandits, and worn-down townsfolk invite sickness.
+                double stockRatio = 1.0;
+                {
+                    double total = 0.0;
+                    int entries = 0;
+                    for (const auto& [key, quantity] : state.townStock[town.id]) {
+                        (void)key;
+                        total += static_cast<double>(quantity) /
+                            std::max(1, townBalance.restockQuantity);
+                        ++entries;
+                    }
+                    if (entries > 0) stockRatio = total / entries;
+                }
+                double fatigueTotal = 0.0;
+                int fatigueCount = 0;
+                for (const auto& npc : state.world.npcs) {
+                    if (!npc.alive || npc.settlementId != town.id) continue;
+                    fatigueTotal += npc.character.needs.limitingFatigue();
+                    ++fatigueCount;
+                }
+                const double fatigueAvg = fatigueCount > 0
+                    ? fatigueTotal / fatigueCount : 80.0;
+                std::vector<double> weights(kinds.size(), 1.0);
+                for (std::size_t i = 0; i < kinds.size(); ++i) {
+                    if (kinds[i] == "shortage")
+                        weights[i] = stockRatio < 0.5 ? 2.5 : stockRatio < 0.8 ? 1.5 : 0.7;
+                    else if (kinds[i] == "bandits")
+                        weights[i] = std::clamp(
+                            1.0 - 0.15 * pulse.completedGuardShifts, 0.3, 1.5) *
+                            (town.securityLevel == "militia" ? 1.3 : 1.0);
+                    else if (kinds[i] == "epidemic")
+                        weights[i] = fatigueAvg < 40.0 ? 1.8 : fatigueAvg > 80.0 ? 0.5 : 1.0;
+                }
+                double weightTotal = 0.0;
+                for (double weight : weights) weightTotal += weight;
+                double rollPick = std::uniform_real_distribution<double>(0.0, weightTotal)(rng);
+                std::size_t pickedIndex = kinds.size() - 1;
+                for (std::size_t i = 0; i < kinds.size(); ++i) {
+                    rollPick -= weights[i];
+                    if (rollPick <= 0.0) { pickedIndex = i; break; }
+                }
                 std::uniform_int_distribution<int> pickSeverity(1, 3);
-                pulse.activeEventKind = kinds[static_cast<std::size_t>(pickKind(rng))];
+                pulse.activeEventKind = kinds[pickedIndex];
                 pulse.eventSeverity = pickSeverity(rng);
                 pulse.eventExpiresDay = day + townBalance.pulseEventDurationDays;
                 boostEventJobs(pulse, pulse.activeEventKind, pulse.eventSeverity,
@@ -300,6 +340,7 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
                 if (currentTown) messages.push_back(pulse.activeEventMessage);
             }
         }
+        pulse.completedGuardShifts = 0;
     }
 
     // Organization task boards rotate on the same cadence as job boards.

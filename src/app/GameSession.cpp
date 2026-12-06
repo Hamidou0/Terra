@@ -1,4 +1,4 @@
-#include "GameSession.h"
+﻿#include "GameSession.h"
 
 #include "systems/NpcSimulationEngine.h"
 #include "systems/SaveManager.h"
@@ -1114,6 +1114,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = "Travel to that spot first, then gather there.";
                     return result;
                 }
+                const std::string encounter =
+                    resolveTravelEncounter(state_.currentTownId, 0.5);
+                if (encounter.find("mauls") != std::string::npos ||
+                    encounter.find("ambush") != std::string::npos) {
+                    result.message = encounter + " Gathering is off.";
+                    return result;
+                }
             }
             if (command.activityKind == core::ActivityKind::Activity) {
                 if (!isActivityOfferedAt(command.targetId, command.buildingId, command.actorId,
@@ -1320,8 +1327,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 activityKind == core::ActivityKind::Activity && !activityActorId.empty())
                 state_.npcFavor[activityActorId] += balance_.town.favorPerPersonalJob;
             if (!interrupted && !state_.activity.active && advanced > 0 &&
-                activityKind == core::ActivityKind::Activity)
+                activityKind == core::ActivityKind::Activity) {
                 questEngine_.recordActivity(state_, activityTargetId);
+                if (activityTargetId == "guarding" || activityTargetId == "caravan_guard" ||
+                    activityTargetId == "city_watch" || activityTargetId == "sect_patrol" ||
+                    activityTargetId == "beast_culling")
+                    state_.townPulse[state_.currentTownId].completedGuardShifts += 1;
+            }
             result.success = true;
             if (interrupted) {
                 state_.activity.active = false;
@@ -1612,6 +1624,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Traveled to " + location->name + ".";
             recordEvent(core::DomainEventType::World, result.message);
+            if (const std::string encounter =
+                    resolveTravelEncounter(state_.currentTownId, 0.7);
+                !encounter.empty())
+                result.message += " " + encounter;
             return result;
         }
         case core::CommandType::TravelToTown: {
@@ -1644,6 +1660,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 " in " + std::to_string(travelHours) + " hours.";
             recordEvent(core::DomainEventType::World, result.message);
             questEngine_.recordTravel(state_, state_.currentTownId);
+            if (const std::string encounter = resolveTravelEncounter(state_.currentTownId, 1.0);
+                !encounter.empty())
+                result.message += " " + encounter;
             return result;
         }
         case core::CommandType::Discover: {
@@ -1798,50 +1817,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 opponentCharacter = generator().generate("human", "common_human",
                     data_.backgrounds().front().id,
                     static_cast<unsigned>(state_.world.day + 77));
-            core::Character playerCopy = character();
-            auto playerCombatant = derived_.makeCombatant(playerCopy, playerCopy.name);
-            auto opponentCombatant = derived_.makeCombatant(opponentCharacter,
-                opponentCharacter.name);
-            const auto bestSkill = [this](const core::Character& owner,
-                                          const core::Combatant& combatant) {
-                std::optional<core::CombatSkill> best;
-                double bestScore = -1.0;
-                for (const auto& skillId : owner.learnedCombatSkills) {
-                    const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
-                    if (!resolved || resolved->role != "offense") continue;
-                    if (!techniqueProgression_.skillAvailability(owner, *resolved).usable)
-                        continue;
-                    auto skill = techniqueProgression_.combatSkill(owner, *resolved);
-                    if (!combat_.canAfford(combatant, skill)) continue;
-                    const double score = skill.physicalDamage + skill.soulDamage -
-                        skill.qiCost * 0.05;
-                    if (score > bestScore) { bestScore = score; best = skill; }
-                }
-                return best;
-            };
-            const auto defeated = [](const core::Combatant& combatant) {
-                return combatant.physicalHp <= 0.0 || combatant.soulHp <= 0.0 || !combatant.alive;
-            };
             int rounds = 0;
-            for (; rounds < 25; ++rounds) {
-                const bool playerFirst = playerCombatant.speed >= opponentCombatant.speed;
-                auto& first = playerFirst ? playerCombatant : opponentCombatant;
-                auto& second = playerFirst ? opponentCombatant : playerCombatant;
-                core::Character& firstOwner = playerFirst ? playerCopy : opponentCharacter;
-                core::Character& secondOwner = playerFirst ? opponentCharacter : playerCopy;
-                if (const auto skill = bestSkill(firstOwner, first))
-                    combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
-                if (defeated(second)) break;
-                if (const auto skill = bestSkill(secondOwner, second))
-                    combat_.useOffensiveSkill(second, first, *skill, core::CombatAction::Endure);
-                if (defeated(first)) break;
-                combat_.restoreQiAfterRound(playerCombatant, playerCopy.cultivation.maximumQi);
-                combat_.restoreQiAfterRound(opponentCombatant,
-                    opponentCharacter.cultivation.maximumQi);
-                combat_.restoreStaminaAfterRound(playerCombatant, false);
-                combat_.restoreStaminaAfterRound(opponentCombatant, false);
-            }
-            const bool won = !defeated(playerCombatant) && defeated(opponentCombatant);
+            const bool won = runAutoBout(opponentCharacter, rounds);
             advanceHours(2.0);
             if (won) {
                 const core::CurrencyAmount prize = cultivatorTier
@@ -2790,6 +2767,102 @@ bool GameSession::handleLethalDeath(const std::string& cause) {
     std::filesystem::remove(savePath_, ignored);
     state_.hasCharacter = false;
     return false;
+}
+
+bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
+    core::Character playerCopy = character();
+    auto playerCombatant = derived_.makeCombatant(playerCopy, playerCopy.name);
+    auto opponentCombatant = derived_.makeCombatant(opponentCharacter, opponentCharacter.name);
+    const auto bestSkill = [this](const core::Character& owner,
+                                  const core::Combatant& combatant) {
+        std::optional<core::CombatSkill> best;
+        double bestScore = -1.0;
+        for (const auto& skillId : owner.learnedCombatSkills) {
+            const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
+            if (!resolved || resolved->role != "offense") continue;
+            if (!techniqueProgression_.skillAvailability(owner, *resolved).usable) continue;
+            auto skill = techniqueProgression_.combatSkill(owner, *resolved);
+            if (!combat_.canAfford(combatant, skill)) continue;
+            const double score = skill.physicalDamage + skill.soulDamage - skill.qiCost * 0.05;
+            if (score > bestScore) { bestScore = score; best = skill; }
+        }
+        return best;
+    };
+    const auto defeated = [](const core::Combatant& combatant) {
+        return combatant.physicalHp <= 0.0 || combatant.soulHp <= 0.0 || !combatant.alive;
+    };
+    rounds = 0;
+    for (; rounds < 25; ++rounds) {
+        const bool playerFirst = playerCombatant.speed >= opponentCombatant.speed;
+        auto& first = playerFirst ? playerCombatant : opponentCombatant;
+        auto& second = playerFirst ? opponentCombatant : playerCombatant;
+        core::Character& firstOwner = playerFirst ? playerCopy : opponentCharacter;
+        core::Character& secondOwner = playerFirst ? opponentCharacter : playerCopy;
+        if (const auto skill = bestSkill(firstOwner, first))
+            combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
+        if (defeated(second)) break;
+        if (const auto skill = bestSkill(secondOwner, second))
+            combat_.useOffensiveSkill(second, first, *skill, core::CombatAction::Endure);
+        if (defeated(first)) break;
+        combat_.restoreQiAfterRound(playerCombatant, playerCopy.cultivation.maximumQi);
+        combat_.restoreQiAfterRound(opponentCombatant, opponentCharacter.cultivation.maximumQi);
+        combat_.restoreStaminaAfterRound(playerCombatant, false);
+        combat_.restoreStaminaAfterRound(opponentCombatant, false);
+    }
+    return !defeated(playerCombatant) && defeated(opponentCombatant);
+}
+
+std::string GameSession::resolveTravelEncounter(const std::string& townId, double chanceScale) {
+    const auto pulseIt = state_.townPulse.find(townId);
+    if (pulseIt == state_.townPulse.end()) return {};
+    const auto& pulse = pulseIt->second;
+    if (pulse.activeEventKind != "bandits" && pulse.activeEventKind != "beast") return {};
+    if (state_.world.day > pulse.eventExpiresDay) return {};
+    const double chance = std::clamp(pulse.eventSeverity * 0.15 * chanceScale, 0.0, 1.0);
+    if (!std::bernoulli_distribution(chance)(activityRng())) return {};
+    const bool beast = pulse.activeEventKind == "beast";
+    auto opponent = generator().generate("human", "common_human",
+        data_.backgrounds().front().id,
+        static_cast<unsigned>(state_.world.day * 31 + pulse.eventSeverity * 7 + townId.size()));
+    opponent.name = beast ? "Wild Beast" : "Road Bandit";
+    const double scale = 0.8 + 0.3 * pulse.eventSeverity;
+    for (auto& [attributeId, attributeState] : opponent.attributes) {
+        (void)attributeId;
+        attributeState.value *= scale;
+    }
+    int rounds = 0;
+    const bool won = runAutoBout(opponent, rounds);
+    if (won) {
+        std::string message = beast ? "Beast driven off" : "Bandit driven off";
+        message += " in " + std::to_string(rounds + 1) + " rounds.";
+        if (beast) {
+            const auto hideIt = items_.items().find("beast_hide");
+            if (hideIt != items_.items().end() && character().inventory.add(hideIt->second, 1))
+                message += " You take a beast hide.";
+        } else {
+            const int loot = 30 * pulse.eventSeverity;
+            core::credit(character(), {loot, core::Currency::Gold});
+            message += " Loot " + std::to_string(loot) + " gold.";
+        }
+        recordEvent(core::DomainEventType::World, message);
+        return message;
+    }
+    const int loss = std::max(0, character().goldCoins / 10);
+    if (loss > 0) core::pay(character(), {loss, core::Currency::Gold});
+    core::Injury injury;
+    injury.id = "ambush_injury";
+    injury.type = "ambush_injury";
+    injury.anatomyNode = "torso";
+    injury.severity = core::InjurySeverity::Minor;
+    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+    injury.totalHealingHours = balance_.injury.minorHealingHours;
+    injury.description = beast ? "Mauled by a beast." : "Beaten by road bandits.";
+    character().injuries.push_back(std::move(injury));
+    const std::string message = std::string(beast ? "The beast mauls you" : "Bandits ambush you") +
+        " and you barely escape after " + std::to_string(rounds + 1) + " rounds" +
+        (loss > 0 ? "; " + std::to_string(loss) + " gold is gone." : ".");
+    recordEvent(core::DomainEventType::World, message);
+    return message;
 }
 
 bool GameSession::save(std::string& message) {

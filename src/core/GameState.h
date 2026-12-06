@@ -26,6 +26,7 @@ struct TownPulseState {
     std::string activeEventMessage;
     long long eventExpiresDay{0};
     int eventSeverity{0};
+    int completedGuardShifts{0};
 };
 
 struct FarmPlotState {

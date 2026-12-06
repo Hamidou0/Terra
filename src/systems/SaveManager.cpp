@@ -1239,7 +1239,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"activeEventKind", pulse.activeEventKind},
                 {"activeEventMessage", pulse.activeEventMessage},
                 {"eventExpiresDay", pulse.eventExpiresDay},
-                {"eventSeverity", pulse.eventSeverity}};
+                {"eventSeverity", pulse.eventSeverity},
+                {"completedGuardShifts", pulse.completedGuardShifts}};
         }
         json organizationTaskPostings = json::object();
         for (const auto& [orgId, taskIds] : state.organizationTaskPostings)
@@ -1387,6 +1388,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                     pulseJson.value("activeEventMessage", std::string{});
                 pulse.eventExpiresDay = pulseJson.value("eventExpiresDay", 0LL);
                 pulse.eventSeverity = std::clamp(pulseJson.value("eventSeverity", 0), 0, 3);
+                pulse.completedGuardShifts =
+                    std::max(0, pulseJson.value("completedGuardShifts", 0));
                 loaded.townPulse[townId] = pulse;
             }
         }

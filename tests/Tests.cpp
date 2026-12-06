@@ -1989,6 +1989,27 @@ int main() {
         check(!mortalSession.hasCharacter(),
             "old-age death ends the run permanently");
 
+        // Guard shifts are recorded for the causal pulse, then consumed daily.
+        terra::app::GameSession guardSession(data, fixture.items, fixture.balance);
+        guardSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7330));
+        guardSession.state().hoursIntoDay = 10.0;
+        terra::core::Command guardWork;
+        guardWork.type = terra::core::CommandType::BeginActivity;
+        guardWork.activityKind = terra::core::ActivityKind::Activity;
+        guardWork.targetId = "guarding";
+        guardWork.buildingId = "green_river_town_hall";
+        guardWork.locationId = "green_river_town";
+        guardWork.amount = 64.0;
+        check(guardSession.execute(guardWork).success,
+            "guarding work starts at the town hall");
+        terra::core::Command advanceGuard;
+        advanceGuard.type = terra::core::CommandType::AdvanceActivity;
+        advanceGuard.amount = 64.0;
+        guardSession.execute(advanceGuard);
+        check(guardSession.state().townPulse["green_river_town"].completedGuardShifts >= 1,
+            "completed guard shifts feed the causal town pulse");
+
         // Jobs live at their source building or location, not the town hall.
         terra::app::GameSession jobSession(data, fixture.items, fixture.balance);
         jobSession.beginNewGame(generator.generate("human", "common_human",
