@@ -1481,6 +1481,122 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
+        case core::CommandType::Discover: {
+            std::string name;
+            double difficulty = 0.0;
+            double targetScore = 0.0;
+            std::vector<std::string> facts;
+            if (!discoverTargetInfo(command.discoverTargetKind, command.targetId, name,
+                    difficulty, facts, targetScore)) {
+                result.message = "Nothing to discover there.";
+                return result;
+            }
+            const std::string key = command.discoverTargetKind + ":" + command.targetId;
+            const auto seen = state_.discoveryLastDay.find(key);
+            if (seen != state_.discoveryLastDay.end() && seen->second >= state_.world.day) {
+                result.message = "You have already searched there today.";
+                return result;
+            }
+            state_.discoveryLastDay[key] = state_.world.day;
+            for (const auto& skill : data_.utilitySkills()) {
+                if (skill.id == "discover" && skill.resource == "qi")
+                    character().cultivation.currentQi =
+                        std::max(0.0, character().cultivation.currentQi - skill.baseCost);
+            }
+            const auto outcome = perceptionEngine_.discover(character(), difficulty, name,
+                facts, targetScore);
+            result.success = outcome.success;
+            result.message = outcome.message;
+            if (outcome.alerted && command.discoverTargetKind == "npc") {
+                auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                    [&command](const core::Npc& entry) {
+                        return entry.persistentId == command.targetId;
+                    });
+                if (npc != state_.world.npcs.end())
+                    npc->rememberedEvents.push_back("noticed being examined on day " +
+                        std::to_string(state_.world.day));
+            }
+            if (outcome.tier >= 1 && command.discoverTargetKind == "method") {
+                for (auto& method : character().cultivation.methods) {
+                    if (method.id == command.targetId) {
+                        method.revealed = true;
+                        if (method.flawed) method.flawRevealed = true;
+                    }
+                }
+            }
+            if (outcome.tier >= 1 && command.discoverTargetKind == "technique") {
+                auto mastery = character().techniqueMastery.find(command.targetId);
+                if (mastery != character().techniqueMastery.end() && mastery->second.flawed) {
+                    mastery->second.flawRevealed = true;
+                    result.message += " Its form is flawed.";
+                }
+            }
+            recordEvent(core::DomainEventType::Custom, outcome.message);
+            return result;
+        }
+        case core::CommandType::AppraiseTarget: {
+            std::string name;
+            double difficulty = 0.0;
+            double targetScore = 0.0;
+            std::vector<std::string> facts;
+            if (!discoverTargetInfo(command.discoverTargetKind, command.targetId, name,
+                    difficulty, facts, targetScore)) {
+                result.message = "Nothing to appraise there.";
+                return result;
+            }
+            const auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.actorId;
+                });
+            const bool hired = npcIt != state_.world.npcs.end() && npcIt->alive &&
+                townEngine_.npcWorking(state_, *npcIt);
+            double score = perceptionEngine_.discoverScore(character()) * 0.5;
+            if (hired) {
+                const int fee = static_cast<int>(std::ceil(
+                    balance_.perception.appraisalBaseFee +
+                    difficulty * balance_.perception.appraisalFeePerDifficulty));
+                if (!core::pay(character(), {fee, core::Currency::Gold})) {
+                    result.message = "Appraisal costs " + std::to_string(fee) + " gold.";
+                    return result;
+                }
+                score = perceptionEngine_.discoverScore(npcIt->character);
+            }
+            const double ratio = score / std::max(1.0, difficulty);
+            if (ratio < 0.5) {
+                result.message = "The appraisal is inconclusive.";
+                return result;
+            }
+            if (command.discoverTargetKind == "method") {
+                for (auto& method : character().cultivation.methods) {
+                    if (method.id == command.targetId) {
+                        method.revealed = true;
+                        if (method.flawed) method.flawRevealed = true;
+                    }
+                }
+                const auto* definition = data_.method(command.targetId);
+                result.message = "Appraisal of " + name + " reveals its true form";
+                if (definition)
+                    result.message += " (grade " + definition->grade + ", recovery x" +
+                        std::to_string(definition->qiRecoveryMultiplier) + ", capacity x" +
+                        std::to_string(definition->qiCapacityMultiplier) + ")";
+                result.message += ".";
+                result.success = true;
+                recordEvent(core::DomainEventType::Custom, result.message);
+                return result;
+            }
+            result.success = true;
+            result.message = "Appraisal of " + name + ":";
+            for (const auto& fact : facts) result.message += " " + fact + ";";
+            if (command.discoverTargetKind == "technique") {
+                auto mastery = character().techniqueMastery.find(command.targetId);
+                if (mastery != character().techniqueMastery.end() && mastery->second.flawed) {
+                    mastery->second.flawRevealed = true;
+                    result.message += " Its form is flawed.";
+                }
+            }
+            recordEvent(core::DomainEventType::Custom, result.message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -2040,6 +2156,82 @@ double GameSession::currentElementalFactor() const {
     for (const auto& elementId : definition->preferredElements) addLean(elementId);
     for (const auto& tag : definition->tags) addLean(tag);
     return 1.0 + balance_.cultivation.ambientElementalBonusPerLean * matching;
+}
+
+bool GameSession::discoverTargetInfo(const std::string& kind, const std::string& targetId,
+                                     std::string& name, double& difficulty,
+                                     std::vector<std::string>& facts,
+                                     double& targetScore) const {
+    targetScore = 0.0;
+    if (kind == "npc") {
+        const auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [&targetId](const core::Npc& entry) { return entry.persistentId == targetId; });
+        if (npc == state_.world.npcs.end() || !npc->alive) return false;
+        name = npc->character.name;
+        difficulty = 20.0 + std::max(0, npc->realmTier) * 15.0;
+        targetScore = perceptionEngine_.discoverScore(npc->character);
+        facts.push_back("occupation: " + npc->occupation);
+        facts.push_back("cultivation around tier " + std::to_string(npc->realmTier));
+        if (!npc->combatStyleLevels.empty()) {
+            std::string styles;
+            for (const auto& [styleId, level] : npc->combatStyleLevels) {
+                const auto* style = data_.combatStyle(styleId);
+                if (!styles.empty()) styles += ", ";
+                styles += (style ? style->name : styleId) + " " + std::to_string(level);
+            }
+            facts.push_back("styles: " + styles);
+        }
+        if (const auto* town = townEngine_.town(npc->settlementId)) {
+            if (const auto* def = townEngine_.townNpc(*town, npc->persistentId)) {
+                for (const auto& offer : def->methodOffers) {
+                    if (const auto* method = data_.method(offer.methodId))
+                        facts.push_back("teaches " + method->name);
+                }
+            }
+        }
+        return true;
+    }
+    if (kind == "item") {
+        const auto item = items_.items().find(targetId);
+        if (item == items_.items().end()) return false;
+        name = item->second.name;
+        difficulty = 20.0 + std::max(0, item->second.tier) * 10.0;
+        facts.push_back("category: " + item->second.category);
+        facts.push_back("value " + std::to_string(item->second.value) + " " +
+            core::currencyName(item->second.currency));
+        if (!item->second.elementId.empty()) facts.push_back("element: " + item->second.elementId);
+        return true;
+    }
+    if (kind == "location") {
+        const auto* location = data_.location(targetId);
+        if (!location) return false;
+        name = location->name;
+        difficulty = 15.0 + location->ambientQi * 10.0;
+        facts.push_back("kind: " + location->kind);
+        for (const auto& [elementId, weight] : location->elementalLean)
+            facts.push_back("leans " + elementId + " " + std::to_string(weight));
+        return true;
+    }
+    if (kind == "method") {
+        const auto* method = data_.method(targetId);
+        if (!method) return false;
+        name = method->name;
+        difficulty = 20.0 + std::max(0, data_.gradeRank(method->grade)) * 10.0;
+        facts.push_back("grade " + method->grade);
+        for (const auto& tag : method->tags) facts.push_back("tag: " + tag);
+        return true;
+    }
+    if (kind == "technique") {
+        const auto resolved = techniqueProgression_.resolveTechnique(character(), targetId);
+        if (!resolved) return false;
+        name = resolved->name;
+        difficulty = 15.0 + std::max(0, resolved->rank) * 15.0;
+        facts.push_back("role " + resolved->role);
+        if (!resolved->elementId.empty()) facts.push_back("element: " + resolved->elementId);
+        facts.push_back("Qi cost " + std::to_string(resolved->qiCost));
+        return true;
+    }
+    return false;
 }
 
 void GameSession::advanceDay() {

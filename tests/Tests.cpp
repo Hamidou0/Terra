@@ -1599,6 +1599,69 @@ int main() {
         check(lifespanCharacter.lifespanYears >
                 lifespanBefore,
             "breakthrough grants lifespan years");
+
+        // Discovery, intent reading, and appraisal.
+        terra::systems::PerceptionEngine perception(data, fixture.balance);
+        auto sleuth = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7312);
+        sleuth.attributes["insight"].value = 30.0;
+        sleuth.attributes["divine_sense"].value = 30.0;
+        const auto broad = perception.discover(sleuth, 20.0, "the vault",
+            {"dust", "a false floor", "warm air"});
+        check(broad.tier == 2 && broad.clues.size() == 3,
+            "strong discovery score yields broad clues");
+        sleuth.attributes["insight"].value = 0.0;
+        sleuth.attributes["divine_sense"].value = 0.0;
+        const auto blind = perception.discover(sleuth, 10000.0, "the vault", {"dust"});
+        check(blind.tier == 0 && blind.clues.empty(),
+            "weak discovery score finds nothing");
+        check(perception.canReadIntent(sleuth, 0.0) == false,
+            "weak senses cannot read intent");
+        sleuth.attributes["insight"].value = 30.0;
+        sleuth.attributes["divine_sense"].value = 30.0;
+        check(perception.canReadIntent(sleuth, 0.0),
+            "strong senses read intent");
+
+        terra::app::GameSession discoverSession(data, fixture.items, fixture.balance);
+        discoverSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7313));
+        terra::core::Command discoverNpc;
+        discoverNpc.type = terra::core::CommandType::Discover;
+        discoverNpc.discoverTargetKind = "npc";
+        discoverNpc.targetId = "green_river_merchant";
+        discoverSession.execute(discoverNpc);
+        const auto secondSearch = discoverSession.execute(discoverNpc);
+        check(!secondSearch.success &&
+                secondSearch.message.find("already searched") != std::string::npos,
+            "discovery cooldown blocks same-day repeat searches");
+
+        auto appraisalScholar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7314);
+        appraisalScholar.attributes["qi_control"].value = 10.0;
+        appraisalScholar.attributes["insight"].value = 50.0;
+        appraisalScholar.attributes["divine_sense"].value = 50.0;
+        appraisalScholar.affinities["fire"].currentValue = 10.0;
+        const bool forcedFlaw2 = true;
+        std::string appraisalMessage;
+        const auto* emberDef = data.method("ember_cycle");
+        check(emberDef != nullptr &&
+                breakthroughEngine.learnMethod(appraisalScholar, *emberDef, "Poor",
+                    appraisalMessage, &forcedFlaw2),
+            "flawed method learned for appraisal test");
+        auto& learnedEmber = appraisalScholar.cultivation.methods.back();
+        learnedEmber.revealed = false;
+        learnedEmber.flawRevealed = false;
+        terra::app::GameSession appraisalSession(data, fixture.items, fixture.balance);
+        appraisalSession.beginNewGame(appraisalScholar);
+        terra::core::Command appraise;
+        appraise.type = terra::core::CommandType::AppraiseTarget;
+        appraise.discoverTargetKind = "method";
+        appraise.targetId = "ember_cycle";
+        const auto appraised = appraisalSession.execute(appraise);
+        check(appraised.success, "appraisal succeeds with strong senses");
+        const auto& stored = appraisalSession.character().cultivation.methods.back();
+        check(stored.revealed && stored.flawRevealed,
+            "appraisal reveals method properties and flaws");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

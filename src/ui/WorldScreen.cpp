@@ -737,6 +737,27 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
             }
         }
 
+        if (ImGui::SmallButton(("Discover##npc" + npc.persistentId).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::Discover;
+            command.discoverTargetKind = "npc";
+            command.targetId = npc.persistentId;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!working);
+        if (ImGui::SmallButton(("Appraise (paid)##npc" + npc.persistentId).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::AppraiseTarget;
+            command.discoverTargetKind = "npc";
+            command.targetId = npc.persistentId;
+            command.actorId = npc.persistentId;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::EndDisabled();
+
         if (working && !npc.offeredActivityIds.empty()) {
             for (const auto& activityId : npc.offeredActivityIds) {
                 const auto* activity = findActivity(session.data(), activityId);

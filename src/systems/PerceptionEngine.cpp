@@ -37,7 +37,53 @@ PerceptionProfile PerceptionEngine::evaluate(const core::Character& observer,
     const double magicalScore = profile.insight + profile.divineSense *
         perception.magicalDivineSenseWeight;
     profile.seeMagicalDetails = magicalScore >= perception.magicalInsight;
+    profile.readIntent = canReadIntent(observer, 0.0) &&
+        profile.insight + profile.divineSense >= perception.intentConcealmentThreshold;
     return profile;
+}
+
+double PerceptionEngine::discoverScore(const core::Character& observer) const {
+    double weight = 1.0;
+    for (const auto& skill : data_.utilitySkills())
+        if (skill.id == "discover") weight = std::max(0.0, skill.discoverWeight);
+    return balance_.perception.discoverBaseScore +
+        (core::effectiveAttributeValue(observer, "insight") +
+         core::effectiveAttributeValue(observer, "divine_sense")) * weight;
+}
+
+bool PerceptionEngine::canReadIntent(const core::Character& observer,
+                                     double concealment) const {
+    const double score = core::effectiveAttributeValue(observer, "insight") +
+        core::effectiveAttributeValue(observer, "divine_sense");
+    return score >= concealment && score >= balance_.perception.intentConcealmentThreshold;
+}
+
+DiscoverResult PerceptionEngine::discover(const core::Character& observer, double difficulty,
+                                          const std::string& targetName,
+                                          const std::vector<std::string>& facts,
+                                          double targetDiscoverScore) const {
+    DiscoverResult result;
+    result.score = discoverScore(observer);
+    result.difficulty = std::max(1.0, difficulty);
+    result.ratio = result.score / result.difficulty;
+    if (result.ratio >= 0.8) result.tier = 2;
+    else if (result.ratio >= 0.5) result.tier = 1;
+    else result.tier = 0;
+    if (result.tier == 0) {
+        result.alerted = targetDiscoverScore > 0.0 &&
+            targetDiscoverScore >= result.score * balance_.perception.discoverAlertRatio;
+        result.message = "You notice nothing unusual about " + targetName + "." +
+            (result.alerted ? " They seem to have noticed your curiosity." : "");
+        return result;
+    }
+    result.success = true;
+    const std::size_t clueCount = result.tier >= 2 ? facts.size() : std::min<std::size_t>(1, facts.size());
+    for (std::size_t i = 0; i < clueCount && i < facts.size(); ++i)
+        result.clues.push_back(facts[i]);
+    result.message = "Discovery about " + targetName + ":";
+    for (const auto& clue : result.clues) result.message += " " + clue;
+    if (result.clues.empty()) result.message += " something feels off, but nothing conclusive.";
+    return result;
 }
 
 } // namespace terra::systems

@@ -168,6 +168,9 @@ private:
     double ambientForTown(const std::string& townId) const;
     double currentAmbientDensity() const;
     double currentElementalFactor() const;
+    bool discoverTargetInfo(const std::string& kind, const std::string& targetId,
+                            std::string& name, double& difficulty,
+                            std::vector<std::string>& facts, double& targetScore) const;
     const registry::LocationDefinition* currentLocation() const;
     void advanceHoursStep(double hours, bool allowSleepDeprivationNap);
     bool sleepDeprived() const;

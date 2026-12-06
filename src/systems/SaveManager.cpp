@@ -378,6 +378,7 @@ json toJson(const core::TechniqueMasteryState& mastery) {
             {"masteryLevel", mastery.masteryLevel},
             {"masteryExperience", mastery.masteryExperience},
             {"flawed", mastery.flawed}, {"flawSeverity", mastery.flawSeverity},
+            {"flawRevealed", mastery.flawRevealed},
             {"sourceRank", mastery.sourceRank}};
 }
 
@@ -389,6 +390,7 @@ core::TechniqueMasteryState techniqueMasteryFromJson(const json& source) {
     mastery.masteryExperience = std::max(0.0, source.value("masteryExperience", 0.0));
     mastery.flawed = source.value("flawed", false);
     mastery.flawSeverity = std::clamp(source.value("flawSeverity", 0.0), 0.0, 1.0);
+    mastery.flawRevealed = source.value("flawRevealed", false);
     mastery.sourceRank = std::max(1, source.value("sourceRank", mastery.rank));
     return mastery;
 }

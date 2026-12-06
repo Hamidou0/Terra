@@ -102,6 +102,12 @@ New coverage added after the first test run
 - World events remain unread until the Events tab is opened.
 - Hunger above 10/100 weakens core attributes, growing to the configured cap at 100.
 - Eating immediately relieves the hunger attribute penalty.
+- Insight above threshold accelerates learning; beyond-ceiling training is slowed.
+- Method XP ranks up mastery permanently; poor sources can teach flawed methods.
+- Manuals and favor teach methods; written manuals teach custom techniques.
+- Locations grant ambient/elemental meditation bonuses and environment XP.
+- Breakthroughs grant lifespan, tribulations can be faced or withdrawn, regression locks actions.
+- Discovery tiers, cooldowns, and appraisal reveals work.
 - Work-based jobs complete faster with their governing attribute, while fatigue slows them.
 - Jobs pay for the full configured workload and retain the completion guard.
 - Forced sleep completes its recorded hours during Advance Day.
@@ -124,6 +130,7 @@ Verification
 - Unit checks: all passed (the randomized crafting cases make the exact check count vary).
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.
+
 
 
 

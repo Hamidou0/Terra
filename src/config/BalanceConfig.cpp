@@ -308,11 +308,24 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             perception.magicalDivineSenseWeight);
         perception.powerHideRatio = read(perceptionJson, "powerHideRatio", perception.powerHideRatio);
         perception.realmHideGap = readInt(perceptionJson, "realmHideGap", perception.realmHideGap);
+        perception.discoverBaseScore = read(perceptionJson, "discoverBaseScore",
+            perception.discoverBaseScore);
+        perception.discoverAlertRatio = read(perceptionJson, "discoverAlertRatio",
+            perception.discoverAlertRatio);
+        perception.appraisalBaseFee = read(perceptionJson, "appraisalBaseFee",
+            perception.appraisalBaseFee);
+        perception.appraisalFeePerDifficulty = read(perceptionJson,
+            "appraisalFeePerDifficulty", perception.appraisalFeePerDifficulty);
+        perception.intentConcealmentThreshold = read(perceptionJson,
+            "intentConcealmentThreshold", perception.intentConcealmentThreshold);
         if (perception.enemyHpInsight < 0 || perception.externalAnatomyInsight < 0 ||
             perception.internalAnatomyInsight < 0 || perception.internalDivineSense < 0 ||
             perception.techniqueInsight < 0 || perception.magicalInsight < 0 ||
             perception.magicalDivineSenseWeight < 0.0 || perception.powerHideRatio < 0.0 ||
-            perception.realmHideGap < 0)
+            perception.realmHideGap < 0 || perception.discoverBaseScore < 0.0 ||
+            perception.discoverAlertRatio < 0.0 || perception.discoverAlertRatio > 1.0 ||
+            perception.appraisalBaseFee < 0.0 || perception.appraisalFeePerDifficulty < 0.0 ||
+            perception.intentConcealmentThreshold < 0.0)
             throw std::runtime_error("Invalid perception settings");
 
         const auto& townJson = section(root, "town");

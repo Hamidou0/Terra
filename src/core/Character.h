@@ -34,6 +34,7 @@ struct TechniqueMasteryState {
     double masteryExperience{0.0};
     bool flawed{false};
     double flawSeverity{0.0};
+    bool flawRevealed{false};
     // Rank at which the technique was learned (reserved for observed learning).
     int sourceRank{1};
 };

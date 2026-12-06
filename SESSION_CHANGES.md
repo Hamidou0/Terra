@@ -798,3 +798,17 @@ This file records the changes made during the current implementation session so 
 - Breakthrough chance gains a law-comprehension factor from Insight, Divine Sense, and affinity comprehension.
 - Major realm entries with remaining difficulty now begin a three-phase tribulation (Dantian stability, soul baptism, heart demon) faced with cautious/push/withdraw choices on the Cultivation screen; pushing risks more but grants bonus capacity on success.
 - Maximum-Qi losses that drop below the current stage's effective threshold now regress the realm and lock actions for two turns.
+
+## 75. Discovery, intent reading, and appraisal (plan phase 6)
+
+- Added a Discover action scoring Insight + Divine Sense against target difficulty (people, items, locations, methods, techniques) with broad/partial/no clue tiers, per-target daily cooldowns, and target alerting when their own senses rival yours. Sufficient discovery reveals method/technique flaws.
+- Added appraisal (self or paid NPC service) that reveals hidden properties, flaws, and facts by kind; learned methods stay hidden until studied, discovered, or appraised (Master Mode always shows them).
+- Perception profiles now report whether intent can be read from combined Insight + Divine Sense.
+- Observation-based learning and method creation remain deferred per the plan, with schema hooks reserved (`sourceRank`, generic method effects).
+
+## 76. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
+- `build\Debug\TerraRPG.exe` launches and remains running.

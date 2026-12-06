@@ -173,7 +173,12 @@
     "magicalInsight": 4,
     "magicalDivineSenseWeight": 0.5,
     "powerHideRatio": 1.5,
-    "realmHideGap": 1
+    "realmHideGap": 1,
+    "discoverBaseScore": 10.0,
+    "discoverAlertRatio": 0.30,
+    "appraisalBaseFee": 5.0,
+    "appraisalFeePerDifficulty": 0.5,
+    "intentConcealmentThreshold": 30.0
   },
   "town": {
     "restockIntervalDays": 7,

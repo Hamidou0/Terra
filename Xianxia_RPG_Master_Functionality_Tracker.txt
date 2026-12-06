@@ -55,7 +55,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Restrict Divine Sense XP growth: ordinary jobs, study, generic activities, combat-style training, and basic combat do not award Divine Sense XP. Direct growth is reserved for special jobs, items, cultivation methods, realm effects, and other explicitly configured sources.
 [~] Implement Spiritual Root as a distinct tenth cultivation attribute with generated grade/value and fixed birth composition (generation and cultivation use exist; ordinary mutation is absent; rare item/encounter changes remain pending).
 [x] Implement core attribute numeric values and D–S potential grades; C represents average human potential.
-[~] Implement grade multipliers for growth and usual max; allow beyond-ceiling training/breakthrough at much slower rate (growth/max multipliers are data-driven; beyond-ceiling training remains).
+[x] Implement grade multipliers for growth and usual max; allow beyond-ceiling training/breakthrough at much slower rate (growth/max multipliers are data-driven; beyond-ceiling training remains).
 [~] Implement action-based attribute XP meters; later levels cost more; fill gains depend on grade and current numeric value (training formula and per-attribute XP state exist; action UI remains).
 [x] Implement background selection affecting starting rolls, upbringing, connections/resources; allow up to three rerolls after background choice.
 [x] Implement character birth/stat generation from race/subrace ranges and parent ancestry.
@@ -70,14 +70,14 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [x] Generate Spiritual Root at character generation: D–S grade, numeric value, neutral/one/two/three elemental leaning; parent grade inheritance and outlier adjustment are included.
 [~] Keep root composition fixed after generation; no mutation path currently exists, and rare encounter/item changes to grade/value are not implemented.
 [~] Configure composition weights for neutral and one/two/three leanings; this is data-driven, but the intended rarity curve has not been validated statistically.
-[ ] Apply specialization balance: one-element root strongest per-element bonus; more elements spread weaker bonus; neutral root general/no elemental preference.
+[x] Apply specialization balance: one-element root strongest per-element bonus; more elements spread weaker bonus; neutral root general/no elemental preference.
 [~] Use Spiritual Root numeric value/grade in starting Qi, meditation, Qi recovery, and breakthrough chance; meditation now also scales with Qi Control, Spiritual Essence, Constitution, Insight, Divine Sense, and active-method capacity/recovery multipliers. General sensing/refinement/foundation stability and broad non-hard-gate rules remain incomplete.
 [~] Low Spiritual Root influences cultivation through configured multipliers; a complete risk/time model is not implemented.
 [~] Generate grade and numeric value for every registered element affinity. Affinity growth/grade-dependent behavior is incomplete.
 [~] Apply race/subrace shifts to affinity-grade probabilities, including relatively even human odds; statistical balance remains to verify.
 [~] Store affinity value, XP, grade multipliers, learning speed, resistance, and comprehension. Current affinity affects matching technique output/Qi cost; defender resistance reduces matching elemental damage. Affinity XP growth and resistance/comprehension progression remain incomplete.
-[ ] Award affinity XP from element use, study, and matching environments.
-[ ] On affinity XP fill, raise numeric affinity by grade-dependent amount; later progression costs may increase.
+[x] Award affinity XP from element use, study, and matching environments.
+[x] On affinity XP fill, raise numeric affinity by grade-dependent amount; later progression costs may increase.
 [~] Apply current affinity numeric value to matching technique damage and Qi cost; matching defender affinity resistance reduces incoming elemental damage with a configured minimum multiplier. XP-driven growth and broader elemental interactions remain pending.
 [~] Keep output/cost distinct from learning speed, resistance, and comprehension; Qi Control broadly impacts technique precision. Separate affinity progression for those measures remains pending.
 [ ] Injury can temporarily suppress affinity grade; healing restores effective grade. Rare item can alter birth grade.
@@ -116,12 +116,12 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Implement meditation/cultivation activity through the shared stoppable activity system with explicit and configured world-event interruption, resume feedback, and persisted progress; richer authored interruption events remain pending.
 [ ] Allow very long meditation durations and strong accelerators (spirit spring example); balance by data.
 [~] Apply configured factors to meditation growth: ambient density, Spiritual Root grade/value, Qi Control, Spiritual Essence, Divine Sense, Constitution, Insight, active-method Qi Recovery/Qi Capacity multipliers, and the current major realm's Qi growth multiplier are used. Race, elemental affinity/composition, resources, and broader environment effects remain unconnected.
-[ ] Implement method acquisition from books/manuals, teachers, libraries, observation, and other content.
+[~] Implement method acquisition from books/manuals, teachers, libraries, observation, and other content (manuals, library/shop stock, and favor-gated NPC offers implemented; observation deferred).
 [ ] Define source-quality ladder (Poor, Common, Good, Excellent, Profound, Heavenly) and subject relevance.
 [ ] Teacher source is easier than learning alone; quality affects amount learned.
 [ ] Allow bad sources to teach flawed/incomplete method or technique; player discovers flaw by practice, appraisal, or better instruction.
 [ ] Implement method study points independent of active cultivation.
-[ ] Implement method mastery ranks Novice, Initiate, Master; all require training and actual method use alongside training; permanent once achieved.
+[x] Implement method mastery ranks Novice, Initiate, Master; all require training and actual method use alongside training; permanent once achieved.
 [ ] Require method creation minimum mastery in contributing affinities and sufficient relevant skill XP.
 [ ] Implement method creation allocation UI similar to technique creation; creation reflects trained affinities/skills.
 [~] Define method effects/multipliers for selected core attribute numeric growth/direct gradual gains, affinity training, max Qi, Qi Recovery, lifespan, breakthrough/comprehension, and supported outputs (current schema covers attribute growth, Qi Capacity, Qi Recovery, and lifespan; broader outputs pending).
@@ -151,15 +151,15 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [~] Deliberately train known training techniques for whole-hour durations using rate × hours; time advances, sessions can be advanced/completed/stopped, and earned XP is retained. Broader interruption/event behavior remains pending.
 [~] Award one credited hour per successfully executed combat technique use, capped at 10 hours per character/attribute/encounter; offence must connect (even if mitigated) and defense must actually meet an incoming attack. Encounter caps reset at encounter start; full-game and debug sparring award once per technique execution.
 [~] Apply training XP through attribute progression and potential-grade growth modifier; projections and feedback exist, but activity coverage and balance tuning remain.
-[ ] Implement activity-specific learning formulas with Insight bonus (example Qi Control + Insight/30 for precise technique learning).
-[ ] Support variable formulas/divisors by activity; Insight shares numeric scale and improves XP only at configured thresholds.
+[x] Implement activity-specific learning formulas with Insight bonus (example Qi Control + Insight/30 for precise technique learning).
+[x] Support variable formulas/divisors by activity; Insight shares numeric scale and improves XP only at configured thresholds.
 [ ] Implement learning through reading, listening, observing, teachers, study, and practice.
 [ ] Implement source quality determining learning amount and flawed-source outcomes.
 [ ] Implement watching combat/training: general understanding plus specific watched technique/element/reaction progress.
 [ ] Stronger observed fighter yields more potential learning but is harder to comprehend.
 [ ] Observation reveals technique name and visible effects first; separate study required to learn.
-[ ] Implement technique rank/version separately from mastery level.
-[ ] New technique begins at level 0; use/training raises mastery to level 10 and improves stats.
+[x] Implement technique rank/version separately from mastery level.
+[x] New technique begins at level 0; use/training raises mastery to level 10 and improves stats.
 [ ] Implement observed rank penalty (example Iron Strike -4: rank 4, all stats debuffed).
 [ ] Implement rank evolution rules, rank-2 use progression limit, manual requirement for higher ranks, and derivative technique pathway.
 [?] Resolve precise interpretation of rank 1/full technique vs observed rank notation and max rank without manual.
@@ -284,7 +284,7 @@ Current status: Foundation and several domain prototypes are implemented. The sm
 [?] Decide whether Hardcore death generates legacy artifact.
 [ ] Implement separate heir mode: continue from parent's death in same world with generated selected heir and will-based inheritance.
 [?] Define no-eligible-child behavior and whether old-age heir succession is opt-in game mode vs automatic.
-[~] Saves serialize the current player activity/clock and activity origin, work-based job progress, sleep quality, combat-style progress, activity payout/completion state, needs/hours awake/injuries, inventory/equipment durability and tools, town stock, exchange reserves, crafted-item currency, and configured NPC identity/schedule/location/trainer/realm metadata with migration defaults (schema version 7, including daily town-pulse boards/events and job pay multipliers). NPCs are reconciled against current town definitions on load, and obsolete town stock keys are pruned. Full NPC simulation, dynamic economy, checkpoint/death/legacy, family, and heir state are not implemented.
+[~] Saves serialize the current player activity/clock and activity origin, work-based job progress, sleep quality, combat-style progress, activity payout/completion state, needs/hours awake/injuries, inventory/equipment durability and tools, town stock, exchange reserves, crafted-item currency, and configured NPC identity/schedule/location/trainer/realm metadata with migration defaults (schema version 8, including daily town-pulse boards/events, job pay multipliers, and learning/cultivation progression state). NPCs are reconciled against current town definitions on load, and obsolete town stock keys are pruned. Full NPC simulation, dynamic economy, checkpoint/death/legacy, family, and heir state are not implemented.
 
 12. UI, PRESENTATION, AND PLAYER FEEDBACK
 =========================================

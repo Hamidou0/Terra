@@ -199,6 +199,11 @@ struct PerceptionBalance {
     double magicalDivineSenseWeight{0.5};
     double powerHideRatio{1.5};
     int realmHideGap{1};
+    double discoverBaseScore{10.0};
+    double discoverAlertRatio{0.30};
+    double appraisalBaseFee{5.0};
+    double appraisalFeePerDifficulty{0.5};
+    double intentConcealmentThreshold{30.0};
 };
 
 struct TownBalance {
