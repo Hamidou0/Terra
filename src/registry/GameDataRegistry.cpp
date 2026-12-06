@@ -86,6 +86,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto enemiesJson = readJson(dataDirectory + "/enemies.json");
         const auto lootTablesJson = readJson(dataDirectory + "/loot_tables.json");
         const auto hiddenSitesJson = readJson(dataDirectory + "/hidden_sites.json");
+        const auto animalsJson = readJson(dataDirectory + "/animals.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -111,6 +112,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(enemiesJson, "enemies.json");
         requireSchema(lootTablesJson, "loot_tables.json");
         requireSchema(hiddenSitesJson, "hidden_sites.json");
+        requireSchema(animalsJson, "animals.json");
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -1089,6 +1091,38 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
 
+        std::vector<AnimalDefinition> animals;
+        {
+            std::set<std::string> animalIds;
+            std::set<std::string> enemyIds;
+            for (const auto& enemy : enemies) enemyIds.insert(enemy.id);
+            for (const auto& item : animalsJson.at("animals")) {
+                AnimalDefinition animal;
+                animal.id = item.at("id").get<std::string>();
+                requireUnique(animalIds, animal.id, "animal");
+                animal.name = item.at("name").get<std::string>();
+                animal.kind = item.value("kind", std::string{"beast"});
+                animal.habitats = stringArray(item, "habitats");
+                animal.minAmbient = std::max(0.0, item.value("minAmbient", 0.0));
+                animal.huntChance = std::clamp(item.value("huntChance", 0.4), 0.0, 1.0);
+                animal.fleeChance = std::clamp(item.value("fleeChance", 0.0), 0.0, 1.0);
+                animal.aggression = std::clamp(item.value("aggression", 0.5), 0.0, 1.0);
+                animal.packMin = std::max(1, item.value("packMin", 1));
+                animal.packMax = std::max(animal.packMin, item.value("packMax", animal.packMin));
+                animal.profileId = item.value("profileId", std::string{});
+                requireKnown(enemyIds, animal.profileId, "animal enemy profile");
+                animal.tier = std::max(0, item.value("tier", 0));
+                animal.farmable = item.value("farmable", false);
+                animal.meatItemId = item.value("meatItemId", std::string{});
+                animal.produceItemId = item.value("produceItemId", std::string{});
+                animal.produceDays = std::max(0, item.value("produceDays", 0));
+                animal.growDays = std::max(0, item.value("growDays", 0));
+                animal.capacityCost = std::max(1, item.value("capacityCost", 1));
+                animal.feedItemId = item.value("feedItemId", std::string{});
+                animals.push_back(std::move(animal));
+            }
+        }
+
         std::vector<LocationDefinition> locations;
         {
             std::set<std::string> knownTownIds;
@@ -1355,6 +1389,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         enemies_ = std::move(enemies);
         lootTables_ = std::move(lootTables);
         hiddenSites_ = std::move(hiddenSites);
+        animals_ = std::move(animals);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         if (!crafting_.load(dataDirectory, error)) return false;
@@ -1438,6 +1473,14 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                 throw std::runtime_error("Quest reward references unknown item: " +
                     quest.rewards.itemId);
         }
+        for (const auto& animalEntry : animals_) {
+            for (const std::string* itemId : {&animalEntry.meatItemId,
+                     &animalEntry.produceItemId, &animalEntry.feedItemId}) {
+                if (!itemId->empty() && !items.items().contains(*itemId))
+                    throw std::runtime_error("Animal " + animalEntry.id +
+                        " references unknown item: " + *itemId);
+            }
+        }
         for (const auto& table : lootTables_) {
             for (const auto& roll : table.rolls) {
                 if (!roll.itemId.empty() && !items.items().contains(roll.itemId))
@@ -1510,6 +1553,12 @@ const LootTableDefinition* GameDataRegistry::lootTable(const std::string& id) co
     const auto found = std::find_if(lootTables_.begin(), lootTables_.end(),
         [&id](const LootTableDefinition& entry) { return entry.id == id; });
     return found == lootTables_.end() ? nullptr : &*found;
+}
+
+const AnimalDefinition* GameDataRegistry::animal(const std::string& id) const {
+    const auto found = std::find_if(animals_.begin(), animals_.end(),
+        [&id](const AnimalDefinition& entry) { return entry.id == id; });
+    return found == animals_.end() ? nullptr : &*found;
 }
 
 const HiddenSiteTemplateDefinition* GameDataRegistry::hiddenSite(const std::string& id) const {

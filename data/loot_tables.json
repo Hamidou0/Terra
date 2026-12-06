@@ -346,6 +346,156 @@
                                              "maxQty":  2
                                          }
                                      ]
+                       },
+                       {
+                           "id":  "boar",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "boar_meat",
+                                             "chance":  0.9,
+                                             "minQty":  2,
+                                             "maxQty":  4
+                                         },
+                                         {
+                                             "itemId":  "beast_hide",
+                                             "chance":  0.6
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "hare",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "rabbit_meat",
+                                             "chance":  0.9,
+                                             "minQty":  1,
+                                             "maxQty":  2
+                                         },
+                                         {
+                                             "itemId":  "hare_pelt",
+                                             "chance":  0.5
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "wolf",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "wolf_meat",
+                                             "chance":  0.8,
+                                             "minQty":  2,
+                                             "maxQty":  3
+                                         },
+                                         {
+                                             "itemId":  "wolf_pelt",
+                                             "chance":  0.55
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "fox",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "fox_pelt",
+                                             "chance":  0.7
+                                         },
+                                         {
+                                             "itemId":  "hare_pelt",
+                                             "chance":  0.25
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "thunder_hare",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "thunder_hare_meat",
+                                             "chance":  0.85,
+                                             "minQty":  1,
+                                             "maxQty":  3
+                                         },
+                                         {
+                                             "itemId":  "spirit_stone_shard",
+                                             "chance":  0.4,
+                                             "minQty":  1,
+                                             "maxQty":  3
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "ironhide_boar",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "spirit_boar_meat",
+                                             "chance":  0.9,
+                                             "minQty":  2,
+                                             "maxQty":  4
+                                         },
+                                         {
+                                             "itemId":  "iron_ore",
+                                             "chance":  0.6,
+                                             "minQty":  2,
+                                             "maxQty":  5
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "jade_pheasant",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "pheasant_meat",
+                                             "chance":  0.85,
+                                             "minQty":  1,
+                                             "maxQty":  2
+                                         },
+                                         {
+                                             "itemId":  "jade_feather",
+                                             "chance":  0.5
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "mist_fox",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "mist_fox_pelt",
+                                             "chance":  0.6
+                                         },
+                                         {
+                                             "itemId":  "thunder_hare_meat",
+                                             "chance":  0.3
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "spirit_stag",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "spirit_stag_meat",
+                                             "chance":  0.95,
+                                             "minQty":  2,
+                                             "maxQty":  4
+                                         },
+                                         {
+                                             "itemId":  "spirit_antler",
+                                             "chance":  0.6
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "stormwolf",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "stormwolf_meat",
+                                             "chance":  0.9,
+                                             "minQty":  2,
+                                             "maxQty":  4
+                                         },
+                                         {
+                                             "itemId":  "wolf_pelt",
+                                             "chance":  0.5
+                                         }
+                                     ]
                        }
                    ]
 }

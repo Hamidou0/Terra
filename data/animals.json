@@ -1,0 +1,261 @@
+﻿{
+    "schemaVersion":  1,
+    "animals":  [
+                    {
+                        "id":  "deer",
+                        "name":  "Deer",
+                        "kind":  "prey",
+                        "habitats":  [
+                                         "forest",
+                                         "fields"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.55,
+                        "fleeChance":  0.5,
+                        "aggression":  0.1,
+                        "packMin":  1,
+                        "packMax":  2,
+                        "profileId":  "deer",
+                        "tier":  0
+                    },
+                    {
+                        "id":  "boar",
+                        "name":  "Wild Boar",
+                        "kind":  "beast",
+                        "habitats":  [
+                                         "forest",
+                                         "fields"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.45,
+                        "fleeChance":  0,
+                        "aggression":  1,
+                        "packMin":  1,
+                        "packMax":  2,
+                        "profileId":  "wild_boar",
+                        "tier":  0
+                    },
+                    {
+                        "id":  "hare",
+                        "name":  "Hare",
+                        "kind":  "prey",
+                        "habitats":  [
+                                         "forest",
+                                         "fields",
+                                         "cliffside"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.65,
+                        "fleeChance":  0.6,
+                        "aggression":  0,
+                        "packMin":  1,
+                        "packMax":  1,
+                        "profileId":  "hare",
+                        "tier":  0
+                    },
+                    {
+                        "id":  "wolf",
+                        "name":  "Wolf",
+                        "kind":  "beast",
+                        "habitats":  [
+                                         "forest",
+                                         "cliffside",
+                                         "peak"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.3,
+                        "fleeChance":  0,
+                        "aggression":  0.8,
+                        "packMin":  2,
+                        "packMax":  3,
+                        "profileId":  "wolf",
+                        "tier":  0
+                    },
+                    {
+                        "id":  "fox",
+                        "name":  "Fox",
+                        "kind":  "beast",
+                        "habitats":  [
+                                         "forest",
+                                         "fields"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.4,
+                        "fleeChance":  0.25,
+                        "aggression":  0.4,
+                        "packMin":  1,
+                        "packMax":  1,
+                        "profileId":  "fox",
+                        "tier":  0
+                    },
+                    {
+                        "id":  "thunder_hare",
+                        "name":  "Thunder Hare",
+                        "kind":  "spirit_beast",
+                        "habitats":  [
+                                         "forest",
+                                         "cliffside",
+                                         "peak"
+                                     ],
+                        "minAmbient":  0.8,
+                        "huntChance":  0.45,
+                        "fleeChance":  0.55,
+                        "aggression":  0.2,
+                        "packMin":  1,
+                        "packMax":  1,
+                        "profileId":  "thunder_hare",
+                        "tier":  1
+                    },
+                    {
+                        "id":  "ironhide_boar",
+                        "name":  "Ironhide Boar",
+                        "kind":  "spirit_beast",
+                        "habitats":  [
+                                         "forest",
+                                         "cliffside"
+                                     ],
+                        "minAmbient":  0.8,
+                        "huntChance":  0.35,
+                        "fleeChance":  0,
+                        "aggression":  1,
+                        "packMin":  1,
+                        "packMax":  2,
+                        "profileId":  "ironhide_boar",
+                        "tier":  1
+                    },
+                    {
+                        "id":  "jade_pheasant",
+                        "name":  "Jade Pheasant",
+                        "kind":  "spirit_beast",
+                        "habitats":  [
+                                         "forest",
+                                         "fields"
+                                     ],
+                        "minAmbient":  0.8,
+                        "huntChance":  0.5,
+                        "fleeChance":  0.4,
+                        "aggression":  0.1,
+                        "packMin":  1,
+                        "packMax":  2,
+                        "profileId":  "jade_pheasant",
+                        "tier":  1
+                    },
+                    {
+                        "id":  "mist_fox",
+                        "name":  "Mist Fox",
+                        "kind":  "spirit_beast",
+                        "habitats":  [
+                                         "forest",
+                                         "spirit_spring"
+                                     ],
+                        "minAmbient":  0.8,
+                        "huntChance":  0.35,
+                        "fleeChance":  0.3,
+                        "aggression":  0.5,
+                        "packMin":  1,
+                        "packMax":  1,
+                        "profileId":  "mist_fox",
+                        "tier":  1
+                    },
+                    {
+                        "id":  "spirit_stag",
+                        "name":  "Spirit Stag",
+                        "kind":  "spirit_beast",
+                        "habitats":  [
+                                         "forest",
+                                         "peak",
+                                         "spirit_spring"
+                                     ],
+                        "minAmbient":  2,
+                        "huntChance":  0.4,
+                        "fleeChance":  0.35,
+                        "aggression":  0.5,
+                        "packMin":  1,
+                        "packMax":  1,
+                        "profileId":  "spirit_stag",
+                        "tier":  2
+                    },
+                    {
+                        "id":  "stormwolf",
+                        "name":  "Stormwolf",
+                        "kind":  "spirit_beast",
+                        "habitats":  [
+                                         "peak",
+                                         "forest",
+                                         "cliffside"
+                                     ],
+                        "minAmbient":  2,
+                        "huntChance":  0.3,
+                        "fleeChance":  0,
+                        "aggression":  1,
+                        "packMin":  2,
+                        "packMax":  3,
+                        "profileId":  "stormwolf",
+                        "tier":  2
+                    },
+                    {
+                        "id":  "chicken",
+                        "name":  "Chicken",
+                        "kind":  "farm",
+                        "habitats":  [
+
+                                     ],
+                        "minAmbient":  0,
+                        "farmable":  true,
+                        "meatItemId":  "chicken_meat",
+                        "produceItemId":  "egg",
+                        "produceDays":  2,
+                        "growDays":  6,
+                        "capacityCost":  1,
+                        "feedItemId":  "wheat_grain"
+                    },
+                    {
+                        "id":  "goat",
+                        "name":  "Goat",
+                        "kind":  "farm",
+                        "habitats":  [
+
+                                     ],
+                        "minAmbient":  0,
+                        "farmable":  true,
+                        "meatItemId":  "goat_meat",
+                        "produceItemId":  "goat_milk",
+                        "produceDays":  3,
+                        "growDays":  20,
+                        "capacityCost":  2,
+                        "feedItemId":  "wheat_grain"
+                    },
+                    {
+                        "id":  "pig",
+                        "name":  "Pig",
+                        "kind":  "farm",
+                        "habitats":  [
+
+                                     ],
+                        "minAmbient":  0,
+                        "farmable":  true,
+                        "meatItemId":  "pork",
+                        "produceItemId":  "",
+                        "produceDays":  0,
+                        "growDays":  30,
+                        "capacityCost":  3,
+                        "feedItemId":  "rice_grain"
+                    },
+                    {
+                        "id":  "ox",
+                        "name":  "Ox",
+                        "kind":  "farm",
+                        "habitats":  [
+
+                                     ],
+                        "minAmbient":  0,
+                        "farmable":  true,
+                        "meatItemId":  "beef",
+                        "produceItemId":  "",
+                        "produceDays":  0,
+                        "growDays":  45,
+                        "capacityCost":  5,
+                        "feedItemId":  "wheat_grain"
+                    }
+                ]
+}

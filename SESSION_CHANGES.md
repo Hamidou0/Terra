@@ -998,3 +998,8 @@ This file records the changes made during the current implementation session so 
 - Waystation locations mid-route (Midway, Cloudpass) with paid inn rest; intercity travel through a waystation records a road segment (from/to town + traveled minutes, persisted in save v19) so the second leg only covers the remaining distance. Direct long trips roll one encounter per 4-hour segment.
 - Guard staffing is causal: completed guard shifts (reset daily) scale bandit encounter odds down to a 0.3 floor, stacking with suppression.
 - Escort contracts are now a quest objective type completed by paid RoadWait escorts; ambient road events (traveler food/rumors revealing hidden sites, cart rides) occur while waiting.
+
+## 109. Animal roster and generalized hunting (next-run phase X1)
+
+- New data/animals.json drives species by habitat and ambient-Qi tier: mundane boar/hare/wolf packs/fox, Qi beasts (thunder hare, ironhide boar, jade pheasant, mist fox), and high-Qi spirit stag/stormwolf, plus farm-only chicken/goat/pig/ox. Look-for menus are generated from the roster with flee chances, aggression scaling, and pack encounters.
+- Spirit meats are tiered food items and crafting materials (composition/traits for alchemy); pelts, feathers and spirit antlers join the material catalog. Deer behavior (including ecology suppression) is unchanged under the generalized path.

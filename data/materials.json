@@ -697,7 +697,423 @@
                                         "catalyst",
                                         "runeMedium"
                                     ]
+                      },
+                      {
+                          "id":  "spirit_boar_meat",
+                          "name":  "Ironhide Boar Meat",
+                          "category":  "meat",
+                          "description":  "Qi-infused boar meat with a mineral tang.",
+                          "composition":  {
+                                              "beast":  0.55,
+                                              "spirit":  0.3,
+                                              "water":  0.15
+                                          },
+                          "traits":  {
+                                         "toughness":  2.5,
+                                         "tonic":  2.5,
+                                         "spiritualDensity":  1.8,
+                                         "binding":  0.3
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  2.6,
+                          "spiritualDensity":  1.8,
+                          "mass":  0.5,
+                          "unit":  "meat",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "binder"
+                                    ],
+                          "tier":  1,
+                          "rarity":  "uncommon",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "thunder_hare_meat",
+                          "name":  "Thunder Hare Meat",
+                          "category":  "meat",
+                          "description":  "Crackling Qi-rich hare meat.",
+                          "composition":  {
+                                              "beast":  0.5,
+                                              "spirit":  0.35,
+                                              "water":  0.15
+                                          },
+                          "traits":  {
+                                         "tonic":  2.2,
+                                         "spiritResonance":  2,
+                                         "spiritualDensity":  1.6
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  2.4,
+                          "spiritualDensity":  1.6,
+                          "mass":  0.3,
+                          "unit":  "meat",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "binder"
+                                    ],
+                          "tier":  1,
+                          "rarity":  "uncommon",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "spirit_stag_meat",
+                          "name":  "Spirit Stag Meat",
+                          "category":  "meat",
+                          "description":  "Dense with spiritual energy; prized by cultivators.",
+                          "composition":  {
+                                              "beast":  0.5,
+                                              "spirit":  0.45,
+                                              "water":  0.05
+                                          },
+                          "traits":  {
+                                         "tonic":  4,
+                                         "spiritualDensity":  3,
+                                         "spiritResonance":  2.5,
+                                         "binding":  0.3
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  4.2,
+                          "spiritualDensity":  3,
+                          "mass":  0.6,
+                          "unit":  "meat",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "binder"
+                                    ],
+                          "tier":  2,
+                          "rarity":  "rare",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "stormwolf_meat",
+                          "name":  "Stormwolf Meat",
+                          "category":  "meat",
+                          "description":  "Storm-charged predator meat, hot with Qi.",
+                          "composition":  {
+                                              "beast":  0.55,
+                                              "spirit":  0.35,
+                                              "blood":  0.1
+                                          },
+                          "traits":  {
+                                         "tonic":  3.2,
+                                         "yangResonance":  2.2,
+                                         "spiritualDensity":  2.6,
+                                         "toughness":  1.6
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  3.6,
+                          "spiritualDensity":  2.6,
+                          "mass":  0.6,
+                          "unit":  "meat",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "binder"
+                                    ],
+                          "tier":  2,
+                          "rarity":  "rare",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "hare_pelt",
+                          "name":  "Hare Pelt",
+                          "category":  "hide",
+                          "description":  "Small soft fur.",
+                          "composition":  {
+                                              "hide":  0.7,
+                                              "beast":  0.3
+                                          },
+                          "traits":  {
+                                         "toughness":  1,
+                                         "elasticity":  2.4,
+                                         "binding":  0.2
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  1.2,
+                          "spiritualDensity":  0.2,
+                          "mass":  0.2,
+                          "unit":  "pelt",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "wolf_pelt",
+                          "name":  "Wolf Pelt",
+                          "category":  "hide",
+                          "description":  "Thick predatory fur.",
+                          "composition":  {
+                                              "hide":  0.7,
+                                              "beast":  0.3
+                                          },
+                          "traits":  {
+                                         "toughness":  2.8,
+                                         "elasticity":  1.6,
+                                         "binding":  0.3,
+                                         "heatTolerance":  1.2
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  2,
+                          "spiritualDensity":  0.3,
+                          "mass":  0.8,
+                          "unit":  "pelt",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "fox_pelt",
+                          "name":  "Fox Pelt",
+                          "category":  "hide",
+                          "description":  "Russet fox fur.",
+                          "composition":  {
+                                              "hide":  0.7,
+                                              "beast":  0.3
+                                          },
+                          "traits":  {
+                                         "toughness":  1.8,
+                                         "elasticity":  2.2,
+                                         "binding":  0.2
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  1.8,
+                          "spiritualDensity":  0.3,
+                          "mass":  0.4,
+                          "unit":  "pelt",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "mist_fox_pelt",
+                          "name":  "Mist Fox Pelt",
+                          "category":  "hide",
+                          "description":  "Iridescent fur that drinks the light.",
+                          "composition":  {
+                                              "hide":  0.55,
+                                              "beast":  0.25,
+                                              "spirit":  0.2
+                                          },
+                          "traits":  {
+                                         "toughness":  2.2,
+                                         "elasticity":  2.4,
+                                         "spiritualDensity":  1.8,
+                                         "binding":  0.3
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  2.6,
+                          "spiritualDensity":  1.8,
+                          "mass":  0.4,
+                          "unit":  "pelt",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  1,
+                          "rarity":  "uncommon",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "jade_feather",
+                          "name":  "Jade Feather",
+                          "category":  "feather",
+                          "description":  "A shimmering jade-green feather.",
+                          "composition":  {
+                                              "beast":  0.4,
+                                              "spirit":  0.4,
+                                              "wood":  0.2
+                                          },
+                          "traits":  {
+                                         "spiritResonance":  2,
+                                         "spiritualDensity":  1.6,
+                                         "elasticity":  1.8
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  2.2,
+                          "spiritualDensity":  1.6,
+                          "mass":  0.1,
+                          "unit":  "feather",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  1,
+                          "rarity":  "uncommon",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "spirit_antler",
+                          "name":  "Spirit Antler",
+                          "category":  "antler",
+                          "description":  "Antlers dense with spiritual energy.",
+                          "composition":  {
+                                              "beast":  0.4,
+                                              "spirit":  0.45,
+                                              "earth":  0.15
+                                          },
+                          "traits":  {
+                                         "hardness":  2.6,
+                                         "spiritualDensity":  3,
+                                         "tonic":  2,
+                                         "binding":  0.4
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.35,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.9,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  3.4,
+                          "spiritualDensity":  3,
+                          "mass":  0.6,
+                          "unit":  "antler",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  2,
+                          "rarity":  "rare",
+                          "knowledgeListId":  "basic_beasts"
                       }
                   ]
 }
-

@@ -1599,15 +1599,31 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 }
                 ImGui::SameLine();
                 if (location.kind == "forest" || location.kind == "fields" ||
-                    location.kind == "cliffside" || location.kind == "peak") {
+                    location.kind == "cliffside" || location.kind == "peak" ||
+                    location.kind == "spirit_spring") {
                     for (const auto& [label, kindId] : std::vector<std::pair<const char*, const char*>>{
                              {"Look for bandits (2h)", "bandit"},
-                             {"Look for beasts (2h)", "beast"},
-                             {"Look for deer (2h)", "deer"}}) {
+                             {"Look for beasts (2h)", "beast"}}) {
                         if (ImGui::Button((std::string(label) + "##" + location.id).c_str())) {
                             core::Command command;
                             command.type = core::CommandType::LookForTarget;
                             command.targetId = kindId;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                        ImGui::SameLine();
+                    }
+                    for (const auto& animal : session.data().animals()) {
+                        if (animal.profileId.empty()) continue;
+                        if (std::find(animal.habitats.begin(), animal.habitats.end(),
+                                location.kind) == animal.habitats.end())
+                            continue;
+                        if (location.ambientQi < animal.minAmbient - 1.0e-9) continue;
+                        if (ImGui::Button(("Look for " + animal.name + " (2h)##" +
+                                location.id + animal.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::LookForTarget;
+                            command.targetId = animal.id;
                             const auto result = session.execute(command);
                             session.setStatus(result.message);
                         }

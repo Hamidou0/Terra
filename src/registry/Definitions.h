@@ -594,6 +594,28 @@ struct HiddenSiteTemplateDefinition {
     int respawnDays{14};
 };
 
+struct AnimalDefinition {
+    std::string id;
+    std::string name;
+    std::string kind; // prey, beast, spirit_beast, farm
+    std::vector<std::string> habitats;
+    double minAmbient{0.0};
+    double huntChance{0.4};
+    double fleeChance{0.0};
+    double aggression{0.5};
+    int packMin{1};
+    int packMax{1};
+    std::string profileId;
+    int tier{0};
+    bool farmable{false};
+    std::string meatItemId;
+    std::string produceItemId;
+    int produceDays{0};
+    int growDays{0};
+    int capacityCost{1};
+    std::string feedItemId;
+};
+
 struct WorldTemplateDefinition {
     std::string id;
     std::string name;

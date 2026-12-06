@@ -3199,6 +3199,92 @@ int main() {
             check(escorted, "paid escort completes the escort quest objective");
         }
 
+        // Animals: habitat/Qi gating, fleeing prey, pack wolves.
+        {
+            terra::app::GameSession animalSession(data, fixture.items, fixture.balance);
+            animalSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9981));
+            animalSession.state().currentLocationId = "green_river_forest";
+            terra::core::Command huntStag;
+            huntStag.type = terra::core::CommandType::LookForTarget;
+            huntStag.targetId = "spirit_stag";
+            const auto stagRefused = animalSession.execute(huntStag);
+            check(!stagRefused.success,
+                "high-Qi animals are absent from mortal forests");
+            check(animalSession.data().animal("thunder_hare") != nullptr &&
+                    animalSession.data().animal("thunder_hare")->minAmbient >= 0.8,
+                "spirit animals carry ambient thresholds");
+            animalSession.character().cultivation.realmId = data.realms().back().id;
+            animalSession.character().cultivation.currentQi = 100000.0;
+            animalSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : animalSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = animalSession.character().attributes.find("strength");
+                strengthIt != animalSession.character().attributes.end())
+                strengthIt->second.value *= 4.0;
+            check(addItemToCharacter(animalSession.character(), "nascent_star_blade", 1),
+                "animal hunter carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : animalSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                animalSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = animalSession.equipment().equip(
+                    animalSession.character(), "main_hand", bladeInstance, equipError);
+                check(equipped, "animal hunter equips blade: " + equipError);
+            }
+            bool sawFlee = false;
+            bool sawKill = false;
+            for (long long day = 0; day < 60 && !(sawFlee && sawKill); ++day) {
+                animalSession.state().world.day = day;
+                animalSession.state().currentLocationId = "green_river_forest";
+                animalSession.state().nodeHarvests.clear();
+                animalSession.state().pendingLoot = {};
+                animalSession.character().injuries.clear();
+                terra::core::Command huntHare;
+                huntHare.type = terra::core::CommandType::LookForTarget;
+                huntHare.targetId = "hare";
+                const auto result = animalSession.execute(huntHare);
+                sawFlee = sawFlee ||
+                    result.message.find("bolts") != std::string::npos;
+                sawKill = sawKill || animalSession.state().pendingLoot.active;
+            }
+            check(sawFlee, "hare can bolt before the strike");
+            check(sawKill, "hare can be brought down for its loot pile");
+            bool packLoot = false;
+            for (long long day = 100; day < 180 && !packLoot; ++day) {
+                animalSession.state().world.day = day;
+                animalSession.state().currentLocationId = "green_river_forest";
+                animalSession.state().nodeHarvests.clear();
+                animalSession.state().pendingLoot = {};
+                animalSession.character().injuries.clear();
+                terra::core::Command huntWolf;
+                huntWolf.type = terra::core::CommandType::LookForTarget;
+                huntWolf.targetId = "wolf";
+                animalSession.execute(huntWolf);
+                packLoot = animalSession.state().pendingLoot.active &&
+                    animalSession.state().pendingLoot.entries.size() >= 2;
+            }
+            check(packLoot, "wolf packs yield loot from multiple kills");
+            bool stagSeen = false;
+            for (long long day = 200; day < 260 && !stagSeen; ++day) {
+                animalSession.state().world.day = day;
+                animalSession.state().currentLocationId = "azure_spirit_spring";
+                animalSession.state().nodeHarvests.clear();
+                animalSession.state().pendingLoot = {};
+                animalSession.character().injuries.clear();
+                const auto result = animalSession.execute(huntStag);
+                stagSeen = result.message.find("No Spirit Stag signs") == std::string::npos &&
+                    (result.message.find("bolts") != std::string::npos ||
+                     result.message.find("bring down") != std::string::npos ||
+                     result.message.find("signs but lose the trail") != std::string::npos);
+            }
+            check(stagSeen, "spirit stags appear at high-Qi springs");
+        }
+
         // Determinism: seeded RNG sequences, save/load continuation, v17->v18.
         {
             terra::app::GameSession rngA(data, fixture.items, fixture.balance);

@@ -1827,8 +1827,116 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const auto* location = data_.location(state_.currentLocationId);
             if (!location ||
                 (location->kind != "forest" && location->kind != "fields" &&
-                 location->kind != "cliffside" && location->kind != "peak")) {
+                 location->kind != "cliffside" && location->kind != "peak" &&
+                 location->kind != "spirit_spring")) {
                 result.message = "There is nothing to hunt here. Head to a forest, clearing, cliffside, or peak.";
+                return result;
+            }
+            if (const auto* animal = data_.animal(command.targetId)) {
+                const bool habitatOk =
+                    std::find(animal->habitats.begin(), animal->habitats.end(),
+                        location->kind) != animal->habitats.end();
+                if (!habitatOk || location->ambientQi < animal->minAmbient - 1.0e-9) {
+                    result.message = "No " + animal->name + " signs here.";
+                    return result;
+                }
+                const std::string huntKey = "lookfor:" + location->id + "|" +
+                    animal->id + "@" + std::to_string(state_.world.day);
+                const int huntAttempts = state_.nodeHarvests[huntKey];
+                if (huntAttempts >= 3) {
+                    result.message = "You have searched this ground enough today; signs are cold.";
+                    return result;
+                }
+                state_.nodeHarvests[huntKey] = huntAttempts + 1;
+                advanceHours(2.0);
+                double huntChance = animal->huntChance;
+                if (animal->id == "deer") {
+                    const auto pulseIt = state_.townPulse.find(state_.currentTownId);
+                    if (pulseIt != state_.townPulse.end() &&
+                        pulseIt->second.deerSuppressedUntilDay > 0 &&
+                        state_.world.day <= pulseIt->second.deerSuppressedUntilDay)
+                        huntChance *= 0.2;
+                }
+                huntChance /= (1.0 + huntAttempts);
+                huntChance += effectiveAttribute(character(), "divine_sense") * 0.004;
+                huntChance = std::clamp(huntChance, 0.05, 0.9);
+                std::mt19937_64 huntRng(systems::LootEngine::seedFor(
+                    "hunt|" + location->id + "|" + animal->id, state_.world.day,
+                    static_cast<unsigned>(huntAttempts + 1)));
+                if (std::uniform_real_distribution<double>(0.0, 1.0)(huntRng) >= huntChance) {
+                    result.success = true;
+                    result.message = "You find " + animal->name +
+                        " signs but lose the trail.";
+                    recordEvent(core::DomainEventType::World, result.message);
+                    return result;
+                }
+                if (std::uniform_real_distribution<double>(0.0, 1.0)(huntRng) <
+                    animal->fleeChance) {
+                    result.success = true;
+                    result.message = "The " + animal->name + " bolts before you can strike.";
+                    recordEvent(core::DomainEventType::World, result.message);
+                    return result;
+                }
+                const auto* profile = data_.enemy(animal->profileId);
+                if (!profile) {
+                    result.message = "Nothing answers your search.";
+                    return result;
+                }
+                const int packSize = std::uniform_int_distribution<int>(
+                    animal->packMin, animal->packMax)(huntRng);
+                const int tierWanted = animal->tier +
+                    (location->ambientQi >= 2.0 ? 1 : 0);
+                int kills = 0;
+                bool lost = false;
+                for (int i = 0; i < packSize; ++i) {
+                    auto opponent = makeProfileEnemy(*profile, tierWanted,
+                        static_cast<unsigned>(systems::LootEngine::seedFor(
+                            "hunt|fight|" + animal->id, state_.world.day,
+                            static_cast<unsigned>(huntAttempts * 10 + i)) & 0xffffffffull));
+                    const double aggressionScale = 0.7 + 0.6 * animal->aggression;
+                    for (auto& [attrId, attr] : opponent.attributes) {
+                        (void)attrId;
+                        attr.value *= aggressionScale;
+                    }
+                    int rounds = 0;
+                    if (!runAutoBout(opponent, rounds)) {
+                        lost = true;
+                        break;
+                    }
+                    ++kills;
+                    awardLootPile(profile->lootTableId, animal->name, profile->kind);
+                    if (animal->id == "deer")
+                        state_.townPulse[state_.currentTownId].deerSuppressedUntilDay =
+                            state_.world.day +
+                            std::max(1, balance_.town.banditSuppressionDays);
+                }
+                if (kills > 0 && (profile->kind == "beast" || profile->kind == "spirit_beast"))
+                    character().fame += 1;
+                if (lost) {
+                    core::Injury injury;
+                    injury.id = "hunt_injury";
+                    injury.type = "hunt_injury";
+                    injury.anatomyNode = "torso";
+                    injury.severity = core::InjurySeverity::Minor;
+                    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+                    injury.totalHealingHours = balance_.injury.minorHealingHours;
+                    injury.description = "Hurt hunting " + animal->name + "s.";
+                    character().injuries.push_back(std::move(injury));
+                    result.success = true;
+                    result.message = "The " + animal->name + " drives you off" +
+                        (kills > 0
+                            ? " after you bring down " + std::to_string(kills) +
+                                "; its loot awaits."
+                            : ".");
+                    recordEvent(core::DomainEventType::World, result.message);
+                    return result;
+                }
+                result.success = true;
+                result.message = animal->id == "deer"
+                    ? "You bring down a deer; its loot awaits."
+                    : "You bring down " + std::to_string(kills) + " " + animal->name +
+                        (kills == 1 ? "" : "s") + "; its loot awaits.";
+                recordEvent(core::DomainEventType::World, result.message);
                 return result;
             }
             const std::string& kind = command.targetId;

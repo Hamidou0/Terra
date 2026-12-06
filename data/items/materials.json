@@ -333,6 +333,72 @@
                       "value":  20,
                       "tier":  0,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "hare_pelt",
+                      "name":  "Hare Pelt",
+                      "category":  "material",
+                      "description":  "Small soft fur.",
+                      "stackLimit":  20,
+                      "weight":  0.2,
+                      "value":  6,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "wolf_pelt",
+                      "name":  "Wolf Pelt",
+                      "category":  "material",
+                      "description":  "Thick predatory fur.",
+                      "stackLimit":  20,
+                      "weight":  0.8,
+                      "value":  22,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "fox_pelt",
+                      "name":  "Fox Pelt",
+                      "category":  "material",
+                      "description":  "Russet fox fur.",
+                      "stackLimit":  20,
+                      "weight":  0.4,
+                      "value":  16,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "mist_fox_pelt",
+                      "name":  "Mist Fox Pelt",
+                      "category":  "material",
+                      "description":  "Iridescent fur that drinks the light.",
+                      "stackLimit":  20,
+                      "weight":  0.4,
+                      "value":  90,
+                      "tier":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "jade_feather",
+                      "name":  "Jade Feather",
+                      "category":  "material",
+                      "description":  "A shimmering jade-green feather.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  48,
+                      "tier":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_antler",
+                      "name":  "Spirit Antler",
+                      "category":  "material",
+                      "description":  "Antlers dense with spiritual energy.",
+                      "stackLimit":  20,
+                      "weight":  0.6,
+                      "value":  160,
+                      "tier":  2,
+                      "currency":  "spirit_stones"
                   }
               ]
 }
