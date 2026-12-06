@@ -285,7 +285,13 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
                 if (found != catalog.end())
                     label += " (" + std::to_string(found->second.weight * entry.quantity) + " wt)";
             }
-            ImGui::TextUnformatted(label.c_str());
+            {
+                const auto defIt2 = catalog.find(entry.itemId);
+                const auto rc = defIt2 == catalog.end()
+                    ? RarityColors{0.88f, 0.86f, 0.80f}
+                    : rarityColor(defIt2->second.rarity.c_str());
+                ImGui::TextColored(ImVec4(rc.r, rc.g, rc.b, 1.0f), "%s", label.c_str());
+            }
             ImGui::SameLine();
             if (ImGui::SmallButton("Take all")) {
                 core::Command command;
@@ -1306,8 +1312,11 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 const std::string stockName = session.materialDisplayName(itemId);
-                ImGui::TextUnformatted(stockName.empty() ? item->second.name.c_str()
-                                                         : stockName.c_str());
+                {
+                    const auto rc = rarityColor(item->second.rarity.c_str());
+                    ImGui::TextColored(ImVec4(rc.r, rc.g, rc.b, 1.0f), "%s",
+                        stockName.empty() ? item->second.name.c_str() : stockName.c_str());
+                }
                 ImGui::TableNextColumn();
                 const auto price = session.towns().buyPriceQuote(state, town.id, character,
                     item->second, remaining, session.balance().town.restockQuantity);

@@ -937,3 +937,8 @@ This file records the changes made during the current implementation session so 
 
 - New branch tinsel_alpha_newUI. Theme overhaul: deeper palette with gold accents, larger rounding/spacing/scrollbars, gold tab overline, shared sectionHeading and rarityColor helpers.
 - Global HUD grew to two rows: town/location, currency, pack weight, condition and hunger words, weather, loot-waiting indicator, and Master/Hardcore badges beside the clock controls.
+
+## 98. UI redo: main menu + rarity colors (newUI phase U3-U4)
+
+- Main menu rebuilt as a centered column with a large gold title, full-width menu buttons, and a save-slot selector showing the active slot and occupancy.
+- Item names are now rarity-colored everywhere they matter (inventory, shop stock, loot pile) via the shared rarity palette; inventory equipment heading uses the shared section style.

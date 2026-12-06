@@ -43,7 +43,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const float equipmentHeight = std::max(150.0f, available.y * 0.30f);
     const float itemsHeight = std::max(190.0f, available.y * 0.42f);
     beginScrollableContent("inventory-equipment", equipmentHeight);
-    ImGui::Text("Equipment");
+    sectionHeading("Equipment");
     if (ImGui::BeginTable("equipment-slots", 3,
         ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("Slot");
@@ -157,7 +157,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             if (!materialName.empty()) displayName = materialName;
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted(displayName.c_str());
+            {
+                const std::string& rarityName = crafted ? crafted->rarity : item.rarity;
+                const auto rc = rarityColor(rarityName.c_str());
+                ImGui::TextColored(ImVec4(rc.r, rc.g, rc.b, 1.0f), "%s", displayName.c_str());
+            }
             if ((crafted && crafted->unidentified) || materialUnknown) {
                 ImGui::SameLine();
                 ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "(unknown)");

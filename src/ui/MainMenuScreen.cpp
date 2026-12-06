@@ -1,6 +1,7 @@
 #include "MainMenuScreen.h"
 
 #include "CharacterCreationScreen.h"
+#include "Theme.h"
 
 #include <imgui.h>
 #include <string>
@@ -16,19 +17,34 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoBringToFrontOnFocus);
 
-    ImGui::Dummy(ImVec2(0.0f, 90.0f));
+    const float columnWidth = 300.0f;
+    const float availWidth = ImGui::GetContentRegionAvail().x;
+    const float indent = availWidth > columnWidth ? (availWidth - columnWidth) * 0.5f : 0.0f;
+    const float topPad = std::max(10.0f, ImGui::GetContentRegionAvail().y * 0.12f);
+    ImGui::Dummy(ImVec2(0.0f, topPad));
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
+    ImGui::SetWindowFontScale(2.2f);
     ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "T E R R A");
+    ImGui::SetWindowFontScale(1.0f);
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
     ImGui::TextDisabled("A xianxia-inspired sandbox of cultivation, combat, and mortal life.");
-    ImGui::Dummy(ImVec2(0.0f, 30.0f));
+    ImGui::Dummy(ImVec2(0.0f, 26.0f));
 
-    if (ImGui::Button("New Game", ImVec2(240.0f, 38.0f))) {
+    const auto menuButton = [&indent, columnWidth](const char* label) {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
+        return ImGui::Button(label, ImVec2(columnWidth, 42.0f));
+    };
+
+    if (menuButton("New Game")) {
         session.resetForNewGame();
         characterCreation.startFresh(false);
         session.setStatus("Choose an origin and background.");
         screen = app::AppScreen::CharacterCreation;
     }
     ImGui::BeginDisabled(!session.saveExists());
-    if (ImGui::Button("Continue", ImVec2(240.0f, 38.0f))) {
+    const bool continuePressed = menuButton("Continue");
+    ImGui::EndDisabled();
+    if (continuePressed) {
         std::string message;
         if (session.load(message)) {
             session.setStatus(message);
@@ -37,34 +53,43 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
             session.setStatus(message);
         }
     }
-    ImGui::EndDisabled();
+    ImGui::Dummy(ImVec2(0.0f, 6.0f));
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
+    ImGui::TextDisabled("Save slot");
+    ImGui::SameLine();
     for (int slot = 1; slot <= 3; ++slot) {
-        if (ImGui::SmallButton(("Slot " + std::to_string(slot)).c_str())) {
+        const bool selected = session.saveSlot() == slot;
+        if (selected) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.31f, 0.13f, 1.0f));
+        if (ImGui::SmallButton((std::to_string(slot) + "##slot").c_str()))
             session.setSaveSlot(slot);
-            session.setStatus("Save slot " + std::to_string(slot) + " selected: " +
-                session.savePath() + (session.saveExists() ? " (occupied)" : " (empty)"));
-        }
+        if (selected) ImGui::PopStyleColor();
         if (slot < 3) ImGui::SameLine();
     }
-    if (ImGui::Button("Quit", ImVec2(240.0f, 38.0f))) quitRequested = true;
+    ImGui::SameLine();
+    ImGui::TextDisabled(session.saveExists() ? "(occupied)" : "(empty)");
+    ImGui::Dummy(ImVec2(0.0f, 6.0f));
+    if (menuButton("Quit")) quitRequested = true;
 
     if (!session.status().empty()) {
-        ImGui::Dummy(ImVec2(0.0f, 18.0f));
+        ImGui::Dummy(ImVec2(0.0f, 14.0f));
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
         ImGui::TextWrapped("%s", session.status().c_str());
     }
-    ImGui::Dummy(ImVec2(0.0f, 30.0f));
-    ImGui::Separator();
+    ImGui::Dummy(ImVec2(0.0f, 24.0f));
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
     if (ImGui::CollapsingHeader("Debug Tools", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
         ImGui::TextDisabled("Test systems without starting a run.");
-        if (ImGui::Button("Combat Sandbox", ImVec2(240.0f, 32.0f)))
-            screen = app::AppScreen::DebugCombat;
+        if (menuButton("Combat Sandbox")) screen = app::AppScreen::DebugCombat;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
         ImGui::TextDisabled("Edit two fighters, choose each side's action, or let the AI fight.");
-        if (ImGui::Button("Master Mode", ImVec2(240.0f, 32.0f))) {
+        if (menuButton("Master Mode")) {
             session.resetForNewGame();
             characterCreation.startFresh(true);
             session.setStatus("Master Mode: edit attributes, affinities, items, techniques, and methods before starting.");
             screen = app::AppScreen::CharacterCreation;
         }
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
         ImGui::TextDisabled("New game setup with editable attributes, characteristics, items, and methods.");
     }
     ImGui::Separator();
