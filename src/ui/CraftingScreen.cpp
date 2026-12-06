@@ -786,16 +786,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
     beginMainScreen("Crafting");
-    if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
-    ImGui::SameLine();
-    if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
-    ImGui::SameLine();
-    if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
-    ImGui::SameLine();
-    if (ImGui::Button("World")) screen = app::AppScreen::World;
-    ImGui::SameLine();
-    if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
-    ImGui::Separator();
+    drawScreenNav(screen, app::AppScreen::Crafting);
 
     ImGui::Text("Domain");
     ImGui::SameLine();

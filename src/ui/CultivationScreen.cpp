@@ -26,16 +26,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     const auto perHour = engine.estimateMeditation(character, character.cultivation, 1.0, 1.0);
 
     beginMainScreen("Cultivation");
-    if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
-    ImGui::SameLine();
-    if (ImGui::Button("Inventory")) screen = app::AppScreen::Inventory;
-    ImGui::SameLine();
-    if (ImGui::Button("Crafting")) screen = app::AppScreen::Crafting;
-    ImGui::SameLine();
-    if (ImGui::Button("World")) screen = app::AppScreen::World;
-    ImGui::SameLine();
-    if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
-    ImGui::Separator();
+    drawScreenNav(screen, app::AppScreen::Cultivation);
     const float leftHeight = std::max(260.0f, ImGui::GetContentRegionAvail().y * 0.54f);
     beginScrollableContent("cultivation-overview", leftHeight);
 

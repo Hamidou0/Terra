@@ -1,5 +1,7 @@
 #include "Theme.h"
 
+#include "app/GameSession.h"
+
 #include <imgui.h>
 #include <algorithm>
 #include <string>
@@ -22,6 +24,37 @@ void beginScrollableContent(const char* childId, float height) {
 
 void endScrollableContent() {
     ImGui::EndChild();
+}
+
+void drawScreenNav(app::AppScreen& screen, app::AppScreen current) {
+    struct NavItem {
+        const char* label;
+        app::AppScreen target;
+    };
+    const NavItem items[] = {
+        {"Character", app::AppScreen::CharacterSheet},
+        {"Inventory", app::AppScreen::Inventory},
+        {"Crafting", app::AppScreen::Crafting},
+        {"Cultivation", app::AppScreen::Cultivation},
+        {"World", app::AppScreen::World},
+        {"Main Menu", app::AppScreen::MainMenu},
+    };
+    bool first = true;
+    for (const auto& item : items) {
+        if (!first) ImGui::SameLine();
+        first = false;
+        const bool isCurrent = item.target == current;
+        if (isCurrent) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.31f, 0.13f, 1.0f));
+            ImGui::BeginDisabled(true);
+        }
+        if (ImGui::Button(item.label)) screen = item.target;
+        if (isCurrent) {
+            ImGui::EndDisabled();
+            ImGui::PopStyleColor();
+        }
+    }
+    ImGui::Separator();
 }
 
 void sectionHeading(const char* text) {

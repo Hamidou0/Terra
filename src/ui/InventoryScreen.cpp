@@ -21,16 +21,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const auto& data = session.data();
 
     beginMainScreen("Inventory");
-    if (ImGui::Button("Character")) screen = app::AppScreen::CharacterSheet;
-    ImGui::SameLine();
-    if (ImGui::Button("Crafting")) screen = app::AppScreen::Crafting;
-    ImGui::SameLine();
-    if (ImGui::Button("Cultivation")) screen = app::AppScreen::Cultivation;
-    ImGui::SameLine();
-    if (ImGui::Button("World")) screen = app::AppScreen::World;
-    ImGui::SameLine();
-    if (ImGui::Button("Main Menu")) screen = app::AppScreen::MainMenu;
-    ImGui::Separator();
+    drawScreenNav(screen, app::AppScreen::Inventory);
 
     ImGui::Text("Carried weight %.1f / %.1f", character.inventory.carriedWeight,
         character.inventory.maximumWeight);

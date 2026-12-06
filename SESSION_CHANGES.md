@@ -942,3 +942,8 @@ This file records the changes made during the current implementation session so 
 
 - Main menu rebuilt as a centered column with a large gold title, full-width menu buttons, and a save-slot selector showing the active slot and occupancy.
 - Item names are now rarity-colored everywhere they matter (inventory, shop stock, loot pile) via the shared rarity palette; inventory equipment heading uses the shared section style.
+
+## 99. UI redo: shared screen navigation (newUI phase U5-U6)
+
+- One shared drawScreenNav row (Character/Inventory/Crafting/Cultivation/World/Main Menu) with the current screen highlighted and disabled, now used by Inventory, Cultivation and Crafting; Character Sheet keeps its Save/Load row alongside.
+- Sparring intentionally stays arena-entered only. Domain tests and launch sanity remain green after the UI passes.
