@@ -42,6 +42,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
+      townPulseEngine_(data, items, balance),
       craftingEngine_(data.crafting()),
       craftingKnowledge_(data.crafting()),
       savePath_(defaultSavePath()) {
@@ -958,6 +959,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (command.activityKind == core::ActivityKind::Sleep)
                 state_.activity.sleepRecoveryMultiplier =
                     balance_.needs.outdoorSleepRecoveryMultiplier;
+            if (command.activityKind == core::ActivityKind::Activity)
+                state_.activity.payMultiplier = townPulseEngine_.jobPayMultiplier(
+                    state_, state_.activity.locationId, command.targetId);
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
                 " for " + std::to_string(hours) + " hours.";
@@ -1622,6 +1626,7 @@ void GameSession::updateNpcLocations() {
 void GameSession::ensureTownContent() {
     if (!state_.hasCharacter) return;
     townEngine_.ensureStock(state_);
+    townPulseEngine_.ensure(state_);
     if (data_.towns().empty() || data_.races().empty() || data_.backgrounds().empty()) return;
 
     const registry::RaceDefinition* race = &data_.races().front();
@@ -1712,8 +1717,11 @@ void GameSession::ensureTownContent() {
 
 void GameSession::advanceDay() {
     systems::NpcSimulationEngine::advanceDay(state_.world);
+    for (const auto& message : townPulseEngine_.advanceDay(state_))
+        recordEvent(core::DomainEventType::World, message);
     if (townEngine_.restockIfDue(state_))
         recordEvent(core::DomainEventType::World, "Town merchants restocked their shelves.");
+    townPulseEngine_.applyEventStockEffects(state_);
     auto& player = character();
     ++player.elapsedDaysInYear;
     if (player.elapsedDaysInYear >= 365) {

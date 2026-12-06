@@ -93,6 +93,11 @@ New coverage added after the first test run
 - Interrupted sleep does not reset the awake clock.
 - Sleep deprivation can force a one-hour involuntary nap every five awake hours, interrupting the current activity.
 - The consecutive-sleep streak persists through save/load.
+- Town pulse posts and rotates civic jobs with pay multipliers in range, and posted pay scales payouts.
+- Daily pulse sales draw down stock; shortages cap shelves after restocking.
+- Town events roll, expire, and epidemics drain NPC fatigue.
+- Badly hurt keepers close service; rested keepers serve.
+- Town pulse state and organization task postings persist through save/load.
 - Work-based jobs complete faster with their governing attribute, while fatigue slows them.
 - Jobs pay for the full configured workload and retain the completion guard.
 - Forced sleep completes its recorded hours during Advance Day.
@@ -115,6 +120,7 @@ Verification
 - Unit checks: all passed (the randomized crafting cases make the exact check count vary).
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.
+
 
 
 

@@ -233,12 +233,29 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         ImGui::TextDisabled("%s · population %d · spirit stones: %s", tier->name.c_str(),
             town->population, tier->spiritStoneAccess.c_str());
     }
-    ImGui::Separator();
+    const auto pulseIt = state.townPulse.find(town->id);
+    const core::TownPulseState* pulse =
+        pulseIt == state.townPulse.end() ? nullptr : &pulseIt->second;
+    if (pulse && !pulse->activeEventKind.empty() &&
+        state.world.day <= pulse->eventExpiresDay) {
+        ImGui::TextColored(ImVec4(0.90f, 0.70f, 0.35f, 1.0f), "%s",
+            pulse->activeEventMessage.c_str());
+        ImGui::TextDisabled("This lasts until day %lld.", pulse->eventExpiresDay);
+        ImGui::Separator();
+    }
     ImGui::Text("Civic postings");
     const auto townHall = std::find_if(town->buildings.begin(), town->buildings.end(),
         [](const auto& building) { return building.serviceType == "town_hall"; });
     if (townHall == town->buildings.end()) {
         ImGui::TextDisabled("This town has no town hall building.");
+    } else if (pulse && !pulse->postedJobIds.empty()) {
+        ImGui::TextDisabled("Postings rotate every few days; pay reflects current demand.");
+        for (const auto& activityId : pulse->postedJobIds) {
+            const auto pay = pulse->jobPayMultipliers.find(activityId);
+            ImGui::TextDisabled("  posted · pay x%.2f",
+                pay == pulse->jobPayMultipliers.end() ? 1.0 : pay->second);
+            drawActivityOffer(session, activityId, townHall->id, "", true, "", false);
+        }
     } else {
         for (const auto& activityId : town->jobBoardActivityIds)
             drawActivityOffer(session, activityId, townHall->id, "", true, "", false);
@@ -1044,6 +1061,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
 
 void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
     beginScrollableContent("world-organizations");
+    const auto& state = session.state();
     const auto& data = session.data();
     const auto& character = session.character();
     for (const auto& organization : data.organizations()) {
@@ -1057,9 +1075,19 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
         }
         if (!organization.tasks.empty()) {
             ImGui::Text("Tasks:");
+            const auto postings = state.organizationTaskPostings.find(organization.id);
             for (const auto& task : organization.tasks) {
-                ImGui::BulletText("%s — service %.1f, reputation %.1f, contribution %.1f",
-                    task.name.c_str(), task.service, task.reputation, task.contribution);
+                const bool postedToday = postings != state.organizationTaskPostings.end() &&
+                    std::find(postings->second.begin(), postings->second.end(), task.id) !=
+                        postings->second.end();
+                if (postedToday) {
+                    ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
+                        "● Today: %s — service %.1f, reputation %.1f, contribution %.1f",
+                        task.name.c_str(), task.service, task.reputation, task.contribution);
+                } else {
+                    ImGui::BulletText("%s — service %.1f, reputation %.1f, contribution %.1f",
+                        task.name.c_str(), task.service, task.reputation, task.contribution);
+                }
                 if (!task.description.empty()) ImGui::TextDisabled("  %s", task.description.c_str());
             }
         }

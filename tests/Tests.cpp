@@ -21,6 +21,7 @@
 #include "systems/SaveManager.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
+#include "systems/TownPulseEngine.h"
 
 #include <algorithm>
 #include <array>
@@ -1252,6 +1253,195 @@ int main() {
         }
     }
 
+    // Daily town pulse: stock sales, board rotation, events, and services.
+    {
+        terra::config::BalanceConfig pulseBalance = fixture.balance;
+        pulseBalance.town.pulseEventChancePerTownPerDay = 0.0;
+        pulseBalance.town.pulseStockSaleChanceAt25kPopulation = 1.0;
+        terra::systems::TownPulseEngine pulse(data, fixture.items, pulseBalance);
+        terra::systems::TownEngine pulseTowns(data, fixture.items, pulseBalance);
+        terra::core::GameState pulseState;
+        pulseState.hasCharacter = true;
+        pulseState.character = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7201);
+        pulseState.currentTownId = "green_river_town";
+        pulseTowns.ensureStock(pulseState);
+        pulse.ensure(pulseState);
+        const auto& greenTown = data.towns().front();
+        const auto& greenPulse = pulseState.townPulse.at(greenTown.id);
+        check(!greenPulse.postedJobIds.empty() &&
+                greenPulse.postedJobIds.size() <=
+                    static_cast<std::size_t>(pulseBalance.town.pulseJobBoardSize),
+            "town pulse posts a civic job board");
+        bool postedFromTownBoard = true;
+        bool multipliersInRange = true;
+        for (const auto& jobId : greenPulse.postedJobIds) {
+            if (std::find(greenTown.jobBoardActivityIds.begin(),
+                    greenTown.jobBoardActivityIds.end(), jobId) ==
+                    greenTown.jobBoardActivityIds.end())
+                postedFromTownBoard = false;
+            const auto multiplier = greenPulse.jobPayMultipliers.find(jobId);
+            if (multiplier == greenPulse.jobPayMultipliers.end() ||
+                multiplier->second < pulseBalance.town.pulseJobPayMultiplierMinimum ||
+                multiplier->second > pulseBalance.town.pulseJobPayMultiplierMaximum)
+                multipliersInRange = false;
+        }
+        check(postedFromTownBoard, "posted jobs come from the town job board");
+        check(multipliersInRange, "posted job pay multipliers stay in the configured range");
+        bool anyOrgPostings = false;
+        for (const auto& organization : data.organizations())
+            if (!organization.tasks.empty() &&
+                !pulseState.organizationTaskPostings[organization.id].empty())
+                anyOrgPostings = true;
+        check(anyOrgPostings, "town pulse posts organization tasks");
+
+        const auto stockTotal = [&pulseState](const std::string& townId) {
+            int total = 0;
+            for (const auto& [key, quantity] : pulseState.townStock[townId]) {
+                (void)key;
+                total += quantity;
+            }
+            return total;
+        };
+        const int cloudstepBefore = stockTotal("cloudstep_market");
+        for (int day = 0; day < 3; ++day) {
+            ++pulseState.world.day;
+            pulse.advanceDay(pulseState);
+        }
+        check(stockTotal("cloudstep_market") < cloudstepBefore,
+            "daily pulse sales draw down town stock");
+
+        const std::set<std::string> firstBoard(greenPulse.postedJobIds.begin(),
+            greenPulse.postedJobIds.end());
+        bool boardRotated = false;
+        for (int attempt = 0; attempt < 8 && !boardRotated; ++attempt) {
+            pulseState.townPulse[greenTown.id].jobsPostedDay =
+                pulseState.world.day - pulseBalance.town.pulseJobBoardDays;
+            ++pulseState.world.day;
+            pulse.advanceDay(pulseState);
+            const auto& rotated = pulseState.townPulse.at(greenTown.id).postedJobIds;
+            boardRotated = std::set<std::string>(rotated.begin(), rotated.end()) != firstBoard;
+        }
+        check(boardRotated, "civic job board rotates");
+
+        auto& cloudstepPulse = pulseState.townPulse["cloudstep_market"];
+        cloudstepPulse.activeEventKind = "shortage";
+        cloudstepPulse.eventSeverity = 3;
+        cloudstepPulse.eventExpiresDay = pulseState.world.day + 10;
+        for (auto& [key, quantity] : pulseState.townStock["cloudstep_market"]) {
+            (void)key;
+            quantity = 9;
+        }
+        pulse.applyEventStockEffects(pulseState);
+        bool shortageCapped = true;
+        for (const auto& [key, quantity] : pulseState.townStock["cloudstep_market"]) {
+            (void)key;
+            if (quantity != 0) shortageCapped = false;
+        }
+        check(shortageCapped, "shortage event caps restocked shelves");
+
+        terra::config::BalanceConfig eventBalance = pulseBalance;
+        eventBalance.town.pulseEventChancePerTownPerDay = 1.0;
+        terra::systems::TownPulseEngine eventPulse(data, fixture.items, eventBalance);
+        terra::core::GameState eventState;
+        eventState.hasCharacter = true;
+        eventState.character = pulseState.character;
+        eventState.currentTownId = "green_river_town";
+        pulseTowns.ensureStock(eventState);
+        eventPulse.ensure(eventState);
+        ++eventState.world.day;
+        const auto eventMessages = eventPulse.advanceDay(eventState);
+        const auto& rolled = eventState.townPulse.at("green_river_town");
+        check(!rolled.activeEventKind.empty(), "town pulse rolls a town event");
+        check(rolled.eventExpiresDay ==
+                eventState.world.day + eventBalance.town.pulseEventDurationDays,
+            "town events carry an expiry day");
+        check(std::any_of(eventMessages.begin(), eventMessages.end(),
+                [](const std::string& message) {
+                    return message.find("Green River") != std::string::npos;
+                }),
+            "town events are reported for the current town");
+
+        // Expiry with events disabled so a fresh roll cannot mask the clear.
+        eventState.townPulse["green_river_town"].eventExpiresDay = eventState.world.day - 1;
+        ++eventState.world.day;
+        pulse.advanceDay(eventState);
+        check(eventState.townPulse["green_river_town"].activeEventKind.empty(),
+            "expired town events clear");
+
+        // Epidemic events wear townsfolk down while active.
+        terra::config::BalanceConfig epidemicBalance = pulseBalance;
+        epidemicBalance.town.pulseEventDurationDays = 60;
+        terra::systems::TownPulseEngine epidemicPulse(data, fixture.items, epidemicBalance);
+        terra::core::Npc sickNpc;
+        sickNpc.persistentId = "pulse_test_resident";
+        sickNpc.settlementId = "green_river_town";
+        sickNpc.character = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7202);
+        sickNpc.character.needs.physicalFatigue = 50.0;
+        sickNpc.character.needs.mentalFatigue = 50.0;
+        eventState.world.npcs.push_back(sickNpc);
+        auto& epidemic = eventState.townPulse["green_river_town"];
+        epidemic.activeEventKind = "epidemic";
+        epidemic.eventSeverity = 3;
+        epidemic.eventExpiresDay = eventState.world.day + 60;
+        for (int day = 0; day < 60; ++day) {
+            ++eventState.world.day;
+            epidemicPulse.advanceDay(eventState);
+            if (eventState.world.npcs.back().character.needs.physicalFatigue < 50.0) break;
+        }
+        check(eventState.world.npcs.back().character.needs.physicalFatigue < 50.0,
+            "epidemic event drains NPC fatigue");
+
+        // A badly hurt keeper cannot serve, even when rested.
+        terra::core::Npc keeper;
+        keeper.persistentId = "green_river_merchant";
+        keeper.settlementId = "green_river_town";
+        keeper.workStartHour = 8;
+        keeper.workEndHour = 18;
+        keeper.character = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7203);
+        keeper.character.needs.physicalFatigue = 100.0;
+        keeper.character.needs.mentalFatigue = 100.0;
+        eventState.world.npcs.push_back(keeper);
+        eventState.hoursIntoDay = 12.0;
+        std::string serviceReason;
+        check(pulseTowns.serviceAvailable(eventState, greenTown, "green_river_general",
+                serviceReason),
+            "rested keeper service is available");
+        terra::core::Injury injury;
+        injury.id = "pulse_test_injury";
+        injury.severity = terra::core::InjurySeverity::Severe;
+        injury.healingHoursRemaining = 24.0;
+        eventState.world.npcs.back().character.injuries.push_back(injury);
+        check(!pulseTowns.serviceAvailable(eventState, greenTown, "green_river_general",
+                serviceReason),
+            "badly hurt keeper is unavailable");
+        check(serviceReason.find("convalescing") != std::string::npos,
+            "injury explains the unavailable service");
+
+        // Posted pay multipliers flow into job payouts.
+        terra::systems::ActivityEngine pulseJobs(data, fixture.items, fixture.balance);
+        const auto runHaulingHour = [&pulseJobs, &generator, &data](
+                double payMultiplier) {
+            auto worker = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 7204);
+            worker.attributes["strength"].value = 5.0;
+            terra::core::ActivityState job;
+            std::string error;
+            if (!pulseJobs.start(job, worker, terra::core::ActivityKind::Activity,
+                    "hauling", 8, error))
+                return -1.0;
+            job.payMultiplier = payMultiplier;
+            if (!pulseJobs.advanceHour(worker, job).success) return -1.0;
+            return job.goldAccumulator;
+        };
+        const double basePay = runHaulingHour(1.0);
+        const double boostedPay = runHaulingHour(2.0);
+        check(basePay > 0.0 && boostedPay > basePay * 1.9 && boostedPay < basePay * 2.1,
+            "job pay multiplier scales hourly payouts");
+    }
+
     // Town data, service schedules, buying, selling, meals, and lodging.
     {
         check(data.towns().size() == 3, "three starter towns are loaded");
@@ -1398,6 +1588,10 @@ int main() {
             terra::core::Command advanceDay;
             advanceDay.type = terra::core::CommandType::AdvanceDay;
             session.execute(advanceDay);
+            // Isolate the restock rule from town-pulse events (e.g. a
+            // shortage capping shelves) and daily sales.
+            session.state().townPulse["green_river_town"].activeEventKind.clear();
+            session.state().townPulse["green_river_town"].eventSeverity = 0;
         }
         check(session.state().townStock["green_river_town"]["green_river_general:travel_ration"] >=
             fixture.balance.town.restockQuantity,
@@ -2001,6 +2195,17 @@ int main() {
     savedNpc.dialogue = "Round trip.";
     savedNpc.character.name = "Round Trip NPC";
     state.world.npcs.push_back(savedNpc);
+    terra::core::TownPulseState savedPulse;
+    savedPulse.postedJobIds = {"hauling", "guarding"};
+    savedPulse.jobPayMultipliers = {{"hauling", 1.25}, {"guarding", 0.9}};
+    savedPulse.jobsPostedDay = 4;
+    savedPulse.activeEventKind = "bandits";
+    savedPulse.activeEventMessage = "Bandits on the road.";
+    savedPulse.eventExpiresDay = 9;
+    savedPulse.eventSeverity = 2;
+    state.townPulse["green_river_town"] = savedPulse;
+    state.organizationTaskPostings["test_org"] = {"patrol"};
+    state.organizationTasksPostedDay = 6;
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
     std::string saveError;
     check(terra::systems::SaveManager::save(state, savePath, saveError), "save succeeds: " + saveError);
@@ -2045,6 +2250,17 @@ int main() {
     checkNear(loaded.character.needs.hunger, 37.0, 1.0e-9, "loaded hunger");
     checkNear(loaded.character.needs.sleepNeed, 44.0, 1.0e-9, "loaded sleep need");
     checkNear(loaded.character.needs.hoursAwake, 13.2, 1.0e-9, "loaded hours awake");
+    check(loaded.townPulse.contains("green_river_town") &&
+            loaded.townPulse.at("green_river_town").postedJobIds ==
+                std::vector<std::string>{"hauling", "guarding"},
+        "loaded town pulse job board");
+    check(loaded.townPulse.contains("green_river_town") &&
+            loaded.townPulse.at("green_river_town").activeEventKind == "bandits" &&
+            loaded.townPulse.at("green_river_town").eventExpiresDay == 9,
+        "loaded town pulse event");
+    check(loaded.organizationTaskPostings.contains("test_org") &&
+            loaded.organizationTasksPostedDay == 6,
+        "loaded organization task postings");
     checkNear(loaded.character.needs.consecutiveSleepHours, 2.5, 1.0e-9,
         "loaded consecutive sleep streak");
     checkNear(loaded.character.needs.physicalFatigue, 55.0, 1.0e-9, "loaded physical fatigue");

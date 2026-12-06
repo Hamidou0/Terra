@@ -24,6 +24,7 @@
 #include "systems/PerceptionEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
+#include "systems/TownPulseEngine.h"
 
 #include <string>
 #include <vector>
@@ -185,6 +186,7 @@ private:
     systems::NeedsEngine needsEngine_;
     systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
+    systems::TownPulseEngine townPulseEngine_;
     systems::CraftingEngine craftingEngine_;
     systems::CraftingKnowledgeEngine craftingKnowledge_;
     std::vector<core::DomainEvent> events_;

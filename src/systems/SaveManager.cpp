@@ -29,6 +29,7 @@ json toJson(const core::ActivityState& activity) {
             {"spiritStonesPaidThisRun", activity.spiritStonesPaidThisRun},
             {"goldAccumulator", activity.goldAccumulator},
             {"spiritStoneAccumulator", activity.spiritStoneAccumulator},
+            {"payMultiplier", activity.payMultiplier},
             {"lastMessage", activity.lastMessage}};
 }
 
@@ -59,6 +60,7 @@ core::ActivityState activityFromJson(const json& source) {
     activity.goldAccumulator = std::max(0.0, source.value("goldAccumulator", 0.0));
     activity.spiritStoneAccumulator = std::max(0.0,
         source.value("spiritStoneAccumulator", 0.0));
+    activity.payMultiplier = std::clamp(source.value("payMultiplier", 1.0), 0.05, 5.0);
     activity.lastMessage = source.value("lastMessage", std::string{});
     const bool finished = activity.workBased
         ? activity.completedWork >= activity.requiredWork
@@ -252,6 +254,23 @@ void migrateV5ToV6(json& root) {
     }
 }
 
+void migrateV6ToV7(json& root) {
+    // Version 7 adds the daily town pulse: posted civic jobs and pay terms,
+    // town events, and organization task postings. Old saves start with
+    // empty boards; the pulse engine deals fresh postings on load.
+    ensureObject(root, "townPulse");
+    ensureObject(root, "organizationTaskPostings");
+    if (!root.contains("organizationTasksPostedDay") ||
+        !root.at("organizationTasksPostedDay").is_number())
+        root["organizationTasksPostedDay"] = 0;
+    if (root.contains("activity") && root.at("activity").is_object()) {
+        auto& activity = root.at("activity");
+        if (!activity.contains("payMultiplier") ||
+            !activity.at("payMultiplier").is_number())
+            activity["payMultiplier"] = 1.0;
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -260,6 +279,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 3: migrateV3ToV4(root); break;
             case 4: migrateV4ToV5(root); break;
             case 5: migrateV5ToV6(root); break;
+            case 6: migrateV6ToV7(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1040,6 +1060,22 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             townExchange[townId] = {{"spiritStonesAvailable", exchange.spiritStonesAvailable},
                 {"goldReserve", exchange.goldReserve}, {"lastRestockDay", exchange.lastRestockDay}};
         }
+        json townPulse = json::object();
+        for (const auto& [townId, pulse] : state.townPulse) {
+            json multipliers = json::object();
+            for (const auto& [jobId, multiplier] : pulse.jobPayMultipliers)
+                multipliers[jobId] = multiplier;
+            townPulse[townId] = {{"postedJobIds", pulse.postedJobIds},
+                {"jobPayMultipliers", multipliers},
+                {"jobsPostedDay", pulse.jobsPostedDay},
+                {"activeEventKind", pulse.activeEventKind},
+                {"activeEventMessage", pulse.activeEventMessage},
+                {"eventExpiresDay", pulse.eventExpiresDay},
+                {"eventSeverity", pulse.eventSeverity}};
+        }
+        json organizationTaskPostings = json::object();
+        for (const auto& [orgId, taskIds] : state.organizationTaskPostings)
+            organizationTaskPostings[orgId] = taskIds;
         json root = {
             {"schemaVersion", SchemaVersion},
             {"worldTemplateId", state.worldTemplateId},
@@ -1052,6 +1088,9 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"townLastRestockDay", state.townLastRestockDay},
             {"townStock", townStock},
             {"townExchange", townExchange},
+            {"townPulse", townPulse},
+            {"organizationTaskPostings", organizationTaskPostings},
+            {"organizationTasksPostedDay", state.organizationTasksPostedDay},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}},
             {"crafting", toJson(state.crafting)}
@@ -1102,6 +1141,31 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 loaded.townExchange[townId] = exchange;
             }
         }
+        if (root.contains("townPulse")) {
+            for (const auto& [townId, pulseJson] : root.at("townPulse").items()) {
+                core::TownPulseState pulse;
+                if (pulseJson.contains("postedJobIds"))
+                    pulse.postedJobIds =
+                        pulseJson.at("postedJobIds").get<std::vector<std::string>>();
+                if (pulseJson.contains("jobPayMultipliers"))
+                    pulse.jobPayMultipliers = pulseJson.at("jobPayMultipliers")
+                        .get<std::unordered_map<std::string, double>>();
+                pulse.jobsPostedDay = pulseJson.value("jobsPostedDay", 0LL);
+                pulse.activeEventKind = pulseJson.value("activeEventKind", std::string{});
+                pulse.activeEventMessage =
+                    pulseJson.value("activeEventMessage", std::string{});
+                pulse.eventExpiresDay = pulseJson.value("eventExpiresDay", 0LL);
+                pulse.eventSeverity = std::clamp(pulseJson.value("eventSeverity", 0), 0, 3);
+                loaded.townPulse[townId] = pulse;
+            }
+        }
+        if (root.contains("organizationTaskPostings")) {
+            for (const auto& [orgId, tasksJson] :
+                 root.at("organizationTaskPostings").items())
+                loaded.organizationTaskPostings[orgId] =
+                    tasksJson.get<std::vector<std::string>>();
+        }
+        loaded.organizationTasksPostedDay = root.value("organizationTasksPostedDay", 0LL);
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("crafting")) loaded.crafting = craftingFromJson(root.at("crafting"));
         if (root.contains("world")) {

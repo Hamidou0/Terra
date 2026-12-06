@@ -307,9 +307,18 @@ bool TownEngine::serviceAvailable(const core::GameState& state, const registry::
         reason = "The service keeper is unavailable.";
         return false;
     }
-    if (npc->character.needs.limitingFatigue() < 5.0) {
+    if (npc->character.needs.limitingFatigue() < balance_.town.serviceFatigueThreshold) {
         reason = npc->character.name + " is exhausted and cannot serve customers.";
         return false;
+    }
+    for (const auto& injury : npc->character.injuries) {
+        if (injury.severity != core::InjurySeverity::Minor &&
+            injury.healingHoursRemaining > 0.0) {
+            reason = npc->character.name + " is convalescing from a " +
+                std::string(core::injurySeverityId(injury.severity)) +
+                " injury and cannot serve customers.";
+            return false;
+        }
     }
     const int hour = currentHour(state);
     const bool available = npc->workStartHour <= npc->workEndHour

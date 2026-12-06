@@ -218,7 +218,9 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                 }
             }
         }
-        state.goldAccumulator += found->goldRewardPerHour * workHours * toolMultiplier;
+        const double payMultiplier = std::clamp(state.payMultiplier, 0.05, 5.0);
+        state.goldAccumulator += found->goldRewardPerHour * workHours * toolMultiplier *
+            payMultiplier;
         const int payableGold = std::max(0,
             static_cast<int>(std::floor(state.goldAccumulator + 1.0e-9)) -
             state.goldPaidThisRun);
@@ -227,7 +229,8 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             state.goldPaidThisRun += payableGold;
             result.message += " Gold +" + std::to_string(payableGold);
         }
-        state.spiritStoneAccumulator += found->spiritStoneRewardPerHour * workHours;
+        state.spiritStoneAccumulator += found->spiritStoneRewardPerHour * workHours *
+            payMultiplier;
         const int payableStones = std::max(0,
             static_cast<int>(std::floor(state.spiritStoneAccumulator + 1.0e-9)) -
             state.spiritStonesPaidThisRun);

@@ -154,6 +154,19 @@ struct PerceptionBalance {
 struct TownBalance {
     int restockIntervalDays{7};
     int restockQuantity{3};
+    // Daily town pulse: rotating job/task postings and town events.
+    int pulseJobBoardSize{4};
+    int pulseJobBoardDays{3};
+    int pulseOrganizationTaskBoardSize{2};
+    double pulseEventChancePerTownPerDay{0.30};
+    int pulseEventDurationDays{3};
+    double pulseEventJobPayMultiplier{1.40};
+    // Per stocked item per day, before population scaling.
+    double pulseStockSaleChanceAt25kPopulation{0.25};
+    double pulseJobPayMultiplierMinimum{0.80};
+    double pulseJobPayMultiplierMaximum{1.50};
+    // Service keepers refuse work below this limiting fatigue.
+    double serviceFatigueThreshold{5.0};
     // Best organization reputation reduces buy prices and improves sale value.
     double reputationDiscountPerPoint{0.002};
     double maximumReputationDiscount{0.20};

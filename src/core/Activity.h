@@ -48,6 +48,9 @@ struct ActivityState {
     int spiritStonesPaidThisRun{0};
     double goldAccumulator{0.0};
     double spiritStoneAccumulator{0.0};
+    // Town-pulse pay adjustment captured when the job was started, so a
+    // posting's terms do not change mid-shift when the board rotates.
+    double payMultiplier{1.0};
     std::string lastMessage;
 };
 

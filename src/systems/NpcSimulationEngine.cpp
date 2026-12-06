@@ -17,8 +17,18 @@ void NpcSimulationEngine::advanceDay(terra::core::WorldSimulation& world) {
         else if (npc.character.age < 60) npc.lifeStage = "adult";
         else npc.lifeStage = "elder";
         // Distant NPCs still progress persistently; detailed agents are available for richer daily decisions.
-        if (npc.detailedSimulation) npc.character.cultivation.breakthroughProgress += 0.0001;
-        else npc.character.cultivation.breakthroughProgress += 0.00002;
+        // Exhausted or badly hurt townsfolk do not cultivate today.
+        bool badlyHurt = false;
+        for (const auto& injury : npc.character.injuries)
+            if (injury.severity != core::InjurySeverity::Minor &&
+                injury.healingHoursRemaining > 0.0)
+                badlyHurt = true;
+        const bool canCultivate = npc.character.age >= 6 && !badlyHurt &&
+            npc.character.needs.limitingFatigue() > 0.0;
+        if (canCultivate) {
+            if (npc.detailedSimulation) npc.character.cultivation.breakthroughProgress += 0.0001;
+            else npc.character.cultivation.breakthroughProgress += 0.00002;
+        }
     }
 }
 

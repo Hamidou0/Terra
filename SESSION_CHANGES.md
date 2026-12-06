@@ -709,3 +709,22 @@ This file records the changes made during the current implementation session so 
 - `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
 - `build\Debug\TerraRPG.exe` launches and remains running.
 
+
+## 64. Daily town pulse: stock sales, rotating boards, town events
+
+- Added `TownPulseEngine`, a lightweight daily simulation step that runs from `GameSession::advanceDay` after NPC aging and before scheduled restocking. Rolls are seeded from the world day and town id, making each day reproducible and testable.
+- Town shelves now sell down daily (chance scales with town population); sold-out items are reported as rumors for the current town. Scheduled restocking still tops shelves up on its configured interval.
+- Civic job boards rotate every few days: each town posts a subset of its job board with a per-job pay multiplier in the configured range. Starting a posted job captures its multiplier for the whole shift (`ActivityState::payMultiplier`), so pay terms do not change mid-job when the board rotates. Personal NPC postings keep their configured pay.
+- Organization task boards rotate on the same cadence; the Organizations tab marks which tasks are posted today.
+- Towns roll short-lived events (shortage, bandits, merchant caravan, beast sighting, epidemic, market festival) with severity and expiry. Effects are mechanical: shortages cap restocked shelves after restocking, merchant caravans add stock, epidemics drain NPC fatigue (which can close services), festivals pause daily sales, and guard/supply/market jobs pay more while matching trouble is active. Events for the current town appear as rumors in the log and as a banner on the Town Hall tab.
+- NPC daily cultivation now pauses while exhausted or badly hurt, and service availability now also closes for keepers with severe/critical injuries. The service fatigue cutoff moved to `serviceFatigueThreshold` in balance data.
+- All pulse tuning lives in the `town` section of `data/balance.json` (`pulseJobBoardSize`, `pulseEventChancePerTownPerDay`, multipliers, and related values).
+- Save schema moved to version 7 with a v6->v7 migration that creates empty pulse boards for old saves; pulse state, task postings, and job pay multipliers persist through save/load.
+- Added tests for board posting/rotation, pay multiplier ranges and payout scaling, stock consumption, shortage caps, event rolling/expiry, epidemic fatigue drain, injury-closed services, and pulse save round trips.
+
+## 65. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
+- `build\Debug\TerraRPG.exe` launches and remains running.

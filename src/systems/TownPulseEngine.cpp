@@ -1,0 +1,305 @@
+#include "TownPulseEngine.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <random>
+#include <set>
+
+namespace terra::systems {
+namespace {
+
+std::mt19937 rngFor(long long day, const std::string& key, std::uint32_t salt) {
+    const auto hashed = std::hash<std::string>{}(key);
+    std::uint32_t seed = static_cast<std::uint32_t>(hashed);
+    seed ^= static_cast<std::uint32_t>(day) * 2654435761u;
+    seed ^= salt * 40503u + 0x9e3779b9u;
+    return std::mt19937(seed);
+}
+
+std::string stockKey(const std::string& buildingId, const std::string& itemId) {
+    return buildingId + ":" + itemId;
+}
+
+const char* eventLabel(const std::string& kind) {
+    if (kind == "shortage") return "shortage";
+    if (kind == "bandits") return "bandit activity";
+    if (kind == "merchant") return "merchant caravan";
+    if (kind == "beast") return "beast sighting";
+    if (kind == "epidemic") return "sickness";
+    if (kind == "festival") return "market festival";
+    return "trouble";
+}
+
+// Civic jobs whose pay rises while the matching event is active.
+const std::set<std::string>& jobsBoostedBy(const std::string& kind) {
+    static const std::set<std::string> bandits{"guarding", "caravan_guard", "city_watch"};
+    static const std::set<std::string> shortage{"hauling", "courier", "dock_work", "market_porter"};
+    static const std::set<std::string> merchant{"shopkeeping", "market_porter", "clerk_work"};
+    static const std::set<std::string> beast{"guarding", "city_watch", "caravan_guard"};
+    static const std::set<std::string> festival{"shopkeeping", "ring_fighting", "market_porter"};
+    static const std::set<std::string> none;
+    if (kind == "bandits") return bandits;
+    if (kind == "shortage") return shortage;
+    if (kind == "merchant") return merchant;
+    if (kind == "beast") return beast;
+    if (kind == "festival") return festival;
+    return none;
+}
+
+std::vector<std::string> shuffledSample(std::mt19937& rng,
+                                        const std::vector<std::string>& values,
+                                        std::size_t count) {
+    std::vector<std::string> result = values;
+    std::shuffle(result.begin(), result.end(), rng);
+    if (result.size() > count) result.resize(count);
+    return result;
+}
+
+std::string joinNames(const std::vector<std::string>& values, std::size_t maximum) {
+    std::string out;
+    for (std::size_t i = 0; i < values.size() && i < maximum; ++i) {
+        if (i > 0) out += ", ";
+        out += values[i];
+    }
+    if (values.size() > maximum) out += ", ...";
+    return out;
+}
+
+} // namespace
+
+TownPulseEngine::TownPulseEngine(const registry::GameDataRegistry& data,
+                                 const registry::ItemRegistry& items,
+                                 const config::BalanceConfig& balance)
+    : data_(data), items_(items), balance_(balance) {}
+
+void TownPulseEngine::ensure(core::GameState& state) const {
+    const long long day = state.world.day;
+    for (const auto& town : data_.towns()) {
+        auto& pulse = state.townPulse[town.id];
+        if (pulse.postedJobIds.empty()) {
+            auto rng = rngFor(day, town.id, 1);
+            pulse.postedJobIds = shuffledSample(
+                rng, town.jobBoardActivityIds,
+                static_cast<std::size_t>(std::max(0, balance_.town.pulseJobBoardSize)));
+            pulse.jobPayMultipliers.clear();
+            std::uniform_real_distribution<double> pay(
+                balance_.town.pulseJobPayMultiplierMinimum,
+                balance_.town.pulseJobPayMultiplierMaximum);
+            for (const auto& jobId : pulse.postedJobIds)
+                pulse.jobPayMultipliers[jobId] = pay(rng);
+            pulse.jobsPostedDay = day;
+        }
+    }
+    if (state.organizationTaskPostings.empty()) {
+        for (const auto& organization : data_.organizations()) {
+            if (organization.tasks.empty()) continue;
+            std::vector<std::string> taskIds;
+            for (const auto& task : organization.tasks) taskIds.push_back(task.id);
+            auto rng = rngFor(day, organization.id, 21);
+            state.organizationTaskPostings[organization.id] = shuffledSample(
+                rng, taskIds,
+                static_cast<std::size_t>(std::max(0, balance_.town.pulseOrganizationTaskBoardSize)));
+        }
+        state.organizationTasksPostedDay = day;
+    }
+}
+
+double TownPulseEngine::jobPayMultiplier(const core::GameState& state,
+                                         const std::string& townId,
+                                         const std::string& jobId) const {
+    const auto pulse = state.townPulse.find(townId);
+    if (pulse == state.townPulse.end()) return 1.0;
+    const auto found = pulse->second.jobPayMultipliers.find(jobId);
+    if (found == pulse->second.jobPayMultipliers.end()) return 1.0;
+    return std::clamp(found->second, 0.05, 5.0);
+}
+
+namespace {
+
+void boostEventJobs(core::TownPulseState& pulse, const std::string& kind, int severity,
+                    double configuredBoost) {
+    const double boost = 1.0 + (configuredBoost - 1.0) * std::max(1, severity) / 2.0;
+    for (auto& [jobId, multiplier] : pulse.jobPayMultipliers) {
+        if (jobsBoostedBy(kind).contains(jobId))
+            multiplier = std::max(multiplier, boost);
+    }
+}
+
+int drainForEpidemic(core::GameState& state, const registry::TownDefinition& town,
+                     long long day, int severity) {
+    int affected = 0;
+    const double chance = std::min(0.35, 0.08 * std::max(1, severity));
+    for (auto& npc : state.world.npcs) {
+        if (!npc.alive || npc.settlementId != town.id) continue;
+        auto rng = rngFor(day, npc.persistentId, 11);
+        if (!std::bernoulli_distribution(chance)(rng)) continue;
+        npc.character.needs.physicalFatigue =
+            std::max(0.0, npc.character.needs.physicalFatigue - 12.0);
+        npc.character.needs.mentalFatigue =
+            std::max(0.0, npc.character.needs.mentalFatigue - 8.0);
+        ++affected;
+    }
+    return affected;
+}
+
+} // namespace
+
+std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) const {
+    std::vector<std::string> messages;
+    ensure(state);
+    const long long day = state.world.day;
+    const auto& townBalance = balance_.town;
+
+    for (const auto& town : data_.towns()) {
+        auto& pulse = state.townPulse[town.id];
+        const bool currentTown = town.id == state.currentTownId;
+
+        // Expire yesterday's event before rolling a new one.
+        if (!pulse.activeEventKind.empty() && day > pulse.eventExpiresDay) {
+            if (currentTown)
+                messages.push_back(town.name + ": the " +
+                    std::string(eventLabel(pulse.activeEventKind)) + " has passed.");
+            pulse.activeEventKind.clear();
+            pulse.activeEventMessage.clear();
+            pulse.eventSeverity = 0;
+            pulse.eventExpiresDay = 0;
+        }
+
+        // Daily sales quietly draw down shelves (festival days are an
+        // exception: crowds buy, but caravans also arrive, so stock holds).
+        if (pulse.activeEventKind != "festival") {
+            const double saleChance = std::clamp(
+                static_cast<double>(std::max(0, town.population)) / 25000.0 *
+                    townBalance.pulseStockSaleChanceAt25kPopulation,
+                0.0, 1.0);
+            auto& stock = state.townStock[town.id];
+            std::vector<std::string> soldOut;
+            for (const auto& building : town.buildings) {
+                for (const auto& itemId : building.stockItemIds) {
+                    const std::string key = stockKey(building.id, itemId);
+                    const auto entry = stock.find(key);
+                    if (entry == stock.end() || entry->second <= 0) continue;
+                    auto rng = rngFor(day, town.id + ":" + key, 7);
+                    if (!std::bernoulli_distribution(saleChance)(rng)) continue;
+                    if (--entry->second == 0) {
+                        const auto item = items_.items().find(itemId);
+                        soldOut.push_back(item == items_.items().end() ? itemId : item->second.name);
+                    }
+                }
+            }
+            if (currentTown && !soldOut.empty())
+                messages.push_back(town.name + " rumor: " + joinNames(soldOut, 3) +
+                    " sold out today.");
+        }
+
+        // An ongoing epidemic keeps wearing townsfolk down.
+        if (pulse.activeEventKind == "epidemic")
+            drainForEpidemic(state, town, day, pulse.eventSeverity);
+
+        // Rotate the civic board on its own cadence.
+        if (pulse.postedJobIds.empty() ||
+            day - pulse.jobsPostedDay >= townBalance.pulseJobBoardDays) {
+            auto rng = rngFor(day, town.id, 1);
+            pulse.postedJobIds = shuffledSample(
+                rng, town.jobBoardActivityIds,
+                static_cast<std::size_t>(std::max(0, townBalance.pulseJobBoardSize)));
+            pulse.jobPayMultipliers.clear();
+            std::uniform_real_distribution<double> pay(
+                townBalance.pulseJobPayMultiplierMinimum,
+                townBalance.pulseJobPayMultiplierMaximum);
+            for (const auto& jobId : pulse.postedJobIds)
+                pulse.jobPayMultipliers[jobId] = pay(rng);
+            pulse.jobsPostedDay = day;
+            if (!pulse.activeEventKind.empty())
+                boostEventJobs(pulse, pulse.activeEventKind, pulse.eventSeverity,
+                    townBalance.pulseEventJobPayMultiplier);
+            if (currentTown)
+                messages.push_back(town.name + " job board: new civic postings are up.");
+        }
+
+        // Roll a new town event when none is active.
+        if (pulse.activeEventKind.empty()) {
+            auto rng = rngFor(day, town.id, 3);
+            if (std::bernoulli_distribution(
+                    std::clamp(townBalance.pulseEventChancePerTownPerDay, 0.0, 1.0))(rng)) {
+                static const std::vector<std::string> kinds{
+                    "shortage", "bandits", "merchant", "beast", "epidemic", "festival"};
+                std::uniform_int_distribution<int> pickKind(
+                    0, static_cast<int>(kinds.size()) - 1);
+                std::uniform_int_distribution<int> pickSeverity(1, 3);
+                pulse.activeEventKind = kinds[static_cast<std::size_t>(pickKind(rng))];
+                pulse.eventSeverity = pickSeverity(rng);
+                pulse.eventExpiresDay = day + townBalance.pulseEventDurationDays;
+                boostEventJobs(pulse, pulse.activeEventKind, pulse.eventSeverity,
+                    townBalance.pulseEventJobPayMultiplier);
+
+                const std::string& kind = pulse.activeEventKind;
+                if (kind == "merchant") {
+                    auto& stock = state.townStock[town.id];
+                    for (const auto& building : town.buildings)
+                        for (const auto& itemId : building.stockItemIds)
+                            stock[stockKey(building.id, itemId)] += 1;
+                    pulse.activeEventMessage = town.name +
+                        ": a traveling merchant caravan arrived with fresh stock.";
+                } else if (kind == "epidemic") {
+                    const int affected = drainForEpidemic(state, town, day, pulse.eventSeverity);
+                    pulse.activeEventMessage = town.name +
+                        ": a sickness is spreading; " + std::to_string(affected) +
+                        " townsfolk are worn down.";
+                } else if (kind == "shortage") {
+                    pulse.activeEventMessage = town.name +
+                        ": supply carts are overdue and shelves are thinning.";
+                } else if (kind == "bandits") {
+                    pulse.activeEventMessage = town.name +
+                        ": bandits were seen on the roads. Guard work pays well.";
+                } else if (kind == "beast") {
+                    pulse.activeEventMessage = town.name +
+                        ": a wild beast was sighted outside the walls.";
+                } else {
+                    pulse.activeEventMessage = town.name +
+                        ": market festival crowds fill the streets.";
+                }
+                if (currentTown) messages.push_back(pulse.activeEventMessage);
+            }
+        }
+    }
+
+    // Organization task boards rotate on the same cadence as job boards.
+    if (state.organizationTaskPostings.empty() ||
+        day - state.organizationTasksPostedDay >= townBalance.pulseJobBoardDays) {
+        state.organizationTaskPostings.clear();
+        for (const auto& organization : data_.organizations()) {
+            if (organization.tasks.empty()) continue;
+            std::vector<std::string> taskIds;
+            for (const auto& task : organization.tasks) taskIds.push_back(task.id);
+            auto rng = rngFor(day, organization.id, 21);
+            state.organizationTaskPostings[organization.id] = shuffledSample(
+                rng, taskIds,
+                static_cast<std::size_t>(std::max(0, townBalance.pulseOrganizationTaskBoardSize)));
+        }
+        state.organizationTasksPostedDay = day;
+    }
+
+    return messages;
+}
+
+void TownPulseEngine::applyEventStockEffects(core::GameState& state) const {
+    const long long day = state.world.day;
+    for (const auto& town : data_.towns()) {
+        const auto found = state.townPulse.find(town.id);
+        if (found == state.townPulse.end()) continue;
+        const auto& pulse = found->second;
+        if (pulse.activeEventKind != "shortage" || day > pulse.eventExpiresDay) continue;
+        const int cap = static_cast<int>(std::floor(
+            std::max(0, balance_.town.restockQuantity) *
+                std::clamp(1.0 - 0.25 * std::max(0, pulse.eventSeverity), 0.0, 1.0)));
+        auto& stock = state.townStock[town.id];
+        for (auto& [key, quantity] : stock) {
+            (void)key;
+            quantity = std::min(quantity, cap);
+        }
+    }
+}
+
+} // namespace terra::systems

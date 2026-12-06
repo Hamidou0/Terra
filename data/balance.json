@@ -146,7 +146,17 @@
     "reputationDiscountPerPoint": 0.002,
     "maximumReputationDiscount": 0.20,
     "scarcityPriceScale": 0.50,
-    "abundanceSellScale": 0.30
+    "abundanceSellScale": 0.30,
+    "pulseJobBoardSize": 4,
+    "pulseJobBoardDays": 3,
+    "pulseOrganizationTaskBoardSize": 2,
+    "pulseEventChancePerTownPerDay": 0.30,
+    "pulseEventDurationDays": 3,
+    "pulseEventJobPayMultiplier": 1.40,
+    "pulseStockSaleChanceAt25kPopulation": 0.25,
+    "pulseJobPayMultiplierMinimum": 0.80,
+    "pulseJobPayMultiplierMaximum": 1.50,
+    "serviceFatigueThreshold": 5.0
   },
   "equipment": {
     "repairMinimumCost": 1.0,

@@ -252,10 +252,38 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             town.maximumReputationDiscount);
         town.scarcityPriceScale = read(townJson, "scarcityPriceScale", town.scarcityPriceScale);
         town.abundanceSellScale = read(townJson, "abundanceSellScale", town.abundanceSellScale);
+        town.pulseJobBoardSize = readInt(townJson, "pulseJobBoardSize", town.pulseJobBoardSize);
+        town.pulseJobBoardDays = readInt(townJson, "pulseJobBoardDays", town.pulseJobBoardDays);
+        town.pulseOrganizationTaskBoardSize = readInt(townJson,
+            "pulseOrganizationTaskBoardSize", town.pulseOrganizationTaskBoardSize);
+        town.pulseEventChancePerTownPerDay = read(townJson,
+            "pulseEventChancePerTownPerDay", town.pulseEventChancePerTownPerDay);
+        town.pulseEventDurationDays = readInt(townJson, "pulseEventDurationDays",
+            town.pulseEventDurationDays);
+        town.pulseEventJobPayMultiplier = read(townJson, "pulseEventJobPayMultiplier",
+            town.pulseEventJobPayMultiplier);
+        town.pulseStockSaleChanceAt25kPopulation = read(townJson,
+            "pulseStockSaleChanceAt25kPopulation", town.pulseStockSaleChanceAt25kPopulation);
+        town.pulseJobPayMultiplierMinimum = read(townJson, "pulseJobPayMultiplierMinimum",
+            town.pulseJobPayMultiplierMinimum);
+        town.pulseJobPayMultiplierMaximum = read(townJson, "pulseJobPayMultiplierMaximum",
+            town.pulseJobPayMultiplierMaximum);
+        town.serviceFatigueThreshold = read(townJson, "serviceFatigueThreshold",
+            town.serviceFatigueThreshold);
         if (town.restockIntervalDays <= 0 || town.restockQuantity < 0 ||
             town.reputationDiscountPerPoint < 0.0 || town.maximumReputationDiscount < 0.0 ||
             town.maximumReputationDiscount > 1.0 || town.scarcityPriceScale < 0.0 ||
-            town.abundanceSellScale < 0.0 || town.abundanceSellScale > 1.0)
+            town.abundanceSellScale < 0.0 || town.abundanceSellScale > 1.0 ||
+            town.pulseJobBoardSize <= 0 || town.pulseJobBoardDays <= 0 ||
+            town.pulseOrganizationTaskBoardSize < 0 ||
+            town.pulseEventChancePerTownPerDay < 0.0 ||
+            town.pulseEventChancePerTownPerDay > 1.0 ||
+            town.pulseEventDurationDays <= 0 || town.pulseEventJobPayMultiplier < 1.0 ||
+            town.pulseStockSaleChanceAt25kPopulation < 0.0 ||
+            town.pulseStockSaleChanceAt25kPopulation > 1.0 ||
+            town.pulseJobPayMultiplierMinimum <= 0.0 ||
+            town.pulseJobPayMultiplierMaximum < town.pulseJobPayMultiplierMinimum ||
+            town.serviceFatigueThreshold < 0.0 || town.serviceFatigueThreshold > 100.0)
             throw std::runtime_error("Invalid town restock settings");
 
         const auto& equipmentJson = section(root, "equipment");

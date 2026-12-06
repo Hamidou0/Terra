@@ -43,6 +43,7 @@ add_library(TerraDomain STATIC
     src/systems/SocietyEngine.cpp
     src/systems/TechniqueProgressionEngine.cpp
     src/systems/TownEngine.cpp
+   src/systems/TownPulseEngine.cpp
 )
 target_include_directories(TerraDomain PUBLIC src)
 target_compile_definitions(TerraDomain PUBLIC
