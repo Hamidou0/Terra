@@ -74,6 +74,8 @@
     "breakthroughThresholdTalentDivisor": 10.0,
     "breakthroughThresholdComprehensionDivisor": 20.0,
     "lawComprehensionDivisor": 20.0,
+    "lifespanGainMinorStage": 2.0,
+    "lifespanGainMajorRealm": 25.0,
     "sourceQualities": {
       "Poor": { "learningMultiplier": 0.6, "flawChance": 0.35 },
       "Common": { "learningMultiplier": 1.0, "flawChance": 0.15 },

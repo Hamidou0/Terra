@@ -607,6 +607,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             return result;
         }
+        case core::CommandType::BreakthroughChoice: {
+            const auto encounter = cultivation_.advanceBreakthroughEncounter(character(),
+                character().cultivation, command.encounterChoice);
+            result.success = encounter.success;
+            result.message = encounter.message;
+            if (encounter.success) {
+                needsEngine_.refreshCondition(state_.character);
+                recordEvent(core::DomainEventType::Breakthrough, encounter.message);
+            }
+            return result;
+        }
         case core::CommandType::SwitchMethod: {
             result.success = cultivation_.switchActiveMethod(character(), command.targetId);
             result.message = result.success ? "Active cultivation method changed."
@@ -1861,6 +1872,9 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
             character().cultivation.maximumQi - loss);
         character().cultivation.currentQi = std::min(character().cultivation.currentQi,
             character().cultivation.maximumQi);
+        if (cultivation_.checkRealmRegression(character()))
+            recordEvent(core::DomainEventType::World,
+                "Maximum Qi fell below the realm threshold; cultivation regresses.");
         if (lastStarvationEventDay_ != state_.world.day) {
             lastStarvationEventDay_ = static_cast<int>(state_.world.day);
             recordEvent(core::DomainEventType::World,

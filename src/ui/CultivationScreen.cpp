@@ -259,6 +259,30 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
             ImGui::TextDisabled(
                 "This breakthrough costs more than your current maximum Qi; meditate to deepen your Dantian first.");
         }
+        if (character.cultivation.breakthroughEncounterPhase > 0) {
+            ImGui::Separator();
+            const char* phaseName = character.cultivation.breakthroughEncounterPhase == 1
+                ? "Dantian stability" : character.cultivation.breakthroughEncounterPhase == 2
+                    ? "Soul baptism" : "Heart demon";
+            ImGui::TextColored(ImVec4(0.92f, 0.68f, 0.32f, 1.0f),
+                "Major breakthrough tribulation — %s", phaseName);
+            const char* choices[] = {"cautious", "push", "withdraw"};
+            const char* labels[] = {"Face cautiously", "Push through", "Withdraw"};
+            for (int i = 0; i < 3; ++i) {
+                if (i > 0) ImGui::SameLine();
+                if (ImGui::Button(labels[i])) {
+                    core::Command command;
+                    command.type = core::CommandType::BreakthroughChoice;
+                    command.encounterChoice = choices[i];
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+            }
+        }
+        if (character.cultivation.pendingActionLockTurns > 0)
+            ImGui::TextColored(ImVec4(0.90f, 0.40f, 0.35f, 1.0f),
+                "Realm regression: actions locked for %d turn(s).",
+                character.cultivation.pendingActionLockTurns);
     } else {
         ImGui::TextDisabled("No further configured stage.");
     }

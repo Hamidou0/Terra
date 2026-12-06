@@ -790,3 +790,11 @@ This file records the changes made during the current implementation session so 
 - Meditation uses the current location's ambient Qi and gains an elemental bonus when the location leans toward the active method's elements. The Travel tab lists nearby places, traveling/camping there (rough sleep), and the World header shows the current spot.
 - Training at an elemental location awards environment affinity XP for its dominant element. Affinity learning speed and comprehension now grow with use, resistance grows from elemental hits (engine API), and severe injuries suppress effective affinity value until healed.
 - Spiritual Root composition now grants specialization bonuses (neutral generalist, single leaning strongest). Root mutation items (elixir, essence pearl, leaning elixir) can raise value/grade or add a leaning, with backlash risk that grows with mutation count.
+
+## 74. Breakthrough depth: dynamic thresholds, lifespan, tribulations, regression (plan phase 5)
+
+- Breakthrough Qi thresholds are now dynamic: stage thresholds are scaled by Spiritual Root grade, active method talent, and average affinity comprehension.
+- Successful breakthroughs grant lifespan years (minor/major balance values, scaled by the active method's lifespan multiplier).
+- Breakthrough chance gains a law-comprehension factor from Insight, Divine Sense, and affinity comprehension.
+- Major realm entries with remaining difficulty now begin a three-phase tribulation (Dantian stability, soul baptism, heart demon) faced with cautious/push/withdraw choices on the Cultivation screen; pushing risks more but grants bonus capacity on success.
+- Maximum-Qi losses that drop below the current stage's effective threshold now regress the realm and lock actions for two turns.

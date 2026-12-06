@@ -998,6 +998,7 @@ json toJson(const core::Character& character) {
             {"breakthroughEncounterPhase", character.cultivation.breakthroughEncounterPhase},
             {"breakthroughEncounterRealmId", character.cultivation.breakthroughEncounterRealmId},
             {"breakthroughEncounterStageId", character.cultivation.breakthroughEncounterStageId},
+            {"breakthroughEncounterCost", character.cultivation.breakthroughEncounterCost},
             {"pendingActionLockTurns", character.cultivation.pendingActionLockTurns},
             {"methods", methods}}},
         {"inventory", toJson(character.inventory)},
@@ -1070,6 +1071,8 @@ core::Character characterFromJson(const json& source) {
             cultivation.value("breakthroughEncounterRealmId", std::string{});
         character.cultivation.breakthroughEncounterStageId =
             cultivation.value("breakthroughEncounterStageId", std::string{});
+        character.cultivation.breakthroughEncounterCost =
+            std::max(0.0, cultivation.value("breakthroughEncounterCost", 0.0));
         character.cultivation.pendingActionLockTurns =
             std::max(0, cultivation.value("pendingActionLockTurns", 0));
         if (cultivation.contains("methods")) {

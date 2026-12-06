@@ -1,4 +1,4 @@
-#include "CultivationEngine.h"
+﻿#include "CultivationEngine.h"
 
 #include <algorithm>
 #include <cmath>
@@ -546,12 +546,235 @@ double CultivationEngine::breakthroughChance(const terra::core::Character& chara
     const double talent = activeMethodTalent(state);
     const double method = (talent > 0.0 ? talent : 1.0) *
         activeMethodMultiplier(balance_, state, "breakthrough");
+    const double lawFactor = std::clamp(0.75 + lawComprehensionScore(character), 0.5, 2.0);
     const double chance = destination->baseSuccessChance * curve *
         (balance_.cultivation.breakthroughInsightBaseline +
          insight / balance_.cultivation.breakthroughInsightDivisor) *
         (balance_.cultivation.breakthroughRootBaseline +
-         root / balance_.cultivation.breakthroughRootDivisor) * method;
+         root / balance_.cultivation.breakthroughRootDivisor) * method * lawFactor;
     return std::clamp(chance, 0.0, 1.0);
+}
+
+double CultivationEngine::lawComprehensionScore(const terra::core::Character& character) const {
+    double comprehensionTotal = 0.0;
+    for (const auto& [elementId, affinity] : character.affinities) {
+        (void)elementId;
+        comprehensionTotal += std::max(0.0, affinity.comprehension);
+    }
+    const double averageComprehension = character.affinities.empty() ? 1.0
+        : comprehensionTotal / static_cast<double>(character.affinities.size());
+    return (attribute(character, "insight") + attribute(character, "divine_sense")) /
+            (2.0 * std::max(0.001, balance_.cultivation.lawComprehensionDivisor)) +
+        averageComprehension / std::max(0.001, balance_.cultivation.lawComprehensionDivisor);
+}
+
+double CultivationEngine::effectiveQiThreshold(const terra::core::Character& character,
+                                               const registry::RealmStageDefinition& stage) const {
+    double comprehensionTotal = 0.0;
+    for (const auto& [elementId, affinity] : character.affinities) {
+        (void)elementId;
+        comprehensionTotal += std::max(0.0, affinity.comprehension);
+    }
+    const double averageComprehension = character.affinities.empty() ? 1.0
+        : comprehensionTotal / static_cast<double>(character.affinities.size());
+    const double rootFactor = std::clamp(
+        1.0 - data_.gradeRank(character.spiritualRoot.grade) *
+            balance_.cultivation.breakthroughThresholdRootGradeScale, 0.5, 1.5);
+    const double talent = activeMethodTalent(character.cultivation);
+    const double talentFactor = 1.0 /
+        (1.0 + std::max(0.0, talent) / balance_.cultivation.breakthroughThresholdTalentDivisor);
+    const double comprehensionFactor = 1.0 /
+        (1.0 + averageComprehension / balance_.cultivation.breakthroughThresholdComprehensionDivisor);
+    return std::max(0.0, stage.qiThreshold * rootFactor * talentFactor * comprehensionFactor);
+}
+
+terra::core::CultivationResult CultivationEngine::completeBreakthrough(
+        terra::core::Character& character, terra::core::CultivationState& state,
+        const std::string& destinationRealmId, int destinationStageIndex, double cost,
+        const std::string& aidText, double bonusFactor) {
+    terra::core::CultivationResult result;
+    const auto* destinationRealm = realmFor(destinationRealmId);
+    if (!destinationRealm || destinationStageIndex < 0 ||
+        static_cast<std::size_t>(destinationStageIndex) >= destinationRealm->stages.size()) {
+        result.message = "That breakthrough destination no longer exists.";
+        return result;
+    }
+    const auto& destination = destinationRealm->stages[static_cast<std::size_t>(destinationStageIndex)];
+    const std::string previousRealmId = state.realmId;
+    const double oldMaximumQi = state.maximumQi;
+    state.realmId = destinationRealmId;
+    state.realmStage = destinationStageIndex;
+    state.maximumQi = std::max(state.maximumQi,
+        effectiveQiThreshold(character, destination) * std::max(0.0, bonusFactor));
+    state.lastBreakthroughQiCost = cost;
+    state.breakthroughDifficulty = 0.0;
+    state.breakthroughEncounterPhase = 0;
+    state.breakthroughEncounterRealmId.clear();
+    state.breakthroughEncounterStageId.clear();
+    state.breakthroughEncounterCost = 0.0;
+    result.success = true;
+    result.maximumQiGained = state.maximumQi - oldMaximumQi;
+
+    const bool major = destinationRealmId != previousRealmId;
+    const double appliedQiGrowthMultiplier = currentQiGrowthMultiplier(state);
+    const double appliedCoreAttributeMultiplier =
+        major ? std::max(0.0, destinationRealm->coreAttributeMultiplier) : 1.0;
+    if (major) {
+        for (auto& [attributeId, attributeState] : character.attributes) {
+            (void)attributeId;
+            attributeState.value *= appliedCoreAttributeMultiplier;
+        }
+        for (auto& [methodId, values] : character.cultivationMethodAttributeValues) {
+            (void)methodId;
+            for (auto& [attributeId, value] : values) {
+                (void)attributeId;
+                value *= appliedCoreAttributeMultiplier;
+            }
+        }
+    }
+    double lifespanMultiplier = 1.0;
+    const double totalAttributeGain = major ? destination.majorAttributeGain : destination.smallAttributeGain;
+    std::string activeMethodId;
+    const auto activeMethodState = std::find_if(state.methods.begin(), state.methods.end(),
+        [](const auto& methodState) { return methodState.activelyCultivated; });
+    if (activeMethodState != state.methods.end()) {
+        activeMethodId = activeMethodState->id;
+        lifespanMultiplier = std::max(0.0, activeMethodState->lifespanMultiplier);
+    }
+    for (auto& [attributeId, attributeState] : character.attributes) {
+        double multiplier = 1.0;
+        if (activeMethodState != state.methods.end()) {
+            const auto configured = activeMethodState->attributeGrowthMultipliers.find(attributeId);
+            if (configured != activeMethodState->attributeGrowthMultipliers.end())
+                multiplier = std::max(0.0, configured->second);
+        }
+        const double adjustedGain = totalAttributeGain * multiplier;
+        const double baseGain = adjustedGain * destination.baseAttributeShare;
+        attributeState.value += baseGain;
+        if (!activeMethodId.empty())
+            character.cultivationMethodAttributeValues[activeMethodId][attributeId] += adjustedGain - baseGain;
+    }
+    const double lifespanGain = (major ? balance_.cultivation.lifespanGainMajorRealm
+                                       : balance_.cultivation.lifespanGainMinorStage) *
+        lifespanMultiplier;
+    const long long lifespanYears = std::llround(lifespanGain);
+    if (lifespanYears > 0) {
+        character.maximumLifespan += static_cast<int>(lifespanYears);
+        character.lifespanYears += static_cast<int>(lifespanYears);
+    }
+    awardMethodExperience(character, balance_.cultivation.methodXpPerBreakthrough);
+    result.message = "Breakthrough succeeded; spent " + formatQuantity(cost) + " Qi" + aidText + ". ";
+    if (major) {
+        result.message += "Realm multipliers applied: Qi growth x" +
+            formatQuantity(appliedQiGrowthMultiplier) + ", core attributes x" +
+            formatQuantity(appliedCoreAttributeMultiplier) + ".";
+    } else {
+        result.message += "Qi growth multiplier retained at x" +
+            formatQuantity(appliedQiGrowthMultiplier) +
+            "; core attributes unchanged (x1.00).";
+    }
+    if (lifespanYears > 0)
+        result.message += " Lifespan +" + std::to_string(lifespanYears) + " years.";
+    state.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
+    return result;
+}
+
+terra::core::CultivationResult CultivationEngine::advanceBreakthroughEncounter(
+        terra::core::Character& character, terra::core::CultivationState& state,
+        const std::string& choice) {
+    terra::core::CultivationResult result;
+    if (state.breakthroughEncounterPhase <= 0) {
+        result.message = "No major breakthrough tribulation is under way.";
+        return result;
+    }
+    const auto* destinationRealm = realmFor(state.breakthroughEncounterRealmId);
+    int destinationStageIndex = -1;
+    if (destinationRealm) {
+        for (std::size_t i = 0; i < destinationRealm->stages.size(); ++i)
+            if (destinationRealm->stages[i].id == state.breakthroughEncounterStageId)
+                destinationStageIndex = static_cast<int>(i);
+    }
+    if (!destinationRealm || destinationStageIndex < 0) {
+        state.breakthroughEncounterPhase = 0;
+        result.message = "The tribulation dissipates; its target is gone.";
+        return result;
+    }
+    const double cost = state.breakthroughEncounterCost;
+    if (choice == "withdraw") {
+        state.currentQi = std::min(state.maximumQi, state.currentQi + cost * 0.5);
+        state.breakthroughDifficulty = std::clamp(state.breakthroughDifficulty +
+            balance_.cultivation.failedBreakthroughDifficultyIncrease * 0.5, 0.0, 100.0);
+        state.breakthroughEncounterPhase = 0;
+        state.breakthroughEncounterRealmId.clear();
+        state.breakthroughEncounterStageId.clear();
+        state.breakthroughEncounterCost = 0.0;
+        result.message = "You withdraw from the tribulation; half the Qi returns, "
+            "but the way is harder now.";
+        return result;
+    }
+    const char* attributeId = state.breakthroughEncounterPhase == 1 ? "qi_control" :
+        state.breakthroughEncounterPhase == 2 ? "divine_sense" : "insight";
+    const char* phaseName = state.breakthroughEncounterPhase == 1 ? "Dantian stability" :
+        state.breakthroughEncounterPhase == 2 ? "Soul baptism" : "Heart demon";
+    const double modifier = choice == "push" ? -0.15 : choice == "cautious" ? 0.10 : 0.0;
+    const double chance = std::clamp(
+        0.55 + (attribute(character, attributeId) - 5.0) * 0.05 + modifier, 0.05, 0.95);
+    if (!std::bernoulli_distribution(chance)(rng())) {
+        state.maximumQi = std::max(1.0, state.maximumQi -
+            cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction);
+        state.currentQi = std::min(state.currentQi, state.maximumQi);
+        state.breakthroughDifficulty = std::clamp(state.breakthroughDifficulty +
+            balance_.cultivation.failedBreakthroughDifficultyIncrease, 0.0, 100.0);
+        state.breakthroughEncounterPhase = 0;
+        state.breakthroughEncounterRealmId.clear();
+        state.breakthroughEncounterStageId.clear();
+        state.breakthroughEncounterCost = 0.0;
+        result.message = std::string("The ") + phaseName +
+            " overwhelms you; the breakthrough fails and maximum Qi is damaged.";
+        if (checkRealmRegression(character))
+            result.message += " Your realm regresses.";
+        return result;
+    }
+    ++state.breakthroughEncounterPhase;
+    if (state.breakthroughEncounterPhase > 3) {
+        const double bonus = choice == "push" ? 1.10 : 1.0;
+        result = completeBreakthrough(character, state, state.breakthroughEncounterRealmId,
+            destinationStageIndex, cost, "", bonus);
+        return result;
+    }
+    const char* nextPhase = state.breakthroughEncounterPhase == 2 ? "Soul baptism" : "Heart demon";
+    result.success = true;
+    result.message = std::string("You endure ") + phaseName +
+        ". The tribulation deepens: " + nextPhase + " awaits.";
+    return result;
+}
+
+bool CultivationEngine::checkRealmRegression(terra::core::Character& character) {
+    auto& state = character.cultivation;
+    struct Entry { const registry::RealmDefinition* realm; int stage; };
+    std::vector<Entry> stages;
+    for (const auto& realm : data_.realms())
+        for (int i = 0; i < static_cast<int>(realm.stages.size()); ++i)
+            stages.push_back({&realm, i});
+    int current = -1;
+    for (int i = 0; i < static_cast<int>(stages.size()); ++i)
+        if (stages[static_cast<std::size_t>(i)].realm->id == state.realmId &&
+            stages[static_cast<std::size_t>(i)].stage == state.realmStage)
+            current = i;
+    if (current <= 0) return false;
+    int target = current;
+    while (target > 0 &&
+           character.cultivation.maximumQi + 1.0e-9 <
+               effectiveQiThreshold(character,
+                   stages[static_cast<std::size_t>(target)].realm->stages[
+                       static_cast<std::size_t>(stages[static_cast<std::size_t>(target)].stage)]))
+        --target;
+    if (target == current) return false;
+    state.realmId = stages[static_cast<std::size_t>(target)].realm->id;
+    state.realmStage = stages[static_cast<std::size_t>(target)].stage;
+    state.pendingActionLockTurns = 2;
+    state.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
+    return true;
 }
 
 terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::core::Character& character,
@@ -573,6 +796,26 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
         result.message = "Not enough current Qi to attempt this breakthrough.";
         return result;
     }
+    if (state.breakthroughEncounterPhase > 0) {
+        result.message = "You are already facing a major breakthrough tribulation.";
+        return result;
+    }
+    const bool majorEntry = destinationRealmId != state.realmId;
+    if (majorEntry && effectiveBreakthroughDifficulty(state) > 0.0) {
+        const bool consumedAid = state.pendingBreakthroughReduction > 0.0;
+        state.currentQi -= cost;
+        state.pendingBreakthroughReduction = 0.0;
+        state.lastBreakthroughQiCost = cost;
+        state.breakthroughEncounterPhase = 1;
+        state.breakthroughEncounterRealmId = destinationRealmId;
+        state.breakthroughEncounterStageId = destination->id;
+        state.breakthroughEncounterCost = cost;
+        awardMethodExperience(character, balance_.cultivation.methodXpPerBreakthrough);
+        result.message = "A major breakthrough tribulation begins: Dantian stability" +
+            std::string(consumedAid ? "; breakthrough aids consumed" : "") +
+            ". Choose how to face each trial on the Cultivation screen.";
+        return result;
+    }
     const double chance = breakthroughChance(character, state);
     const bool consumedBreakthroughAid = state.pendingBreakthroughReduction > 0.0;
     state.currentQi -= cost;
@@ -585,70 +828,8 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
 
     std::bernoulli_distribution roll(chance);
     if (roll(rng())) {
-        const std::string previousRealmId = state.realmId;
-        const double oldMaximumQi = state.maximumQi;
-        state.realmId = destinationRealmId;
-        state.realmStage = destinationStageIndex;
-        state.maximumQi = std::max(state.maximumQi, destination->qiThreshold);
-        // The cost actually paid becomes the anchor for the next transition.
-        // Only a successful breakthrough advances cost scaling; a failed
-        // attempt must not make the same breakthrough twice as expensive.
-        state.lastBreakthroughQiCost = cost;
-        state.breakthroughDifficulty = 0.0;
-        result.success = true;
-        result.maximumQiGained = state.maximumQi - oldMaximumQi;
-
-        const bool major = destinationRealmId != previousRealmId;
-        const auto* destinationRealm = realmFor(destinationRealmId);
-        const double appliedQiGrowthMultiplier = currentQiGrowthMultiplier(state);
-        const double appliedCoreAttributeMultiplier =
-            major && destinationRealm
-                ? std::max(0.0, destinationRealm->coreAttributeMultiplier)
-                : 1.0;
-        // Realm entry multiplies both stored halves of every core attribute
-        // before the configured breakthrough gain is added.
-        if (major) {
-            for (auto& [attributeId, attributeState] : character.attributes) {
-                (void)attributeId;
-                attributeState.value *= appliedCoreAttributeMultiplier;
-            }
-            for (auto& [methodId, values] : character.cultivationMethodAttributeValues) {
-                (void)methodId;
-                for (auto& [attributeId, value] : values) {
-                    (void)attributeId;
-                    value *= appliedCoreAttributeMultiplier;
-                }
-            }
-        }
-        const double totalAttributeGain = major ? destination->majorAttributeGain : destination->smallAttributeGain;
-        std::string activeMethodId;
-        const auto activeMethodState = std::find_if(state.methods.begin(), state.methods.end(),
-            [](const auto& methodState) { return methodState.activelyCultivated; });
-        if (activeMethodState != state.methods.end()) activeMethodId = activeMethodState->id;
-        for (auto& [attributeId, attributeState] : character.attributes) {
-            double multiplier = 1.0;
-            if (activeMethodState != state.methods.end()) {
-                const auto configured = activeMethodState->attributeGrowthMultipliers.find(attributeId);
-                if (configured != activeMethodState->attributeGrowthMultipliers.end())
-                    multiplier = std::max(0.0, configured->second);
-            }
-            const double adjustedGain = totalAttributeGain * multiplier;
-            const double baseGain = adjustedGain * destination->baseAttributeShare;
-            attributeState.value += baseGain;
-            if (!activeMethodId.empty())
-                character.cultivationMethodAttributeValues[activeMethodId][attributeId] += adjustedGain - baseGain;
-        }
-        result.message = "Breakthrough succeeded; spent " + costText + " Qi" + aidText + ". ";
-        if (major) {
-            result.message += "Realm multipliers applied: Qi growth x" +
-                formatQuantity(appliedQiGrowthMultiplier) + ", core attributes x" +
-                formatQuantity(appliedCoreAttributeMultiplier) + ".";
-        } else {
-            result.message += "Qi growth multiplier retained at x" +
-                formatQuantity(appliedQiGrowthMultiplier) +
-                "; core attributes unchanged (x1.00).";
-        }
-        state.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
+        result = completeBreakthrough(character, state, destinationRealmId,
+            destinationStageIndex, cost, aidText, 1.0);
     } else {
         state.maximumQi = std::max(1.0, state.maximumQi -
             cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction);
@@ -657,6 +838,8 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
             balance_.cultivation.failedBreakthroughDifficultyIncrease, 0.0, 100.0);
         result.message = "Breakthrough failed; spent " + costText + " Qi" + aidText +
             "; maximum Qi was damaged and breakthrough difficulty rose.";
+        if (checkRealmRegression(character))
+            result.message += " Your realm regresses.";
     }
     return result;
 }

@@ -51,6 +51,7 @@ struct CultivationState {
     int breakthroughEncounterPhase{0};
     std::string breakthroughEncounterRealmId;
     std::string breakthroughEncounterStageId;
+    double breakthroughEncounterCost{0.0};
     // Turns the character cannot act after a mid-combat realm regression.
     int pendingActionLockTurns{0};
     std::vector<CultivationMethodState> methods;

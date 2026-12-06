@@ -539,12 +539,18 @@ int main() {
         check(majorCharacter.attributes.contains("constitution"), "constitution attribute exists");
         majorCharacter.attributes["constitution"].value = 10.0;
         majorCharacter.cultivationMethodAttributeValues["major_method"]["constitution"] = 4.0;
+        const terra::registry::RealmStageDefinition* destinationStage = nullptr;
+        for (const auto& realm : data.realms())
+            if (realm.id == "body_integration") destinationStage = &realm.stages.front();
+        const double expectedMajorMax = destinationStage
+            ? std::max(6000.0, cultivation.effectiveQiThreshold(majorCharacter, *destinationStage))
+            : 6000.0;
         const auto majorAttempt = cultivation.attemptBreakthrough(majorCharacter, majorCharacter.cultivation);
         check(majorAttempt.success, "guaranteed major breakthrough succeeds");
         check(majorCharacter.cultivation.realmId == "body_integration",
             "major breakthrough enters the destination realm");
-        checkNear(majorCharacter.cultivation.maximumQi, 40000.0, 1.0e-9,
-            "major entry uses the realm threshold without multiplying stored max Qi");
+        checkNear(majorCharacter.cultivation.maximumQi, expectedMajorMax, 1.0e-9,
+            "major entry uses the effective realm threshold without multiplying stored max Qi");
         checkNear(majorCharacter.cultivation.lastBreakthroughQiCost, 6000.0, 1.0e-9,
             "major entry cost uses the 100x tier and stage floor");
         checkNear(majorCharacter.attributes["constitution"].value, 100.25, 1.0e-9,
@@ -629,14 +635,18 @@ int main() {
         if (chanceCharacter.attributes.contains("insight")) chanceCharacter.attributes["insight"].value = 5.0;
         checkNear(cultivation.effectiveBreakthroughDifficulty(chanceCharacter.cultivation), 30.0, 1.0e-9,
             "destination stage supplies base breakthrough difficulty");
+        const double lawFactor = std::clamp(
+            0.75 + cultivation.lawComprehensionScore(chanceCharacter), 0.5, 2.0);
         checkNear(cultivation.breakthroughChance(chanceCharacter, chanceCharacter.cultivation),
-            std::pow(0.7, 3.0), 1.0e-9, "difficulty 30 follows the exponential curve");
+            std::min(1.0, std::pow(0.7, 3.0) * lawFactor), 1.0e-9,
+            "difficulty 30 follows the exponential curve");
 
         chanceCharacter.cultivation.pendingBreakthroughReduction = 20.0;
         checkNear(cultivation.effectiveBreakthroughDifficulty(chanceCharacter.cultivation), 10.0, 1.0e-9,
             "pills and treasures reduce breakthrough difficulty");
         checkNear(cultivation.breakthroughChance(chanceCharacter, chanceCharacter.cultivation),
-            std::pow(0.9, 3.0), 1.0e-9, "reduced difficulty raises success chance");
+            std::min(1.0, std::pow(0.9, 3.0) * lawFactor), 1.0e-9,
+            "reduced difficulty raises success chance");
 
         chanceCharacter.cultivation.pendingBreakthroughReduction = 40.0;
         checkNear(cultivation.breakthroughChance(chanceCharacter, chanceCharacter.cultivation), 1.0, 1.0e-9,
@@ -1542,6 +1552,53 @@ int main() {
             "root elixir mutates the Spiritual Root upward");
         check(rootSession.character().rootMutationCount == 1,
             "root mutation is counted");
+
+        // Breakthrough depth: lifespan gains, tribulation encounters, regression.
+        terra::systems::CultivationEngine breakthroughEngine(data, fixture.balance);
+        auto regressor = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7309);
+        regressor.cultivation.realmId = "qi_condensation";
+        regressor.cultivation.realmStage = 5;
+        regressor.cultivation.maximumQi = 1.0;
+        regressor.cultivation.currentQi = 1.0;
+        check(breakthroughEngine.checkRealmRegression(regressor),
+            "max Qi below the stage threshold regresses the realm");
+        check(regressor.cultivation.pendingActionLockTurns == 2,
+            "regression locks actions for two turns");
+
+        auto tribulation = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7310);
+        tribulation.cultivation.realmId = "spatial_tempering";
+        tribulation.cultivation.realmStage = 3;
+        tribulation.cultivation.currentQi = 100000.0;
+        tribulation.cultivation.maximumQi = 100000.0;
+        tribulation.cultivation.lastBreakthroughQiCost = 1.0;
+        tribulation.cultivation.breakthroughDifficulty = 10.0;
+        const auto started = breakthroughEngine.attemptBreakthrough(tribulation,
+            tribulation.cultivation);
+        check(tribulation.cultivation.breakthroughEncounterPhase == 1,
+            "major breakthrough starts a tribulation encounter");
+        check(!started.success, "tribulation start is not an instant success");
+        const auto withdrawn = breakthroughEngine.advanceBreakthroughEncounter(tribulation,
+            tribulation.cultivation, "withdraw");
+        check(tribulation.cultivation.breakthroughEncounterPhase == 0,
+            "withdrawing ends the tribulation");
+
+        auto lifespanCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7311);
+        lifespanCharacter.cultivation.realmId = "qi_condensation";
+        lifespanCharacter.cultivation.realmStage = 0;
+        lifespanCharacter.cultivation.currentQi = 100000.0;
+        lifespanCharacter.cultivation.maximumQi = 100000.0;
+        lifespanCharacter.cultivation.lastBreakthroughQiCost = 1.0;
+        lifespanCharacter.cultivation.pendingBreakthroughReduction = 1000.0;
+        const int lifespanBefore = lifespanCharacter.lifespanYears;
+        const auto minorAttempt = breakthroughEngine.attemptBreakthrough(lifespanCharacter,
+            lifespanCharacter.cultivation);
+        check(minorAttempt.success, "guaranteed minor breakthrough succeeds");
+        check(lifespanCharacter.lifespanYears >
+                lifespanBefore,
+            "breakthrough grants lifespan years");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

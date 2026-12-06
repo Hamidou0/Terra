@@ -97,6 +97,8 @@ struct CultivationBalance {
     double breakthroughThresholdTalentDivisor{10.0};
     double breakthroughThresholdComprehensionDivisor{20.0};
     double lawComprehensionDivisor{20.0};
+    double lifespanGainMinorStage{2.0};
+    double lifespanGainMajorRealm{25.0};
 
     struct SourceQualityBalance {
         double learningMultiplier{1.0};

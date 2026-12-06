@@ -133,6 +133,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.breakthroughThresholdComprehensionDivisor);
         cultivation.lawComprehensionDivisor = read(cultivationJson, "lawComprehensionDivisor",
             cultivation.lawComprehensionDivisor);
+        cultivation.lifespanGainMinorStage = read(cultivationJson, "lifespanGainMinorStage",
+            cultivation.lifespanGainMinorStage);
+        cultivation.lifespanGainMajorRealm = read(cultivationJson, "lifespanGainMajorRealm",
+            cultivation.lifespanGainMajorRealm);
         if (cultivationJson.contains("sourceQualities")) {
             cultivation.sourceQualities.clear();
             for (const auto& [quality, values] : cultivationJson.at("sourceQualities").items()) {
@@ -628,7 +632,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.passiveMaxQiFractionPerDay > 1.0 ||
             cultivation.breakthroughThresholdTalentDivisor <= 0.0 ||
             cultivation.breakthroughThresholdComprehensionDivisor <= 0.0 ||
-            cultivation.lawComprehensionDivisor <= 0.0)
+            cultivation.lawComprehensionDivisor <= 0.0 ||
+            cultivation.lifespanGainMinorStage < 0.0 || cultivation.lifespanGainMajorRealm < 0.0)
             throw std::runtime_error("Invalid cultivation breakthrough settings");
         for (const auto& [grade, range] : cultivation.methodTalentRanges) {
             (void)grade;

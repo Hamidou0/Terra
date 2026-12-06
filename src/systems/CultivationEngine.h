@@ -56,6 +56,14 @@ public:
     double calculateQiRecoveryPerDay(const terra::core::Character& character) const;
     terra::core::CultivationResult attemptBreakthrough(terra::core::Character& character,
                                                        terra::core::CultivationState& state);
+    // Advances a major-breakthrough mini-encounter ("cautious", "push", "withdraw").
+    terra::core::CultivationResult advanceBreakthroughEncounter(
+        terra::core::Character& character, terra::core::CultivationState& state,
+        const std::string& choice);
+    double effectiveQiThreshold(const terra::core::Character& character,
+                                const registry::RealmStageDefinition& stage) const;
+    double lawComprehensionScore(const terra::core::Character& character) const;
+    bool checkRealmRegression(terra::core::Character& character);
     double nextBreakthroughCost(const terra::core::CultivationState& state) const;
     // Multipliers previewed for the next successful transition. Minor-stage
     // transitions retain the current realm's Qi growth multiplier and apply no
@@ -80,6 +88,10 @@ private:
         const terra::core::CultivationState& state) const;
     double activeMethodTalent(const terra::core::CultivationState& state) const;
     double cultivationTalentMultiplier(const terra::core::CultivationState& state) const;
+    terra::core::CultivationResult completeBreakthrough(
+        terra::core::Character& character, terra::core::CultivationState& state,
+        const std::string& destinationRealmId, int destinationStageIndex, double cost,
+        const std::string& aidText, double bonusFactor);
 
     const registry::GameDataRegistry& data_;
     const config::BalanceConfig& balance_;
