@@ -55,7 +55,7 @@ core::ActivityState activityFromJson(const json& source) {
     activity.completedWork = std::max(0.0, source.value("completedWork", 0.0));
     activity.lastWorkEfficiency = std::max(0.01, source.value("lastWorkEfficiency", 1.0));
     activity.sleepRecoveryMultiplier = std::clamp(
-        source.value("sleepRecoveryMultiplier", 1.0), 0.0, 1.0);
+        source.value("sleepRecoveryMultiplier", 1.0), 0.0, 2.0);
     activity.completionPaid = source.value("completionPaid", false);
     activity.goldPaidThisRun = std::max(0, source.value("goldPaidThisRun", 0));
     activity.spiritStonesPaidThisRun = std::max(0,
@@ -342,6 +342,13 @@ void migrateV13ToV14(json& root) {
         root["activeRoomIndex"] = 0;
 }
 
+void migrateV14ToV15(json& root) {
+    // Version 15 adds rental state to owned properties; missing fields default
+    // to owned-outright in the loader, so only the version bump is needed.
+    if (!root.contains("ownedProperties") || !root.at("ownedProperties").is_object())
+        root["ownedProperties"] = json::object();
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -358,6 +365,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 11: migrateV11ToV12(root); break;
             case 12: migrateV12ToV13(root); break;
             case 13: migrateV13ToV14(root); break;
+            case 14: migrateV14ToV15(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1351,7 +1359,10 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                     owned[key] = {{"propertyId", ownedState.propertyId},
                         {"facilityId", ownedState.facilityId},
                         {"purchaseDay", ownedState.purchaseDay},
-                        {"facilityReadyDay", ownedState.facilityReadyDay}};
+                        {"facilityReadyDay", ownedState.facilityReadyDay},
+                        {"rented", ownedState.rented},
+                        {"rentExpiryDay", ownedState.rentExpiryDay},
+                        {"rentPaid", ownedState.rentPaid}};
                 return owned;
             }()},
             {"propertyStorage", [&state] {
@@ -1560,6 +1571,9 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 owned.facilityId = ownedJson.value("facilityId", std::string{});
                 owned.purchaseDay = ownedJson.value("purchaseDay", 0LL);
                 owned.facilityReadyDay = ownedJson.value("facilityReadyDay", 0LL);
+                owned.rented = ownedJson.value("rented", false);
+                owned.rentExpiryDay = ownedJson.value("rentExpiryDay", 0LL);
+                owned.rentPaid = ownedJson.value("rentPaid", 0);
                 loaded.ownedProperties[key] = owned;
             }
         }

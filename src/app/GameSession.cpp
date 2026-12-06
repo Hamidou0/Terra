@@ -150,11 +150,37 @@ std::vector<std::string> inferCraftingDomains(const std::string& occupation) {
 }
 } // namespace
 
-core::CraftResult GameSession::craft(const core::CraftRequest& request) {
+core::CraftResult GameSession::craft(core::CraftRequest request) {
     if (state_.crafting.evaluatorVersion <= 0)
         state_.crafting.evaluatorVersion = data_.crafting().balance().evaluatorVersion;
+    const CraftStation station = resolveCraftStation(request.domain);
+    if (!station.available) {
+        core::CraftResult refused;
+        refused.valid = false;
+        refused.error = request.domain == "forging"
+            ? "No forge available. Find a weaponsmith or spirit forge, or build a forge workshop."
+            : "No alchemy bench or cauldron available. Buy a cauldron or find an alchemist.";
+        return refused;
+    }
+    const auto* schematic = request.freeCraft
+        ? nullptr : data_.crafting().schematic(request.schematicId);
+    const int schematicTier = schematic ? schematic->tier : 0;
+    if (station.tier < schematicTier) {
+        core::CraftResult refused;
+        refused.valid = false;
+        refused.error = station.source + " (tier " + std::to_string(station.tier) +
+            ") cannot handle tier-" + std::to_string(schematicTier) + " schematics.";
+        return refused;
+    }
+    // A better station than the recipe needs widens the workable bands.
+    const double ease = std::clamp((station.tier - schematicTier) * 0.05, 0.0, 0.25);
+    request.plan.scores.accuracy = std::clamp(request.plan.scores.accuracy + ease, 0.0, 1.0);
+    request.plan.scores.timing = std::clamp(request.plan.scores.timing + ease, 0.0, 1.0);
+    request.plan.scores.stability = std::clamp(request.plan.scores.stability + ease, 0.0, 1.0);
+    request.plan.scores.qiBinding = std::clamp(request.plan.scores.qiBinding + ease, 0.0, 1.0);
     core::CraftResult result = craftingEngine_.evaluate(request);
     if (!result.valid) return result;
+    applyStationQuality(result, station);
 
     auto& knowledge = state_.crafting.knowledge;
     if (result.freeCraft && result.item.unidentified) {
@@ -1224,10 +1250,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.activity.trainingCap = trainingCap;
             state_.activity.trainingCurrency = trainingCurrency;
             state_.activity.trainingCostPerHour = trainingCostPerHour;
-            if (command.activityKind == core::ActivityKind::Sleep)
+            if (command.activityKind == core::ActivityKind::Sleep) {
                 state_.activity.sleepRecoveryMultiplier =
-                    state_.ownedProperties.contains(command.buildingId)
-                        ? 1.0 : balance_.needs.outdoorSleepRecoveryMultiplier;
+                    balance_.needs.outdoorSleepRecoveryMultiplier;
+                if (state_.ownedProperties.contains(command.buildingId)) {
+                    const auto* property = data_.property(command.buildingId);
+                    state_.activity.sleepRecoveryMultiplier =
+                        property ? property->bedQuality : 1.0;
+                }
+            }
             if (command.activityKind == core::ActivityKind::Activity)
                 state_.activity.payMultiplier = townPulseEngine_.jobPayMultiplier(
                     state_, state_.activity.locationId, command.targetId);
@@ -2228,21 +2259,100 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "That property is sold in another town.";
                 return result;
             }
-            if (state_.ownedProperties.contains(definition->id)) {
-                result.message = "You already own that property.";
-                return result;
-            }
-            if (!core::pay(character(), {definition->price, definition->currency})) {
-                result.message = "You cannot afford that property.";
-                return result;
-            }
             core::OwnedPropertyState owned;
             owned.propertyId = definition->id;
             owned.purchaseDay = state_.world.day;
             owned.facilityReadyDay = state_.world.day;
+            int priceDue = definition->price;
+            const auto existingIt = state_.ownedProperties.find(definition->id);
+            if (existingIt != state_.ownedProperties.end()) {
+                if (!existingIt->second.rented) {
+                    result.message = "You already own that property.";
+                    return result;
+                }
+                // Buying a rented place credits half the rent already paid.
+                priceDue = std::max(0, definition->price - existingIt->second.rentPaid / 2);
+                owned.facilityId = existingIt->second.facilityId;
+                owned.facilityReadyDay = existingIt->second.facilityReadyDay;
+                owned.purchaseDay = existingIt->second.purchaseDay;
+            }
+            if (!core::pay(character(), {priceDue, definition->currency})) {
+                result.message = "You cannot afford that property.";
+                return result;
+            }
             state_.ownedProperties[definition->id] = owned;
             result.success = true;
             result.message = "Bought " + definition->name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::RentProperty: {
+            const auto* definition = data_.property(command.targetId);
+            if (!definition) {
+                result.message = "Unknown property.";
+                return result;
+            }
+            if (definition->townId != state_.currentTownId) {
+                result.message = "That property is rented in another town.";
+                return result;
+            }
+            if (definition->rentPrice <= 0) {
+                result.message = definition->name + " is not for rent.";
+                return result;
+            }
+            const auto existingIt = state_.ownedProperties.find(definition->id);
+            if (existingIt != state_.ownedProperties.end()) {
+                result.message = existingIt->second.rented
+                    ? "Already rented until day " + std::to_string(existingIt->second.rentExpiryDay) + "."
+                    : "You already own that property.";
+                return result;
+            }
+            if (!core::pay(character(), {definition->rentPrice, definition->currency})) {
+                result.message = "You cannot afford the rent.";
+                return result;
+            }
+            core::OwnedPropertyState owned;
+            owned.propertyId = definition->id;
+            owned.rented = true;
+            owned.purchaseDay = state_.world.day;
+            owned.facilityReadyDay = state_.world.day;
+            owned.rentExpiryDay = state_.world.day + definition->rentDays;
+            owned.rentPaid = definition->rentPrice;
+            state_.ownedProperties[definition->id] = owned;
+            result.success = true;
+            result.message = "Rented " + definition->name + " for " +
+                std::to_string(definition->rentDays) + " days (until day " +
+                std::to_string(owned.rentExpiryDay) + ").";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::TendGarden: {
+            const auto* definition = data_.property(command.targetId);
+            const auto ownedIt = state_.ownedProperties.find(command.targetId);
+            if (!definition || ownedIt == state_.ownedProperties.end()) {
+                result.message = "Tend a garden at a property you hold.";
+                return result;
+            }
+            if (!definition->garden) {
+                result.message = definition->name + " has no garden.";
+                return result;
+            }
+            const std::string key = "garden:" + command.targetId + "@" +
+                std::to_string(state_.world.day);
+            if (state_.nodeHarvests[key] >= 1) {
+                result.message = "The garden has given all it can today.";
+                return result;
+            }
+            const auto herbIt = items_.items().find("ember_herb");
+            if (herbIt == items_.items().end() ||
+                !character().inventory.add(herbIt->second, 2)) {
+                result.message = "The pack cannot hold the harvest.";
+                return result;
+            }
+            state_.nodeHarvests[key] = 1;
+            advanceHours(1.0);
+            result.success = true;
+            result.message = "Gathered 2x Ember Herb from the garden.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -2291,6 +2401,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (itemIt == items_.items().end()) {
                 result.message = "Unknown item.";
                 return result;
+            }
+            if (const auto* propertyDef = data_.property(command.actorId);
+                propertyDef && propertyDef->storageCapacity > 0) {
+                int storedUnits = 0;
+                if (const auto storageIt = state_.propertyStorage.find(command.actorId);
+                    storageIt != state_.propertyStorage.end())
+                    for (const auto& entry : storageIt->second) storedUnits += entry.quantity;
+                if (storedUnits >= propertyDef->storageCapacity) {
+                    result.message = "Storage is full (" +
+                        std::to_string(propertyDef->storageCapacity) + ").";
+                    return result;
+                }
             }
             core::InventoryStack stored = *stack;
             stored.quantity = 1;
@@ -3113,9 +3235,22 @@ void GameSession::advanceDay() {
     if (townEngine_.restockIfDue(state_))
         recordEvent(core::DomainEventType::World, "Town merchants restocked their shelves.");
     townPulseEngine_.applyEventStockEffects(state_);
+    {
+        std::vector<std::string> expiredRentals;
+        for (const auto& [propertyId, owned] : state_.ownedProperties)
+            if (owned.rented && state_.world.day > owned.rentExpiryDay)
+                expiredRentals.push_back(propertyId);
+        for (const auto& propertyId : expiredRentals) {
+            const auto* definition = data_.property(propertyId);
+            state_.ownedProperties.erase(propertyId);
+            recordEvent(core::DomainEventType::World,
+                "Your rental at " + (definition ? definition->name : propertyId) +
+                " has ended. Stored items remain there until you rent or buy again.");
+        }
+    }
     if (state_.world.day > 0 && state_.world.day % 30 == 0) {
         for (const auto& [propertyId, owned] : state_.ownedProperties) {
-            (void)owned;
+            if (owned.rented) continue; // rent replaces upkeep
             const auto* definition = data_.property(propertyId);
             if (!definition) continue;
             const int upkeep = static_cast<int>(std::ceil(definition->price *
@@ -3274,6 +3409,106 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         combat_.restoreStaminaAfterRound(opponentCombatant, false);
     }
     return !defeated(playerCombatant) && defeated(opponentCombatant);
+}
+
+GameSession::CraftStation GameSession::resolveCraftStation(const std::string& domain) const {
+    CraftStation best;
+    const auto consider = [&best](int tier, const std::string& source) {
+        if (tier > best.tier) {
+            best.available = true;
+            best.tier = tier;
+            best.source = source;
+        }
+    };
+    const bool alchemy = domain != "forging";
+    // Owned/rented house fixtures and built facilities outrank public options
+    // only by tier; the best available station always wins.
+    for (const auto& [propertyId, owned] : state_.ownedProperties) {
+        if (owned.rented && state_.world.day > owned.rentExpiryDay) continue;
+        const auto* definition = data_.property(propertyId);
+        if (!definition) continue;
+        consider(alchemy ? definition->cauldronTier : definition->forgeTier,
+            definition->name);
+        if (state_.world.day >= owned.facilityReadyDay) {
+            if (alchemy && owned.facilityId == "alchemy_lab")
+                consider(2, definition->name + " alchemy laboratory");
+            if (!alchemy && owned.facilityId == "forge_workshop")
+                consider(2, definition->name + " forge workshop");
+        }
+    }
+    // Public town stations.
+    if (const auto* town = townEngine_.town(state_.currentTownId)) {
+        const int tierIndex = townTierIndex(state_.currentTownId);
+        for (const auto& building : town->buildings) {
+            if (alchemy && building.serviceType == "alchemist")
+                consider(tierIndex >= 2 ? 4 : tierIndex + 1, building.name);
+            if (!alchemy && building.serviceType == "spirit_forge")
+                consider(tierIndex >= 2 ? 4 : tierIndex + 1, building.name);
+            if (!alchemy && building.serviceType == "weaponsmith")
+                consider(std::min(3, tierIndex + 1), building.name);
+        }
+    }
+    // A carried cauldron works anywhere (alchemy only).
+    if (alchemy) {
+        for (const auto& stack : character().inventory.stacks) {
+            const auto defIt = items_.items().find(stack.itemId);
+            if (defIt == items_.items().end()) continue;
+            if (defIt->second.category == "cauldron")
+                consider(defIt->second.tier, defIt->second.name);
+            else if (stack.itemId == "travel_cauldron")
+                consider(0, defIt->second.name);
+        }
+    }
+    return best;
+}
+
+std::string GameSession::craftStationInfo(const std::string& domain) {
+    const CraftStation station = resolveCraftStation(domain);
+    const std::string label = domain == "forging" ? "Forge" : "Alchemy station";
+    if (!station.available)
+        return label + ": none available" +
+            (domain == "forging" ? " (find a forge, weaponsmith, or build a forge workshop)."
+                                 : " (buy a cauldron or find an alchemist).");
+    return label + ": " + station.source + " (tier " + std::to_string(station.tier) + ")";
+}
+
+void GameSession::applyStationQuality(core::CraftResult& result,
+                                      const CraftStation& station) const {
+    static const char* grades[] = {"D", "C", "B", "A", "S"};
+    int gradeIndex = 1;
+    for (int i = 0; i < 5; ++i)
+        if (result.item.qualityGrade == grades[i]) gradeIndex = i;
+    const int capIndex = std::min(4, station.tier + 1);
+    gradeIndex = std::min(gradeIndex, capIndex);
+    // Luck: a fine station occasionally bumps the result one grade, never
+    // above its cap.
+    std::mt19937_64 rng(systems::LootEngine::seedFor(
+        result.item.fingerprint + "|" + station.source, state_.world.day,
+        static_cast<unsigned>(station.tier + 1)));
+    const double luckChance = 0.06 + 0.05 * station.tier;
+    if (gradeIndex < capIndex &&
+        std::uniform_real_distribution<double>(0.0, 1.0)(rng) < luckChance)
+        ++gradeIndex;
+    const std::string grade = grades[gradeIndex];
+    result.item.qualityGrade = grade;
+    result.item.quality.grade = grade;
+    const bool defective = std::any_of(result.item.defects.begin(),
+        result.item.defects.end(), [](const std::string& defect) {
+            return defect == "cracked" || defect == "brittle";
+        });
+    std::string canonical = result.item.name;
+    for (const char* prefix : {"Cracked ", "Peerless ", "Superior ", "Fine "}) {
+        if (canonical.starts_with(prefix)) {
+            canonical.erase(0, std::string(prefix).size());
+            break;
+        }
+    }
+    const char* newPrefix = defective ? "Cracked " : grade == "S" ? "Peerless " :
+        grade == "A" ? "Superior " : grade == "B" ? "Fine " : "";
+    result.item.name = std::string(newPrefix) + canonical;
+    if (result.item.baseName.empty() || result.item.baseName == canonical ||
+        canonical == result.item.name)
+        result.item.baseName = canonical;
 }
 
 core::Character GameSession::makeProfileEnemy(

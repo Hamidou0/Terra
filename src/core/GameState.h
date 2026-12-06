@@ -50,6 +50,9 @@ struct OwnedPropertyState {
     std::string facilityId;
     long long purchaseDay{0};
     long long facilityReadyDay{0};
+    bool rented{false};
+    long long rentExpiryDay{0};
+    int rentPaid{0};
 };
 
 // One takeable line in a pending loot pile. Currency entries carry no itemId.

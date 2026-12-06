@@ -983,6 +983,13 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 property.currency = core::currencyFromId(
                     item.value("currency", std::string{"gold"}));
                 property.description = item.value("description", std::string{});
+                property.rentPrice = std::max(0, item.value("rentPrice", 0));
+                property.rentDays = std::max(1, item.value("rentDays", 30));
+                property.bedQuality = std::clamp(item.value("bedQuality", 1.0), 0.1, 3.0);
+                property.storageCapacity = std::max(0, item.value("storageCapacity", 0));
+                property.cauldronTier = item.value("cauldronTier", -1);
+                property.forgeTier = item.value("forgeTier", -1);
+                property.garden = item.value("garden", false);
                 properties.push_back(std::move(property));
             }
             std::set<std::string> facilityIds;

@@ -919,3 +919,9 @@ This file records the changes made during the current implementation session so 
 - Hidden sites from data/hidden_sites.json (wild cave, old ruin, bandit camp) generate seeded room runs: enemy/chest/shrine/lore rooms with a guardian finale guarding the good table. ~15% of cave/ruin instances are ancient and completely empty (lore + undisturbed chests).
 - Discovery three ways, all persisted: treasure maps (consumed on use), a 2h search at a wild location, and travel/gather luck scaled by divine sense. Cleared sites re-seed after their respawn window.
 - Runs are room-by-room with fight/open/read/rest actions, guardian victories award loot piles and set cleared state (quest hook), retreat keeps taken loot. Travel-tab UI lists discovered sites and the active run. Save schema v14.
+
+## 95. Crafting stations, cauldrons, rentals and amenities (loot/items plan phase P)
+
+- Crafting now requires a station: best of house fixture (included cauldron/forge tiers, alchemy lab / forge workshop facilities), public building (alchemist, spirit forge, weaponsmith by town tier), or a carried cauldron item (alchemy only, five authored tiers stocked by shops). Under-tiered stations refuse high-tier schematics.
+- Station quality caps output grade (tier+1 on the D..S scale), a better station eases minigame scores, and a seeded luck roll can bump a result one grade without ever crossing the cap.
+- Houses can be rented (30 days, expiry releases the property but stored items stay), buying credits half the rent paid. Amenities: bed quality multiplies home-sleep fatigue recovery, storage capacity is enforced, gardens yield herbs daily. Save schema v15.

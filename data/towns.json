@@ -1,594 +1,1347 @@
 ﻿{
-  "schemaVersion": 1,
-  "towns": [
-    {
-      "id": "green_river_town",
-      "name": "Green River Village",
-      "description": "A small river-valley village of farmers, millers, and militia. Life is measured in harvests, not cultivation realms.",
-      "tierId": "mortal_village",
-      "population": 420,
-      "wealthLevel": "poor",
-      "securityLevel": "militia",
-      "ambientQi": 0.1,
-      "jobBoardActivityIds": ["farming", "plant_tending", "mill_work", "woodcutting", "mining", "hauling", "guarding", "courier", "ring_fighting", "shopkeeping", "fishing"],
-      "travelHours": { "cloudstep_market": 4, "azure_cloud_city": 14 },
-      "buildings": [
-        {
-          "id": "green_river_general",
-          "buildingId": "general_store",
-          "name": "Green River General Store",
-          "serviceType": "general_store",
-          "npcId": "green_river_merchant",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["travel_ration", "cloth_vest", "padded_hood", "crude_hoe", "crude_knife", "crude_axe", "crude_pick", "herb_knife", "field_hoe"]
-        },
-        {
-          "id": "green_river_armory",
-          "buildingId": "armorer",
-          "name": "Riverwatch Armorer",
-          "serviceType": "armorer",
-          "npcId": "green_river_armorer",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["padded_hood", "cloth_vest", "leather_vest", "scale_coat"]
-        },
-        {
-          "id": "green_river_forge",
-          "buildingId": "weaponsmith",
-          "name": "River Forge",
-          "serviceType": "weaponsmith",
-          "npcId": "green_river_weaponsmith",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["wooden_sword", "iron_sword", "iron_dagger", "crude_spear", "spear", "short_bow"]
-        },
-        {
-          "id": "green_river_library",
-          "buildingId": "library",
-          "name": "Village Archive",
-          "serviceType": "library",
-          "npcId": "green_river_librarian",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["skill_iron_strike", "skill_rising_spear", "skill_push_ups"]
-        },
-        {
-          "id": "green_river_tavern",
-          "buildingId": "tavern",
-          "name": "The Willow Cup",
-          "serviceType": "tavern",
-          "npcId": "green_river_tavernkeeper",
-          "marketClass": "service",
-          "acceptedCurrencies": ["gold"],
-          "mealItemId": "travel_ration",
-          "mealPrice": 4,
-          "mealCurrency": "gold",
-          "mealHungerReduction": 30,
-          "lodgingPrice": 8,
-          "lodgingCurrency": "gold",
-          "lodgingHours": 8
-        },
-        {
-          "id": "green_river_arena",
-          "buildingId": "training_arena",
-          "name": "Green River Martial Hall",
-          "serviceType": "training_arena",
-          "npcId": "green_river_trainer",
-          "marketClass": "service",
-          "activityIds": ["physical_training", "ring_fighting"],
-          "fightingGroup": "River Guard"
-        },
-        {
-          "id": "green_river_farm",
-          "buildingId": "farm_plot",
-          "name": "Willow Field",
-          "serviceType": "farm",
-          "npcId": "",
-          "marketClass": "service",
-          "activityIds": ["farming", "plant_tending"]
-        },
-        {
-          "id": "green_river_town_hall",
-          "buildingId": "town_hall",
-          "name": "Green River Town Hall",
-          "serviceType": "town_hall",
-          "npcId": "green_river_steward",
-          "marketClass": "service"
-        },
-        {
-          "id": "green_river_clinic",
-          "buildingId": "clinic",
-          "name": "Green River Clinic",
-          "serviceType": "clinic",
-          "npcId": "green_river_healer",
-          "marketClass": "service"
-        }
-      ],
-      "npcs": [
-        { "id": "green_river_merchant", "name": "Lian Mei", "occupation": "General-store merchant", "buildingId": "green_river_general", "homeId": "riverside_home", "workStartHour": 8, "workEndHour": 18, "dialogue": "Dry goods, travel food, and a fair price." },
-        { "id": "green_river_armorer", "name": "Bao Zhen", "occupation": "Armorer", "buildingId": "green_river_armory", "homeId": "riverside_home", "workStartHour": 8, "workEndHour": 18, "dialogue": "Leather for the road. Scales for the foolish." },
-        { "id": "green_river_weaponsmith", "name": "Fen Rui", "occupation": "Weaponsmith", "buildingId": "green_river_forge", "homeId": "riverside_home", "workStartHour": 8, "workEndHour": 19, "dialogue": "A blade is only as honest as its balance." },
-        { "id": "green_river_librarian", "name": "Shu Qing", "occupation": "Archivist", "buildingId": "green_river_library", "homeId": "riverside_home", "workStartHour": 9, "workEndHour": 17, "dialogue": "Mind the margins. Some of them bite back." },
-        { "id": "green_river_tavernkeeper", "name": "Old Man Luo", "occupation": "Tavernkeeper", "buildingId": "green_river_tavern", "homeId": "riverside_home", "workStartHour": 10, "workEndHour": 24, "dialogue": "Sit. Eat. The river will still be loud tomorrow." },
-        { "id": "green_river_resident_1", "name": "Auntie Fang", "occupation": "Resident", "buildingId": "", "homeId": "riverside_home", "workStartHour": 6, "workEndHour": 21, "dialogue": "The ferry runs late when the mist is thick." },
-        { "id": "green_river_resident_2", "name": "Little Jun", "occupation": "Resident", "buildingId": "", "homeId": "riverside_home", "workStartHour": 6, "workEndHour": 21, "dialogue": "I saw a fish with silver scales this morning!" },
-        {
-          "id": "green_river_trainer",
-          "name": "Instructor Bai",
-          "occupation": "Militia Instructor",
-          "fightingGroup": "River Guard",
-          "combatStyleLevels": { "bare_fist": 2, "spear": 3 },
-          "combatStyleOffers": [
-            { "styleId": "bare_fist", "maximumRank": 2, "trainingCurrency": "gold", "trainingCostPerHour": 1, "lessonCurrency": "gold", "baseLessonCost": 25, "techniqueLessonCosts": { "iron_fist": 25, "flowing_counter": 45 } },
-            { "styleId": "spear", "maximumRank": 3, "trainingCurrency": "gold", "trainingCostPerHour": 1, "lessonCurrency": "gold", "baseLessonCost": 35, "techniqueLessonCosts": { "spear_sweep": 35, "piercing_dragon": 60 } }
-          ],
-          "combatAiTier": "trained",
-          "realmTier": 0,
-          "buildingId": "green_river_arena",
-          "homeId": "riverside_home",
-          "workStartHour": 6,
-          "workEndHour": 20,
-          "dialogue": "Hold the line. Then break theirs."
-        },
-        { "id": "green_river_steward", "name": "Steward Qiao", "occupation": "Town Clerk", "buildingId": "green_river_town_hall", "homeId": "riverside_home", "workStartHour": 7, "workEndHour": 18, "offeredActivityIds": ["guarding", "hauling"], "dialogue": "The town pays for steady hands and clear ledgers." },
-        { "id": "green_river_healer", "name": "Healer Mu", "occupation": "Herbalist and Healer", "buildingId": "green_river_clinic", "homeId": "riverside_home", "workStartHour": 7, "workEndHour": 19, "dialogue": "Rest, water, and a bitter tea. Most troubles pass." },
-        { "id": "green_river_farmer", "name": "Old Chen", "occupation": "Farmer", "buildingId": "green_river_farm", "homeId": "riverside_home", "workStartHour": 6, "workEndHour": 18, "offeredActivityIds": ["farming", "plant_tending"], "dialogue": "The soil does not care about your ambitions." },
-        { "id": "green_river_miller", "name": "Sister Yun", "occupation": "Miller", "buildingId": "green_river_general", "homeId": "riverside_home", "workStartHour": 7, "workEndHour": 17, "offeredActivityIds": ["mill_work"], "dialogue": "Flour dust gets into everything, including your temper." }
-      ]
-    },
-    {
-      "id": "cloudstep_market",
-      "name": "Cloudstep City",
-      "description": "A large cliffside trade city of merchants, caravan yards, and crowded markets. Spirit stones exist here, but only the wealthy or the very lucky ever touch them.",
-      "tierId": "mortal_city",
-      "population": 24000,
-      "wealthLevel": "wealthy",
-      "securityLevel": "city watch",
-      "ambientQi": 0.5,
-      "jobBoardActivityIds": ["dock_work", "hauling", "caravan_guard", "market_porter", "construction", "city_watch", "clerk_work", "courier", "guarding", "ring_fighting", "shopkeeping", "fishing"],
-      "travelHours": { "green_river_town": 4, "azure_cloud_city": 10 },
-      "buildings": [
-        {
-          "id": "cloudstep_general",
-          "buildingId": "general_store",
-          "name": "Cloudstep Provisions",
-          "serviceType": "general_store",
-          "npcId": "cloudstep_merchant",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["travel_ration", "cloth_vest", "padded_hood", "crude_hoe", "crude_knife", "crude_axe", "crude_pick", "herb_knife", "field_hoe", "smith_hammer", "iron_ore", "copper_ore", "beast_hide"]
-        },
-        {
-          "id": "cloudstep_market",
-          "buildingId": "market",
-          "name": "Cloudstep Market",
-          "serviceType": "market",
-          "npcId": "cloudstep_marketkeeper",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["travel_ration", "herb_knife", "field_hoe", "smith_hammer", "iron_ore", "copper_ore", "beast_hide"]
-        },
-        {
-          "id": "cloudstep_armory",
-          "buildingId": "armorer",
-          "name": "Cloudstep Armory",
-          "serviceType": "armorer",
-          "npcId": "cloudstep_armorer",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["padded_hood", "cloth_vest", "leather_vest", "scale_coat"]
-        },
-        {
-          "id": "cloudstep_weapons",
-          "buildingId": "weaponsmith",
-          "name": "Skyfall Weapons",
-          "serviceType": "weaponsmith",
-          "npcId": "cloudstep_weaponsmith",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["wooden_sword", "iron_sword", "iron_dagger", "crude_spear", "spear", "short_bow"]
-        },
-        {
-          "id": "cloudstep_library",
-          "buildingId": "library",
-          "name": "Cloudstep Library",
-          "serviceType": "library",
-          "npcId": "cloudstep_librarian",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["skill_iron_strike", "skill_rising_spear", "skill_push_ups"]
-        },
-        {
-          "id": "cloudstep_tavern",
-          "buildingId": "tavern",
-          "name": "The Azure Lantern",
-          "serviceType": "tavern",
-          "npcId": "cloudstep_tavernkeeper",
-          "marketClass": "service",
-          "acceptedCurrencies": ["gold"],
-          "mealItemId": "travel_ration",
-          "mealPrice": 5,
-          "mealCurrency": "gold",
-          "mealHungerReduction": 35,
-          "lodgingPrice": 12,
-          "lodgingCurrency": "gold",
-          "lodgingHours": 8
-        },
-        {
-          "id": "cloudstep_sword_arena",
-          "buildingId": "training_arena",
-          "name": "Cloudstep Sword Pavilion",
-          "serviceType": "training_arena",
-          "npcId": "cloudstep_swordmaster",
-          "marketClass": "service",
-          "activityIds": ["physical_training", "ring_fighting"],
-          "fightingGroup": "Cloudstep Sword Society"
-        },
-        {
-          "id": "cloudstep_farm",
-          "buildingId": "farm_plot",
-          "name": "Cliff Terrace",
-          "serviceType": "farm",
-          "npcId": "",
-          "marketClass": "service",
-          "activityIds": ["farming", "plant_tending"]
-        },
-        {
-          "id": "cloudstep_town_hall",
-          "buildingId": "town_hall",
-          "name": "Cloudstep Town Hall",
-          "serviceType": "town_hall",
-          "npcId": "cloudstep_steward",
-          "marketClass": "service"
-        },
-        {
-          "id": "cloudstep_clinic",
-          "buildingId": "clinic",
-          "name": "Cloudstep Clinic",
-          "serviceType": "clinic",
-          "npcId": "cloudstep_healer",
-          "marketClass": "service"
-        },
-        {
-          "id": "cloudstep_exchange",
-          "buildingId": "exchange",
-          "name": "Golden Scale Exchange",
-          "serviceType": "exchange",
-          "npcId": "cloudstep_exchange_clerk",
-          "marketClass": "exchange",
-          "acceptedCurrencies": ["gold", "spirit_stones"]
-        },
-        {
-          "id": "cloudstep_curiosity",
-          "buildingId": "general_store",
-          "name": "The Quiet Lantern",
-          "serviceType": "spirit_vendor",
-          "npcId": "cloudstep_retired_cultivator",
-          "marketClass": "private_cultivator",
-          "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["healing_pill", "qi_pill", "spirit_stone_shard", "magicite_core"]
-        }
-      ],
-      "npcs": [
-        { "id": "cloudstep_merchant", "name": "Ye Lan", "occupation": "General-store merchant", "buildingId": "cloudstep_general", "homeId": "cliffside_home", "workStartHour": 7, "workEndHour": 19, "dialogue": "Everything here came up the cliff. That is why it costs more." },
-        { "id": "cloudstep_marketkeeper", "name": "Auntie Shao", "occupation": "Market keeper", "buildingId": "cloudstep_market", "homeId": "cliffside_home", "workStartHour": 6, "workEndHour": 18, "offeredActivityIds": ["market_porter"], "dialogue": "Keep your hands where I can see them and your coin where I can hear it." },
-        { "id": "cloudstep_armorer", "name": "Guo Shan", "occupation": "Armorer", "buildingId": "cloudstep_armory", "homeId": "cliffside_home", "workStartHour": 8, "workEndHour": 18, "dialogue": "Leather for the road. Steel for the ambitious." },
-        { "id": "cloudstep_weaponsmith", "name": "Rin Tao", "occupation": "Weaponsmith", "buildingId": "cloudstep_weapons", "homeId": "cliffside_home", "workStartHour": 8, "workEndHour": 20, "dialogue": "Bows for distance. Blades for those who like to be close." },
-        { "id": "cloudstep_librarian", "name": "Master Wen", "occupation": "Librarian", "buildingId": "cloudstep_library", "homeId": "cliffside_home", "workStartHour": 9, "workEndHour": 16, "dialogue": "A manual is a promise. Reading it does not make you worthy." },
-        { "id": "cloudstep_tavernkeeper", "name": "Sister Bai", "occupation": "Tavernkeeper", "buildingId": "cloudstep_tavern", "homeId": "cliffside_home", "workStartHour": 10, "workEndHour": 24, "dialogue": "The lantern stays lit for travelers. Mostly." },
-        { "id": "cloudstep_resident_1", "name": "Hua Lin", "occupation": "Resident", "buildingId": "", "homeId": "cliffside_home", "workStartHour": 6, "workEndHour": 21, "dialogue": "The wind sounds different before a storm." },
-        { "id": "cloudstep_resident_2", "name": "Young Bo", "occupation": "Resident", "buildingId": "", "homeId": "cliffside_home", "workStartHour": 6, "workEndHour": 21, "dialogue": "When I grow up, I am going to fly without a talisman." },
-        {
-          "id": "cloudstep_swordmaster",
-          "name": "Swordmaster Lin",
-          "occupation": "Sword Pavilion Master",
-          "fightingGroup": "Cloudstep Sword Society",
-          "combatStyleLevels": { "sword": 4, "dagger": 4 },
-          "combatStyleOffers": [
-            { "styleId": "sword", "maximumRank": 4, "trainingCurrency": "gold", "trainingCostPerHour": 2, "lessonCurrency": "gold", "baseLessonCost": 60, "techniqueLessonCosts": { "sword_cleave": 60, "sword_guard": 90 } },
-            { "styleId": "dagger", "maximumRank": 4, "trainingCurrency": "gold", "trainingCostPerHour": 2, "lessonCurrency": "gold", "baseLessonCost": 60, "techniqueLessonCosts": { "dagger_feint": 60, "shadow_execution": 90 } }
-          ],
-          "combatAiTier": "tactical",
-          "realmTier": 0,
-          "buildingId": "cloudstep_sword_arena",
-          "homeId": "cliffside_home",
-          "workStartHour": 6,
-          "workEndHour": 20,
-          "dialogue": "The blade is honest only while the wrist is calm."
-        },
-        { "id": "cloudstep_steward", "name": "Steward Ru", "occupation": "Town Clerk", "buildingId": "cloudstep_town_hall", "homeId": "cliffside_home", "workStartHour": 7, "workEndHour": 18, "offeredActivityIds": ["clerk_work", "courier"], "dialogue": "The cliff roads are never quiet for long." },
-        { "id": "cloudstep_healer", "name": "Physician Gao", "occupation": "Physician", "buildingId": "cloudstep_clinic", "homeId": "cliffside_home", "workStartHour": 7, "workEndHour": 20, "dialogue": "Pay for the medicine, not the sermon." },
-        { "id": "cloudstep_exchange_clerk", "name": "Clerk Su", "occupation": "Exchange clerk", "buildingId": "cloudstep_exchange", "homeId": "cliffside_home", "workStartHour": 9, "workEndHour": 18, "dialogue": "Gold in, stone out. The rate is the rate." },
-        {
-          "id": "cloudstep_retired_cultivator",
-          "name": "Old Master Shen",
-          "occupation": "Retired cultivator",
-          "realmTier": 1,
-          "buildingId": "cloudstep_curiosity",
-          "homeId": "cliffside_home",
-          "workStartHour": 10,
-          "workEndHour": 16,
-          "dialogue": "I have one pill, one shard, and very little patience.",
-          "methodOffers": [{ "methodId": "azure_breath", "quality": "Common", "price": 150, "currency": "gold", "minimumFavor": 10 }]
-        },
-        {
-          "id": "cloudstep_patron",
-          "name": "Wandering Cultivator Yue",
-          "occupation": "Wandering cultivator",
-          "realmTier": 1,
-          "buildingId": "",
-          "homeId": "cliffside_home",
-          "workStartHour": 8,
-          "workEndHour": 20,
-          "offeredActivityIds": ["spirit_beast_material"],
-          "dialogue": "Bring me the beast's core and I will make it worth your while."
-        },
-        { "id": "cloudstep_dockmaster", "name": "Foreman Dai", "occupation": "Dock foreman", "buildingId": "cloudstep_market", "homeId": "cliffside_home", "workStartHour": 6, "workEndHour": 18, "offeredActivityIds": ["dock_work", "caravan_guard"], "dialogue": "The wagons do not load themselves." }
-      ]
-    },
-    {
-      "id": "azure_cloud_city",
-      "name": "Azure Cloud City",
-      "description": "A cultivator city built around the Azure Cloud Sect's lower halls. Spirit stones move freely here, and the markets serve realms far beyond mortal reach.",
-      "tierId": "cultivator_city",
-      "population": 31000,
-      "wealthLevel": "cultivator trade hub",
-      "securityLevel": "sect patrol",
-      "ambientQi": 2.0,
-      "jobBoardActivityIds": ["herb_gathering", "beast_culling", "escort_mission", "alchemy_assistant", "forge_assistant", "sect_patrol", "formation_cleaning", "construction", "market_porter", "fishing"],
-      "travelHours": { "green_river_town": 14, "cloudstep_market": 10 },
-      "buildings": [
-        {
-          "id": "azure_general",
-          "buildingId": "general_store",
-          "name": "Azure Cloud General Store",
-          "serviceType": "general_store",
-          "npcId": "azure_general_merchant",
-          "marketClass": "public_mortal",
-          "acceptedCurrencies": ["gold"],
-          "stockItemIds": ["travel_ration", "cloth_vest", "padded_hood", "crude_hoe", "crude_knife", "crude_axe", "crude_pick", "herb_knife", "field_hoe", "smith_hammer"]
-        },
-        {
-          "id": "azure_alchemy",
-          "buildingId": "alchemy_pavilion",
-          "name": "Azure Cloud Alchemy Pavilion",
-          "serviceType": "alchemist",
-          "npcId": "azure_alchemist",
-          "marketClass": "cultivator_public",
-          "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["spirit_ginseng", "fire_pepper", "moon_lotus", "beast_bloodvine", "frost_dew", "ember_herb", "healing_pill", "qi_pill", "focus_pill", "detox_pill", "soul_nourish_pill", "breakthrough_pill", "spirit_condensation_pill"]
-        },
-        {
-          "id": "azure_spirit_forge",
-          "buildingId": "spirit_forge",
-          "name": "Azure Cloud Spirit Forge",
-          "serviceType": "spirit_forge",
-          "npcId": "azure_forgemaster",
-          "marketClass": "cultivator_public",
-          "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["jade_fan", "jade_robe", "spirit_guard", "flame_rune", "ward_rune"]
-        },
-        {
-          "id": "azure_spirit_market",
-          "buildingId": "spirit_market",
-          "name": "Azure Cloud Spirit Material Market",
-          "serviceType": "spirit_market",
-          "npcId": "azure_spirit_merchant",
-          "marketClass": "cultivator_public",
-          "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["spirit_stone_shard", "magicite_core", "spirit_stone_dust", "starforged_ore", "voidbeast_hide", "nascent_core_crystal", "nascent_soul_lotus"]
-        },
-        {
-          "id": "azure_library",
-          "buildingId": "library",
-          "name": "Azure Cloud Technique Library",
-          "serviceType": "library",
-          "npcId": "azure_librarian",
-          "marketClass": "cultivator_public",
-          "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["skill_flame_palm", "skill_shadow_cut", "skill_thunder_lance", "skill_stone_guard", "skill_water_veil", "skill_soul_lantern", "skill_wind_step", "skill_mirror_aegis", "codex_basic_plants", "codex_basic_ores", "codex_basic_beasts", "codex_basic_crystals", "codex_intermediate_plants", "codex_intermediate_ores", "codex_intermediate_beasts", "codex_intermediate_crystals", "method_ember_cycle_manual", "method_moonlit_script_manual"]
-        },
-        {
-          "id": "azure_weapon_hall",
-          "buildingId": "training_arena",
-          "name": "Azure Cloud Weapon Hall",
-          "serviceType": "training_arena",
-          "npcId": "azure_weapon_master",
-          "marketClass": "service",
-          "activityIds": ["physical_training", "ring_fighting"],
-          "fightingGroup": "Azure Cloud Martial Hall"
-        },
-        {
-          "id": "azure_elemental_hall",
-          "buildingId": "training_arena",
-          "name": "Azure Cloud Elemental Hall",
-          "serviceType": "training_arena",
-          "npcId": "azure_elemental_master",
-          "marketClass": "service",
-          "activityIds": ["physical_training"],
-          "fightingGroup": "Azure Cloud Elemental Hall"
-        },
-        {
-          "id": "azure_cultivation",
-          "buildingId": "cultivation_chamber",
-          "name": "Azure Cloud Cultivation Chamber",
-          "serviceType": "cultivation_chamber",
-          "npcId": "",
-          "marketClass": "service"
-        },
-        {
-          "id": "azure_method_shop",
-          "buildingId": "method_shop",
-          "name": "Azure Method Repository",
-          "serviceType": "method_shop",
-          "npcId": "azure_method_seller",
-          "marketClass": "cultivator_public",
-          "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["method_void_step_manual", "method_astral_light_manual", "method_world_root_manual", "root_elixir"]
-        },
-        {
-          "id": "azure_mission",
-          "buildingId": "sect_mission_hall",
-          "name": "Azure Cloud Mission Hall",
-          "serviceType": "mission_hall",
-          "npcId": "azure_mission_steward",
-          "marketClass": "service"
-        },
-        {
-          "id": "azure_auction",
-          "buildingId": "market",
-          "name": "Azure Cloud Auction House",
-          "serviceType": "market",
-          "npcId": "azure_auctioneer",
-          "marketClass": "cultivator_public",
-          "acceptedCurrencies": ["spirit_stones"],
-          "stockItemIds": ["nascent_qi_pill", "nascent_star_blade", "nascent_void_robe", "starforged_ore", "voidbeast_hide", "nascent_core_crystal", "nascent_soul_lotus"]
-        },
-        {
-          "id": "azure_tavern",
-          "buildingId": "tavern",
-          "name": "The Cloud Rest Inn",
-          "serviceType": "tavern",
-          "npcId": "azure_innkeeper",
-          "marketClass": "service",
-          "acceptedCurrencies": ["gold"],
-          "mealItemId": "travel_ration",
-          "mealPrice": 6,
-          "mealCurrency": "gold",
-          "mealHungerReduction": 40,
-          "lodgingPrice": 20,
-          "lodgingCurrency": "gold",
-          "lodgingHours": 8
-        },
-        {
-          "id": "azure_town_hall",
-          "buildingId": "town_hall",
-          "name": "Azure Cloud Town Hall",
-          "serviceType": "town_hall",
-          "npcId": "azure_town_clerk",
-          "marketClass": "service"
-        },
-        {
-          "id": "azure_clinic",
-          "buildingId": "clinic",
-          "name": "Azure Cloud Healing Hall",
-          "serviceType": "clinic",
-          "npcId": "azure_healer",
-          "marketClass": "service"
-        },
-        {
-          "id": "azure_exchange",
-          "buildingId": "exchange",
-          "name": "Azure Cloud Spirit Stone Exchange",
-          "serviceType": "exchange",
-          "npcId": "azure_exchange_clerk",
-          "marketClass": "exchange",
-          "acceptedCurrencies": ["gold", "spirit_stones"]
-        }
-      ],
-      "npcs": [
-        { "id": "azure_general_merchant", "name": "Merchant Qiu", "occupation": "Mortal goods merchant", "buildingId": "azure_general", "homeId": "azure_servant_home", "workStartHour": 7, "workEndHour": 19, "dialogue": "Even cultivators need rice, rope, and clean cloth." },
-        {
-          "id": "azure_alchemist",
-          "name": "Alchemist Ruan",
-          "occupation": "Alchemist",
-          "realmTier": 2,
-          "craftingDomains": ["alchemy"],
-          "combatStyleOffers": [],
-          "buildingId": "azure_alchemy",
-          "homeId": "azure_cultivator_home",
-          "workStartHour": 8,
-          "workEndHour": 18,
-          "teachingKnowledgeLists": ["basic_plants", "basic_crystals", "intermediate_plants"],
-          "offeredActivityIds": ["alchemy_assistant", "herb_gathering"],
-          "dialogue": "Bring me clean herbs and I will show you what fire can do."
-        },
-        {
-          "id": "azure_forgemaster",
-          "name": "Forge Master Duan",
-          "occupation": "Spirit Forge Master",
-          "realmTier": 2,
-          "craftingDomains": ["forging"],
-          "buildingId": "azure_spirit_forge",
-          "homeId": "azure_cultivator_home",
-          "workStartHour": 8,
-          "workEndHour": 20,
-          "teachingKnowledgeLists": ["basic_ores", "intermediate_ores"],
-          "offeredActivityIds": ["forge_assistant"],
-          "dialogue": "Spirit ore remembers every strike. Make each one count."
-        },
-        { "id": "azure_spirit_merchant", "name": "Merchant Luo", "occupation": "Spirit-stone merchant", "realmTier": 2, "buildingId": "azure_spirit_market", "homeId": "azure_cultivator_home", "workStartHour": 8, "workEndHour": 19, "dialogue": "Do not touch the crystals unless you can pay for the burn." },
-        {
-          "id": "azure_librarian",
-          "name": "Archivist Ning",
-          "occupation": "Technique Archivist",
-          "realmTier": 2,
-          "buildingId": "azure_library",
-          "homeId": "azure_cultivator_home",
-          "workStartHour": 9,
-          "workEndHour": 18,
-          "teachingKnowledgeLists": ["basic_plants", "basic_ores", "basic_beasts", "basic_crystals", "intermediate_plants", "intermediate_ores", "intermediate_beasts", "intermediate_crystals"],
-          "dialogue": "Every manual is a locked door. The fee is the key."
-        },
-        {
-          "id": "azure_method_seller",
-          "name": "Keeper Sui",
-          "occupation": "Method Repository Keeper",
-          "realmTier": 3,
-          "buildingId": "azure_method_shop",
-          "homeId": "azure_cultivator_home",
-          "workStartHour": 8,
-          "workEndHour": 18,
-          "methodOffers": [{ "methodId": "world_root", "quality": "Profound", "price": 500, "currency": "spirit_stones", "minimumFavor": 40 }],
-          "dialogue": "Methods are not sold. They are entrusted, and entrusted only to the proven."
-        },
-        {
-          "id": "azure_weapon_master",
-          "name": "Elder Wei",
-          "occupation": "Weapon Hall Master",
-          "fightingGroup": "Azure Cloud Martial Hall",
-          "combatStyleLevels": { "sword": 6, "dagger": 5, "spear": 4, "bare_fist": 3 },
-          "combatStyleOffers": [
-            { "styleId": "sword", "maximumRank": 6, "trainingCurrency": "spirit_stones", "trainingCostPerHour": 1, "lessonCurrency": "spirit_stones", "baseLessonCost": 20, "techniqueLessonCosts": { "sword_cleave": 20, "sword_guard": 35 } },
-            { "styleId": "dagger", "maximumRank": 5, "trainingCurrency": "spirit_stones", "trainingCostPerHour": 1, "lessonCurrency": "spirit_stones", "baseLessonCost": 20, "techniqueLessonCosts": { "dagger_feint": 20, "shadow_execution": 35 } },
-            { "styleId": "spear", "maximumRank": 4, "trainingCurrency": "gold", "trainingCostPerHour": 2, "lessonCurrency": "gold", "baseLessonCost": 100, "techniqueLessonCosts": { "spear_sweep": 100, "piercing_dragon": 180 } },
-            { "styleId": "bare_fist", "maximumRank": 3, "trainingCurrency": "gold", "trainingCostPerHour": 2, "lessonCurrency": "gold", "baseLessonCost": 80, "techniqueLessonCosts": { "iron_fist": 80, "flowing_counter": 140 } }
-          ],
-          "combatAiTier": "tactical",
-          "realmTier": 2,
-          "buildingId": "azure_weapon_hall",
-          "homeId": "azure_cultivator_home",
-          "workStartHour": 6,
-          "workEndHour": 20,
-          "dialogue": "Mortal drills and immortal arts share a floor, not a price."
-        },
-        {
-          "id": "azure_elemental_master",
-          "name": "Flamekeeper Xie",
-          "occupation": "Elemental Hall Master",
-          "fightingGroup": "Vermilion Flame Society",
-          "combatStyleLevels": { "fire": 5, "water": 4, "lightning": 4 },
-          "combatStyleOffers": [
-            { "styleId": "fire", "maximumRank": 5, "trainingCurrency": "spirit_stones", "trainingCostPerHour": 2, "lessonCurrency": "spirit_stones", "baseLessonCost": 30, "techniqueLessonCosts": { "fire_serpent_palm": 30, "blazing_soul": 50 } },
-            { "styleId": "water", "maximumRank": 4, "trainingCurrency": "spirit_stones", "trainingCostPerHour": 2, "lessonCurrency": "spirit_stones", "baseLessonCost": 25, "techniqueLessonCosts": { "flowing_water_guard": 25, "tidal_redirection": 45 } },
-            { "styleId": "lightning", "maximumRank": 4, "trainingCurrency": "spirit_stones", "trainingCostPerHour": 2, "lessonCurrency": "spirit_stones", "baseLessonCost": 25, "techniqueLessonCosts": { "thunder_step": 25, "heavenly_lance": 45 } }
-          ],
-          "combatAiTier": "genius",
-          "realmTier": 3,
-          "buildingId": "azure_elemental_hall",
-          "homeId": "azure_cultivator_home",
-          "workStartHour": 7,
-          "workEndHour": 21,
-          "dialogue": "Fire answers discipline. Water answers patience. Lightning answers neither."
-        },
-        { "id": "azure_mission_steward", "name": "Steward Han", "occupation": "Sect Mission Steward", "realmTier": 1, "buildingId": "azure_mission", "homeId": "azure_cultivator_home", "workStartHour": 7, "workEndHour": 19, "offeredActivityIds": ["beast_culling", "escort_mission", "sect_patrol", "formation_cleaning"], "dialogue": "The sect pays in stones. It expects results in blood and sweat." },
-        { "id": "azure_auctioneer", "name": "Auctioneer Bai", "occupation": "Auctioneer", "realmTier": 2, "buildingId": "azure_auction", "homeId": "azure_cultivator_home", "workStartHour": 10, "workEndHour": 20, "dialogue": "Rare things go to the patient and the wealthy. Usually the wealthy." },
-        { "id": "azure_innkeeper", "name": "Auntie Rong", "occupation": "Innkeeper", "buildingId": "azure_tavern", "homeId": "azure_servant_home", "workStartHour": 8, "workEndHour": 24, "dialogue": "Rooms are gold. Questions about cultivation are extra." },
-        { "id": "azure_town_clerk", "name": "Clerk Xu", "occupation": "Town Clerk", "realmTier": 1, "buildingId": "azure_town_hall", "homeId": "azure_cultivator_home", "workStartHour": 8, "workEndHour": 18, "offeredActivityIds": ["herb_gathering", "alchemy_assistant", "forge_assistant"], "dialogue": "Civic work is mortal gold. Sect work is spirit stones. Choose accordingly." },
-        { "id": "azure_healer", "name": "Healer Ming", "occupation": "Cultivator Healer", "realmTier": 2, "buildingId": "azure_clinic", "homeId": "azure_cultivator_home", "workStartHour": 7, "workEndHour": 20, "dialogue": "Mortal medicine, spirit medicine, or quiet rest. All cost something." },
-        { "id": "azure_exchange_clerk", "name": "Exchange Clerk Feng", "occupation": "Spirit-stone Exchange Clerk", "realmTier": 1, "buildingId": "azure_exchange", "homeId": "azure_cultivator_home", "workStartHour": 9, "workEndHour": 20, "dialogue": "The rate is posted. Do not ask for a mortal discount." }
-      ]
-    }
-  ]
+    "schemaVersion":  1,
+    "towns":  [
+                  {
+                      "id":  "green_river_town",
+                      "name":  "Green River Village",
+                      "description":  "A small river-valley village of farmers, millers, and militia. Life is measured in harvests, not cultivation realms.",
+                      "tierId":  "mortal_village",
+                      "population":  420,
+                      "wealthLevel":  "poor",
+                      "securityLevel":  "militia",
+                      "ambientQi":  0.1,
+                      "jobBoardActivityIds":  [
+                                                  "farming",
+                                                  "plant_tending",
+                                                  "mill_work",
+                                                  "woodcutting",
+                                                  "mining",
+                                                  "hauling",
+                                                  "guarding",
+                                                  "courier",
+                                                  "ring_fighting",
+                                                  "shopkeeping",
+                                                  "fishing"
+                                              ],
+                      "travelHours":  {
+                                          "cloudstep_market":  4,
+                                          "azure_cloud_city":  14
+                                      },
+                      "buildings":  [
+                                        {
+                                            "id":  "green_river_general",
+                                            "buildingId":  "general_store",
+                                            "name":  "Green River General Store",
+                                            "serviceType":  "general_store",
+                                            "npcId":  "green_river_merchant",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "travel_ration",
+                                                                 "cloth_vest",
+                                                                 "padded_hood",
+                                                                 "crude_hoe",
+                                                                 "crude_knife",
+                                                                 "crude_axe",
+                                                                 "crude_pick",
+                                                                 "herb_knife",
+                                                                 "field_hoe",
+                                                                 "travel_cauldron",
+                                                                 "crude_cauldron"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "green_river_armory",
+                                            "buildingId":  "armorer",
+                                            "name":  "Riverwatch Armorer",
+                                            "serviceType":  "armorer",
+                                            "npcId":  "green_river_armorer",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "padded_hood",
+                                                                 "cloth_vest",
+                                                                 "leather_vest",
+                                                                 "scale_coat"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "green_river_forge",
+                                            "buildingId":  "weaponsmith",
+                                            "name":  "River Forge",
+                                            "serviceType":  "weaponsmith",
+                                            "npcId":  "green_river_weaponsmith",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "wooden_sword",
+                                                                 "iron_sword",
+                                                                 "iron_dagger",
+                                                                 "crude_spear",
+                                                                 "spear",
+                                                                 "short_bow"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "green_river_library",
+                                            "buildingId":  "library",
+                                            "name":  "Village Archive",
+                                            "serviceType":  "library",
+                                            "npcId":  "green_river_librarian",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "skill_iron_strike",
+                                                                 "skill_rising_spear",
+                                                                 "skill_push_ups"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "green_river_tavern",
+                                            "buildingId":  "tavern",
+                                            "name":  "The Willow Cup",
+                                            "serviceType":  "tavern",
+                                            "npcId":  "green_river_tavernkeeper",
+                                            "marketClass":  "service",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "mealItemId":  "travel_ration",
+                                            "mealPrice":  4,
+                                            "mealCurrency":  "gold",
+                                            "mealHungerReduction":  30,
+                                            "lodgingPrice":  8,
+                                            "lodgingCurrency":  "gold",
+                                            "lodgingHours":  8
+                                        },
+                                        {
+                                            "id":  "green_river_arena",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Green River Martial Hall",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "green_river_trainer",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "physical_training",
+                                                                "ring_fighting"
+                                                            ],
+                                            "fightingGroup":  "River Guard"
+                                        },
+                                        {
+                                            "id":  "green_river_farm",
+                                            "buildingId":  "farm_plot",
+                                            "name":  "Willow Field",
+                                            "serviceType":  "farm",
+                                            "npcId":  "",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "farming",
+                                                                "plant_tending"
+                                                            ]
+                                        },
+                                        {
+                                            "id":  "green_river_town_hall",
+                                            "buildingId":  "town_hall",
+                                            "name":  "Green River Town Hall",
+                                            "serviceType":  "town_hall",
+                                            "npcId":  "green_river_steward",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "green_river_clinic",
+                                            "buildingId":  "clinic",
+                                            "name":  "Green River Clinic",
+                                            "serviceType":  "clinic",
+                                            "npcId":  "green_river_healer",
+                                            "marketClass":  "service"
+                                        }
+                                    ],
+                      "npcs":  [
+                                   {
+                                       "id":  "green_river_merchant",
+                                       "name":  "Lian Mei",
+                                       "occupation":  "General-store merchant",
+                                       "buildingId":  "green_river_general",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  18,
+                                       "dialogue":  "Dry goods, travel food, and a fair price."
+                                   },
+                                   {
+                                       "id":  "green_river_armorer",
+                                       "name":  "Bao Zhen",
+                                       "occupation":  "Armorer",
+                                       "buildingId":  "green_river_armory",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  18,
+                                       "dialogue":  "Leather for the road. Scales for the foolish."
+                                   },
+                                   {
+                                       "id":  "green_river_weaponsmith",
+                                       "name":  "Fen Rui",
+                                       "occupation":  "Weaponsmith",
+                                       "buildingId":  "green_river_forge",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  19,
+                                       "dialogue":  "A blade is only as honest as its balance."
+                                   },
+                                   {
+                                       "id":  "green_river_librarian",
+                                       "name":  "Shu Qing",
+                                       "occupation":  "Archivist",
+                                       "buildingId":  "green_river_library",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  9,
+                                       "workEndHour":  17,
+                                       "dialogue":  "Mind the margins. Some of them bite back."
+                                   },
+                                   {
+                                       "id":  "green_river_tavernkeeper",
+                                       "name":  "Old Man Luo",
+                                       "occupation":  "Tavernkeeper",
+                                       "buildingId":  "green_river_tavern",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  10,
+                                       "workEndHour":  24,
+                                       "dialogue":  "Sit. Eat. The river will still be loud tomorrow."
+                                   },
+                                   {
+                                       "id":  "green_river_resident_1",
+                                       "name":  "Auntie Fang",
+                                       "occupation":  "Resident",
+                                       "buildingId":  "",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  21,
+                                       "dialogue":  "The ferry runs late when the mist is thick."
+                                   },
+                                   {
+                                       "id":  "green_river_resident_2",
+                                       "name":  "Little Jun",
+                                       "occupation":  "Resident",
+                                       "buildingId":  "",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  21,
+                                       "dialogue":  "I saw a fish with silver scales this morning!"
+                                   },
+                                   {
+                                       "id":  "green_river_trainer",
+                                       "name":  "Instructor Bai",
+                                       "occupation":  "Militia Instructor",
+                                       "fightingGroup":  "River Guard",
+                                       "combatStyleLevels":  {
+                                                                 "bare_fist":  2,
+                                                                 "spear":  3
+                                                             },
+                                       "combatStyleOffers":  [
+                                                                 {
+                                                                     "styleId":  "bare_fist",
+                                                                     "maximumRank":  2,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  1,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  25,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "iron_fist":  25,
+                                                                                                  "flowing_counter":  45
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "spear",
+                                                                     "maximumRank":  3,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  1,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  35,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "spear_sweep":  35,
+                                                                                                  "piercing_dragon":  60
+                                                                                              }
+                                                                 }
+                                                             ],
+                                       "combatAiTier":  "trained",
+                                       "realmTier":  0,
+                                       "buildingId":  "green_river_arena",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Hold the line. Then break theirs."
+                                   },
+                                   {
+                                       "id":  "green_river_steward",
+                                       "name":  "Steward Qiao",
+                                       "occupation":  "Town Clerk",
+                                       "buildingId":  "green_river_town_hall",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "guarding",
+                                                                  "hauling"
+                                                              ],
+                                       "dialogue":  "The town pays for steady hands and clear ledgers."
+                                   },
+                                   {
+                                       "id":  "green_river_healer",
+                                       "name":  "Healer Mu",
+                                       "occupation":  "Herbalist and Healer",
+                                       "buildingId":  "green_river_clinic",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  19,
+                                       "dialogue":  "Rest, water, and a bitter tea. Most troubles pass."
+                                   },
+                                   {
+                                       "id":  "green_river_farmer",
+                                       "name":  "Old Chen",
+                                       "occupation":  "Farmer",
+                                       "buildingId":  "green_river_farm",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "farming",
+                                                                  "plant_tending"
+                                                              ],
+                                       "dialogue":  "The soil does not care about your ambitions."
+                                   },
+                                   {
+                                       "id":  "green_river_miller",
+                                       "name":  "Sister Yun",
+                                       "occupation":  "Miller",
+                                       "buildingId":  "green_river_general",
+                                       "homeId":  "riverside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  17,
+                                       "offeredActivityIds":  [
+                                                                  "mill_work"
+                                                              ],
+                                       "dialogue":  "Flour dust gets into everything, including your temper."
+                                   }
+                               ]
+                  },
+                  {
+                      "id":  "cloudstep_market",
+                      "name":  "Cloudstep City",
+                      "description":  "A large cliffside trade city of merchants, caravan yards, and crowded markets. Spirit stones exist here, but only the wealthy or the very lucky ever touch them.",
+                      "tierId":  "mortal_city",
+                      "population":  24000,
+                      "wealthLevel":  "wealthy",
+                      "securityLevel":  "city watch",
+                      "ambientQi":  0.5,
+                      "jobBoardActivityIds":  [
+                                                  "dock_work",
+                                                  "hauling",
+                                                  "caravan_guard",
+                                                  "market_porter",
+                                                  "construction",
+                                                  "city_watch",
+                                                  "clerk_work",
+                                                  "courier",
+                                                  "guarding",
+                                                  "ring_fighting",
+                                                  "shopkeeping",
+                                                  "fishing"
+                                              ],
+                      "travelHours":  {
+                                          "green_river_town":  4,
+                                          "azure_cloud_city":  10
+                                      },
+                      "buildings":  [
+                                        {
+                                            "id":  "cloudstep_general",
+                                            "buildingId":  "general_store",
+                                            "name":  "Cloudstep Provisions",
+                                            "serviceType":  "general_store",
+                                            "npcId":  "cloudstep_merchant",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "travel_ration",
+                                                                 "cloth_vest",
+                                                                 "padded_hood",
+                                                                 "crude_hoe",
+                                                                 "crude_knife",
+                                                                 "crude_axe",
+                                                                 "crude_pick",
+                                                                 "herb_knife",
+                                                                 "field_hoe",
+                                                                 "smith_hammer",
+                                                                 "iron_ore",
+                                                                 "copper_ore",
+                                                                 "beast_hide"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "cloudstep_market",
+                                            "buildingId":  "market",
+                                            "name":  "Cloudstep Market",
+                                            "serviceType":  "market",
+                                            "npcId":  "cloudstep_marketkeeper",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "travel_ration",
+                                                                 "herb_knife",
+                                                                 "field_hoe",
+                                                                 "smith_hammer",
+                                                                 "iron_ore",
+                                                                 "copper_ore",
+                                                                 "beast_hide"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "cloudstep_armory",
+                                            "buildingId":  "armorer",
+                                            "name":  "Cloudstep Armory",
+                                            "serviceType":  "armorer",
+                                            "npcId":  "cloudstep_armorer",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "padded_hood",
+                                                                 "cloth_vest",
+                                                                 "leather_vest",
+                                                                 "scale_coat"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "cloudstep_weapons",
+                                            "buildingId":  "weaponsmith",
+                                            "name":  "Skyfall Weapons",
+                                            "serviceType":  "weaponsmith",
+                                            "npcId":  "cloudstep_weaponsmith",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "wooden_sword",
+                                                                 "iron_sword",
+                                                                 "iron_dagger",
+                                                                 "crude_spear",
+                                                                 "spear",
+                                                                 "short_bow"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "cloudstep_library",
+                                            "buildingId":  "library",
+                                            "name":  "Cloudstep Library",
+                                            "serviceType":  "library",
+                                            "npcId":  "cloudstep_librarian",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "skill_iron_strike",
+                                                                 "skill_rising_spear",
+                                                                 "skill_push_ups"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "cloudstep_tavern",
+                                            "buildingId":  "tavern",
+                                            "name":  "The Azure Lantern",
+                                            "serviceType":  "tavern",
+                                            "npcId":  "cloudstep_tavernkeeper",
+                                            "marketClass":  "service",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "mealItemId":  "travel_ration",
+                                            "mealPrice":  5,
+                                            "mealCurrency":  "gold",
+                                            "mealHungerReduction":  35,
+                                            "lodgingPrice":  12,
+                                            "lodgingCurrency":  "gold",
+                                            "lodgingHours":  8
+                                        },
+                                        {
+                                            "id":  "cloudstep_sword_arena",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Cloudstep Sword Pavilion",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "cloudstep_swordmaster",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "physical_training",
+                                                                "ring_fighting"
+                                                            ],
+                                            "fightingGroup":  "Cloudstep Sword Society"
+                                        },
+                                        {
+                                            "id":  "cloudstep_farm",
+                                            "buildingId":  "farm_plot",
+                                            "name":  "Cliff Terrace",
+                                            "serviceType":  "farm",
+                                            "npcId":  "",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "farming",
+                                                                "plant_tending"
+                                                            ]
+                                        },
+                                        {
+                                            "id":  "cloudstep_town_hall",
+                                            "buildingId":  "town_hall",
+                                            "name":  "Cloudstep Town Hall",
+                                            "serviceType":  "town_hall",
+                                            "npcId":  "cloudstep_steward",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "cloudstep_clinic",
+                                            "buildingId":  "clinic",
+                                            "name":  "Cloudstep Clinic",
+                                            "serviceType":  "clinic",
+                                            "npcId":  "cloudstep_healer",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "cloudstep_exchange",
+                                            "buildingId":  "exchange",
+                                            "name":  "Golden Scale Exchange",
+                                            "serviceType":  "exchange",
+                                            "npcId":  "cloudstep_exchange_clerk",
+                                            "marketClass":  "exchange",
+                                            "acceptedCurrencies":  [
+                                                                       "gold",
+                                                                       "spirit_stones"
+                                                                   ]
+                                        },
+                                        {
+                                            "id":  "cloudstep_curiosity",
+                                            "buildingId":  "general_store",
+                                            "name":  "The Quiet Lantern",
+                                            "serviceType":  "spirit_vendor",
+                                            "npcId":  "cloudstep_retired_cultivator",
+                                            "marketClass":  "private_cultivator",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "healing_pill",
+                                                                 "qi_pill",
+                                                                 "spirit_stone_shard",
+                                                                 "magicite_core",
+                                                                 "iron_cauldron"
+                                                             ]
+                                        }
+                                    ],
+                      "npcs":  [
+                                   {
+                                       "id":  "cloudstep_merchant",
+                                       "name":  "Ye Lan",
+                                       "occupation":  "General-store merchant",
+                                       "buildingId":  "cloudstep_general",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  19,
+                                       "dialogue":  "Everything here came up the cliff. That is why it costs more."
+                                   },
+                                   {
+                                       "id":  "cloudstep_marketkeeper",
+                                       "name":  "Auntie Shao",
+                                       "occupation":  "Market keeper",
+                                       "buildingId":  "cloudstep_market",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "market_porter"
+                                                              ],
+                                       "dialogue":  "Keep your hands where I can see them and your coin where I can hear it."
+                                   },
+                                   {
+                                       "id":  "cloudstep_armorer",
+                                       "name":  "Guo Shan",
+                                       "occupation":  "Armorer",
+                                       "buildingId":  "cloudstep_armory",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  18,
+                                       "dialogue":  "Leather for the road. Steel for the ambitious."
+                                   },
+                                   {
+                                       "id":  "cloudstep_weaponsmith",
+                                       "name":  "Rin Tao",
+                                       "occupation":  "Weaponsmith",
+                                       "buildingId":  "cloudstep_weapons",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Bows for distance. Blades for those who like to be close."
+                                   },
+                                   {
+                                       "id":  "cloudstep_librarian",
+                                       "name":  "Master Wen",
+                                       "occupation":  "Librarian",
+                                       "buildingId":  "cloudstep_library",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  9,
+                                       "workEndHour":  16,
+                                       "dialogue":  "A manual is a promise. Reading it does not make you worthy."
+                                   },
+                                   {
+                                       "id":  "cloudstep_tavernkeeper",
+                                       "name":  "Sister Bai",
+                                       "occupation":  "Tavernkeeper",
+                                       "buildingId":  "cloudstep_tavern",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  10,
+                                       "workEndHour":  24,
+                                       "dialogue":  "The lantern stays lit for travelers. Mostly."
+                                   },
+                                   {
+                                       "id":  "cloudstep_resident_1",
+                                       "name":  "Hua Lin",
+                                       "occupation":  "Resident",
+                                       "buildingId":  "",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  21,
+                                       "dialogue":  "The wind sounds different before a storm."
+                                   },
+                                   {
+                                       "id":  "cloudstep_resident_2",
+                                       "name":  "Young Bo",
+                                       "occupation":  "Resident",
+                                       "buildingId":  "",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  21,
+                                       "dialogue":  "When I grow up, I am going to fly without a talisman."
+                                   },
+                                   {
+                                       "id":  "cloudstep_swordmaster",
+                                       "name":  "Swordmaster Lin",
+                                       "occupation":  "Sword Pavilion Master",
+                                       "fightingGroup":  "Cloudstep Sword Society",
+                                       "combatStyleLevels":  {
+                                                                 "sword":  4,
+                                                                 "dagger":  4
+                                                             },
+                                       "combatStyleOffers":  [
+                                                                 {
+                                                                     "styleId":  "sword",
+                                                                     "maximumRank":  4,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  60,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "sword_cleave":  60,
+                                                                                                  "sword_guard":  90
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "dagger",
+                                                                     "maximumRank":  4,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  60,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "dagger_feint":  60,
+                                                                                                  "shadow_execution":  90
+                                                                                              }
+                                                                 }
+                                                             ],
+                                       "combatAiTier":  "tactical",
+                                       "realmTier":  0,
+                                       "buildingId":  "cloudstep_sword_arena",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  20,
+                                       "dialogue":  "The blade is honest only while the wrist is calm."
+                                   },
+                                   {
+                                       "id":  "cloudstep_steward",
+                                       "name":  "Steward Ru",
+                                       "occupation":  "Town Clerk",
+                                       "buildingId":  "cloudstep_town_hall",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "clerk_work",
+                                                                  "courier"
+                                                              ],
+                                       "dialogue":  "The cliff roads are never quiet for long."
+                                   },
+                                   {
+                                       "id":  "cloudstep_healer",
+                                       "name":  "Physician Gao",
+                                       "occupation":  "Physician",
+                                       "buildingId":  "cloudstep_clinic",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Pay for the medicine, not the sermon."
+                                   },
+                                   {
+                                       "id":  "cloudstep_exchange_clerk",
+                                       "name":  "Clerk Su",
+                                       "occupation":  "Exchange clerk",
+                                       "buildingId":  "cloudstep_exchange",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  9,
+                                       "workEndHour":  18,
+                                       "dialogue":  "Gold in, stone out. The rate is the rate."
+                                   },
+                                   {
+                                       "id":  "cloudstep_retired_cultivator",
+                                       "name":  "Old Master Shen",
+                                       "occupation":  "Retired cultivator",
+                                       "realmTier":  1,
+                                       "buildingId":  "cloudstep_curiosity",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  10,
+                                       "workEndHour":  16,
+                                       "dialogue":  "I have one pill, one shard, and very little patience.",
+                                       "methodOffers":  [
+                                                            {
+                                                                "methodId":  "azure_breath",
+                                                                "quality":  "Common",
+                                                                "price":  150,
+                                                                "currency":  "gold",
+                                                                "minimumFavor":  10
+                                                            }
+                                                        ]
+                                   },
+                                   {
+                                       "id":  "cloudstep_patron",
+                                       "name":  "Wandering Cultivator Yue",
+                                       "occupation":  "Wandering cultivator",
+                                       "realmTier":  1,
+                                       "buildingId":  "",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  20,
+                                       "offeredActivityIds":  [
+                                                                  "spirit_beast_material"
+                                                              ],
+                                       "dialogue":  "Bring me the beast\u0027s core and I will make it worth your while."
+                                   },
+                                   {
+                                       "id":  "cloudstep_dockmaster",
+                                       "name":  "Foreman Dai",
+                                       "occupation":  "Dock foreman",
+                                       "buildingId":  "cloudstep_market",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "dock_work",
+                                                                  "caravan_guard"
+                                                              ],
+                                       "dialogue":  "The wagons do not load themselves."
+                                   }
+                               ]
+                  },
+                  {
+                      "id":  "azure_cloud_city",
+                      "name":  "Azure Cloud City",
+                      "description":  "A cultivator city built around the Azure Cloud Sect\u0027s lower halls. Spirit stones move freely here, and the markets serve realms far beyond mortal reach.",
+                      "tierId":  "cultivator_city",
+                      "population":  31000,
+                      "wealthLevel":  "cultivator trade hub",
+                      "securityLevel":  "sect patrol",
+                      "ambientQi":  2.0,
+                      "jobBoardActivityIds":  [
+                                                  "herb_gathering",
+                                                  "beast_culling",
+                                                  "escort_mission",
+                                                  "alchemy_assistant",
+                                                  "forge_assistant",
+                                                  "sect_patrol",
+                                                  "formation_cleaning",
+                                                  "construction",
+                                                  "market_porter",
+                                                  "fishing"
+                                              ],
+                      "travelHours":  {
+                                          "green_river_town":  14,
+                                          "cloudstep_market":  10
+                                      },
+                      "buildings":  [
+                                        {
+                                            "id":  "azure_general",
+                                            "buildingId":  "general_store",
+                                            "name":  "Azure Cloud General Store",
+                                            "serviceType":  "general_store",
+                                            "npcId":  "azure_general_merchant",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "travel_ration",
+                                                                 "cloth_vest",
+                                                                 "padded_hood",
+                                                                 "crude_hoe",
+                                                                 "crude_knife",
+                                                                 "crude_axe",
+                                                                 "crude_pick",
+                                                                 "herb_knife",
+                                                                 "field_hoe",
+                                                                 "smith_hammer"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "azure_alchemy",
+                                            "buildingId":  "alchemy_pavilion",
+                                            "name":  "Azure Cloud Alchemy Pavilion",
+                                            "serviceType":  "alchemist",
+                                            "npcId":  "azure_alchemist",
+                                            "marketClass":  "cultivator_public",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "spirit_ginseng",
+                                                                 "fire_pepper",
+                                                                 "moon_lotus",
+                                                                 "beast_bloodvine",
+                                                                 "frost_dew",
+                                                                 "ember_herb",
+                                                                 "healing_pill",
+                                                                 "qi_pill",
+                                                                 "focus_pill",
+                                                                 "detox_pill",
+                                                                 "soul_nourish_pill",
+                                                                 "breakthrough_pill",
+                                                                 "spirit_condensation_pill",
+                                                                 "star_cauldron",
+                                                                 "heavenly_cauldron",
+                                                                 "jade_cauldron"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "azure_spirit_forge",
+                                            "buildingId":  "spirit_forge",
+                                            "name":  "Azure Cloud Spirit Forge",
+                                            "serviceType":  "spirit_forge",
+                                            "npcId":  "azure_forgemaster",
+                                            "marketClass":  "cultivator_public",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "jade_fan",
+                                                                 "jade_robe",
+                                                                 "spirit_guard",
+                                                                 "flame_rune",
+                                                                 "ward_rune"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "azure_spirit_market",
+                                            "buildingId":  "spirit_market",
+                                            "name":  "Azure Cloud Spirit Material Market",
+                                            "serviceType":  "spirit_market",
+                                            "npcId":  "azure_spirit_merchant",
+                                            "marketClass":  "cultivator_public",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "spirit_stone_shard",
+                                                                 "magicite_core",
+                                                                 "spirit_stone_dust",
+                                                                 "starforged_ore",
+                                                                 "voidbeast_hide",
+                                                                 "nascent_core_crystal",
+                                                                 "nascent_soul_lotus"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "azure_library",
+                                            "buildingId":  "library",
+                                            "name":  "Azure Cloud Technique Library",
+                                            "serviceType":  "library",
+                                            "npcId":  "azure_librarian",
+                                            "marketClass":  "cultivator_public",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "skill_flame_palm",
+                                                                 "skill_shadow_cut",
+                                                                 "skill_thunder_lance",
+                                                                 "skill_stone_guard",
+                                                                 "skill_water_veil",
+                                                                 "skill_soul_lantern",
+                                                                 "skill_wind_step",
+                                                                 "skill_mirror_aegis",
+                                                                 "codex_basic_plants",
+                                                                 "codex_basic_ores",
+                                                                 "codex_basic_beasts",
+                                                                 "codex_basic_crystals",
+                                                                 "codex_intermediate_plants",
+                                                                 "codex_intermediate_ores",
+                                                                 "codex_intermediate_beasts",
+                                                                 "codex_intermediate_crystals",
+                                                                 "method_ember_cycle_manual",
+                                                                 "method_moonlit_script_manual"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "azure_weapon_hall",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Azure Cloud Weapon Hall",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "azure_weapon_master",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "physical_training",
+                                                                "ring_fighting"
+                                                            ],
+                                            "fightingGroup":  "Azure Cloud Martial Hall"
+                                        },
+                                        {
+                                            "id":  "azure_elemental_hall",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Azure Cloud Elemental Hall",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "azure_elemental_master",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "physical_training"
+                                                            ],
+                                            "fightingGroup":  "Azure Cloud Elemental Hall"
+                                        },
+                                        {
+                                            "id":  "azure_cultivation",
+                                            "buildingId":  "cultivation_chamber",
+                                            "name":  "Azure Cloud Cultivation Chamber",
+                                            "serviceType":  "cultivation_chamber",
+                                            "npcId":  "",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "azure_method_shop",
+                                            "buildingId":  "method_shop",
+                                            "name":  "Azure Method Repository",
+                                            "serviceType":  "method_shop",
+                                            "npcId":  "azure_method_seller",
+                                            "marketClass":  "cultivator_public",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "method_void_step_manual",
+                                                                 "method_astral_light_manual",
+                                                                 "method_world_root_manual",
+                                                                 "root_elixir"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "azure_mission",
+                                            "buildingId":  "sect_mission_hall",
+                                            "name":  "Azure Cloud Mission Hall",
+                                            "serviceType":  "mission_hall",
+                                            "npcId":  "azure_mission_steward",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "azure_auction",
+                                            "buildingId":  "market",
+                                            "name":  "Azure Cloud Auction House",
+                                            "serviceType":  "market",
+                                            "npcId":  "azure_auctioneer",
+                                            "marketClass":  "cultivator_public",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "nascent_qi_pill",
+                                                                 "nascent_star_blade",
+                                                                 "nascent_void_robe",
+                                                                 "starforged_ore",
+                                                                 "voidbeast_hide",
+                                                                 "nascent_core_crystal",
+                                                                 "nascent_soul_lotus"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "azure_tavern",
+                                            "buildingId":  "tavern",
+                                            "name":  "The Cloud Rest Inn",
+                                            "serviceType":  "tavern",
+                                            "npcId":  "azure_innkeeper",
+                                            "marketClass":  "service",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "mealItemId":  "travel_ration",
+                                            "mealPrice":  6,
+                                            "mealCurrency":  "gold",
+                                            "mealHungerReduction":  40,
+                                            "lodgingPrice":  20,
+                                            "lodgingCurrency":  "gold",
+                                            "lodgingHours":  8
+                                        },
+                                        {
+                                            "id":  "azure_town_hall",
+                                            "buildingId":  "town_hall",
+                                            "name":  "Azure Cloud Town Hall",
+                                            "serviceType":  "town_hall",
+                                            "npcId":  "azure_town_clerk",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "azure_clinic",
+                                            "buildingId":  "clinic",
+                                            "name":  "Azure Cloud Healing Hall",
+                                            "serviceType":  "clinic",
+                                            "npcId":  "azure_healer",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "azure_exchange",
+                                            "buildingId":  "exchange",
+                                            "name":  "Azure Cloud Spirit Stone Exchange",
+                                            "serviceType":  "exchange",
+                                            "npcId":  "azure_exchange_clerk",
+                                            "marketClass":  "exchange",
+                                            "acceptedCurrencies":  [
+                                                                       "gold",
+                                                                       "spirit_stones"
+                                                                   ]
+                                        }
+                                    ],
+                      "npcs":  [
+                                   {
+                                       "id":  "azure_general_merchant",
+                                       "name":  "Merchant Qiu",
+                                       "occupation":  "Mortal goods merchant",
+                                       "buildingId":  "azure_general",
+                                       "homeId":  "azure_servant_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  19,
+                                       "dialogue":  "Even cultivators need rice, rope, and clean cloth."
+                                   },
+                                   {
+                                       "id":  "azure_alchemist",
+                                       "name":  "Alchemist Ruan",
+                                       "occupation":  "Alchemist",
+                                       "realmTier":  2,
+                                       "craftingDomains":  [
+                                                               "alchemy"
+                                                           ],
+                                       "combatStyleOffers":  [
+
+                                                             ],
+                                       "buildingId":  "azure_alchemy",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  18,
+                                       "teachingKnowledgeLists":  [
+                                                                      "basic_plants",
+                                                                      "basic_crystals",
+                                                                      "intermediate_plants"
+                                                                  ],
+                                       "offeredActivityIds":  [
+                                                                  "alchemy_assistant",
+                                                                  "herb_gathering"
+                                                              ],
+                                       "dialogue":  "Bring me clean herbs and I will show you what fire can do."
+                                   },
+                                   {
+                                       "id":  "azure_forgemaster",
+                                       "name":  "Forge Master Duan",
+                                       "occupation":  "Spirit Forge Master",
+                                       "realmTier":  2,
+                                       "craftingDomains":  [
+                                                               "forging"
+                                                           ],
+                                       "buildingId":  "azure_spirit_forge",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  20,
+                                       "teachingKnowledgeLists":  [
+                                                                      "basic_ores",
+                                                                      "intermediate_ores"
+                                                                  ],
+                                       "offeredActivityIds":  [
+                                                                  "forge_assistant"
+                                                              ],
+                                       "dialogue":  "Spirit ore remembers every strike. Make each one count."
+                                   },
+                                   {
+                                       "id":  "azure_spirit_merchant",
+                                       "name":  "Merchant Luo",
+                                       "occupation":  "Spirit-stone merchant",
+                                       "realmTier":  2,
+                                       "buildingId":  "azure_spirit_market",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  19,
+                                       "dialogue":  "Do not touch the crystals unless you can pay for the burn."
+                                   },
+                                   {
+                                       "id":  "azure_librarian",
+                                       "name":  "Archivist Ning",
+                                       "occupation":  "Technique Archivist",
+                                       "realmTier":  2,
+                                       "buildingId":  "azure_library",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  9,
+                                       "workEndHour":  18,
+                                       "teachingKnowledgeLists":  [
+                                                                      "basic_plants",
+                                                                      "basic_ores",
+                                                                      "basic_beasts",
+                                                                      "basic_crystals",
+                                                                      "intermediate_plants",
+                                                                      "intermediate_ores",
+                                                                      "intermediate_beasts",
+                                                                      "intermediate_crystals"
+                                                                  ],
+                                       "dialogue":  "Every manual is a locked door. The fee is the key."
+                                   },
+                                   {
+                                       "id":  "azure_method_seller",
+                                       "name":  "Keeper Sui",
+                                       "occupation":  "Method Repository Keeper",
+                                       "realmTier":  3,
+                                       "buildingId":  "azure_method_shop",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  18,
+                                       "methodOffers":  [
+                                                            {
+                                                                "methodId":  "world_root",
+                                                                "quality":  "Profound",
+                                                                "price":  500,
+                                                                "currency":  "spirit_stones",
+                                                                "minimumFavor":  40
+                                                            }
+                                                        ],
+                                       "dialogue":  "Methods are not sold. They are entrusted, and entrusted only to the proven."
+                                   },
+                                   {
+                                       "id":  "azure_weapon_master",
+                                       "name":  "Elder Wei",
+                                       "occupation":  "Weapon Hall Master",
+                                       "fightingGroup":  "Azure Cloud Martial Hall",
+                                       "combatStyleLevels":  {
+                                                                 "sword":  6,
+                                                                 "dagger":  5,
+                                                                 "spear":  4,
+                                                                 "bare_fist":  3
+                                                             },
+                                       "combatStyleOffers":  [
+                                                                 {
+                                                                     "styleId":  "sword",
+                                                                     "maximumRank":  6,
+                                                                     "trainingCurrency":  "spirit_stones",
+                                                                     "trainingCostPerHour":  1,
+                                                                     "lessonCurrency":  "spirit_stones",
+                                                                     "baseLessonCost":  20,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "sword_cleave":  20,
+                                                                                                  "sword_guard":  35
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "dagger",
+                                                                     "maximumRank":  5,
+                                                                     "trainingCurrency":  "spirit_stones",
+                                                                     "trainingCostPerHour":  1,
+                                                                     "lessonCurrency":  "spirit_stones",
+                                                                     "baseLessonCost":  20,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "dagger_feint":  20,
+                                                                                                  "shadow_execution":  35
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "spear",
+                                                                     "maximumRank":  4,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  100,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "spear_sweep":  100,
+                                                                                                  "piercing_dragon":  180
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "bare_fist",
+                                                                     "maximumRank":  3,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  80,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "iron_fist":  80,
+                                                                                                  "flowing_counter":  140
+                                                                                              }
+                                                                 }
+                                                             ],
+                                       "combatAiTier":  "tactical",
+                                       "realmTier":  2,
+                                       "buildingId":  "azure_weapon_hall",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Mortal drills and immortal arts share a floor, not a price."
+                                   },
+                                   {
+                                       "id":  "azure_elemental_master",
+                                       "name":  "Flamekeeper Xie",
+                                       "occupation":  "Elemental Hall Master",
+                                       "fightingGroup":  "Vermilion Flame Society",
+                                       "combatStyleLevels":  {
+                                                                 "fire":  5,
+                                                                 "water":  4,
+                                                                 "lightning":  4
+                                                             },
+                                       "combatStyleOffers":  [
+                                                                 {
+                                                                     "styleId":  "fire",
+                                                                     "maximumRank":  5,
+                                                                     "trainingCurrency":  "spirit_stones",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "spirit_stones",
+                                                                     "baseLessonCost":  30,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "fire_serpent_palm":  30,
+                                                                                                  "blazing_soul":  50
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "water",
+                                                                     "maximumRank":  4,
+                                                                     "trainingCurrency":  "spirit_stones",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "spirit_stones",
+                                                                     "baseLessonCost":  25,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "flowing_water_guard":  25,
+                                                                                                  "tidal_redirection":  45
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "lightning",
+                                                                     "maximumRank":  4,
+                                                                     "trainingCurrency":  "spirit_stones",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "spirit_stones",
+                                                                     "baseLessonCost":  25,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "thunder_step":  25,
+                                                                                                  "heavenly_lance":  45
+                                                                                              }
+                                                                 }
+                                                             ],
+                                       "combatAiTier":  "genius",
+                                       "realmTier":  3,
+                                       "buildingId":  "azure_elemental_hall",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  21,
+                                       "dialogue":  "Fire answers discipline. Water answers patience. Lightning answers neither."
+                                   },
+                                   {
+                                       "id":  "azure_mission_steward",
+                                       "name":  "Steward Han",
+                                       "occupation":  "Sect Mission Steward",
+                                       "realmTier":  1,
+                                       "buildingId":  "azure_mission",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  19,
+                                       "offeredActivityIds":  [
+                                                                  "beast_culling",
+                                                                  "escort_mission",
+                                                                  "sect_patrol",
+                                                                  "formation_cleaning"
+                                                              ],
+                                       "dialogue":  "The sect pays in stones. It expects results in blood and sweat."
+                                   },
+                                   {
+                                       "id":  "azure_auctioneer",
+                                       "name":  "Auctioneer Bai",
+                                       "occupation":  "Auctioneer",
+                                       "realmTier":  2,
+                                       "buildingId":  "azure_auction",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  10,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Rare things go to the patient and the wealthy. Usually the wealthy."
+                                   },
+                                   {
+                                       "id":  "azure_innkeeper",
+                                       "name":  "Auntie Rong",
+                                       "occupation":  "Innkeeper",
+                                       "buildingId":  "azure_tavern",
+                                       "homeId":  "azure_servant_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  24,
+                                       "dialogue":  "Rooms are gold. Questions about cultivation are extra."
+                                   },
+                                   {
+                                       "id":  "azure_town_clerk",
+                                       "name":  "Clerk Xu",
+                                       "occupation":  "Town Clerk",
+                                       "realmTier":  1,
+                                       "buildingId":  "azure_town_hall",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "herb_gathering",
+                                                                  "alchemy_assistant",
+                                                                  "forge_assistant"
+                                                              ],
+                                       "dialogue":  "Civic work is mortal gold. Sect work is spirit stones. Choose accordingly."
+                                   },
+                                   {
+                                       "id":  "azure_healer",
+                                       "name":  "Healer Ming",
+                                       "occupation":  "Cultivator Healer",
+                                       "realmTier":  2,
+                                       "buildingId":  "azure_clinic",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Mortal medicine, spirit medicine, or quiet rest. All cost something."
+                                   },
+                                   {
+                                       "id":  "azure_exchange_clerk",
+                                       "name":  "Exchange Clerk Feng",
+                                       "occupation":  "Spirit-stone Exchange Clerk",
+                                       "realmTier":  1,
+                                       "buildingId":  "azure_exchange",
+                                       "homeId":  "azure_cultivator_home",
+                                       "workStartHour":  9,
+                                       "workEndHour":  20,
+                                       "dialogue":  "The rate is posted. Do not ask for a mortal discount."
+                                   }
+                               ]
+                  }
+              ]
 }

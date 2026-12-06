@@ -95,7 +95,9 @@ public:
     const systems::CraftingKnowledgeEngine& craftingKnowledge() const { return craftingKnowledge_; }
     // Executes a crafting request atomically and applies time, inventory, and
     // knowledge effects. Used by both the command path and the crafting UI.
-    core::CraftResult craft(const core::CraftRequest& request);
+    core::CraftResult craft(core::CraftRequest request);
+    // Human-readable crafting station summary for a domain ("alchemy"/"forging").
+    std::string craftStationInfo(const std::string& domain);
     core::CraftResult previewCraft(const core::CraftRequest& request) const;
     const core::CraftedItemInstance* craftedItem(const std::string& instanceId) const;
     // Material knowledge and discovery.
@@ -195,6 +197,13 @@ private:
                        const std::string& sourceKind);
     bool takeLootEntry(const std::string& entryId, int quantity, std::string& message);
     void discardLootOnTravel();
+    struct CraftStation {
+        bool available{false};
+        int tier{-1};
+        std::string source;
+    };
+    CraftStation resolveCraftStation(const std::string& domain) const;
+    void applyStationQuality(core::CraftResult& result, const CraftStation& station) const;
     int townTierIndex(const std::string& townId) const;
     void generateSiteRooms(core::DiscoveredSiteState& site,
                            const registry::HiddenSiteTemplateDefinition& tmpl,

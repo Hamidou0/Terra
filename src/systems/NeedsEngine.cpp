@@ -86,7 +86,10 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
     needs.hunger += balance_.needs.hungerPerHour * hours * needMultiplier;
 
     if (kind == core::ActivityKind::Sleep) {
-        const double recovery = std::clamp(sleepRecoveryMultiplier, 0.0, 1.0);
+        // Bed quality may exceed 1.0 (finer bed recovers fatigue faster), but
+        // sleep-debt payback never exceeds the plain sheltered rate.
+        const double recovery = std::clamp(sleepRecoveryMultiplier, 0.0, 2.0);
+        const double debtRecovery = std::min(recovery, 1.0);
         needs.physicalFatigue += balance_.needs.sleepPhysicalRecoveryPerHour * hours *
             recovery;
         needs.mentalFatigue += balance_.needs.sleepMentalRecoveryPerHour * hours *
@@ -101,7 +104,7 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
             needs.hoursAwake = 0.0;
         } else {
             needs.hoursAwake = std::max(0.0, needs.hoursAwake -
-                balance_.needs.sleepDebtRecoveryHoursPerSleepHour * hours * recovery);
+                balance_.needs.sleepDebtRecoveryHoursPerSleepHour * hours * debtRecovery);
         }
     } else {
         needs.consecutiveSleepHours = 0.0;

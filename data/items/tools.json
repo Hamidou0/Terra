@@ -52,7 +52,7 @@
                       "stats":  {
                                     "alchemy":  1
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "gold"
                   },
                   {
                       "id":  "smith_hammer",

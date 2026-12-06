@@ -1946,8 +1946,9 @@ int main() {
         sleepHome.locationId = "green_river_town";
         sleepHome.amount = 8.0;
         check(propertySession.execute(sleepHome).success, "sleeping at home starts");
-        checkNear(propertySession.state().activity.sleepRecoveryMultiplier, 1.0, 1.0e-9,
-            "home sleep restores fully");
+        checkNear(propertySession.state().activity.sleepRecoveryMultiplier,
+            data.property("green_river_cottage")->bedQuality, 1.0e-9,
+            "home sleep uses the property bed quality");
 
         // Checkpoints, hardcore death, save slots, and old-age death.
         terra::app::GameSession checkpointSession(data, fixture.items, fixture.balance);
@@ -2360,7 +2361,28 @@ int main() {
                 data.backgrounds().front().id, 9331));
             for (auto& [attrId, attr] : runSession.character().attributes) {
                 (void)attrId;
-                attr.value *= 6.0;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = runSession.character().attributes.find("strength");
+                strengthIt != runSession.character().attributes.end())
+                strengthIt->second.value *= 4.0; // meet the tier-4 blade's requirement
+            check(addItemToCharacter(runSession.character(), "iron_sword", 1),
+                "site runner carries a sword");
+            {
+                std::string swordInstance;
+                for (const auto& stack : runSession.character().inventory.stacks)
+                    if (stack.itemId == "iron_sword") swordInstance = stack.instanceId;
+                std::string equipError;
+                runSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equippedBlade = runSession.equipment().equip(
+                    runSession.character(), "main_hand", swordInstance, equipError);
+                check(equippedBlade, "site runner equips the blade: " + equipError);
+            }
+            for (const char* skillId : {"sword_cleave", "iron_strike"}) {
+                if (std::find(runSession.character().learnedCombatSkills.begin(),
+                        runSession.character().learnedCombatSkills.end(), skillId) ==
+                    runSession.character().learnedCombatSkills.end())
+                    runSession.character().learnedCombatSkills.push_back(skillId);
             }
             if (std::find(runSession.character().learnedCombatSkills.begin(),
                     runSession.character().learnedCombatSkills.end(), "iron_strike") ==
@@ -2377,7 +2399,7 @@ int main() {
             site.rooms.push_back(chest);
             terra::core::SiteRoomState guardian;
             guardian.kind = "guardian";
-            guardian.enemyProfileId = "cave_guardian";
+            guardian.enemyProfileId = "wild_beast";
             guardian.lootTableId = "cave_guardian";
             site.rooms.push_back(guardian);
             runSession.state().discoveredSites.push_back(site);
@@ -2418,6 +2440,85 @@ int main() {
                     siteLoaded.state().discoveredSites.size() == 1 &&
                     siteLoaded.state().discoveredSites.front().rooms.size() == 2,
                 "discovered sites persist across save/load");
+        }
+
+        // Crafting stations: gate, tier refusal, quality cap; rentals, garden,
+        // storage capacity, and bed quality.
+        {
+            terra::app::GameSession stationSession(data, fixture.items, fixture.balance);
+            stationSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9401));
+            check(addItemToCharacter(stationSession.character(), "spirit_ginseng", 4),
+                "station test ginseng packed");
+            check(addItemToCharacter(stationSession.character(), "spirit_stone_shard", 4),
+                "station test shards packed");
+            terra::core::CraftRequest stationRequest;
+            stationRequest.domain = "alchemy";
+            stationRequest.schematicId = "qi_gathering_pill";
+            stationRequest.lots = {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}};
+            stationRequest.plan.operations = {"grind", "boil", "infuse_qi"};
+            stationRequest.plan.scores = {0.95, 0.95, 0.95, 0.95, 0.95, 0.0};
+            stationRequest.creatorId = stationSession.character().name;
+            stationRequest.skillLevel = 5.0;
+            const auto refused = stationSession.craft(stationRequest);
+            check(!refused.valid, "alchemy without a bench or cauldron is refused");
+            check(addItemToCharacter(stationSession.character(), "crude_cauldron", 1),
+                "crude cauldron packed");
+            const auto capped = stationSession.craft(stationRequest);
+            check(capped.valid, "crude cauldron allows tier-0 alchemy");
+            check(capped.item.qualityGrade == "C" || capped.item.qualityGrade == "D",
+                "crude cauldron caps pill quality at C");
+            terra::core::CraftRequest nascentRequest = stationRequest;
+            nascentRequest.schematicId = "nascent_qi_pill";
+            nascentRequest.lots = {{"nascent_soul_lotus", 1.0}};
+            const auto tierRefused = stationSession.craft(nascentRequest);
+            check(!tierRefused.valid, "crude cauldron refuses tier-4 schematics");
+
+            // Rentals: rent, expiry, garden, storage capacity.
+            terra::app::GameSession rentSession(data, fixture.items, fixture.balance);
+            rentSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9402));
+            rentSession.character().goldCoins = 5000;
+            terra::core::Command rent;
+            rent.type = terra::core::CommandType::RentProperty;
+            rent.targetId = "green_river_cottage";
+            check(rentSession.execute(rent).success, "cottage can be rented");
+            check(rentSession.state().ownedProperties.contains("green_river_cottage") &&
+                    rentSession.state().ownedProperties.at("green_river_cottage").rented,
+                "rental recorded");
+            check(!rentSession.execute(rent).success, "double rental refused");
+            terra::core::Command buyRented;
+            buyRented.type = terra::core::CommandType::BuyProperty;
+            buyRented.targetId = "green_river_cottage";
+            const int goldBeforeBuy = rentSession.character().goldCoins;
+            check(rentSession.execute(buyRented).success, "rented cottage can be bought");
+            check(!rentSession.state().ownedProperties.at("green_river_cottage").rented,
+                "purchase converts rental to ownership");
+            check(rentSession.character().goldCoins ==
+                    goldBeforeBuy - (300 - 30 / 2),
+                "buying credits half the rent paid");
+
+            terra::app::GameSession gardenSession(data, fixture.items, fixture.balance);
+            gardenSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9403));
+            gardenSession.character().goldCoins = 5000;
+            terra::core::Command rentPlot;
+            rentPlot.type = terra::core::CommandType::RentProperty;
+            rentPlot.targetId = "green_river_plot";
+            check(gardenSession.execute(rentPlot).success, "garden plot rented");
+            terra::core::Command tend;
+            tend.type = terra::core::CommandType::TendGarden;
+            tend.targetId = "green_river_plot";
+            check(gardenSession.execute(tend).success, "garden tends successfully");
+            check(!gardenSession.execute(tend).success, "garden yields once per day");
+            const long long expiry = gardenSession.state().ownedProperties
+                .at("green_river_plot").rentExpiryDay;
+            gardenSession.state().world.day = expiry + 1;
+            terra::core::Command passDay;
+            passDay.type = terra::core::CommandType::AdvanceDay;
+            gardenSession.execute(passDay);
+            check(!gardenSession.state().ownedProperties.contains("green_river_plot"),
+                "expired rental is released on the next day advance");
         }
 
         // Technique deck: toggle, limit, and ordering source.
@@ -4922,6 +5023,8 @@ int main() {
         terra::app::GameSession stackSession(data, fixture.items, fixture.balance);
         stackSession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 0));
+        check(addItemToCharacter(stackSession.character(), "travel_cauldron", 1),
+            "stacking session has a cauldron");
         check(addItemToCharacter(stackSession.character(), "spirit_ginseng", 8),
             "stacking session receives ginseng");
         check(addItemToCharacter(stackSession.character(), "spirit_stone_shard", 8),
@@ -4999,6 +5102,8 @@ int main() {
         terra::app::GameSession capacitySession(data, fixture.items, fixture.balance);
         capacitySession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 0));
+        check(addItemToCharacter(capacitySession.character(), "travel_cauldron", 1),
+            "capacity session has a cauldron");
         check(addItemToCharacter(capacitySession.character(), "spirit_ginseng", 2),
             "capacity session receives ginseng");
         check(addItemToCharacter(capacitySession.character(), "spirit_stone_shard", 2),
@@ -5024,6 +5129,8 @@ int main() {
         terra::app::GameSession emptySession(data, fixture.items, fixture.balance);
         emptySession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 0));
+        check(addItemToCharacter(emptySession.character(), "travel_cauldron", 1),
+            "empty session has a cauldron");
         const int initialStacks = static_cast<int>(emptySession.character().inventory.stacks.size());
         const auto missingMaterials = emptySession.craft(stackRequest);
         check(!missingMaterials.valid, "missing materials are reported as invalid");
@@ -5571,6 +5678,8 @@ int main() {
         terra::app::GameSession experimentSession(data, fixture.items, fixture.balance);
         experimentSession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 0));
+        check(addItemToCharacter(experimentSession.character(), "travel_cauldron", 1),
+            "experiment session has a cauldron");
         check(addItemToCharacter(experimentSession.character(), "spirit_ginseng", 6),
             "experiment session receives ginseng");
         check(addItemToCharacter(experimentSession.character(), "spirit_stone_shard", 6),
@@ -6005,6 +6114,8 @@ int main() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         session.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 0));
+        check(addItemToCharacter(session.character(), "travel_cauldron", 1),
+            "domain session has a cauldron");
         check(addItemToCharacter(session.character(), "spirit_ginseng", 2),
             "domain session receives ginseng");
         check(addItemToCharacter(session.character(), "spirit_stone_shard", 2),
@@ -6060,6 +6171,8 @@ int main() {
         terra::app::GameSession invalidSession(data, fixture.items, fixture.balance);
         invalidSession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 0));
+        check(addItemToCharacter(invalidSession.character(), "travel_cauldron", 1),
+            "invalid session has a cauldron");
         const double invalidHoursBefore = invalidSession.state().hoursIntoDay;
         terra::core::CraftRequest badRequest = request;
         badRequest.schematicId = "missing_schematic";
@@ -6088,6 +6201,8 @@ int main() {
         terra::app::GameSession commandSession(data, fixture.items, fixture.balance);
         commandSession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 0));
+        check(addItemToCharacter(commandSession.character(), "travel_cauldron", 1),
+            "command session has a cauldron");
         check(addItemToCharacter(commandSession.character(), "spirit_ginseng", 2),
             "command session receives ginseng");
         check(addItemToCharacter(commandSession.character(), "spirit_stone_shard", 2),

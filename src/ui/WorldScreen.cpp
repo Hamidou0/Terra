@@ -424,9 +424,16 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
     for (const auto& property : session.data().properties()) {
         if (property.townId != town->id) continue;
         const bool owned = state.ownedProperties.contains(property.id);
-        ImGui::Text("%s (%s) — %d %s", property.name.c_str(), property.kind.c_str(),
+        ImGui::Text("%s (%s) — buy %d %s", property.name.c_str(), property.kind.c_str(),
             property.price, core::currencyName(property.currency));
-        ImGui::SameLine();
+        if (property.rentPrice > 0)
+            ImGui::TextDisabled("rent %d %s / %d days · bed x%.1f%s%s%s%s",
+                property.rentPrice, core::currencyName(property.currency),
+                property.rentDays, property.bedQuality,
+                property.storageCapacity > 0 ? " · storage" : "",
+                property.cauldronTier >= 0 ? " · cauldron" : "",
+                property.forgeTier >= 0 ? " · forge" : "",
+                property.garden ? " · garden" : "");
         ImGui::BeginDisabled(owned);
         if (ImGui::Button(("Buy##" + property.id).c_str())) {
             core::Command command;
@@ -436,7 +443,21 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             session.setStatus(result.message);
         }
         ImGui::EndDisabled();
-        if (owned) ImGui::SameLine(), ImGui::TextDisabled("(owned)");
+        if (!owned && property.rentPrice > 0) {
+            ImGui::SameLine();
+            if (ImGui::Button(("Rent##" + property.id).c_str())) {
+                core::Command command;
+                command.type = core::CommandType::RentProperty;
+                command.targetId = property.id;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+        }
+        if (owned) {
+            const auto& held = state.ownedProperties.at(property.id);
+            ImGui::SameLine();
+            ImGui::TextDisabled(held.rented ? "(rented)" : "(owned)");
+        }
     }
     for (const auto& [propertyId, owned] : state.ownedProperties) {
         const auto* property = session.data().property(propertyId);
@@ -471,6 +492,18 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             const auto result = session.execute(command);
             session.setStatus(result.message);
         }
+        if (property->garden) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(("Tend garden##" + propertyId).c_str())) {
+                core::Command command;
+                command.type = core::CommandType::TendGarden;
+                command.targetId = propertyId;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+        }
+        if (owned.rented)
+            ImGui::TextDisabled("Rented until day %lld", owned.rentExpiryDay);
         const auto& character = session.character();
         for (const auto& stack : character.inventory.stacks) {
             ImGui::SameLine();

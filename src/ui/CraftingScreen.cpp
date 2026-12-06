@@ -815,6 +815,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
 
     const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
+    ImGui::TextDisabled("%s", session.craftStationInfo(domain).c_str());
     const auto& knowledge = session.state().crafting.knowledge;
     std::vector<const core::SchematicDefinition*> known;
     for (const auto& schematic : session.data().crafting().schematics())

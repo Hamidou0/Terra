@@ -529,6 +529,13 @@ struct PropertyDefinition {
     int price{0};
     core::Currency currency{core::Currency::Gold};
     std::string description;
+    int rentPrice{0};
+    int rentDays{30};
+    double bedQuality{1.0};     // home-sleep fatigue recovery multiplier
+    int storageCapacity{0};     // 0 = unlimited
+    int cauldronTier{-1};       // included fixture tier, -1 = none
+    int forgeTier{-1};
+    bool garden{false};
 };
 
 struct FacilityDefinition {
