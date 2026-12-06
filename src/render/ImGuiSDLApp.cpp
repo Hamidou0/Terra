@@ -15,11 +15,51 @@
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <string>
 
 namespace terra::render {
+namespace {
+
+struct PersistedSettings {
+    int textScaleIndex{1};
+    double clockSpeed{0.5};
+};
+
+std::string settingsPath() {
+#ifdef TERRA_SAVE_DIR
+    return std::string(TERRA_SAVE_DIR) + "/settings.json";
+#else
+    return "saves/settings.json";
+#endif
+}
+
+PersistedSettings loadSettings() {
+    PersistedSettings settings;
+    std::ifstream input(settingsPath());
+    if (!input) return settings;
+    try {
+        nlohmann::json root;
+        input >> root;
+        settings.textScaleIndex = std::clamp(root.value("textScaleIndex", 1), 0, 4);
+        settings.clockSpeed = std::clamp(root.value("clockSpeed", 0.5), 0.1, 4.0);
+    } catch (...) {
+        return PersistedSettings{};
+    }
+    return settings;
+}
+
+void saveSettings(const PersistedSettings& settings) {
+    std::ofstream output(settingsPath());
+    if (!output) return;
+    output << nlohmann::json{{"textScaleIndex", settings.textScaleIndex},
+        {"clockSpeed", settings.clockSpeed}}.dump(2);
+}
+
+} // namespace
 
 bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
                       const config::BalanceConfig& balance) {
@@ -38,6 +78,8 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     ImGui_ImplSDLRenderer3_Init(renderer);
 
     app::GameSession session(data, items, balance);
+    PersistedSettings settings = loadSettings();
+    session.setWorldClockSpeedMultiplier(settings.clockSpeed);
     app::AppScreen screen = app::AppScreen::MainMenu;
     ui::MainMenuScreen mainMenu;
     ui::CharacterCreationScreen characterCreation;
@@ -54,7 +96,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     double worldClockAccumulator = 0.0;
     const float textScaleValues[] = {0.85f, 1.0f, 1.15f, 1.30f, 1.50f};
     const char* textScaleLabels[] = {"0.85x", "1.0x", "1.15x", "1.30x", "1.50x"};
-    int textScaleIndex = 1;
+    int textScaleIndex = settings.textScaleIndex;
     while (running) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -120,15 +162,21 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 const bool selected =
                     std::abs(session.worldClockSpeedMultiplier() - speeds[index]) < 1.0e-6;
                 if (ImGui::RadioButton((std::string(speedLabels[index]) + "##clock").c_str(),
-                        selected))
+                        selected)) {
                     session.setWorldClockSpeedMultiplier(speeds[index]);
+                    settings.clockSpeed = speeds[index];
+                    saveSettings(settings);
+                }
             }
             ImGui::SameLine(0.0f, 24.0f);
             ImGui::TextUnformatted("Text scale");
             ImGui::SameLine();
             ImGui::SetNextItemWidth(90.0f);
-            ImGui::Combo("##text-scale", &textScaleIndex, textScaleLabels,
-                IM_ARRAYSIZE(textScaleLabels));
+            if (ImGui::Combo("##text-scale", &textScaleIndex, textScaleLabels,
+                    IM_ARRAYSIZE(textScaleLabels))) {
+                settings.textScaleIndex = textScaleIndex;
+                saveSettings(settings);
+            }
             if (state.activity.active) {
                 ImGui::SameLine(0.0f, 24.0f);
                 ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),

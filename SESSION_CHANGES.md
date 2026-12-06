@@ -1042,3 +1042,7 @@ This file records the changes made during the current implementation session so 
 - Hunted prey species now thin out locally for days after kills (per-species suppression timers in the town pulse, save v24), generalizing the deer rule to boars, hares, pheasants and spirit herbivores.
 - Species carry seasonal abundance multipliers (winter deer herds, autumn pheasants, …) applied to look-for chances.
 - Farm produce cooks: omelettes from eggs, goat cheese from milk, and a cheese skillet granting the hearty-meal buff.
+
+## 118. Persisted presentation settings (next-run item 5)
+
+- Text scale and world-clock speed now persist to settings.json in the save directory and are restored at launch (clamped to valid ranges; corrupt files fall back to defaults).
