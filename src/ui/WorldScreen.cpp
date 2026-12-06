@@ -1540,12 +1540,130 @@ void WorldScreen::drawShopServices(app::GameSession& session,
     }
 }
 
+void WorldScreen::drawTravelMap(app::GameSession& session) {
+    if (!ImGui::CollapsingHeader("Map", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    const auto nodes = session.travelMapNodes();
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float width = std::max(200.0f, ImGui::GetContentRegionAvail().x);
+    const float height = 240.0f;
+    const bool clicked = ImGui::InvisibleButton("travel-map", ImVec2(width, height));
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height),
+        IM_COL32(10, 14, 18, 255), 6.0f);
+    draw->AddRect(origin, ImVec2(origin.x + width, origin.y + height),
+        IM_COL32(90, 110, 95, 255), 6.0f);
+    const auto toScreen = [&origin, width, height](double nx, double ny) {
+        return ImVec2(origin.x + static_cast<float>(nx) * width,
+            origin.y + static_cast<float>(1.0 - ny) * height);
+    };
+    const auto findNode = [&nodes](const std::string& id)
+            -> const app::GameSession::TravelMapNode* {
+        for (const auto& node : nodes)
+            if (node.id == id) return &node;
+        return nullptr;
+    };
+    // Road edges between towns with known travel hours.
+    for (const auto& town : session.data().towns()) {
+        const auto* a = findNode(town.id);
+        if (!a) continue;
+        for (const auto& [otherId, hours] : town.travelHours) {
+            (void)hours;
+            if (town.id >= otherId) continue;
+            const auto* b = findNode(otherId);
+            if (!b) continue;
+            const ImU32 color = b->tint == 1 || a->tint == 1
+                ? IM_COL32(90, 180, 110, 255)
+                : b->tint == 2 || a->tint == 2
+                    ? IM_COL32(200, 90, 80, 255)
+                    : IM_COL32(120, 130, 120, 255);
+            draw->AddLine(toScreen(a->x, a->y), toScreen(b->x, b->y), color, 1.5f);
+        }
+    }
+    for (const auto& node : nodes) {
+        if (node.kind == "town") continue;
+        const auto* townNode = findNode(node.townId);
+        if (!townNode) continue;
+        draw->AddLine(toScreen(townNode->x, townNode->y), toScreen(node.x, node.y),
+            node.discovered ? IM_COL32(100, 140, 120, 200) : IM_COL32(70, 75, 70, 160), 1.0f);
+    }
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const app::GameSession::TravelMapNode* hovered = nullptr;
+    float bestDistance = 1.0e9f;
+    for (const auto& node : nodes) {
+        const ImVec2 pos = toScreen(node.x, node.y);
+        const float radius = node.kind == "town" ? 10.0f : 6.0f;
+        ImU32 fill = IM_COL32(150, 160, 150, 255);
+        if (node.kind == "town") {
+            fill = node.tint == 1 ? IM_COL32(90, 180, 110, 255) :
+                node.tint == 2 ? IM_COL32(210, 90, 80, 255) :
+                node.tint == 3 ? IM_COL32(220, 165, 70, 255) :
+                IM_COL32(120, 150, 180, 255);
+        } else if (node.kind == "site") {
+            fill = IM_COL32(215, 175, 70, 255);
+        } else if (!node.discovered) {
+            fill = IM_COL32(90, 95, 90, 255);
+        }
+        if (node.current) {
+            draw->AddCircle(pos, radius + 4.0f, IM_COL32(232, 184, 75, 255), 0, 2.0f);
+        }
+        draw->AddCircleFilled(pos, radius, fill);
+        if (node.kind == "town" || node.discovered) {
+            const std::string text = node.current ? node.label + " (you)" : node.label;
+            draw->AddText(ImVec2(pos.x + radius + 3.0f, pos.y - 6.0f),
+                IM_COL32(225, 220, 205, 255), text.c_str());
+        } else {
+            draw->AddText(ImVec2(pos.x + radius + 2.0f, pos.y - 5.0f),
+                IM_COL32(140, 145, 140, 255), "?");
+        }
+        const float distance = std::hypot(mouse.x - pos.x, mouse.y - pos.y);
+        if (distance < radius * 2.0f && distance < bestDistance) {
+            bestDistance = distance;
+            hovered = &node;
+        }
+    }
+    if (hovered != nullptr && ImGui::IsWindowHovered()) {
+        ImGui::BeginTooltip();
+        ImGui::TextUnformatted(hovered->label.c_str());
+        ImGui::TextDisabled("%s", hovered->kind.c_str());
+        if (hovered->kind == "town" && !hovered->current) {
+            for (const auto& town : session.data().towns())
+                if (town.id == session.state().currentTownId) {
+                    const auto found = town.travelHours.find(hovered->id);
+                    if (found != town.travelHours.end())
+                        ImGui::TextDisabled("Travel: %s", formatDuration(
+                            static_cast<double>(found->second)).c_str());
+                }
+        }
+        ImGui::EndTooltip();
+    }
+    if (clicked && hovered != nullptr && !session.state().activity.active) {
+        core::Command command;
+        if (hovered->kind == "town" && !hovered->current) {
+            command.type = core::CommandType::TravelToTown;
+            command.locationId = hovered->id;
+            session.setStatus(session.execute(command).message);
+        } else if ((hovered->kind == "location" || hovered->kind == "waystation") &&
+                   hovered->townId == session.state().currentTownId && !hovered->current) {
+            command.type = core::CommandType::TravelToLocation;
+            command.targetId = hovered->id;
+            session.setStatus(session.execute(command).message);
+        } else if (hovered->kind == "site" && !hovered->current) {
+            if (hovered->townId == session.state().currentTownId) {
+                command.type = core::CommandType::EnterHiddenSite;
+                command.targetId = hovered->id;
+                session.setStatus(session.execute(command).message);
+            }
+        }
+    }
+}
+
 void WorldScreen::drawTravelTab(app::GameSession& session) {
     beginScrollableContent("world-travel");
     const auto& data = session.data();
     const auto& state = session.state();
     const auto templateEntry = std::find_if(data.worldTemplates().begin(), data.worldTemplates().end(),
         [&state](const auto& entry) { return entry.id == state.worldTemplateId; });
+    drawTravelMap(session);
     if (templateEntry != data.worldTemplates().end()) {
         ImGui::Text("%s", templateEntry->name.c_str());
         ImGui::TextWrapped("%s", templateEntry->description.c_str());

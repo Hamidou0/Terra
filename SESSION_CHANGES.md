@@ -1016,3 +1016,8 @@ This file records the changes made during the current implementation session so 
 ## 112. Qi meats in alchemy (next-run phase X4)
 
 - Spirit meats (ironhide boar, thunder hare, spirit stag, stormwolf) are tiered crafting materials with spirit-bearing compositions; two new schematics (Spirit Vitality Pill, Storm Core Elixir) consume them and beast cores, which high-Qi beasts now drop. Seeded tests confirm the spirit pill matches or beats the mundane pill at equal scores while cooking remains the safer, gentler path.
+
+## 113. Schematic travel map (next-run phase P5)
+
+- The Travel tab gained an interactive node-graph map: towns (tinted by bandit suppression/activity), locations and waystations, and pins for discovered hidden sites only. Locations start fogged ("?") until first visited; clicking a node travels there (towns via segmented waystation routes, sites via entering when in their town).
+- Map model lives in GameSession::travelMapNodes with visited-location fog persisted in save v22, hover tooltips showing travel durations and road state.

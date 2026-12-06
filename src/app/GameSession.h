@@ -103,6 +103,18 @@ public:
     int craftStationTier(const std::string& domain);
     // Current per-head bounty (gold, 0 = suspended) for display and claims.
     int bountyAmount(const std::string& townId, const std::string& kind) const;
+    struct TravelMapNode {
+        std::string id;
+        std::string label;
+        std::string kind; // town, location, waystation, site
+        std::string townId;
+        double x{0.0};
+        double y{0.0};
+        bool current{false};
+        bool discovered{true};
+        int tint{0}; // towns: 0 neutral, 1 suppressed, 2 bandits, 3 beasts
+    };
+    std::vector<TravelMapNode> travelMapNodes() const;
     double guardStaffingFactor(const std::string& townId) const;
     int cookingLevel() const {
         return std::min(10, static_cast<int>(character().cookingExperience / 60.0));

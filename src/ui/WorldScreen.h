@@ -39,6 +39,7 @@ private:
     void drawActiveActivity(app::GameSession& session);
     void drawLootPanel(app::GameSession& session);
     void drawHiddenSites(app::GameSession& session);
+    void drawTravelMap(app::GameSession& session);
 
     int activityHours_{8};
     int exchangeStones_{1};

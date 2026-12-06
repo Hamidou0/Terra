@@ -173,6 +173,7 @@ struct GameState {
     std::string roadSegmentFromTown;
     std::string roadSegmentToTown;
     int roadSegmentTraveledMinutes{0};
+    std::vector<std::string> visitedLocationIds;
     Character character;
     WorldSimulation world;
     CraftingState crafting;

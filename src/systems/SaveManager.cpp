@@ -423,6 +423,12 @@ void migrateV20ToV21(json& root) {
     }
 }
 
+void migrateV21ToV22(json& root) {
+    // Version 22 adds visited-location fog state for the travel map.
+    if (!root.contains("visitedLocationIds") || !root.at("visitedLocationIds").is_array())
+        root["visitedLocationIds"] = json::array();
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -446,6 +452,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 18: migrateV18ToV19(root); break;
             case 19: migrateV19ToV20(root); break;
             case 20: migrateV20ToV21(root); break;
+            case 21: migrateV21ToV22(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1402,6 +1409,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"roadSegmentFromTown", state.roadSegmentFromTown},
             {"roadSegmentToTown", state.roadSegmentToTown},
             {"roadSegmentTraveledMinutes", state.roadSegmentTraveledMinutes},
+            {"visitedLocationIds", state.visitedLocationIds},
             {"worldTemplateId", state.worldTemplateId},
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
@@ -1556,6 +1564,9 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.roadSegmentToTown = root.value("roadSegmentToTown", std::string{});
         loaded.roadSegmentTraveledMinutes =
             root.value("roadSegmentTraveledMinutes", 0);
+        if (root.contains("visitedLocationIds"))
+            loaded.visitedLocationIds = root.at("visitedLocationIds")
+                .get<std::vector<std::string>>();
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);

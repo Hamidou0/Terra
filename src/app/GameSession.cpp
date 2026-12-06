@@ -2810,6 +2810,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int effectiveMinutes = baseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
             advanceHours(effectiveMinutes / 60.0);
+            if (std::find(state_.visitedLocationIds.begin(),
+                    state_.visitedLocationIds.end(), location->id) ==
+                state_.visitedLocationIds.end())
+                state_.visitedLocationIds.push_back(location->id);
             if (location->kind == "waystation" && !location->routeToTownId.empty()) {
                 state_.roadSegmentFromTown = location->townId;
                 state_.roadSegmentToTown = location->routeToTownId;
@@ -4636,6 +4640,84 @@ double GameSession::weatherTravelMultiplier(const std::string& townId) const {
     if (weather == "storm") return 1.5;
     if (weather == "rain" || weather == "snow") return 1.25;
     return 1.0;
+}
+
+std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
+    std::vector<TravelMapNode> nodes;
+    std::unordered_map<std::string, std::pair<double, double>> townPositions;
+    int townIndex = 0;
+    for (const auto& town : data_.towns()) {
+        double x = town.mapX;
+        double y = town.mapY;
+        if (x == 0.0 && y == 0.0) {
+            x = 0.15 + 0.3 * townIndex;
+            y = 0.5;
+        }
+        townPositions[town.id] = {x, y};
+        TravelMapNode node;
+        node.id = town.id;
+        node.label = town.name;
+        node.kind = "town";
+        node.townId = town.id;
+        node.x = x;
+        node.y = y;
+        node.current = town.id == state_.currentTownId;
+        node.discovered = true;
+        const auto pulseIt = state_.townPulse.find(town.id);
+        if (pulseIt != state_.townPulse.end()) {
+            const auto& pulse = pulseIt->second;
+            if (pulse.banditSuppressedUntilDay > 0 &&
+                state_.world.day <= pulse.banditSuppressedUntilDay)
+                node.tint = 1;
+            else if (pulse.activeEventKind == "bandits" &&
+                     state_.world.day <= pulse.eventExpiresDay)
+                node.tint = 2;
+            else if (pulse.activeEventKind == "beast" &&
+                     state_.world.day <= pulse.eventExpiresDay)
+                node.tint = 3;
+        }
+        nodes.push_back(std::move(node));
+        ++townIndex;
+    }
+    std::unordered_map<std::string, int> perTown;
+    std::unordered_map<std::string, std::pair<double, double>> nodePositions;
+    for (const auto& node : nodes) nodePositions[node.id] = {node.x, node.y};
+    for (const auto& location : data_.locations()) {
+        const auto townIt = townPositions.find(location.townId);
+        if (townIt == townPositions.end()) continue;
+        const int index = perTown[location.townId]++;
+        const double angle = index * 2.39996;
+        const double radius = 0.085 + (index % 3) * 0.02;
+        TravelMapNode node;
+        node.id = location.id;
+        node.kind = location.kind == "waystation" ? "waystation" : "location";
+        node.townId = location.townId;
+        node.x = std::clamp(townIt->second.first + std::cos(angle) * radius, 0.02, 0.98);
+        node.y = std::clamp(townIt->second.second + std::sin(angle) * radius * 0.7, 0.04, 0.96);
+        node.current = location.id == state_.currentLocationId;
+        node.discovered = node.current ||
+            std::find(state_.visitedLocationIds.begin(), state_.visitedLocationIds.end(),
+                location.id) != state_.visitedLocationIds.end();
+        node.label = node.discovered ? location.name : "Unknown";
+        nodePositions[node.id] = {node.x, node.y};
+        nodes.push_back(std::move(node));
+    }
+    for (const auto& site : state_.discoveredSites) {
+        auto parentIt = nodePositions.find(site.parentId);
+        if (parentIt == nodePositions.end()) continue;
+        TravelMapNode node;
+        node.id = site.instanceId;
+        const auto* tmpl = data_.hiddenSite(site.templateId);
+        node.label = tmpl != nullptr ? tmpl->name : site.templateId;
+        node.kind = "site";
+        node.townId = site.townId;
+        node.x = std::clamp(parentIt->second.first + 0.03, 0.02, 0.98);
+        node.y = std::clamp(parentIt->second.second - 0.035, 0.04, 0.96);
+        node.current = site.instanceId == state_.activeSiteId;
+        node.discovered = true;
+        nodes.push_back(std::move(node));
+    }
+    return nodes;
 }
 
 double GameSession::guardStaffingFactor(const std::string& townId) const {

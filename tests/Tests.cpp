@@ -3504,6 +3504,89 @@ int main() {
             check(coreElixir.valid, "beast-core elixir schematic evaluates");
         }
 
+        // Travel map model: fog of first visit, tints, site pins, persistence.
+        {
+            terra::app::GameSession mapSession(data, fixture.items, fixture.balance);
+            mapSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9999));
+            const auto nodesBefore = mapSession.travelMapNodes();
+            const auto forestBefore = std::find_if(nodesBefore.begin(), nodesBefore.end(),
+                [](const terra::app::GameSession::TravelMapNode& node) {
+                    return node.id == "green_river_forest";
+                });
+            check(forestBefore != nodesBefore.end() && !forestBefore->discovered,
+                "unvisited locations start fogged");
+            const auto greenBefore = std::find_if(nodesBefore.begin(), nodesBefore.end(),
+                [](const terra::app::GameSession::TravelMapNode& node) {
+                    return node.id == "green_river_town";
+                });
+            const auto* greenDef = mapSession.towns().town("green_river_town");
+            check(greenBefore != nodesBefore.end() && greenDef != nullptr &&
+                    greenBefore->x == greenDef->mapX && greenBefore->y == greenDef->mapY,
+                "town nodes use their data coordinates");
+            check(std::count_if(nodesBefore.begin(), nodesBefore.end(),
+                    [](const terra::app::GameSession::TravelMapNode& node) {
+                        return node.kind == "site";
+                    }) == 0,
+                "no site pins before discovery");
+            terra::core::Command toForest;
+            toForest.type = terra::core::CommandType::TravelToLocation;
+            toForest.targetId = "green_river_forest";
+            check(mapSession.execute(toForest).success, "travel to forest succeeds");
+            const auto nodesAfter = mapSession.travelMapNodes();
+            const auto forestAfter = std::find_if(nodesAfter.begin(), nodesAfter.end(),
+                [](const terra::app::GameSession::TravelMapNode& node) {
+                    return node.id == "green_river_forest";
+                });
+            check(forestAfter != nodesAfter.end() && forestAfter->discovered &&
+                    forestAfter->current,
+                "visiting a location lifts its fog");
+            auto& pulse = mapSession.state().townPulse["green_river_town"];
+            pulse.activeEventKind = "bandits";
+            pulse.eventSeverity = 2;
+            pulse.eventExpiresDay = mapSession.state().world.day + 2;
+            const auto dangerNodes = mapSession.travelMapNodes();
+            const auto greenDanger = std::find_if(dangerNodes.begin(), dangerNodes.end(),
+                [](const terra::app::GameSession::TravelMapNode& node) {
+                    return node.id == "green_river_town";
+                });
+            check(greenDanger != dangerNodes.end() && greenDanger->tint == 2,
+                "bandit-active towns are tinted dangerous");
+            pulse.banditSuppressedUntilDay = mapSession.state().world.day + 3;
+            const auto quietNodes = mapSession.travelMapNodes();
+            const auto greenQuiet = std::find_if(quietNodes.begin(), quietNodes.end(),
+                [](const terra::app::GameSession::TravelMapNode& node) {
+                    return node.id == "green_river_town";
+                });
+            check(greenQuiet != quietNodes.end() && greenQuiet->tint == 1,
+                "suppressed towns are tinted quiet");
+            terra::core::DiscoveredSiteState pinned;
+            pinned.instanceId = "wild_cave@green_river_forest@0";
+            pinned.templateId = "wild_cave";
+            pinned.parentId = "green_river_forest";
+            pinned.townId = "green_river_town";
+            mapSession.state().discoveredSites.push_back(pinned);
+            const auto siteNodes = mapSession.travelMapNodes();
+            check(std::count_if(siteNodes.begin(), siteNodes.end(),
+                    [](const terra::app::GameSession::TravelMapNode& node) {
+                        return node.kind == "site";
+                    }) == 1,
+                "discovered sites appear as map pins");
+            TempDir mapDir("terra_map");
+            mapSession.setSavePath((mapDir.path / "save.json").string());
+            std::string mapSaveMessage;
+            check(mapSession.save(mapSaveMessage), "map fog state saves");
+            terra::app::GameSession mapLoaded(data, fixture.items, fixture.balance);
+            mapLoaded.setSavePath((mapDir.path / "save.json").string());
+            std::string mapLoadMessage;
+            bool forestKnown = false;
+            if (mapLoaded.load(mapLoadMessage)) {
+                for (const auto& node : mapLoaded.travelMapNodes())
+                    if (node.id == "green_river_forest" && node.discovered) forestKnown = true;
+            }
+            check(forestKnown, "visited locations stay discovered after load");
+        }
+
         // Determinism: seeded RNG sequences, save/load continuation, v17->v18.
         {
             terra::app::GameSession rngA(data, fixture.items, fixture.balance);

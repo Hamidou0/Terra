@@ -789,6 +789,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             town.wealthLevel = item.value("wealthLevel", std::string{"modest"});
             town.securityLevel = item.value("securityLevel", std::string{"militia"});
             town.ambientQi = item.value("ambientQi", 1.0);
+            town.mapX = item.value("mapX", 0.0);
+            town.mapY = item.value("mapY", 0.0);
             town.jobBoardActivityIds = stringArray(item, "jobBoardActivityIds");
             if (item.contains("travelHours")) {
                 for (const auto& [otherId, hours] : item.at("travelHours").items())
