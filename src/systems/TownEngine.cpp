@@ -515,6 +515,12 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
     core::credit(state.character, {gained.amount * soldQuantity, gained.currency});
     message = "Sold " + std::to_string(soldQuantity) + "x " + definition->name + " for " +
         core::formatCurrency({gained.amount * soldQuantity, gained.currency}) + ".";
+    if (std::find(building->stockItemIds.begin(), building->stockItemIds.end(),
+            definition->id) != building->stockItemIds.end()) {
+        auto& stock = state.townStock[townId][stockKey(buildingId, definition->id)];
+        stock = std::min(balance_.town.restockQuantity * 3, stock + soldQuantity);
+        message += " The shelves are restocked a little.";
+    }
     return true;
 }
 

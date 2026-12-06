@@ -1662,6 +1662,67 @@ int main() {
         const auto& stored = appraisalSession.character().cultivation.methods.back();
         check(stored.revealed && stored.flawRevealed,
             "appraisal reveals method properties and flaws");
+
+        // Gathering: yields, Qi tier caps, sell-to-restock, hive tending.
+        terra::app::GameSession gatherSession(data, fixture.items, fixture.balance);
+        gatherSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7315));
+        terra::core::Command goForest;
+        goForest.type = terra::core::CommandType::TravelToLocation;
+        goForest.targetId = "green_river_forest";
+        check(gatherSession.execute(goForest).success, "travel to the forest works");
+        terra::core::Command gather;
+        gather.type = terra::core::CommandType::BeginActivity;
+        gather.activityKind = terra::core::ActivityKind::Gather;
+        gather.targetId = "green_river_forest|timber";
+        gather.locationId = "green_river_forest";
+        gather.amount = 2.0;
+        check(gatherSession.execute(gather).success, "gathering activity starts at the node");
+        terra::core::Command advanceGather;
+        advanceGather.type = terra::core::CommandType::AdvanceActivity;
+        advanceGather.amount = 2.0;
+        gatherSession.execute(advanceGather);
+        const auto timber = gatherSession.character().inventory.stackFor("timber");
+        check(timber != nullptr && timber->quantity >= 1,
+            "gathering yields timber into the pack");
+
+        terra::systems::ActivityEngine gatherEngine(data, fixture.items, fixture.balance);
+        terra::core::ActivityState thinState;
+        std::string gatherError;
+        auto thinCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7316);
+        check(gatherEngine.start(thinState, thinCharacter, terra::core::ActivityKind::Gather,
+                "azure_spirit_spring|nascent_soul_lotus", 1, gatherError),
+            "tier-4 node starts: " + gatherError);
+        const auto thinStep = gatherEngine.advanceHour(thinCharacter, thinState, 0.2);
+        check(thinStep.message.find("too thin") != std::string::npos,
+            "mortal ambient Qi cannot gather tier-4 materials");
+
+        terra::core::Command tend;
+        tend.type = terra::core::CommandType::TendHive;
+        tend.targetId = "green_river_forest";
+        check(gatherSession.execute(tend).success, "tending the hive succeeds");
+        check(gatherSession.state().hiveLevels["green_river_forest"] == 2,
+            "hive level rises when tended");
+        check(!gatherSession.execute(tend).success,
+            "hive cannot be tended twice in one day");
+
+        terra::systems::TownEngine shopTowns(data, fixture.items, fixture.balance);
+        terra::core::GameState shopState;
+        shopState.hasCharacter = true;
+        shopState.character = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7317);
+        shopTowns.ensureStock(shopState);
+        shopState.townStock["green_river_town"]["green_river_general:travel_ration"] = 0;
+        check(shopState.character.inventory.add(
+                fixture.items.items().at("travel_ration"), 1),
+            "ration carried for restock test");
+        std::string sellMessage;
+        check(shopTowns.sell(shopState, "green_river_town", "green_river_general",
+                "travel_ration", 1, sellMessage),
+            "selling a stocked good succeeds: " + sellMessage);
+        check(shopState.townStock["green_river_town"]["green_river_general:travel_ration"] == 1,
+            "selling restocks the shop shelf");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

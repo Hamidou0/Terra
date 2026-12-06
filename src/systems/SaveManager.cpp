@@ -30,6 +30,9 @@ json toJson(const core::ActivityState& activity) {
             {"goldAccumulator", activity.goldAccumulator},
             {"spiritStoneAccumulator", activity.spiritStoneAccumulator},
             {"payMultiplier", activity.payMultiplier},
+            {"gatherAccumulator", activity.gatherAccumulator},
+            {"gatherDepletionFactor", activity.gatherDepletionFactor},
+            {"hiveLevel", activity.hiveLevel},
             {"lastMessage", activity.lastMessage}};
 }
 
@@ -61,6 +64,10 @@ core::ActivityState activityFromJson(const json& source) {
     activity.spiritStoneAccumulator = std::max(0.0,
         source.value("spiritStoneAccumulator", 0.0));
     activity.payMultiplier = std::clamp(source.value("payMultiplier", 1.0), 0.05, 5.0);
+    activity.gatherAccumulator = std::max(0.0, source.value("gatherAccumulator", 0.0));
+    activity.gatherDepletionFactor =
+        std::clamp(source.value("gatherDepletionFactor", 1.0), 0.0, 1.0);
+    activity.hiveLevel = std::clamp(source.value("hiveLevel", 1), 1, 5);
     activity.lastMessage = source.value("lastMessage", std::string{});
     const bool finished = activity.workBased
         ? activity.completedWork >= activity.requiredWork
@@ -1227,6 +1234,19 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"npcFavor", state.npcFavor},
             {"currentLocationId", state.currentLocationId},
             {"discoveryLastDay", state.discoveryLastDay},
+            {"nodeHarvests", state.nodeHarvests},
+            {"hiveLevels", state.hiveLevels},
+            {"hiveLastTendDay", state.hiveLastTendDay},
+            {"farmPlots", [&state] {
+                json plots = json::object();
+                for (const auto& [key, plot] : state.farmPlots)
+                    plots[key] = {{"cropItemId", plot.cropItemId},
+                        {"seedItemId", plot.seedItemId}, {"plantedDay", plot.plantedDay},
+                        {"readyDay", plot.readyDay}, {"wateredDay", plot.wateredDay},
+                        {"tendCount", plot.tendCount}};
+                return plots;
+            }()},
+            {"lastTournamentDay", state.lastTournamentDay},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}},
             {"crafting", toJson(state.crafting)}
@@ -1308,6 +1328,27 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (root.contains("discoveryLastDay"))
             loaded.discoveryLastDay = root.at("discoveryLastDay")
                 .get<std::unordered_map<std::string, long long>>();
+        if (root.contains("nodeHarvests"))
+            loaded.nodeHarvests = root.at("nodeHarvests")
+                .get<std::unordered_map<std::string, int>>();
+        if (root.contains("hiveLevels"))
+            loaded.hiveLevels = root.at("hiveLevels").get<std::unordered_map<std::string, int>>();
+        if (root.contains("hiveLastTendDay"))
+            loaded.hiveLastTendDay = root.at("hiveLastTendDay")
+                .get<std::unordered_map<std::string, long long>>();
+        if (root.contains("farmPlots")) {
+            for (const auto& [key, plotJson] : root.at("farmPlots").items()) {
+                core::FarmPlotState plot;
+                plot.cropItemId = plotJson.value("cropItemId", std::string{});
+                plot.seedItemId = plotJson.value("seedItemId", std::string{});
+                plot.plantedDay = plotJson.value("plantedDay", 0LL);
+                plot.readyDay = plotJson.value("readyDay", 0LL);
+                plot.wateredDay = plotJson.value("wateredDay", -1LL);
+                plot.tendCount = std::max(0, plotJson.value("tendCount", 0));
+                loaded.farmPlots[key] = plot;
+            }
+        }
+        loaded.lastTournamentDay = root.value("lastTournamentDay", -1000000LL);
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("crafting")) loaded.crafting = craftingFromJson(root.at("crafting"));
         if (root.contains("world")) {

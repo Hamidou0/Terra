@@ -1200,6 +1200,34 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             }
             ImGui::EndDisabled();
             if (isHere) {
+                for (const auto& resource : location.resources) {
+                    const auto itemIt = session.items().items().find(resource.itemId);
+                    const std::string itemName = itemIt == session.items().items().end()
+                        ? resource.itemId : itemIt->second.name;
+                    ImGui::BeginDisabled(state.activity.active);
+                    if (ImGui::Button(("Gather " + itemName + " (2h)##" + location.id +
+                            resource.itemId).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::BeginActivity;
+                        command.activityKind = core::ActivityKind::Gather;
+                        command.targetId = location.id + "|" + resource.itemId;
+                        command.locationId = location.id;
+                        command.amount = 2.0;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    ImGui::EndDisabled();
+                    if (resource.hive) {
+                        ImGui::SameLine();
+                        if (ImGui::Button(("Tend bees##" + location.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::TendHive;
+                            command.targetId = location.id;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                    }
+                }
                 ImGui::SameLine();
                 if (ImGui::Button("Camp here (sleep outside, 1/3 recovery)")) {
                     core::Command command;

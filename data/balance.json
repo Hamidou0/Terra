@@ -199,6 +199,8 @@
     "serviceFatigueThreshold": 5.0,
     "favorPerPersonalJob": 5,
     "favorPerLesson": 2,
+    "gatherTier1Ambient": 0.8,
+    "gatherTier4Ambient": 2.0,
     "pulseEventDemandMultipliers": {
       "bandits": { "pill": 1.25, "weapon": 1.15, "armor": 1.20, "food": 1.10, "tool": 1.05 },
       "beast": { "food": 1.20, "pill": 1.10, "material": 1.05 },

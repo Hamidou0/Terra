@@ -812,3 +812,10 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 77. Gathering, resource nodes, and sell-to-restock
+
+- Locations now define gatherable resource nodes (timber, fish, herbs, ore, honey, spirit materials) with governing attributes, tools, danger, and hive flags. Herb gardens are in-town gather spots at farm/clinic buildings.
+- New Gather activity yields items into the pack scaled by attribute, tool, hive level, and same-day depletion; ambient Qi caps material tier so mortal areas only yield mundane resources while cultivator-city spots yield spirit materials.
+- Beehives can be tended once per day to raise honey yield.
+- Selling goods a shop stocks now restocks its shelves (capped), closing the gather -> sell -> supply loop with the town pulse.

@@ -28,6 +28,15 @@ struct TownPulseState {
     int eventSeverity{0};
 };
 
+struct FarmPlotState {
+    std::string cropItemId;
+    std::string seedItemId;
+    long long plantedDay{0};
+    long long readyDay{0};
+    long long wateredDay{-1};
+    int tendCount{0};
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -57,6 +66,14 @@ struct GameState {
     std::string currentLocationId;
     // Discover target key -> world day it was last attempted.
     std::unordered_map<std::string, long long> discoveryLastDay;
+    // Gather node key ("location|item@day") -> hours harvested that day.
+    std::unordered_map<std::string, int> nodeHarvests;
+    // Location id -> beehive level (1..5) and last tend day.
+    std::unordered_map<std::string, int> hiveLevels;
+    std::unordered_map<std::string, long long> hiveLastTendDay;
+    // Farm building id -> planted plot state.
+    std::unordered_map<std::string, FarmPlotState> farmPlots;
+    long long lastTournamentDay{-1000000};
     Character character;
     WorldSimulation world;
     CraftingState crafting;

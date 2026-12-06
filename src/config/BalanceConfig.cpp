@@ -358,6 +358,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         town.favorPerPersonalJob = readInt(townJson, "favorPerPersonalJob",
             town.favorPerPersonalJob);
         town.favorPerLesson = readInt(townJson, "favorPerLesson", town.favorPerLesson);
+        town.gatherTier1Ambient = read(townJson, "gatherTier1Ambient", town.gatherTier1Ambient);
+        town.gatherTier4Ambient = read(townJson, "gatherTier4Ambient", town.gatherTier4Ambient);
         town.pulseEventDemandMultipliers.clear();
         if (townJson.contains("pulseEventDemandMultipliers")) {
             for (const auto& [kind, categories] :
@@ -390,7 +392,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             town.pulseJobPayMultiplierMinimum <= 0.0 ||
             town.pulseJobPayMultiplierMaximum < town.pulseJobPayMultiplierMinimum ||
             town.serviceFatigueThreshold < 0.0 || town.serviceFatigueThreshold > 100.0 ||
-            town.favorPerPersonalJob < 0 || town.favorPerLesson < 0)
+            town.favorPerPersonalJob < 0 || town.favorPerLesson < 0 ||
+            town.gatherTier1Ambient < 0.0 || town.gatherTier4Ambient < town.gatherTier1Ambient)
             throw std::runtime_error("Invalid town restock settings");
 
         const auto& equipmentJson = section(root, "equipment");

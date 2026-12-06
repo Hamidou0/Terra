@@ -452,15 +452,27 @@ struct TownDefinition {
     std::vector<TownNpcDefinition> npcs;
 };
 
+struct ResourceNodeDefinition {
+    std::string itemId;
+    std::string attribute{"insight"};
+    double abundance{1.0};
+    std::string toolCategory;
+    double danger{0.0};
+    bool hive{false};
+};
+
 struct LocationDefinition {
     std::string id;
     std::string name;
     std::string townId;
     std::string kind;
+    // Optional building this spot belongs to (herb gardens stay in town).
+    std::string buildingId;
     double ambientQi{1.0};
     std::unordered_map<std::string, double> elementalLean;
     int travelHours{1};
     std::vector<std::string> activities;
+    std::vector<ResourceNodeDefinition> resources;
 };
 
 struct WorldTemplateDefinition {

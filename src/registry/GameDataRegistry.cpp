@@ -903,6 +903,23 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
                 location.travelHours = std::max(0, item.value("travelHours", 1));
                 location.activities = stringArray(item, "activities");
+                location.buildingId = item.value("buildingId", std::string{});
+                if (item.contains("resources")) {
+                    for (const auto& resourceJson : item.at("resources")) {
+                        ResourceNodeDefinition resource;
+                        resource.itemId = resourceJson.at("itemId").get<std::string>();
+                        resource.attribute =
+                            resourceJson.value("attribute", std::string{"insight"});
+                        resource.abundance =
+                            std::max(0.0, resourceJson.value("abundance", 1.0));
+                        resource.toolCategory =
+                            resourceJson.value("toolCategory", std::string{});
+                        resource.danger =
+                            std::clamp(resourceJson.value("danger", 0.0), 0.0, 1.0);
+                        resource.hive = resourceJson.value("hive", false);
+                        location.resources.push_back(std::move(resource));
+                    }
+                }
                 locations.push_back(std::move(location));
             }
         }
@@ -1192,6 +1209,13 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                 }
                 if (!building.mealItemId.empty() && !items.items().contains(building.mealItemId))
                     throw std::runtime_error("Unknown town meal item: " + building.mealItemId);
+            }
+        }
+        for (const auto& location : locations_) {
+            for (const auto& resource : location.resources) {
+                if (!items.items().contains(resource.itemId))
+                    throw std::runtime_error("Location " + location.id +
+                        " gathers unknown item: " + resource.itemId);
             }
         }
         for (const auto& [itemId, item] : items.items()) {

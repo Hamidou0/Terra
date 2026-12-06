@@ -788,6 +788,103 @@
                       "currency":  "gold"
                   },
                   {
+                      "id":  "timber",
+                      "name":  "Timber",
+                      "category":  "material",
+                      "description":  "Cut wood for building and forging charcoal.",
+                      "stackLimit":  20,
+                      "weight":  1.5,
+                      "value":  4,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "fresh_fish",
+                      "name":  "Fresh Fish",
+                      "category":  "food",
+                      "description":  "River fish, best eaten the same day.",
+                      "stackLimit":  20,
+                      "weight":  0.4,
+                      "value":  6,
+                      "hungerReduction":  20,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "honey",
+                      "name":  "Wild Honey",
+                      "category":  "food",
+                      "description":  "Golden honey from a tended hive.",
+                      "stackLimit":  10,
+                      "weight":  0.3,
+                      "value":  12,
+                      "hungerReduction":  10,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "rice_grain",
+                      "name":  "Rice",
+                      "category":  "food",
+                      "description":  "Milled rice from terraced fields.",
+                      "stackLimit":  50,
+                      "weight":  0.2,
+                      "value":  3,
+                      "hungerReduction":  15,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "wheat_grain",
+                      "name":  "Wheat",
+                      "category":  "food",
+                      "description":  "Wheat for milling into flour.",
+                      "stackLimit":  50,
+                      "weight":  0.2,
+                      "value":  3,
+                      "hungerReduction":  10,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "spirit_rice",
+                      "name":  "Spirit Rice",
+                      "category":  "food",
+                      "description":  "Rice grain steeped in ambient Qi, faintly warm to the touch.",
+                      "stackLimit":  50,
+                      "weight":  0.2,
+                      "value":  30,
+                      "tier":  2,
+                      "hungerReduction":  25,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "rice_seeds",
+                      "name":  "Rice Seeds",
+                      "category":  "material",
+                      "description":  "Seed rice for a terraced plot.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  5,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "wheat_seeds",
+                      "name":  "Wheat Seeds",
+                      "category":  "material",
+                      "description":  "Seed wheat for a riverside plot.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  5,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "spirit_rice_seeds",
+                      "name":  "Spirit Rice Seeds",
+                      "category":  "material",
+                      "description":  "Qi-blessed seeds that only stir in rich ambient Qi.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  60,
+                      "tier":  2,
+                      "currency":  "spirit_stones"
+                  },
+                  {
                       "id":  "custom_technique_manual",
                       "name":  "Written Technique Manual",
                       "category":  "manual",

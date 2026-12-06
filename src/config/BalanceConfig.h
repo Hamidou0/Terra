@@ -224,6 +224,9 @@ struct TownBalance {
     double serviceFatigueThreshold{5.0};
     int favorPerPersonalJob{5};
     int favorPerLesson{2};
+    // Ambient Qi needed to gather tier-1 (0.8) and tier-4 (2.0) resources.
+    double gatherTier1Ambient{0.8};
+    double gatherTier4Ambient{2.0};
     // Town-event demand by item category ("*" catches every category).
     // Bandit roads make medicine and gear dearer; a caravan makes goods cheaper.
     std::unordered_map<std::string, std::unordered_map<std::string, double>>

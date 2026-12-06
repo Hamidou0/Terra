@@ -109,6 +109,7 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
         const double fatigueMultiplier = realmFatigueMultiplier(character);
         switch (kind) {
         case core::ActivityKind::TechniqueTraining:
+        case core::ActivityKind::Gather:
         case core::ActivityKind::Activity:
             needs.physicalFatigue -= balance_.needs.activityPhysicalCostPerHour * hours *
                 fatigueMultiplier;

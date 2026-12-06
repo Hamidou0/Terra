@@ -14,6 +14,7 @@ enum class ActivityKind {
     MaterialStudy,
     CombatStyleTraining,
     Activity,
+    Gather,
     Wait,
     Sleep
 };
@@ -51,6 +52,10 @@ struct ActivityState {
     // Town-pulse pay adjustment captured when the job was started, so a
     // posting's terms do not change mid-shift when the board rotates.
     double payMultiplier{1.0};
+    // Fractional gather yield carried between hours, plus today's depletion.
+    double gatherAccumulator{0.0};
+    double gatherDepletionFactor{1.0};
+    int hiveLevel{1};
     std::string lastMessage;
 };
 
@@ -62,6 +67,7 @@ inline const char* activityKindId(ActivityKind kind) {
     case ActivityKind::MaterialStudy: return "material_study";
     case ActivityKind::CombatStyleTraining: return "combat_style_training";
     case ActivityKind::Activity: return "activity";
+    case ActivityKind::Gather: return "gather";
     case ActivityKind::Wait: return "wait";
     case ActivityKind::Sleep: return "sleep";
     case ActivityKind::None: break;
@@ -76,6 +82,7 @@ inline ActivityKind activityKindFromId(const std::string& id) {
     if (id == "material_study") return ActivityKind::MaterialStudy;
     if (id == "combat_style_training") return ActivityKind::CombatStyleTraining;
     if (id == "activity") return ActivityKind::Activity;
+    if (id == "gather") return ActivityKind::Gather;
     if (id == "wait") return ActivityKind::Wait;
     if (id == "sleep") return ActivityKind::Sleep;
     return ActivityKind::None;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <random>
 
 namespace terra::systems {
 
@@ -59,6 +60,25 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
             return false;
         }
         selectedActivity = &*found;
+        break;
+    }
+    case core::ActivityKind::Gather: {
+        const auto separator = targetId.find('|');
+        if (separator == std::string::npos) {
+            error = "Choose a resource node to gather.";
+            return false;
+        }
+        const auto* location = data_.location(targetId.substr(0, separator));
+        const std::string itemId = targetId.substr(separator + 1);
+        const bool found = location && std::any_of(location->resources.begin(),
+            location->resources.end(),
+            [&itemId](const registry::ResourceNodeDefinition& entry) {
+                return entry.itemId == itemId;
+            });
+        if (!found) {
+            error = "There is nothing to gather there.";
+            return false;
+        }
         break;
     }
     case core::ActivityKind::Wait:
@@ -254,6 +274,79 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             }
         }
         result.message += ".";
+        break;
+    }
+    case core::ActivityKind::Gather: {
+        result.success = true;
+        const auto separator = state.targetId.find('|');
+        const auto* location = separator == std::string::npos ? nullptr
+            : data_.location(state.targetId.substr(0, separator));
+        const std::string itemId = separator == std::string::npos
+            ? std::string{} : state.targetId.substr(separator + 1);
+        const registry::ResourceNodeDefinition* resource = nullptr;
+        if (location) {
+            for (const auto& entry : location->resources)
+                if (entry.itemId == itemId) resource = &entry;
+        }
+        const auto itemIt = items_.items().find(itemId);
+        if (!location || !resource || itemIt == items_.items().end()) {
+            result.message = "There is nothing to gather there.";
+            break;
+        }
+        int materialTier = itemIt->second.tier;
+        if (const auto* material = data_.crafting().material(itemId))
+            materialTier = material->tier;
+        const int tierCap = ambientQiDensity >= balance_.town.gatherTier4Ambient ? 4 :
+            ambientQiDensity >= balance_.town.gatherTier1Ambient ? 1 : 0;
+        if (materialTier > tierCap) {
+            result.message = "The Qi here is too thin for " + itemIt->second.name + ".";
+            break;
+        }
+        const double attributeValue =
+            core::effectiveAttributeValue(character, resource->attribute);
+        const double efficiency = std::clamp(
+            attributeValue / std::max(0.01, balance_.activity.jobAttributeBaseline),
+            balance_.activity.jobEfficiencyMinimum, balance_.activity.jobEfficiencyMaximum);
+        double toolMultiplier = 1.0;
+        if (!resource->toolCategory.empty()) {
+            const auto slot = character.inventory.equipmentSlots.find(
+                "tool_" + resource->toolCategory);
+            if (slot != character.inventory.equipmentSlots.end()) {
+                const auto stack = character.inventory.stackFor(slot->second);
+                const auto tool = stack ? items_.items().find(stack->itemId) : items_.items().end();
+                if (stack && tool != items_.items().end() && stack->durability > 0) {
+                    toolMultiplier = std::min(1.0 + balance_.activity.toolPayBonusCap,
+                        1.0 + tool->second.toolPower * balance_.activity.toolPayBonusPerPoint);
+                    stack->durability = std::max(0,
+                        stack->durability - tool->second.toolWearPerHour);
+                }
+            }
+        }
+        const double hiveFactor = resource->hive ? std::max(1, state.hiveLevel) : 1.0;
+        state.gatherAccumulator += resource->abundance * efficiency * toolMultiplier *
+            std::max(0.0, state.gatherDepletionFactor) * hiveFactor;
+        const int whole = static_cast<int>(std::floor(state.gatherAccumulator + 1.0e-9));
+        state.gatherAccumulator -= whole;
+        if (whole > 0 && character.inventory.add(itemIt->second, whole)) {
+            result.message = "Gathered " + std::to_string(whole) + "x " +
+                itemIt->second.name + ".";
+        } else {
+            result.message = "Gathered for 1 h (no whole yield yet).";
+        }
+        static std::mt19937 gatherRng{std::random_device{}()};
+        if (resource->danger > 0.0 &&
+            std::bernoulli_distribution(std::min(1.0, resource->danger * 0.02))(gatherRng)) {
+            core::Injury injury;
+            injury.id = "gathering_injury";
+            injury.type = "gathering_injury";
+            injury.anatomyNode = "torso";
+            injury.severity = core::InjurySeverity::Minor;
+            injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+            injury.totalHealingHours = balance_.injury.minorHealingHours;
+            injury.description = "Hurt while gathering " + itemIt->second.name + ".";
+            character.injuries.push_back(std::move(injury));
+            result.message += " You are hurt!";
+        }
         break;
     }
     case core::ActivityKind::Wait:

@@ -1102,6 +1102,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const int hours = static_cast<int>(std::floor(command.amount));
+            if (command.activityKind == core::ActivityKind::Gather) {
+                if (command.locationId.empty() || command.locationId != state_.currentLocationId) {
+                    result.message = "Travel to that spot first, then gather there.";
+                    return result;
+                }
+            }
             if (command.activityKind == core::ActivityKind::Activity) {
                 if (!isActivityOfferedAt(command.targetId, command.buildingId, command.actorId)) {
                     result.message = "That activity is not offered here. Find the relevant building or NPC.";
@@ -1206,6 +1212,16 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (command.activityKind == core::ActivityKind::Activity)
                 state_.activity.payMultiplier = townPulseEngine_.jobPayMultiplier(
                     state_, state_.activity.locationId, command.targetId);
+            if (command.activityKind == core::ActivityKind::Gather) {
+                const std::string key = command.targetId + "@" +
+                    std::to_string(state_.world.day);
+                const auto harvested = state_.nodeHarvests.find(key);
+                const int hoursToday = harvested == state_.nodeHarvests.end()
+                    ? 0 : harvested->second;
+                state_.activity.gatherDepletionFactor = 1.0 / (1.0 + 0.5 * hoursToday);
+                const auto hive = state_.hiveLevels.find(command.locationId);
+                state_.activity.hiveLevel = hive == state_.hiveLevels.end() ? 1 : hive->second;
+            }
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
                 " for " + std::to_string(hours) + " hours.";
@@ -1280,6 +1296,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 lastMessage = step.message;
                 ++advanced;
+                if (activityKind == core::ActivityKind::Gather)
+                    state_.nodeHarvests[state_.activity.targetId + "@" +
+                        std::to_string(state_.world.day)] += 1;
                 advanceHours(1.0, false);
                 if (!state_.activity.active) break;
             }
@@ -1434,6 +1453,37 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 ? state_.currentTownId : command.locationId, stones, message);
             result.message = message;
             if (result.success) recordEvent(core::DomainEventType::World, message);
+            return result;
+        }
+        case core::CommandType::TendHive: {
+            if (state_.currentLocationId != command.targetId) {
+                result.message = "Travel to the hive first.";
+                return result;
+            }
+            const auto* location = data_.location(command.targetId);
+            const bool hasHive = location && std::any_of(location->resources.begin(),
+                location->resources.end(),
+                [](const registry::ResourceNodeDefinition& entry) { return entry.hive; });
+            if (!hasHive) {
+                result.message = "There is no hive here to tend.";
+                return result;
+            }
+            const auto last = state_.hiveLastTendDay.find(command.targetId);
+            if (last != state_.hiveLastTendDay.end() && last->second >= state_.world.day) {
+                result.message = "The bees were tended today already.";
+                return result;
+            }
+            int& level = state_.hiveLevels[command.targetId];
+            if (level <= 0) level = 1;
+            if (level >= 5) {
+                result.message = "The hive is already thriving.";
+                return result;
+            }
+            ++level;
+            state_.hiveLastTendDay[command.targetId] = state_.world.day;
+            result.success = true;
+            result.message = "You tend the hive; it grows to level " + std::to_string(level) + ".";
+            recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::TravelToLocation: {
