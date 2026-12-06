@@ -22,6 +22,7 @@ private:
 
     bool initialized_{false};
     bool masterMode_{false};
+    bool hardcore_{false};
     core::Character draft_;
     core::ParentProfile mother_;
     core::ParentProfile father_;

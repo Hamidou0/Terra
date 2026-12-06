@@ -311,6 +311,16 @@ void migrateV9ToV10(json& root) {
     ensureObject(root, "propertyStorage");
 }
 
+void migrateV10ToV11(json& root) {
+    // Version 11 adds hardcore mode and the settlement checkpoint snapshot.
+    if (!root.contains("hardcoreMode") || !root.at("hardcoreMode").is_boolean())
+        root["hardcoreMode"] = false;
+    ensureObject(root, "checkpoint");
+    auto& checkpoint = root.at("checkpoint");
+    if (!checkpoint.contains("has") || !checkpoint.at("has").is_boolean())
+        checkpoint["has"] = false;
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -323,6 +333,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 7: migrateV7ToV8(root); break;
             case 8: migrateV8ToV9(root); break;
             case 9: migrateV9ToV10(root); break;
+            case 10: migrateV10ToV11(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1238,6 +1249,13 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"worldTemplateId", state.worldTemplateId},
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
+            {"hardcoreMode", state.hardcoreMode},
+            {"checkpoint", [&state] {
+                json checkpoint = {{"has", state.checkpoint.has}};
+                if (state.checkpoint.has)
+                    checkpoint["character"] = toJson(state.checkpoint.character);
+                return checkpoint;
+            }()},
             {"verboseCombatLog", state.verboseCombatLog},
             {"hoursIntoDay", state.hoursIntoDay},
             {"activity", toJson(state.activity)},
@@ -1328,6 +1346,13 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);
+        loaded.hardcoreMode = root.value("hardcoreMode", false);
+        if (root.contains("checkpoint")) {
+            const auto& checkpoint = root.at("checkpoint");
+            loaded.checkpoint.has = checkpoint.value("has", false);
+            if (loaded.checkpoint.has && checkpoint.contains("character"))
+                loaded.checkpoint.character = characterFromJson(checkpoint.at("character"));
+        }
         loaded.verboseCombatLog = root.value("verboseCombatLog", false);
         loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
         if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));

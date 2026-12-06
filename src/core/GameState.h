@@ -51,11 +51,17 @@ struct OwnedPropertyState {
     long long facilityReadyDay{0};
 };
 
+struct CheckpointState {
+    bool has{false};
+    Character character;
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
     // available in-game and across save/load.
     bool masterMode{false};
+    bool hardcoreMode{false};
     bool verboseCombatLog{false};
     std::string worldTemplateId{"frontier"};
     // Whole-hour clock progress inside the current world day. Training and
@@ -88,6 +94,7 @@ struct GameState {
     // Farm building id -> planted plot state.
     std::unordered_map<std::string, FarmPlotState> farmPlots;
     long long lastTournamentDay{-1000000};
+    CheckpointState checkpoint;
     std::unordered_map<std::string, QuestState> quests;
     std::unordered_map<std::string, OwnedPropertyState> ownedProperties;
     std::unordered_map<std::string, std::vector<InventoryStack>> propertyStorage;

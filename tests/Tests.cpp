@@ -1947,6 +1947,48 @@ int main() {
         checkNear(propertySession.state().activity.sleepRecoveryMultiplier, 1.0, 1.0e-9,
             "home sleep restores fully");
 
+        // Checkpoints, hardcore death, save slots, and old-age death.
+        terra::app::GameSession checkpointSession(data, fixture.items, fixture.balance);
+        checkpointSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7327));
+        checkpointSession.setSaveSlot(2);
+        check(checkpointSession.saveSlot() == 2 &&
+                checkpointSession.savePath().find("slot2.json") != std::string::npos,
+            "save slot selection switches the save file");
+        checkpointSession.character().goldCoins = 500;
+        terra::core::Command travelForCheckpoint;
+        travelForCheckpoint.type = terra::core::CommandType::TravelToTown;
+        travelForCheckpoint.locationId = "cloudstep_market";
+        checkpointSession.execute(travelForCheckpoint);
+        checkpointSession.character().goldCoins = 0;
+        checkpointSession.setSaveSlot(3);
+        check(checkpointSession.handleLethalDeath("test ambush"),
+            "ordinary death restores the settlement checkpoint");
+        check(checkpointSession.character().goldCoins == 500,
+            "checkpoint restores possessions to arrival state");
+        check(checkpointSession.saveExists(),
+            "restored checkpoint is saved to the active slot");
+
+        terra::app::GameSession hardcoreSession(data, fixture.items, fixture.balance);
+        hardcoreSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7328), "frontier", false, true);
+        check(!hardcoreSession.handleLethalDeath("hardcore test") &&
+                !hardcoreSession.hasCharacter(),
+            "hardcore death is permanent");
+        std::string hardcoreMessage;
+        check(!hardcoreSession.save(hardcoreMessage),
+            "hardcore manual save is refused");
+
+        terra::app::GameSession mortalSession(data, fixture.items, fixture.balance);
+        mortalSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7329));
+        mortalSession.character().age = mortalSession.character().maximumLifespan;
+        terra::core::Command passFinalDay;
+        passFinalDay.type = terra::core::CommandType::AdvanceDay;
+        mortalSession.execute(passFinalDay);
+        check(!mortalSession.hasCharacter(),
+            "old-age death ends the run permanently");
+
         // Jobs live at their source building or location, not the town hall.
         terra::app::GameSession jobSession(data, fixture.items, fixture.balance);
         jobSession.beginNewGame(generator.generate("human", "common_human",

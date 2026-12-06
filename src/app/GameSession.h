@@ -138,7 +138,7 @@ public:
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
-                      bool masterMode = false);
+                      bool masterMode = false, bool hardcoreMode = false);
     // Clear the live run before character creation so a new game cannot inherit
     // the previous run's world, NPCs, clock, activity, or events.
     void resetForNewGame();
@@ -162,6 +162,12 @@ public:
     bool saveExists() const;
     const std::string& savePath() const { return savePath_; }
     void setSavePath(const std::string& path) { savePath_ = path; }
+    int saveSlot() const { return saveSlot_; }
+    void setSaveSlot(int slot);
+    // Ordinary death restores the settlement checkpoint; hardcore death and
+    // old-age death are permanent (legacy artifact written, save deleted).
+    bool handleLethalDeath(const std::string& cause);
+    bool restoreCheckpoint();
     double worldClockSpeedMultiplier() const { return worldClockSpeedMultiplier_; }
     void setWorldClockSpeedMultiplier(double value) {
         worldClockSpeedMultiplier_ = std::clamp(value, 0.1, 4.0);
@@ -214,6 +220,7 @@ private:
     double sleepDeprivationCheckHours_{0.0};
     double worldClockSpeedMultiplier_{0.5};
     std::string savePath_;
+    int saveSlot_{1};
     std::string status_;
 };
 

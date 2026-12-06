@@ -7,6 +7,8 @@
 #include <cctype>
 #include <cmath>
 #include <exception>
+#include <filesystem>
+#include <fstream>
 #include <random>
 #include <set>
 
@@ -62,7 +64,7 @@ void GameSession::resetForNewGame() {
 }
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
-                               bool masterMode) {
+                               bool masterMode, bool hardcoreMode) {
     state_ = core::GameState{};
     events_.clear();
     unreadWorldEvents_ = 0;
@@ -70,6 +72,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     progression_.beginCombatEncounter();
     state_.hasCharacter = true;
     state_.masterMode = masterMode;
+    state_.hardcoreMode = hardcoreMode && !masterMode;
     state_.worldTemplateId = worldTemplateId;
     state_.crafting.evaluatorVersion = data_.crafting().balance().evaluatorVersion;
     state_.character = std::move(character);
@@ -88,6 +91,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     updateNpcLocations();
     needsEngine_.refreshCondition(state_.character);
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
+    state_.checkpoint = {true, state_.character};
     recordEncounteredMaterials();
     recordEvent(core::DomainEventType::CharacterCreated,
         state_.character.name + " begins a new journey as a " + state_.character.subraceName + ".");
@@ -1635,6 +1639,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
             result.success = true;
+            state_.checkpoint = {true, character()};
             result.message = "Traveled to " + (town ? town->name : state_.currentTownId) +
                 " in " + std::to_string(travelHours) + " hours.";
             recordEvent(core::DomainEventType::World, result.message);
@@ -2707,6 +2712,11 @@ void GameSession::advanceDay() {
     }
     player.lifeStage = player.age < 6 ? "child" : player.age < 16 ? "youth"
         : player.age < 60 ? "adult" : "elder";
+    if (!state_.masterMode && player.maximumLifespan > 0 &&
+        player.age >= player.maximumLifespan) {
+        handleLethalDeath("old age");
+        return;
+    }
     const double recovered = cultivation_.restoreQi(player, 24.0, false);
     if (recovered > 0.0) {
         recordEvent(core::DomainEventType::World,
@@ -2716,7 +2726,77 @@ void GameSession::advanceDay() {
     }
 }
 
+void GameSession::setSaveSlot(int slot) {
+    saveSlot_ = std::clamp(slot, 1, 3);
+    std::string base = defaultSavePath();
+    const std::size_t slash = base.find_last_of("/\\");
+    const std::string directory = slash == std::string::npos ? std::string{} :
+        base.substr(0, slash + 1);
+    savePath_ = directory + "slot" + std::to_string(saveSlot_) + ".json";
+}
+
+bool GameSession::restoreCheckpoint() {
+    if (!state_.checkpoint.has) return false;
+    state_.character = state_.checkpoint.character;
+    state_.activity = core::ActivityState{};
+    ensureInventoryInstances();
+    needsEngine_.refreshCondition(state_.character);
+    return true;
+}
+
+bool GameSession::handleLethalDeath(const std::string& cause) {
+    if (!state_.hasCharacter) return false;
+    recordEvent(core::DomainEventType::World,
+        state_.character.name + " has died (" + cause + ").");
+    {
+        std::string safeName;
+        for (char ch : state_.character.name)
+            safeName += (std::isalnum(static_cast<unsigned char>(ch)) || ch == '-' ||
+                ch == '_') ? ch : '_';
+        if (safeName.empty()) safeName = "cultivator";
+        std::string directory = savePath_;
+        const auto slash = directory.find_last_of("/\\");
+        directory = slash == std::string::npos ? std::string{} : directory.substr(0, slash + 1);
+        std::ofstream output(directory + "legacy_" + safeName + "_" +
+            std::to_string(state_.world.day) + ".json");
+        if (output) {
+            int completedQuests = 0;
+            for (const auto& [questId, questState] : state_.quests)
+                if (questState.stage == 2) ++completedQuests;
+            output << "{\n  \"name\": \"" << state_.character.name << "\",\n"
+                << "  \"cause\": \"" << cause << "\",\n"
+                << "  \"day\": " << state_.world.day << ",\n"
+                << "  \"age\": " << state_.character.age << ",\n"
+                << "  \"realm\": \"" << state_.character.cultivation.realmId << "\",\n"
+                << "  \"goldCoins\": " << state_.character.goldCoins << ",\n"
+                << "  \"spiritStones\": " << state_.character.spiritStones << ",\n"
+                << "  \"properties\": " << state_.ownedProperties.size() << ",\n"
+                << "  \"questsCompleted\": " << completedQuests << "\n}\n";
+        }
+    }
+    const bool permadeath = state_.hardcoreMode || cause == "old age" ||
+        !state_.checkpoint.has ||
+        state_.checkpoint.character.age >= state_.checkpoint.character.maximumLifespan;
+    std::error_code ignored;
+    if (!permadeath) {
+        if (restoreCheckpoint()) {
+            std::string ignoredMessage;
+            save(ignoredMessage);
+            recordEvent(core::DomainEventType::World,
+                state_.character.name + " wakes at the last settlement checkpoint.");
+            return true;
+        }
+    }
+    std::filesystem::remove(savePath_, ignored);
+    state_.hasCharacter = false;
+    return false;
+}
+
 bool GameSession::save(std::string& message) {
+    if (state_.hardcoreMode) {
+        message = "Hardcore mode: manual saves are disabled.";
+        return false;
+    }
     std::string error;
     if (!systems::SaveManager::save(state_, savePath_, error)) {
         message = "Save failed: " + error;

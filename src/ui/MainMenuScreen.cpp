@@ -38,6 +38,14 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
         }
     }
     ImGui::EndDisabled();
+    for (int slot = 1; slot <= 3; ++slot) {
+        if (ImGui::SmallButton(("Slot " + std::to_string(slot)).c_str())) {
+            session.setSaveSlot(slot);
+            session.setStatus("Save slot " + std::to_string(slot) + " selected: " +
+                session.savePath() + (session.saveExists() ? " (occupied)" : " (empty)"));
+        }
+        if (slot < 3) ImGui::SameLine();
+    }
     if (ImGui::Button("Quit", ImVec2(240.0f, 38.0f))) quitRequested = true;
 
     if (!session.status().empty()) {

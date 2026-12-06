@@ -59,6 +59,7 @@ void learnMethod(core::Character& character, const registry::MethodDefinition& m
 void CharacterCreationScreen::startFresh(bool masterMode) {
     initialized_ = false;
     masterMode_ = masterMode;
+    hardcore_ = false;
     useParents_ = false;
     raceIndex_ = 0;
     subraceIndex_ = 0;
@@ -569,13 +570,15 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     } else {
         ImGui::TextDisabled("No rerolls remaining");
     }
+    if (!masterMode_)
+        ImGui::Checkbox("Hardcore (permadeath, no manual saves)", &hardcore_);
     ImGui::SameLine();
     ImGui::BeginDisabled(draft_.attributes.empty());
     if (ImGui::Button(masterMode_ ? "Begin Journey (Master Mode)" : "Begin Journey")) {
         const std::string templateId = templates.empty()
             ? "frontier" : templates[static_cast<std::size_t>(templateIndex_)].id;
         draft_.name = name_;
-        session.beginNewGame(draft_, templateId, masterMode_);
+        session.beginNewGame(draft_, templateId, masterMode_, hardcore_ && !masterMode_);
         session.setStatus(masterMode_
             ? "The Master Mode journey begins with your edited character."
             : "The journey begins. Review the character sheet, then explore the world.");

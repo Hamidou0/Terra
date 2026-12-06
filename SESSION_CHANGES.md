@@ -856,3 +856,10 @@ This file records the changes made during the current implementation session so 
 - Added a properties registry: houses and land plots per town, plus facilities (storage warehouse, forge workshop, alchemy lab, garden expansion, guest rooms) with costs and build times.
 - The Civic Office property registry sells properties in the current town; building a facility takes days and is tracked per property. Owned property storage accepts deposits/withdrawals, sleeping at home restores fully, and monthly upkeep is charged by property value.
 - Save schema v10 stores owned properties and their storage.
+
+## 84. Save slots, checkpoints, death, and legacy (plan phase E)
+
+- Three save slots are selectable from the Main Menu; each slot is an independent save file.
+- Arriving in a town (and starting a game) records a settlement checkpoint of the character and possessions. Ordinary lethal defeat restores that checkpoint while the world clock, towns, and journal keep moving.
+- Hardcore mode (chosen at creation) disables manual saves and makes death permanent. Old-age death is permanent in normal play too. Every death writes a legacy artifact JSON (name, cause, realm, wealth, property, quests) beside the save before the slot is deleted.
+- Save schema v11 stores the hardcore flag and checkpoint snapshot, with migration.
