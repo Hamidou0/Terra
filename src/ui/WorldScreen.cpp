@@ -501,6 +501,19 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
     ImGui::Text("Trainer: %s — %s", trainer->character.name.c_str(),
         working ? "present" : "away");
     if (!trainer->dialogue.empty()) ImGui::TextDisabled("\"%s\"", trainer->dialogue.c_str());
+    ImGui::BeginDisabled(!available || !working || session.state().activity.active);
+    if (ImGui::Button("Enter monthly tournament")) {
+        core::Command command;
+        command.type = core::CommandType::EnterTournament;
+        command.locationId = town.id;
+        command.buildingId = building.id;
+        command.actorId = trainer->persistentId;
+        const auto result = session.execute(command);
+        session.setStatus(result.message);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::TextDisabled("Once a month; winner takes the purse.");
 
     const auto* trainerDefinition = session.towns().townNpc(town, trainer->persistentId);
     std::vector<std::string> styleIds;
@@ -1156,7 +1169,12 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         ImGui::TextWrapped("%s", town.description.c_str());
         if (town.id != state.currentTownId) {
             ImGui::BeginDisabled(state.activity.active);
-            if (ImGui::Button(("Travel here (4h)##" + town.id).c_str())) {
+            int travelHours = 4;
+            if (const auto* here = session.towns().town(state.currentTownId)) {
+                const auto found = here->travelHours.find(town.id);
+                if (found != here->travelHours.end()) travelHours = std::max(0, found->second);
+            }
+            if (ImGui::Button(("Travel here (" + std::to_string(travelHours) + "h)##" + town.id).c_str())) {
                 core::Command command;
                 command.type = core::CommandType::TravelToTown;
                 command.locationId = town.id;

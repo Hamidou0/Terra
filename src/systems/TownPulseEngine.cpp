@@ -166,6 +166,43 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             pulse.eventExpiresDay = 0;
         }
 
+        // Calendar festivals by town, then the weekly market day.
+        {
+            const long long dayOfYear = ((day % 360) + 360) % 360;
+            const char* festivalName = nullptr;
+            long long festivalEnd = day;
+            if (town.id == "green_river_town" && dayOfYear >= 270 && dayOfYear <= 278) {
+                festivalName = "Harvest Festival";
+                festivalEnd = day + (278 - dayOfYear);
+            } else if (town.id == "cloudstep_market" && dayOfYear >= 40 && dayOfYear <= 47) {
+                festivalName = "Lantern Festival";
+                festivalEnd = day + (47 - dayOfYear);
+            } else if (town.id == "azure_cloud_city" && dayOfYear >= 180 && dayOfYear <= 187) {
+                festivalName = "Founding Day";
+                festivalEnd = day + (187 - dayOfYear);
+            }
+            if (festivalName && pulse.activeEventKind.empty()) {
+                pulse.activeEventKind = "festival";
+                pulse.eventSeverity = 2;
+                pulse.eventExpiresDay = festivalEnd;
+                boostEventJobs(pulse, "festival", pulse.eventSeverity,
+                    townBalance.pulseEventJobPayMultiplier);
+                pulse.activeEventMessage = town.name + ": the " + festivalName +
+                    " fills the streets with stalls and music.";
+                if (currentTown) messages.push_back(pulse.activeEventMessage);
+            }
+            if (day % 7 == 0) {
+                auto& stock = state.townStock[town.id];
+                for (const auto& building : town.buildings)
+                    for (const auto& itemId : building.stockItemIds) {
+                        int& quantity = stock[stockKey(building.id, itemId)];
+                        quantity = std::min(townBalance.restockQuantity * 3, quantity + 1);
+                    }
+                if (currentTown)
+                    messages.push_back(town.name + ": weekly market day brings extra stalls.");
+            }
+        }
+
         // Daily sales quietly draw down shelves (festival days are an
         // exception: crowds buy, but caravans also arrive, so stock holds).
         if (pulse.activeEventKind != "festival") {

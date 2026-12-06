@@ -1723,6 +1723,49 @@ int main() {
             "selling a stocked good succeeds: " + sellMessage);
         check(shopState.townStock["green_river_town"]["green_river_general:travel_ration"] == 1,
             "selling restocks the shop shelf");
+
+        // Travel distances, festival calendar, and monthly tournaments.
+        terra::app::GameSession travelSession(data, fixture.items, fixture.balance);
+        travelSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7318));
+        terra::core::Command longTravel;
+        longTravel.type = terra::core::CommandType::TravelToTown;
+        longTravel.locationId = "azure_cloud_city";
+        const auto longResult = travelSession.execute(longTravel);
+        check(longResult.success &&
+                travelSession.state().hoursIntoDay >= 13.0 &&
+                travelSession.state().hoursIntoDay < 15.0,
+            "distant towns take the configured travel hours");
+
+        terra::systems::TownPulseEngine pulseEngine(data, fixture.items, fixture.balance);
+        terra::core::GameState festivalState;
+        festivalState.hasCharacter = true;
+        festivalState.character = travelSession.character();
+        festivalState.currentTownId = "green_river_town";
+        pulseEngine.ensure(festivalState);
+        festivalState.world.day = 269;
+        ++festivalState.world.day;
+        pulseEngine.advanceDay(festivalState);
+        check(festivalState.townPulse.at("green_river_town").activeEventKind == "festival",
+            "harvest festival starts on its calendar day");
+
+        terra::app::GameSession tournamentSession(data, fixture.items, fixture.balance);
+        tournamentSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7319));
+        tournamentSession.character().goldCoins = 1000;
+        terra::core::Command enter;
+        enter.type = terra::core::CommandType::EnterTournament;
+        enter.locationId = "green_river_town";
+        enter.buildingId = "green_river_arena";
+        enter.actorId = "green_river_trainer";
+        const auto bout = tournamentSession.execute(enter);
+        check(bout.message.find("Tournament") != std::string::npos ||
+                bout.message.find("rounds") != std::string::npos,
+            "tournament bout resolves: " + bout.message);
+        check(tournamentSession.state().lastTournamentDay == tournamentSession.state().world.day,
+            "tournament entry records its day");
+        check(!tournamentSession.execute(enter).success,
+            "tournament cannot be re-entered within the month");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

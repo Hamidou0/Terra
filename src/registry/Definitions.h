@@ -448,6 +448,7 @@ struct TownDefinition {
     std::string securityLevel{"militia"};
     double ambientQi{1.0};
     std::vector<std::string> jobBoardActivityIds;
+    std::unordered_map<std::string, int> travelHours;
     std::vector<TownBuildingDefinition> buildings;
     std::vector<TownNpcDefinition> npcs;
 };

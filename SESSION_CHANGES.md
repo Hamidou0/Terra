@@ -819,3 +819,9 @@ This file records the changes made during the current implementation session so 
 - New Gather activity yields items into the pack scaled by attribute, tool, hive level, and same-day depletion; ambient Qi caps material tier so mortal areas only yield mundane resources while cultivator-city spots yield spirit materials.
 - Beehives can be tended once per day to raise honey yield.
 - Selling goods a shop stocks now restocks its shelves (capped), closing the gather -> sell -> supply loop with the town pulse.
+
+## 78. Travel distances, festivals, market days, and tournaments
+
+- Inter-town travel now uses configured per-route hours (Green River <-> Cloudstep 4h, Cloudstep <-> Azure 10h, Green River <-> Azure 14h), shown on the Travel tab.
+- The town pulse follows a festival calendar (Green River Harvest Festival, Cloudstep Lantern Festival, Azure Founding Day) and a weekly market day that tops up shelves.
+- Training arenas host a monthly tournament: pay entry, auto-resolved bout against the arena trainer, prize and trainer favor on victory, a minor injury on defeat, and a monthly cooldown.

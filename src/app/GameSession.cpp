@@ -1520,14 +1520,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already in that town.";
                 return result;
             }
+            const auto* origin = townEngine_.town(state_.currentTownId);
+            int travelHours = 4;
+            if (origin) {
+                const auto found = origin->travelHours.find(command.locationId);
+                if (found != origin->travelHours.end()) travelHours = std::max(0, found->second);
+            }
             state_.currentTownId = command.locationId;
             state_.currentLocationId.clear();
-            advanceHours(4.0);
+            advanceHours(static_cast<double>(travelHours));
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
             result.success = true;
             result.message = "Traveled to " + (town ? town->name : state_.currentTownId) +
-                " in 4 hours.";
+                " in " + std::to_string(travelHours) + " hours.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -1645,6 +1651,117 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
             }
             recordEvent(core::DomainEventType::Custom, result.message);
+            return result;
+        }
+        case core::CommandType::EnterTournament: {
+            const auto* town = townEngine_.town(state_.currentTownId);
+            const registry::TownBuildingDefinition* arena = nullptr;
+            if (town) {
+                for (const auto& building : town->buildings)
+                    if (building.id == command.buildingId &&
+                        building.serviceType == "training_arena")
+                        arena = &building;
+            }
+            if (!arena) {
+                result.message = "Tournaments are held at a training arena.";
+                return result;
+            }
+            if (state_.world.day - state_.lastTournamentDay < 30) {
+                result.message = "The next tournament is not for a while yet.";
+                return result;
+            }
+            const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
+            const bool cultivatorTier = tier && tier->spiritStoneAccess == "abundant";
+            const core::CurrencyAmount fee = cultivatorTier
+                ? core::CurrencyAmount{5, core::Currency::SpiritStones}
+                : core::CurrencyAmount{20, core::Currency::Gold};
+            if (!core::pay(character(), fee)) {
+                result.message = "Tournament entry costs " + core::formatCurrency(fee) + ".";
+                return result;
+            }
+            state_.lastTournamentDay = state_.world.day;
+            core::Character opponentCharacter;
+            const auto trainerIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&arena](const core::Npc& npc) { return npc.persistentId == arena->npcId; });
+            if (trainerIt != state_.world.npcs.end() && trainerIt->alive)
+                opponentCharacter = trainerIt->character;
+            else
+                opponentCharacter = generator().generate("human", "common_human",
+                    data_.backgrounds().front().id,
+                    static_cast<unsigned>(state_.world.day + 77));
+            core::Character playerCopy = character();
+            auto playerCombatant = derived_.makeCombatant(playerCopy, playerCopy.name);
+            auto opponentCombatant = derived_.makeCombatant(opponentCharacter,
+                opponentCharacter.name);
+            const auto bestSkill = [this](const core::Character& owner,
+                                          const core::Combatant& combatant) {
+                std::optional<core::CombatSkill> best;
+                double bestScore = -1.0;
+                for (const auto& skillId : owner.learnedCombatSkills) {
+                    const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
+                    if (!resolved || resolved->role != "offense") continue;
+                    auto skill = techniqueProgression_.combatSkill(owner, *resolved);
+                    if (!combat_.canAfford(combatant, skill)) continue;
+                    const double score = skill.physicalDamage + skill.soulDamage -
+                        skill.qiCost * 0.05;
+                    if (score > bestScore) { bestScore = score; best = skill; }
+                }
+                return best;
+            };
+            const auto defeated = [](const core::Combatant& combatant) {
+                return combatant.physicalHp <= 0.0 || combatant.soulHp <= 0.0 || !combatant.alive;
+            };
+            int rounds = 0;
+            for (; rounds < 25; ++rounds) {
+                const bool playerFirst = playerCombatant.speed >= opponentCombatant.speed;
+                auto& first = playerFirst ? playerCombatant : opponentCombatant;
+                auto& second = playerFirst ? opponentCombatant : playerCombatant;
+                core::Character& firstOwner = playerFirst ? playerCopy : opponentCharacter;
+                core::Character& secondOwner = playerFirst ? opponentCharacter : playerCopy;
+                if (const auto skill = bestSkill(firstOwner, first))
+                    combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
+                if (defeated(second)) break;
+                if (const auto skill = bestSkill(secondOwner, second))
+                    combat_.useOffensiveSkill(second, first, *skill, core::CombatAction::Endure);
+                if (defeated(first)) break;
+                combat_.restoreQiAfterRound(playerCombatant, playerCopy.cultivation.maximumQi);
+                combat_.restoreQiAfterRound(opponentCombatant,
+                    opponentCharacter.cultivation.maximumQi);
+                combat_.restoreStaminaAfterRound(playerCombatant, false);
+                combat_.restoreStaminaAfterRound(opponentCombatant, false);
+            }
+            const bool won = !defeated(playerCombatant) && defeated(opponentCombatant);
+            advanceHours(2.0);
+            if (won) {
+                const core::CurrencyAmount prize = cultivatorTier
+                    ? core::CurrencyAmount{25, core::Currency::SpiritStones}
+                    : core::CurrencyAmount{200, core::Currency::Gold};
+                core::credit(character(), prize);
+                if (trainerIt != state_.world.npcs.end())
+                    state_.npcFavor[arena->npcId] += balance_.town.favorPerLesson * 5;
+                for (auto& [styleId, style] : character().combatStyles) {
+                    (void)styleId;
+                    style.experience += 15.0;
+                }
+                result.success = true;
+                result.message = "Tournament victory in " + std::to_string(rounds + 1) +
+                    " rounds against " + opponentCharacter.name + "! Prize: " +
+                    core::formatCurrency(prize) + ".";
+            } else {
+                core::Injury injury;
+                injury.id = "tournament_bout";
+                injury.type = "tournament_bout";
+                injury.anatomyNode = "torso";
+                injury.severity = core::InjurySeverity::Minor;
+                injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+                injury.totalHealingHours = balance_.injury.minorHealingHours;
+                injury.description = "Bruised in the tournament bout.";
+                character().injuries.push_back(std::move(injury));
+                result.message = "Defeat against " + opponentCharacter.name + " after " +
+                    std::to_string(rounds + 1) + " rounds. Entry fee lost.";
+            }
+            recordEvent(core::DomainEventType::Training,
+                "Tournament: " + result.message);
             return result;
         }
         case core::CommandType::MasterAdjustQi: {
