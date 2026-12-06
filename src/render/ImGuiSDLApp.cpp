@@ -72,6 +72,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
 
         if (session.hasCharacter() && screen != app::AppScreen::MainMenu &&
             screen != app::AppScreen::CharacterCreation &&
+            !session.state().deathPending &&
             balance.world.realSecondsPerGameHour > 0.0) {
             worldClockAccumulator += elapsedSeconds;
             const double secondsPerHour = balance.world.realSecondsPerGameHour /

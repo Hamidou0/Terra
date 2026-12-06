@@ -174,6 +174,9 @@ struct GameState {
     std::string roadSegmentToTown;
     int roadSegmentTraveledMinutes{0};
     std::vector<std::string> visitedLocationIds;
+    bool deathPending{false};
+    std::string deathCause;
+    std::string pendingHeirId;
     Character character;
     WorldSimulation world;
     CraftingState crafting;

@@ -1026,3 +1026,8 @@ This file records the changes made during the current implementation session so 
 
 - The Travel tab now separates Distant Cities and Nearby Ground into side-by-side dropdown panels (each independently scrollable; stacking vertically under 900px). City travel buttons show effective durations including weather and mount bonuses.
 - The travel map moved from free-floating points to a 13x10 flat grid: towns sit on data grid cells, locations ring-pack distinct nearby cells, discovered sites pin on free neighbouring cells, and roads render as orthogonal (Manhattan) polylines over a faint lattice instead of crossing diagonals. Node uniqueness/bounds are covered by tests; no save-schema change.
+
+## 115. Heir mode succession (next-run item 2, save v23)
+
+- Deaths (old age or violent) with an eligible heir now suspend the run in a pending-death state instead of auto-restoring or ending it: an adult child NPC of the same family inherits by name, or a generated successor steps in after old-age deaths.
+- The Character Sheet shows the succession panel; continuing as heir transfers properties/storage, half the coin and fame, and full notoriety, then takes a fresh checkpoint. Hardcore permadeath is unchanged. The world clock halts while succession is pending.

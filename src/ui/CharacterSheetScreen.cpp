@@ -41,6 +41,24 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
 
     beginMainScreen("Character Sheet");
     navigation(session, screen);
+    if (session.state().deathPending) {
+        sectionHeading("An heir is named");
+        const std::string heirName = session.pendingHeirName();
+        ImGui::TextWrapped("%s has died (%s). %s stands ready to inherit the "
+            "estate, properties, and half the coin.",
+            character.name.c_str(), session.state().deathCause.c_str(),
+            heirName.c_str());
+        if (ImGui::Button(("Continue as " + heirName).c_str())) {
+            if (session.continueAsHeir())
+                session.setStatus("The estate passes to " + heirName + ".");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Restore checkpoint instead")) {
+            if (session.restoreCheckpoint())
+                session.setStatus("You wake at the last settlement checkpoint.");
+        }
+        ImGui::Separator();
+    }
     ImGui::Separator();
 
     ImGui::Text("%s", character.name.c_str());

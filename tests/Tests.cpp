@@ -1995,8 +1995,11 @@ int main() {
         terra::core::Command passFinalDay;
         passFinalDay.type = terra::core::CommandType::AdvanceDay;
         mortalSession.execute(passFinalDay);
-        check(!mortalSession.hasCharacter(),
-            "old-age death ends the run permanently");
+        check(mortalSession.hasCharacter() && mortalSession.state().deathPending,
+            "old-age death suspends the run pending heir succession");
+        check(mortalSession.continueAsHeir() && mortalSession.hasCharacter() &&
+                !mortalSession.state().deathPending,
+            "a successor continues after old-age death");
 
         // Guard shifts are recorded for the causal pulse, then consumed daily.
         terra::app::GameSession guardSession(data, fixture.items, fixture.balance);
@@ -3502,6 +3505,74 @@ int main() {
             const auto coreElixir = craftPill("storm_core_elixir",
                 {{"beast_core", 1.0}, {"spirit_stag_meat", 1.0}}, {4.0, 3.0, 900.0});
             check(coreElixir.valid, "beast-core elixir schematic evaluates");
+        }
+
+        // Heir mode: child succession, generated successor, hardcore unchanged.
+        {
+            terra::app::GameSession heirSession(data, fixture.items, fixture.balance);
+            heirSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9997));
+            heirSession.character().familyId = "heir_family_1";
+            terra::core::Npc child;
+            child.persistentId = "heir_child_1";
+            child.character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9998);
+            child.character.age = 25;
+            child.character.familyId = heirSession.character().familyId;
+            child.settlementId = heirSession.state().currentTownId;
+            const std::string childName = child.character.name;
+            heirSession.state().world.npcs.push_back(child);
+            heirSession.character().goldCoins = 1000;
+            heirSession.character().spiritStones = 400;
+            heirSession.character().fame = 51;
+            heirSession.character().notoriety = 7;
+            terra::core::OwnedPropertyState plot;
+            plot.propertyId = "green_river_plot";
+            heirSession.state().ownedProperties["green_river_plot"] = plot;
+            TempDir heirDir("terra_heir");
+            heirSession.setSavePath((heirDir.path / "save.json").string());
+            check(heirSession.handleLethalDeath("old age"),
+                "old-age death with a child heir suspends instead of ending");
+            check(heirSession.state().deathPending &&
+                    heirSession.state().pendingHeirId == "heir_child_1" &&
+                    heirSession.state().hasCharacter,
+                "death pending names the child heir");
+            check(heirSession.pendingHeirName() == childName, "heir name resolves");
+            check(heirSession.continueAsHeir(), "succession succeeds");
+            check(heirSession.character().name == childName &&
+                    !heirSession.state().deathPending,
+                "the heir now holds the estate");
+            check(heirSession.character().goldCoins == 500 &&
+                    heirSession.character().spiritStones == 200 &&
+                    heirSession.character().fame == 25 &&
+                    heirSession.character().notoriety == 7,
+                "inheritance halves coin and fame, keeps notoriety");
+            check(heirSession.state().ownedProperties.contains("green_river_plot"),
+                "properties pass to the heir");
+
+            // Generated successor when no child exists (old age only).
+            terra::app::GameSession successorSession(data, fixture.items, fixture.balance);
+            successorSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9999));
+            successorSession.setSavePath((heirDir.path / "save2.json").string());
+            successorSession.character().goldCoins = 999;
+            check(successorSession.handleLethalDeath("old age") &&
+                    successorSession.state().deathPending &&
+                    successorSession.state().pendingHeirId.empty(),
+                "old age without a child still names a successor");
+            check(successorSession.continueAsHeir() &&
+                    successorSession.character().goldCoins == 499 &&
+                    !successorSession.state().deathPending,
+                "generated successor takes over with inherited coin");
+            // Hardcore bypasses heir mode entirely.
+            terra::app::GameSession hardcoreSession(data, fixture.items, fixture.balance);
+            hardcoreSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 10001), "frontier", false, true);
+            hardcoreSession.setSavePath((heirDir.path / "save3.json").string());
+            const bool hardcoreHandled = hardcoreSession.handleLethalDeath("beast");
+            check(!hardcoreHandled && !hardcoreSession.state().deathPending &&
+                    !hardcoreSession.state().hasCharacter,
+                "hardcore death stays permanent with no heir");
         }
 
         // Travel map model: fog of first visit, tints, site pins, persistence.

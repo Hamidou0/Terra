@@ -4284,8 +4284,80 @@ void GameSession::setSaveSlot(int slot) {
     savePath_ = directory + "slot" + std::to_string(saveSlot_) + ".json";
 }
 
+const core::Npc* GameSession::findHeirNpc() const {
+    if (state_.character.familyId.empty()) return nullptr;
+    const core::Npc* best = nullptr;
+    for (const auto& npc : state_.world.npcs) {
+        if (!npc.alive) continue;
+        if (npc.character.familyId != state_.character.familyId) continue;
+        if (npc.character.age < 16) continue;
+        if (best == nullptr || npc.character.age > best->character.age) best = &npc;
+    }
+    return best;
+}
+
+bool GameSession::hasEligibleHeir() const {
+    if (findHeirNpc() != nullptr) return true;
+    return state_.deathCause == "old age";
+}
+
+std::string GameSession::pendingHeirName() const {
+    if (!state_.pendingHeirId.empty()) {
+        if (const auto* heir = npc(state_.pendingHeirId)) return heir->character.name;
+    }
+    return state_.deathCause == "old age" ? "a named successor" : std::string{};
+}
+
+bool GameSession::continueAsHeir() {
+    if (!state_.deathPending) return false;
+    const core::Character deceased = state_.character;
+    core::Character heir;
+    bool fromNpc = false;
+    if (!state_.pendingHeirId.empty()) {
+        const auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [this](const core::Npc& entry) {
+                return entry.persistentId == state_.pendingHeirId;
+            });
+        if (npcIt != state_.world.npcs.end() && npcIt->alive) {
+            heir = npcIt->character;
+            state_.world.npcs.erase(npcIt);
+            fromNpc = true;
+        }
+    }
+    if (!fromNpc) {
+        heir = generator().generate(deceased.raceId, deceased.subraceId,
+            deceased.backgroundId,
+            static_cast<unsigned>(rng_() & 0xffffffffull));
+        heir.age = 18 + rng_.rangeInt(0, 15);
+        heir.lifeStage = "adult";
+    }
+    heir.injuries.clear();
+    heir.goldCoins = std::max(0, deceased.goldCoins / 2);
+    heir.spiritStones = std::max(0, deceased.spiritStones / 2);
+    heir.fame = std::max(0, deceased.fame / 2);
+    heir.notoriety = deceased.notoriety;
+    const std::string heirName = heir.name;
+    state_.character = std::move(heir);
+    state_.activity = core::ActivityState{};
+    state_.currentLocationId.clear();
+    state_.deathPending = false;
+    state_.deathCause.clear();
+    state_.pendingHeirId.clear();
+    state_.checkpoint = {true, state_.character};
+    ensureInventoryInstances();
+    needsEngine_.refreshCondition(state_.character);
+    recordEvent(core::DomainEventType::World,
+        heirName + " inherits the estate of " + deceased.name + ".");
+    std::string ignoredMessage;
+    save(ignoredMessage);
+    return true;
+}
+
 bool GameSession::restoreCheckpoint() {
     if (!state_.checkpoint.has) return false;
+    state_.deathPending = false;
+    state_.deathCause.clear();
+    state_.pendingHeirId.clear();
     state_.character = state_.checkpoint.character;
     state_.activity = core::ActivityState{};
     ensureInventoryInstances();
@@ -4295,6 +4367,7 @@ bool GameSession::restoreCheckpoint() {
 
 bool GameSession::handleLethalDeath(const std::string& cause) {
     if (!state_.hasCharacter) return false;
+    if (state_.deathPending) return true;
     recordEvent(core::DomainEventType::World,
         state_.character.name + " has died (" + cause + ").");
     {
@@ -4321,6 +4394,17 @@ bool GameSession::handleLethalDeath(const std::string& cause) {
                 << "  \"spiritStones\": " << state_.character.spiritStones << ",\n"
                 << "  \"properties\": " << state_.ownedProperties.size() << ",\n"
                 << "  \"questsCompleted\": " << completedQuests << "\n}\n";
+        }
+    }
+    if (!state_.hardcoreMode) {
+        const core::Npc* heir = findHeirNpc();
+        if (heir != nullptr || cause == "old age") {
+            state_.deathPending = true;
+            state_.deathCause = cause;
+            state_.pendingHeirId = heir != nullptr ? heir->persistentId : std::string{};
+            recordEvent(core::DomainEventType::World,
+                "An heir stands ready to speak for the estate.");
+            return true;
         }
     }
     const bool permadeath = state_.hardcoreMode || cause == "old age" ||

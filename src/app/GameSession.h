@@ -208,6 +208,9 @@ public:
     bool runAutoBout(core::Character& opponentCharacter, int& rounds);
     std::string resolveTravelEncounter(const std::string& townId, double chanceScale);
     bool restoreCheckpoint();
+    bool hasEligibleHeir() const;
+    std::string pendingHeirName() const;
+    bool continueAsHeir();
     double worldClockSpeedMultiplier() const { return worldClockSpeedMultiplier_; }
     void setWorldClockSpeedMultiplier(double value) {
         worldClockSpeedMultiplier_ = std::clamp(value, 0.1, 4.0);
@@ -245,6 +248,7 @@ private:
     double weatherTravelMultiplier(const std::string& townId) const;
     bool banditSuppressed(const std::string& townId) const;
     int penUsedUnits(const core::OwnedPropertyState& owned) const;
+    const core::Npc* findHeirNpc() const;
     void applyBanditSuppression(const std::string& townId);
 
     void generateSiteRooms(core::DiscoveredSiteState& site,

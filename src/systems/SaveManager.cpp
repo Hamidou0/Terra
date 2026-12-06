@@ -429,6 +429,16 @@ void migrateV21ToV22(json& root) {
         root["visitedLocationIds"] = json::array();
 }
 
+void migrateV22ToV23(json& root) {
+    // Version 23 adds pending-death heir state.
+    if (!root.contains("deathPending") || !root.at("deathPending").is_boolean())
+        root["deathPending"] = false;
+    if (!root.contains("deathCause") || !root.at("deathCause").is_string())
+        root["deathCause"] = "";
+    if (!root.contains("pendingHeirId") || !root.at("pendingHeirId").is_string())
+        root["pendingHeirId"] = "";
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -453,6 +463,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 19: migrateV19ToV20(root); break;
             case 20: migrateV20ToV21(root); break;
             case 21: migrateV21ToV22(root); break;
+            case 22: migrateV22ToV23(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1410,6 +1421,9 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"roadSegmentToTown", state.roadSegmentToTown},
             {"roadSegmentTraveledMinutes", state.roadSegmentTraveledMinutes},
             {"visitedLocationIds", state.visitedLocationIds},
+            {"deathPending", state.deathPending},
+            {"deathCause", state.deathCause},
+            {"pendingHeirId", state.pendingHeirId},
             {"worldTemplateId", state.worldTemplateId},
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
@@ -1567,6 +1581,9 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (root.contains("visitedLocationIds"))
             loaded.visitedLocationIds = root.at("visitedLocationIds")
                 .get<std::vector<std::string>>();
+        loaded.deathPending = root.value("deathPending", false);
+        loaded.deathCause = root.value("deathCause", std::string{});
+        loaded.pendingHeirId = root.value("pendingHeirId", std::string{});
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);
