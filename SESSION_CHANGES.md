@@ -963,3 +963,8 @@ This file records the changes made during the current implementation session so 
 
 - Wild locations (forest, fields/clearing, cliffside, peak) gained Look for bandits/beasts/deer (2h): seeded chances by location, town pulse events and divine sense, diminishing per location/day. Victories award loot piles (bandits also raise fame and set suppression); hunting a deer yields venison/hide/antlers from a new prey profile and loot table.
 - Bandit suppression: defeating bandits near a town suppresses bandit encounters there for balance-tuned days (travel ambushes and look-fors share the timer). TownPulseState persists the timer; save schema v16.
+
+## 103. Roads: wait, ambush, return to town (addendum phase W3)
+
+- Each town gained a road location (~15m out) with a Travel-tab road panel: wait 1h/4h with per-hour bandit/beast encounter rolls scaled by pulse severity, weather and suppression; ambush lone travelers, merchant caravans, or road patrols (with flee chances, notoriety/fame consequences, patrol crackdowns raising local bandit severity, and rich loot tables); and a generic Return to town action for any outdoor location.
+- Bandit victories on the road set the town suppression timer (shared with travel ambushes and look-fors); the header notes quiet roads while suppressed. Save schema v16.

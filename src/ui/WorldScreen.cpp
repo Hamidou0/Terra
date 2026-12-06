@@ -194,6 +194,12 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
                 daysLeft == 1 ? "" : "s", townEventEffectSummary(pulse.activeEventKind));
         }
     }
+    {
+        const auto pulseIt = state.townPulse.find(state.currentTownId);
+        if (pulseIt != state.townPulse.end() &&
+            state.world.day <= pulseIt->second.banditSuppressedUntilDay)
+            ImGui::TextDisabled("Roads are quiet: bandits lie low after recent defeats.");
+    }
     if (!session.status().empty()) ImGui::TextWrapped("%s", session.status().c_str());
     drawActiveActivity(session);
     ImGui::Separator();
@@ -1581,6 +1587,40 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                         ImGui::SameLine();
                     }
                 }
+                if (location.kind == "road") {
+                    if (ImGui::Button(("Wait on the road 1h##" + location.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::RoadWait;
+                        command.amount = 1.0;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button(("Wait 4h##" + location.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::RoadWait;
+                        command.amount = 4.0;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    ImGui::SameLine();
+                    for (const auto& [label, kindId] : std::vector<std::pair<const char*, const char*>>{
+                             {"Ambush traveler", "traveler"},
+                             {"Ambush caravan", "merchant"},
+                             {"Ambush patrol", "patrol"}}) {
+                        if (ImGui::Button((std::string(label) + "##" + location.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::RoadAmbush;
+                            command.targetId = kindId;
+                            session.setStatus(session.execute(command).message);
+                        }
+                        ImGui::SameLine();
+                    }
+                }
+                if (ImGui::Button(("Return to town##" + location.id).c_str())) {
+                    core::Command command;
+                    command.type = core::CommandType::LeaveLocation;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::SameLine();
                 if (ImGui::Button("Camp here (sleep outside, 1/3 recovery)")) {
                     core::Command command;
                     command.type = core::CommandType::BeginActivity;

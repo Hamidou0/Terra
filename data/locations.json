@@ -378,6 +378,60 @@
                                             }
                                         ],
                           "travelMinutes":  20
+                      },
+                      {
+                          "id":  "green_river_road",
+                          "name":  "Green River Road",
+                          "townId":  "green_river_town",
+                          "kind":  "road",
+                          "ambientQi":  0.2,
+                          "elementalLean":  {
+
+                                            },
+                          "travelHours":  1,
+                          "travelMinutes":  15,
+                          "activities":  [
+                                             "camp"
+                                         ],
+                          "resources":  [
+
+                                        ]
+                      },
+                      {
+                          "id":  "cloudstep_road",
+                          "name":  "Cloudstep Road",
+                          "townId":  "cloudstep_market",
+                          "kind":  "road",
+                          "ambientQi":  0.6,
+                          "elementalLean":  {
+
+                                            },
+                          "travelHours":  1,
+                          "travelMinutes":  15,
+                          "activities":  [
+                                             "camp"
+                                         ],
+                          "resources":  [
+
+                                        ]
+                      },
+                      {
+                          "id":  "azure_road",
+                          "name":  "Azure Cloud Road",
+                          "townId":  "azure_cloud_city",
+                          "kind":  "road",
+                          "ambientQi":  2.2,
+                          "elementalLean":  {
+
+                                            },
+                          "travelHours":  1,
+                          "travelMinutes":  15,
+                          "activities":  [
+                                             "camp"
+                                         ],
+                          "resources":  [
+
+                                        ]
                       }
                   ]
 }

@@ -1482,6 +1482,187 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::LeaveLocation: {
+            if (state_.currentLocationId.empty()) {
+                result.message = "You are already in town.";
+                return result;
+            }
+            const auto* location = data_.location(state_.currentLocationId);
+            discardLootOnTravel();
+            const int baseMinutes = location && location->travelMinutes > 0
+                ? location->travelMinutes
+                : std::max(0, location ? location->travelHours : 1) * 60;
+            const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
+            const int minutes = std::max(1,
+                static_cast<int>(std::ceil(baseMinutes * weatherMult)));
+            state_.currentLocationId.clear();
+            advanceHours(minutes / 60.0);
+            result.success = true;
+            result.message = "You return to town (" + formatDurationMinutes(minutes) + ").";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::RoadWait: {
+            const auto* location = data_.location(state_.currentLocationId);
+            if (!location || location->kind != "road") {
+                result.message = "There is no road to wait on here. Head to the road out of town first.";
+                return result;
+            }
+            const int hours = std::clamp(
+                command.amount > 0.0 ? static_cast<int>(std::floor(command.amount)) : 1, 1, 12);
+            std::string message = "You wait by the road for " + std::to_string(hours) + "h.";
+            for (int hour = 0; hour < hours; ++hour) {
+                advanceHours(1.0);
+                const auto pulseIt = state_.townPulse.find(state_.currentTownId);
+                const bool pulseBandits = pulseIt != state_.townPulse.end() &&
+                    pulseIt->second.activeEventKind == "bandits";
+                const bool pulseBeast = pulseIt != state_.townPulse.end() &&
+                    pulseIt->second.activeEventKind == "beast";
+                const int severity = pulseIt != state_.townPulse.end()
+                    ? std::max(1, pulseIt->second.eventSeverity) : 1;
+                double banditChance = pulseBandits ? severity * 0.12 : 0.06;
+                if (banditSuppressed(state_.currentTownId)) banditChance *= 0.25;
+                double beastChance = pulseBeast ? severity * 0.10 : 0.03;
+                if (weatherKindFor(state_.currentTownId) == "snow") beastChance *= 1.5;
+                std::mt19937_64 rng(systems::LootEngine::seedFor(
+                    "roadwait|" + state_.currentTownId, state_.world.day,
+                    static_cast<unsigned>(hour + static_cast<long long>(state_.hoursIntoDay) * 10)));
+                const double roll = std::uniform_real_distribution<double>(0.0, 1.0)(rng);
+                const char* profileId = roll < banditChance ? "road_bandit" :
+                    roll < banditChance + beastChance ? "wild_beast" : nullptr;
+                if (!profileId) continue;
+                const bool beast = std::string(profileId) == "wild_beast";
+                const auto* profile = data_.enemy(profileId);
+                if (!profile) break;
+                auto opponent = makeProfileEnemy(*profile, severity,
+                    static_cast<unsigned>(systems::LootEngine::seedFor(
+                        "roadwait|fight", state_.world.day,
+                        static_cast<unsigned>(hour)) & 0xffffffffull));
+                int rounds = 0;
+                const bool won = runAutoBout(opponent, rounds);
+                if (won) {
+                    if (beast) {
+                        character().fame += 1;
+                    } else {
+                        character().fame += 2;
+                        applyBanditSuppression(state_.currentTownId);
+                    }
+                    awardLootPile(profile->lootTableId, opponent.name, profile->kind);
+                    message += beast
+                        ? " A beast lunges from the verge and is driven off; its loot awaits."
+                        : " Bandits jump you from the roadside and are driven off; their loot awaits.";
+                } else {
+                    core::Injury injury;
+                    injury.id = "road_injury";
+                    injury.type = "road_injury";
+                    injury.anatomyNode = "torso";
+                    injury.severity = core::InjurySeverity::Minor;
+                    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+                    injury.totalHealingHours = balance_.injury.minorHealingHours;
+                    injury.description = beast ? "Mauled on the road." : "Beaten by road bandits.";
+                    character().injuries.push_back(std::move(injury));
+                    int goldLoss = 0;
+                    if (!beast) {
+                        goldLoss = std::max(0, character().goldCoins / 10);
+                        if (goldLoss > 0)
+                            core::pay(character(), {goldLoss, core::Currency::Gold});
+                        character().notoriety += 1;
+                    }
+                    message += beast
+                        ? " A beast mauls you before you scramble away."
+                        : " Bandits beat you and take " + std::to_string(goldLoss) + " gold.";
+                }
+                break;
+            }
+            result.success = true;
+            result.message = message;
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::RoadAmbush: {
+            const auto* location = data_.location(state_.currentLocationId);
+            if (!location || location->kind != "road") {
+                result.message = "Ambushes need a road. Head to the road out of town first.";
+                return result;
+            }
+            const std::string& target = command.targetId;
+            const char* profileId = target == "traveler" ? "lone_traveler" :
+                target == "merchant" ? "merchant_caravan" :
+                target == "patrol" ? "road_patrol" : nullptr;
+            if (!profileId) {
+                result.message = "Ambush a traveler, a merchant caravan, or a patrol.";
+                return result;
+            }
+            const auto* profile = data_.enemy(profileId);
+            if (!profile) {
+                result.message = "No such target passes this road.";
+                return result;
+            }
+            advanceHours(1.0);
+            const double fleeChance = target == "traveler" ? 0.35 :
+                target == "merchant" ? 0.15 : 0.0;
+            std::mt19937_64 rng(systems::LootEngine::seedFor(
+                "ambush|" + target + "|" + state_.currentTownId, state_.world.day,
+                static_cast<unsigned>(static_cast<long long>(state_.hoursIntoDay) * 10)));
+            if (std::uniform_real_distribution<double>(0.0, 1.0)(rng) < fleeChance) {
+                character().notoriety += 1;
+                result.success = true;
+                result.message = "Your ambush startles them; they flee into the fields. Word of a road robber spreads (+notoriety).";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            const int tier = target == "patrol" ? 2 : target == "merchant" ? 1 : 0;
+            auto opponent = makeProfileEnemy(*profile, tier,
+                static_cast<unsigned>(systems::LootEngine::seedFor(
+                    "ambush|fight|" + target, state_.world.day,
+                    static_cast<unsigned>(static_cast<long long>(state_.hoursIntoDay)) &
+                        0xffffffffull)));
+            int rounds = 0;
+            const bool won = runAutoBout(opponent, rounds);
+            if (won) {
+                character().notoriety += target == "patrol" ? 3 : 2;
+                character().fame = std::max(0, character().fame - 2);
+                awardLootPile(profile->lootTableId, opponent.name, profile->kind);
+                result.success = true;
+                result.message = "You defeat the " + opponent.name + " after " +
+                    std::to_string(rounds + 1) + " rounds. Their loot awaits (+notoriety).";
+                if (target == "patrol") {
+                    auto& pulse = state_.townPulse[state_.currentTownId];
+                    if (pulse.activeEventKind != "bandits") {
+                        pulse.activeEventKind = "bandits";
+                        pulse.eventSeverity = 1;
+                        pulse.eventExpiresDay = state_.world.day + 3;
+                    } else {
+                        pulse.eventSeverity = std::min(3, pulse.eventSeverity + 1);
+                        pulse.eventExpiresDay =
+                            std::max(pulse.eventExpiresDay, state_.world.day + 3);
+                    }
+                    result.message += " Patrols double their watch on these roads.";
+                }
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            core::Injury injury;
+            injury.id = "ambush_injury";
+            injury.type = "ambush_injury";
+            injury.anatomyNode = "torso";
+            injury.severity = core::InjurySeverity::Minor;
+            injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+            injury.totalHealingHours = balance_.injury.minorHealingHours;
+            injury.description = "Hurt ambushing travelers on the road.";
+            character().injuries.push_back(std::move(injury));
+            character().notoriety += 1;
+            int fine = 0;
+            if (target == "patrol") {
+                fine = std::max(0, character().goldCoins / 10);
+                if (fine > 0) core::pay(character(), {fine, core::Currency::Gold});
+            }
+            result.message = "The " + opponent.name + " drives you off after " +
+                std::to_string(rounds + 1) + " rounds." +
+                (fine > 0 ? " A patrol fine of " + std::to_string(fine) + " gold is levied." : "");
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::LookForTarget: {
             const auto* location = data_.location(state_.currentLocationId);
             if (!location ||

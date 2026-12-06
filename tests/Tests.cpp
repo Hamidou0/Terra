@@ -2879,6 +2879,117 @@ int main() {
             check(suppressed, "defeating bandits sets the suppression timer");
         }
 
+        // Roads: travel minutes, waiting encounters, ambushes, leaving, saves.
+        {
+            terra::app::GameSession roadSession(data, fixture.items, fixture.balance);
+            roadSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9901));
+            roadSession.character().cultivation.realmId = data.realms().back().id;
+            roadSession.character().cultivation.currentQi = 100000.0;
+            roadSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : roadSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = roadSession.character().attributes.find("strength");
+                strengthIt != roadSession.character().attributes.end())
+                strengthIt->second.value *= 4.0;
+            check(addItemToCharacter(roadSession.character(), "nascent_star_blade", 1),
+                "road runner carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : roadSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                roadSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = roadSession.equipment().equip(
+                    roadSession.character(), "main_hand", bladeInstance, equipError);
+                check(equipped, "road runner equips blade: " + equipError);
+            }
+            for (const char* skillId : {"sword_cleave", "iron_strike"}) {
+                if (std::find(roadSession.character().learnedCombatSkills.begin(),
+                        roadSession.character().learnedCombatSkills.end(), skillId) ==
+                    roadSession.character().learnedCombatSkills.end())
+                    roadSession.character().learnedCombatSkills.push_back(skillId);
+                terra::core::TechniqueMasteryState mastery;
+                mastery.techniqueId = skillId;
+                mastery.rank = 10;
+                mastery.sourceRank = 10;
+                roadSession.character().techniqueMastery[skillId] = mastery;
+            }
+            roadSession.character().combatStyles["sword"].level = 10;
+            terra::core::Command waitTown;
+            waitTown.type = terra::core::CommandType::RoadWait;
+            waitTown.amount = 1.0;
+            check(!roadSession.execute(waitTown).success, "road wait refuses town ground");
+            const std::string wRoad =
+                roadSession.state().townPulse["green_river_town"].weatherKind;
+            const double multRoad = wRoad == "storm" ? 1.5 :
+                (wRoad == "rain" || wRoad == "snow") ? 1.25 : 1.0;
+            terra::core::Command toRoad;
+            toRoad.type = terra::core::CommandType::TravelToLocation;
+            toRoad.targetId = "green_river_road";
+            const double beforeRoad = roadSession.state().hoursIntoDay;
+            check(roadSession.execute(toRoad).success, "travel to the road succeeds");
+            checkNear(roadSession.state().hoursIntoDay - beforeRoad,
+                std::ceil(15 * multRoad) / 60.0, 1.0e-9,
+                "the road is 15 minutes from town");
+            bool ambushed = false;
+            for (long long day = 200; day < 260 && !ambushed; ++day) {
+                roadSession.state().world.day = day;
+                roadSession.state().currentLocationId = "green_river_road";
+                roadSession.state().pendingLoot = {};
+                roadSession.state().townPulse["green_river_town"].banditSuppressedUntilDay = 0;
+                roadSession.character().injuries.clear();
+                terra::core::Command ambush;
+                ambush.type = terra::core::CommandType::RoadAmbush;
+                ambush.targetId = "merchant";
+                const auto result = roadSession.execute(ambush);
+                ambushed = result.message.find("loot awaits") != std::string::npos ||
+                    roadSession.state().pendingLoot.active;
+            }
+            check(ambushed, "a caravan can be ambushed on the road");
+            check(roadSession.character().notoriety > 0,
+                "ambushing raises notoriety");
+            bool waitedEncounter = false;
+            for (long long day = 300; day < 380 && !waitedEncounter; ++day) {
+                roadSession.state().world.day = day;
+                roadSession.state().currentLocationId = "green_river_road";
+                roadSession.state().pendingLoot = {};
+                roadSession.state().townPulse["green_river_town"].banditSuppressedUntilDay = 0;
+                roadSession.character().injuries.clear();
+                terra::core::Command wait;
+                wait.type = terra::core::CommandType::RoadWait;
+                wait.amount = 4.0;
+                const auto result = roadSession.execute(wait);
+                waitedEncounter =
+                    result.message.find("jump you") != std::string::npos ||
+                    result.message.find("lunges") != std::string::npos ||
+                    result.message.find("mauls") != std::string::npos ||
+                    result.message.find("beat you") != std::string::npos;
+            }
+            check(waitedEncounter, "waiting on the road eventually draws an encounter");
+            terra::core::Command leaveRoad;
+            leaveRoad.type = terra::core::CommandType::LeaveLocation;
+            roadSession.state().currentLocationId = "green_river_road";
+            check(roadSession.execute(leaveRoad).success &&
+                    roadSession.state().currentLocationId.empty(),
+                "leaving returns to town");
+            // Suppression persistence.
+            roadSession.state().townPulse["green_river_town"].banditSuppressedUntilDay = 9999;
+            TempDir roadDir("terra_roads");
+            roadSession.setSavePath((roadDir.path / "save.json").string());
+            std::string roadSaveMessage;
+            check(roadSession.save(roadSaveMessage), "road state saves");
+            terra::app::GameSession roadLoaded(data, fixture.items, fixture.balance);
+            roadLoaded.setSavePath((roadDir.path / "save.json").string());
+            std::string roadLoadMessage;
+            check(roadLoaded.load(roadLoadMessage) &&
+                    roadLoaded.state().townPulse["green_river_town"]
+                        .banditSuppressedUntilDay == 9999,
+                "bandit suppression persists across save/load");
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;

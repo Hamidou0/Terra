@@ -286,6 +286,66 @@
                                              "chance":  0.4
                                          }
                                      ]
+                       },
+                       {
+                           "id":  "traveler",
+                           "rolls":  [
+                                         {
+                                             "currency":  "gold",
+                                             "chance":  1,
+                                             "currencyMin":  20,
+                                             "currencyMax":  80
+                                         },
+                                         {
+                                             "itemId":  "travel_ration",
+                                             "chance":  0.5,
+                                             "minQty":  1,
+                                             "maxQty":  2
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "merchant_caravan",
+                           "rolls":  [
+                                         {
+                                             "currency":  "gold",
+                                             "chance":  1,
+                                             "currencyMin":  200,
+                                             "currencyMax":  600
+                                         },
+                                         {
+                                             "category":  "treasure",
+                                             "tier":  1,
+                                             "chance":  0.4
+                                         },
+                                         {
+                                             "category":  "pill",
+                                             "tier":  1,
+                                             "chance":  0.4
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "road_patrol",
+                           "rolls":  [
+                                         {
+                                             "currency":  "gold",
+                                             "chance":  1,
+                                             "currencyMin":  100,
+                                             "currencyMax":  300
+                                         },
+                                         {
+                                             "category":  "weapon",
+                                             "tier":  1,
+                                             "chance":  0.35
+                                         },
+                                         {
+                                             "itemId":  "healing_pill",
+                                             "chance":  0.5,
+                                             "minQty":  1,
+                                             "maxQty":  2
+                                         }
+                                     ]
                        }
                    ]
 }

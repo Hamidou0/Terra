@@ -97,6 +97,45 @@
                                              "basic_offense"
                                          ],
                         "lootTableId":  "deer"
+                    },
+                    {
+                        "id":  "lone_traveler",
+                        "name":  "Lone Traveler",
+                        "kind":  "traveler",
+                        "tierMin":  0,
+                        "tierMax":  1,
+                        "attributeScale":  0.9,
+                        "techniqueIds":  [
+                                             "basic_offense"
+                                         ],
+                        "lootTableId":  "traveler"
+                    },
+                    {
+                        "id":  "merchant_caravan",
+                        "name":  "Merchant Caravan",
+                        "kind":  "merchant",
+                        "tierMin":  1,
+                        "tierMax":  2,
+                        "attributeScale":  1,
+                        "techniqueIds":  [
+                                             "basic_offense",
+                                             "iron_strike"
+                                         ],
+                        "lootTableId":  "merchant_caravan"
+                    },
+                    {
+                        "id":  "road_patrol",
+                        "name":  "Road Patrol",
+                        "kind":  "patrol",
+                        "tierMin":  2,
+                        "tierMax":  3,
+                        "attributeScale":  1.3,
+                        "techniqueIds":  [
+                                             "iron_strike",
+                                             "sword_cleave",
+                                             "stone_guard"
+                                         ],
+                        "lootTableId":  "road_patrol"
                     }
                 ]
 }
