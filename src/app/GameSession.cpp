@@ -2012,6 +2012,41 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = "Took 1x " + itemIt->second.name + " from storage.";
             return result;
         }
+        case core::CommandType::SetDeckTechnique: {
+            auto& deck = state_.techniqueDeck;
+            const auto existing = std::find(deck.begin(), deck.end(), command.targetId);
+            if (command.amount > 0.0) {
+                if (existing != deck.end()) {
+                    result.success = true;
+                    result.message = "Already in the deck.";
+                    return result;
+                }
+                if (deck.size() >= 6) {
+                    result.message = "The deck holds six techniques; remove one first.";
+                    return result;
+                }
+                const bool learned = std::find(character().learnedCombatSkills.begin(),
+                    character().learnedCombatSkills.end(), command.targetId) !=
+                    character().learnedCombatSkills.end();
+                if (!learned && !techniqueProgression_.resolveTechnique(character(),
+                        command.targetId)) {
+                    result.message = "That technique is not known.";
+                    return result;
+                }
+                deck.push_back(command.targetId);
+                result.success = true;
+                result.message = "Added to the deck (" + std::to_string(deck.size()) + "/6).";
+            } else {
+                if (existing == deck.end()) {
+                    result.message = "That technique is not in the deck.";
+                    return result;
+                }
+                deck.erase(existing);
+                result.success = true;
+                result.message = "Removed from the deck.";
+            }
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";

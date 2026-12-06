@@ -868,3 +868,8 @@ This file records the changes made during the current implementation session so 
 
 - Town events now have causes: low shelves make shortages likelier, completed guard shifts deter bandits (militia towns still suffer more), and worn-down townsfolk invite epidemics. Guard shifts are recorded from completed guard work and consumed each pulse day.
 - Traveling between towns, traveling to outdoor locations, and starting to gather can now trigger road encounters scaled by the destination town's active bandit/beast event, resolved with the shared auto-bout helper: victory pays loot, defeat costs gold and leaves an injury.
+
+## 86. Combat deck and grimoire ordering (plan phase G)
+
+- Characters carry a six-technique quick-select deck (toggle from the Techniques tab, persisted in save v12). Sparring lists deck techniques first, then the rest of the learned grimoire, with unavailable skills greyed and explained.
+- Predictive/counter AI upgrades are deliberately deferred until the combat system is final; encounters and tournaments keep using the existing heuristic tiers.

@@ -322,6 +322,21 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     else
                         ImGui::Text("Mastery Lv %d/%d (maximum) | Rank %d",
                             mastery.masteryLevel, technique->maxLevel, mastery.rank);
+                    {
+                        const bool inDeck = std::find(session.state().techniqueDeck.begin(),
+                            session.state().techniqueDeck.end(), technique->id) !=
+                            session.state().techniqueDeck.end();
+                        if (ImGui::SmallButton(inDeck ? "Deck -" : "Deck +")) {
+                            core::Command command;
+                            command.type = core::CommandType::SetDeckTechnique;
+                            command.targetId = technique->id;
+                            command.amount = inDeck ? 0.0 : 1.0;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("Deck %d/6", static_cast<int>(session.state().techniqueDeck.size()));
+                    }
                     const auto rates = systems::techniqueXpRatesText(data, *technique);
                     if (!rates.empty())
                         ImGui::Text("Training rates: %s", rates.c_str());

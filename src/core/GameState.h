@@ -96,6 +96,8 @@ struct GameState {
     std::unordered_map<std::string, FarmPlotState> farmPlots;
     long long lastTournamentDay{-1000000};
     CheckpointState checkpoint;
+    // Up to six technique ids in quick-select order for combat screens.
+    std::vector<std::string> techniqueDeck;
     std::unordered_map<std::string, QuestState> quests;
     std::unordered_map<std::string, OwnedPropertyState> ownedProperties;
     std::unordered_map<std::string, std::vector<InventoryStack>> propertyStorage;

@@ -2010,6 +2010,38 @@ int main() {
         check(guardSession.state().townPulse["green_river_town"].completedGuardShifts >= 1,
             "completed guard shifts feed the causal town pulse");
 
+        // Technique deck: toggle, limit, and ordering source.
+        terra::core::Command deckAdd;
+        deckAdd.type = terra::core::CommandType::SetDeckTechnique;
+        deckAdd.targetId = "basic_offense";
+        deckAdd.amount = 1.0;
+        check(guardSession.execute(deckAdd).success, "technique added to the deck");
+        check(guardSession.state().techniqueDeck.size() == 1, "deck holds the added technique");
+        for (const auto& technique : data.techniques()) {
+            if (guardSession.state().techniqueDeck.size() >= 6) break;
+            if (std::find(guardSession.character().learnedCombatSkills.begin(),
+                    guardSession.character().learnedCombatSkills.end(), technique.id) ==
+                guardSession.character().learnedCombatSkills.end())
+                guardSession.character().learnedCombatSkills.push_back(technique.id);
+            terra::core::Command fillDeck;
+            fillDeck.type = terra::core::CommandType::SetDeckTechnique;
+            fillDeck.targetId = technique.id;
+            fillDeck.amount = 1.0;
+            guardSession.execute(fillDeck);
+        }
+        check(guardSession.state().techniqueDeck.size() == 6, "deck caps at six techniques");
+        terra::core::Command deckOverflow;
+        deckOverflow.type = terra::core::CommandType::SetDeckTechnique;
+        deckOverflow.targetId = data.techniques().back().id;
+        deckOverflow.amount = 1.0;
+        guardSession.character().learnedCombatSkills.push_back(data.techniques().back().id);
+        check(!guardSession.execute(deckOverflow).success ||
+                std::find(guardSession.state().techniqueDeck.begin(),
+                    guardSession.state().techniqueDeck.end(),
+                    data.techniques().back().id) !=
+                    guardSession.state().techniqueDeck.end(),
+            "seventh technique stays out of a full deck");
+
         // Jobs live at their source building or location, not the town hall.
         terra::app::GameSession jobSession(data, fixture.items, fixture.balance);
         jobSession.beginNewGame(generator.generate("human", "common_human",

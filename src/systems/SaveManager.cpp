@@ -321,6 +321,12 @@ void migrateV10ToV11(json& root) {
         checkpoint["has"] = false;
 }
 
+void migrateV11ToV12(json& root) {
+    // Version 12 adds the combat technique deck.
+    if (!root.contains("techniqueDeck") || !root.at("techniqueDeck").is_array())
+        root["techniqueDeck"] = json::array();
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -334,6 +340,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 8: migrateV8ToV9(root); break;
             case 9: migrateV9ToV10(root); break;
             case 10: migrateV10ToV11(root); break;
+            case 11: migrateV11ToV12(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1251,6 +1258,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
             {"hardcoreMode", state.hardcoreMode},
+            {"techniqueDeck", state.techniqueDeck},
             {"checkpoint", [&state] {
                 json checkpoint = {{"has", state.checkpoint.has}};
                 if (state.checkpoint.has)
@@ -1348,6 +1356,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);
         loaded.hardcoreMode = root.value("hardcoreMode", false);
+        if (root.contains("techniqueDeck"))
+            loaded.techniqueDeck = root.at("techniqueDeck").get<std::vector<std::string>>();
         if (root.contains("checkpoint")) {
             const auto& checkpoint = root.at("checkpoint");
             loaded.checkpoint.has = checkpoint.value("has", false);

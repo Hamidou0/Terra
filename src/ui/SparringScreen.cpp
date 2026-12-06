@@ -66,7 +66,21 @@ void SparringScreen::buildActions(app::GameSession& session) {
         if (item == session.items().items().end() || item->second.attachedSkillId.empty()) continue;
         consider(item->second.attachedSkillId);
     }
+    std::vector<const registry::TechniqueDefinition*> ordered;
+    ordered.reserve(resolvedStorage_.size());
+    for (const auto& deckId : session.state().techniqueDeck) {
+        const auto found = std::find_if(resolvedStorage_.begin(), resolvedStorage_.end(),
+            [&deckId](const registry::TechniqueDefinition& entry) { return entry.id == deckId; });
+        if (found != resolvedStorage_.end()) ordered.push_back(&*found);
+    }
     for (const auto& technique : resolvedStorage_) {
+        const bool inDeck = std::find(session.state().techniqueDeck.begin(),
+            session.state().techniqueDeck.end(), technique.id) !=
+            session.state().techniqueDeck.end();
+        if (!inDeck) ordered.push_back(&technique);
+    }
+    for (const auto* techniquePtr : ordered) {
+        const auto& technique = *techniquePtr;
         const auto availability = session.techniques().skillAvailability(session.character(),
             technique);
         const std::string suffix = availability.usable ? " (equipped)" : " (unavailable)";
