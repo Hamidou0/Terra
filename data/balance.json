@@ -199,6 +199,7 @@
     "serviceFatigueThreshold": 5.0,
     "favorPerPersonalJob": 5,
     "favorPerLesson": 2,
+    "propertyUpkeepFraction": 0.01,
     "gatherTier1Ambient": 0.8,
     "gatherTier4Ambient": 2.0,
     "pulseEventDemandMultipliers": {

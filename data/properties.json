@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "properties": [
+    { "id": "green_river_cottage", "name": "Riverside Cottage", "townId": "green_river_town", "kind": "house", "price": 300, "currency": "gold", "description": "A snug cottage within sight of the river fields." },
+    { "id": "green_river_plot", "name": "Riverside Land Plot", "townId": "green_river_town", "kind": "land", "price": 200, "currency": "gold", "description": "Fenced earth beside the fields, ready for building." },
+    { "id": "cloudstep_house", "name": "Cliffside House", "townId": "cloudstep_market", "kind": "house", "price": 3000, "currency": "gold", "description": "A tall house clinging to the cliff roads." },
+    { "id": "cloudstep_plot", "name": "Terrace Land Plot", "townId": "cloudstep_market", "kind": "land", "price": 2500, "currency": "gold", "description": "A terraced plot above the market roads." },
+    { "id": "azure_house", "name": "Azure Courtyard House", "townId": "azure_cloud_city", "kind": "house", "price": 150, "currency": "spirit_stones", "description": "A quiet courtyard house near the sect halls." },
+    { "id": "azure_land", "name": "Spirit Land Plot", "townId": "azure_cloud_city", "kind": "land", "price": 120, "currency": "spirit_stones", "description": "Rich soil humming with ambient Qi." }
+  ],
+  "facilities": [
+    { "id": "storage_warehouse", "name": "Storage Warehouse", "description": "Shelved rooms for stockpiling goods tax-free.", "requiredKind": "any", "buildDays": 1, "price": 100, "currency": "gold" },
+    { "id": "forge_workshop", "name": "Forge Workshop", "description": "A hearth and anvil that earn their keep with commissions.", "requiredKind": "land", "buildDays": 3, "price": 40, "currency": "spirit_stones" },
+    { "id": "alchemy_lab", "name": "Alchemy Laboratory", "description": "Cauldrons and a fume hood for serious pill work.", "requiredKind": "land", "buildDays": 3, "price": 40, "currency": "spirit_stones" },
+    { "id": "garden_expansion", "name": "Garden Expansion", "description": "More beds for herbs beside the home.", "requiredKind": "any", "buildDays": 2, "price": 80, "currency": "gold" },
+    { "id": "guest_rooms", "name": "Guest Rooms", "description": "Spare rooms that welcome travelers and earn rent.", "requiredKind": "house", "buildDays": 2, "price": 150, "currency": "gold" }
+  ]
+}

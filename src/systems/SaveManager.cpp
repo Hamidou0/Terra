@@ -305,6 +305,12 @@ void migrateV8ToV9(json& root) {
     ensureObject(root, "quests");
 }
 
+void migrateV9ToV10(json& root) {
+    // Version 10 adds owned properties and their storage.
+    ensureObject(root, "ownedProperties");
+    ensureObject(root, "propertyStorage");
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -316,6 +322,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 6: migrateV6ToV7(root); break;
             case 7: migrateV7ToV8(root); break;
             case 8: migrateV8ToV9(root); break;
+            case 9: migrateV9ToV10(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1257,6 +1264,28 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 return plots;
             }()},
             {"lastTournamentDay", state.lastTournamentDay},
+            {"ownedProperties", [&state] {
+                json owned = json::object();
+                for (const auto& [key, ownedState] : state.ownedProperties)
+                    owned[key] = {{"propertyId", ownedState.propertyId},
+                        {"facilityId", ownedState.facilityId},
+                        {"purchaseDay", ownedState.purchaseDay},
+                        {"facilityReadyDay", ownedState.facilityReadyDay}};
+                return owned;
+            }()},
+            {"propertyStorage", [&state] {
+                json storage = json::object();
+                for (const auto& [key, stacks] : state.propertyStorage) {
+                    json entries = json::array();
+                    for (const auto& stack : stacks)
+                        entries.push_back({{"itemId", stack.itemId},
+                            {"quantity", stack.quantity}, {"durability", stack.durability},
+                            {"runes", stack.runes}, {"instanceId", stack.instanceId},
+                            {"customTechniqueId", stack.customTechniqueId}});
+                    storage[key] = entries;
+                }
+                return storage;
+            }()},
             {"quests", [&state] {
                 json quests = json::object();
                 for (const auto& [questId, questState] : state.quests) {
@@ -1380,6 +1409,36 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                         questState.progress[std::stoi(indexKey)] = amount.get<int>();
                 }
                 loaded.quests[questId] = questState;
+            }
+        }
+        if (root.contains("ownedProperties")) {
+            for (const auto& [key, ownedJson] : root.at("ownedProperties").items()) {
+                core::OwnedPropertyState owned;
+                owned.propertyId = ownedJson.value("propertyId", key);
+                owned.facilityId = ownedJson.value("facilityId", std::string{});
+                owned.purchaseDay = ownedJson.value("purchaseDay", 0LL);
+                owned.facilityReadyDay = ownedJson.value("facilityReadyDay", 0LL);
+                loaded.ownedProperties[key] = owned;
+            }
+        }
+        if (root.contains("propertyStorage")) {
+            for (const auto& [key, stacksJson] : root.at("propertyStorage").items()) {
+                for (const auto& stackJson : stacksJson) {
+                    core::InventoryStack stack;
+                    stack.itemId = stackJson.value("itemId", std::string{});
+                    stack.quantity = stackJson.value("quantity", 0);
+                    stack.durability = stackJson.value("durability", 100);
+                    if (stackJson.contains("runes"))
+                        stack.runes = stackJson.at("runes").get<std::vector<std::string>>();
+                    stack.instanceId = stackJson.value("instanceId", std::string{});
+                    stack.customTechniqueId =
+                        stackJson.value("customTechniqueId", std::string{});
+                    if (stackJson.contains("customTechnique"))
+                        stack.customTechnique =
+                            customTechniqueFromJson(stackJson.at("customTechnique"));
+                    if (!stack.itemId.empty() && stack.quantity > 0)
+                        loaded.propertyStorage[key].push_back(std::move(stack));
+                }
             }
         }
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));

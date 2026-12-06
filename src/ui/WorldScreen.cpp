@@ -321,8 +321,84 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
     }
     ImGui::Separator();
     ImGui::Text("Property registry");
-    ImGui::TextDisabled("Houses and land are bought and built through the registry "
-        "in a later phase; plots at the farm already accept crops.");
+    for (const auto& property : session.data().properties()) {
+        if (property.townId != town->id) continue;
+        const bool owned = state.ownedProperties.contains(property.id);
+        ImGui::Text("%s (%s) — %d %s", property.name.c_str(), property.kind.c_str(),
+            property.price, core::currencyName(property.currency));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(owned);
+        if (ImGui::Button(("Buy##" + property.id).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::BuyProperty;
+            command.targetId = property.id;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        ImGui::EndDisabled();
+        if (owned) ImGui::SameLine(), ImGui::TextDisabled("(owned)");
+    }
+    for (const auto& [propertyId, owned] : state.ownedProperties) {
+        const auto* property = session.data().property(propertyId);
+        if (!property || property->townId != town->id) continue;
+        ImGui::Separator();
+        ImGui::Text("%s", property->name.c_str());
+        if (!owned.facilityId.empty()) {
+            const auto* facility = session.data().facility(owned.facilityId);
+            ImGui::TextDisabled("%s — %s", facility ? facility->name.c_str() : owned.facilityId.c_str(),
+                state.world.day >= owned.facilityReadyDay ? "ready" : "under construction");
+        }
+        for (const auto& facility : session.data().facilities()) {
+            if (facility.requiredKind != "any" && facility.requiredKind != property->kind)
+                continue;
+            if (ImGui::SmallButton(("Build " + facility.name + "##" + propertyId +
+                    facility.id).c_str())) {
+                core::Command command;
+                command.type = core::CommandType::BuildFacility;
+                command.targetId = facility.id;
+                command.actorId = propertyId;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+        }
+        if (ImGui::SmallButton(("Sleep at home##" + propertyId).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::BeginActivity;
+            command.activityKind = core::ActivityKind::Sleep;
+            command.buildingId = propertyId;
+            command.locationId = town->id;
+            command.amount = 8.0;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+        const auto& character = session.character();
+        for (const auto& stack : character.inventory.stacks) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(("Store " + stack.itemId + "##dep" + propertyId +
+                    stack.itemId).c_str())) {
+                core::Command command;
+                command.type = core::CommandType::DepositItem;
+                command.targetId = stack.itemId;
+                command.actorId = propertyId;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+        }
+        const auto storedIt = state.propertyStorage.find(propertyId);
+        if (storedIt != state.propertyStorage.end()) {
+            for (const auto& stack : storedIt->second) {
+                if (ImGui::SmallButton(("Take " + stack.itemId + "##wd" + propertyId +
+                        stack.itemId).c_str())) {
+                    core::Command command;
+                    command.type = core::CommandType::WithdrawItem;
+                    command.targetId = stack.itemId;
+                    command.actorId = propertyId;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+            }
+        }
+    }
     endScrollableContent();
 }
 

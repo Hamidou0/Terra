@@ -82,6 +82,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto townsJson = readJson(dataDirectory + "/towns.json");
         const auto locationsJson = readJson(dataDirectory + "/locations.json");
         const auto questsJson = readJson(dataDirectory + "/quests.json");
+        const auto propertiesJson = readJson(dataDirectory + "/properties.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -103,6 +104,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(townsJson, "towns.json");
         requireSchema(locationsJson, "locations.json");
         requireSchema(questsJson, "quests.json");
+        requireSchema(propertiesJson, "properties.json");
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -954,6 +956,42 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
 
+        std::vector<PropertyDefinition> properties;
+        std::vector<FacilityDefinition> facilities;
+        {
+            std::set<std::string> knownTownIds;
+            for (const auto& town : towns) knownTownIds.insert(town.id);
+            std::set<std::string> propertyIds;
+            for (const auto& item : propertiesJson.at("properties")) {
+                PropertyDefinition property;
+                property.id = item.at("id").get<std::string>();
+                requireUnique(propertyIds, property.id, "property");
+                property.name = item.at("name").get<std::string>();
+                property.townId = item.at("townId").get<std::string>();
+                requireKnown(knownTownIds, property.townId, "property town");
+                property.kind = item.value("kind", std::string{"house"});
+                property.price = std::max(0, item.value("price", 0));
+                property.currency = core::currencyFromId(
+                    item.value("currency", std::string{"gold"}));
+                property.description = item.value("description", std::string{});
+                properties.push_back(std::move(property));
+            }
+            std::set<std::string> facilityIds;
+            for (const auto& item : propertiesJson.at("facilities")) {
+                FacilityDefinition facility;
+                facility.id = item.at("id").get<std::string>();
+                requireUnique(facilityIds, facility.id, "facility");
+                facility.name = item.at("name").get<std::string>();
+                facility.description = item.value("description", std::string{});
+                facility.requiredKind = item.value("requiredKind", std::string{"any"});
+                facility.buildDays = std::max(0, item.value("buildDays", 1));
+                facility.price = std::max(0, item.value("price", 0));
+                facility.currency = core::currencyFromId(
+                    item.value("currency", std::string{"gold"}));
+                facilities.push_back(std::move(facility));
+            }
+        }
+
         std::vector<LocationDefinition> locations;
         {
             std::set<std::string> knownTownIds;
@@ -1213,6 +1251,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         towns_ = std::move(towns);
         locations_ = std::move(locations);
         quests_ = std::move(quests);
+        properties_ = std::move(properties);
+        facilities_ = std::move(facilities);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         if (!crafting_.load(dataDirectory, error)) return false;
@@ -1355,6 +1395,18 @@ const QuestDefinition* GameDataRegistry::quest(const std::string& id) const {
     const auto found = std::find_if(quests_.begin(), quests_.end(),
         [&id](const QuestDefinition& entry) { return entry.id == id; });
     return found == quests_.end() ? nullptr : &*found;
+}
+
+const PropertyDefinition* GameDataRegistry::property(const std::string& id) const {
+    const auto found = std::find_if(properties_.begin(), properties_.end(),
+        [&id](const PropertyDefinition& entry) { return entry.id == id; });
+    return found == properties_.end() ? nullptr : &*found;
+}
+
+const FacilityDefinition* GameDataRegistry::facility(const std::string& id) const {
+    const auto found = std::find_if(facilities_.begin(), facilities_.end(),
+        [&id](const FacilityDefinition& entry) { return entry.id == id; });
+    return found == facilities_.end() ? nullptr : &*found;
 }
 
 const MethodDefinition* GameDataRegistry::method(const std::string& id) const {

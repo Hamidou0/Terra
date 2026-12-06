@@ -517,6 +517,26 @@ struct QuestDefinition {
     int expiresDays{0};
 };
 
+struct PropertyDefinition {
+    std::string id;
+    std::string name;
+    std::string townId;
+    std::string kind; // house or land
+    int price{0};
+    core::Currency currency{core::Currency::Gold};
+    std::string description;
+};
+
+struct FacilityDefinition {
+    std::string id;
+    std::string name;
+    std::string description;
+    std::string requiredKind{"any"};
+    int buildDays{1};
+    int price{0};
+    core::Currency currency{core::Currency::Gold};
+};
+
 struct WorldTemplateDefinition {
     std::string id;
     std::string name;

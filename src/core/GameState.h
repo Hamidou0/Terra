@@ -44,6 +44,13 @@ struct QuestState {
     long long acceptedDay{0};
 };
 
+struct OwnedPropertyState {
+    std::string propertyId;
+    std::string facilityId;
+    long long purchaseDay{0};
+    long long facilityReadyDay{0};
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -82,6 +89,8 @@ struct GameState {
     std::unordered_map<std::string, FarmPlotState> farmPlots;
     long long lastTournamentDay{-1000000};
     std::unordered_map<std::string, QuestState> quests;
+    std::unordered_map<std::string, OwnedPropertyState> ownedProperties;
+    std::unordered_map<std::string, std::vector<InventoryStack>> propertyStorage;
     Character character;
     WorldSimulation world;
     CraftingState crafting;

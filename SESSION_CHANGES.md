@@ -850,3 +850,9 @@ This file records the changes made during the current implementation session so 
 - GameSession hooks record progress from job completions, town travel, tournament victories, and breakthroughs; item objectives are evaluated at turn-in (deliveries consume the goods).
 - New Journal tab in the World screen lists active quests with objective progress, locally available quests with acceptance, and completed work. Organization-flavored quests (sect herb run, harvest guard) double as repeatable contracts.
 - Save schema v9 stores quest journal state with migration.
+
+## 83. Houses, land, and buildable facilities (plan phase D)
+
+- Added a properties registry: houses and land plots per town, plus facilities (storage warehouse, forge workshop, alchemy lab, garden expansion, guest rooms) with costs and build times.
+- The Civic Office property registry sells properties in the current town; building a facility takes days and is tracked per property. Owned property storage accepts deposits/withdrawals, sleeping at home restores fully, and monthly upkeep is charged by property value.
+- Save schema v10 stores owned properties and their storage.

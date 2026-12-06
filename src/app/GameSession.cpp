@@ -1212,7 +1212,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.activity.trainingCostPerHour = trainingCostPerHour;
             if (command.activityKind == core::ActivityKind::Sleep)
                 state_.activity.sleepRecoveryMultiplier =
-                    balance_.needs.outdoorSleepRecoveryMultiplier;
+                    state_.ownedProperties.contains(command.buildingId)
+                        ? 1.0 : balance_.needs.outdoorSleepRecoveryMultiplier;
             if (command.activityKind == core::ActivityKind::Activity)
                 state_.activity.payMultiplier = townPulseEngine_.jobPayMultiplier(
                     state_, state_.activity.locationId, command.targetId);
@@ -1897,6 +1898,138 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (result.success) recordEvent(core::DomainEventType::Custom, message);
             return result;
         }
+        case core::CommandType::BuyProperty: {
+            const auto* definition = data_.property(command.targetId);
+            if (!definition) {
+                result.message = "Unknown property.";
+                return result;
+            }
+            if (definition->townId != state_.currentTownId) {
+                result.message = "That property is sold in another town.";
+                return result;
+            }
+            if (state_.ownedProperties.contains(definition->id)) {
+                result.message = "You already own that property.";
+                return result;
+            }
+            if (!core::pay(character(), {definition->price, definition->currency})) {
+                result.message = "You cannot afford that property.";
+                return result;
+            }
+            core::OwnedPropertyState owned;
+            owned.propertyId = definition->id;
+            owned.purchaseDay = state_.world.day;
+            owned.facilityReadyDay = state_.world.day;
+            state_.ownedProperties[definition->id] = owned;
+            result.success = true;
+            result.message = "Bought " + definition->name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::BuildFacility: {
+            const auto* facility = data_.facility(command.targetId);
+            const auto ownedIt = state_.ownedProperties.find(command.actorId);
+            if (!facility || ownedIt == state_.ownedProperties.end()) {
+                result.message = "Build on a property you own.";
+                return result;
+            }
+            const auto* property = data_.property(command.actorId);
+            if (!property) {
+                result.message = "Unknown property.";
+                return result;
+            }
+            if (facility->requiredKind != "any" && facility->requiredKind != property->kind) {
+                result.message = facility->name + " must be built on " +
+                    facility->requiredKind + " property.";
+                return result;
+            }
+            if (!core::pay(character(), {facility->price, facility->currency})) {
+                result.message = "You cannot afford that construction.";
+                return result;
+            }
+            ownedIt->second.facilityId = facility->id;
+            ownedIt->second.facilityReadyDay = state_.world.day + facility->buildDays;
+            result.success = true;
+            result.message = "Construction started: " + facility->name + " ready on day " +
+                std::to_string(ownedIt->second.facilityReadyDay) + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::DepositItem: {
+            if (!state_.ownedProperties.contains(command.actorId)) {
+                result.message = "Store items at a property you own.";
+                return result;
+            }
+            const core::InventoryStack* stack = nullptr;
+            for (const auto& entry : character().inventory.stacks)
+                if (entry.itemId == command.targetId && entry.quantity > 0) stack = &entry;
+            if (!stack) {
+                result.message = "That item is not in the pack.";
+                return result;
+            }
+            const auto itemIt = items_.items().find(command.targetId);
+            if (itemIt == items_.items().end()) {
+                result.message = "Unknown item.";
+                return result;
+            }
+            core::InventoryStack stored = *stack;
+            stored.quantity = 1;
+            const bool removed = !stack->instanceId.empty()
+                ? character().inventory.removeInstance(stack->instanceId, stack->itemId,
+                    itemIt->second.weight)
+                : character().inventory.remove(stack->itemId, 1, itemIt->second.weight);
+            if (!removed) {
+                result.message = "Could not store that item.";
+                return result;
+            }
+            auto& storage = state_.propertyStorage[command.actorId];
+            const auto existing = std::find_if(storage.begin(), storage.end(),
+                [&stored](const core::InventoryStack& entry) {
+                    return entry.itemId == stored.itemId && entry.instanceId.empty();
+                });
+            if (existing != storage.end() && stored.instanceId.empty())
+                existing->quantity += 1;
+            else
+                storage.push_back(std::move(stored));
+            result.success = true;
+            result.message = "Stored 1x " + itemIt->second.name + ".";
+            return result;
+        }
+        case core::CommandType::WithdrawItem: {
+            auto& storage = state_.propertyStorage[command.actorId];
+            const auto it = std::find_if(storage.begin(), storage.end(),
+                [&command](const core::InventoryStack& entry) {
+                    return entry.itemId == command.targetId;
+                });
+            if (it == storage.end()) {
+                result.message = "Nothing like that is stored there.";
+                return result;
+            }
+            const auto itemIt = items_.items().find(command.targetId);
+            if (itemIt == items_.items().end()) {
+                result.message = "Unknown item.";
+                return result;
+            }
+            core::InventoryStack taken = *it;
+            if (!taken.instanceId.empty()) {
+                if (!character().inventory.addInstance(itemIt->second, taken.instanceId,
+                        taken.durability)) {
+                    result.message = "The pack cannot hold it.";
+                    return result;
+                }
+                storage.erase(it);
+            } else {
+                if (!character().inventory.add(itemIt->second, 1)) {
+                    result.message = "The pack cannot hold it.";
+                    return result;
+                }
+                if (--taken.quantity <= 0) storage.erase(it);
+                else *it = taken;
+            }
+            result.success = true;
+            result.message = "Took 1x " + itemIt->second.name + " from storage.";
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";
@@ -2549,6 +2682,23 @@ void GameSession::advanceDay() {
     if (townEngine_.restockIfDue(state_))
         recordEvent(core::DomainEventType::World, "Town merchants restocked their shelves.");
     townPulseEngine_.applyEventStockEffects(state_);
+    if (state_.world.day > 0 && state_.world.day % 30 == 0) {
+        for (const auto& [propertyId, owned] : state_.ownedProperties) {
+            (void)owned;
+            const auto* definition = data_.property(propertyId);
+            if (!definition) continue;
+            const int upkeep = static_cast<int>(std::ceil(definition->price *
+                balance_.town.propertyUpkeepFraction));
+            if (upkeep <= 0) continue;
+            if (core::pay(character(), {upkeep, definition->currency}))
+                recordEvent(core::DomainEventType::World,
+                    "Monthly upkeep for " + definition->name + ": " +
+                    core::formatCurrency({upkeep, definition->currency}) + ".");
+            else
+                recordEvent(core::DomainEventType::World,
+                    "Upkeep for " + definition->name + " is overdue.");
+        }
+    }
     auto& player = character();
     ++player.elapsedDaysInYear;
     if (player.elapsedDaysInYear >= 365) {

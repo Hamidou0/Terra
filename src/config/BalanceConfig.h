@@ -225,6 +225,7 @@ struct TownBalance {
     int favorPerPersonalJob{5};
     int favorPerLesson{2};
     // Ambient Qi needed to gather tier-1 (0.8) and tier-4 (2.0) resources.
+    double propertyUpkeepFraction{0.01};
     double gatherTier1Ambient{0.8};
     double gatherTier4Ambient{2.0};
     // Town-event demand by item category ("*" catches every category).

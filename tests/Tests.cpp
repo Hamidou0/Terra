@@ -1905,6 +1905,48 @@ int main() {
         check(questSession.character().inventory.stackFor("ember_herb") == nullptr,
             "delivered herbs are consumed");
 
+        // Property: buy, build, store, and sleep at home.
+        terra::app::GameSession propertySession(data, fixture.items, fixture.balance);
+        propertySession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7326));
+        propertySession.character().goldCoins = 2000;
+        terra::core::Command buyHouse;
+        buyHouse.type = terra::core::CommandType::BuyProperty;
+        buyHouse.targetId = "green_river_cottage";
+        check(propertySession.execute(buyHouse).success, "house purchase succeeds");
+        check(propertySession.state().ownedProperties.contains("green_river_cottage"),
+            "house ownership recorded");
+        terra::core::Command buildStorage;
+        buildStorage.type = terra::core::CommandType::BuildFacility;
+        buildStorage.targetId = "storage_warehouse";
+        buildStorage.actorId = "green_river_cottage";
+        check(propertySession.execute(buildStorage).success, "storage construction starts");
+        check(addItemToCharacter(propertySession.character(), "travel_ration", 1),
+            "ration carried for storage");
+        terra::core::Command deposit;
+        deposit.type = terra::core::CommandType::DepositItem;
+        deposit.targetId = "travel_ration";
+        deposit.actorId = "green_river_cottage";
+        check(propertySession.execute(deposit).success, "item deposits into home storage");
+        check(propertySession.state().propertyStorage["green_river_cottage"].size() == 1,
+            "storage holds the deposited ration");
+        terra::core::Command withdraw;
+        withdraw.type = terra::core::CommandType::WithdrawItem;
+        withdraw.targetId = "travel_ration";
+        withdraw.actorId = "green_river_cottage";
+        check(propertySession.execute(withdraw).success, "item withdraws from storage");
+        check(propertySession.character().inventory.stackFor("travel_ration") != nullptr,
+            "withdrawn ration returns to the pack");
+        terra::core::Command sleepHome;
+        sleepHome.type = terra::core::CommandType::BeginActivity;
+        sleepHome.activityKind = terra::core::ActivityKind::Sleep;
+        sleepHome.buildingId = "green_river_cottage";
+        sleepHome.locationId = "green_river_town";
+        sleepHome.amount = 8.0;
+        check(propertySession.execute(sleepHome).success, "sleeping at home starts");
+        checkNear(propertySession.state().activity.sleepRecoveryMultiplier, 1.0, 1.0e-9,
+            "home sleep restores fully");
+
         // Jobs live at their source building or location, not the town hall.
         terra::app::GameSession jobSession(data, fixture.items, fixture.balance);
         jobSession.beginNewGame(generator.generate("human", "common_human",
