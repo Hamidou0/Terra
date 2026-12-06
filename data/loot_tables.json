@@ -494,6 +494,10 @@
                                          {
                                              "itemId":  "wolf_pelt",
                                              "chance":  0.5
+                                         },
+                                         {
+                                             "itemId":  "beast_core",
+                                             "chance":  0.35
                                          }
                                      ]
                        }

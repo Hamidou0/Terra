@@ -604,6 +604,156 @@
                                            "properties":  0.35
                                        },
                            "currency":  "spirit_stones"
+                       },
+                       {
+                           "id":  "spirit_vitality_pill",
+                           "name":  "Spirit Vitality Pill",
+                           "family":  "pill",
+                           "outputTemplate":  "qi_pill",
+                           "difficulty":  35,
+                           "requiredSkill":  "alchemy",
+                           "requiredLevel":  1,
+                           "detailLevel":  2,
+                           "revealsIngredients":  true,
+                           "revealsOperationOrder":  true,
+                           "revealsAmounts":  true,
+                           "targetComposition":  {
+                                                     "beast":  [
+                                                                   0.2,
+                                                                   0.7
+                                                               ],
+                                                     "spirit":  [
+                                                                    0.15,
+                                                                    0.5
+                                                                ],
+                                                     "plant":  [
+                                                                   0.05,
+                                                                   0.4
+                                                               ]
+                                                 },
+                           "targetTraits":  {
+                                                "tonic":  [
+                                                              2,
+                                                              5
+                                                          ],
+                                                "spiritualDensity":  [
+                                                                         1.5,
+                                                                         4
+                                                                     ],
+                                                "toxicity":  [
+                                                                 0,
+                                                                 0.5
+                                                             ]
+                                            },
+                           "targetProperties":  {
+                                                    "potency":  [
+                                                                    2,
+                                                                    6
+                                                                ],
+                                                    "stability":  [
+                                                                      1,
+                                                                      5
+                                                                  ]
+                                                },
+                           "targetOperationAmounts":  {
+                                                          "grind":  [
+                                                                        2,
+                                                                        4
+                                                                    ],
+                                                          "boil":  [
+                                                                       2,
+                                                                       4
+                                                                   ],
+                                                          "infuse_qi":  [
+                                                                            400,
+                                                                            900
+                                                                        ]
+                                                      },
+                           "attributeRequirements":  {
+                                                         "dexterity":  4,
+                                                         "insight":  6,
+                                                         "qi_control":  5
+                                                     },
+                           "weights":  {
+                                           "composition":  0.25,
+                                           "traits":  0.4,
+                                           "properties":  0.35
+                                       },
+                           "tier":  1,
+                           "currency":  "spirit_stones"
+                       },
+                       {
+                           "id":  "storm_core_elixir",
+                           "name":  "Storm Core Elixir",
+                           "family":  "pill",
+                           "outputTemplate":  "soul_nourish_pill",
+                           "difficulty":  55,
+                           "requiredSkill":  "alchemy",
+                           "requiredLevel":  3,
+                           "detailLevel":  2,
+                           "revealsIngredients":  true,
+                           "revealsOperationOrder":  true,
+                           "revealsAmounts":  true,
+                           "targetComposition":  {
+                                                     "beast":  [
+                                                                   0.3,
+                                                                   0.8
+                                                               ],
+                                                     "spirit":  [
+                                                                    0.2,
+                                                                    0.6
+                                                                ]
+                                                 },
+                           "targetTraits":  {
+                                                "yangResonance":  [
+                                                                      1,
+                                                                      3
+                                                                  ],
+                                                "spiritualDensity":  [
+                                                                         2,
+                                                                         5
+                                                                     ],
+                                                "toxicity":  [
+                                                                 0,
+                                                                 0.8
+                                                             ]
+                                            },
+                           "targetProperties":  {
+                                                    "potency":  [
+                                                                    3,
+                                                                    8
+                                                                ],
+                                                    "stability":  [
+                                                                      1,
+                                                                      4
+                                                                  ]
+                                                },
+                           "targetOperationAmounts":  {
+                                                          "grind":  [
+                                                                        3,
+                                                                        5
+                                                                    ],
+                                                          "boil":  [
+                                                                       2,
+                                                                       4
+                                                                   ],
+                                                          "infuse_qi":  [
+                                                                            600,
+                                                                            1200
+                                                                        ]
+                                                      },
+                           "attributeRequirements":  {
+                                                         "dexterity":  6,
+                                                         "insight":  8,
+                                                         "qi_control":  7
+                                                     },
+                           "weights":  {
+                                           "composition":  0.25,
+                                           "traits":  0.4,
+                                           "properties":  0.35
+                                       },
+                           "tier":  2,
+                           "currency":  "spirit_stones"
                        }
                    ]
 }

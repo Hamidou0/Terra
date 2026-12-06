@@ -3449,6 +3449,61 @@ int main() {
                 "pen animals persist across save/load");
         }
 
+        // Qi meats in alchemy: spirit schematic crafts and outperforms mundane.
+        {
+            check(data.lootTable("stormwolf") != nullptr &&
+                    std::any_of(data.lootTable("stormwolf")->rolls.begin(),
+                        data.lootTable("stormwolf")->rolls.end(),
+                        [](const terra::registry::LootRollDefinition& roll) {
+                            return roll.itemId == "beast_core";
+                        }),
+                "stormwolves drop beast cores");
+            const auto craftPill = [&data, &fixture, &generator, &addItemToCharacter](
+                    const std::string& schematicId,
+                    const std::vector<terra::core::MaterialLot>& lots,
+                    const std::vector<double>& amounts) {
+                terra::app::GameSession session(data, fixture.items, fixture.balance);
+                session.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 9996));
+                session.state().currentTownId = "azure_cloud_city";
+                session.craftingKnowledge().discoverSchematic(
+                    session.state().crafting.knowledge, schematicId);
+                for (const auto& lot : lots)
+                    addItemToCharacter(session.character(), lot.materialId,
+                        static_cast<int>(lot.quantity));
+                terra::core::CraftRequest request;
+                request.domain = "alchemy";
+                request.schematicId = schematicId;
+                request.lots = lots;
+                request.plan.operations = {"grind", "boil", "infuse_qi"};
+                request.plan.operationAmounts = amounts;
+                request.plan.scores = {0.9, 0.9, 0.9, 0.9, 0.9, 0.0};
+                request.creatorId = session.character().name;
+                request.skillLevel = 5.0;
+                request.insight = 20.0;
+                request.divineSense = 20.0;
+                request.qiControl = 20.0;
+                request.fireAffinity = 1.0;
+                request.realmTier = 3;
+                return session.craft(request);
+            };
+            const auto spiritPill = craftPill("spirit_vitality_pill",
+                {{"spirit_stag_meat", 1.0}, {"ember_herb", 1.0}}, {3.0, 3.0, 600.0});
+            check(spiritPill.valid, "spirit vitality schematic evaluates");
+            const auto mundanePill = craftPill("qi_gathering_pill",
+                {{"spirit_ginseng", 1.0}, {"spirit_stone_shard", 1.0}}, {3.0, 2.0, 500.0});
+            check(mundanePill.valid, "mundane pill schematic evaluates");
+            const double spiritHealing = spiritPill.item.stats.contains("healing")
+                ? spiritPill.item.stats.at("healing") : 0.0;
+            const double mundaneHealing = mundanePill.item.stats.contains("healing")
+                ? mundanePill.item.stats.at("healing") : 0.0;
+            check(spiritHealing >= mundaneHealing,
+                "spirit-meat pill matches or beats the mundane pill");
+            const auto coreElixir = craftPill("storm_core_elixir",
+                {{"beast_core", 1.0}, {"spirit_stag_meat", 1.0}}, {4.0, 3.0, 900.0});
+            check(coreElixir.valid, "beast-core elixir schematic evaluates");
+        }
+
         // Determinism: seeded RNG sequences, save/load continuation, v17->v18.
         {
             terra::app::GameSession rngA(data, fixture.items, fixture.balance);

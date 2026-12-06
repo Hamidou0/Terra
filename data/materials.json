@@ -1114,6 +1114,47 @@
                           "tier":  2,
                           "rarity":  "rare",
                           "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "beast_core",
+                          "name":  "Beast Core",
+                          "category":  "core",
+                          "description":  "A Qi-charged core from a spirit beast.",
+                          "composition":  {
+                                              "beast":  0.5,
+                                              "spirit":  0.5
+                                          },
+                          "traits":  {
+                                         "spiritualDensity":  3.5,
+                                         "yangResonance":  2.5,
+                                         "tonic":  1.5
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.85,
+                                          "maturity":  0.9,
+                                          "contamination":  0.05,
+                                          "moisture":  0.05,
+                                          "damage":  0,
+                                          "structuralIntegrity":  0.95,
+                                          "spiritualCoherence":  0.9
+                                      },
+                          "potency":  4.5,
+                          "spiritualDensity":  3.5,
+                          "mass":  0.3,
+                          "unit":  "core",
+                          "tags":  [
+                                       "beast",
+                                       "spirit-aligned",
+                                       "core"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient",
+                                        "catalyst"
+                                    ],
+                          "tier":  2,
+                          "rarity":  "rare",
+                          "knowledgeListId":  "basic_beasts"
                       }
                   ]
 }

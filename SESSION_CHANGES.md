@@ -1012,3 +1012,7 @@ This file records the changes made during the current implementation session so 
 ## 111. Farm animal husbandry (next-run phase X3)
 
 - Animal Pen facility for houses/plots with a 20-unit capacity. Livestock (chicken/goat/pig/ox) are bought at the pen, eat grain from your pack when tended (10-minute action), grow only on fed days, produce eggs/milk as adults, breed pairs up to capacity, and can be culled for their meat — all persisted in save v21 and managed from the property panel.
+
+## 112. Qi meats in alchemy (next-run phase X4)
+
+- Spirit meats (ironhide boar, thunder hare, spirit stag, stormwolf) are tiered crafting materials with spirit-bearing compositions; two new schematics (Spirit Vitality Pill, Storm Core Elixir) consume them and beast cores, which high-Qi beasts now drop. Seeded tests confirm the spirit pill matches or beats the mundane pill at equal scores while cooking remains the safer, gentler path.

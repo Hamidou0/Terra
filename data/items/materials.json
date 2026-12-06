@@ -399,6 +399,17 @@
                       "value":  160,
                       "tier":  2,
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "beast_core",
+                      "name":  "Beast Core",
+                      "category":  "material",
+                      "description":  "A Qi-charged core from a spirit beast.",
+                      "stackLimit":  10,
+                      "weight":  0.3,
+                      "value":  400,
+                      "tier":  2,
+                      "currency":  "spirit_stones"
                   }
               ]
 }
