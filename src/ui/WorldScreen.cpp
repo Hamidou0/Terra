@@ -221,6 +221,14 @@ void WorldScreen::drawActiveActivity(app::GameSession& session) {
     ImGui::SameLine();
     const int remaining = session.activities().remainingHours(session.character(), activity);
     ImGui::BeginDisabled(remaining <= 0);
+    if (ImGui::Button("Advance 10m")) {
+        core::Command command;
+        command.type = core::CommandType::AdvanceActivity;
+        command.amount = 1.0 / 6.0;
+        const auto result = session.execute(command);
+        session.setStatus(result.message);
+    }
+    ImGui::SameLine();
     if (ImGui::Button("Advance 1 h")) {
         core::Command command;
         command.type = core::CommandType::AdvanceActivity;
@@ -1478,7 +1486,8 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 const auto found = here->travelHours.find(town.id);
                 if (found != here->travelHours.end()) travelHours = std::max(0, found->second);
             }
-            if (ImGui::Button(("Travel here (" + std::to_string(travelHours) + "h)##" + town.id).c_str())) {
+            if (ImGui::Button(("Travel here (" +
+                    formatDuration(static_cast<double>(travelHours)) + ")##" + town.id).c_str())) {
                 core::Command command;
                 command.type = core::CommandType::TravelToTown;
                 command.locationId = town.id;
@@ -1513,7 +1522,12 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             }
             const bool isHere = here && here->id == location.id;
             ImGui::BeginDisabled(state.activity.active || isHere);
-            if (ImGui::Button(isHere ? "You are here" : "Travel here")) {
+            if (ImGui::Button(isHere ? "You are here"
+                    : ("Travel here (" + formatDuration(
+                          (location.travelMinutes > 0 ? location.travelMinutes
+                                                      : location.travelHours * 60) / 60.0) +
+                        ")")
+                          .c_str())) {
                 core::Command command;
                 command.type = core::CommandType::TravelToLocation;
                 command.targetId = location.id;

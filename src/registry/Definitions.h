@@ -480,6 +480,7 @@ struct LocationDefinition {
     double ambientQi{1.0};
     std::unordered_map<std::string, double> elementalLean;
     int travelHours{1};
+    int travelMinutes{0}; // 0 = derive from travelHours
     std::vector<std::string> activities;
     std::vector<ResourceNodeDefinition> resources;
 };

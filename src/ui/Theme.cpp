@@ -63,6 +63,15 @@ void sectionHeading(const char* text) {
     ImGui::Separator();
 }
 
+std::string formatDuration(double hours) {
+    const int minutes = static_cast<int>(std::lround(std::max(0.0, hours) * 60.0));
+    if (minutes < 60) return std::to_string(minutes) + "m";
+    const int wholeHours = minutes / 60;
+    const int rest = minutes % 60;
+    return rest == 0 ? std::to_string(wholeHours) + "h"
+        : std::to_string(wholeHours) + "h " + std::to_string(rest) + "m";
+}
+
 RarityColors rarityColor(const char* rarity) {
     const std::string value = rarity == nullptr ? "" : rarity;
     if (value == "legendary") return {0.95f, 0.72f, 0.25f};

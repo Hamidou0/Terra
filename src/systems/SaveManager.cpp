@@ -33,6 +33,7 @@ json toJson(const core::ActivityState& activity) {
             {"gatherAccumulator", activity.gatherAccumulator},
             {"gatherDepletionFactor", activity.gatherDepletionFactor},
             {"gatherYieldMultiplier", activity.gatherYieldMultiplier},
+            {"fractionalHours", activity.fractionalHours},
             {"hiveLevel", activity.hiveLevel},
             {"lastMessage", activity.lastMessage}};
 }
@@ -70,6 +71,8 @@ core::ActivityState activityFromJson(const json& source) {
         std::clamp(source.value("gatherDepletionFactor", 1.0), 0.0, 1.0);
     activity.gatherYieldMultiplier =
         std::clamp(source.value("gatherYieldMultiplier", 1.0), 0.0, 4.0);
+    activity.fractionalHours =
+        std::clamp(source.value("fractionalHours", 0.0), 0.0, 1.0);
     activity.hiveLevel = std::clamp(source.value("hiveLevel", 1), 1, 5);
     activity.lastMessage = source.value("lastMessage", std::string{});
     const bool finished = activity.workBased

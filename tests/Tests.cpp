@@ -1799,7 +1799,7 @@ int main() {
         const auto longResult = travelSession.execute(longTravel);
         check(longResult.success &&
                 std::abs(travelSession.state().hoursIntoDay -
-                    std::ceil(baseTravelHours * travelMult)) < 1.0e-9,
+                    std::ceil(baseTravelHours * 60 * travelMult) / 60.0) < 1.0e-9,
             "distant towns take the configured travel hours (weather-scaled)");
 
         terra::systems::TownPulseEngine pulseEngine(data, fixture.items, fixture.balance);
@@ -2577,8 +2577,8 @@ int main() {
                     const double before = weatherSession.state().hoursIntoDay;
                     check(weatherSession.execute(travel).success, "rainy travel succeeds");
                     const double delta = weatherSession.state().hoursIntoDay - before;
-                    check(delta >= 2.0,
-                        "bad weather slows a 1h trip to 2h (delta=" + std::to_string(delta) +
+                    check(delta > 20.0 / 60.0,
+                        "bad weather slows the 20m fields trip (delta=" + std::to_string(delta) +
                             ", weather=" +
                             weatherSession.state().townPulse["green_river_town"].weatherKind + ")");
                 }
@@ -2740,6 +2740,62 @@ int main() {
                         twoHanded.front().name == "Ashwood Spear (main hand)",
                     "two-handed weapon lists only its name on the main hand");
             }
+        }
+
+        // 10-minute ticks: fractional activity progress, minute travel, saves.
+        {
+            terra::app::GameSession tickSession(data, fixture.items, fixture.balance);
+            tickSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9701));
+            terra::core::Command wait2h;
+            wait2h.type = terra::core::CommandType::BeginActivity;
+            wait2h.activityKind = terra::core::ActivityKind::Wait;
+            wait2h.amount = 2.0;
+            check(tickSession.execute(wait2h).success, "wait activity begins");
+            const double hoursBeforeTick = tickSession.state().hoursIntoDay;
+            terra::core::Command advance10m;
+            advance10m.type = terra::core::CommandType::AdvanceActivity;
+            advance10m.amount = 1.0 / 6.0;
+            check(tickSession.execute(advance10m).success, "advance 10m succeeds");
+            check(tickSession.state().activity.completedHours == 0 &&
+                    std::abs(tickSession.state().activity.fractionalHours - 1.0 / 6.0) < 1.0e-9,
+                "10m accumulates fractional activity progress");
+            checkNear(tickSession.state().hoursIntoDay - hoursBeforeTick, 1.0 / 6.0, 1.0e-9,
+                "clock advances by 10 minutes");
+            TempDir tickDir("terra_ticks");
+            tickSession.setSavePath((tickDir.path / "save.json").string());
+            std::string tickSaveMessage;
+            check(tickSession.save(tickSaveMessage), "fractional activity saves");
+            terra::app::GameSession tickLoaded(data, fixture.items, fixture.balance);
+            tickLoaded.setSavePath((tickDir.path / "save.json").string());
+            std::string tickLoadMessage;
+            check(tickLoaded.load(tickLoadMessage) &&
+                    std::abs(tickLoaded.state().activity.fractionalHours - 1.0 / 6.0) < 1.0e-9,
+                "fractional activity progress persists across save/load");
+            check(tickLoaded.execute(advance10m).success, "loaded session advances 10m");
+            terra::core::Command advance50m;
+            advance50m.type = terra::core::CommandType::AdvanceActivity;
+            advance50m.amount = 5.0 / 6.0;
+            check(tickLoaded.execute(advance50m).success, "advance remaining 50m succeeds");
+            check(tickLoaded.state().activity.completedHours == 1,
+                "six 10m ticks complete the first activity hour");
+
+            // Minute-based nearby travel.
+            terra::app::GameSession minuteSession(data, fixture.items, fixture.balance);
+            minuteSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9702));
+            const std::string w0 =
+                minuteSession.state().townPulse["green_river_town"].weatherKind;
+            const double mult0 = w0 == "storm" ? 1.5 :
+                (w0 == "rain" || w0 == "snow") ? 1.25 : 1.0;
+            const double expectedHours = std::ceil(20 * mult0) / 60.0;
+            terra::core::Command hop;
+            hop.type = terra::core::CommandType::TravelToLocation;
+            hop.targetId = "green_river_fields";
+            const double beforeTrip = minuteSession.state().hoursIntoDay;
+            check(minuteSession.execute(hop).success, "short trip succeeds");
+            checkNear(minuteSession.state().hoursIntoDay - beforeTrip, expectedHours, 1.0e-9,
+                "nearby travel consumes minutes, not a whole hour");
         }
 
         // Technique deck: toggle, limit, and ordering source.
@@ -3185,6 +3241,12 @@ int main() {
         napSession.advanceHours(5.0);
         check(napSession.state().activity.kind == terra::core::ActivityKind::Sleep,
             "sleep deprivation can force a nap");
+        {
+            terra::core::Command napRest;
+            napRest.type = terra::core::CommandType::AdvanceActivity;
+            napRest.amount = 1.0;
+            check(napSession.execute(napRest).success, "nap activity advances");
+        }
         check(napSession.state().activity.completedHours == 1 &&
                 !napSession.state().activity.active,
             "the involuntary nap lasts exactly one hour");

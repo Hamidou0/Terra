@@ -28,6 +28,14 @@ std::string defaultSavePath() {
 #endif
 }
 
+std::string formatDurationMinutes(int minutes) {
+    if (minutes < 60) return std::to_string(minutes) + "m";
+    const int hours = minutes / 60;
+    const int rest = minutes % 60;
+    return rest == 0 ? std::to_string(hours) + "h"
+        : std::to_string(hours) + "h " + std::to_string(rest) + "m";
+}
+
 std::string realmIdForTier(const registry::GameDataRegistry& data, int tier) {
     if (data.realms().empty()) return "mortal_body_tempering";
     const int index = std::clamp(tier, 0, static_cast<int>(data.realms().size()) - 1);
@@ -1296,10 +1304,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "No activity is in progress.";
                 return result;
             }
-            int requested = static_cast<int>(std::floor(command.amount));
             const int remaining = activityEngine_.remainingHours(character(), state_.activity);
-            if (requested <= 0) requested = remaining;
-            const int toAdvance = std::min(requested, remaining);
+            double requested = command.amount > 0.0 ? command.amount
+                : static_cast<double>(remaining);
+            double toSimulate = remaining > 0 ? std::min(requested, static_cast<double>(remaining))
+                : requested;
             int advanced = 0;
             const std::string activityActorId = state_.activity.actorId;
             const std::string activityTargetId = state_.activity.targetId;
@@ -1309,13 +1318,24 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             std::string interruptionReason;
             const double interruptionChance = std::clamp(
                 balance_.activity.interruptionChancePerHour, 0.0, 1.0);
-            for (int hour = 0; hour < toAdvance; ++hour) {
+            constexpr double kTick = 1.0 / 6.0;
+            double simulated = 0.0;
+            while (state_.activity.active && simulated < toSimulate - 1.0e-9) {
                 if (activityInterruptRequested_) {
                     interrupted = true;
                     interruptionReason = activityInterruptReason_;
                     activityInterruptRequested_ = false;
                     activityInterruptReason_.clear();
                     break;
+                }
+                const double quantum = std::min(kTick, toSimulate - simulated);
+                const bool hourCrosses =
+                    state_.activity.fractionalHours + quantum >= 1.0 - 1.0e-9;
+                if (!hourCrosses) {
+                    state_.activity.fractionalHours += quantum;
+                    advanceHours(quantum, false);
+                    simulated += quantum;
+                    continue;
                 }
                 if (interruptionChance > 0.0 &&
                     std::bernoulli_distribution(interruptionChance)(activityRng())) {
@@ -1326,10 +1346,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 // Sleep deprivation can turn this hour into an involuntary nap.
                 // The nap replaces the current activity and is advanced here so
                 // the clock, needs, and activity progress stay in step.
-                if (!(state_.activity.active &&
-                      state_.activity.kind == core::ActivityKind::Sleep) &&
+                if (state_.activity.kind != core::ActivityKind::Sleep &&
                     maybeBeginSleepDeprivationNap(1.0)) {
-                    advanceHours(1.0, false);
+                    advanceHours(quantum, false);
                     activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity(),
                         currentElementalFactor());
                     lastMessage = "Sleep deprivation forced a one-hour nap.";
@@ -1363,7 +1382,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 if (activityKind == core::ActivityKind::Gather)
                     state_.nodeHarvests[state_.activity.targetId + "@" +
                         std::to_string(state_.world.day)] += 1;
-                advanceHours(1.0, false);
+                state_.activity.fractionalHours =
+                    std::max(0.0, state_.activity.fractionalHours + quantum - 1.0);
+                advanceHours(quantum, false);
+                simulated += quantum;
                 if (!state_.activity.active) break;
             }
             if (!interrupted && state_.activity.kind == core::ActivityKind::MaterialStudy &&
@@ -1390,6 +1412,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             } else if (!state_.activity.active) {
                 result.message = "Completed " + std::to_string(state_.activity.completedHours) +
                     " of " + std::to_string(state_.activity.totalHours) + " hours. Last: " + lastMessage;
+            } else if (advanced == 0) {
+                result.message = "Advanced " +
+                    std::to_string(static_cast<int>(std::lround(simulated * 60.0))) + "m; " +
+                    std::to_string(state_.activity.completedHours) + "/" +
+                    std::to_string(state_.activity.totalHours) + " h complete (" +
+                    std::to_string(static_cast<int>(std::lround(
+                        state_.activity.fractionalHours * 60.0))) +
+                    "m toward the next hour). Last: " + lastMessage;
             } else {
                 result.message = "Advanced " + std::to_string(advanced) + " h; " +
                     std::to_string(state_.activity.completedHours) + "/" +
@@ -2002,9 +2032,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             discardLootOnTravel();
             state_.currentLocationId = location->id;
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
-            const int effectiveHours = location->travelHours <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(location->travelHours * weatherMult)));
-            advanceHours(static_cast<double>(effectiveHours));
+            const int baseMinutes = location->travelMinutes > 0
+                ? location->travelMinutes : std::max(0, location->travelHours) * 60;
+            const int effectiveMinutes = baseMinutes <= 0 ? 0
+                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult)));
+            advanceHours(effectiveMinutes / 60.0);
             result.success = true;
             result.message = "Traveled to " + location->name + ".";
             recordEvent(core::DomainEventType::World, result.message);
@@ -2036,17 +2068,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 if (found != origin->travelHours.end()) travelHours = std::max(0, found->second);
             }
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
-            const int effectiveTravelHours = travelHours <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(travelHours * weatherMult)));
+            const int effectiveMinutes = travelHours <= 0 ? 0
+                : std::max(1, static_cast<int>(std::ceil(travelHours * 60 * weatherMult)));
             state_.currentTownId = command.locationId;
             state_.currentLocationId.clear();
-            advanceHours(static_cast<double>(effectiveTravelHours));
+            advanceHours(effectiveMinutes / 60.0);
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
             result.success = true;
             state_.checkpoint = {true, character()};
             result.message = "Traveled to " + (town ? town->name : state_.currentTownId) +
-                " in " + std::to_string(effectiveTravelHours) + " hours.";
+                " in " + formatDurationMinutes(effectiveMinutes) + ".";
             recordEvent(core::DomainEventType::World, result.message);
             questEngine_.recordTravel(state_, state_.currentTownId);
             if (const std::string encounter = resolveTravelEncounter(state_.currentTownId, 1.0);
@@ -2926,9 +2958,7 @@ bool GameSession::sleepDeprived() const {
 bool GameSession::maybeBeginSleepDeprivationNap(double hours) {
     if (state_.activity.active && state_.activity.kind == core::ActivityKind::Sleep)
         return false;
-    // Only roll on whole clock hours so a fractional crafting step cannot
-    // stretch a one-hour nap across a partial hour.
-    if (hours < 1.0 - 1.0e-9) return false;
+    // Rolls accumulate across 10-minute ticks and fire once per interval.
     if (!sleepDeprived()) {
         sleepDeprivationCheckHours_ = 0.0;
         return false;
@@ -2965,11 +2995,13 @@ bool GameSession::maybeBeginSleepDeprivationNap(double hours) {
 
 void GameSession::advanceHours(double hours, bool allowSleepDeprivationNap) {
     if (!std::isfinite(hours) || hours <= 0.0) return;
-    // Step the clock hour by hour so per-hour rules such as the involuntary
-    // nap and forced sleep land on the correct hour.
+    // Step the clock in 10-minute quanta so short trips and partial-hour
+    // activities are representable; per-hour rules (naps, forced sleep)
+    // accumulate across quanta and fire on their thresholds.
+    constexpr double kTickHours = 1.0 / 6.0;
     double remaining = hours;
     while (remaining > 1.0e-9) {
-        const double step = std::min(1.0, remaining);
+        const double step = std::min(kTickHours, remaining);
         advanceHoursStep(step, allowSleepDeprivationNap);
         remaining -= step;
     }
@@ -3021,12 +3053,17 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
                 affinityProgression_.awardEnvironment(character(), dominant->first, hours);
         }
     }
-    if (napStarted) {
-        state_.activity.completedHours = std::min(state_.activity.totalHours,
-            state_.activity.completedHours + std::max(1,
-                static_cast<int>(std::lround(hours))));
-        if (state_.activity.completedHours >= state_.activity.totalHours)
-            state_.activity.active = false;
+    if (napStarted && state_.activity.active &&
+        state_.activity.kind == core::ActivityKind::Sleep) {
+        state_.activity.fractionalHours += hours;
+        while (state_.activity.active &&
+               state_.activity.fractionalHours >= 1.0 - 1.0e-9) {
+            state_.activity.fractionalHours =
+                std::max(0.0, state_.activity.fractionalHours - 1.0);
+            activityEngine_.advanceHour(character(), state_.activity,
+                currentAmbientDensity(), currentElementalFactor());
+        }
+        if (!state_.activity.active) state_.activity.fractionalHours = 0.0;
     }
     auto& playerNeeds = character().needs;
     if (playerNeeds.hunger >= 100.0 && character().cultivation.maximumQi > 1.0) {

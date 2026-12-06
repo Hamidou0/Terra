@@ -76,15 +76,16 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             worldClockAccumulator += elapsedSeconds;
             const double secondsPerHour = balance.world.realSecondsPerGameHour /
                 std::max(0.1, session.worldClockSpeedMultiplier());
-            while (worldClockAccumulator >= secondsPerHour) {
-                worldClockAccumulator -= secondsPerHour;
+            const double secondsPerTick = secondsPerHour / 6.0; // 10-minute ticks
+            while (worldClockAccumulator >= secondsPerTick) {
+                worldClockAccumulator -= secondsPerTick;
                 if (session.state().activity.active) {
                     core::Command advance;
                     advance.type = core::CommandType::AdvanceActivity;
-                    advance.amount = 1.0;
+                    advance.amount = 1.0 / 6.0;
                     session.execute(advance);
                 } else {
-                    session.advanceHours(1.0);
+                    session.advanceHours(1.0 / 6.0);
                 }
             }
         }

@@ -952,3 +952,9 @@ This file records the changes made during the current implementation session so 
 
 - Every equipped weapon now generates a basic attack in addition to learned techniques and its innate skill: "<Name> attack (main hand/off hand)", or just "<Name> (main hand)" for two-handed weapons (which suppress the off-hand entry). Innate skills are labeled "(innate · <weapon>)".
 - Shared weaponBasicTechniques builder feeds sparring, debug combat and auto-bouts; auto-bouts now apply weapon damage via GameSession::combatSkill, consider attached skills, and fall back to basic/unarmed attacks instead of idling. Profile enemies receive tier-appropriate equipped weapons.
+
+## 101. Ten-minute clock ticks and minute travel (addendum phase T1)
+
+- World clock now steps in 10-minute quanta: needs, passive cultivation, nap cadence (rolls accumulate per interval) and day rollover evaluate per quantum at unchanged hourly rates.
+- Activities accept fractional advancement (AdvanceActivity in 10m steps; whole-hour engine ticks fire on hour boundaries), with fractional progress persisted in saves. Real-time clock advances in 10m ticks at the same real-time rate.
+- Locations gained travelMinutes (nearby spots are 10-60m instead of flat 1h); intercity travel converts to minutes with weather multipliers. Travel/activity UI shows durations like "20m" / "1h 20m" and a +10m advance button.

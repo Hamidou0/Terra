@@ -52,6 +52,8 @@ struct ActivityState {
     // Town-pulse pay adjustment captured when the job was started, so a
     // posting's terms do not change mid-shift when the board rotates.
     double payMultiplier{1.0};
+    // Fractional progress toward the next whole activity hour (10m ticks).
+    double fractionalHours{0.0};
     // Fractional gather yield carried between hours, plus today's depletion.
     double gatherAccumulator{0.0};
     double gatherDepletionFactor{1.0};
