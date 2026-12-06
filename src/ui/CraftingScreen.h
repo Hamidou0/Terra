@@ -45,6 +45,7 @@ private:
     int hammerAttempts_{0};
     double smeltScore_{0.0};
     double quenchScore_{0.0};
+    double channelScore_{0.0};
     std::string minigameMessage_;
     std::string minigameSignature_;
     std::string minigameChallengeText_;

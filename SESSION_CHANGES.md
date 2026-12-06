@@ -879,3 +879,9 @@ This file records the changes made during the current implementation session so 
 - Keeper NPCs now produce stock for their own shelves on some days (scaled by their fatigue), so town supply comes from people, not only weekly restocks.
 - Spirit stones gained denominations (Low/Mid/High/Supreme items) convertible at exchange towns in the exchange panel, breaking or fusing by tens.
 - Ready forge/alchemy/guest-room facilities on owned property earn daily income scaled by price and town ambient Qi.
+
+## 88. Crafting finish: rune channeling and stored-focus auto-craft (plan phase I)
+
+- Forging plans that engrave runes or channel Qi now add a fourth minigame phase: stop the marker inside the channel band to set Qi binding, included in the overall control score.
+- Batch crafting now executes with the stored auto-craft focus/quality averages for the schematic instead of reusing the last manual scores, so unlocked batch mode is a true one-click repeat.
+- Keeper NPC production from the economy phase covers crafting buildings, so alchemy/forge shelves are also supplied by their NPCs over time.

@@ -85,6 +85,7 @@ void CraftingScreen::resetMinigame() {
     hammerAttempts_ = 0;
     smeltScore_ = 0.0;
     quenchScore_ = 0.0;
+    channelScore_ = 0.0;
     scores_ = {};
     minigameMessage_.clear();
     minigameChallengeText_.clear();
@@ -504,6 +505,7 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             hammerAttempts_ = 0;
             smeltScore_ = 0.0;
             quenchScore_ = 0.0;
+    channelScore_ = 0.0;
             minigameMessage_.clear();
         }
         ImGui::SameLine();
@@ -648,6 +650,30 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             }
             ImGui::SameLine();
             ImGui::TextDisabled("Strikes %d / 5", hammerAttempts_);
+        } else if (minigamePhase_ == 3) {
+            marker_ += markerDirection_ * delta * 70.0 * scale;
+            if (marker_ > 100.0) { marker_ = 100.0; markerDirection_ = -1.0; }
+            if (marker_ < 0.0) { marker_ = 0.0; markerDirection_ = 1.0; }
+            const auto [channelMin, channelMax] = shrinkBand(45.0, 55.0);
+            drawBar(marker_, 0.0, 100.0, channelMin, channelMax,
+                "Channel Qi: stop inside the band");
+            if (ImGui::Button("Channel Qi")) {
+                channelScore_ = marker_ >= channelMin && marker_ <= channelMax ? 1.0
+                    : std::max(0.0, 1.0 - std::abs(marker_ - (channelMin + channelMax) * 0.5) / 50.0);
+                scores_.qiBinding = channelScore_;
+                const double precision = hammerHits_ / 5.0;
+                const double overall = (smeltScore_ + precision + quenchScore_ + channelScore_) / 4.0;
+                minigameActive_ = false;
+                minigameReady_ = true;
+                minigameFailed_ = overall < 0.5;
+                minigameMessage_ = "Smelt " +
+                    std::to_string(static_cast<int>(smeltScore_ * 100.0)) + "%, hammer " +
+                    std::to_string(hammerHits_) + "/5, quench " +
+                    std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%, channel " +
+                    std::to_string(static_cast<int>(channelScore_ * 100.0)) + "%." +
+                    (minigameFailed_ ? " Overall control below 50%; run it again." : "");
+                if (minigameFailed_) loseMinigameMaterials(session);
+            }
         } else {
             marker_ += markerDirection_ * delta * 120.0 * scale;
             if (marker_ > 100.0) { marker_ = 100.0; markerDirection_ = -1.0; }
@@ -659,6 +685,20 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             if (ImGui::Button("Quench")) {
                 quenchScore_ = marker_ >= targetMin && marker_ <= targetMax ? 1.0
                     : std::max(0.0, 1.0 - std::abs(marker_ - (targetMin + targetMax) * 0.5) / 50.0);
+                const bool runePlan = std::any_of(operations_.begin(), operations_.end(),
+                    [](const std::string& operation) {
+                        return operation == "engrave_runes" || operation == "channel_qi";
+                    });
+                if (runePlan) {
+                    scores_.accuracy = hammerHits_ / 5.0;
+                    scores_.timing = (smeltScore_ + quenchScore_) * 0.5;
+                    scores_.stability = hammerHits_ / 5.0;
+                    scores_.precision = hammerHits_ / 5.0;
+                    scores_.overwork = (5 - hammerHits_) / 5.0;
+                    minigamePhase_ = 3;
+                    marker_ = 0.0;
+                    markerDirection_ = 1.0;
+                } else {
                 const double precision = hammerHits_ / 5.0;
                 scores_.accuracy = precision;
                 scores_.timing = (smeltScore_ + quenchScore_) * 0.5;
@@ -676,6 +716,7 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
                     std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%." +
                     (minigameFailed_ ? " Overall control below 50%; run it again." : "");
                 if (minigameFailed_) loseMinigameMaterials(session);
+                }
             }
         }
     }
@@ -881,7 +922,18 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         if (batchUnlocked) {
             ImGui::SameLine();
             if (ImGui::Button("Batch craft x10")) {
-                const core::CraftRequest request = buildRequest(session);
+                core::CraftRequest request = buildRequest(session);
+                const auto progressIt = knowledge.autoCraft.find(selected->id);
+                if (progressIt != knowledge.autoCraft.end() && progressIt->second.unlocked) {
+                    const double focus = std::clamp(progressIt->second.averageFocus, 0.0, 1.0);
+                    request.plan.scores.accuracy = focus;
+                    request.plan.scores.timing = focus;
+                    request.plan.scores.stability = focus;
+                    request.plan.scores.precision = focus;
+                    request.plan.scores.qiBinding = focus;
+                    request.plan.scores.overwork =
+                        std::clamp(1.0 - progressIt->second.averageQuality, 0.0, 1.0);
+                }
                 int completed = 0;
                 for (int attempt = 0; attempt < 10; ++attempt) {
                     const core::CraftResult batchResult = session.craft(request);
