@@ -1407,6 +1407,92 @@ int main() {
         const auto gated = methodSession.execute(learnFromShen);
         check(!gated.success,
             "NPC method offers refuse without enough favor");
+
+        // Technique ranks, creation, derivation, and written manuals.
+        terra::systems::TechniqueProgressionEngine techniqueEngine(data, fixture.balance);
+        auto creator = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7304);
+        creator.attributeCreationXp["strength"] = 1000.0;
+        terra::systems::TechniqueCreationSpec spec;
+        spec.name = "Ember Fist";
+        spec.role = "offense";
+        spec.elementId = "fire";
+        spec.physicalDamage = 10.0;
+        spec.speed = 1.1;
+        const bool noFlaw = false;
+        std::string createMessage;
+        check(techniqueEngine.createTechnique(creator, spec, createMessage, &noFlaw),
+            "technique creation within budget succeeds: " + createMessage);
+        check(creator.customTechniques.size() == 1,
+            "created technique is stored on the character");
+        const std::string customId = creator.customTechniques.front().id;
+        const auto resolved = techniqueEngine.resolveTechnique(creator, customId);
+        check(resolved.has_value() && resolved->name == "Ember Fist",
+            "custom technique resolves like a registry technique");
+        check(techniqueEngine.combatSkill(creator, *resolved).physicalDamage > 0.0,
+            "custom technique produces combat stats");
+        terra::systems::TechniqueCreationSpec greedy = spec;
+        greedy.name = "Impossible Palm";
+        greedy.physicalDamage = 9999.0;
+        check(!techniqueEngine.createTechnique(creator, greedy, createMessage, &noFlaw),
+            "creation over budget is refused");
+        auto& customMastery = creator.techniqueMastery[customId];
+        customMastery.masteryLevel = 10;
+        customMastery.rank = 2;
+        terra::systems::TechniqueCreationSpec deriveSpec;
+        deriveSpec.name = "Ember Fist Variant";
+        check(techniqueEngine.deriveTechnique(creator, customId, deriveSpec, createMessage,
+                &noFlaw),
+            "derivation at max mastery rank 2 succeeds: " + createMessage);
+        check(creator.customTechniques.size() == 2 &&
+                creator.customTechniques.back().derivedFromId == customId,
+            "derived technique records its source");
+        const auto* ironStrike = data.technique("iron_strike");
+        check(ironStrike != nullptr, "Iron Strike available for manual rank-up test");
+        if (ironStrike) {
+            auto ranked = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 7305);
+            ranked.learnedCombatSkills.push_back("iron_strike");
+            terra::core::TechniqueMasteryState masteryState;
+            masteryState.techniqueId = "iron_strike";
+            masteryState.masteryLevel = ironStrike->maxLevel;
+            masteryState.rank = 2;
+            ranked.techniqueMastery["iron_strike"] = masteryState;
+            check(techniqueEngine.studyManualAdvancement(ranked, "iron_strike", createMessage),
+                "manual study ranks up a mastered technique");
+            check(ranked.techniqueMastery["iron_strike"].rank == 3,
+                "manual rank-up reaches rank 3");
+        }
+
+        terra::app::GameSession manualSession(data, fixture.items, fixture.balance);
+        manualSession.beginNewGame(creator);
+        terra::core::Command writeManual;
+        writeManual.type = terra::core::CommandType::WriteTechniqueManual;
+        writeManual.targetId = customId;
+        writeManual.amount = 1.0;
+        check(manualSession.execute(writeManual).success,
+            "created technique can be written to a manual");
+        const auto written = std::find_if(manualSession.character().inventory.stacks.begin(),
+            manualSession.character().inventory.stacks.end(),
+            [](const terra::core::InventoryStack& stack) {
+                return stack.customTechniqueId == "custom_ember_fist" ||
+                    !stack.customTechniqueId.empty();
+            });
+        check(written != manualSession.character().inventory.stacks.end(),
+            "written manual carries the custom technique");
+        terra::app::GameSession studentSession(data, fixture.items, fixture.balance);
+        studentSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7306));
+        studentSession.character().inventory.stacks.push_back(*written);
+        terra::core::Command studyWritten;
+        studyWritten.type = terra::core::CommandType::StudyManual;
+        studyWritten.targetId = written->instanceId;
+        check(studentSession.execute(studyWritten).success,
+            "written manual teaches its technique");
+        check(std::find(studentSession.character().learnedCombatSkills.begin(),
+                studentSession.character().learnedCombatSkills.end(), customId) !=
+            studentSession.character().learnedCombatSkills.end(),
+            "student learns the custom technique from the manual");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

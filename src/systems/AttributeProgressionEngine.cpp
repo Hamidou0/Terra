@@ -93,7 +93,8 @@ void AttributeProgressionEngine::appendEstimate(const registry::TechniqueDefinit
 AttributeProgressionResult AttributeProgressionEngine::estimateTechniqueTraining(
     const core::Character& character, const std::string& techniqueId, double hours) const {
     AttributeProgressionResult result;
-    const auto* technique = data_.technique(techniqueId);
+    const auto resolvedTechnique = techniqueProgression_.resolveTechnique(character, techniqueId);
+    const auto* technique = resolvedTechnique ? &*resolvedTechnique : nullptr;
     if (!technique) {
         result.message = "Unknown technique: " + techniqueId + ".";
         return result;
@@ -120,7 +121,8 @@ AttributeProgressionResult AttributeProgressionEngine::estimateTechniqueTraining
 AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
     core::Character& character, const std::string& techniqueId, double hours) {
     AttributeProgressionResult result;
-    const auto* technique = data_.technique(techniqueId);
+    const auto resolvedTechnique = techniqueProgression_.resolveTechnique(character, techniqueId);
+    const auto* technique = resolvedTechnique ? &*resolvedTechnique : nullptr;
     if (!technique) {
         result.message = "Unknown technique: " + techniqueId + ".";
         return result;
@@ -239,7 +241,8 @@ void AttributeProgressionEngine::beginCombatEncounter() {
 AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
     core::Character& character, const std::string& techniqueId) {
     AttributeProgressionResult result;
-    const auto* technique = data_.technique(techniqueId);
+    const auto resolvedTechnique = techniqueProgression_.resolveTechnique(character, techniqueId);
+    const auto* technique = resolvedTechnique ? &*resolvedTechnique : nullptr;
     if (!technique) {
         result.message = "Unknown technique: " + techniqueId + ".";
         return result;

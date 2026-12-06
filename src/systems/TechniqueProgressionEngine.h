@@ -6,6 +6,7 @@
 #include "registry/GameDataRegistry.h"
 #include "systems/CultivationEngine.h"
 
+#include <optional>
 #include <string>
 
 namespace terra::systems {
@@ -21,6 +22,20 @@ struct TechniqueMasteryGain {
     double experienceGained{0.0};
     std::string techniqueName;
     std::string message;
+};
+
+struct TechniqueCreationSpec {
+    std::string name;
+    std::string role{"offense"};
+    std::string elementId;
+    std::string combatStyleId;
+    double physicalDamage{0.0};
+    double soulDamage{0.0};
+    double physicalDefense{0.0};
+    double soulDefense{0.0};
+    double speed{1.0};
+    double qiCost{0.0};
+    double staminaCost{0.0};
 };
 
 // Owns per-character technique mastery and rank rules, and produces the
@@ -42,12 +57,29 @@ public:
     TechniqueMasteryGain awardTraining(core::Character& character, const std::string& techniqueId,
                                        double hours);
 
+    // Resolves a registry technique or one of the character's custom techniques.
+    std::optional<registry::TechniqueDefinition> resolveTechnique(
+        const core::Character& character, const std::string& techniqueId) const;
+    int creationLevel(double accumulatedXp) const;
+    double creationBudget(const core::Character& character) const;
+    bool createTechnique(core::Character& character, const TechniqueCreationSpec& spec,
+                         std::string& message, const bool* flawOverride = nullptr);
+    bool deriveTechnique(core::Character& character, const std::string& sourceId,
+                         const TechniqueCreationSpec& spec, std::string& message,
+                         const bool* flawOverride = nullptr);
+    // Manual study at maximum mastery rank-up (up to the manual cap) or flaw cure.
+    bool studyManualAdvancement(core::Character& character, const std::string& techniqueId,
+                                std::string& message);
+
 private:
     core::TechniqueMasteryState& ensureState(core::Character& character,
                                               const registry::TechniqueDefinition& technique) const;
     TechniqueMasteryGain awardExperience(core::Character& character,
                                          const registry::TechniqueDefinition& technique,
                                          double experience);
+    bool createInternal(core::Character& character, const TechniqueCreationSpec& spec,
+                        double budget, const std::string& derivedFromId,
+                        std::string& message, const bool* flawOverride);
 
     const registry::GameDataRegistry& data_;
     const config::BalanceConfig& balance_;

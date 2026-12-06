@@ -788,6 +788,16 @@
                       "currency":  "gold"
                   },
                   {
+                      "id":  "custom_technique_manual",
+                      "name":  "Written Technique Manual",
+                      "category":  "manual",
+                      "description":  "Blank folded pages for recording a created technique.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  25,
+                      "currency":  "gold"
+                  },
+                  {
                       "id":  "method_azure_breath_manual",
                       "name":  "Azure Breath Method (Common)",
                       "category":  "manual",

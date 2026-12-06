@@ -7,6 +7,7 @@
 #include "systems/CultivationEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -75,6 +76,10 @@ public:
     double combatHourCap() const { return balance_.cultivation.combatTechniqueXpAttributeHourCap; }
 
     static std::string formatGains(const AttributeProgressionResult& result);
+    std::optional<registry::TechniqueDefinition> resolveTechnique(
+        const core::Character& character, const std::string& techniqueId) const {
+        return techniqueProgression_.resolveTechnique(character, techniqueId);
+    }
 
 private:
     double estimateValueGain(const core::AttributeState& state, double experienceApplied,

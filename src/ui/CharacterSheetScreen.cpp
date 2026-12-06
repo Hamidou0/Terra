@@ -289,10 +289,13 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         }
         if (ImGui::BeginTabItem("Techniques")) {
             beginScrollableContent("sheet-techniques");
-            std::vector<const registry::TechniqueDefinition*> known;
+            std::vector<registry::TechniqueDefinition> knownStorage;
             for (const auto& skillId : character.learnedCombatSkills) {
-                if (const auto* technique = data.technique(skillId)) known.push_back(technique);
+                if (const auto resolved = session.techniques().resolveTechnique(character, skillId))
+                    knownStorage.push_back(*resolved);
             }
+            std::vector<const registry::TechniqueDefinition*> known;
+            for (const auto& technique : knownStorage) known.push_back(&technique);
             if (known.empty()) {
                 ImGui::TextDisabled("No techniques are known.");
             } else {
@@ -332,6 +335,35 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         ImGui::TextDisabled("Combat XP: 1 credited hour when the defense meets an attack; "
                             "%.0f h cap per attribute per encounter.",
                             session.balance().cultivation.combatTechniqueXpAttributeHourCap);
+                    if (technique->id.rfind("custom_", 0) == 0 &&
+                        ImGui::SmallButton(("Write manual##" + technique->id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::WriteTechniqueManual;
+                        command.targetId = technique->id;
+                        command.amount = 1.0;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    if (mastery.masteryLevel >= technique->maxLevel && mastery.rank >= 2) {
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton(("Derive##" + technique->id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::DeriveTechnique;
+                            command.targetId = technique->id;
+                            command.customName = creationName_[0] != '\0'
+                                ? creationName_ : technique->name + " Variant";
+                            command.specPhysical = creationPhysical_;
+                            command.specSoul = creationSoul_;
+                            command.specPhysicalDefense = creationDefenseP_;
+                            command.specSoulDefense = creationDefenseS_;
+                            command.specSpeed = creationSpeed_;
+                            command.specQiCost = creationQiCost_;
+                            command.specStaminaCost = creationStaminaCost_;
+                            command.amount = 1.0;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                    }
                 }
             }
 
@@ -436,6 +468,60 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         session.setStatus(result.message);
                     }
                 }
+            }
+
+            ImGui::Separator();
+            ImGui::Text("Create technique");
+            {
+                double totalCreationXp = 0.0;
+                for (const auto& [id, xp] : character.attributeCreationXp) { (void)id; totalCreationXp += xp; }
+                for (const auto& [id, xp] : character.affinityCreationXp) { (void)id; totalCreationXp += xp; }
+                ImGui::TextDisabled("Creation level %d · stat budget %.0f",
+                    session.techniques().creationLevel(totalCreationXp),
+                    session.techniques().creationBudget(character));
+                ImGui::SetNextItemWidth(260.0f);
+                ImGui::InputText("Name", creationName_, sizeof(creationName_));
+                const char* roles[] = {"offense", "defense", "training"};
+                ImGui::SetNextItemWidth(160.0f);
+                ImGui::Combo("Role", &creationRoleIndex_, roles, IM_ARRAYSIZE(roles));
+                std::vector<std::string> elementIds{""};
+                std::vector<const char*> elementNames{"(none)"};
+                for (const auto& element : data.elements()) {
+                    elementIds.push_back(element.id);
+                    elementNames.push_back(element.name.c_str());
+                }
+                creationElementIndex_ = std::clamp(creationElementIndex_, 0,
+                    static_cast<int>(elementNames.size()) - 1);
+                ImGui::SetNextItemWidth(200.0f);
+                ImGui::Combo("Element", &creationElementIndex_, elementNames.data(),
+                    static_cast<int>(elementNames.size()));
+                ImGui::DragFloat("Physical damage", &creationPhysical_, 0.1f, 0.0f, 100.0f);
+                ImGui::DragFloat("Soul damage", &creationSoul_, 0.1f, 0.0f, 100.0f);
+                ImGui::DragFloat("Physical defense", &creationDefenseP_, 0.1f, 0.0f, 100.0f);
+                ImGui::DragFloat("Soul defense", &creationDefenseS_, 0.1f, 0.0f, 100.0f);
+                ImGui::DragFloat("Speed", &creationSpeed_, 0.05f, 0.1f, 5.0f);
+                ImGui::DragFloat("Qi cost", &creationQiCost_, 0.1f, 0.0f, 100.0f);
+                ImGui::DragFloat("Stamina cost", &creationStaminaCost_, 0.1f, 0.0f, 100.0f);
+                if (ImGui::Button("Create technique")) {
+                    core::Command command;
+                    command.type = core::CommandType::CreateTechnique;
+                    command.targetId = roles[creationRoleIndex_];
+                    command.customName = creationName_;
+                    command.specElementId =
+                        elementIds[static_cast<std::size_t>(creationElementIndex_)];
+                    command.specPhysical = creationPhysical_;
+                    command.specSoul = creationSoul_;
+                    command.specPhysicalDefense = creationDefenseP_;
+                    command.specSoulDefense = creationDefenseS_;
+                    command.specSpeed = creationSpeed_;
+                    command.specQiCost = creationQiCost_;
+                    command.specStaminaCost = creationStaminaCost_;
+                    command.amount = 1.0;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::SameLine();
+                ImGui::TextDisabled("Write manuals from the Inventory after creating.");
             }
             endScrollableContent();
             ImGui::EndTabItem();

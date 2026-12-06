@@ -635,6 +635,45 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::StudyManual: {
+            {
+                auto customStack = std::find_if(character().inventory.stacks.begin(),
+                    character().inventory.stacks.end(),
+                    [&command](const core::InventoryStack& stack) {
+                        return stack.instanceId == command.targetId &&
+                            !stack.customTechniqueId.empty();
+                    });
+                if (customStack != character().inventory.stacks.end()) {
+                    if (!techniqueProgression_.resolveTechnique(character(),
+                            customStack->customTechniqueId) &&
+                        customStack->customTechnique) {
+                        character().customTechniques.push_back(*customStack->customTechnique);
+                    }
+                    const auto resolved = techniqueProgression_.resolveTechnique(character(),
+                        customStack->customTechniqueId);
+                    if (!resolved) {
+                        result.message = "That manual's technique is lost.";
+                        return result;
+                    }
+                    if (std::find(character().learnedCombatSkills.begin(),
+                            character().learnedCombatSkills.end(), resolved->id) !=
+                        character().learnedCombatSkills.end()) {
+                        result.message = "That technique is already learned.";
+                        return result;
+                    }
+                    character().learnedCombatSkills.push_back(resolved->id);
+                    core::TechniqueMasteryState mastery;
+                    mastery.techniqueId = resolved->id;
+                    mastery.rank = std::max(1, resolved->rank);
+                    mastery.sourceRank = mastery.rank;
+                    character().techniqueMastery.emplace(resolved->id, std::move(mastery));
+                    character().inventory.stacks.erase(customStack);
+                    result.success = true;
+                    result.message = "Studied the written manual and learned " +
+                        resolved->name + ".";
+                    recordEvent(core::DomainEventType::Item, result.message);
+                    return result;
+                }
+            }
             const auto item = items_.items().find(command.targetId);
             if (item == items_.items().end() || item->second.grantedSkillId.empty()) {
                 result.message = "That item is not a readable manual.";
@@ -649,7 +688,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const auto& skillId = item->second.grantedSkillId;
             if (std::find(character().learnedCombatSkills.begin(), character().learnedCombatSkills.end(), skillId) !=
                 character().learnedCombatSkills.end()) {
-                result.message = "That technique is already learned.";
+                std::string advancement;
+                result.success = techniqueProgression_.studyManualAdvancement(character(),
+                    skillId, advancement);
+                result.message = advancement;
+                if (result.success)
+                    recordEvent(core::DomainEventType::Item, result.message);
                 return result;
             }
             if (const auto* technique = data_.technique(skillId)) {
@@ -664,6 +708,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 core::TechniqueMasteryState mastery;
                 mastery.techniqueId = skillId;
                 mastery.rank = std::max(1, technique->rank);
+                mastery.sourceRank = mastery.rank;
                 character().techniqueMastery.emplace(skillId, std::move(mastery));
             }
             result.success = true;
@@ -749,6 +794,60 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = "Learned " + technique->name + " from " + npc->character.name +
                 (cost > 0 ? " for " + core::formatCurrency({cost, lessonCurrency}) + "." : ".");
             recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
+        case core::CommandType::CreateTechnique:
+        case core::CommandType::DeriveTechnique: {
+            systems::TechniqueCreationSpec spec;
+            spec.name = command.customName;
+            spec.role = command.type == core::CommandType::CreateTechnique &&
+                    !command.targetId.empty() ? command.targetId : "offense";
+            spec.elementId = command.specElementId;
+            spec.combatStyleId = command.specStyleId;
+            spec.physicalDamage = command.specPhysical;
+            spec.soulDamage = command.specSoul;
+            spec.physicalDefense = command.specPhysicalDefense;
+            spec.soulDefense = command.specSoulDefense;
+            spec.speed = command.specSpeed;
+            spec.qiCost = command.specQiCost;
+            spec.staminaCost = command.specStaminaCost;
+            std::string message;
+            result.success = command.type == core::CommandType::CreateTechnique
+                ? techniqueProgression_.createTechnique(character(), spec, message)
+                : techniqueProgression_.deriveTechnique(character(), command.targetId, spec,
+                    message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::Training, message);
+            return result;
+        }
+        case core::CommandType::WriteTechniqueManual: {
+            const auto custom = std::find_if(character().customTechniques.begin(),
+                character().customTechniques.end(),
+                [&command](const core::CustomTechniqueState& entry) {
+                    return entry.id == command.targetId;
+                });
+            if (custom == character().customTechniques.end()) {
+                result.message = "You have no such custom technique to write down.";
+                return result;
+            }
+            const auto itemIt = items_.items().find("custom_technique_manual");
+            if (itemIt == items_.items().end() ||
+                !character().inventory.add(itemIt->second, 1)) {
+                result.message = "The pack cannot hold another manual.";
+                return result;
+            }
+            for (auto it = character().inventory.stacks.rbegin();
+                 it != character().inventory.stacks.rend(); ++it) {
+                if (it->itemId == "custom_technique_manual" &&
+                    it->customTechniqueId.empty()) {
+                    it->customTechniqueId = command.targetId;
+                    it->customTechnique = *custom;
+                    break;
+                }
+            }
+            result.success = true;
+            result.message = "Wrote a manual for " + custom->name + ".";
+            recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
         case core::CommandType::LearnMethod: {

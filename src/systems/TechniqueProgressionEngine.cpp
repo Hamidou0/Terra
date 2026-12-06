@@ -1,6 +1,8 @@
 #include "TechniqueProgressionEngine.h"
 
 #include <algorithm>
+#include <cctype>
+#include <random>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -129,7 +131,8 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
 
 TechniqueMasteryGain TechniqueProgressionEngine::awardUse(core::Character& character,
                                                           const std::string& techniqueId) {
-    const auto* technique = data_.technique(techniqueId);
+    const auto resolved = resolveTechnique(character, techniqueId);
+    const registry::TechniqueDefinition* technique = resolved ? &*resolved : nullptr;
     if (!technique) {
         TechniqueMasteryGain result;
         result.message = "Unknown technique: " + techniqueId + ".";
@@ -145,7 +148,8 @@ TechniqueMasteryGain TechniqueProgressionEngine::awardUse(core::Character& chara
 TechniqueMasteryGain TechniqueProgressionEngine::awardTraining(core::Character& character,
                                                                const std::string& techniqueId,
                                                                double hours) {
-    const auto* technique = data_.technique(techniqueId);
+    const auto resolved = resolveTechnique(character, techniqueId);
+    const registry::TechniqueDefinition* technique = resolved ? &*resolved : nullptr;
     if (!technique) {
         TechniqueMasteryGain result;
         result.message = "Unknown technique: " + techniqueId + ".";
@@ -162,6 +166,215 @@ TechniqueMasteryGain TechniqueProgressionEngine::awardTraining(core::Character& 
     for (const auto& [attributeId, rate] : technique->attributeXpPerHour)
         character.attributeCreationXp[attributeId] += rate * hours;
     return result;
+}
+
+std::optional<registry::TechniqueDefinition> TechniqueProgressionEngine::resolveTechnique(
+        const core::Character& character, const std::string& techniqueId) const {
+    if (const auto* found = data_.technique(techniqueId)) return *found;
+    for (const auto& custom : character.customTechniques) {
+        if (custom.id != techniqueId) continue;
+        registry::TechniqueDefinition definition;
+        definition.id = custom.id;
+        definition.name = custom.name;
+        definition.role = custom.role;
+        definition.description = custom.description;
+        definition.elementId = custom.elementId;
+        definition.combatStyleId = custom.combatStyleId;
+        definition.requiredStyleLevel = custom.requiredStyleLevel;
+        definition.qiCost = custom.qiCost;
+        definition.staminaCost = custom.staminaCost;
+        definition.speed = custom.speed;
+        definition.physicalDamage = custom.physicalDamage;
+        definition.soulDamage = custom.soulDamage;
+        definition.physicalDefense = custom.physicalDefense;
+        definition.soulDefense = custom.soulDefense;
+        definition.rank = custom.rank;
+        definition.maxLevel = custom.maxLevel;
+        definition.attributeXpPerHour = custom.attributeXpPerHour;
+        definition.combatAnatomyNodes = custom.combatAnatomyNodes;
+        return definition;
+    }
+    return std::nullopt;
+}
+
+int TechniqueProgressionEngine::creationLevel(double accumulatedXp) const {
+    double remaining = std::max(0.0, accumulatedXp);
+    int level = 0;
+    while (true) {
+        const double cost = balance_.technique.creationXpBasePerLevel +
+            level * balance_.technique.creationXpLevelScale;
+        if (cost <= 0.0 || remaining < cost) break;
+        remaining -= cost;
+        ++level;
+    }
+    return level;
+}
+
+double TechniqueProgressionEngine::creationBudget(const core::Character& character) const {
+    double total = 0.0;
+    for (const auto& [id, xp] : character.attributeCreationXp) { (void)id; total += xp; }
+    for (const auto& [id, xp] : character.affinityCreationXp) { (void)id; total += xp; }
+    return creationLevel(total) * balance_.technique.creationBudgetPerLevel;
+}
+
+bool TechniqueProgressionEngine::createInternal(core::Character& character,
+                                                const TechniqueCreationSpec& spec,
+                                                double budget,
+                                                const std::string& derivedFromId,
+                                                std::string& message,
+                                                const bool* flawOverride) {
+    const std::string name = [&spec] {
+        std::string trimmed;
+        for (char ch : spec.name) {
+            if (ch == ' ' && trimmed.empty()) continue;
+            trimmed += ch;
+        }
+        while (!trimmed.empty() && trimmed.back() == ' ') trimmed.pop_back();
+        return trimmed;
+    }();
+    if (name.empty()) { message = "Give the technique a name."; return false; }
+    if (spec.role != "offense" && spec.role != "defense" && spec.role != "training") {
+        message = "Choose offense, defense, or training.";
+        return false;
+    }
+    if (!spec.elementId.empty() && !character.affinities.contains(spec.elementId)) {
+        message = "You have no " + spec.elementId + " affinity to shape.";
+        return false;
+    }
+    if (!spec.combatStyleId.empty()) {
+        const auto* style = data_.combatStyle(spec.combatStyleId);
+        if (!style) { message = "Unknown combat style."; return false; }
+        const auto trained = character.combatStyles.find(spec.combatStyleId);
+        const bool canUse = (trained != character.combatStyles.end() && trained->second.level >= 1) ||
+            (!style->elementId.empty() && style->elementId == spec.elementId);
+        if (!canUse) {
+            message = "You have not trained in that combat style.";
+            return false;
+        }
+    }
+    const double total = spec.physicalDamage + spec.soulDamage +
+        spec.physicalDefense + spec.soulDefense;
+    if (spec.physicalDamage < 0.0 || spec.soulDamage < 0.0 || spec.physicalDefense < 0.0 ||
+        spec.soulDefense < 0.0 || spec.qiCost < 0.0 || spec.staminaCost < 0.0 ||
+        spec.speed <= 0.0) {
+        message = "Technique stats cannot be negative and speed must be positive.";
+        return false;
+    }
+    if (total <= 0.0) { message = "Allocate some power to the technique."; return false; }
+    if (total > budget + 1.0e-9) {
+        message = "That allocation exceeds your creation budget (" +
+            std::to_string(static_cast<int>(budget)) + "). Train more first.";
+        return false;
+    }
+    std::string slug;
+    for (char ch : name) {
+        const char lower = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if ((lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9')) slug += lower;
+        else if (!slug.empty() && slug.back() != '_') slug += '_';
+    }
+    while (!slug.empty() && slug.back() == '_') slug.pop_back();
+    if (slug.empty()) slug = "form";
+    std::string id = "custom_" + slug;
+    for (int suffix = 1; data_.technique(id) || std::any_of(character.customTechniques.begin(),
+            character.customTechniques.end(),
+            [&id](const core::CustomTechniqueState& entry) { return entry.id == id; }); ++suffix)
+        id = "custom_" + slug + "_" + std::to_string(suffix);
+    static std::mt19937 flawRng{std::random_device{}()};
+    const double flawChance = total > budget * 0.75 ? 0.30 : 0.05;
+    const bool flawed = flawOverride != nullptr ? *flawOverride
+        : std::bernoulli_distribution(flawChance)(flawRng);
+    core::CustomTechniqueState custom;
+    custom.id = id;
+    custom.name = name;
+    custom.role = spec.role;
+    custom.elementId = spec.elementId;
+    custom.combatStyleId = spec.combatStyleId;
+    custom.qiCost = spec.qiCost;
+    custom.staminaCost = spec.staminaCost;
+    custom.speed = spec.speed;
+    custom.physicalDamage = spec.physicalDamage;
+    custom.soulDamage = spec.soulDamage;
+    custom.physicalDefense = spec.physicalDefense;
+    custom.soulDefense = spec.soulDefense;
+    custom.rank = 1;
+    custom.maxLevel = 10;
+    custom.derivedFromId = derivedFromId;
+    if (spec.physicalDamage > 0.0) custom.attributeXpPerHour["strength"] = spec.physicalDamage / 10.0;
+    if (spec.soulDamage > 0.0) custom.attributeXpPerHour["spiritual_essence"] = spec.soulDamage / 10.0;
+    if (spec.physicalDefense > 0.0) custom.attributeXpPerHour["constitution"] = spec.physicalDefense / 10.0;
+    if (spec.soulDefense > 0.0) custom.attributeXpPerHour["divine_sense"] = spec.soulDefense / 10.0;
+    if (spec.speed >= 1.2) custom.attributeXpPerHour["dexterity"] = 0.5;
+    character.customTechniques.push_back(custom);
+    if (std::find(character.learnedCombatSkills.begin(), character.learnedCombatSkills.end(), id) ==
+        character.learnedCombatSkills.end())
+        character.learnedCombatSkills.push_back(id);
+    core::TechniqueMasteryState mastery;
+    mastery.techniqueId = id;
+    mastery.rank = 1;
+    mastery.sourceRank = 1;
+    mastery.flawed = flawed;
+    mastery.flawSeverity = flawed ? 0.4 : 0.0;
+    character.techniqueMastery[id] = mastery;
+    message = std::string(derivedFromId.empty() ? "Created " : "Derived ") + name + " (" + id +
+        ")" + (flawed ? ", though the form feels flawed." : ".");
+    return true;
+}
+
+bool TechniqueProgressionEngine::createTechnique(core::Character& character,
+                                                 const TechniqueCreationSpec& spec,
+                                                 std::string& message,
+                                                 const bool* flawOverride) {
+    return createInternal(character, spec, creationBudget(character), "", message, flawOverride);
+}
+
+bool TechniqueProgressionEngine::deriveTechnique(core::Character& character,
+                                                 const std::string& sourceId,
+                                                 const TechniqueCreationSpec& spec,
+                                                 std::string& message,
+                                                 const bool* flawOverride) {
+    const auto source = resolveTechnique(character, sourceId);
+    if (!source) { message = "Unknown source technique."; return false; }
+    const auto mastery = masteryFor(character, *source);
+    if (mastery.masteryLevel < source->maxLevel || mastery.rank < 2) {
+        message = "Deriving requires maximum mastery at rank 2 or higher.";
+        return false;
+    }
+    TechniqueCreationSpec derived = spec;
+    if (derived.physicalDamage == 0.0) derived.physicalDamage = source->physicalDamage;
+    if (derived.soulDamage == 0.0) derived.soulDamage = source->soulDamage;
+    if (derived.physicalDefense == 0.0) derived.physicalDefense = source->physicalDefense;
+    if (derived.soulDefense == 0.0) derived.soulDefense = source->soulDefense;
+    if (derived.speed == 1.0) derived.speed = source->speed;
+    if (derived.qiCost == 0.0) derived.qiCost = source->qiCost;
+    if (derived.staminaCost == 0.0) derived.staminaCost = source->staminaCost;
+    if (derived.elementId.empty()) derived.elementId = source->elementId;
+    if (derived.combatStyleId.empty()) derived.combatStyleId = source->combatStyleId;
+    derived.role = source->role;
+    const double budget = creationBudget(character) * (1.0 + 0.25 * std::max(0, mastery.rank - 2));
+    return createInternal(character, derived, budget, sourceId, message, flawOverride);
+}
+
+bool TechniqueProgressionEngine::studyManualAdvancement(core::Character& character,
+                                                        const std::string& techniqueId,
+                                                        std::string& message) {
+    const auto resolved = resolveTechnique(character, techniqueId);
+    if (!resolved) { message = "Unknown technique."; return false; }
+    auto& state = ensureState(character, *resolved);
+    if (state.flawed) {
+        state.flawed = false;
+        state.flawSeverity = 0.0;
+        message = "The manual corrects the flaws in your " + resolved->name + ".";
+        return true;
+    }
+    if (state.masteryLevel >= resolved->maxLevel &&
+        state.rank < balance_.technique.maxRankFromManual) {
+        ++state.rank;
+        message = "Study advances " + resolved->name + " to rank " +
+            std::to_string(state.rank) + ".";
+        return true;
+    }
+    message = "The manual offers no further insight into " + resolved->name + " yet.";
+    return false;
 }
 
 TechniqueMasteryGain TechniqueProgressionEngine::awardExperience(

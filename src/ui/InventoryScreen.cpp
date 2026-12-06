@@ -229,6 +229,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     toRemove = "method:" + stack.itemId;
                 ImGui::SameLine();
             }
+            if (!stack.customTechniqueId.empty()) {
+                if (ImGui::Button(("Study##" + identifier).c_str()))
+                    toRemove = "customstudy:" + stack.instanceId;
+                ImGui::SameLine();
+            }
             if (crafted) {
                 if (ImGui::SmallButton(("Rename##" + identifier).c_str())) {
                     renameInstance_ = identifier;
@@ -368,6 +373,12 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             core::Command command;
             command.type = core::CommandType::StudyManual;
             command.targetId = toRemove.substr(6);
+            const auto result = session.execute(command);
+            message = result.message;
+        } else if (toRemove.rfind("customstudy:", 0) == 0) {
+            core::Command command;
+            command.type = core::CommandType::StudyManual;
+            command.targetId = toRemove.substr(12);
             const auto result = session.execute(command);
             message = result.message;
         } else if (toRemove.rfind("method:", 0) == 0) {

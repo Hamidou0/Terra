@@ -20,7 +20,8 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
     case core::ActivityKind::Meditation:
         break;
     case core::ActivityKind::TechniqueTraining: {
-        const auto* technique = data_.technique(targetId);
+        const auto resolvedTechnique = progression_.resolveTechnique(character, targetId);
+        const auto* technique = resolvedTechnique ? &*resolvedTechnique : nullptr;
         if (!technique || technique->role != "training") {
             error = "That technique cannot be used for deliberate training.";
             return false;

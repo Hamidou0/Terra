@@ -494,10 +494,14 @@ core::CultivationMethodState methodFromJson(const json& source) {
 
 json toJson(const core::Inventory& inventory) {
     json stacks = json::array();
-    for (const auto& stack : inventory.stacks)
-        stacks.push_back({{"itemId", stack.itemId}, {"quantity", stack.quantity},
+    for (const auto& stack : inventory.stacks) {
+        json entry = {{"itemId", stack.itemId}, {"quantity", stack.quantity},
             {"durability", stack.durability}, {"runes", stack.runes},
-            {"instanceId", stack.instanceId}});
+            {"instanceId", stack.instanceId},
+            {"customTechniqueId", stack.customTechniqueId}};
+        if (stack.customTechnique) entry["customTechnique"] = toJson(*stack.customTechnique);
+        stacks.push_back(std::move(entry));
+    }
     return {{"maximumWeight", inventory.maximumWeight}, {"carriedWeight", inventory.carriedWeight},
             {"stacks", stacks}, {"equipmentSlots", inventory.equipmentSlots},
             {"nextInstanceSerial", inventory.nextInstanceSerial}};
@@ -514,6 +518,9 @@ core::Inventory inventoryFromJson(const json& source) {
             stack.quantity = stackJson.value("quantity", 0);
             stack.durability = stackJson.value("durability", 100);
             stack.instanceId = stackJson.value("instanceId", std::string{});
+            stack.customTechniqueId = stackJson.value("customTechniqueId", std::string{});
+            if (stackJson.contains("customTechnique"))
+                stack.customTechnique = customTechniqueFromJson(stackJson.at("customTechnique"));
             if (stackJson.contains("runes"))
                 stack.runes = stackJson.at("runes").get<std::vector<std::string>>();
             if (!stack.itemId.empty() && stack.quantity > 0) inventory.stacks.push_back(std::move(stack));

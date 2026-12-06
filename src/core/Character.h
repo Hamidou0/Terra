@@ -38,29 +38,7 @@ struct TechniqueMasteryState {
     int sourceRank{1};
 };
 
-// Character-local technique created or derived through the creation system.
-// Mirrors the registry technique fields the engines need.
-struct CustomTechniqueState {
-    std::string id;
-    std::string name;
-    std::string role{"offense"};
-    std::string description;
-    std::string elementId;
-    std::string combatStyleId;
-    int requiredStyleLevel{0};
-    double qiCost{0.0};
-    double staminaCost{0.0};
-    double speed{1.0};
-    double physicalDamage{0.0};
-    double soulDamage{0.0};
-    double physicalDefense{0.0};
-    double soulDefense{0.0};
-    int rank{1};
-    int maxLevel{10};
-    std::unordered_map<std::string, double> attributeXpPerHour;
-    std::vector<std::string> combatAnatomyNodes;
-    std::string derivedFromId;
-};
+// CustomTechniqueState is defined in Inventory.h (written manuals embed it).
 
 struct AffinityState {
     std::string elementId;

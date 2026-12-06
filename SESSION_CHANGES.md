@@ -776,3 +776,10 @@ This file records the changes made during the current implementation session so 
 - Cultivator NPCs can teach methods for favor and payment (Old Master Shen, Keeper Sui). Favor is earned from personal jobs for that NPC and paid lessons, and gates method offers.
 - Learning a method rolls its permanent talent, applies source-quality learning/flaw chances, computes a compatibility tier, and can produce flawed methods that weaken it until a better source corrects them. Incompatible methods debuff cultivation and can backlash during meditation; straining methods tire the mind.
 - The Cultivation screen shows mastery rank/XP, compatibility, revealed flaws, and hides method multipliers until revealed or in Master Mode. Debug executables reserve a larger stack now that registry loading has grown.
+
+## 72. Technique ranks, creation, and derivatives (plan phase 3)
+
+- Manual study now ranks up mastered techniques up to the manual cap (and corrects flawed forms), on top of the existing use/training evolution to rank 2.
+- Characters accumulate creation XP per attribute and affinity from training, combat use, and study. The Techniques tab shows creation level/budget and a creation panel (name, role, element, stat allocation) constrained by that budget, with over-spending flagged as flaw-prone.
+- Created and derived techniques are stored on the character and resolve everywhere registry techniques do (training, combat skills, activities). Derivation requires maximum mastery at rank 2+ and inherits/reallocates the source form.
+- Created techniques can be written to manuals that embed the full definition snapshot, so manuals can be traded and studied by another character.
