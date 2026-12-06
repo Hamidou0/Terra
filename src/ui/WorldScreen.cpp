@@ -1,4 +1,4 @@
-#include "WorldScreen.h"
+﻿#include "WorldScreen.h"
 
 #include "Theme.h"
 #include <imgui.h>
@@ -89,7 +89,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             drawTownTab(session, screen);
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Town Hall")) {
+        if (ImGui::BeginTabItem("Civic Office")) {
             drawTownHallTab(session);
             ImGui::EndTabItem();
         }
@@ -144,7 +144,7 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
         ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", town->name.c_str());
         ImGui::SameLine();
         const auto* tier = session.data().townTier(town->tierId);
-        if (tier) ImGui::TextDisabled("— %s · spirit stones: %s",
+        if (tier) ImGui::TextDisabled("â€” %s Â· spirit stones: %s",
             tier->name.c_str(), tier->spiritStoneAccess.c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("| local hour %02d:00", session.towns().currentHour(state));
@@ -172,7 +172,7 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
                 pulse.activeEventKind == "festival";
             const ImVec4 color = harsh ? ImVec4(0.55f, 0.85f, 0.60f, 1.0f)
                                        : ImVec4(0.92f, 0.68f, 0.32f, 1.0f);
-            ImGui::TextColored(color, "Town conditions: %s (severity %d, %lld day%s left) — %s",
+            ImGui::TextColored(color, "Town conditions: %s (severity %d, %lld day%s left) â€” %s",
                 pulse.activeEventMessage.c_str(), pulse.eventSeverity, daysLeft,
                 daysLeft == 1 ? "" : "s", townEventEffectSummary(pulse.activeEventKind));
         }
@@ -266,9 +266,9 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         return;
     }
     const auto* tier = session.data().townTier(town->tierId);
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s — Town Hall", town->name.c_str());
+    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s â€” Town Hall", town->name.c_str());
     if (tier) {
-        ImGui::TextDisabled("%s · population %d · spirit stones: %s", tier->name.c_str(),
+        ImGui::TextDisabled("%s Â· population %d Â· spirit stones: %s", tier->name.c_str(),
             town->population, tier->spiritStoneAccess.c_str());
     }
     const auto pulseIt = state.townPulse.find(town->id);
@@ -281,45 +281,44 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         ImGui::TextDisabled("This lasts until day %lld.", pulse->eventExpiresDay);
         ImGui::Separator();
     }
-    ImGui::Text("Civic postings");
-    const auto townHall = std::find_if(town->buildings.begin(), town->buildings.end(),
-        [](const auto& building) { return building.serviceType == "town_hall"; });
-    if (townHall == town->buildings.end()) {
-        ImGui::TextDisabled("This town has no town hall building.");
-    } else if (pulse && !pulse->postedJobIds.empty()) {
-        ImGui::TextDisabled("Postings rotate every few days; pay reflects current demand.");
-        for (const auto& activityId : pulse->postedJobIds) {
-            const auto pay = pulse->jobPayMultipliers.find(activityId);
-            ImGui::TextDisabled("  posted · pay x%.2f",
-                pay == pulse->jobPayMultipliers.end() ? 1.0 : pay->second);
-            drawActivityOffer(session, activityId, townHall->id, "", true, "", false);
-        }
-    } else {
-        for (const auto& activityId : town->jobBoardActivityIds)
-            drawActivityOffer(session, activityId, townHall->id, "", true, "", false);
-    }
-
+    ImGui::Text("Civic office");
+    ImGui::TextWrapped("Work is found where it happens: farms, forges, libraries, "
+        "arenas, and the forests and mines around town. The hall keeps records, "
+        "registers property and organizations, and posts the contract board.");
     ImGui::Separator();
-    ImGui::Text("Personal postings");
-    bool anyPersonal = false;
-    std::set<std::string> seen;
-    for (const auto& activityId : town->jobBoardActivityIds) seen.insert(activityId);
-    for (const auto& npc : town->npcs) {
-        if (npc.offeredActivityIds.empty()) continue;
-        const auto* npcState = findNpc(state, npc.id);
-        const bool working = npcState && session.towns().npcWorking(state, *npcState);
-        for (const auto& activityId : npc.offeredActivityIds) {
-            if (seen.contains(activityId)) continue;
-            seen.insert(activityId);
-            anyPersonal = true;
-            ImGui::PushID((npc.id + activityId).c_str());
-            ImGui::Text("%s — %s", npc.name.c_str(), npc.occupation.c_str());
-            ImGui::PopID();
-            drawActivityOffer(session, activityId, "", npc.id, working,
-                working ? "" : "The employer is away.", false);
+    ImGui::Text("Town notices");
+    {
+        const long long dayOfYear = ((state.world.day % 360) + 360) % 360;
+        const long long daysToMarket = (7 - (state.world.day % 7)) % 7;
+        ImGui::TextDisabled("Weekly market day in %lld day(s).", daysToMarket);
+        struct FestivalWindow { const char* townId; long long start; long long end; const char* name; };
+        static const FestivalWindow windows[] = {
+            {"green_river_town", 270, 278, "Harvest Festival"},
+            {"cloudstep_market", 40, 47, "Lantern Festival"},
+            {"azure_cloud_city", 180, 187, "Founding Day"}};
+        for (const auto& window : windows) {
+            if (window.townId != town->id) continue;
+            if (dayOfYear < window.start)
+                ImGui::TextDisabled("%s begins in %lld day(s).", window.name,
+                    window.start - dayOfYear);
+            else if (dayOfYear <= window.end)
+                ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s is on!", window.name);
         }
     }
-    if (!anyPersonal) ImGui::TextDisabled("No personal jobs are posted right now.");
+    ImGui::Separator();
+    ImGui::Text("Your registrations");
+    {
+        const auto& character = session.character();
+        if (character.society.memberships.empty())
+            ImGui::TextDisabled("No organization memberships recorded.");
+        for (const auto& membership : character.society.memberships)
+            ImGui::Text("%s — %s (contribution %.0f)", membership.organizationId.c_str(),
+                membership.rankId.c_str(), membership.contribution);
+    }
+    ImGui::Separator();
+    ImGui::Text("Property registry");
+    ImGui::TextDisabled("Houses and land are bought and built through the registry "
+        "in a later phase; plots at the farm already accept crops.");
     endScrollableContent();
 }
 
@@ -399,7 +398,7 @@ void WorldScreen::drawBuildingList(app::GameSession& session, const registry::To
             ImGui::SetTooltip("%s", tooltip.c_str());
         }
         ImGui::TextDisabled("  %s%s", building.serviceType.c_str(),
-            activities.empty() ? "" : " · activities");
+            activities.empty() ? "" : " Â· activities");
     }
     ImGui::EndChild();
 }
@@ -428,7 +427,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     const core::Npc* keeper = findNpc(session.state(), building->npcId);
     if (keeper) {
         const bool working = keeper->currentLocationId == keeper->workplaceId;
-        ImGui::Text("Keeper: %s — %s", keeper->character.name.c_str(),
+        ImGui::Text("Keeper: %s â€” %s", keeper->character.name.c_str(),
             working ? "working" : "away");
         if (!keeper->dialogue.empty()) ImGui::TextDisabled("\"%s\"", keeper->dialogue.c_str());
     }
@@ -471,7 +470,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         } else {
             const auto& plot = plotIt->second;
             const long long daysLeft = std::max(0LL, plot.readyDay - state.world.day);
-            ImGui::Text("Growing: %s — %s", plot.cropItemId.c_str(),
+            ImGui::Text("Growing: %s â€” %s", plot.cropItemId.c_str(),
                 daysLeft == 0 ? "ready to harvest" : "ready in days");
             if (daysLeft > 0) ImGui::SameLine(), ImGui::TextDisabled("(%lld)", daysLeft);
             ImGui::BeginDisabled(state.activity.active);
@@ -510,7 +509,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
             }
         }
     } else if (building->serviceType == "town_hall") {
-        ImGui::TextDisabled("The full civic and personal job board is available in the Town Hall tab.");
+        ImGui::TextDisabled("The civic office (records, contracts, property) is in the Civic Office tab. Jobs are taken at their source buildings and locations.");
     } else if (!building->stockItemIds.empty()) {
         drawShopServices(session, town, *building, available);
     }
@@ -548,7 +547,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
         return;
     }
     const bool working = trainer->currentLocationId == trainer->workplaceId;
-    ImGui::Text("Trainer: %s — %s", trainer->character.name.c_str(),
+    ImGui::Text("Trainer: %s â€” %s", trainer->character.name.c_str(),
         working ? "present" : "away");
     if (!trainer->dialogue.empty()) ImGui::TextDisabled("\"%s\"", trainer->dialogue.c_str());
     ImGui::BeginDisabled(!available || !working || session.state().activity.active);
@@ -630,7 +629,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
     const float progress = nextLevel && nextThreshold > currentThreshold
         ? static_cast<float>(std::clamp((experience - currentThreshold) /
             (nextThreshold - currentThreshold), 0.0, 1.0)) : 1.0f;
-    ImGui::Text("Rank %d — %s", level, currentLevel ? currentLevel->name.c_str() : "Untrained");
+    ImGui::Text("Rank %d â€” %s", level, currentLevel ? currentLevel->name.c_str() : "Untrained");
     ImGui::SameLine();
     ImGui::TextDisabled("(trainer cap %d)", trainerCap);
     ImGui::ProgressBar(progress, ImVec2(260.0f, 0.0f), "");
@@ -703,7 +702,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
             character.learnedCombatSkills.end();
         ImGui::PushID((style->id + unlock.techniqueId).c_str());
         if (known) {
-            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s — learned",
+            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s â€” learned",
                 technique->name.c_str());
         } else {
             int lessonCost = offer ? offer->baseLessonCost : unlock.learnCost;
@@ -712,7 +711,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
                 const auto override = offer->techniqueLessonCosts.find(technique->id);
                 if (override != offer->techniqueLessonCosts.end()) lessonCost = override->second;
             }
-            ImGui::Text("%s — rank %d, %s", technique->name.c_str(), unlock.level,
+            ImGui::Text("%s â€” rank %d, %s", technique->name.c_str(), unlock.level,
                 core::formatCurrency({lessonCost, lessonCurrency}).c_str());
             ImGui::SameLine();
             const bool unlocked = level >= unlock.level;
@@ -752,11 +751,11 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
         if (npc.settlementId != town.id || !npc.alive) continue;
         const bool working = npc.currentLocationId == npc.workplaceId;
         ImGui::PushID(npc.persistentId.c_str());
-        ImGui::Text("%s — %s", npc.character.name.c_str(), npc.occupation.c_str());
+        ImGui::Text("%s â€” %s", npc.character.name.c_str(), npc.occupation.c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("%s", working ? "(working)" : "(away)");
         if (!npc.fightingGroup.empty())
-            ImGui::TextDisabled("%s · %s", npc.fightingGroup.c_str(),
+            ImGui::TextDisabled("%s Â· %s", npc.fightingGroup.c_str(),
                 npc.combatStyleLevels.empty() ? "fighter" : "trainer");
         if (!npc.dialogue.empty()) ImGui::TextDisabled("\"%s\"", npc.dialogue.c_str());
 
@@ -914,7 +913,7 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
 
     ImGui::Text("%s", activity->name.c_str());
     ImGui::SameLine();
-    ImGui::TextDisabled("· %s · %s · base %.1f h", activity->category.c_str(),
+    ImGui::TextDisabled("Â· %s Â· %s Â· base %.1f h", activity->category.c_str(),
         activity->jobClass.c_str(), activity->baseHours);
     if (!activity->employer.empty()) ImGui::TextDisabled("Employer: %s", activity->employer.c_str());
     ImGui::TextWrapped("%s", activity->description.c_str());
@@ -1170,7 +1169,7 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         const bool accepted = std::find(building.acceptedCurrencies.begin(),
             building.acceptedCurrencies.end(), item->second.currency) !=
             building.acceptedCurrencies.end();
-        ImGui::Text("%s x%d — %s each%s", sellName.empty() ? item->second.name.c_str()
+        ImGui::Text("%s x%d â€” %s each%s", sellName.empty() ? item->second.name.c_str()
                                                            : sellName.c_str(),
             availableQuantity, core::formatPrice(sellPrice).c_str(),
             accepted ? "" : " (not traded here)");
@@ -1213,7 +1212,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         }
         const auto* tier = data.townTier(town.tierId);
         if (tier) {
-            ImGui::TextDisabled("%s · population %d · spirit stones: %s", tier->name.c_str(),
+            ImGui::TextDisabled("%s Â· population %d Â· spirit stones: %s", tier->name.c_str(),
                 town.population, tier->spiritStoneAccess.c_str());
         }
         ImGui::TextWrapped("%s", town.description.c_str());
@@ -1245,7 +1244,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         for (const auto& location : data.locations()) {
             if (location.townId != state.currentTownId) continue;
             ImGui::PushID(location.id.c_str());
-            ImGui::Text("%s — %s (ambient %.2f)", location.name.c_str(),
+            ImGui::Text("%s â€” %s (ambient %.2f)", location.name.c_str(),
                 location.kind.c_str(), location.ambientQi);
             if (!location.elementalLean.empty()) {
                 std::string lean;
@@ -1337,10 +1336,10 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
                         postings->second.end();
                 if (postedToday) {
                     ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
-                        "● Today: %s — service %.1f, reputation %.1f, contribution %.1f",
+                        "â— Today: %s â€” service %.1f, reputation %.1f, contribution %.1f",
                         task.name.c_str(), task.service, task.reputation, task.contribution);
                 } else {
-                    ImGui::BulletText("%s — service %.1f, reputation %.1f, contribution %.1f",
+                    ImGui::BulletText("%s â€” service %.1f, reputation %.1f, contribution %.1f",
                         task.name.c_str(), task.service, task.reputation, task.contribution);
                 }
                 if (!task.description.empty()) ImGui::TextDisabled("  %s", task.description.c_str());
@@ -1350,7 +1349,7 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
             character.society.memberships.end(),
             [&organization](const auto& entry) { return entry.organizationId == organization.id; });
         if (membership != character.society.memberships.end())
-            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.6f, 1.0f), "Member — rank %s",
+            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.6f, 1.0f), "Member â€” rank %s",
                 membership->rankId.c_str());
         else
             ImGui::TextDisabled("Not a member.");
@@ -1369,10 +1368,10 @@ void WorldScreen::drawEventsTab(app::GameSession& session) {
             if (isWorld != worldSection) continue;
             any = true;
             if (worldSection)
-                ImGui::TextColored(ImVec4(0.92f, 0.68f, 0.32f, 1.0f), "• Day %lld — %s",
+                ImGui::TextColored(ImVec4(0.92f, 0.68f, 0.32f, 1.0f), "â€¢ Day %lld â€” %s",
                     iterator->day, iterator->message.c_str());
             else
-                ImGui::BulletText("Day %lld — %s", iterator->day, iterator->message.c_str());
+                ImGui::BulletText("Day %lld â€” %s", iterator->day, iterator->message.c_str());
         }
         if (!any) ImGui::TextDisabled("Nothing recorded here yet.");
         ImGui::Separator();

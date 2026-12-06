@@ -308,12 +308,8 @@ std::vector<std::string> TownEngine::activityIdsForBuilding(
         if (std::find(result.begin(), result.end(), activityId) == result.end())
             result.push_back(activityId);
     }
-    if (building->serviceType == "town_hall") {
-        for (const auto& activityId : town.jobBoardActivityIds) {
-            if (std::find(result.begin(), result.end(), activityId) == result.end())
-                result.push_back(activityId);
-        }
-    }
+    // Jobs live at their source building/location/NPC; the town hall is a
+    // civic office, not a global job board.
     return result;
 }
 

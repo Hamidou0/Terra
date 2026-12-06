@@ -130,7 +130,8 @@ public:
     const registry::CombatStyleTrainingOffer* trainerOffer(const std::string& trainerId,
                                                            const std::string& styleId) const;
     bool isActivityOfferedAt(const std::string& activityId, const std::string& buildingId,
-                             const std::string& actorId) const;
+                             const std::string& actorId,
+                             const std::string& locationId = "") const;
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",

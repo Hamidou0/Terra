@@ -1859,6 +1859,38 @@ int main() {
         check(wheat != nullptr && wheat->quantity >= 2, "harvest yields wheat into the pack");
         check(!farmSession.state().farmPlots.contains("green_river_farm"),
             "plot clears after harvest");
+
+        // Jobs live at their source building or location, not the town hall.
+        terra::app::GameSession jobSession(data, fixture.items, fixture.balance);
+        jobSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7324));
+        terra::core::Command farmAtHall;
+        farmAtHall.type = terra::core::CommandType::BeginActivity;
+        farmAtHall.activityKind = terra::core::ActivityKind::Activity;
+        farmAtHall.targetId = "farming";
+        farmAtHall.buildingId = "green_river_town_hall";
+        farmAtHall.locationId = "green_river_town";
+        farmAtHall.amount = 2.0;
+        check(!jobSession.execute(farmAtHall).success,
+            "farming is not offered at the town hall");
+        farmAtHall.buildingId = "green_river_farm";
+        check(jobSession.execute(farmAtHall).success,
+            "farming is offered at the farm");
+        terra::core::Command stopJob;
+        stopJob.type = terra::core::CommandType::StopActivity;
+        jobSession.execute(stopJob);
+        terra::core::Command goForest2;
+        goForest2.type = terra::core::CommandType::TravelToLocation;
+        goForest2.targetId = "green_river_forest";
+        jobSession.execute(goForest2);
+        terra::core::Command chop;
+        chop.type = terra::core::CommandType::BeginActivity;
+        chop.activityKind = terra::core::ActivityKind::Activity;
+        chop.targetId = "woodcutting";
+        chop.locationId = "green_river_forest";
+        chop.amount = 2.0;
+        check(jobSession.execute(chop).success,
+            "woodcutting is offered at the forest location");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

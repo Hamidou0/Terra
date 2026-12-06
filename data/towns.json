@@ -10,7 +10,7 @@
       "wealthLevel": "poor",
       "securityLevel": "militia",
       "ambientQi": 0.1,
-      "jobBoardActivityIds": ["farming", "plant_tending", "mill_work", "woodcutting", "mining", "hauling", "guarding", "courier", "ring_fighting", "shopkeeping"],
+      "jobBoardActivityIds": ["farming", "plant_tending", "mill_work", "woodcutting", "mining", "hauling", "guarding", "courier", "ring_fighting", "shopkeeping", "fishing"],
       "travelHours": { "cloudstep_market": 4, "azure_cloud_city": 14 },
       "buildings": [
         {
@@ -146,7 +146,7 @@
       "wealthLevel": "wealthy",
       "securityLevel": "city watch",
       "ambientQi": 0.5,
-      "jobBoardActivityIds": ["dock_work", "hauling", "caravan_guard", "market_porter", "construction", "city_watch", "clerk_work", "courier", "guarding", "ring_fighting", "shopkeeping"],
+      "jobBoardActivityIds": ["dock_work", "hauling", "caravan_guard", "market_porter", "construction", "city_watch", "clerk_work", "courier", "guarding", "ring_fighting", "shopkeeping", "fishing"],
       "travelHours": { "green_river_town": 4, "azure_cloud_city": 10 },
       "buildings": [
         {
@@ -336,7 +336,7 @@
       "wealthLevel": "cultivator trade hub",
       "securityLevel": "sect patrol",
       "ambientQi": 2.0,
-      "jobBoardActivityIds": ["herb_gathering", "beast_culling", "escort_mission", "alchemy_assistant", "forge_assistant", "sect_patrol", "formation_cleaning", "construction", "market_porter"],
+      "jobBoardActivityIds": ["herb_gathering", "beast_culling", "escort_mission", "alchemy_assistant", "forge_assistant", "sect_patrol", "formation_cleaning", "construction", "market_porter", "fishing"],
       "travelHours": { "green_river_town": 14, "cloudstep_market": 10 },
       "buildings": [
         {

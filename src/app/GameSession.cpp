@@ -1109,7 +1109,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
             }
             if (command.activityKind == core::ActivityKind::Activity) {
-                if (!isActivityOfferedAt(command.targetId, command.buildingId, command.actorId)) {
+                if (!isActivityOfferedAt(command.targetId, command.buildingId, command.actorId,
+                        command.locationId)) {
                     result.message = "That activity is not offered here. Find the relevant building or NPC.";
                     return result;
                 }
@@ -2023,7 +2024,15 @@ core::CombatSkill GameSession::combatSkill(const core::Character& character,
 
 bool GameSession::isActivityOfferedAt(const std::string& activityId,
                                       const std::string& buildingId,
-                                      const std::string& actorId) const {
+                                      const std::string& actorId,
+                                      const std::string& locationId) const {
+    if (!locationId.empty()) {
+        if (const auto* location = data_.location(locationId)) {
+            if (std::find(location->activities.begin(), location->activities.end(),
+                    activityId) != location->activities.end())
+                return true;
+        }
+    }
     const auto* town = townEngine_.town(state_.currentTownId);
     if (!town) return false;
     if (!buildingId.empty()) {
