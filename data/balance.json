@@ -298,7 +298,8 @@
                                                                       "food":  1.2,
                                                                       "weapon":  0.9
                                                                   }
-                                         }
+                                         },
+                 "banditSuppressionDays":  6
              },
     "equipment":  {
                       "repairMinimumCost":  1.0,

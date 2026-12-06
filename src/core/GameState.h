@@ -29,6 +29,9 @@ struct TownPulseState {
     int completedGuardShifts{0};
     // clear, rain, storm, or snow for the current day.
     std::string weatherKind{"clear"};
+    // Day through which bandit encounters near this town are suppressed
+    // after bandit defeats (0 = not suppressed).
+    long long banditSuppressedUntilDay{0};
 };
 
 struct FarmPlotState {

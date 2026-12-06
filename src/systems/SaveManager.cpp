@@ -355,6 +355,17 @@ void migrateV14ToV15(json& root) {
         root["ownedProperties"] = json::object();
 }
 
+void migrateV15ToV16(json& root) {
+    // Version 16 adds bandit suppression timers to town pulses.
+    if (root.contains("townPulse") && root.at("townPulse").is_object()) {
+        for (auto& [townId, pulse] : root.at("townPulse").items()) {
+            (void)townId;
+            if (pulse.is_object() && !pulse.contains("banditSuppressedUntilDay"))
+                pulse["banditSuppressedUntilDay"] = 0;
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -372,6 +383,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 12: migrateV12ToV13(root); break;
             case 13: migrateV13ToV14(root); break;
             case 14: migrateV14ToV15(root); break;
+            case 15: migrateV15ToV16(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1282,7 +1294,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"eventExpiresDay", pulse.eventExpiresDay},
                 {"eventSeverity", pulse.eventSeverity},
                 {"completedGuardShifts", pulse.completedGuardShifts},
-                {"weatherKind", pulse.weatherKind}};
+                {"weatherKind", pulse.weatherKind},
+                {"banditSuppressedUntilDay", pulse.banditSuppressedUntilDay}};
         }
         json organizationTaskPostings = json::object();
         for (const auto& [orgId, taskIds] : state.organizationTaskPostings)
@@ -1526,6 +1539,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 pulse.completedGuardShifts =
                     std::max(0, pulseJson.value("completedGuardShifts", 0));
                 pulse.weatherKind = pulseJson.value("weatherKind", std::string{"clear"});
+                pulse.banditSuppressedUntilDay =
+                    pulseJson.value("banditSuppressedUntilDay", 0LL);
                 loaded.townPulse[townId] = pulse;
             }
         }

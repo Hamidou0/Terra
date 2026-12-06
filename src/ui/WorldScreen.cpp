@@ -1565,6 +1565,22 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                     }
                 }
                 ImGui::SameLine();
+                if (location.kind == "forest" || location.kind == "fields" ||
+                    location.kind == "cliffside" || location.kind == "peak") {
+                    for (const auto& [label, kindId] : std::vector<std::pair<const char*, const char*>>{
+                             {"Look for bandits (2h)", "bandit"},
+                             {"Look for beasts (2h)", "beast"},
+                             {"Look for deer (2h)", "deer"}}) {
+                        if (ImGui::Button((std::string(label) + "##" + location.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::LookForTarget;
+                            command.targetId = kindId;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                        ImGui::SameLine();
+                    }
+                }
                 if (ImGui::Button("Camp here (sleep outside, 1/3 recovery)")) {
                     core::Command command;
                     command.type = core::CommandType::BeginActivity;

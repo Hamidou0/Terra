@@ -239,6 +239,7 @@ struct TownBalance {
     double reputationDiscountPerPoint{0.002};
     double maximumReputationDiscount{0.20};
     double scarcityPriceScale{0.50};
+    int banditSuppressionDays{6};
     double abundanceSellScale{0.30};
 };
 

@@ -322,6 +322,17 @@
                                     "materialQuality":  5
                                 },
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "deer_antler",
+                      "name":  "Deer Antler",
+                      "category":  "material",
+                      "description":  "A shed antler prized for handles and carvings.",
+                      "stackLimit":  20,
+                      "weight":  0.3,
+                      "value":  20,
+                      "tier":  0,
+                      "currency":  "gold"
                   }
               ]
 }

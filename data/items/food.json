@@ -67,6 +67,18 @@
                       "tier":  2,
                       "hungerReduction":  25,
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "venison",
+                      "name":  "Venison",
+                      "category":  "food",
+                      "description":  "Fresh deer meat. Cooks into a hearty meal.",
+                      "stackLimit":  20,
+                      "weight":  0.4,
+                      "value":  8,
+                      "tier":  0,
+                      "hungerReduction":  35,
+                      "currency":  "gold"
                   }
               ]
 }

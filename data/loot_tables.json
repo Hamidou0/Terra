@@ -267,6 +267,25 @@
                                              "chance":  0.3
                                          }
                                      ]
+                       },
+                       {
+                           "id":  "deer",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "venison",
+                                             "chance":  0.9,
+                                             "minQty":  1,
+                                             "maxQty":  3
+                                         },
+                                         {
+                                             "itemId":  "beast_hide",
+                                             "chance":  0.5
+                                         },
+                                         {
+                                             "itemId":  "deer_antler",
+                                             "chance":  0.4
+                                         }
+                                     ]
                        }
                    ]
 }

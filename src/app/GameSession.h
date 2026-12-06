@@ -211,6 +211,8 @@ private:
     int townTierIndex(const std::string& townId) const;
     std::string weatherKindFor(const std::string& townId) const;
     double weatherTravelMultiplier(const std::string& townId) const;
+    bool banditSuppressed(const std::string& townId) const;
+    void applyBanditSuppression(const std::string& townId);
     void generateSiteRooms(core::DiscoveredSiteState& site,
                            const registry::HiddenSiteTemplateDefinition& tmpl,
                            unsigned seed);

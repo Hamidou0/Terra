@@ -958,3 +958,8 @@ This file records the changes made during the current implementation session so 
 - World clock now steps in 10-minute quanta: needs, passive cultivation, nap cadence (rolls accumulate per interval) and day rollover evaluate per quantum at unchanged hourly rates.
 - Activities accept fractional advancement (AdvanceActivity in 10m steps; whole-hour engine ticks fire on hour boundaries), with fractional progress persisted in saves. Real-time clock advances in 10m ticks at the same real-time rate.
 - Locations gained travelMinutes (nearby spots are 10-60m instead of flat 1h); intercity travel converts to minutes with weather multipliers. Travel/activity UI shows durations like "20m" / "1h 20m" and a +10m advance button.
+
+## 102. Look-for hunting and bandit suppression (addendum phase W2)
+
+- Wild locations (forest, fields/clearing, cliffside, peak) gained Look for bandits/beasts/deer (2h): seeded chances by location, town pulse events and divine sense, diminishing per location/day. Victories award loot piles (bandits also raise fame and set suppression); hunting a deer yields venison/hide/antlers from a new prey profile and loot table.
+- Bandit suppression: defeating bandits near a town suppresses bandit encounters there for balance-tuned days (travel ambushes and look-fors share the timer). TownPulseState persists the timer; save schema v16.

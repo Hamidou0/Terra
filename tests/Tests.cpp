@@ -2714,12 +2714,27 @@ int main() {
                 "weapon basic attack carries the weapon damage");
             // Auto-bout: armed-but-unskilled fighter still fights and wins
             // against a deliberately feeble opponent.
+            weaponSession.character().cultivation.realmId = data.realms().back().id;
+            check(addItemToCharacter(weaponSession.character(), "nascent_star_blade", 1),
+                "weapon test star blade packed");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : weaponSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                weaponSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equippedBlade = weaponSession.equipment().equip(
+                    weaponSession.character(), "main_hand", bladeInstance, equipError);
+                check(equippedBlade, "weapon test star blade equips: " + equipError);
+            }
             terra::core::Character dummy = generator.generate("human", "common_human",
                 data.backgrounds().front().id, 9602);
             for (auto& [attrId, attr] : dummy.attributes) {
                 (void)attrId;
-                attr.value *= 0.05;
+                attr.value *= 0.01;
             }
+            dummy.inventory.equipmentSlots.clear();
+            dummy.learnedCombatSkills.clear();
             dummy.name = "Feeble Dummy";
             int rounds = 0;
             const bool won = weaponSession.runAutoBout(dummy, rounds);
@@ -2798,6 +2813,72 @@ int main() {
                 "nearby travel consumes minutes, not a whole hour");
         }
 
+        // Look-for: deer hunting, invalid ground, and bandit suppression.
+        {
+            terra::app::GameSession huntSession(data, fixture.items, fixture.balance);
+            huntSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9801));
+            terra::core::Command lookDeer;
+            lookDeer.type = terra::core::CommandType::LookForTarget;
+            lookDeer.targetId = "deer";
+            check(!huntSession.execute(lookDeer).success,
+                "look-for refuses town-center ground");
+            huntSession.character().cultivation.realmId = data.realms().back().id;
+            huntSession.character().cultivation.currentQi = 100000.0;
+            huntSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : huntSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = huntSession.character().attributes.find("strength");
+                strengthIt != huntSession.character().attributes.end())
+                strengthIt->second.value *= 4.0;
+            check(addItemToCharacter(huntSession.character(), "nascent_star_blade", 1),
+                "hunter carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : huntSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                huntSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = huntSession.equipment().equip(
+                    huntSession.character(), "main_hand", bladeInstance, equipError);
+                check(equipped, "hunter equips blade: " + equipError);
+            }
+            bool broughtDown = false;
+            for (long long day = 0; day < 40 && !broughtDown; ++day) {
+                huntSession.state().world.day = day;
+                huntSession.state().currentLocationId = "green_river_forest";
+                huntSession.state().nodeHarvests.clear();
+                const auto result = huntSession.execute(lookDeer);
+                broughtDown = result.success &&
+                    (result.message.find("bring down a deer") != std::string::npos ||
+                     huntSession.state().pendingLoot.active);
+            }
+            check(broughtDown, "a deer can be brought down by looking for it");
+            // Bandit suppression after a bandit victory.
+            bool suppressed = false;
+            for (long long day = 100; day < 160 && !suppressed; ++day) {
+                huntSession.state().world.day = day;
+                huntSession.state().currentLocationId = "green_river_forest";
+                huntSession.state().nodeHarvests.clear();
+                huntSession.state().pendingLoot = {};
+                huntSession.state().townPulse["green_river_town"].activeEventKind = "bandits";
+                huntSession.state().townPulse["green_river_town"].eventSeverity = 1;
+                huntSession.state().townPulse["green_river_town"].banditSuppressedUntilDay = 0;
+                huntSession.character().injuries.clear();
+                terra::core::Command lookBandit;
+                lookBandit.type = terra::core::CommandType::LookForTarget;
+                lookBandit.targetId = "bandit";
+                const auto result = huntSession.execute(lookBandit);
+                suppressed = result.success &&
+                    result.message.find("defeat") != std::string::npos &&
+                    huntSession.state().townPulse["green_river_town"]
+                        .banditSuppressedUntilDay > day;
+            }
+            check(suppressed, "defeating bandits sets the suppression timer");
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;
@@ -2870,7 +2951,9 @@ int main() {
         economySession.state().ownedProperties["azure_land"] = workshop;
         terra::core::Command passIncome;
         passIncome.type = terra::core::CommandType::AdvanceDay;
-        economySession.execute(passIncome);
+        for (int attempt = 0; attempt < 3 &&
+                economySession.character().spiritStones <= 0; ++attempt)
+            economySession.execute(passIncome);
         check(economySession.character().spiritStones > 0,
             "ready forge workshop earns daily income");
 

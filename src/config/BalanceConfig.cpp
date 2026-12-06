@@ -336,6 +336,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         town.maximumReputationDiscount = read(townJson, "maximumReputationDiscount",
             town.maximumReputationDiscount);
         town.scarcityPriceScale = read(townJson, "scarcityPriceScale", town.scarcityPriceScale);
+        town.banditSuppressionDays = readInt(townJson, "banditSuppressionDays",
+            town.banditSuppressionDays);
         town.abundanceSellScale = read(townJson, "abundanceSellScale", town.abundanceSellScale);
         town.pulseJobBoardSize = readInt(townJson, "pulseJobBoardSize", town.pulseJobBoardSize);
         town.pulseJobBoardDays = readInt(townJson, "pulseJobBoardDays", town.pulseJobBoardDays);

@@ -73,6 +73,10 @@ enum class CommandType {
     RetreatSite,
     RentProperty,
     TendGarden,
+    LookForTarget,
+    LeaveLocation,
+    RoadWait,
+    RoadAmbush,
     Save,
     Load
 };
