@@ -332,6 +332,16 @@ void migrateV12ToV13(json& root) {
     ensureObject(root, "pendingLoot");
 }
 
+void migrateV13ToV14(json& root) {
+    // Version 14 adds discovered hidden sites and the active exploration run.
+    if (!root.contains("discoveredSites") || !root.at("discoveredSites").is_array())
+        root["discoveredSites"] = json::array();
+    if (!root.contains("activeSiteId") || !root.at("activeSiteId").is_string())
+        root["activeSiteId"] = "";
+    if (!root.contains("activeRoomIndex") || !root.at("activeRoomIndex").is_number())
+        root["activeRoomIndex"] = 0;
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -347,6 +357,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 10: migrateV10ToV11(root); break;
             case 11: migrateV11ToV12(root); break;
             case 12: migrateV12ToV13(root); break;
+            case 13: migrateV13ToV14(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1282,6 +1293,26 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 }
                 return pile;
             }()},
+            {"discoveredSites", [&state] {
+                json sites = json::array();
+                for (const auto& site : state.discoveredSites) {
+                    json rooms = json::array();
+                    for (const auto& room : site.rooms) {
+                        rooms.push_back({{"kind", room.kind},
+                            {"enemyProfileId", room.enemyProfileId},
+                            {"lootTableId", room.lootTableId},
+                            {"inscription", room.inscription},
+                            {"cleared", room.cleared}});
+                    }
+                    sites.push_back({{"instanceId", site.instanceId},
+                        {"templateId", site.templateId}, {"parentId", site.parentId},
+                        {"townId", site.townId}, {"ancient", site.ancient},
+                        {"clearedDay", site.clearedDay}, {"rooms", rooms}});
+                }
+                return sites;
+            }()},
+            {"activeSiteId", state.activeSiteId},
+            {"activeRoomIndex", state.activeRoomIndex},
             {"checkpoint", [&state] {
                 json checkpoint = {{"has", state.checkpoint.has}};
                 if (state.checkpoint.has)
@@ -1412,6 +1443,31 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             if (loaded.checkpoint.has && checkpoint.contains("character"))
                 loaded.checkpoint.character = characterFromJson(checkpoint.at("character"));
         }
+        if (root.contains("discoveredSites")) {
+            for (const auto& siteJson : root.at("discoveredSites")) {
+                core::DiscoveredSiteState site;
+                site.instanceId = siteJson.value("instanceId", std::string{});
+                site.templateId = siteJson.value("templateId", std::string{});
+                site.parentId = siteJson.value("parentId", std::string{});
+                site.townId = siteJson.value("townId", std::string{});
+                site.ancient = siteJson.value("ancient", false);
+                site.clearedDay = siteJson.value("clearedDay", -1LL);
+                if (siteJson.contains("rooms")) {
+                    for (const auto& roomJson : siteJson.at("rooms")) {
+                        core::SiteRoomState room;
+                        room.kind = roomJson.value("kind", std::string{});
+                        room.enemyProfileId = roomJson.value("enemyProfileId", std::string{});
+                        room.lootTableId = roomJson.value("lootTableId", std::string{});
+                        room.inscription = roomJson.value("inscription", std::string{});
+                        room.cleared = roomJson.value("cleared", false);
+                        site.rooms.push_back(std::move(room));
+                    }
+                }
+                loaded.discoveredSites.push_back(std::move(site));
+            }
+        }
+        loaded.activeSiteId = root.value("activeSiteId", std::string{});
+        loaded.activeRoomIndex = root.value("activeRoomIndex", 0);
         loaded.verboseCombatLog = root.value("verboseCombatLog", false);
         loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
         if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));

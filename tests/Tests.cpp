@@ -2302,6 +2302,124 @@ int main() {
             }
         }
 
+        // Hidden sites: map discovery, ancient-empty sites, room runs, guardian
+        // clear, retreat, and save persistence.
+        {
+            bool foundAncient = false;
+            bool foundInhabited = false;
+            std::string ancientInstance;
+            for (int window = 0; window < 30 && !(foundAncient && foundInhabited); ++window) {
+                terra::app::GameSession siteSession(data, fixture.items, fixture.balance);
+                siteSession.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 9300 + window));
+                siteSession.state().world.day = window * 14LL;
+                check(addItemToCharacter(siteSession.character(), "treasure_map", 1),
+                    "treasure map packed");
+                terra::core::Command useMap;
+                useMap.type = terra::core::CommandType::UseTreasureMap;
+                useMap.targetId = "treasure_map";
+                const auto reveal = siteSession.execute(useMap);
+                check(reveal.success, "treasure map reveals a hidden site: " + reveal.message);
+                check(siteSession.character().inventory.stackFor("treasure_map") == nullptr,
+                    "treasure map is consumed on use");
+                if (!siteSession.state().discoveredSites.empty()) {
+                    const auto& site = siteSession.state().discoveredSites.front();
+                    if (site.ancient) {
+                        foundAncient = true;
+                        ancientInstance = site.instanceId;
+                        for (const auto& room : site.rooms)
+                            check(room.kind == "lore" || room.kind == "chest" ||
+                                    room.kind == "empty",
+                                "ancient sites have no enemies");
+                    } else {
+                        foundInhabited = true;
+                    }
+                }
+                if (window == 0) {
+                    // Enter + retreat on the first discovered site.
+                    const std::string instanceId =
+                        siteSession.state().discoveredSites.front().instanceId;
+                    terra::core::Command enter;
+                    enter.type = terra::core::CommandType::EnterHiddenSite;
+                    enter.targetId = instanceId;
+                    check(siteSession.execute(enter).success, "hidden site can be entered");
+                    terra::core::Command retreat;
+                    retreat.type = terra::core::CommandType::RetreatSite;
+                    check(siteSession.execute(retreat).success &&
+                            siteSession.state().activeSiteId.empty(),
+                        "retreat leaves the site");
+                }
+            }
+            check(foundAncient && foundInhabited,
+                "both ancient-empty and inhabited sites occur (ancient: " +
+                    ancientInstance + ")");
+
+            // Deterministic room run: chest, then guardian, then cleared.
+            terra::app::GameSession runSession(data, fixture.items, fixture.balance);
+            runSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9331));
+            for (auto& [attrId, attr] : runSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 6.0;
+            }
+            if (std::find(runSession.character().learnedCombatSkills.begin(),
+                    runSession.character().learnedCombatSkills.end(), "iron_strike") ==
+                runSession.character().learnedCombatSkills.end())
+                runSession.character().learnedCombatSkills.push_back("iron_strike");
+            terra::core::DiscoveredSiteState site;
+            site.instanceId = "wild_cave@green_river_forest@0";
+            site.templateId = "wild_cave";
+            site.parentId = "green_river_forest";
+            site.townId = "green_river_town";
+            terra::core::SiteRoomState chest;
+            chest.kind = "chest";
+            chest.lootTableId = "cave_chest_low";
+            site.rooms.push_back(chest);
+            terra::core::SiteRoomState guardian;
+            guardian.kind = "guardian";
+            guardian.enemyProfileId = "cave_guardian";
+            guardian.lootTableId = "cave_guardian";
+            site.rooms.push_back(guardian);
+            runSession.state().discoveredSites.push_back(site);
+            terra::core::Command enterRun;
+            enterRun.type = terra::core::CommandType::EnterHiddenSite;
+            enterRun.targetId = site.instanceId;
+            check(runSession.execute(enterRun).success, "crafted site run enters");
+            terra::core::Command openChest;
+            openChest.type = terra::core::CommandType::SiteRoomAction;
+            openChest.targetId = "open";
+            check(runSession.execute(openChest).success &&
+                    runSession.state().pendingLoot.active,
+                "opening a chest room creates a loot pile");
+            terra::core::Command takeChest;
+            takeChest.type = terra::core::CommandType::TakeAllLoot;
+            check(runSession.execute(takeChest).success, "chest loot can be taken");
+            terra::core::Command deeper;
+            deeper.type = terra::core::CommandType::SiteDeeper;
+            check(runSession.execute(deeper).success && runSession.state().activeRoomIndex == 1,
+                "clearing a room allows going deeper");
+            terra::core::Command fightGuardian;
+            fightGuardian.type = terra::core::CommandType::SiteRoomAction;
+            fightGuardian.targetId = "fight";
+            const auto guardianResult = runSession.execute(fightGuardian);
+            check(guardianResult.success, "strong cultivator beats the guardian: " +
+                guardianResult.message);
+            check(runSession.state().discoveredSites.front().clearedDay >= 0,
+                "defeating the guardian clears the site");
+            // Persistence of discovered sites.
+            TempDir siteDir("terra_sites");
+            runSession.setSavePath((siteDir.path / "save.json").string());
+            std::string saveMessage;
+            check(runSession.save(saveMessage), "save with discovered site succeeds");
+            terra::app::GameSession siteLoaded(data, fixture.items, fixture.balance);
+            siteLoaded.setSavePath((siteDir.path / "save.json").string());
+            std::string loadMessage;
+            check(siteLoaded.load(loadMessage) &&
+                    siteLoaded.state().discoveredSites.size() == 1 &&
+                    siteLoaded.state().discoveredSites.front().rooms.size() == 2,
+                "discovered sites persist across save/load");
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;

@@ -161,6 +161,7 @@ void QuestEngine::addProgress(core::GameState& state, const std::string& type,
             if (objective.type != type) continue;
             const std::string& goal = type == "activity" ? objective.activityId :
                 type == "travel" ? objective.townId :
+                type == "clear_site" ? objective.townId :
                 type == "reach_realm" ? objective.townId : std::string{};
             if (!goal.empty() && goal != key) continue;
             questState.progress[static_cast<int>(i)] += 1;
@@ -182,6 +183,10 @@ void QuestEngine::recordTournamentWin(core::GameState& state) {
 
 void QuestEngine::recordRealm(core::GameState& state, const std::string& realmId) {
     addProgress(state, "reach_realm", realmId);
+}
+
+void QuestEngine::recordSiteClear(core::GameState& state, const std::string& templateId) {
+    addProgress(state, "clear_site", templateId);
 }
 
 } // namespace terra::systems

@@ -1110,6 +1110,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const int hours = static_cast<int>(std::floor(command.amount));
+            std::string gatherLuckNote;
             if (command.activityKind == core::ActivityKind::Gather) {
                 if (command.locationId.empty() || command.locationId != state_.currentLocationId) {
                     result.message = "Travel to that spot first, then gather there.";
@@ -1122,6 +1123,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = encounter + " Gathering is off.";
                     return result;
                 }
+                gatherLuckNote = maybeRevealSiteByLuck(command.locationId);
             }
             if (command.activityKind == core::ActivityKind::Activity) {
                 if (!isActivityOfferedAt(command.targetId, command.buildingId, command.actorId,
@@ -1241,7 +1243,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
-                " for " + std::to_string(hours) + " hours.";
+                " for " + std::to_string(hours) + " hours." + gatherLuckNote;
             recordEvent(core::DomainEventType::Training, result.message);
             return result;
         }
@@ -1404,6 +1406,254 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = "Ate " + item->second.name + "; hunger reduced by " +
                 std::to_string(item->second.hungerReduction) + ".";
             recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::DiscoverSiteBySearch: {
+            const std::string locationId = state_.currentLocationId;
+            const auto* location = data_.location(locationId);
+            if (!location) {
+                result.message = "Head out to a wild place around town and search there.";
+                return result;
+            }
+            const std::string key = "site:" + locationId;
+            const auto seen = state_.discoveryLastDay.find(key);
+            if (seen != state_.discoveryLastDay.end() && seen->second >= state_.world.day) {
+                result.message = "You have already searched this place today.";
+                return result;
+            }
+            state_.discoveryLastDay[key] = state_.world.day;
+            advanceHours(2.0);
+            const double divineSense = effectiveAttribute(character(), "divine_sense");
+            const int tierIndex = townTierIndex(location->townId);
+            std::mt19937_64 rng(systems::LootEngine::seedFor("search|" + locationId,
+                state_.world.day, 5));
+            const double chance = std::clamp(
+                0.30 + divineSense * 0.008 - tierIndex * 0.04, 0.05, 0.90);
+            if (std::uniform_real_distribution<double>(0.0, 1.0)(rng) >= chance) {
+                result.message = "You search " + location->name + " carefully and find no sign of anything hidden.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            const auto* tmpl = pickSiteTemplate(location->kind, tierIndex, false,
+                static_cast<unsigned>(rng()));
+            if (!tmpl) {
+                result.message = "The wilds keep their secrets here.";
+                return result;
+            }
+            std::string message;
+            result.success = revealSite(*tmpl, locationId, location->townId, message);
+            result.message = message;
+            return result;
+        }
+        case core::CommandType::UseTreasureMap: {
+            const auto* stack = character().inventory.stackFor(command.targetId);
+            const auto defIt = items_.items().find(command.targetId);
+            if (!stack || defIt == items_.items().end()) {
+                result.message = "That map is not in your pack.";
+                return result;
+            }
+            const bool ruinsOnly = command.targetId == "star_chart_map";
+            const auto* location = data_.location(state_.currentLocationId);
+            const std::string parentKind = location ? location->kind : "town";
+            const std::string parentId = location ? location->id : state_.currentTownId;
+            const std::string townId = location ? location->townId : state_.currentTownId;
+            const auto* tmpl = pickSiteTemplate(parentKind, townTierIndex(townId),
+                ruinsOnly, static_cast<unsigned>(systems::LootEngine::seedFor(
+                    "map|" + command.targetId + "|" + parentId, state_.world.day, 11) &
+                    0xffffffffull));
+            if (!tmpl) {
+                result.message = "The map marks a place that cannot be placed from here. Try in the wilds.";
+                return result;
+            }
+            const long long window = tmpl->respawnDays > 0
+                ? state_.world.day / tmpl->respawnDays : state_.world.day;
+            const std::string instanceId = tmpl->id + "@" + parentId + "@" +
+                std::to_string(window);
+            const bool known = std::any_of(state_.discoveredSites.begin(),
+                state_.discoveredSites.end(), [&instanceId](const core::DiscoveredSiteState& site) {
+                    return site.instanceId == instanceId;
+                });
+            if (known) {
+                result.message = "The map marks a place you already know.";
+                return result;
+            }
+            if (!character().inventory.remove(command.targetId, 1, defIt->second.weight)) {
+                result.message = "Could not use that map.";
+                return result;
+            }
+            std::string message;
+            result.success = revealSite(*tmpl, parentId, townId, message);
+            result.message = message;
+            return result;
+        }
+        case core::CommandType::EnterHiddenSite: {
+            auto siteIt = std::find_if(state_.discoveredSites.begin(),
+                state_.discoveredSites.end(),
+                [&command](const core::DiscoveredSiteState& entry) {
+                    return entry.instanceId == command.targetId;
+                });
+            if (siteIt == state_.discoveredSites.end()) {
+                result.message = "That hidden place is not known to you.";
+                return result;
+            }
+            auto* site = &*siteIt;
+            if (site->townId != state_.currentTownId) {
+                result.message = "Travel to that site's town first.";
+                return result;
+            }
+            const auto* tmpl = data_.hiddenSite(site->templateId);
+            if (site->clearedDay >= 0 && tmpl) {
+                if (state_.world.day >= site->clearedDay + tmpl->respawnDays) {
+                    site->clearedDay = -1;
+                    const unsigned seed = static_cast<unsigned>(
+                        systems::LootEngine::seedFor(site->instanceId, state_.world.day, 3) &
+                        0xffffffffull);
+                    generateSiteRooms(*site, *tmpl, seed);
+                } else {
+                    result.message = "Cleared ground. Whatever lived there will stir again around day " +
+                        std::to_string(site->clearedDay + tmpl->respawnDays) + ".";
+                    return result;
+                }
+            }
+            state_.activeSiteId = site->instanceId;
+            state_.activeRoomIndex = 0;
+            result.success = true;
+            result.message = "You enter the " + (tmpl ? tmpl->name : site->templateId) +
+                (site->ancient ? ". Dust, silence, and old stone." : ". Something may still live here.");
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::SiteRoomAction: {
+            auto siteIt = std::find_if(state_.discoveredSites.begin(),
+                state_.discoveredSites.end(),
+                [this](const core::DiscoveredSiteState& entry) {
+                    return entry.instanceId == state_.activeSiteId;
+                });
+            if (siteIt == state_.discoveredSites.end() || state_.activeRoomIndex < 0 ||
+                state_.activeRoomIndex >= static_cast<int>(siteIt->rooms.size())) {
+                result.message = "You are not exploring a hidden site.";
+                return result;
+            }
+            auto* site = &*siteIt;
+            auto& room = site->rooms[static_cast<std::size_t>(state_.activeRoomIndex)];
+            if (room.cleared) {
+                result.message = "This chamber is already dealt with. Go deeper or retreat.";
+                return result;
+            }
+            if (command.targetId == "read") {
+                room.cleared = true;
+                result.success = true;
+                result.message = room.inscription.empty()
+                    ? "Old marks, worn smooth." : room.inscription;
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (command.targetId == "rest") {
+                room.cleared = true;
+                const double restored = cultivation_.restoreQi(character(), 6.0, false);
+                advanceHours(2.0);
+                result.success = true;
+                result.message = "You rest at the shrine. Qi settles back by " +
+                    std::to_string(static_cast<int>(restored)) + ".";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (command.targetId == "open") {
+                awardLootPile(room.lootTableId, "Hidden chest", "chest");
+                room.cleared = true;
+                result.success = true;
+                result.message = state_.pendingLoot.active
+                    ? "You open the chest. Its loot awaits."
+                    : "The chest is empty.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (command.targetId != "fight") {
+                result.message = "Unknown site action.";
+                return result;
+            }
+            const auto* profile = data_.enemy(room.enemyProfileId);
+            if (!profile) {
+                result.message = "Nothing is here to fight.";
+                return result;
+            }
+            const int tier = townTierIndex(site->townId) + state_.activeRoomIndex / 2;
+            auto opponent = makeProfileEnemy(*profile, tier,
+                static_cast<unsigned>(systems::LootEngine::seedFor(
+                    site->instanceId + "|room", state_.world.day,
+                    static_cast<unsigned>(state_.activeRoomIndex)) & 0xffffffffull));
+            int rounds = 0;
+            const bool won = runAutoBout(opponent, rounds);
+            advanceHours(1.0);
+            if (!won) {
+                core::Injury injury;
+                injury.id = "site_bout";
+                injury.type = "site_bout";
+                injury.anatomyNode = "torso";
+                injury.severity = core::InjurySeverity::Minor;
+                injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+                injury.totalHealingHours = balance_.injury.minorHealingHours;
+                injury.description = "Hurt clearing a hidden site.";
+                character().injuries.push_back(std::move(injury));
+                state_.activeSiteId.clear();
+                result.message = "Driven back by " + opponent.name + " after " +
+                    std::to_string(rounds + 1) + " rounds. You retreat, wounded.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            room.cleared = true;
+            const std::string lootTable = room.kind == "guardian" && !room.lootTableId.empty()
+                ? room.lootTableId : profile->lootTableId;
+            awardLootPile(lootTable, opponent.name, profile->kind);
+            result.success = true;
+            result.message = "Defeated " + opponent.name + " in " +
+                std::to_string(rounds + 1) + " rounds.";
+            if (state_.pendingLoot.active) result.message += " Its loot awaits.";
+            if (room.kind == "guardian") {
+                site->clearedDay = state_.world.day;
+                questEngine_.recordSiteClear(state_, site->templateId);
+                result.message += " The site is cleared.";
+            }
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::SiteDeeper: {
+            auto siteIt = std::find_if(state_.discoveredSites.begin(),
+                state_.discoveredSites.end(),
+                [this](const core::DiscoveredSiteState& entry) {
+                    return entry.instanceId == state_.activeSiteId;
+                });
+            if (siteIt == state_.discoveredSites.end()) {
+                result.message = "You are not exploring a hidden site.";
+                return result;
+            }
+            auto* site = &*siteIt;
+            if (state_.activeRoomIndex >= static_cast<int>(site->rooms.size()) - 1) {
+                result.message = "There is no deeper.";
+                return result;
+            }
+            if (!site->rooms[static_cast<std::size_t>(state_.activeRoomIndex)].cleared) {
+                result.message = "Deal with this chamber first.";
+                return result;
+            }
+            ++state_.activeRoomIndex;
+            result.success = true;
+            result.message = "You press deeper (chamber " +
+                std::to_string(state_.activeRoomIndex + 1) + " of " +
+                std::to_string(site->rooms.size()) + ").";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::RetreatSite: {
+            if (state_.activeSiteId.empty()) {
+                result.message = "You are not exploring a hidden site.";
+                return result;
+            }
+            state_.activeSiteId.clear();
+            state_.activeRoomIndex = 0;
+            result.success = true;
+            result.message = "You withdraw from the site with what you carry.";
+            recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::TakeLoot: {
@@ -1714,6 +1964,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     resolveTravelEncounter(state_.currentTownId, 0.7);
                 !encounter.empty())
                 result.message += " " + encounter;
+            result.message += maybeRevealSiteByLuck(location->id);
             return result;
         }
         case core::CommandType::TravelToTown: {
@@ -3129,6 +3380,133 @@ void GameSession::discardLootOnTravel() {
         recordEvent(core::DomainEventType::World,
             "You leave the " + state_.pendingLoot.sourceName + " loot behind.");
     state_.pendingLoot = {};
+}
+
+int GameSession::townTierIndex(const std::string& townId) const {
+    const auto* town = townEngine_.town(townId);
+    if (!town) return 0;
+    const auto& tiers = data_.townTiers();
+    for (std::size_t i = 0; i < tiers.size(); ++i)
+        if (tiers[i].id == town->tierId) return static_cast<int>(i);
+    return 0;
+}
+
+void GameSession::generateSiteRooms(core::DiscoveredSiteState& site,
+                                    const registry::HiddenSiteTemplateDefinition& tmpl,
+                                    unsigned seed) {
+    std::mt19937_64 rng(systems::LootEngine::seedFor(site.instanceId, site.clearedDay + 1000, seed));
+    site.rooms.clear();
+    const int depth = std::uniform_int_distribution<int>(tmpl.depthMin, tmpl.depthMax)(rng);
+    site.ancient = tmpl.kind != "camp" &&
+        std::uniform_real_distribution<double>(0.0, 1.0)(rng) < tmpl.ancientChance;
+    const char* inscriptions[] = {
+        "\"We kept the stores sealed and the dead unquiet.\" The hand is centuries old.",
+        "A pilgrim's tally: names, offerings, and one repeated warning about the deep rooms.",
+        "\"What rested here was loved. What rests here now is only waiting.\"",
+        "Survey marks map this place to a road that vanished long ago."};
+    const std::string enemyProfile = tmpl.kind == "ruin" ? "rogue_cultivator" : "wild_beast";
+    for (int i = 0; i < depth; ++i) {
+        core::SiteRoomState room;
+        const bool last = i == depth - 1;
+        if (site.ancient) {
+            if (i == 0) {
+                room.kind = "lore";
+                room.inscription = inscriptions[std::uniform_int_distribution<std::size_t>(
+                    0, 3)(rng)];
+            } else if (last || i % 2 == 1) {
+                room.kind = "chest";
+                room.lootTableId = tmpl.chestTableId;
+            } else {
+                room.kind = "empty";
+            }
+        } else if (last) {
+            room.kind = "guardian";
+            room.enemyProfileId = tmpl.guardianProfileId;
+            room.lootTableId = tmpl.lootTableId;
+        } else {
+            const double roll = std::uniform_real_distribution<double>(0.0, 1.0)(rng);
+            if (roll < 0.45) {
+                room.kind = "enemy";
+                room.enemyProfileId = enemyProfile;
+            } else if (roll < 0.75) {
+                room.kind = "chest";
+                room.lootTableId = tmpl.chestTableId;
+            } else if (roll < 0.85) {
+                room.kind = "shrine";
+            } else {
+                room.kind = "empty";
+                room.cleared = true;
+            }
+        }
+        site.rooms.push_back(std::move(room));
+    }
+    if (!site.rooms.empty() && site.rooms.front().kind == "empty")
+        site.rooms.front().cleared = true;
+}
+
+const registry::HiddenSiteTemplateDefinition* GameSession::pickSiteTemplate(
+    const std::string& parentKind, int tierIndex, bool ruinsOnly, unsigned seed) const {
+    std::vector<const registry::HiddenSiteTemplateDefinition*> candidates;
+    for (const auto& tmpl : data_.hiddenSites()) {
+        if (tierIndex < tmpl.minTier || tierIndex > tmpl.maxTier) continue;
+        if (ruinsOnly && tmpl.kind != "ruin") continue;
+        if (!parentKind.empty() &&
+            std::find(tmpl.parentKinds.begin(), tmpl.parentKinds.end(), parentKind) ==
+                tmpl.parentKinds.end() &&
+            parentKind != "town")
+            continue;
+        candidates.push_back(&tmpl);
+    }
+    if (candidates.empty()) return nullptr;
+    std::sort(candidates.begin(), candidates.end(),
+        [](const auto* a, const auto* b) { return a->id < b->id; });
+    std::mt19937_64 rng(seed);
+    return candidates[std::uniform_int_distribution<std::size_t>(
+        0, candidates.size() - 1)(rng)];
+}
+
+bool GameSession::revealSite(const registry::HiddenSiteTemplateDefinition& tmpl,
+                             const std::string& parentId, const std::string& townId,
+                             std::string& message) {
+    const long long window = tmpl.respawnDays > 0
+        ? state_.world.day / tmpl.respawnDays : state_.world.day;
+    const std::string instanceId = tmpl.id + "@" + parentId + "@" + std::to_string(window);
+    for (const auto& site : state_.discoveredSites) {
+        if (site.instanceId == instanceId) {
+            message = "You already know this place.";
+            return false;
+        }
+    }
+    core::DiscoveredSiteState site;
+    site.instanceId = instanceId;
+    site.templateId = tmpl.id;
+    site.parentId = parentId;
+    site.townId = townId;
+    site.clearedDay = -1;
+    const unsigned seed = static_cast<unsigned>(
+        systems::LootEngine::seedFor(instanceId, 0, 7) & 0xffffffffull);
+    generateSiteRooms(site, tmpl, seed);
+    state_.discoveredSites.push_back(site);
+    message = "Discovered: " + tmpl.name + " near " + parentId +
+        (site.ancient ? ". It feels long dead and undisturbed." : ".");
+    recordEvent(core::DomainEventType::World, message);
+    return true;
+}
+
+std::string GameSession::maybeRevealSiteByLuck(const std::string& locationId) {
+    const auto* location = data_.location(locationId);
+    if (!location) return {};
+    const double divineSense = effectiveAttribute(character(), "divine_sense");
+    std::mt19937_64 rng(systems::LootEngine::seedFor("luck|" + locationId,
+        state_.world.day, 99));
+    const double chance = std::clamp(0.04 + divineSense * 0.002, 0.0, 0.25);
+    if (std::uniform_real_distribution<double>(0.0, 1.0)(rng) >= chance) return {};
+    const auto* tmpl = pickSiteTemplate(location->kind, townTierIndex(location->townId),
+        false, static_cast<unsigned>(rng()));
+    if (!tmpl) return {};
+    std::string message;
+    if (!revealSite(*tmpl, locationId, location->townId, message)) return {};
+    return " You notice a hidden spot nearby: " + tmpl->name + " (see the Travel tab).";
 }
 
 std::string GameSession::resolveTravelEncounter(const std::string& townId, double chanceScale) {

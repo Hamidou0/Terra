@@ -913,3 +913,9 @@ This file records the changes made during the current implementation session so 
 
 - New shared ItemFilter (search, category, rarity, element, authored/generated, tier range, sort) wired into Inventory, shop buy (now including dynamically stocked goods), shop sell, both loot-screen panes, and the Master Mode character editor (with showing-X-of-Y and filtered add-all).
 - Merchants gained buyCategories + sellPriceModifier data (derived by service type when unset): specialists refuse irrelevant goods, general stores buy almost everything at ~0.45x and refuse manuals/uniques, nobody buys unique artifacts. Enforced in TownEngine::sell with reasons; accepted sales restock the shelf (persisted townStock) and bought-back player goods become buyable again.
+
+## 94. Caves, ruins and bandit camps (loot/items plan phase O)
+
+- Hidden sites from data/hidden_sites.json (wild cave, old ruin, bandit camp) generate seeded room runs: enemy/chest/shrine/lore rooms with a guardian finale guarding the good table. ~15% of cave/ruin instances are ancient and completely empty (lore + undisturbed chests).
+- Discovery three ways, all persisted: treasure maps (consumed on use), a 2h search at a wild location, and travel/gather luck scaled by divine sense. Cleared sites re-seed after their respawn window.
+- Runs are room-by-room with fight/open/read/rest actions, guardian victories award loot piles and set cleared state (quest hook), retreat keeps taken loot. Travel-tab UI lists discovered sites and the active run. Save schema v14.

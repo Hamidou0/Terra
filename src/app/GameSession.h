@@ -195,6 +195,17 @@ private:
                        const std::string& sourceKind);
     bool takeLootEntry(const std::string& entryId, int quantity, std::string& message);
     void discardLootOnTravel();
+    int townTierIndex(const std::string& townId) const;
+    void generateSiteRooms(core::DiscoveredSiteState& site,
+                           const registry::HiddenSiteTemplateDefinition& tmpl,
+                           unsigned seed);
+    bool revealSite(const registry::HiddenSiteTemplateDefinition& tmpl,
+                    const std::string& parentId, const std::string& townId,
+                    std::string& message);
+    const registry::HiddenSiteTemplateDefinition* pickSiteTemplate(
+        const std::string& parentKind, int tierIndex, bool ruinsOnly,
+        unsigned seed) const;
+    std::string maybeRevealSiteByLuck(const std::string& locationId);
     void updateNpcLocations();
     void finishKnowledgeStudy(const std::string& targetId);
 

@@ -1511,7 +1511,115 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             ImGui::Separator();
         }
     }
+    drawHiddenSites(session);
     endScrollableContent();
+}
+
+void WorldScreen::drawHiddenSites(app::GameSession& session) {
+    const auto& state = session.state();
+    ImGui::Separator();
+    ImGui::Text("Hidden sites");
+    ImGui::TextDisabled("Found by treasure maps, searching the wilds, or a watchful eye on the road.");
+    if (session.playerLocation()) {
+        if (ImGui::Button("Search for hidden sites (2h)")) {
+            core::Command command;
+            command.type = core::CommandType::DiscoverSiteBySearch;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+    }
+    for (const char* mapId : {"treasure_map", "star_chart_map"}) {
+        if (!session.character().inventory.stackFor(mapId)) continue;
+        const auto defIt = session.items().items().find(mapId);
+        if (defIt == session.items().items().end()) continue;
+        if (ImGui::Button(("Use " + defIt->second.name + "##map" + mapId).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::UseTreasureMap;
+            command.targetId = mapId;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+    }
+    // Active exploration run.
+    if (!state.activeSiteId.empty()) {
+        const auto siteIt = std::find_if(state.discoveredSites.begin(),
+            state.discoveredSites.end(),
+            [&state](const core::DiscoveredSiteState& entry) {
+                return entry.instanceId == state.activeSiteId;
+            });
+        if (siteIt != state.discoveredSites.end()) {
+            const auto* site = &*siteIt;
+            const auto* tmpl = session.data().hiddenSite(site->templateId);
+            ImGui::Separator();
+            ImGui::Text("Exploring: %s (chamber %d of %d)%s",
+                tmpl ? tmpl->name.c_str() : site->templateId.c_str(),
+                state.activeRoomIndex + 1, static_cast<int>(site->rooms.size()),
+                site->ancient ? " — ancient and empty" : "");
+            const auto& room = site->rooms[static_cast<std::size_t>(
+                std::clamp(state.activeRoomIndex, 0,
+                    static_cast<int>(site->rooms.size()) - 1))];
+            const char* roomText = "An empty chamber.";
+            if (room.kind == "enemy") roomText = "Something lives in this chamber.";
+            else if (room.kind == "guardian") roomText = "A guardian blocks the way.";
+            else if (room.kind == "chest") roomText = "A chest waits here.";
+            else if (room.kind == "shrine") roomText = "A quiet shrine hums faintly.";
+            else if (room.kind == "lore") roomText = "Inscriptions cover the walls.";
+            ImGui::TextWrapped("%s%s", roomText, room.cleared ? " (dealt with)" : "");
+            const auto siteAction = [&session](const char* action, const char* label) {
+                if (ImGui::Button(label)) {
+                    core::Command command;
+                    command.type = core::CommandType::SiteRoomAction;
+                    command.targetId = action;
+                    session.setStatus(session.execute(command).message);
+                    return true;
+                }
+                return false;
+            };
+            if (!room.cleared) {
+                if (room.kind == "enemy" || room.kind == "guardian")
+                    siteAction("fight", "Fight");
+                else if (room.kind == "chest")
+                    siteAction("open", "Open chest");
+                else if (room.kind == "lore")
+                    siteAction("read", "Read inscriptions");
+                else if (room.kind == "shrine")
+                    siteAction("rest", "Rest at shrine (2h)");
+            } else if (state.activeRoomIndex < static_cast<int>(site->rooms.size()) - 1) {
+                ImGui::SameLine();
+                if (ImGui::Button("Go deeper")) {
+                    core::Command command;
+                    command.type = core::CommandType::SiteDeeper;
+                    session.setStatus(session.execute(command).message);
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Retreat")) {
+                core::Command command;
+                command.type = core::CommandType::RetreatSite;
+                session.setStatus(session.execute(command).message);
+            }
+        }
+    }
+    for (const auto& site : state.discoveredSites) {
+        if (site.townId != state.currentTownId) continue;
+        const auto* tmpl = session.data().hiddenSite(site.templateId);
+        ImGui::PushID(site.instanceId.c_str());
+        const bool cleared = site.clearedDay >= 0 && tmpl &&
+            state.world.day < site.clearedDay + tmpl->respawnDays;
+        ImGui::Text("%s — near %s%s%s", tmpl ? tmpl->name.c_str() : site.templateId.c_str(),
+            site.parentId.c_str(), site.ancient ? " (ancient, empty)" : "",
+            cleared ? " (cleared)" : "");
+        ImGui::BeginDisabled(state.activity.active || cleared);
+        if (ImGui::Button("Enter")) {
+            core::Command command;
+            command.type = core::CommandType::EnterHiddenSite;
+            command.targetId = site.instanceId;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+        ImGui::PopID();
+        ImGui::Separator();
+    }
 }
 
 void WorldScreen::drawJournalTab(app::GameSession& session) {
