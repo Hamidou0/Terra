@@ -241,6 +241,43 @@
                                     "alchemy":  5
                                 },
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_lantern",
+                      "name":  "Spirit Lantern",
+                      "category":  "tool",
+                      "description":  "A lantern that burns with captured moonlight. Deep ruins fear its light.",
+                      "stackLimit":  1,
+                      "weight":  0.9,
+                      "value":  900,
+                      "tier":  3,
+                      "rarity":  "epic",
+                      "unique":  true,
+                      "shopEligible":  false,
+                      "toolCategory":  "light",
+                      "toolPower":  2.6,
+                      "maximumDurability":  500,
+                      "equipmentSlots":  [
+                                             "tool_light"
+                                         ],
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spyglass",
+                      "name":  "Spyglass",
+                      "category":  "tool",
+                      "description":  "A brass spyglass for spotting game and distant sails.",
+                      "stackLimit":  1,
+                      "weight":  0.4,
+                      "value":  180,
+                      "tier":  1,
+                      "toolCategory":  "spyglass",
+                      "toolPower":  1.5,
+                      "maximumDurability":  150,
+                      "equipmentSlots":  [
+                                             "accessory"
+                                         ],
+                      "currency":  "spirit_stones"
                   }
               ]
 }

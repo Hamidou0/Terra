@@ -3697,6 +3697,99 @@ int main() {
                 "cheese skillet grants the hearty meal buff");
         }
 
+        // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
+        // darkness, butchery bonus yields.
+        {
+            check(fixture.items.catalogVersion() == 3, "catalog version bumped to 3");
+            int generatedV3 = 0;
+            for (const auto& [id, def] : fixture.items.items()) {
+                (void)id;
+                if (def.generated) ++generatedV3;
+            }
+            check(generatedV3 == 231, "field tool templates add 32 generated items");
+            check(fixture.items.items().contains("gen_fishing_rod_t3_reed_1") &&
+                    fixture.items.items().contains("gen_lantern_t2_spirit_1") &&
+                    fixture.items.items().contains("gen_butchery_knife_t1_field_1"),
+                "fishing rods, lanterns and butchery knives generated");
+            const auto fishCount = [](terra::app::GameSession& session) {
+                int total = 0;
+                for (const auto& stack : session.character().inventory.stacks)
+                    if (stack.itemId == "fresh_fish") total += stack.quantity;
+                return total;
+            };
+            const auto runFishing = [&data, &fixture, &generator, &fishCount,
+                                     &addItemToCharacter](
+                    bool withRod) {
+                terra::app::GameSession session(data, fixture.items, fixture.balance);
+                session.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 10031));
+                if (withRod) {
+                    check(addItemToCharacter(session.character(),
+                        "gen_fishing_rod_t3_reed_1", 1), "test rod packed");
+                    for (auto& stack : session.character().inventory.stacks)
+                        if (stack.itemId == "gen_fishing_rod_t3_reed_1")
+                            session.character().inventory.equipmentSlots["tool_fishing"] =
+                                stack.instanceId;
+                }
+                std::string error;
+                check(session.activities().start(session.state().activity,
+                    session.character(), terra::core::ActivityKind::Gather,
+                    "green_river_riverbank|fresh_fish", 6, error),
+                    "fishing activity starts: " + error);
+                for (int hour = 0; hour < 6; ++hour)
+                    session.activities().advanceHour(session.character(),
+                        session.state().activity, 0.2, 1.0);
+                return fishCount(session);
+            };
+            check(runFishing(true) > runFishing(false),
+                "a proper rod outfishes bare hands");
+            terra::app::GameSession darkSession(data, fixture.items, fixture.balance);
+            darkSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 10032));
+            check(!darkSession.hasLight(), "no light carried at start");
+            check(addItemToCharacter(darkSession.character(), "gen_lantern_t0_oil_1", 1),
+                "lantern packed");
+            for (auto& stack : darkSession.character().inventory.stacks)
+                if (stack.itemId == "gen_lantern_t0_oil_1")
+                    darkSession.character().inventory.equipmentSlots["tool_light"] =
+                        stack.instanceId;
+            check(darkSession.hasLight(), "equipped lantern counts as light");
+            // Butchery bonus on culls with a tier-2 knife equipped.
+            darkSession.character().goldCoins += 5000;
+            check(addItemToCharacter(darkSession.character(),
+                "gen_butchery_knife_t2_field_1", 1), "butchery knife packed");
+            for (auto& stack : darkSession.character().inventory.stacks)
+                if (stack.itemId == "gen_butchery_knife_t2_field_1")
+                    darkSession.character().inventory.equipmentSlots["tool_butchery"] =
+                        stack.instanceId;
+            terra::core::OwnedPropertyState penPlot;
+            penPlot.propertyId = "green_river_plot";
+            penPlot.facilityId = "animal_pen";
+            penPlot.facilityReadyDay = 0;
+            darkSession.state().ownedProperties["green_river_plot"] = penPlot;
+            bool bonusYield = false;
+            for (int attempt = 0; attempt < 12 && !bonusYield; ++attempt) {
+                terra::core::Command buy;
+                buy.type = terra::core::CommandType::BuyLivestock;
+                buy.targetId = "chicken";
+                buy.actorId = "green_river_plot";
+                if (!darkSession.execute(buy).success) break;
+                int meatBefore = 0;
+                for (const auto& stack : darkSession.character().inventory.stacks)
+                    if (stack.itemId == "chicken_meat") meatBefore += stack.quantity;
+                terra::core::Command cull;
+                cull.type = terra::core::CommandType::CullAnimal;
+                cull.targetId = "chicken";
+                cull.actorId = "green_river_plot";
+                darkSession.execute(cull);
+                int meatAfter = 0;
+                for (const auto& stack : darkSession.character().inventory.stacks)
+                    if (stack.itemId == "chicken_meat") meatAfter += stack.quantity;
+                bonusYield = meatAfter - meatBefore >= 2;
+            }
+            check(bonusYield, "a butchery knife eventually doubles a cull's meat");
+        }
+
         // Travel map model: fog of first visit, tints, site pins, persistence.
         {
             terra::app::GameSession mapSession(data, fixture.items, fixture.balance);
@@ -3859,13 +3952,13 @@ int main() {
 
         // Item spectrum fill (C0): appended tiers, stable golden ids, loot audit.
         {
-            check(fixture.items.catalogVersion() == 2, "catalog version bumped to 2");
+            check(fixture.items.catalogVersion() == 3, "catalog version bumped to 3");
             int generatedNow = 0;
             for (const auto& [id, def] : fixture.items.items()) {
                 (void)id;
                 if (def.generated) ++generatedNow;
             }
-            check(generatedNow == 199, "generated catalog grew by the appended tiers");
+            check(generatedNow == 231, "generated catalog grew by the appended tiers");
             const auto goldenSword = fixture.items.items().find("gen_sword_t2_ember_1");
             check(goldenSword != fixture.items.items().end() &&
                     goldenSword->second.physicalDamage >= 15.0 &&

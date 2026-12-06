@@ -1572,6 +1572,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "The pack cannot hold the meat.";
                 return result;
             }
+            if (butcheryTier() >= 0 && rng_.chance(0.25 + 0.1 * butcheryTier()))
+                character().inventory.add(meatIt->second, 1);
             const std::string speciesName = def->name;
             ownedIt->second.animals.erase(animalIt);
             result.success = true;
@@ -2134,6 +2136,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 huntChance /= (1.0 + huntAttempts);
                 huntChance += effectiveAttribute(character(), "divine_sense") * 0.004;
+                if (hasSpyglass()) huntChance += 0.05;
                 huntChance = std::clamp(huntChance, 0.05, 0.9);
                 std::mt19937_64 huntRng(systems::LootEngine::seedFor(
                     "hunt|" + location->id + "|" + animal->id, state_.world.day,
@@ -2180,6 +2183,33 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     }
                     ++kills;
                     awardLootPile(profile->lootTableId, animal->name, profile->kind);
+                    if (butcheryTier() >= 0 &&
+                        rng_.chance(0.25 + 0.1 * butcheryTier())) {
+                        bool bonusAdded = false;
+                        for (auto& entry : state_.pendingLoot.entries) {
+                            if (!entry.isCurrency &&
+                                entry.itemId.find("meat") != std::string::npos) {
+                                entry.quantity += 1;
+                                bonusAdded = true;
+                                break;
+                            }
+                        }
+                        if (!bonusAdded) {
+                            if (const auto* lootTable =
+                                    data_.lootTable(profile->lootTableId)) {
+                                for (const auto& roll : lootTable->rolls) {
+                                    if (roll.itemId.find("meat") == std::string::npos) continue;
+                                    core::LootEntry bonus;
+                                    bonus.entryId = "lootbutcher" +
+                                        std::to_string(rng_.rangeInt(0, 1000000));
+                                    bonus.itemId = roll.itemId;
+                                    bonus.quantity = 1;
+                                    state_.pendingLoot.entries.push_back(std::move(bonus));
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     if (animal->id == "deer")
                         state_.townPulse[state_.currentTownId].deerSuppressedUntilDay =
                             state_.world.day +
@@ -2260,6 +2290,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 chance *= 0.2;
             chance /= (1.0 + attempts);
             chance += effectiveAttribute(character(), "divine_sense") * 0.004;
+            if (hasSpyglass()) chance += 0.05;
             chance = std::clamp(chance, 0.05, 0.9);
             std::mt19937_64 rng(systems::LootEngine::seedFor(
                 "lookfor|" + location->id + "|" + kind, state_.world.day,
@@ -2480,8 +2511,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             if (command.targetId == "rest") {
                 room.cleared = true;
-                const double restored = cultivation_.restoreQi(character(), 6.0, false);
-                advanceHours(2.0);
+                bool spiritLit = false;
+                if (const auto slotIt = character().inventory.equipmentSlots.find("tool_light");
+                    slotIt != character().inventory.equipmentSlots.end()) {
+                    if (const auto* stack = character().inventory.stackFor(slotIt->second))
+                        spiritLit = stack->itemId == "spirit_lantern" && stack->durability > 0;
+                }
+                const double restored = cultivation_.restoreQi(character(),
+                    spiritLit ? 9.0 : 6.0, false);
+                advanceHours(spiritLit ? 3.0 : 2.0);
                 result.success = true;
                 result.message = "You rest at the shrine. Qi settles back by " +
                     std::to_string(static_cast<int>(restored)) + ".";
@@ -2495,6 +2533,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = state_.pendingLoot.active
                     ? "You open the chest. Its loot awaits."
                     : "The chest is empty.";
+                if (state_.activeRoomIndex >= 2 && !hasLight() && state_.pendingLoot.active) {
+                    for (auto& entry : state_.pendingLoot.entries)
+                        if (entry.isCurrency)
+                            entry.quantity = std::max(1, entry.quantity / 2);
+                    result.message += " In the dark, much of the coin slips away unnoticed.";
+                }
                 recordEvent(core::DomainEventType::World, result.message);
                 return result;
             }
@@ -2512,6 +2556,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 static_cast<unsigned>(systems::LootEngine::seedFor(
                     site->instanceId + "|room", state_.world.day,
                     static_cast<unsigned>(state_.activeRoomIndex)) & 0xffffffffull));
+            const bool darkPenalty = state_.activeRoomIndex >= 2 && !hasLight();
+            if (darkPenalty) {
+                for (auto& [attrId, attr] : opponent.attributes) {
+                    (void)attrId;
+                    attr.value *= 1.25;
+                }
+            }
             int rounds = 0;
             const bool won = runAutoBout(opponent, rounds);
             advanceHours(1.0);
@@ -2527,7 +2578,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 character().injuries.push_back(std::move(injury));
                 state_.activeSiteId.clear();
                 result.message = "Driven back by " + opponent.name + " after " +
-                    std::to_string(rounds + 1) + " rounds. You retreat, wounded.";
+                    std::to_string(rounds + 1) + " rounds. You retreat, wounded." +
+                    (darkPenalty ? " Fighting blind in the dark made it harder." : "");
                 recordEvent(core::DomainEventType::World, result.message);
                 return result;
             }
@@ -2537,7 +2589,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             awardLootPile(lootTable, opponent.name, profile->kind);
             result.success = true;
             result.message = "Defeated " + opponent.name + " in " +
-                std::to_string(rounds + 1) + " rounds.";
+                std::to_string(rounds + 1) + " rounds." +
+                (darkPenalty ? " Fighting blind in the dark made it harder." : "");
             if (state_.pendingLoot.active) result.message += " Its loot awaits.";
             if (room.kind == "guardian") {
                 character().fame += 2;
@@ -5009,6 +5062,30 @@ double GameSession::mountTravelFactor() const {
     return 0.6;
 }
 
+bool GameSession::hasLight() const {
+    const auto slotIt = character().inventory.equipmentSlots.find("tool_light");
+    if (slotIt == character().inventory.equipmentSlots.end()) return false;
+    const auto* stack = character().inventory.stackFor(slotIt->second);
+    return stack != nullptr && stack->durability > 0;
+}
+
+bool GameSession::hasCompass() const {
+    return character().inventory.stackFor("spirit_compass") != nullptr;
+}
+
+bool GameSession::hasSpyglass() const {
+    return character().inventory.stackFor("spyglass") != nullptr;
+}
+
+int GameSession::butcheryTier() const {
+    const auto slotIt = character().inventory.equipmentSlots.find("tool_butchery");
+    if (slotIt == character().inventory.equipmentSlots.end()) return -1;
+    const auto* stack = character().inventory.stackFor(slotIt->second);
+    if (stack == nullptr || stack->durability <= 0) return -1;
+    const auto defIt = items_.items().find(stack->itemId);
+    return defIt == items_.items().end() ? -1 : defIt->second.tier;
+}
+
 bool GameSession::hasMount() const {
     return character().inventory.stackFor("riding_horse") != nullptr ||
         character().inventory.stackFor("packhorse") != nullptr;
@@ -5131,7 +5208,8 @@ std::string GameSession::maybeRevealSiteByLuck(const std::string& locationId) {
     const double divineSense = effectiveAttribute(character(), "divine_sense");
     std::mt19937_64 rng(systems::LootEngine::seedFor("luck|" + locationId,
         state_.world.day, 99));
-    const double chance = std::clamp(0.04 + divineSense * 0.002, 0.0, 0.25);
+    const double chance = std::clamp(
+        0.04 + divineSense * 0.002 + (hasCompass() ? 0.02 : 0.0), 0.0, 0.25);
     if (std::uniform_real_distribution<double>(0.0, 1.0)(rng) >= chance) return {};
     const auto* tmpl = pickSiteTemplate(location->kind, townTierIndex(location->townId),
         false, static_cast<unsigned>(rng()));
@@ -5154,9 +5232,10 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
             ? 0.25 : 1.0;
     const double guardScale =
         pulse.activeEventKind == "bandits" ? guardStaffingFactor(townId) : 1.0;
+    const double compassScale = hasCompass() ? 0.9 : 1.0;
     const double chance = std::clamp(
         pulse.eventSeverity * 0.15 * chanceScale * weatherScale * suppressionScale *
-            guardScale,
+            guardScale * compassScale,
         0.0, 1.0);
     if (!std::bernoulli_distribution(chance)(rng_)) return {};
     const bool beast = pulse.activeEventKind == "beast";

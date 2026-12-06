@@ -105,6 +105,10 @@ public:
     int bountyAmount(const std::string& townId, const std::string& kind) const;
     bool hasMount() const;
     double mountTravelFactor() const;
+    bool hasLight() const;
+    bool hasCompass() const;
+    bool hasSpyglass() const;
+    int butcheryTier() const;
     static constexpr int MapGridCols = 13;
     static constexpr int MapGridRows = 10;
     struct TravelMapNode {

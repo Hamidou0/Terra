@@ -42,7 +42,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TableSetupColumn("Actions");
         ImGui::TableHeadersRow();
         const char* slots[] = {"head", "body", "main_hand", "off_hand", "accessory", "trinket",
-            "tool_farming", "tool_harvesting", "tool_mining", "tool_woodcutting", "tool_forging"};
+            "tool_farming", "tool_harvesting", "tool_mining", "tool_woodcutting", "tool_forging",
+            "tool_fishing", "tool_light", "tool_butchery"};
         for (const char* slot : slots) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn(); ImGui::TextUnformatted(slot);

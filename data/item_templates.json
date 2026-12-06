@@ -1,7 +1,7 @@
 ﻿{
     "schemaVersion":  1,
     "catalogSeed":  20261206,
-    "catalogVersion":  2,
+    "catalogVersion":  3,
     "templates":  [
                       {
                           "id":  "sword",
@@ -1239,6 +1239,260 @@
                                             "value":  [
                                                           25,
                                                           55
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "fishing_rod",
+                          "category":  "tool",
+                          "toolCategory":  "fishing",
+                          "equipmentSlots":  [
+                                                 "tool_fishing"
+                                             ],
+                          "namePatterns":  [
+                                               "{theme} Rod",
+                                               "{theme} Rod"
+                                           ],
+                          "themes":  [
+                                         {
+                                             "name":  "Reed"
+                                         },
+                                         {
+                                             "name":  "Bamboo"
+                                         },
+                                         {
+                                             "name":  "Starlit",
+                                             "elementId":  "water"
+                                         }
+                                     ],
+                          "tiers":  [
+                                        {
+                                            "tier":  0,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1,
+                                                              1.5
+                                                          ],
+                                            "durability":  100,
+                                            "weight":  0.8,
+                                            "value":  [
+                                                          25,
+                                                          60
+                                                      ],
+                                            "currency":  "gold"
+                                        },
+                                        {
+                                            "tier":  1,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1.6,
+                                                              2.2
+                                                          ],
+                                            "durability":  180,
+                                            "weight":  0.9,
+                                            "value":  [
+                                                          30,
+                                                          80
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        },
+                                        {
+                                            "tier":  2,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              2.3,
+                                                              3
+                                                          ],
+                                            "durability":  300,
+                                            "weight":  1,
+                                            "value":  [
+                                                          90,
+                                                          240
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        },
+                                        {
+                                            "tier":  3,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              3.1,
+                                                              3.9
+                                                          ],
+                                            "durability":  420,
+                                            "weight":  1.1,
+                                            "value":  [
+                                                          600,
+                                                          1500
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "lantern",
+                          "category":  "tool",
+                          "toolCategory":  "light",
+                          "equipmentSlots":  [
+                                                 "tool_light"
+                                             ],
+                          "namePatterns":  [
+                                               "{theme} Lantern",
+                                               "{theme} Lamp"
+                                           ],
+                          "themes":  [
+                                         {
+                                             "name":  "Oil"
+                                         },
+                                         {
+                                             "name":  "Paper"
+                                         },
+                                         {
+                                             "name":  "Spirit",
+                                             "elementId":  "fire"
+                                         }
+                                     ],
+                          "tiers":  [
+                                        {
+                                            "tier":  0,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1,
+                                                              1.2
+                                                          ],
+                                            "durability":  120,
+                                            "weight":  0.7,
+                                            "value":  [
+                                                          30,
+                                                          70
+                                                      ],
+                                            "currency":  "gold"
+                                        },
+                                        {
+                                            "tier":  1,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1.2,
+                                                              1.5
+                                                          ],
+                                            "durability":  200,
+                                            "weight":  0.7,
+                                            "value":  [
+                                                          35,
+                                                          95
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        },
+                                        {
+                                            "tier":  2,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1.5,
+                                                              1.9
+                                                          ],
+                                            "durability":  320,
+                                            "weight":  0.8,
+                                            "value":  [
+                                                          110,
+                                                          280
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        },
+                                        {
+                                            "tier":  3,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1.9,
+                                                              2.4
+                                                          ],
+                                            "durability":  460,
+                                            "weight":  0.9,
+                                            "value":  [
+                                                          700,
+                                                          1700
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "butchery_knife",
+                          "category":  "tool",
+                          "toolCategory":  "butchery",
+                          "equipmentSlots":  [
+                                                 "tool_butchery"
+                                             ],
+                          "namePatterns":  [
+                                               "{theme} Butcher Knife",
+                                               "{theme} Skinner"
+                                           ],
+                          "themes":  [
+                                         {
+                                             "name":  "Field"
+                                         },
+                                         {
+                                             "name":  "Hunter"
+                                         }
+                                     ],
+                          "tiers":  [
+                                        {
+                                            "tier":  0,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1,
+                                                              1.4
+                                                          ],
+                                            "durability":  110,
+                                            "weight":  0.5,
+                                            "value":  [
+                                                          25,
+                                                          55
+                                                      ],
+                                            "currency":  "gold"
+                                        },
+                                        {
+                                            "tier":  1,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              1.5,
+                                                              2
+                                                          ],
+                                            "durability":  190,
+                                            "weight":  0.5,
+                                            "value":  [
+                                                          30,
+                                                          80
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        },
+                                        {
+                                            "tier":  2,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              2,
+                                                              2.7
+                                                          ],
+                                            "durability":  310,
+                                            "weight":  0.6,
+                                            "value":  [
+                                                          95,
+                                                          250
+                                                      ],
+                                            "currency":  "spirit_stones"
+                                        },
+                                        {
+                                            "tier":  3,
+                                            "variantsPerTheme":  1,
+                                            "toolPower":  [
+                                                              2.7,
+                                                              3.4
+                                                          ],
+                                            "durability":  430,
+                                            "weight":  0.6,
+                                            "value":  [
+                                                          620,
+                                                          1600
                                                       ],
                                             "currency":  "spirit_stones"
                                         }

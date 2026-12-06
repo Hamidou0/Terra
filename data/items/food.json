@@ -415,6 +415,18 @@
                       "tier":  0,
                       "hungerReduction":  48,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "spirit_carp",
+                      "name":  "Spirit Carp",
+                      "category":  "food",
+                      "description":  "A carp shimmering with ambient Qi.",
+                      "stackLimit":  20,
+                      "weight":  0.5,
+                      "value":  36,
+                      "tier":  1,
+                      "hungerReduction":  42,
+                      "currency":  "spirit_stones"
                   }
               ]
 }

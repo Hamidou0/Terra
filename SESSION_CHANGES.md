@@ -1050,3 +1050,8 @@ This file records the changes made during the current implementation session so 
 ## 119. Bench-required crafting stations (field-gear run R1)
 
 - Carried cauldrons no longer enable alchemy anywhere: a bench is required (public alchemist/forge buildings, property fixtures, or ready labs/workshops in the current town). At a bench, your best carried cauldron governs quality and schematic tier; without one, the bench's own vessel sets the tier. No portable stations were added for either domain.
+
+## 120. Field tools: fishing, lanterns, butchery (field-gear run G1)
+
+- New tool slots (fishing/light/butchery) with generated template families (catalogVersion 3, 231 generated items) plus a unique Spirit Lantern in deep-ruin chests and purchasable Spyglasses.
+- Fishing gathers are penalized without a rod and scale with rod tier; dark site depths (room 3+) penalize fighting and chest coin without a working lantern, while the Spirit Lantern deepens shrine rests. Butchery knives add bonus meat yields on hunts and culls; the compass now cuts travel encounters and aids site discovery, and the spyglass aids searching.

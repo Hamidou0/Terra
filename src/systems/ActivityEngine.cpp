@@ -308,6 +308,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             attributeValue / std::max(0.01, balance_.activity.jobAttributeBaseline),
             balance_.activity.jobEfficiencyMinimum, balance_.activity.jobEfficiencyMaximum);
         double toolMultiplier = 1.0;
+        bool hasGatherTool = false;
         if (!resource->toolCategory.empty()) {
             const auto slot = character.inventory.equipmentSlots.find(
                 "tool_" + resource->toolCategory);
@@ -315,6 +316,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                 const auto stack = character.inventory.stackFor(slot->second);
                 const auto tool = stack ? items_.items().find(stack->itemId) : items_.items().end();
                 if (stack && tool != items_.items().end() && stack->durability > 0) {
+                    hasGatherTool = true;
                     toolMultiplier = std::min(1.0 + balance_.activity.toolPayBonusCap,
                         1.0 + tool->second.toolPower * balance_.activity.toolPayBonusPerPoint);
                     stack->durability = std::max(0,
@@ -322,6 +324,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                 }
             }
         }
+        if (resource->toolCategory == "fishing" && !hasGatherTool) toolMultiplier *= 0.4;
         const double hiveFactor = resource->hive ? std::max(1, state.hiveLevel) : 1.0;
         state.gatherAccumulator += resource->abundance * efficiency * toolMultiplier *
             std::max(0.0, state.gatherDepletionFactor) * hiveFactor *

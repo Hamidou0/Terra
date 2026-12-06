@@ -265,6 +265,10 @@
                                              "category":  "pill",
                                              "tier":  3,
                                              "chance":  0.3
+                                         },
+                                         {
+                                             "itemId":  "spirit_lantern",
+                                             "chance":  0.15
                                          }
                                      ]
                        },

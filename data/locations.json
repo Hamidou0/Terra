@@ -94,7 +94,8 @@
                                             {
                                                 "itemId":  "fresh_fish",
                                                 "attribute":  "dexterity",
-                                                "abundance":  1.0
+                                                "abundance":  1.0,
+                                                "toolCategory":  "fishing"
                                             },
                                             {
                                                 "itemId":  "spring_water",
@@ -264,7 +265,14 @@
                                             {
                                                 "itemId":  "fresh_fish",
                                                 "attribute":  "dexterity",
-                                                "abundance":  0.8
+                                                "abundance":  0.8,
+                                                "toolCategory":  "fishing"
+                                            },
+                                            {
+                                                "itemId":  "spirit_carp",
+                                                "attribute":  "dexterity",
+                                                "abundance":  0.7,
+                                                "toolCategory":  "fishing"
                                             }
                                         ],
                           "travelMinutes":  35
