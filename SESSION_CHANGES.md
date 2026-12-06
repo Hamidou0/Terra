@@ -728,3 +728,20 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 66. Event-driven prices, visible town conditions, and a readable Overview
+
+- Town events now move shop prices by item category through configurable demand multipliers (`pulseEventDemandMultipliers` in `data/balance.json`): bandit activity makes pills, weapons, and armor dearer; epidemics raise healing-item prices most; merchant caravans cheapen goods; shortages lift broad prices; festivals lift food slightly. Exact categories fall back to a wildcard multiplier.
+- The numeric price breakdown (base value, scarcity, town demand, reputation) is shown only in Master Mode shop tooltips. Normal play shows the resulting price only, preserving immersion.
+- The World header now carries a persistent town-conditions line for the current town: active event, severity, days remaining, and a qualitative summary of its effects.
+- The Events tab is split into World events and Your actions, and the tab shows an unread count for world events recorded since it was last opened (`GameSession::unreadWorldEvents`).
+- Restyled the Character Sheet Overview tab for both Master Mode and normal play: headed story and ancestry panels, side-by-side vitality/combat stat tables, and hunger/fatigue progress bars with an injury count instead of pipe-separated text lines.
+- Added a tracker line to make town events causal in a later pass (derived from NPC/player actions and world state rather than independent rolls).
+- Added tests for bandit demand raising healing-item prices and for the unread world-event counter.
+
+## 67. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
+- `build\Debug\TerraRPG.exe` launches and remains running.

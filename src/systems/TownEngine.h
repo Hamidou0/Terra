@@ -24,9 +24,19 @@ public:
     int sellPrice(const core::Character& character, const core::ItemDefinition& item) const;
     int buyPrice(const core::Character& character, const core::ItemDefinition& item,
                  int remainingStock, int baseStock) const;
+    // Town-event demand adjustment for an item category in one town.
+    double eventDemandMultiplier(const core::GameState& state, const std::string& townId,
+                                 const core::ItemDefinition& item) const;
+    int buyPrice(const core::GameState& state, const std::string& townId,
+                 const core::Character& character, const core::ItemDefinition& item,
+                 int remainingStock, int baseStock) const;
     int sellPrice(const core::Character& character, const core::ItemDefinition& item,
                   int remainingStock, int baseStock) const;
     core::Price buyPriceQuote(const core::Character& character,
+                              const core::ItemDefinition& item, int remainingStock,
+                              int baseStock) const;
+    core::Price buyPriceQuote(const core::GameState& state, const std::string& townId,
+                              const core::Character& character,
                               const core::ItemDefinition& item, int remainingStock,
                               int baseStock) const;
     core::Price sellPriceQuote(const core::Character& character,

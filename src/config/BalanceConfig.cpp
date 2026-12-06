@@ -270,6 +270,24 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             town.pulseJobPayMultiplierMaximum);
         town.serviceFatigueThreshold = read(townJson, "serviceFatigueThreshold",
             town.serviceFatigueThreshold);
+        town.pulseEventDemandMultipliers.clear();
+        if (townJson.contains("pulseEventDemandMultipliers")) {
+            for (const auto& [kind, categories] :
+                 townJson.at("pulseEventDemandMultipliers").items()) {
+                if (!categories.is_object())
+                    throw std::runtime_error(
+                        "pulseEventDemandMultipliers must be objects: " + kind);
+                std::unordered_map<std::string, double> multipliers;
+                for (const auto& [category, value] : categories.items()) {
+                    const double multiplier = value.get<double>();
+                    if (multiplier <= 0.0 || multiplier > 5.0)
+                        throw std::runtime_error(
+                            "Invalid pulse event demand multiplier: " + kind);
+                    multipliers[category] = multiplier;
+                }
+                town.pulseEventDemandMultipliers[kind] = std::move(multipliers);
+            }
+        }
         if (town.restockIntervalDays <= 0 || town.restockQuantity < 0 ||
             town.reputationDiscountPerPoint < 0.0 || town.maximumReputationDiscount < 0.0 ||
             town.maximumReputationDiscount > 1.0 || town.scarcityPriceScale < 0.0 ||

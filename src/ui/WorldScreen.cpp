@@ -57,6 +57,16 @@ std::string activityLabel(app::GameSession& session, const core::ActivityState& 
     return core::activityKindId(activity.kind);
 }
 
+const char* townEventEffectSummary(const std::string& kind) {
+    if (kind == "bandits") return "Roads are unsafe; guard work pays better and healing/gear cost more.";
+    if (kind == "beast") return "Travel is risky; food and healing supplies cost more.";
+    if (kind == "epidemic") return "Sickness spreads; healing supplies cost more and services may lapse.";
+    if (kind == "shortage") return "Shelves are thinning and prices climb.";
+    if (kind == "merchant") return "A merchant caravan brings fresh stock and better prices.";
+    if (kind == "festival") return "Crowds fill the streets; market goods cost a little more.";
+    return "";
+}
+
 bool isTradeBuilding(const registry::TownBuildingDefinition& building) {
     return building.serviceType == "general_store" || building.serviceType == "armorer" ||
         building.serviceType == "weaponsmith" || building.serviceType == "library" ||
@@ -91,9 +101,14 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             drawOrganizationsTab(session);
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Events")) {
-            drawEventsTab(session);
-            ImGui::EndTabItem();
+        {
+            const std::string eventsLabel = session.unreadWorldEvents() > 0
+                ? "Events (" + std::to_string(session.unreadWorldEvents()) + " new)"
+                : "Events";
+            if (ImGui::BeginTabItem(eventsLabel.c_str())) {
+                drawEventsTab(session);
+                ImGui::EndTabItem();
+            }
         }
         ImGui::EndTabBar();
     }
@@ -139,6 +154,21 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
         static_cast<int>(state.world.npcs.size()), character.goldCoins,
         character.spiritStones);
     if (town) ImGui::TextWrapped("%s", town->description.c_str());
+    {
+        const auto pulseIt = state.townPulse.find(state.currentTownId);
+        if (pulseIt != state.townPulse.end() && !pulseIt->second.activeEventKind.empty() &&
+            state.world.day <= pulseIt->second.eventExpiresDay) {
+            const auto& pulse = pulseIt->second;
+            const long long daysLeft = pulse.eventExpiresDay - state.world.day + 1;
+            const bool harsh = pulse.activeEventKind == "merchant" ||
+                pulse.activeEventKind == "festival";
+            const ImVec4 color = harsh ? ImVec4(0.55f, 0.85f, 0.60f, 1.0f)
+                                       : ImVec4(0.92f, 0.68f, 0.32f, 1.0f);
+            ImGui::TextColored(color, "Town conditions: %s (severity %d, %lld day%s left) — %s",
+                pulse.activeEventMessage.c_str(), pulse.eventSeverity, daysLeft,
+                daysLeft == 1 ? "" : "s", townEventEffectSummary(pulse.activeEventKind));
+        }
+    }
     if (!session.status().empty()) ImGui::TextWrapped("%s", session.status().c_str());
     drawActiveActivity(session);
     ImGui::Separator();
@@ -910,9 +940,29 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 ImGui::TextUnformatted(stockName.empty() ? item->second.name.c_str()
                                                          : stockName.c_str());
                 ImGui::TableNextColumn();
-                const auto price = session.towns().buyPriceQuote(character, item->second,
-                    remaining, session.balance().town.restockQuantity);
+                const auto price = session.towns().buyPriceQuote(state, town.id, character,
+                    item->second, remaining, session.balance().town.restockQuantity);
                 ImGui::Text("%s", core::formatPrice(price).c_str());
+                if (state.masterMode && ImGui::IsItemHovered()) {
+                    const double base = std::max(1, session.balance().town.restockQuantity);
+                    const double scarcity = std::clamp(
+                        (base - std::max(0, remaining)) / base, 0.0, 1.0);
+                    const double scarcityFactor = 1.0 +
+                        scarcity * session.balance().town.scarcityPriceScale;
+                    const double reputationFactor =
+                        1.0 - session.towns().reputationDiscount(character);
+                    const double demandFactor = session.towns().eventDemandMultiplier(
+                        state, town.id, item->second);
+                    ImGui::BeginTooltip();
+                    ImGui::Text("Base value: %d", item->second.value);
+                    ImGui::Text("Shelf scarcity: x%.2f (%d left)", scarcityFactor, remaining);
+                    if (std::abs(demandFactor - 1.0) > 1.0e-9)
+                        ImGui::Text("Town demand: x%.2f", demandFactor);
+                    ImGui::Text("Reputation: x%.2f", reputationFactor);
+                    ImGui::Separator();
+                    ImGui::Text("Total: %s", core::formatPrice(price).c_str());
+                    ImGui::EndTooltip();
+                }
                 ImGui::TableNextColumn();
                 ImGui::Text("%d", remaining);
                 ImGui::TableNextColumn();
@@ -1106,10 +1156,25 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
 void WorldScreen::drawEventsTab(app::GameSession& session) {
     beginScrollableContent("world-events");
     const auto& events = session.events();
-    if (events.empty()) ImGui::TextDisabled("No events recorded yet.");
-    for (auto iterator = events.rbegin(); iterator != events.rend(); ++iterator) {
-        ImGui::BulletText("Day %lld — %s", iterator->day, iterator->message.c_str());
-    }
+    const auto drawSection = [&events](const char* heading, bool worldSection) {
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", heading);
+        bool any = false;
+        for (auto iterator = events.rbegin(); iterator != events.rend(); ++iterator) {
+            const bool isWorld = iterator->type == core::DomainEventType::World;
+            if (isWorld != worldSection) continue;
+            any = true;
+            if (worldSection)
+                ImGui::TextColored(ImVec4(0.92f, 0.68f, 0.32f, 1.0f), "• Day %lld — %s",
+                    iterator->day, iterator->message.c_str());
+            else
+                ImGui::BulletText("Day %lld — %s", iterator->day, iterator->message.c_str());
+        }
+        if (!any) ImGui::TextDisabled("Nothing recorded here yet.");
+        ImGui::Separator();
+    };
+    drawSection("World events", true);
+    drawSection("Your actions", false);
+    session.markWorldEventsRead();
     endScrollableContent();
 }
 

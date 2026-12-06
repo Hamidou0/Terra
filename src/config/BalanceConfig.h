@@ -167,6 +167,10 @@ struct TownBalance {
     double pulseJobPayMultiplierMaximum{1.50};
     // Service keepers refuse work below this limiting fatigue.
     double serviceFatigueThreshold{5.0};
+    // Town-event demand by item category ("*" catches every category).
+    // Bandit roads make medicine and gear dearer; a caravan makes goods cheaper.
+    std::unordered_map<std::string, std::unordered_map<std::string, double>>
+        pulseEventDemandMultipliers;
     // Best organization reputation reduces buy prices and improves sale value.
     double reputationDiscountPerPoint{0.002};
     double maximumReputationDiscount{0.20};

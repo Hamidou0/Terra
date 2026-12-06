@@ -220,6 +220,34 @@ int TownEngine::buyPrice(const core::Character& character, const core::ItemDefin
     return std::max(0, static_cast<int>(std::ceil(price)));
 }
 
+double TownEngine::eventDemandMultiplier(const core::GameState& state,
+                                         const std::string& townId,
+                                         const core::ItemDefinition& item) const {
+    const auto pulse = state.townPulse.find(townId);
+    if (pulse == state.townPulse.end() || pulse->second.activeEventKind.empty() ||
+        state.world.day > pulse->second.eventExpiresDay)
+        return 1.0;
+    const auto kind = balance_.town.pulseEventDemandMultipliers.find(
+        pulse->second.activeEventKind);
+    if (kind == balance_.town.pulseEventDemandMultipliers.end()) return 1.0;
+    const auto exact = kind->second.find(item.category);
+    if (exact != kind->second.end()) return std::clamp(exact->second, 0.05, 5.0);
+    const auto wildcard = kind->second.find("*");
+    return wildcard == kind->second.end() ? 1.0 : std::clamp(wildcard->second, 0.05, 5.0);
+}
+
+int TownEngine::buyPrice(const core::GameState& state, const std::string& townId,
+                         const core::Character& character,
+                         const core::ItemDefinition& item, int remainingStock,
+                         int baseStock) const {
+    const double base = std::max(1, baseStock);
+    const double scarcity = std::clamp((base - std::max(0, remainingStock)) / base, 0.0, 1.0);
+    const double price = item.value * (1.0 - reputationDiscount(character)) *
+        (1.0 + scarcity * balance_.town.scarcityPriceScale) *
+        eventDemandMultiplier(state, townId, item);
+    return std::max(0, static_cast<int>(std::ceil(price)));
+}
+
 int TownEngine::sellPrice(const core::Character& character, const core::ItemDefinition& item,
                           int remainingStock, int baseStock) const {
     const double base = std::max(1, baseStock);
@@ -233,6 +261,15 @@ core::Price TownEngine::buyPriceQuote(const core::Character& character,
                                       const core::ItemDefinition& item,
                                       int remainingStock, int baseStock) const {
     return {buyPrice(character, item, remainingStock, baseStock), item.currency};
+}
+
+core::Price TownEngine::buyPriceQuote(const core::GameState& state,
+                                      const std::string& townId,
+                                      const core::Character& character,
+                                      const core::ItemDefinition& item,
+                                      int remainingStock, int baseStock) const {
+    return {buyPrice(state, townId, character, item, remainingStock, baseStock),
+        item.currency};
 }
 
 core::Price TownEngine::sellPriceQuote(const core::Character& character,
@@ -369,7 +406,7 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         message = definition->name + " is out of stock.";
         return false;
     }
-    const auto price = buyPriceQuote(state.character, *definition, available,
+    const auto price = buyPriceQuote(state, townId, state.character, *definition, available,
         balance_.town.restockQuantity);
     if (!core::pay(state.character, {price.amount, price.currency})) {
         message = "Not enough " + std::string(core::currencyName(price.currency)) + ".";

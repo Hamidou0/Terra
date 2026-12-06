@@ -147,6 +147,9 @@ public:
     void recordEvent(core::DomainEventType type, const std::string& message);
 
     const std::vector<core::DomainEvent>& events() const { return events_; }
+    // World events recorded since the player last opened the Events tab.
+    int unreadWorldEvents() const { return unreadWorldEvents_; }
+    void markWorldEventsRead() { unreadWorldEvents_ = 0; }
     void setStatus(std::string message) { status_ = std::move(message); }
     const std::string& status() const { return status_; }
     bool save(std::string& message);
@@ -190,6 +193,7 @@ private:
     systems::CraftingEngine craftingEngine_;
     systems::CraftingKnowledgeEngine craftingKnowledge_;
     std::vector<core::DomainEvent> events_;
+    int unreadWorldEvents_{0};
     SparringSetup sparringSetup_;
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;

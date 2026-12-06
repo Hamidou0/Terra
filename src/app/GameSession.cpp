@@ -52,6 +52,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
 void GameSession::resetForNewGame() {
     state_ = core::GameState{};
     events_.clear();
+    unreadWorldEvents_ = 0;
     status_.clear();
     sparringSetup_ = SparringSetup{};
     activityInterruptRequested_ = false;
@@ -63,6 +64,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
                                bool masterMode) {
     state_ = core::GameState{};
     events_.clear();
+    unreadWorldEvents_ = 0;
     sparringSetup_ = SparringSetup{};
     progression_.beginCombatEncounter();
     state_.hasCharacter = true;
@@ -92,6 +94,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
 
 void GameSession::recordEvent(core::DomainEventType type, const std::string& message) {
     events_.push_back({state_.world.day, type, message});
+    if (type == core::DomainEventType::World) ++unreadWorldEvents_;
     if (events_.size() > 200) events_.erase(events_.begin(), events_.begin() + 50);
 }
 

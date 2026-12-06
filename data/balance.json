@@ -156,7 +156,15 @@
     "pulseStockSaleChanceAt25kPopulation": 0.25,
     "pulseJobPayMultiplierMinimum": 0.80,
     "pulseJobPayMultiplierMaximum": 1.50,
-    "serviceFatigueThreshold": 5.0
+    "serviceFatigueThreshold": 5.0,
+    "pulseEventDemandMultipliers": {
+      "bandits": { "pill": 1.25, "weapon": 1.15, "armor": 1.20, "food": 1.10, "tool": 1.05 },
+      "beast": { "food": 1.20, "pill": 1.10, "material": 1.05 },
+      "epidemic": { "pill": 1.50, "ingredient": 1.20, "material": 1.10 },
+      "shortage": { "*": 1.15, "pill": 1.25, "food": 1.20 },
+      "merchant": { "*": 0.90 },
+      "festival": { "*": 1.05, "food": 1.15 }
+    }
   },
   "equipment": {
     "repairMinimumCost": 1.0,

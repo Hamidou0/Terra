@@ -1440,6 +1440,40 @@ int main() {
         const double boostedPay = runHaulingHour(2.0);
         check(basePay > 0.0 && boostedPay > basePay * 1.9 && boostedPay < basePay * 2.1,
             "job pay multiplier scales hourly payouts");
+
+        // Town events move shop prices by item category.
+        terra::core::GameState priceState;
+        priceState.character = pulseState.character;
+        const auto& healingPill = fixture.items.items().at("healing_pill");
+        const int calmPrice = pulseTowns.buyPrice(priceState, "green_river_town",
+            priceState.character, healingPill,
+            pulseBalance.town.restockQuantity, pulseBalance.town.restockQuantity);
+        terra::core::TownPulseState bandits;
+        bandits.activeEventKind = "bandits";
+        bandits.eventSeverity = 2;
+        bandits.eventExpiresDay = 5;
+        priceState.townPulse["green_river_town"] = bandits;
+        checkNear(pulseTowns.eventDemandMultiplier(priceState, "green_river_town",
+                healingPill),
+            1.25, 1.0e-9, "bandit demand multiplier applies to healing items");
+        const int banditPrice = pulseTowns.buyPrice(priceState, "green_river_town",
+            priceState.character, healingPill,
+            pulseBalance.town.restockQuantity, pulseBalance.town.restockQuantity);
+        check(banditPrice > calmPrice, "bandit activity raises healing item prices");
+
+        // World events stay unread until the player opens them.
+        terra::app::GameSession eventSession(data, fixture.items, fixture.balance);
+        eventSession.beginNewGame(pulseState.character);
+        check(eventSession.unreadWorldEvents() == 0,
+            "new game starts with no unread world events");
+        terra::core::Command passDay;
+        passDay.type = terra::core::CommandType::AdvanceDay;
+        eventSession.execute(passDay);
+        check(eventSession.unreadWorldEvents() > 0,
+            "passing a day records unread world events");
+        eventSession.markWorldEventsRead();
+        check(eventSession.unreadWorldEvents() == 0,
+            "opening world events clears the unread count");
     }
 
     // Town data, service schedules, buying, selling, meals, and lodging.
