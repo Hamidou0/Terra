@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Economy.h"
+
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -130,6 +132,7 @@ struct OutputFamilyDefinition {
     std::string id;
     std::string name;
     std::string category; // consumable, weapon, armor, material, byproduct
+    Currency currency{Currency::SpiritStones};
     std::vector<std::string> properties;
     double maximumQualityBonus{0.25};
     double baseDurability{0.0};
@@ -141,6 +144,7 @@ struct SchematicDefinition {
     std::string name;
     std::string family;
     std::string outputTemplate;
+    Currency currency{Currency::SpiritStones};
     int tier{0};
     double difficulty{10.0};
     std::string requiredSkill{"alchemy"};
@@ -191,6 +195,7 @@ struct CraftedItemInstance {
     int tier{0};
     std::string rarity{"common"};
     int value{0};
+    Currency currency{Currency::SpiritStones};
     std::unordered_map<std::string, double> attributeRequirements;
     std::string name;
     std::string qualityGrade;

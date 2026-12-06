@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 namespace terra::systems {
 namespace {
@@ -35,13 +36,132 @@ const core::ItemDefinition* TownEngine::item(const std::string& itemId) const {
 void TownEngine::ensureStock(core::GameState& state) const {
     for (const auto& town : data_.towns()) {
         auto& townStock = state.townStock[town.id];
+        const int baseQuantity = std::max(1, balance_.town.restockQuantity);
+        std::set<std::string> validKeys;
         for (const auto& building : town.buildings) {
             for (const auto& itemId : building.stockItemIds) {
                 const std::string key = stockKey(building.id, itemId);
-                if (!townStock.contains(key)) townStock[key] = 3;
+                validKeys.insert(key);
+                if (!townStock.contains(key)) townStock[key] = baseQuantity;
             }
         }
+        for (auto it = townStock.begin(); it != townStock.end();) {
+            if (!validKeys.contains(it->first)) it = townStock.erase(it);
+            else ++it;
+        }
     }
+    ensureExchange(state);
+}
+
+void TownEngine::ensureExchange(core::GameState& state) const {
+    for (const auto& town : data_.towns()) {
+        const auto* tier = data_.townTier(town.tierId);
+        if (!tier || !tier->exchange.enabled) continue;
+        auto& exchange = state.townExchange[town.id];
+        if (exchange.goldReserve <= 0 && exchange.spiritStonesAvailable <= 0) {
+            exchange.spiritStonesAvailable = tier->exchange.spiritStoneStock;
+            exchange.goldReserve = tier->exchange.goldReserve;
+            exchange.lastRestockDay = static_cast<long long>(state.world.day);
+        }
+    }
+}
+
+core::Price TownEngine::exchangeBuyPrice(const core::GameState& state,
+                                         const std::string& townId) const {
+    (void)state;
+    const auto* town = this->town(townId);
+    const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
+    if (!tier || !tier->exchange.enabled)
+        return {0, core::Currency::Gold};
+    const double raw = static_cast<double>(balance_.exchange.goldPerSpiritStone) *
+        (1.0 + tier->exchange.buyPremium);
+    return {std::max(1, static_cast<int>(std::ceil(raw))), core::Currency::Gold};
+}
+
+core::Price TownEngine::exchangeSellPrice(const core::GameState& state,
+                                          const std::string& townId) const {
+    (void)state;
+    const auto* town = this->town(townId);
+    const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
+    if (!tier || !tier->exchange.enabled)
+        return {0, core::Currency::Gold};
+    const double raw = static_cast<double>(balance_.exchange.goldPerSpiritStone) *
+        (1.0 - tier->exchange.sellDiscount);
+    return {std::max(0, static_cast<int>(std::floor(raw))), core::Currency::Gold};
+}
+
+bool TownEngine::buySpiritStones(core::GameState& state, const std::string& townId, int stones,
+                                 std::string& message) const {
+    if (stones <= 0) {
+        message = "Choose a positive number of spirit stones.";
+        return false;
+    }
+    if (stones > balance_.exchange.maximumStonesPerTransaction) {
+        message = "That exceeds the exchange's per-transaction limit.";
+        return false;
+    }
+    const auto* town = this->town(townId);
+    const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
+    if (!town || !tier || !tier->exchange.enabled) {
+        message = "There is no spirit-stone exchange in this town.";
+        return false;
+    }
+    ensureExchange(state);
+    auto& exchange = state.townExchange[townId];
+    if (exchange.spiritStonesAvailable < stones) {
+        message = "The exchange does not have that many spirit stones available.";
+        return false;
+    }
+    const int price = exchangeBuyPrice(state, townId).amount;
+    const int cost = price * stones;
+    if (state.character.goldCoins < cost) {
+        message = "Not enough gold for that exchange.";
+        return false;
+    }
+    state.character.goldCoins -= cost;
+    state.character.spiritStones += stones;
+    exchange.spiritStonesAvailable -= stones;
+    exchange.goldReserve += cost;
+    message = "Bought " + std::to_string(stones) + " spirit stones for " +
+        std::to_string(cost) + " gold.";
+    return true;
+}
+
+bool TownEngine::sellSpiritStones(core::GameState& state, const std::string& townId, int stones,
+                                  std::string& message) const {
+    if (stones <= 0) {
+        message = "Choose a positive number of spirit stones.";
+        return false;
+    }
+    if (stones > balance_.exchange.maximumStonesPerTransaction) {
+        message = "That exceeds the exchange's per-transaction limit.";
+        return false;
+    }
+    const auto* town = this->town(townId);
+    const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
+    if (!town || !tier || !tier->exchange.enabled) {
+        message = "There is no spirit-stone exchange in this town.";
+        return false;
+    }
+    if (state.character.spiritStones < stones) {
+        message = "You do not have that many spirit stones.";
+        return false;
+    }
+    ensureExchange(state);
+    auto& exchange = state.townExchange[townId];
+    const int payoutPerStone = exchangeSellPrice(state, townId).amount;
+    const int payout = payoutPerStone * stones;
+    if (exchange.goldReserve < payout) {
+        message = "The exchange does not have enough gold reserve for that sale.";
+        return false;
+    }
+    state.character.spiritStones -= stones;
+    state.character.goldCoins += payout;
+    exchange.spiritStonesAvailable += stones;
+    exchange.goldReserve -= payout;
+    message = "Sold " + std::to_string(stones) + " spirit stones for " +
+        std::to_string(payout) + " gold.";
+    return true;
 }
 
 bool TownEngine::restockIfDue(core::GameState& state) const {
@@ -59,6 +179,15 @@ bool TownEngine::restockIfDue(core::GameState& state) const {
         }
     }
     state.townLastRestockDay = static_cast<int>(state.world.day);
+    for (const auto& town : data_.towns()) {
+        const auto* tier = data_.townTier(town.tierId);
+        if (!tier || !tier->exchange.enabled) continue;
+        auto& exchange = state.townExchange[town.id];
+        if (state.world.day - exchange.lastRestockDay < tier->exchange.restockDays) continue;
+        exchange.spiritStonesAvailable = tier->exchange.spiritStoneStock;
+        exchange.goldReserve = tier->exchange.goldReserve;
+        exchange.lastRestockDay = static_cast<long long>(state.world.day);
+    }
     return true;
 }
 
@@ -88,7 +217,7 @@ int TownEngine::buyPrice(const core::Character& character, const core::ItemDefin
     const double scarcity = std::clamp((base - std::max(0, remainingStock)) / base, 0.0, 1.0);
     const double price = item.value * (1.0 - reputationDiscount(character)) *
         (1.0 + scarcity * balance_.town.scarcityPriceScale);
-    return std::max(0, static_cast<int>(std::lround(price)));
+    return std::max(0, static_cast<int>(std::ceil(price)));
 }
 
 int TownEngine::sellPrice(const core::Character& character, const core::ItemDefinition& item,
@@ -97,7 +226,18 @@ int TownEngine::sellPrice(const core::Character& character, const core::ItemDefi
     const double abundance = std::clamp(std::max(0, remainingStock) / base, 0.0, 1.0);
     const double price = (item.value / 2.0) * (1.0 + reputationDiscount(character)) *
         (1.0 - abundance * balance_.town.abundanceSellScale);
-    return std::max(0, static_cast<int>(std::lround(price)));
+    return std::max(0, static_cast<int>(std::floor(price)));
+}
+
+core::Price TownEngine::buyPriceQuote(const core::Character& character,
+                                      const core::ItemDefinition& item,
+                                      int remainingStock, int baseStock) const {
+    return {buyPrice(character, item, remainingStock, baseStock), item.currency};
+}
+
+core::Price TownEngine::sellPriceQuote(const core::Character& character,
+                                       const core::ItemDefinition& item) const {
+    return {sellPrice(character, item), item.currency};
 }
 
 int TownEngine::currentHour(const core::GameState& state) const {
@@ -130,6 +270,12 @@ std::vector<std::string> TownEngine::activityIdsForBuilding(
     for (const auto& activityId : building->activityIds) {
         if (std::find(result.begin(), result.end(), activityId) == result.end())
             result.push_back(activityId);
+    }
+    if (building->serviceType == "town_hall") {
+        for (const auto& activityId : town.jobBoardActivityIds) {
+            if (std::find(result.begin(), result.end(), activityId) == result.end())
+                result.push_back(activityId);
+        }
     }
     return result;
 }
@@ -202,6 +348,11 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         message = "That item is not registered.";
         return false;
     }
+    if (std::find(building->acceptedCurrencies.begin(), building->acceptedCurrencies.end(),
+            definition->currency) == building->acceptedCurrencies.end()) {
+        message = "This merchant does not trade in " + std::string(core::currencyName(definition->currency)) + " goods.";
+        return false;
+    }
     ensureStock(state);
     const std::string key = stockKey(buildingId, itemId);
     int& available = state.townStock[townId][key];
@@ -209,20 +360,19 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         message = definition->name + " is out of stock.";
         return false;
     }
-    const int price = buyPrice(state.character, *definition, available,
+    const auto price = buyPriceQuote(state.character, *definition, available,
         balance_.town.restockQuantity);
-    if (state.character.spiritStones < price) {
-        message = "Not enough spirit stones.";
+    if (!core::pay(state.character, {price.amount, price.currency})) {
+        message = "Not enough " + std::string(core::currencyName(price.currency)) + ".";
         return false;
     }
     if (!state.character.inventory.add(*definition, 1)) {
+        core::credit(state.character, {price.amount, price.currency});
         message = "The pack cannot hold " + definition->name + ".";
         return false;
     }
-    state.character.spiritStones -= price;
     --available;
-    message = "Bought " + definition->name + " for " + std::to_string(price) +
-        " spirit stones.";
+    message = "Bought " + definition->name + " for " + core::formatPrice(price) + ".";
     return true;
 }
 
@@ -258,10 +408,67 @@ bool TownEngine::sell(core::Character& character, const std::string& identifier,
         message = "Not enough of that item to sell.";
         return false;
     }
-    const int gained = sellPrice(character, *definition) * soldQuantity;
-    character.spiritStones += gained;
+    const auto gained = sellPriceQuote(character, *definition);
+    core::credit(character, {gained.amount * soldQuantity, gained.currency});
     message = "Sold " + std::to_string(soldQuantity) + "x " + definition->name + " for " +
-        std::to_string(gained) + " spirit stones.";
+        core::formatCurrency({gained.amount * soldQuantity, gained.currency}) + ".";
+    return true;
+}
+
+bool TownEngine::sell(core::GameState& state, const std::string& townId,
+                      const std::string& buildingId, const std::string& identifier,
+                      int quantity, std::string& message) const {
+    if (quantity <= 0) {
+        message = "Choose a positive quantity.";
+        return false;
+    }
+    const auto* town = this->town(townId);
+    if (!town) {
+        message = "Unknown town.";
+        return false;
+    }
+    const auto* building = findBuilding(*town, buildingId);
+    if (!building) {
+        message = "That merchant is not available.";
+        return false;
+    }
+    const core::InventoryStack* target = state.character.inventory.stackFor(identifier);
+    if (!target) {
+        message = "That item is not in the inventory.";
+        return false;
+    }
+    for (const auto& [slot, equippedId] : state.character.inventory.equipmentSlots) {
+        (void)slot;
+        if (equippedId == identifier || equippedId == target->itemId) {
+            message = "Unequip that item before selling it.";
+            return false;
+        }
+    }
+    const auto* definition = item(target->itemId);
+    if (!definition) {
+        message = "That item is not registered.";
+        return false;
+    }
+    if (std::find(building->acceptedCurrencies.begin(), building->acceptedCurrencies.end(),
+            definition->currency) == building->acceptedCurrencies.end()) {
+        message = "This merchant does not buy " +
+            std::string(core::currencyName(definition->currency)) + " goods.";
+        return false;
+    }
+    const bool isInstance = !target->instanceId.empty();
+    const int soldQuantity = isInstance ? 1 : quantity;
+    const bool removed = isInstance
+        ? state.character.inventory.removeInstance(target->instanceId, target->itemId,
+            definition->weight)
+        : state.character.inventory.remove(target->itemId, quantity, definition->weight);
+    if (!removed) {
+        message = "Not enough of that item to sell.";
+        return false;
+    }
+    const auto gained = sellPriceQuote(state.character, *definition);
+    core::credit(state.character, {gained.amount * soldQuantity, gained.currency});
+    message = "Sold " + std::to_string(soldQuantity) + "x " + definition->name + " for " +
+        core::formatCurrency({gained.amount * soldQuantity, gained.currency}) + ".";
     return true;
 }
 
@@ -282,18 +489,22 @@ bool TownEngine::buyMeal(core::GameState& state, const std::string& townId,
         message = "That is not a tavern.";
         return false;
     }
-    if (state.character.spiritStones < building->mealPrice) {
-        message = "Not enough spirit stones for a meal.";
+    const core::CurrencyAmount mealCost{static_cast<int>(std::lround(building->mealPrice)),
+        building->mealCurrency};
+    if (!core::pay(state.character, mealCost)) {
+        message = "Not enough " + std::string(core::currencyName(building->mealCurrency)) +
+            " for a meal.";
         return false;
     }
     if (!building->mealItemId.empty() && !item(building->mealItemId)) {
+        core::credit(state.character, mealCost);
         message = "The meal is unavailable.";
         return false;
     }
-    state.character.spiritStones -= static_cast<int>(std::lround(building->mealPrice));
     state.character.needs.hunger = std::clamp(state.character.needs.hunger -
         building->mealHungerReduction, 0.0, 100.0);
-    message = "Ate a meal; hunger reduced by " + std::to_string(building->mealHungerReduction) + ".";
+    message = "Ate a meal for " + core::formatCurrency(mealCost) + "; hunger reduced by " +
+        std::to_string(building->mealHungerReduction) + ".";
     return true;
 }
 
@@ -315,12 +526,15 @@ bool TownEngine::buyLodging(core::GameState& state, const std::string& townId,
         return false;
     }
     if (hours <= 0) hours = building->lodgingHours;
-    if (state.character.spiritStones < building->lodgingPrice) {
-        message = "Not enough spirit stones for lodging.";
+    const core::CurrencyAmount lodgingCost{static_cast<int>(std::lround(building->lodgingPrice)),
+        building->lodgingCurrency};
+    if (!core::pay(state.character, lodgingCost)) {
+        message = "Not enough " + std::string(core::currencyName(building->lodgingCurrency)) +
+            " for lodging.";
         return false;
     }
-    state.character.spiritStones -= static_cast<int>(std::lround(building->lodgingPrice));
-    message = "Lodging paid for " + std::to_string(hours) + " hours.";
+    message = "Lodging paid for " + std::to_string(hours) + " hours (" +
+        core::formatCurrency(lodgingCost) + ").";
     return true;
 }
 

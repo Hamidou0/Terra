@@ -26,6 +26,11 @@ public:
                  int remainingStock, int baseStock) const;
     int sellPrice(const core::Character& character, const core::ItemDefinition& item,
                   int remainingStock, int baseStock) const;
+    core::Price buyPriceQuote(const core::Character& character,
+                              const core::ItemDefinition& item, int remainingStock,
+                              int baseStock) const;
+    core::Price sellPriceQuote(const core::Character& character,
+                               const core::ItemDefinition& item) const;
     bool serviceAvailable(const core::GameState& state, const registry::TownDefinition& town,
                           const std::string& buildingId, std::string& reason) const;
     const registry::TownBuildingDefinition* townBuilding(const registry::TownDefinition& town,
@@ -41,10 +46,19 @@ public:
              const std::string& itemId, std::string& message) const;
     bool sell(core::Character& character, const std::string& itemId, int quantity,
               std::string& message) const;
+    bool sell(core::GameState& state, const std::string& townId, const std::string& buildingId,
+              const std::string& itemId, int quantity, std::string& message) const;
     bool buyMeal(core::GameState& state, const std::string& townId,
                  const std::string& buildingId, std::string& message) const;
     bool buyLodging(core::GameState& state, const std::string& townId,
                     const std::string& buildingId, int hours, std::string& message) const;
+    void ensureExchange(core::GameState& state) const;
+    core::Price exchangeBuyPrice(const core::GameState& state, const std::string& townId) const;
+    core::Price exchangeSellPrice(const core::GameState& state, const std::string& townId) const;
+    bool buySpiritStones(core::GameState& state, const std::string& townId, int stones,
+                         std::string& message) const;
+    bool sellSpiritStones(core::GameState& state, const std::string& townId, int stones,
+                          std::string& message) const;
 
 private:
     const core::ItemDefinition* item(const std::string& itemId) const;

@@ -36,6 +36,7 @@ public:
     const std::vector<BuildingDefinition>& buildings() const { return buildings_; }
     const std::vector<WorldTemplateDefinition>& worldTemplates() const { return worldTemplates_; }
     const std::vector<TownDefinition>& towns() const { return towns_; }
+    const std::vector<TownTierDefinition>& townTiers() const { return townTiers_; }
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
     const CraftingRegistry& crafting() const { return crafting_; }
@@ -44,6 +45,7 @@ public:
     const MethodDefinition* method(const std::string& id) const;
     const TechniqueDefinition* technique(const std::string& id) const;
     const CombatStyleDefinition* combatStyle(const std::string& id) const;
+    const TownTierDefinition* townTier(const std::string& id) const;
     const GradeDefinition* grade(const std::string& id) const;
     const RaceDefinition* race(const std::string& id) const;
     const ElementDefinition* element(const std::string& id) const;
@@ -66,6 +68,7 @@ private:
     std::vector<RecipeDefinition> recipes_;
     std::vector<BuildingDefinition> buildings_;
     std::vector<WorldTemplateDefinition> worldTemplates_;
+    std::vector<TownTierDefinition> townTiers_;
     std::vector<TownDefinition> towns_;
     SpiritualRootRules spiritualRootRules_;
     std::vector<RealmDefinition> realms_;

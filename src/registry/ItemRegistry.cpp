@@ -22,7 +22,12 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
             item.stackLimit = entry.value("stackLimit", 1);
             item.weight = entry.value("weight", 0.0);
             item.value = entry.value("value", 0);
+            item.currency = terra::core::currencyFromId(
+                entry.value("currency", std::string{"gold"}));
             item.tier = entry.value("tier", 0);
+            item.toolCategory = entry.value("toolCategory", std::string{});
+            item.toolPower = entry.value("toolPower", 1.0);
+            item.toolWearPerHour = entry.value("toolWearPerHour", 1);
             item.rarity = entry.value("rarity", std::string{"common"});
             item.studyHours = entry.value("studyHours", 0.0);
             if (entry.contains("knowledgeListIds"))
@@ -72,7 +77,8 @@ bool ItemRegistry::load(const std::string& path, std::string& error) {
                 item.soulDamage < 0.0 || item.physicalReductionPercent < 0.0 ||
                 item.soulReductionPercent < 0.0 || item.absorptionCap < 0.0 ||
                 item.maximumDurability <= 0 || item.hungerReduction < 0.0 ||
-                item.runeSlots < 0 || item.scalingPerPoint < 0.0)
+                item.runeSlots < 0 || item.scalingPerPoint < 0.0 ||
+                item.toolPower < 0.0 || item.toolWearPerHour < 0)
                 throw std::runtime_error("Invalid item definition: " + item.id);
             if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
             if (!loaded.emplace(item.id, std::move(item)).second)

@@ -171,6 +171,8 @@ struct ActivityBalance {
     // Per-hour chance for a configured world-event interruption. Zero keeps
     // activities deterministic unless an explicit event interrupt is raised.
     double interruptionChancePerHour{0.0};
+    double toolPayBonusPerPoint{0.10};
+    double toolPayBonusCap{0.50};
 };
 
 struct AffinityBalance {
@@ -200,6 +202,11 @@ struct TechniqueBalance {
     // Use/training can evolve a technique to this rank. Higher ranks require
     // manual or authored content and are intentionally not automatic.
     int maxRankFromUse{2};
+};
+
+struct ExchangeBalance {
+    int goldPerSpiritStone{10000};
+    int maximumStonesPerTransaction{100};
 };
 
 struct CombatStyleBalance {
@@ -298,6 +305,7 @@ struct BalanceConfig {
     ActivityBalance activity;
     AffinityBalance affinity;
     TechniqueBalance technique;
+    ExchangeBalance exchange;
     CombatStyleBalance combatStyle;
     CombatBalance combat;
     DerivedStatBalance derived;

@@ -20,6 +20,7 @@ struct Npc {
     std::unordered_map<std::string, int> combatStyleLevels;
     std::string fightingGroup;
     std::string combatAiTier{"trained"};
+    int realmTier{0};
     // Activities this NPC personally offers.
     std::vector<std::string> offeredActivityIds;
     std::string workplaceId;

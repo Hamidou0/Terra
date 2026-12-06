@@ -29,6 +29,8 @@ enum class CommandType {
     SellItem,
     TavernMeal,
     TavernLodge,
+    ExchangeGoldForSpiritStones,
+    ExchangeSpiritStonesForGold,
     TravelToTown,
     MasterAdjustQi,
     CraftItem,

@@ -4,6 +4,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -78,6 +79,10 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             drawTownTab(session, screen);
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem("Town Hall")) {
+            drawTownHallTab(session);
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Travel")) {
             drawTravelTab(session);
             ImGui::EndTabItem();
@@ -123,7 +128,11 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
     if (town) {
         ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", town->name.c_str());
         ImGui::SameLine();
-        ImGui::TextDisabled("— local hour %02d:00", session.towns().currentHour(state));
+        const auto* tier = session.data().townTier(town->tierId);
+        if (tier) ImGui::TextDisabled("— %s · spirit stones: %s",
+            tier->name.c_str(), tier->spiritStoneAccess.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("| local hour %02d:00", session.towns().currentHour(state));
     }
     ImGui::Text("Day %lld %02d:%02d | Age %d | %d NPCs | Gold %d | Spirit Stones %d",
         state.world.day, clockHour, clockMinute, character.age,
@@ -201,6 +210,105 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     drawPeoplePanel(session, *town, height);
 }
 
+void WorldScreen::drawTownHallTab(app::GameSession& session) {
+    beginScrollableContent("world-town-hall");
+    const auto& state = session.state();
+    const auto* town = session.towns().town(state.currentTownId);
+    if (!town) {
+        ImGui::TextDisabled("No town hall is available here.");
+        endScrollableContent();
+        return;
+    }
+    const auto* tier = session.data().townTier(town->tierId);
+    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s — Town Hall", town->name.c_str());
+    if (tier) {
+        ImGui::TextDisabled("%s · population %d · spirit stones: %s", tier->name.c_str(),
+            town->population, tier->spiritStoneAccess.c_str());
+    }
+    ImGui::Separator();
+    ImGui::Text("Civic postings");
+    const auto townHall = std::find_if(town->buildings.begin(), town->buildings.end(),
+        [](const auto& building) { return building.serviceType == "town_hall"; });
+    if (townHall == town->buildings.end()) {
+        ImGui::TextDisabled("This town has no town hall building.");
+    } else {
+        for (const auto& activityId : town->jobBoardActivityIds)
+            drawActivityOffer(session, activityId, townHall->id, "", true, "", false);
+    }
+
+    ImGui::Separator();
+    ImGui::Text("Personal postings");
+    bool anyPersonal = false;
+    std::set<std::string> seen;
+    for (const auto& activityId : town->jobBoardActivityIds) seen.insert(activityId);
+    for (const auto& npc : town->npcs) {
+        if (npc.offeredActivityIds.empty()) continue;
+        const auto* npcState = findNpc(state, npc.id);
+        const bool working = npcState && session.towns().npcWorking(state, *npcState);
+        for (const auto& activityId : npc.offeredActivityIds) {
+            if (seen.contains(activityId)) continue;
+            seen.insert(activityId);
+            anyPersonal = true;
+            ImGui::PushID((npc.id + activityId).c_str());
+            ImGui::Text("%s — %s", npc.name.c_str(), npc.occupation.c_str());
+            ImGui::PopID();
+            drawActivityOffer(session, activityId, "", npc.id, working,
+                working ? "" : "The employer is away.", false);
+        }
+    }
+    if (!anyPersonal) ImGui::TextDisabled("No personal jobs are posted right now.");
+    endScrollableContent();
+}
+
+void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDefinition& town,
+                               const registry::TownBuildingDefinition& building, bool available) {
+    const auto& balance = session.balance();
+    const auto* tier = session.data().townTier(town.tierId);
+    if (!tier || !tier->exchange.enabled) {
+        ImGui::TextDisabled("There is no spirit-stone exchange in this town.");
+        return;
+    }
+    session.towns().ensureExchange(session.state());
+    const auto& exchange = session.state().townExchange[town.id];
+    const auto buy = session.towns().exchangeBuyPrice(session.state(), town.id);
+    const auto sell = session.towns().exchangeSellPrice(session.state(), town.id);
+    ImGui::TextDisabled("Baseline: 1 spirit stone = %d gold",
+        balance.exchange.goldPerSpiritStone);
+    ImGui::Text("Buy: %s / stone | Sell: %s / stone",
+        core::formatPrice(buy).c_str(), core::formatPrice(sell).c_str());
+    ImGui::Text("Stones available: %d | Gold reserve: %d", exchange.spiritStonesAvailable,
+        exchange.goldReserve);
+    ImGui::SetNextItemWidth(140.0f);
+    ImGui::InputInt("Spirit stones", &exchangeStones_);
+    exchangeStones_ = std::clamp(exchangeStones_, 1,
+        std::max(1, balance.exchange.maximumStonesPerTransaction));
+    ImGui::Text("Buy cost: %d gold | Sell payout: %d gold",
+        buy.amount * exchangeStones_, sell.amount * exchangeStones_);
+    ImGui::BeginDisabled(!available || exchange.spiritStonesAvailable < exchangeStones_ ||
+        session.character().goldCoins < buy.amount * exchangeStones_);
+    if (ImGui::Button(("Buy stones##" + building.id).c_str())) {
+        core::Command command;
+        command.type = core::CommandType::ExchangeGoldForSpiritStones;
+        command.locationId = town.id;
+        command.amount = static_cast<double>(exchangeStones_);
+        const auto result = session.execute(command);
+        session.setStatus(result.message);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!available || session.character().spiritStones < exchangeStones_ ||
+        exchange.goldReserve < sell.amount * exchangeStones_);
+    if (ImGui::Button(("Sell stones##" + building.id).c_str())) {
+        core::Command command;
+        command.type = core::CommandType::ExchangeSpiritStonesForGold;
+        command.locationId = town.id;
+        command.amount = static_cast<double>(exchangeStones_);
+        const auto result = session.execute(command);
+        session.setStatus(result.message);
+    }
+    ImGui::EndDisabled();
+}
+
 void WorldScreen::drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
                                    float width, float height) {
     ImGui::BeginChild("world-town-buildings", ImVec2(width, height), ImGuiChildFlags_Borders,
@@ -263,9 +371,10 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     ImGui::Separator();
 
     if (building->serviceType == "tavern") {
-        ImGui::TextDisabled("Meal: %.0f stones, hunger -%.0f | Lodging: %.0f stones / %d h",
-            building->mealPrice, building->mealHungerReduction, building->lodgingPrice,
-            building->lodgingHours);
+        ImGui::TextDisabled("Meal: %.0f %s, hunger -%.0f | Lodging: %.0f %s / %d h",
+            building->mealPrice, core::currencyName(building->mealCurrency),
+            building->mealHungerReduction, building->lodgingPrice,
+            core::currencyName(building->lodgingCurrency), building->lodgingHours);
         ImGui::BeginDisabled(!available);
         if (ImGui::Button(("Buy meal##" + building->id).c_str())) {
             core::Command command;
@@ -288,10 +397,18 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         ImGui::EndDisabled();
     } else if (building->serviceType == "training_arena") {
         drawTrainingArena(session, screen, town, *building, keeper, available);
+    } else if (building->serviceType == "exchange") {
+        drawExchange(session, town, *building, available);
+    } else if (building->serviceType == "town_hall") {
+        ImGui::TextDisabled("The full civic and personal job board is available in the Town Hall tab.");
     } else if (!building->stockItemIds.empty()) {
         drawShopServices(session, town, *building, available);
     }
 
+    if (building->serviceType == "town_hall") {
+        ImGui::EndChild();
+        return;
+    }
     const auto activityIds = session.towns().activityIdsForBuilding(town, building->id);
     if (!activityIds.empty()) {
         ImGui::Separator();
@@ -325,10 +442,18 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
         working ? "present" : "away");
     if (!trainer->dialogue.empty()) ImGui::TextDisabled("\"%s\"", trainer->dialogue.c_str());
 
+    const auto* trainerDefinition = session.towns().townNpc(town, trainer->persistentId);
     std::vector<std::string> styleIds;
-    for (const auto& [styleId, level] : trainer->combatStyleLevels) {
-        (void)level;
-        styleIds.push_back(styleId);
+    if (trainerDefinition) {
+        for (const auto& offer : trainerDefinition->combatStyleOffers)
+            if (std::find(styleIds.begin(), styleIds.end(), offer.styleId) == styleIds.end())
+                styleIds.push_back(offer.styleId);
+    }
+    if (styleIds.empty()) {
+        for (const auto& [styleId, level] : trainer->combatStyleLevels) {
+            (void)level;
+            styleIds.push_back(styleId);
+        }
     }
     std::sort(styleIds.begin(), styleIds.end(), [&session](const auto& a, const auto& b) {
         const auto* styleA = session.data().combatStyle(a);
@@ -357,8 +482,17 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
         selectedArenaStyleId_ = styleIds[static_cast<std::size_t>(styleIndex)];
 
     const auto* style = session.data().combatStyle(selectedArenaStyleId_);
-    const int trainerCap = trainer->combatStyleLevels.contains(selectedArenaStyleId_)
-        ? trainer->combatStyleLevels.at(selectedArenaStyleId_) : 0;
+    const registry::CombatStyleTrainingOffer* offer = nullptr;
+    if (trainerDefinition) {
+        for (const auto& candidate : trainerDefinition->combatStyleOffers)
+            if (candidate.styleId == selectedArenaStyleId_) {
+                offer = &candidate;
+                break;
+            }
+    }
+    const int trainerCap = offer ? offer->maximumRank
+        : (trainer->combatStyleLevels.contains(selectedArenaStyleId_)
+            ? trainer->combatStyleLevels.at(selectedArenaStyleId_) : 0);
     if (!style || trainerCap <= 0) {
         ImGui::TextDisabled("That style is not taught here.");
         return;
@@ -383,6 +517,11 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
         style->bonusPerLevel.damage * level * 100.0, style->bonusPerLevel.speed * level * 100.0,
         style->bonusPerLevel.physicalDefense * level * 100.0,
         style->bonusPerLevel.staminaCostReduction * level * 100.0);
+    if (offer) {
+        ImGui::TextDisabled("Training: %d %s/hour | Lessons: %s",
+            offer->trainingCostPerHour, core::currencyName(offer->trainingCurrency),
+            core::formatCurrency({offer->baseLessonCost, offer->lessonCurrency}).c_str());
+    }
 
     const bool canTrain = available && working && !session.state().activity.active &&
         level < trainerCap;
@@ -444,8 +583,14 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
             ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s — learned",
                 technique->name.c_str());
         } else {
-            ImGui::Text("%s — rank %d, %d stones", technique->name.c_str(), unlock.level,
-                unlock.learnCost);
+            int lessonCost = offer ? offer->baseLessonCost : unlock.learnCost;
+            core::Currency lessonCurrency = offer ? offer->lessonCurrency : core::Currency::Gold;
+            if (offer) {
+                const auto override = offer->techniqueLessonCosts.find(technique->id);
+                if (override != offer->techniqueLessonCosts.end()) lessonCost = override->second;
+            }
+            ImGui::Text("%s — rank %d, %s", technique->name.c_str(), unlock.level,
+                core::formatCurrency({lessonCost, lessonCurrency}).c_str());
             ImGui::SameLine();
             const bool unlocked = level >= unlock.level;
             const bool teachable = trainerCap >= unlock.level;
@@ -587,7 +732,9 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
 
     ImGui::Text("%s", activity->name.c_str());
     ImGui::SameLine();
-    ImGui::TextDisabled("· %s · base %.1f h", activity->category.c_str(), activity->baseHours);
+    ImGui::TextDisabled("· %s · %s · base %.1f h", activity->category.c_str(),
+        activity->jobClass.c_str(), activity->baseHours);
+    if (!activity->employer.empty()) ImGui::TextDisabled("Employer: %s", activity->employer.c_str());
     ImGui::TextWrapped("%s", activity->description.c_str());
     if (!activity->attributeXpPerHour.empty()) {
         std::string rates;
@@ -597,8 +744,16 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
         }
         ImGui::TextDisabled("XP: %s", rates.c_str());
     }
+    if (activity->goldRewardPerHour > 0.0)
+        ImGui::TextDisabled("Gold: %.0f / hour", activity->goldRewardPerHour);
+    if (activity->completionGoldReward > 0)
+        ImGui::TextDisabled("Completion gold: %d", activity->completionGoldReward);
+    if (activity->completionSpiritStoneReward > 0)
+        ImGui::TextDisabled("Completion spirit stones: %d", activity->completionSpiritStoneReward);
     if (activity->spiritStoneRewardPerHour > 0.0)
         ImGui::TextDisabled("Spirit stones: %.0f / hour", activity->spiritStoneRewardPerHour);
+    if (!activity->toolCategory.empty())
+        ImGui::TextDisabled("Tool: %s", activity->toolCategory.c_str());
     ImGui::SetNextItemWidth(120.0f);
     ImGui::InputInt(("Hours##" + activityId).c_str(), &activityHours_);
     activityHours_ = std::clamp(activityHours_, 1, 168);
@@ -712,8 +867,9 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 ImGui::TextUnformatted(stockName.empty() ? item->second.name.c_str()
                                                          : stockName.c_str());
                 ImGui::TableNextColumn();
-                ImGui::Text("%d", session.towns().buyPrice(character, item->second, remaining,
-                    session.balance().town.restockQuantity));
+                const auto price = session.towns().buyPriceQuote(character, item->second,
+                    remaining, session.balance().town.restockQuantity);
+                ImGui::Text("%s", core::formatPrice(price).c_str());
                 ImGui::TableNextColumn();
                 ImGui::Text("%d", remaining);
                 ImGui::TableNextColumn();
@@ -791,14 +947,20 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         ImGui::PushID(identifier.c_str());
         const int availableQuantity = stack->instanceId.empty() ? stack->quantity : 1;
         const std::string sellName = session.materialDisplayName(stack->itemId);
-        ImGui::Text("%s x%d — %d stones each", sellName.empty() ? item->second.name.c_str()
-                                                               : sellName.c_str(),
-            availableQuantity, session.towns().sellPrice(character, item->second));
+        const auto sellPrice = session.towns().sellPriceQuote(character, item->second);
+        const bool accepted = std::find(building.acceptedCurrencies.begin(),
+            building.acceptedCurrencies.end(), item->second.currency) !=
+            building.acceptedCurrencies.end();
+        ImGui::Text("%s x%d — %s each%s", sellName.empty() ? item->second.name.c_str()
+                                                           : sellName.c_str(),
+            availableQuantity, core::formatPrice(sellPrice).c_str(),
+            accepted ? "" : " (not traded here)");
         ImGui::SameLine();
-        ImGui::BeginDisabled(!available);
+        ImGui::BeginDisabled(!available || !accepted);
         if (ImGui::Button("Sell")) {
             core::Command command;
             command.type = core::CommandType::SellItem;
+            command.buildingId = building.id;
             command.targetId = identifier;
             command.amount = static_cast<double>(std::min(sellAmount_, availableQuantity));
             const auto result = session.execute(command);
@@ -829,6 +991,11 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         if (town.id == state.currentTownId) {
             ImGui::SameLine();
             ImGui::TextDisabled("(current town)");
+        }
+        const auto* tier = data.townTier(town.tierId);
+        if (tier) {
+            ImGui::TextDisabled("%s · population %d · spirit stones: %s", tier->name.c_str(),
+                town.population, tier->spiritStoneAccess.c_str());
         }
         ImGui::TextWrapped("%s", town.description.c_str());
         if (town.id != state.currentTownId) {

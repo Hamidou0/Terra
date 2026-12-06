@@ -257,6 +257,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         const auto& activityJson = section(root, "activity");
         activity.interruptionChancePerHour = read(activityJson, "interruptionChancePerHour",
             activity.interruptionChancePerHour);
+        activity.toolPayBonusPerPoint = read(activityJson, "toolPayBonusPerPoint",
+            activity.toolPayBonusPerPoint);
+        activity.toolPayBonusCap = read(activityJson, "toolPayBonusCap",
+            activity.toolPayBonusCap);
+        if (activity.toolPayBonusPerPoint < 0.0 || activity.toolPayBonusCap < 0.0)
+            throw std::runtime_error("Invalid activity tool bonus settings");
         if (activity.interruptionChancePerHour < 0.0 || activity.interruptionChancePerHour > 1.0)
             throw std::runtime_error("Invalid activity interruption chance");
 
@@ -300,6 +306,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             technique.masteryStatPerLevel < 0.0 || technique.masterySpeedPerLevel < 0.0 ||
             technique.rankStatMultiplier < 1.0 || technique.maxRankFromUse < 1)
             throw std::runtime_error("Invalid technique mastery settings");
+
+        const auto& exchangeJson = section(root, "exchange");
+        exchange.goldPerSpiritStone = readInt(exchangeJson, "goldPerSpiritStone",
+            exchange.goldPerSpiritStone);
+        exchange.maximumStonesPerTransaction = readInt(exchangeJson,
+            "maximumStonesPerTransaction", exchange.maximumStonesPerTransaction);
 
         const auto& combatStyleJson = section(root, "combatStyle");
         combatStyle.trainingXpBasePerHour = read(combatStyleJson, "trainingXpBasePerHour",
@@ -402,6 +414,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             if (range.first < 0.0 || range.second < range.first)
                 throw std::runtime_error("Invalid method talent range");
         }
+        if (exchange.goldPerSpiritStone <= 0 || exchange.maximumStonesPerTransaction <= 0)
+            throw std::runtime_error("Invalid exchange settings");
         if (combatStyle.trainingXpBasePerHour < 0.0 || combatStyle.trainingInsightScale < 0.0 ||
             combatStyle.sparXpPerMatchingUse < 0.0 || combatStyle.sparCompletionBonus < 0.0 ||
             combatStyle.maximumLevel < 0)

@@ -49,7 +49,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TableSetupColumn("Item");
         ImGui::TableSetupColumn("Actions");
         ImGui::TableHeadersRow();
-        const char* slots[] = {"head", "body", "main_hand", "off_hand", "accessory", "trinket"};
+        const char* slots[] = {"head", "body", "main_hand", "off_hand", "accessory", "trinket",
+            "tool_farming", "tool_harvesting", "tool_mining", "tool_woodcutting", "tool_forging"};
         for (const char* slot : slots) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn(); ImGui::TextUnformatted(slot);
@@ -82,7 +83,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             if (item && durability < item->maximumDurability) {
                 ImGui::SameLine();
                 const int cost = session.equipment().repairCost(character, equipped->second);
-                const std::string label = "Repair (" + std::to_string(cost) + ")";
+                const std::string label = "Repair (" + terra::core::formatCurrency(
+                    {cost, item->currency}) + ")";
                 if (ImGui::SmallButton(label.c_str())) {
                     std::string repairMessage;
                     session.equipment().repair(character, equipped->second, repairMessage);
@@ -183,6 +185,12 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         ImGui::Text("%s requires %.1f", attributeId.c_str(), value);
                 }
                 if (item.magical) ImGui::TextDisabled("Magical item: all requirements must be met.");
+                ImGui::TextDisabled("Value: %s",
+                    terra::core::formatCurrency({item.value, item.currency}).c_str());
+                if (!item.toolCategory.empty()) {
+                    ImGui::TextDisabled("Tool: %s | power %.2f | wear %d/hour",
+                        item.toolCategory.c_str(), item.toolPower, item.toolWearPerHour);
+                }
                 const auto evaluation = session.equipment().evaluate(character, item);
                 if (evaluation.effectiveness != terra::systems::EquipmentEffectiveness::Full)
                     ImGui::TextColored(ImVec4(1.0f, 0.70f, 0.35f, 1.0f), "%s",
@@ -204,7 +212,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::TableNextColumn(); ImGui::Text("%d", stack.quantity);
             ImGui::TableNextColumn(); ImGui::Text("%.2f", item.weight * stack.quantity);
             ImGui::TableNextColumn();
-            if (item.category == "weapon" || item.category == "armor")
+            if (item.category == "weapon" || item.category == "armor" || item.category == "tool")
                 ImGui::Text("%d / %d", stack.durability, item.maximumDurability);
             else
                 ImGui::TextDisabled("—");
@@ -268,7 +276,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::SameLine();
                 if (stack.durability < item.maximumDurability) {
                     const int cost = session.equipment().repairCost(character, identifier);
-                    const std::string repairLabel = "Repair (" + std::to_string(cost) + ")##" + identifier;
+                    const std::string repairLabel = "Repair (" + terra::core::formatCurrency(
+                        {cost, item.currency}) + ")##" + identifier;
                     if (ImGui::Button(repairLabel.c_str())) {
                         std::string repairMessage;
                         session.equipment().repair(character, identifier, repairMessage);

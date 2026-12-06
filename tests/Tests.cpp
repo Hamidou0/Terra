@@ -860,11 +860,14 @@ int main() {
         terra::core::ActivityState hauling;
         check(activities.start(hauling, worker, terra::core::ActivityKind::Activity,
             "hauling", 2, error), "shared activity starts a job: " + error);
+        const int goldBefore = worker.goldCoins;
         const int stonesBefore = worker.spiritStones;
         check(activities.advanceHour(worker, hauling).success, "job activity advances one hour");
         check(activities.advanceHour(worker, hauling).success, "job activity advances a second hour");
-        checkNear(worker.spiritStones, stonesBefore + 4.0, 1.0e-9,
-            "job activity awards configured spirit stones per hour");
+        check(worker.goldCoins == goldBefore + 6,
+            "mortal job awards configured gold per hour");
+        check(worker.spiritStones == stonesBefore,
+            "mortal job does not award spirit stones");
         check(!hauling.active, "activity deactivates when its duration completes");
 
         terra::core::ActivityState invalid;
@@ -988,17 +991,18 @@ int main() {
                 check(hoodAfter < hoodBefore, "head-armor durability loss is persisted");
             }
 
-            equippedCharacter.spiritStones = 1000;
+            equippedCharacter.goldCoins = 100000;
+            equippedCharacter.spiritStones = 0;
             for (auto& stack : equippedCharacter.inventory.stacks)
                 if (stack.itemId == "spear") stack.durability = 10;
             const int repairCost = equipment.repairCost(equippedCharacter, "spear");
             check(repairCost > 0, "damaged gear has a repair cost");
-            const int stonesBeforeRepair = equippedCharacter.spiritStones;
+            const int goldBeforeRepair = equippedCharacter.goldCoins;
             std::string repairMessage;
             check(equipment.repair(equippedCharacter, "spear", repairMessage),
                 "damaged gear can be repaired: " + repairMessage);
-            check(equippedCharacter.spiritStones < stonesBeforeRepair,
-                "repair deducts spirit stones");
+            check(equippedCharacter.goldCoins < goldBeforeRepair,
+                "repair deducts gold for mundane gear");
             for (const auto& stack : equippedCharacter.inventory.stacks)
                 if (stack.itemId == "spear")
                     check(stack.durability == spear->second.maximumDurability,
@@ -1143,7 +1147,7 @@ int main() {
 
     // Town data, service schedules, buying, selling, meals, and lodging.
     {
-        check(data.towns().size() == 2, "two starter towns are loaded");
+        check(data.towns().size() == 3, "three starter towns are loaded");
         if (!data.towns().empty()) {
             terra::core::GameState townState;
             townState.hasCharacter = true;
@@ -1175,16 +1179,17 @@ int main() {
             const auto item = fixture.items.items().find(itemId);
             check(item != fixture.items.items().end(), "town stock item is registered");
             if (item != fixture.items.items().end()) {
-                const int beforeStones = townState.character.spiritStones;
+                townState.character.goldCoins = 100000;
+                const int beforeGold = townState.character.goldCoins;
                 const int expectedPrice = towns.buyPrice(townState.character, item->second);
                 std::string message;
                 check(towns.buy(townState, town.id, town.buildings.front().id, itemId, message),
                     "town purchase succeeds: " + message);
-                check(townState.character.spiritStones == beforeStones - expectedPrice,
+                check(townState.character.goldCoins == beforeGold - expectedPrice,
                     "purchase deducts the reputation-adjusted price");
-                check(towns.sell(townState.character, itemId, 1, message),
+                check(towns.sell(townState, town.id, town.buildings.front().id, itemId, 1, message),
                     "town sale succeeds: " + message);
-                check(townState.character.spiritStones > beforeStones - expectedPrice,
+                check(townState.character.goldCoins > beforeGold - expectedPrice,
                     "sale grants adjusted value");
                 check(towns.buyPrice(townState.character, item->second, 0,
                     fixture.balance.town.restockQuantity) >=
@@ -1201,11 +1206,11 @@ int main() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         session.beginNewGame(hero);
-        check(session.state().world.npcs.size() == 21,
-            "new game spawns twenty-one persistent town NPCs");
-        check(session.state().townStock.size() == 2, "new game initializes both town stocks");
+        check(session.state().world.npcs.size() == 40,
+            "new game spawns forty persistent town NPCs");
+        check(session.state().townStock.size() == 3, "new game initializes all three town stocks");
         session.state().hoursIntoDay = 12.0;
-        session.character().spiritStones = 100;
+        session.character().goldCoins = 1000;
         bool foundNpc = false;
         for (const auto& npc : session.state().world.npcs)
             if (npc.persistentId == "green_river_merchant") foundNpc = true;
@@ -4507,7 +4512,7 @@ int main() {
             "duplicate spears keep independent rune slots");
 
         session.character().inventory.stackFor(ids[0])->durability = 1;
-        session.character().spiritStones = 100000;
+        session.character().goldCoins = 100000;
         std::string repairMessage;
         check(session.equipment().repair(session.character(), ids[0], repairMessage),
             "repair targets only the selected spear instance: " + repairMessage);
@@ -4881,6 +4886,8 @@ int main() {
             for (const auto& npc : town.npcs)
                 for (const auto& activityId : townEngine.activityIdsForNpc(town, npc.id))
                     offeredActivities.insert(activityId);
+            for (const auto& activityId : town.jobBoardActivityIds)
+                offeredActivities.insert(activityId);
         }
         for (const auto& activity : data.activities()) {
             check(offeredActivities.contains(activity.id),
@@ -4985,6 +4992,7 @@ int main() {
         const auto rejected = session.execute(homeless);
         check(!rejected.success, "activity cannot start without a relevant building or NPC");
 
+        session.character().goldCoins = 1000;
         terra::core::Command styleTraining;
         styleTraining.type = terra::core::CommandType::BeginActivity;
         styleTraining.activityKind = terra::core::ActivityKind::CombatStyleTraining;
@@ -4996,7 +5004,7 @@ int main() {
         const auto startedStyle = session.execute(styleTraining);
         check(startedStyle.success, "style training starts at the arena trainer: " +
             startedStyle.message);
-        check(session.state().activity.trainingCap == 4,
+        check(session.state().activity.trainingCap == 3,
             "style training records the trainer cap");
         terra::core::Command advanceStyle;
         advanceStyle.type = terra::core::CommandType::AdvanceActivity;
@@ -5010,7 +5018,7 @@ int main() {
         check(session.beginSparring("green_river_trainer", "spear", sparMessage),
             "arena trainer sparring setup succeeds: " + sparMessage);
         check(session.sparringSetup().valid && session.sparringSetup().styleId == "spear" &&
-            session.sparringSetup().trainerStyleLevel == 4,
+            session.sparringSetup().trainerStyleLevel == 3,
             "sparring setup carries trainer, style, and rank");
         session.clearSparringSetup();
 
@@ -5031,6 +5039,176 @@ int main() {
             "save/load preserves combat style progress");
         std::error_code ignored;
         std::filesystem::remove(styleSave, ignored);
+    }
+
+    // Currency, exchange, tools, jobs, trainer offers, and town tiers.
+    {
+        check(fixture.items.items().at("travel_ration").currency ==
+                terra::core::Currency::Gold,
+            "mortal travel food is gold-priced");
+        check(fixture.items.items().at("healing_pill").currency ==
+                terra::core::Currency::SpiritStones,
+            "cultivator pills are spirit-stone-priced");
+        check(fixture.items.items().at("field_hoe").toolCategory == "farming",
+            "field hoe carries a tool category");
+
+        terra::app::GameSession exchangeSession(data, fixture.items, fixture.balance);
+        exchangeSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 9001));
+        exchangeSession.state().currentTownId = "cloudstep_market";
+        exchangeSession.state().hoursIntoDay = 12.0;
+        exchangeSession.character().goldCoins = 1000000;
+        exchangeSession.character().spiritStones = 0;
+        exchangeSession.towns().ensureExchange(exchangeSession.state());
+        std::string exchangeMessage;
+        const auto buyRate = exchangeSession.towns().exchangeBuyPrice(
+            exchangeSession.state(), "cloudstep_market");
+        const auto sellRate = exchangeSession.towns().exchangeSellPrice(
+            exchangeSession.state(), "cloudstep_market");
+        check(buyRate.currency == terra::core::Currency::Gold && buyRate.amount == 12500,
+            "big-city exchange applies the scarcity premium");
+        check(sellRate.amount == 7000, "big-city exchange applies the sell discount");
+        check(buyRate.amount > sellRate.amount, "exchange buy rate exceeds sell rate");
+        const int goldBeforeExchange = exchangeSession.character().goldCoins;
+        check(exchangeSession.towns().buySpiritStones(exchangeSession.state(),
+            "cloudstep_market", 2, exchangeMessage),
+            "gold-to-spirit-stone exchange succeeds: " + exchangeMessage);
+        check(exchangeSession.character().goldCoins == goldBeforeExchange - 25000 &&
+            exchangeSession.character().spiritStones == 2,
+            "exchange deducts gold and grants spirit stones");
+        check(exchangeSession.towns().sellSpiritStones(exchangeSession.state(),
+            "cloudstep_market", 1, exchangeMessage),
+            "spirit-stone-to-gold exchange succeeds: " + exchangeMessage);
+        check(exchangeSession.character().goldCoins == goldBeforeExchange - 18000 &&
+            exchangeSession.character().spiritStones == 1,
+            "exchange grants gold and deducts stones");
+        check(!exchangeSession.towns().buySpiritStones(exchangeSession.state(),
+            "green_river_town", 1, exchangeMessage),
+            "mortal village has no spirit-stone exchange");
+        const auto exchangePath = std::filesystem::temp_directory_path() /
+            "terra_exchange_roundtrip.json";
+        std::string exchangeSaveError;
+        check(terra::systems::SaveManager::save(exchangeSession.state(),
+            exchangePath.string(), exchangeSaveError),
+            "exchange state saves: " + exchangeSaveError);
+        terra::core::GameState exchangeLoaded;
+        std::string exchangeLoadError;
+        check(terra::systems::SaveManager::load(exchangeLoaded, exchangePath.string(),
+            exchangeLoadError), "exchange state loads: " + exchangeLoadError);
+        check(exchangeLoaded.townExchange.contains("cloudstep_market") &&
+            exchangeLoaded.townExchange.at("cloudstep_market").spiritStonesAvailable == 4,
+            "exchange reserves persist through save/load");
+        std::error_code exchangeIgnored;
+        std::filesystem::remove(exchangePath, exchangeIgnored);
+
+        terra::app::GameSession toolSession(data, fixture.items, fixture.balance);
+        toolSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 9002));
+        terra::core::Command addHoe;
+        addHoe.type = terra::core::CommandType::AddItem;
+        addHoe.targetId = "field_hoe";
+        addHoe.amount = 1.0;
+        check(toolSession.execute(addHoe).success, "tool can be added to inventory");
+        std::string equipError;
+        const std::string hoeId = toolSession.character().inventory.stacks.back().instanceId;
+        check(toolSession.equipment().equip(toolSession.character(), "tool_farming", hoeId,
+            equipError), "farming tool can be equipped in its typed slot: " + equipError);
+        terra::systems::ActivityEngine jobEngine(data, fixture.items, fixture.balance);
+        terra::core::ActivityState farmJob;
+        std::string jobError;
+        check(jobEngine.start(farmJob, toolSession.character(),
+            terra::core::ActivityKind::Activity, "farming", 8, jobError),
+            "farming job starts: " + jobError);
+        const int goldBeforeJob = toolSession.character().goldCoins;
+        for (int hour = 0; hour < 8; ++hour)
+            check(jobEngine.advanceHour(toolSession.character(), farmJob).success,
+                "farming job hour advances");
+        check(toolSession.character().goldCoins > goldBeforeJob + 16,
+            "equipped tool improves farming job pay");
+        const auto* equippedHoe = toolSession.character().inventory.stackFor(hoeId);
+        check(equippedHoe && equippedHoe->durability <
+                fixture.items.items().at("field_hoe").maximumDurability,
+            "tool durability drops while working");
+
+        terra::core::ActivityState herbJob;
+        check(jobEngine.start(herbJob, toolSession.character(),
+            terra::core::ActivityKind::Activity, "herb_gathering", 4, jobError),
+            "cultivator job starts: " + jobError);
+        const int stonesBeforeJob = toolSession.character().spiritStones;
+        for (int hour = 0; hour < 4; ++hour)
+            check(jobEngine.advanceHour(toolSession.character(), herbJob).success,
+                "cultivator job hour advances");
+        check(toolSession.character().spiritStones > stonesBeforeJob,
+            "cultivator job pays spirit stones on completion");
+        check(herbJob.completionPaid, "completion payout is recorded once");
+
+        const auto* azureTown = terra::systems::TownEngine(data, fixture.items,
+            fixture.balance).town("azure_cloud_city");
+        check(azureTown != nullptr, "cultivator city loads");
+        if (azureTown) {
+            const auto& weaponMaster = *std::find_if(azureTown->npcs.begin(),
+                azureTown->npcs.end(), [](const auto& npc) {
+                    return npc.id == "azure_weapon_master";
+                });
+            const auto swordOffer = std::find_if(weaponMaster.combatStyleOffers.begin(),
+                weaponMaster.combatStyleOffers.end(),
+                [](const auto& offer) { return offer.styleId == "sword"; });
+            const auto spearOffer = std::find_if(weaponMaster.combatStyleOffers.begin(),
+                weaponMaster.combatStyleOffers.end(),
+                [](const auto& offer) { return offer.styleId == "spear"; });
+            check(swordOffer != weaponMaster.combatStyleOffers.end() &&
+                swordOffer->lessonCurrency == terra::core::Currency::SpiritStones,
+                "cultivator sword lesson uses spirit stones");
+            check(spearOffer != weaponMaster.combatStyleOffers.end() &&
+                spearOffer->lessonCurrency == terra::core::Currency::Gold,
+                "mortal-compatible spear lesson uses gold at the same hall");
+        }
+
+        for (const auto& town : data.towns()) {
+            for (const auto& building : town.buildings) {
+                if (building.marketClass != "public_mortal") continue;
+                for (const auto& itemId : building.stockItemIds) {
+                    const auto item = fixture.items.items().find(itemId);
+                    check(item != fixture.items.items().end() &&
+                        item->second.currency == terra::core::Currency::Gold,
+                        "public mortal shop stocks only gold goods: " + building.id + "/" + itemId);
+                }
+            }
+            for (const auto& activityId : town.jobBoardActivityIds) {
+                const auto found = std::find_if(data.activities().begin(), data.activities().end(),
+                    [&activityId](const auto& activity) { return activity.id == activityId; });
+                check(found != data.activities().end() &&
+                    !(found->jobClass == "mortal" &&
+                      (found->completionSpiritStoneReward > 0 ||
+                       found->spiritStoneRewardPerHour > 0.0)),
+                    "mortal town board does not reward spirit stones: " + activityId);
+                check(found == data.activities().end() || !found->personalOnly,
+                    "personal-only job stays off civic board: " + activityId);
+            }
+        }
+        const auto* villageTier = data.townTier("mortal_village");
+        check(villageTier && villageTier->spiritStoneAccess == "none" &&
+            villageTier->maxPrivateCultivatorVendors == 0,
+            "mortal village tier forbids spirit-stone commerce");
+        const auto* cityTier = data.townTier("mortal_city");
+        check(cityTier && cityTier->maxPrivateCultivatorVendors >= 1 &&
+            cityTier->exchange.enabled,
+            "big city tier allows a limited private cultivator vendor and exchange");
+        const auto* azureTier = data.townTier("cultivator_city");
+        check(azureTier && azureTier->spiritStoneAccess == "abundant" &&
+            azureTier->maxElementalStyleRank > 0,
+            "cultivator city tier allows an abundant stone economy and elemental training");
+
+        const terra::systems::CraftingEngine crafting(data.crafting());
+        terra::core::CraftRequest craftRequest;
+        craftRequest.schematicId = "nascent_qi_pill";
+        craftRequest.lots = {{"nascent_soul_lotus", 2.0}, {"nascent_core_crystal", 1.0}};
+        craftRequest.plan.operations = {"grind", "boil", "infuse_qi"};
+        craftRequest.plan.scores = {0.85, 0.85, 0.85, 0.85, 0.85, 0.0};
+        craftRequest.realmTier = 4;
+        const auto crafted = crafting.evaluate(craftRequest);
+        check(crafted.valid && crafted.item.currency == terra::core::Currency::SpiritStones,
+            "crafted output inherits its schematic currency");
     }
 
     if (failures == 0) {

@@ -77,6 +77,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto recipesJson = readJson(dataDirectory + "/recipes.json");
         const auto buildingsJson = readJson(dataDirectory + "/buildings.json");
         const auto templatesJson = readJson(dataDirectory + "/world_templates.json");
+        const auto townTiersJson = readJson(dataDirectory + "/town_tiers.json");
         const auto townsJson = readJson(dataDirectory + "/towns.json");
 
         requireSchema(attributesJson, "attributes.json");
@@ -95,6 +96,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(recipesJson, "recipes.json");
         requireSchema(buildingsJson, "buildings.json");
         requireSchema(templatesJson, "world_templates.json");
+        requireSchema(townTiersJson, "town_tiers.json");
         requireSchema(townsJson, "towns.json");
 
         std::vector<AttributeDefinition> attributes;
@@ -577,6 +579,15 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             activity.description = item.value("description", std::string{});
             activity.attributeIds = stringArray(item, "attributeIds");
             activity.baseHours = optionalDouble(item, "baseHours", 1.0);
+            activity.jobBoard = item.value("jobBoard", false);
+            activity.jobClass = item.value("jobClass", std::string{"mortal"});
+            activity.personalOnly = item.value("personalOnly", false);
+            activity.employer = item.value("employer", std::string{});
+            activity.minimumTownTier = item.value("minimumTownTier", 0);
+            activity.goldRewardPerHour = optionalDouble(item, "goldRewardPerHour", 0.0);
+            activity.completionGoldReward = item.value("completionGoldReward", 0);
+            activity.completionSpiritStoneReward = item.value("completionSpiritStoneReward", 0);
+            activity.toolCategory = item.value("toolCategory", std::string{});
             activity.spiritStoneRewardPerHour = optionalDouble(item, "spiritStoneRewardPerHour", 0.0);
             activity.organizationId = optionalString(item, "organizationId");
             activity.servicePerHour = optionalDouble(item, "servicePerHour", 0.0);
@@ -596,8 +607,16 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
             if (activity.baseHours <= 0.0 || activity.spiritStoneRewardPerHour < 0.0 ||
                 activity.servicePerHour < 0.0 || activity.reputationPerHour < 0.0 ||
-                activity.contributionPerHour < 0.0 || activity.loyaltyPerHour < 0.0)
+                activity.contributionPerHour < 0.0 || activity.loyaltyPerHour < 0.0 ||
+                activity.goldRewardPerHour < 0.0 || activity.completionGoldReward < 0 ||
+                activity.completionSpiritStoneReward < 0)
                 throw std::runtime_error("Invalid activity values: " + activity.id);
+            if (activity.jobClass != "mortal" && activity.jobClass != "cultivator")
+                throw std::runtime_error("Activity jobClass must be mortal or cultivator: " + activity.id);
+            if (activity.jobClass == "mortal" &&
+                (activity.spiritStoneRewardPerHour > 0.0 ||
+                 activity.completionSpiritStoneReward > 0))
+                throw std::runtime_error("Mortal job cannot reward spirit stones: " + activity.id);
             activities.push_back(std::move(activity));
         }
 
@@ -652,6 +671,57 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             worldTemplates.push_back(std::move(worldTemplate));
         }
 
+        std::vector<TownTierDefinition> townTiers;
+        std::set<std::string> townTierIds;
+        for (const auto& item : townTiersJson.at("tiers")) {
+            TownTierDefinition tier;
+            tier.id = item.at("id").get<std::string>();
+            requireUnique(townTierIds, tier.id, "town tier");
+            tier.name = item.at("name").get<std::string>();
+            tier.description = item.value("description", std::string{});
+            const auto population = item.at("populationRange");
+            if (population.size() != 2 || population[0].get<int>() < 0 ||
+                population[0].get<int>() > population[1].get<int>())
+                throw std::runtime_error("Invalid town tier population range: " + tier.id);
+            tier.populationMinimum = population[0].get<int>();
+            tier.populationMaximum = population[1].get<int>();
+            tier.ambientQi = optionalDouble(item, "ambientQi", 1.0);
+            tier.spiritStoneAccess = optionalString(item, "spiritStoneAccess", "none");
+            if (tier.spiritStoneAccess != "none" && tier.spiritStoneAccess != "scarce" &&
+                tier.spiritStoneAccess != "abundant")
+                throw std::runtime_error("Invalid spiritStoneAccess for tier: " + tier.id);
+            tier.commonItemTierCap = optionalInt(item, "commonItemTierCap", 0);
+            tier.rareItemTierCap = optionalInt(item, "rareItemTierCap", 0);
+            tier.materialTierCap = optionalInt(item, "materialTierCap", 0);
+            tier.allowedServiceTypes = stringArray(item, "allowedServiceTypes");
+            tier.allowedStyleCategories = stringArray(item, "allowedStyleCategories");
+            tier.maxStyleRank = optionalInt(item, "maxStyleRank", 0);
+            tier.maxElementalStyleRank = optionalInt(item, "maxElementalStyleRank", 0);
+            tier.maxPrivateCultivatorVendors = optionalInt(item, "maxPrivateCultivatorVendors", 0);
+            tier.maxPersonalCultivatorJobs = optionalInt(item, "maxPersonalCultivatorJobs", 0);
+            tier.maxCultivatorTrainers = optionalInt(item, "maxCultivatorTrainers", 0);
+            tier.priceMultiplier = optionalDouble(item, "priceMultiplier", 1.0);
+            tier.stockMultiplier = optionalDouble(item, "stockMultiplier", 1.0);
+            tier.restockDays = optionalInt(item, "restockDays", 7);
+            if (item.contains("exchange")) {
+                const auto& exchange = item.at("exchange");
+                tier.exchange.enabled = exchange.value("enabled", false);
+                tier.exchange.buyPremium = exchange.value("buyPremium", 0.10);
+                tier.exchange.sellDiscount = exchange.value("sellDiscount", 0.10);
+                tier.exchange.spiritStoneStock = exchange.value("spiritStoneStock", 0);
+                tier.exchange.goldReserve = exchange.value("goldReserve", 0);
+                tier.exchange.restockDays = exchange.value("restockDays", tier.restockDays);
+            }
+            if (tier.priceMultiplier <= 0.0 || tier.stockMultiplier <= 0.0 ||
+                tier.restockDays <= 0 || tier.commonItemTierCap < 0 ||
+                tier.rareItemTierCap < tier.commonItemTierCap ||
+                tier.exchange.buyPremium < 0.0 || tier.exchange.sellDiscount < 0.0 ||
+                tier.exchange.goldReserve < 0 || tier.exchange.spiritStoneStock < 0)
+                throw std::runtime_error("Invalid town tier values: " + tier.id);
+            townTiers.push_back(std::move(tier));
+        }
+        if (townTiers.empty()) throw std::runtime_error("Town tier registry is empty");
+
         std::vector<TownDefinition> towns;
         std::set<std::string> townIds;
         for (const auto& item : townsJson.at("towns")) {
@@ -660,6 +730,12 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             requireUnique(townIds, town.id, "town");
             town.name = item.at("name").get<std::string>();
             town.description = item.value("description", std::string{});
+            town.tierId = item.value("tierId", std::string{});
+            town.population = item.value("population", 0);
+            town.wealthLevel = item.value("wealthLevel", std::string{"modest"});
+            town.securityLevel = item.value("securityLevel", std::string{"militia"});
+            town.ambientQi = item.value("ambientQi", 1.0);
+            town.jobBoardActivityIds = stringArray(item, "jobBoardActivityIds");
             std::set<std::string> townBuildingIds;
             for (const auto& buildingJson : item.at("buildings")) {
                 TownBuildingDefinition building;
@@ -671,6 +747,17 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.npcId = buildingJson.value("npcId", std::string{});
                 building.activityIds = stringArray(buildingJson, "activityIds");
                 building.fightingGroup = buildingJson.value("fightingGroup", std::string{});
+                building.marketClass = buildingJson.value("marketClass", std::string{"public_mortal"});
+                if (buildingJson.contains("acceptedCurrencies")) {
+                    building.acceptedCurrencies.clear();
+                    for (const auto& currency : buildingJson.at("acceptedCurrencies"))
+                        building.acceptedCurrencies.push_back(
+                            core::currencyFromId(currency.get<std::string>()));
+                }
+                building.mealCurrency = core::currencyFromId(
+                    buildingJson.value("mealCurrency", std::string{"gold"}));
+                building.lodgingCurrency = core::currencyFromId(
+                    buildingJson.value("lodgingCurrency", std::string{"gold"}));
                 building.stockItemIds = stringArray(buildingJson, "stockItemIds");
                 building.mealItemId = buildingJson.value("mealItemId", std::string{});
                 building.mealPrice = buildingJson.value("mealPrice", 0.0);
@@ -682,7 +769,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     building.serviceType != "tavern" && building.serviceType != "alchemist" &&
                     building.serviceType != "training_arena" && building.serviceType != "farm" &&
                     building.serviceType != "mission_hall" &&
-                    building.serviceType != "cultivation_chamber")
+                    building.serviceType != "cultivation_chamber" &&
+                    building.serviceType != "town_hall" && building.serviceType != "clinic" &&
+                    building.serviceType != "exchange" && building.serviceType != "spirit_vendor" &&
+                    building.serviceType != "market" && building.serviceType != "spirit_forge" &&
+                    building.serviceType != "spirit_market")
                     throw std::runtime_error("Unknown town service type: " + building.serviceType);
                 if (building.mealPrice < 0.0 || building.mealHungerReduction < 0.0 ||
                     building.lodgingPrice < 0.0 || building.lodgingHours <= 0)
@@ -706,6 +797,26 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
                 npc.fightingGroup = npcJson.value("fightingGroup", std::string{});
                 npc.combatAiTier = npcJson.value("combatAiTier", std::string{"trained"});
+                npc.realmTier = npcJson.value("realmTier", 0);
+                if (npcJson.contains("combatStyleOffers")) {
+                    for (const auto& offerJson : npcJson.at("combatStyleOffers")) {
+                        CombatStyleTrainingOffer offer;
+                        offer.styleId = offerJson.at("styleId").get<std::string>();
+                        offer.maximumRank = offerJson.value("maximumRank", 0);
+                        offer.trainingCurrency = core::currencyFromId(
+                            offerJson.value("trainingCurrency", std::string{"gold"}));
+                        offer.trainingCostPerHour = offerJson.value("trainingCostPerHour", 0);
+                        offer.lessonCurrency = core::currencyFromId(
+                            offerJson.value("lessonCurrency", std::string{"gold"}));
+                        offer.baseLessonCost = offerJson.value("baseLessonCost", 0);
+                        if (offerJson.contains("techniqueLessonCosts")) {
+                            for (const auto& [techniqueId, cost] :
+                                offerJson.at("techniqueLessonCosts").items())
+                                offer.techniqueLessonCosts.emplace(techniqueId, cost.get<int>());
+                        }
+                        npc.combatStyleOffers.push_back(std::move(offer));
+                    }
+                }
                 npc.offeredActivityIds = stringArray(npcJson, "offeredActivityIds");
                 npc.buildingId = npcJson.value("buildingId", std::string{});
                 npc.homeId = npcJson.value("homeId", std::string{});
@@ -815,16 +926,59 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         std::set<std::string> buildingDefinitionIds;
         for (const auto& building : buildings) buildingDefinitionIds.insert(building.id);
         for (const auto& town : towns) {
+            requireKnown(townTierIds, town.tierId, "town tier");
+            const auto tier = std::find_if(townTiers.begin(), townTiers.end(),
+                [&town](const auto& entry) { return entry.id == town.tierId; });
+            if (tier == townTiers.end())
+                throw std::runtime_error("Town tier is missing: " + town.tierId);
+            if (town.population > 0 &&
+                (town.population < tier->populationMinimum || town.population > tier->populationMaximum))
+                throw std::runtime_error("Town population is outside its tier range: " + town.id);
+            for (const auto& activityId : town.jobBoardActivityIds) {
+                requireKnown(activityIds, activityId, "town job board activity");
+                const auto activity = std::find_if(activities.begin(), activities.end(),
+                    [&activityId](const auto& entry) { return entry.id == activityId; });
+                if (activity != activities.end() && activity->jobClass == "mortal" &&
+                    (activity->completionSpiritStoneReward > 0 ||
+                     activity->spiritStoneRewardPerHour > 0.0))
+                    throw std::runtime_error("Mortal job board job rewards spirit stones: " + activityId);
+                if (activity != activities.end() && activity->personalOnly)
+                    throw std::runtime_error("Personal-only job cannot appear on civic board: " + activityId);
+                if (activity != activities.end() && !activity->jobBoard)
+                    throw std::runtime_error("Non-job activity appears on civic board: " + activityId);
+            }
             std::set<std::string> townNpcIds;
             for (const auto& npc : town.npcs) townNpcIds.insert(npc.id);
             std::set<std::string> townBuildingIds;
+            int privateCultivatorVendors = 0;
             for (const auto& building : town.buildings) {
                 townBuildingIds.insert(building.id);
                 requireKnown(buildingDefinitionIds, building.buildingId, "town building definition");
                 requireKnown(townNpcIds, building.npcId, "town service NPC");
                 for (const auto& activityId : building.activityIds)
                     requireKnown(activityIds, activityId, "town building activity");
+                if (!tier->allowedServiceTypes.empty() &&
+                    std::find(tier->allowedServiceTypes.begin(), tier->allowedServiceTypes.end(),
+                        building.serviceType) == tier->allowedServiceTypes.end())
+                    throw std::runtime_error("Building service is not allowed by town tier: " +
+                        town.id + " / " + building.serviceType);
+                if (building.marketClass != "public_mortal" &&
+                    building.marketClass != "private_cultivator" &&
+                    building.marketClass != "cultivator_public" &&
+                    building.marketClass != "exchange" &&
+                    building.marketClass != "service")
+                    throw std::runtime_error("Invalid building marketClass: " + building.id);
+                if (building.marketClass == "private_cultivator") ++privateCultivatorVendors;
+                if (building.marketClass == "public_mortal") {
+                    for (const auto currency : building.acceptedCurrencies)
+                        if (currency != core::Currency::Gold)
+                            throw std::runtime_error("Public mortal shop accepts non-gold currency: " +
+                                building.id);
+                }
             }
+            if (privateCultivatorVendors > tier->maxPrivateCultivatorVendors)
+                throw std::runtime_error("Too many private cultivator vendors in town: " + town.id);
+            int personalCultivatorJobs = 0;
             for (const auto& npc : town.npcs) {
                 if (!npc.buildingId.empty()) requireKnown(townBuildingIds, npc.buildingId, "town NPC building");
                 for (const auto& [styleId, level] : npc.combatStyleLevels) {
@@ -832,9 +986,37 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     if (level < 0)
                         throw std::runtime_error("NPC combat style level cannot be negative: " + npc.id);
                 }
-                for (const auto& activityId : npc.offeredActivityIds)
+                for (const auto& offer : npc.combatStyleOffers) {
+                    requireKnown(combatStyleIds, offer.styleId, "NPC combat style offer");
+                    if (offer.maximumRank < 0 || offer.trainingCostPerHour < 0 ||
+                        offer.baseLessonCost < 0)
+                        throw std::runtime_error("Invalid combat style training offer: " + npc.id);
+                    const auto style = std::find_if(combatStyles.begin(), combatStyles.end(),
+                        [&offer](const auto& entry) { return entry.id == offer.styleId; });
+                    if (style != combatStyles.end()) {
+                        const bool elemental = style->category == "elemental";
+                        if (!tier->allowedStyleCategories.empty() &&
+                            std::find(tier->allowedStyleCategories.begin(),
+                                tier->allowedStyleCategories.end(), style->category) ==
+                                tier->allowedStyleCategories.end())
+                            throw std::runtime_error("Combat style category is not allowed by town tier: " +
+                                town.id + " / " + offer.styleId);
+                        const int rankCap = elemental ? tier->maxElementalStyleRank : tier->maxStyleRank;
+                        if (rankCap > 0 && offer.maximumRank > rankCap)
+                            throw std::runtime_error("Trainer rank exceeds town tier cap: " +
+                                npc.id + " / " + offer.styleId);
+                    }
+                }
+                for (const auto& activityId : npc.offeredActivityIds) {
                     requireKnown(activityIds, activityId, "NPC offered activity");
+                    const auto activity = std::find_if(activities.begin(), activities.end(),
+                        [&activityId](const auto& entry) { return entry.id == activityId; });
+                    if (activity != activities.end() && activity->jobClass == "cultivator")
+                        ++personalCultivatorJobs;
+                }
             }
+            if (personalCultivatorJobs > tier->maxPersonalCultivatorJobs)
+                throw std::runtime_error("Too many personal cultivator jobs in town: " + town.id);
         }
         attributes_ = std::move(attributes);
         grades_ = std::move(grades);
@@ -852,6 +1034,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         recipes_ = std::move(recipes);
         buildings_ = std::move(buildings);
         worldTemplates_ = std::move(worldTemplates);
+        townTiers_ = std::move(townTiers);
         towns_ = std::move(towns);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
@@ -880,7 +1063,9 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             }
         }
         const std::set<std::string> equipmentSlotIds = {
-            "main_hand", "off_hand", "body", "head", "accessory", "trinket"
+            "main_hand", "off_hand", "body", "head", "accessory", "trinket",
+            "tool_farming", "tool_harvesting", "tool_mining", "tool_woodcutting",
+            "tool_forging"
         };
         std::set<std::string> knownAttributes;
         for (const auto& attribute : attributes_) knownAttributes.insert(attribute.id);
@@ -891,10 +1076,35 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
         std::set<std::string> knownStyles;
         for (const auto& style : combatStyles_) knownStyles.insert(style.id);
         for (const auto& town : towns_) {
+            const auto* tier = townTier(town.tierId);
+            if (!tier) continue;
             for (const auto& building : town.buildings) {
                 for (const auto& itemId : building.stockItemIds) {
-                    if (!items.items().contains(itemId))
+                    const auto item = items.items().find(itemId);
+                    if (item == items.items().end())
                         throw std::runtime_error("Unknown town stock item: " + itemId);
+                    if (std::find(building.acceptedCurrencies.begin(),
+                            building.acceptedCurrencies.end(), item->second.currency) ==
+                        building.acceptedCurrencies.end())
+                        throw std::runtime_error("Town stock item currency is not accepted by shop: " +
+                            building.id + " / " + itemId);
+                    if (building.marketClass == "public_mortal" &&
+                        item->second.currency == core::Currency::SpiritStones)
+                        throw std::runtime_error("Public mortal shop stocks spirit-stone goods: " +
+                            building.id + " / " + itemId);
+                    if (building.marketClass == "public_mortal" &&
+                        item->second.tier > tier->commonItemTierCap)
+                        throw std::runtime_error("Public mortal shop item exceeds tier cap: " +
+                            building.id + " / " + itemId);
+                    if (building.marketClass == "private_cultivator" &&
+                        item->second.tier > tier->rareItemTierCap)
+                        throw std::runtime_error("Private cultivator vendor item exceeds tier cap: " +
+                            building.id + " / " + itemId);
+                    if (building.marketClass == "cultivator_public" &&
+                        item->second.tier > tier->commonItemTierCap &&
+                        item->second.tier > tier->rareItemTierCap)
+                        throw std::runtime_error("Cultivator shop item exceeds tier cap: " +
+                            building.id + " / " + itemId);
                 }
                 if (!building.mealItemId.empty() && !items.items().contains(building.mealItemId))
                     throw std::runtime_error("Unknown town meal item: " + building.mealItemId);
@@ -956,6 +1166,12 @@ const CombatStyleDefinition* GameDataRegistry::combatStyle(const std::string& id
     const auto found = std::find_if(combatStyles_.begin(), combatStyles_.end(),
         [&id](const auto& style) { return style.id == id; });
     return found == combatStyles_.end() ? nullptr : &*found;
+}
+
+const TownTierDefinition* GameDataRegistry::townTier(const std::string& id) const {
+    const auto found = std::find_if(townTiers_.begin(), townTiers_.end(),
+        [&id](const auto& tier) { return tier.id == id; });
+    return found == townTiers_.end() ? nullptr : &*found;
 }
 
 const GradeDefinition* GameDataRegistry::grade(const std::string& id) const {

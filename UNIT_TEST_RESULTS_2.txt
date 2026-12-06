@@ -74,6 +74,18 @@ New coverage added after the first test run
 - Combat-style training rates do not include Divine Sense.
 - Combat techniques no longer award Divine Sense XP.
 - A one-hour Study activity leaves Divine Sense XP unchanged.
+- Mortal goods and pills resolve to the correct currency.
+- Gold and spirit-stone exchange rates apply buy premiums and sell discounts.
+- Big-city exchange is scarce and expensive; the village has no exchange.
+- Exchange reserves persist through save/load.
+- Typed farming tools equip in their own slot and improve job pay.
+- Tool durability drops during work.
+- Cultivator jobs pay spirit stones on completion and record completion payout.
+- The same weapon hall can offer mortal-compatible lessons for gold and cultivator lessons for spirit stones.
+- Public mortal shops stock only gold goods.
+- Mortal town job boards do not reward spirit stones and exclude personal-only jobs.
+- Mortal city and cultivator city tiers expose the intended spirit-stone access, vendors, and elemental training.
+- Crafted output inherits its schematic currency.
 
 Failures
 --------
@@ -90,6 +102,6 @@ These remain documented future work rather than test failures:
 Verification
 ------------
 - Build: success.
-- Unit checks: 1731/1731 passed.
+- Unit checks: 1952/1952 passed.
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.

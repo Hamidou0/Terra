@@ -6,15 +6,21 @@
     { "id": "general_store", "name": "General Store", "facilityType": "trade", "description": "Everyday goods and travel supplies.", "serviceActivityIds": ["shopkeeping", "hauling"] },
     { "id": "armorer", "name": "Armorer", "facilityType": "trade", "description": "Armor, padding, and protective gear.", "serviceActivityIds": ["shopkeeping", "forging"] },
     { "id": "weaponsmith", "name": "Weaponsmith", "facilityType": "trade", "description": "Weapons, repairs, and combat gear.", "serviceActivityIds": ["shopkeeping", "forging"] },
+    { "id": "spirit_forge", "name": "Spirit Forge", "facilityType": "crafting", "description": "Qi-infused forges, rune benches, and cultivator smithing.", "serviceActivityIds": ["forging"] },
+    { "id": "spirit_market", "name": "Spirit Material Market", "facilityType": "trade", "description": "Spirit herbs, ores, cores, and rare cultivation materials.", "serviceActivityIds": ["shopkeeping"] },
     { "id": "library", "name": "Library", "facilityType": "learning", "description": "Books, manuals, and quiet study space.", "serviceActivityIds": ["study"] },
     { "id": "alchemy_pavilion", "name": "Alchemy Pavilion", "facilityType": "crafting", "description": "Cauldrons, herbs, and pill refinement.", "serviceActivityIds": ["alchemy", "plant_tending"] },
     { "id": "blacksmith_forge", "name": "Blacksmith Forge", "facilityType": "crafting", "description": "Ore, hammers, and the heat of the great forge.", "serviceActivityIds": ["shopkeeping", "forging"] },
     { "id": "sect_mission_hall", "name": "Sect Mission Hall", "facilityType": "organization", "description": "Tasks, promotions, and contribution ledgers.", "serviceActivityIds": ["guarding"] },
+    { "id": "town_hall", "name": "Town Hall", "facilityType": "civic", "description": "Civic records, local notices, and the town job board.", "serviceActivityIds": [] },
     { "id": "healing_clinic", "name": "Healing Clinic", "facilityType": "service", "description": "Treatment for ordinary injuries and ailments.", "serviceActivityIds": ["plant_tending"] },
+    { "id": "clinic", "name": "Clinic", "facilityType": "service", "description": "A healer's rooms for injuries, illness, and mortal remedies.", "serviceActivityIds": [] },
     { "id": "inn", "name": "Inn", "facilityType": "service", "description": "Rest, recovery, and local gossip.", "serviceActivityIds": [] },
     { "id": "cultivation_chamber", "name": "Cultivation Chamber", "facilityType": "cultivation", "description": "A Qi-dense room for long meditation.", "serviceActivityIds": ["meditation"] },
     { "id": "farm_plot", "name": "Farm Plot", "facilityType": "life", "description": "Land for crops, herbs, and spirit-rich soil.", "serviceActivityIds": ["farming", "plant_tending"] },
     { "id": "training_arena", "name": "Training Arena", "facilityType": "training", "description": "A fighting ground for martial styles, sparring, and physical work.", "serviceActivityIds": ["physical_training", "ring_fighting"] },
+    { "id": "exchange", "name": "Spirit Stone Exchange", "facilityType": "trade", "description": "A counter for converting mortal gold and cultivator spirit stones.", "serviceActivityIds": [] },
+    { "id": "market", "name": "Market", "facilityType": "trade", "description": "A public market for the town's everyday trade.", "serviceActivityIds": ["shopkeeping", "hauling"] },
     { "id": "shopfront", "name": "Shopfront", "facilityType": "business", "description": "A small business and its network of suppliers.", "serviceActivityIds": ["shopkeeping"] }
   ]
 }

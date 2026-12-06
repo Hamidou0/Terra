@@ -36,6 +36,7 @@ public:
 
 private:
     const registry::GameDataRegistry& data_;
+    const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
     CultivationEngine cultivation_;
     AttributeProgressionEngine progression_;

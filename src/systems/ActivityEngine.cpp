@@ -8,7 +8,7 @@ namespace terra::systems {
 ActivityEngine::ActivityEngine(const registry::GameDataRegistry& data,
                                const registry::ItemRegistry& items,
                                const config::BalanceConfig& balance)
-    : data_(data), balance_(balance), cultivation_(data, balance),
+    : data_(data), items_(items), balance_(balance), cultivation_(data, balance),
       progression_(data, balance), affinities_(data, balance),
       combatStyles_(data, items, balance) {}
 
@@ -85,6 +85,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         result.message = "No activity is in progress.";
         return result;
     }
+    const registry::ActivityDefinition* completedActivity = nullptr;
 
     switch (state.kind) {
     case core::ActivityKind::Meditation: {
@@ -143,10 +144,35 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             result.message = "That activity is no longer registered.";
             return result;
         }
+        completedActivity = &*found;
         const auto training = progression_.trainRates(character, found->attributeXpPerHour, 1.0);
         result.success = true;
         result.message = found->name + " for 1 h";
         if (training.success) result.message += ": " + AttributeProgressionEngine::formatGains(training);
+        double toolMultiplier = 1.0;
+        if (!found->toolCategory.empty()) {
+            const auto slot = character.inventory.equipmentSlots.find(
+                "tool_" + found->toolCategory);
+            if (slot != character.inventory.equipmentSlots.end()) {
+                const auto stack = character.inventory.stackFor(slot->second);
+                const auto item = stack ? items_.items().find(stack->itemId) : items_.items().end();
+                if (stack && item != items_.items().end() && stack->durability > 0) {
+                    toolMultiplier = std::min(1.0 + balance_.activity.toolPayBonusCap,
+                        1.0 + item->second.toolPower * balance_.activity.toolPayBonusPerPoint);
+                    stack->durability = std::max(0,
+                        stack->durability - item->second.toolWearPerHour);
+                }
+            }
+        }
+        state.goldAccumulator += found->goldRewardPerHour * toolMultiplier;
+        const int payableGold = std::max(0,
+            static_cast<int>(std::floor(state.goldAccumulator + 1.0e-9)) -
+            state.goldPaidThisRun);
+        if (payableGold > 0) {
+            character.goldCoins += payableGold;
+            state.goldPaidThisRun += payableGold;
+            result.message += " Gold +" + std::to_string(payableGold);
+        }
         const int stones = static_cast<int>(std::lround(std::max(0.0, found->spiritStoneRewardPerHour)));
         if (stones > 0) {
             character.spiritStones += stones;
@@ -182,10 +208,27 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
 
     if (!result.success) return result;
     ++state.completedHours;
-    state.lastMessage = result.message;
     if (state.completedHours >= state.totalHours) {
         state.active = false;
+        if (completedActivity && !state.completionPaid) {
+            state.completionPaid = true;
+            const int remainderGold = std::max(0,
+                static_cast<int>(std::lround(state.goldAccumulator)) -
+                state.goldPaidThisRun);
+            int extraGold = completedActivity->completionGoldReward + remainderGold;
+            if (extraGold > 0) {
+                character.goldCoins += extraGold;
+                state.goldPaidThisRun += extraGold;
+                result.message += " Completion gold +" + std::to_string(extraGold) + ".";
+            }
+            if (completedActivity->completionSpiritStoneReward > 0) {
+                character.spiritStones += completedActivity->completionSpiritStoneReward;
+                result.message += " Spirit stones +" +
+                    std::to_string(completedActivity->completionSpiritStoneReward) + ".";
+            }
+        }
     }
+    state.lastMessage = result.message;
     return result;
 }
 

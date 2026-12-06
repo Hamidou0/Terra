@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Economy.h"
+
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -273,6 +275,17 @@ struct ActivityDefinition {
     // Attribute XP rates for one hour of this activity.
     std::unordered_map<std::string, double> attributeXpPerHour;
     double baseHours{1.0};
+    // Jobs and civic work.
+    bool jobBoard{false};
+    std::string jobClass{"mortal"};
+    bool personalOnly{false};
+    std::string employer;
+    int minimumTownTier{0};
+    double goldRewardPerHour{0.0};
+    int completionGoldReward{0};
+    int completionSpiritStoneReward{0};
+    // Optional tool category whose equipped tool improves job pay.
+    std::string toolCategory;
     double spiritStoneRewardPerHour{0.0};
     // Optional organization task credit, awarded only to members.
     std::string organizationId;
@@ -310,7 +323,7 @@ struct TownBuildingDefinition {
     std::string buildingId;
     std::string name;
     // general_store, armorer, weaponsmith, library, tavern, alchemist, training_arena,
-    // farm, mission_hall
+    // farm, mission_hall, town_hall, clinic, exchange, spirit_vendor, market
     std::string serviceType;
     std::string npcId;
     // Optional town-specific activity offer. Merged with the building definition's
@@ -318,12 +331,26 @@ struct TownBuildingDefinition {
     std::vector<std::string> activityIds;
     // Display metadata for training arenas.
     std::string fightingGroup;
+    std::string marketClass{"public_mortal"};
+    std::vector<core::Currency> acceptedCurrencies{core::Currency::Gold};
+    core::Currency mealCurrency{core::Currency::Gold};
+    core::Currency lodgingCurrency{core::Currency::Gold};
     std::vector<std::string> stockItemIds;
     std::string mealItemId;
     double mealPrice{0.0};
     double mealHungerReduction{0.0};
     double lodgingPrice{0.0};
     int lodgingHours{8};
+};
+
+struct CombatStyleTrainingOffer {
+    std::string styleId;
+    int maximumRank{0};
+    core::Currency trainingCurrency{core::Currency::Gold};
+    int trainingCostPerHour{0};
+    core::Currency lessonCurrency{core::Currency::Gold};
+    int baseLessonCost{0};
+    std::unordered_map<std::string, int> techniqueLessonCosts;
 };
 
 struct TownNpcDefinition {
@@ -334,8 +361,12 @@ struct TownNpcDefinition {
     std::vector<std::string> teachingKnowledgeLists;
     // Combat styles this NPC formally trains, mapped to the NPC's rank.
     std::unordered_map<std::string, int> combatStyleLevels;
+    // Explicit per-style training offers. These are the source of truth for
+    // trainer currency, rank cap, and lesson costs.
+    std::vector<CombatStyleTrainingOffer> combatStyleOffers;
     std::string fightingGroup;
     std::string combatAiTier{"trained"};
+    int realmTier{0};
     // Activities this NPC personally offers, independent of their workplace.
     std::vector<std::string> offeredActivityIds;
     std::string buildingId;
@@ -345,10 +376,50 @@ struct TownNpcDefinition {
     std::string dialogue;
 };
 
+struct TownExchangeDefinition {
+    bool enabled{false};
+    double buyPremium{0.10};
+    double sellDiscount{0.10};
+    int spiritStoneStock{0};
+    int goldReserve{0};
+    int restockDays{7};
+};
+
+struct TownTierDefinition {
+    std::string id;
+    std::string name;
+    std::string description;
+    int populationMinimum{0};
+    int populationMaximum{0};
+    double ambientQi{1.0};
+    // none, scarce, abundant
+    std::string spiritStoneAccess{"none"};
+    int commonItemTierCap{0};
+    int rareItemTierCap{0};
+    int materialTierCap{0};
+    std::vector<std::string> allowedServiceTypes;
+    std::vector<std::string> allowedStyleCategories;
+    int maxStyleRank{0};
+    int maxElementalStyleRank{0};
+    int maxPrivateCultivatorVendors{0};
+    int maxPersonalCultivatorJobs{0};
+    int maxCultivatorTrainers{0};
+    double priceMultiplier{1.0};
+    double stockMultiplier{1.0};
+    int restockDays{7};
+    TownExchangeDefinition exchange;
+};
+
 struct TownDefinition {
     std::string id;
     std::string name;
     std::string description;
+    std::string tierId;
+    int population{0};
+    std::string wealthLevel{"modest"};
+    std::string securityLevel{"militia"};
+    double ambientQi{1.0};
+    std::vector<std::string> jobBoardActivityIds;
     std::vector<TownBuildingDefinition> buildings;
     std::vector<TownNpcDefinition> npcs;
 };

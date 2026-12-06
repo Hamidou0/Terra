@@ -646,3 +646,26 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all 1731 checks passed.
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 58. Three-town economy, exchange, tools, and Town Hall jobs
+
+- Added explicit `Currency` handling for gold and spirit stones. Items now declare currency; buying, selling, meals, lodging, repairs, trainer lessons, and job rewards use the correct purse.
+- Added a configurable gold-to-spirit-stone exchange centered on 1 spirit stone = 10,000 gold, with per-town buy premiums, sell discounts, finite stone stock, finite gold reserves, transaction caps, and save persistence.
+- Added `data/town_tiers.json` with mortal village, mortal city, and cultivator city rules for spirit-stone access, market tier caps, allowed services, allowed style categories, trainer rank caps, private cultivator vendor exceptions, and exchange policy.
+- Rebuilt Green River as a mortal village, Cloudstep as a large mortal city with two cultivators and scarce spirit stones, and added Azure Cloud City as a cultivator trade city.
+- Removed alchemy, cultivation chambers, elemental trainers, codices, spirit materials, and magical stock from mortal towns. Public mortal shops now trade gold only.
+- Added Cloudstep's private cultivator vendor and personal cultivator patron job as explicit tier exceptions while keeping the public market mortal-only.
+- Added a Town Hall tab and building board for civic and personal jobs. Mortal jobs pay gold only; cultivator jobs can award completion spirit stones.
+- Added hourly gold payouts, completion rewards, interruption/stop behavior, and completion-paid guards so final-hour rewards cannot be duplicated by retries or save/load.
+- Repriced mundane weapons, armor, tools, and services upward; retained the existing meal-price feel as gold prices.
+- Added crude tools with poor stats and durability, typed tool-belt slots, tool pay bonuses, wear per completed job hour, and gold tool repair.
+- Added explicit currency to output families, schematics, and crafted item instances. Generated items inherit and persist their schematic currency.
+- Added NPC/town reconciliation on load: obsolete NPC definitions are removed, existing NPCs are updated to current town roles/schedules, and new town content is added.
+- Added save schema version 5 with migration for exchange reserves, activity payout state, crafted-item currency, and NPC realm metadata.
+
+## 59. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all 1952 checks passed.
+- `build\Debug\TerraRPG.exe` launches and remains running.

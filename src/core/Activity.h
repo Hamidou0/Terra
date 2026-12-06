@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Economy.h"
+
 #include <string>
 
 namespace terra::core {
@@ -29,6 +31,13 @@ struct ActivityState {
     std::string actorId;
     // Maximum style level the current instructor can teach (0 = no cap).
     int trainingCap{0};
+    Currency trainingCurrency{Currency::Gold};
+    int trainingCostPerHour{0};
+    // Job payout bookkeeping.
+    bool completionPaid{false};
+    int goldPaidThisRun{0};
+    int spiritStonesPaidThisRun{0};
+    double goldAccumulator{0.0};
     std::string lastMessage;
 };
 

@@ -36,7 +36,8 @@ All tunable balance values live in `data/balance.json` and are loaded into `conf
 
 ## Current prototype scope
 
-- Loads and validates 16 registries plus the item bank: attributes/grades, elements, anatomy, races/subraces, backgrounds, Spiritual Root rules, realms, methods, combat styles, techniques, utility skills, organizations/ranks/tasks/relationship states, activities, recipes, buildings, and world templates.
+- Loads and validates 17 registries plus the item bank: attributes/grades, elements, anatomy, races/subraces, backgrounds, Spiritual Root rules, realms, methods, combat styles, techniques, utility skills, organizations/ranks/tasks/relationship states, activities, recipes, buildings, town tiers, and world templates.
+- Uses a three-town economy: Green River Village is mortal-only, Cloudstep City has scarce spirit stones and a private cultivator vendor, and Azure Cloud City has an abundant cultivator market. Mortal jobs and goods use gold; cultivator goods, services, and completion jobs use spirit stones. The exchange baseline is configurable at 1 spirit stone = 10,000 gold.
 - Validates schema versions, required entries, unique IDs, ranges, internal cross-references, and item references for starting gear, recipes, and technique manuals.
 - Generates all nine core attributes with numeric values and D/C/B/A/S potential grades, every registered elemental affinity (grade/value/XP/learning/resistance/comprehension), and a Spiritual Root with grade, value, and fixed neutral/leaning composition.
 - Supports single-origin and parent-lineage generation. Lineage mode resolves dominant ancestry, per-trait parent influence, grade inheritance, skipped-generation traits, race-pair compatibility, outlier tiers, lifespan, senses, movement, and species-specific anatomy.

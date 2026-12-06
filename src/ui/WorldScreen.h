@@ -13,6 +13,9 @@ public:
 private:
     void drawHeader(app::GameSession& session, app::AppScreen& screen);
     void drawTownTab(app::GameSession& session, app::AppScreen& screen);
+    void drawTownHallTab(app::GameSession& session);
+    void drawExchange(app::GameSession& session, const registry::TownDefinition& town,
+                      const registry::TownBuildingDefinition& building, bool available);
     void drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
                           float width, float height);
     void drawBuildingDetail(app::GameSession& session, app::AppScreen& screen,
@@ -34,6 +37,7 @@ private:
     void drawActiveActivity(app::GameSession& session);
 
     int activityHours_{8};
+    int exchangeStones_{1};
     std::string selectedBuildingId_;
     std::string selectedTownId_;
     std::string selectedArenaStyleId_;

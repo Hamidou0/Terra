@@ -9,6 +9,12 @@
 
 namespace terra::core {
 
+struct ExchangeState {
+    int spiritStonesAvailable{0};
+    int goldReserve{0};
+    long long lastRestockDay{0};
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -25,6 +31,8 @@ struct GameState {
     int townLastRestockDay{0};
     // townId -> "buildingId:itemId" -> remaining stock.
     std::unordered_map<std::string, std::unordered_map<std::string, int>> townStock;
+    // townId -> exchange reserves.
+    std::unordered_map<std::string, ExchangeState> townExchange;
     Character character;
     WorldSimulation world;
     CraftingState crafting;

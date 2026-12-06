@@ -125,6 +125,8 @@ public:
     // Training cap for a trainer/style pair. Returns 0 when the trainer does
     // not teach the style.
     int trainerStyleLevel(const std::string& trainerId, const std::string& styleId) const;
+    const registry::CombatStyleTrainingOffer* trainerOffer(const std::string& trainerId,
+                                                           const std::string& styleId) const;
     bool isActivityOfferedAt(const std::string& activityId, const std::string& buildingId,
                              const std::string& actorId) const;
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }

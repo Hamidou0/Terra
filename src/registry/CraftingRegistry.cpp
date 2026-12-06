@@ -429,6 +429,7 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             family.id = text(entry, "id");
             family.name = text(entry, "name", family.id);
             family.category = text(entry, "category", "material");
+            family.currency = core::currencyFromId(text(entry, "currency", "spirit_stones"));
             family.properties = readStrings(entry, "properties");
             family.maximumQualityBonus = number(entry, "maximumQualityBonus", family.maximumQualityBonus);
             family.baseDurability = number(entry, "baseDurability", family.baseDurability);
@@ -449,6 +450,7 @@ bool CraftingRegistry::load(const std::string& dataDirectory, std::string& error
             schematic.name = text(entry, "name", schematic.id);
             schematic.family = text(entry, "family");
             schematic.outputTemplate = text(entry, "outputTemplate");
+            schematic.currency = core::currencyFromId(text(entry, "currency", "spirit_stones"));
             schematic.tier = integer(entry, "tier", schematic.tier);
             schematic.difficulty = number(entry, "difficulty", schematic.difficulty);
             schematic.requiredSkill = text(entry, "requiredSkill", schematic.requiredSkill);

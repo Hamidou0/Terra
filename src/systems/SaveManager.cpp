@@ -17,6 +17,12 @@ json toJson(const core::ActivityState& activity) {
             {"completedHours", activity.completedHours},
             {"locationId", activity.locationId}, {"buildingId", activity.buildingId},
             {"actorId", activity.actorId}, {"trainingCap", activity.trainingCap},
+            {"trainingCurrency", core::currencyId(activity.trainingCurrency)},
+            {"trainingCostPerHour", activity.trainingCostPerHour},
+            {"completionPaid", activity.completionPaid},
+            {"goldPaidThisRun", activity.goldPaidThisRun},
+            {"spiritStonesPaidThisRun", activity.spiritStonesPaidThisRun},
+            {"goldAccumulator", activity.goldAccumulator},
             {"lastMessage", activity.lastMessage}};
 }
 
@@ -31,6 +37,14 @@ core::ActivityState activityFromJson(const json& source) {
     activity.buildingId = source.value("buildingId", std::string{});
     activity.actorId = source.value("actorId", std::string{});
     activity.trainingCap = std::max(0, source.value("trainingCap", 0));
+    activity.trainingCurrency = core::currencyFromId(
+        source.value("trainingCurrency", std::string{"gold"}));
+    activity.trainingCostPerHour = std::max(0, source.value("trainingCostPerHour", 0));
+    activity.completionPaid = source.value("completionPaid", false);
+    activity.goldPaidThisRun = std::max(0, source.value("goldPaidThisRun", 0));
+    activity.spiritStonesPaidThisRun = std::max(0,
+        source.value("spiritStonesPaidThisRun", 0));
+    activity.goldAccumulator = std::max(0.0, source.value("goldAccumulator", 0.0));
     activity.lastMessage = source.value("lastMessage", std::string{});
     if (activity.completedHours >= activity.totalHours) activity.active = false;
     return activity;
@@ -148,12 +162,47 @@ void migrateV3ToV4(json& root) {
     }
 }
 
+void migrateV4ToV5(json& root) {
+    // Version 5 adds exchange reserves, activity payout bookkeeping, crafted
+    // item currency, and NPC realm metadata.
+    ensureObject(root, "townExchange");
+    if (root.contains("activity")) {
+        auto& activity = root.at("activity");
+        activity["trainingCurrency"] = activity.value("trainingCurrency", std::string{"gold"});
+        if (!activity.contains("trainingCostPerHour") ||
+            !activity.at("trainingCostPerHour").is_number_integer())
+            activity["trainingCostPerHour"] = 0;
+        for (const char* key : {"completionPaid"}) {
+            if (!activity.contains(key) || !activity.at(key).is_boolean())
+                activity[key] = false;
+        }
+        for (const char* key : {"goldPaidThisRun", "spiritStonesPaidThisRun"}) {
+            if (!activity.contains(key) || !activity.at(key).is_number_integer())
+                activity[key] = 0;
+        }
+        if (!activity.contains("goldAccumulator") || !activity.at("goldAccumulator").is_number())
+            activity["goldAccumulator"] = 0.0;
+    }
+    if (root.contains("crafting") && root.at("crafting").contains("craftedItems")) {
+        for (auto& item : root.at("crafting").at("craftedItems")) {
+            if (!item.contains("currency") || !item.at("currency").is_string())
+                item["currency"] = "spirit_stones";
+        }
+    }
+    if (root.contains("world") && root.at("world").contains("npcs")) {
+        for (auto& npc : root.at("world").at("npcs"))
+            if (!npc.contains("realmTier") || !npc.at("realmTier").is_number_integer())
+                npc["realmTier"] = 0;
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
             case 1: migrateV1ToV2(root); break;
             case 2: migrateV2ToV3(root); break;
             case 3: migrateV3ToV4(root); break;
+            case 4: migrateV4ToV5(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -415,6 +464,7 @@ json toJson(const core::CraftedItemInstance& item) {
             {"defects", item.defects}, {"processHistory", item.processHistory},
             {"durability", item.durability}, {"maximumDurability", item.maximumDurability},
             {"tier", item.tier}, {"rarity", item.rarity}, {"value", item.value},
+            {"currency", core::currencyId(item.currency)},
             {"attributeRequirements", item.attributeRequirements},
             {"unidentified", item.unidentified}, {"renamed", item.renamed},
             {"baseName", item.baseName}, {"matchedSchematicId", item.matchedSchematicId}};
@@ -446,6 +496,7 @@ core::CraftedItemInstance craftedItemFromJson(const json& source) {
     item.tier = source.value("tier", 0);
     item.rarity = source.value("rarity", std::string{"common"});
     item.value = source.value("value", 0);
+    item.currency = core::currencyFromId(source.value("currency", std::string{"spirit_stones"}));
     if (source.contains("attributeRequirements"))
         item.attributeRequirements = source.at("attributeRequirements")
             .get<std::unordered_map<std::string, double>>();
@@ -868,6 +919,7 @@ json toJson(const core::Npc& npc) {
             {"teachingKnowledgeLists", npc.teachingKnowledgeLists},
             {"combatStyleLevels", npc.combatStyleLevels},
             {"fightingGroup", npc.fightingGroup}, {"combatAiTier", npc.combatAiTier},
+            {"realmTier", npc.realmTier},
             {"offeredActivityIds", npc.offeredActivityIds},
             {"workplaceId", npc.workplaceId},
             {"homeId", npc.homeId}, {"dialogue", npc.dialogue},
@@ -894,6 +946,7 @@ core::Npc npcFromJson(const json& source) {
             .get<std::unordered_map<std::string, int>>();
     npc.fightingGroup = source.value("fightingGroup", std::string{});
     npc.combatAiTier = source.value("combatAiTier", std::string{"trained"});
+    npc.realmTier = source.value("realmTier", 0);
     if (source.contains("offeredActivityIds"))
         npc.offeredActivityIds = source.at("offeredActivityIds")
             .get<std::vector<std::string>>();
@@ -920,6 +973,11 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
         for (const auto& npc : state.world.npcs) npcs.push_back(toJson(npc));
         json townStock = json::object();
         for (const auto& [townId, stock] : state.townStock) townStock[townId] = stock;
+        json townExchange = json::object();
+        for (const auto& [townId, exchange] : state.townExchange) {
+            townExchange[townId] = {{"spiritStonesAvailable", exchange.spiritStonesAvailable},
+                {"goldReserve", exchange.goldReserve}, {"lastRestockDay", exchange.lastRestockDay}};
+        }
         json root = {
             {"schemaVersion", SchemaVersion},
             {"worldTemplateId", state.worldTemplateId},
@@ -931,6 +989,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"currentTownId", state.currentTownId},
             {"townLastRestockDay", state.townLastRestockDay},
             {"townStock", townStock},
+            {"townExchange", townExchange},
             {"character", toJson(state.character)},
             {"world", {{"day", state.world.day}, {"npcs", npcs}}},
             {"crafting", toJson(state.crafting)}
@@ -971,6 +1030,15 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             for (const auto& [townId, stockJson] : root.at("townStock").items())
                 loaded.townStock[townId] =
                     stockJson.get<std::unordered_map<std::string, int>>();
+        }
+        if (root.contains("townExchange")) {
+            for (const auto& [townId, exchangeJson] : root.at("townExchange").items()) {
+                core::ExchangeState exchange;
+                exchange.spiritStonesAvailable = exchangeJson.value("spiritStonesAvailable", 0);
+                exchange.goldReserve = exchangeJson.value("goldReserve", 0);
+                exchange.lastRestockDay = exchangeJson.value("lastRestockDay", 0);
+                loaded.townExchange[townId] = exchange;
+            }
         }
         if (root.contains("character")) loaded.character = characterFromJson(root.at("character"));
         if (root.contains("crafting")) loaded.crafting = craftingFromJson(root.at("crafting"));

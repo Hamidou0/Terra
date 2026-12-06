@@ -6,7 +6,7 @@
 namespace terra::systems {
 namespace {
 bool isEquipmentCategory(const std::string& category) {
-    return category == "weapon" || category == "armor";
+    return category == "weapon" || category == "armor" || category == "tool";
 }
 
 bool stackMatches(const core::InventoryStack& stack, const std::string& identifier) {
@@ -46,6 +46,7 @@ const core::ItemDefinition* EquipmentEngine::resolveItem(const std::string& iden
         item.tier = crafted.tier;
         item.rarity = crafted.rarity;
         item.value = crafted.value;
+        item.currency = crafted.currency;
         if (!crafted.attributeRequirements.empty())
             item.attributeRequirements = crafted.attributeRequirements;
         item.maximumDurability = std::max(1, crafted.maximumDurability);
@@ -241,18 +242,18 @@ bool EquipmentEngine::repair(core::Character& character, const std::string& item
         message = found->name + " is already at full durability.";
         return false;
     }
-    if (character.spiritStones < cost) {
-        message = "Repair costs " + std::to_string(cost) + " spirit stones; not enough available.";
+    const core::CurrencyAmount repairFee{cost, found->currency};
+    if (!core::pay(character, repairFee)) {
+        message = "Repair costs " + core::formatCurrency(repairFee) + "; not enough available.";
         return false;
     }
     for (auto& stack : character.inventory.stacks) {
         if (!stackMatches(stack, itemId)) continue;
-        character.spiritStones -= cost;
         stack.durability = found->maximumDurability;
-        message = "Repaired " + found->name + " for " + std::to_string(cost) +
-            " spirit stones.";
+        message = "Repaired " + found->name + " for " + core::formatCurrency(repairFee) + ".";
         return true;
     }
+    core::credit(character, repairFee);
     message = "That item is not in the inventory.";
     return false;
 }

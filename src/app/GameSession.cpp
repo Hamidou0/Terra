@@ -8,6 +8,7 @@
 #include <cmath>
 #include <exception>
 #include <random>
+#include <set>
 
 namespace terra::app {
 namespace {
@@ -22,6 +23,12 @@ std::string defaultSavePath() {
 #else
     return "saves/slot1.json";
 #endif
+}
+
+std::string realmIdForTier(const registry::GameDataRegistry& data, int tier) {
+    if (data.realms().empty()) return "mortal_body_tempering";
+    const int index = std::clamp(tier, 0, static_cast<int>(data.realms().size()) - 1);
+    return data.realms()[static_cast<std::size_t>(index)].id;
 }
 }
 
@@ -683,7 +690,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             const auto* style = data_.combatStyle(technique->combatStyleId);
             int cost = 0;
-            if (style) {
+            core::Currency lessonCurrency = core::Currency::Gold;
+            if (const auto* offer = trainerOffer(command.actorId, technique->combatStyleId)) {
+                lessonCurrency = offer->lessonCurrency;
+                cost = offer->baseLessonCost;
+                const auto overrideCost = offer->techniqueLessonCosts.find(technique->id);
+                if (overrideCost != offer->techniqueLessonCosts.end()) cost = overrideCost->second;
+            } else if (style) {
                 for (const auto& unlock : style->unlocks) {
                     if (unlock.techniqueId == technique->id) {
                         cost = unlock.learnCost;
@@ -699,11 +712,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     }
                 }
             }
-            if (character().spiritStones < cost) {
-                result.message = "You need " + std::to_string(cost) + " spirit stones for that lesson.";
+            if (core::purse(character(), lessonCurrency) < cost) {
+                result.message = "You need " + std::to_string(cost) + " " +
+                    std::string(core::currencyName(lessonCurrency)) + " for that lesson.";
                 return result;
             }
-            character().spiritStones -= cost;
+            core::pay(character(), {cost, lessonCurrency});
             character().learnedCombatSkills.push_back(technique->id);
             core::TechniqueMasteryState mastery;
             mastery.techniqueId = technique->id;
@@ -711,7 +725,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             character().techniqueMastery.emplace(technique->id, std::move(mastery));
             result.success = true;
             result.message = "Learned " + technique->name + " from " + npc->character.name +
-                (cost > 0 ? " for " + std::to_string(cost) + " spirit stones." : ".");
+                (cost > 0 ? " for " + core::formatCurrency({cost, lessonCurrency}) + "." : ".");
             recordEvent(core::DomainEventType::Training, result.message);
             return result;
         }
@@ -831,7 +845,29 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = "That activity is not offered here. Find the relevant building or NPC.";
                     return result;
                 }
+                const auto activity = std::find_if(data_.activities().begin(),
+                    data_.activities().end(), [&command](const auto& entry) {
+                        return entry.id == command.targetId;
+                    });
                 const auto* town = townEngine_.town(state_.currentTownId);
+                if (town && activity != data_.activities().end()) {
+                    const auto* building = townEngine_.townBuilding(*town, command.buildingId);
+                    if (building && building->serviceType == "town_hall" &&
+                        activity->personalOnly) {
+                        result.message = "That is a personal job; speak to the employer directly.";
+                        return result;
+                    }
+                    const auto tier = std::find_if(data_.townTiers().begin(),
+                        data_.townTiers().end(), [town](const auto& entry) {
+                            return entry.id == town->tierId;
+                        });
+                    if (tier != data_.townTiers().end() &&
+                        activity->minimumTownTier > static_cast<int>(std::distance(
+                            data_.townTiers().begin(), tier))) {
+                        result.message = "That work is not available at this town's tier.";
+                        return result;
+                    }
+                }
                 if (town && !command.buildingId.empty()) {
                     std::string availability;
                     if (!townEngine_.serviceAvailable(state_, *town, command.buildingId,
@@ -853,6 +889,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
             }
             int trainingCap = 0;
+            core::Currency trainingCurrency = core::Currency::Gold;
+            int trainingCostPerHour = 0;
             if (command.activityKind == core::ActivityKind::CombatStyleTraining) {
                 const auto trainer = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
                     [&command](const auto& entry) {
@@ -873,6 +911,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = "This instructor has already taught you all they can in that style.";
                     return result;
                 }
+                if (const auto* offer = trainerOffer(command.actorId, command.targetId)) {
+                    trainingCurrency = offer->trainingCurrency;
+                    trainingCostPerHour = offer->trainingCostPerHour;
+                    if (offer->trainingCostPerHour > 0 &&
+                        core::purse(character(), offer->trainingCurrency) <
+                            offer->trainingCostPerHour) {
+                        result.message = "Not enough " +
+                            std::string(core::currencyName(offer->trainingCurrency)) +
+                            " for training.";
+                        return result;
+                    }
+                }
                 trainingCap = cap;
             }
             std::string activityError;
@@ -886,6 +936,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.activity.buildingId = command.buildingId;
             state_.activity.actorId = command.actorId;
             state_.activity.trainingCap = trainingCap;
+            state_.activity.trainingCurrency = trainingCurrency;
+            state_.activity.trainingCostPerHour = trainingCostPerHour;
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
                 " for " + std::to_string(hours) + " hours.";
@@ -922,8 +974,22 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     interruptionReason = "A world event interrupts the activity.";
                     break;
                 }
+                const core::CurrencyAmount trainingFee{state_.activity.trainingCostPerHour,
+                    state_.activity.trainingCurrency};
+                if (state_.activity.kind == core::ActivityKind::CombatStyleTraining &&
+                    trainingFee.amount > 0) {
+                    if (!core::pay(character(), trainingFee)) {
+                        state_.activity.active = false;
+                        result.message = "Training stopped: not enough " +
+                            std::string(core::currencyName(trainingFee.currency)) + ".";
+                        return result;
+                    }
+                }
                 const auto step = activityEngine_.advanceHour(character(), state_.activity, 1.0);
                 if (!step.success) {
+                    if (state_.activity.kind == core::ActivityKind::CombatStyleTraining &&
+                        trainingFee.amount > 0)
+                        core::credit(character(), trainingFee);
                     result.message = "Activity stopped: " + step.message;
                     state_.activity.active = false;
                     return result;
@@ -1024,7 +1090,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         case core::CommandType::SellItem: {
             std::string message;
             const int quantity = std::max(1, static_cast<int>(command.amount));
-            result.success = townEngine_.sell(character(), command.targetId, quantity, message);
+            if (!command.buildingId.empty()) {
+                result.success = townEngine_.sell(state_, state_.currentTownId,
+                    command.buildingId, command.targetId, quantity, message);
+            } else {
+                result.success = townEngine_.sell(character(), command.targetId, quantity, message);
+            }
             result.message = message;
             if (result.success) recordEvent(core::DomainEventType::Item, message);
             return result;
@@ -1057,6 +1128,24 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = message + " Sleep activity started.";
             recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::ExchangeGoldForSpiritStones: {
+            std::string message;
+            const int stones = std::max(0, static_cast<int>(std::lround(command.amount)));
+            result.success = townEngine_.buySpiritStones(state_, command.locationId.empty()
+                ? state_.currentTownId : command.locationId, stones, message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::World, message);
+            return result;
+        }
+        case core::CommandType::ExchangeSpiritStonesForGold: {
+            std::string message;
+            const int stones = std::max(0, static_cast<int>(std::lround(command.amount)));
+            result.success = townEngine_.sellSpiritStones(state_, command.locationId.empty()
+                ? state_.currentTownId : command.locationId, stones, message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::World, message);
             return result;
         }
         case core::CommandType::TravelToTown: {
@@ -1261,8 +1350,21 @@ bool GameSession::isActivityOfferedAt(const std::string& activityId,
     return false;
 }
 
+const registry::CombatStyleTrainingOffer* GameSession::trainerOffer(
+        const std::string& trainerId, const std::string& styleId) const {
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) return nullptr;
+    const auto* definition = townEngine_.townNpc(*town, trainerId);
+    if (!definition) return nullptr;
+    for (const auto& offer : definition->combatStyleOffers)
+        if (offer.styleId == styleId) return &offer;
+    return nullptr;
+}
+
 int GameSession::trainerStyleLevel(const std::string& trainerId,
                                    const std::string& styleId) const {
+    if (const auto* offer = trainerOffer(trainerId, styleId))
+        return offer->maximumRank;
     for (const auto& npc : state_.world.npcs) {
         if (npc.persistentId != trainerId) continue;
         const auto found = npc.combatStyleLevels.find(styleId);
@@ -1421,19 +1523,35 @@ void GameSession::ensureTownContent() {
     }
     const std::string backgroundId = data_.backgrounds().front().id;
     auto characterGenerator = generator();
+    std::set<std::string> definedNpcIds;
+    for (const auto& town : data_.towns())
+        for (const auto& definition : town.npcs)
+            definedNpcIds.insert(definition.id);
+
+    // Retire NPCs whose definitions were removed in a content update.
+    state_.world.npcs.erase(std::remove_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&definedNpcIds](const auto& npc) {
+            return !definedNpcIds.contains(npc.persistentId);
+        }), state_.world.npcs.end());
+
     for (const auto& town : data_.towns()) {
         for (const auto& definition : town.npcs) {
-            const bool exists = std::any_of(state_.world.npcs.begin(), state_.world.npcs.end(),
+            auto found = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
                 [&definition](const auto& npc) { return npc.persistentId == definition.id; });
-            if (exists) continue;
-            core::Npc npc;
-            try {
-                npc.character = characterGenerator.generate(race->id, subrace->id, backgroundId, 0);
-            } catch (const std::exception&) {
-                npc.character.name = definition.name;
+            if (found == state_.world.npcs.end()) {
+                core::Npc npc;
+                try {
+                    npc.character = characterGenerator.generate(race->id, subrace->id,
+                        backgroundId, 0);
+                } catch (const std::exception&) {
+                    npc.character.name = definition.name;
+                }
+                npc.persistentId = definition.id;
+                npc.detailedSimulation = false;
+                found = state_.world.npcs.insert(state_.world.npcs.end(), std::move(npc));
             }
+            auto& npc = *found;
             npc.character.name = definition.name;
-            npc.persistentId = definition.id;
             npc.settlementId = town.id;
             npc.occupation = definition.occupation;
             npc.craftingDomains = definition.craftingDomains;
@@ -1443,16 +1561,30 @@ void GameSession::ensureTownContent() {
             npc.combatStyleLevels = definition.combatStyleLevels;
             npc.fightingGroup = definition.fightingGroup;
             npc.combatAiTier = definition.combatAiTier;
+            npc.realmTier = definition.realmTier;
             npc.offeredActivityIds = definition.offeredActivityIds;
+            npc.workplaceId = definition.buildingId;
+            npc.homeId = definition.homeId;
+            npc.dialogue = definition.dialogue;
+            npc.workStartHour = definition.workStartHour;
+            npc.workEndHour = definition.workEndHour;
+            if (npc.currentLocationId.empty())
+                npc.currentLocationId = definition.buildingId.empty() ? definition.homeId
+                                                                      : definition.buildingId;
+            npc.alive = true;
+            npc.lifeStage = npc.character.age < 16 ? "youth" :
+                npc.character.age < 60 ? "adult" : "elder";
+            if (definition.realmTier > 0) {
+                npc.character.cultivation.realmId = realmIdForTier(data_, definition.realmTier);
+                npc.character.cultivation.realmStage = 0;
+            }
             for (const auto& [styleId, level] : npc.combatStyleLevels) {
-                core::CombatStyleState styleState;
+                auto& styleState = npc.character.combatStyles[styleId];
                 styleState.styleId = styleId;
                 styleState.level = std::max(0, level);
                 if (const auto* style = data_.combatStyle(styleId)) {
-                    if (const auto entry = std::find_if(style->levels.begin(), style->levels.end(),
-                        [level](const auto& candidate) { return candidate.level == level; });
-                        entry != style->levels.end())
-                        styleState.experience = entry->experienceRequired;
+                    for (const auto& entry : style->levels)
+                        if (entry.level == level) styleState.experience = entry.experienceRequired;
                     for (const auto& unlock : style->unlocks) {
                         if (unlock.level > level) continue;
                         if (std::find(npc.character.learnedCombatSkills.begin(),
@@ -1461,54 +1593,8 @@ void GameSession::ensureTownContent() {
                             npc.character.learnedCombatSkills.push_back(unlock.techniqueId);
                     }
                 }
-                npc.character.combatStyles[styleId] = styleState;
-            }
-            npc.workplaceId = definition.buildingId;
-            npc.homeId = definition.homeId;
-            npc.dialogue = definition.dialogue;
-            npc.workStartHour = definition.workStartHour;
-            npc.workEndHour = definition.workEndHour;
-            npc.currentLocationId = definition.buildingId.empty() ? definition.homeId
-                                                                  : definition.buildingId;
-            npc.detailedSimulation = false;
-            npc.lifeStage = npc.character.age < 16 ? "youth" :
-                npc.character.age < 60 ? "adult" : "elder";
-            state_.world.npcs.push_back(std::move(npc));
-        }
-    }
-    // Older saves and generated NPCs may not carry service metadata. Restore it
-    // from the town definitions or infer it from the occupation.
-    for (auto& npc : state_.world.npcs) {
-        for (const auto& town : data_.towns()) {
-            for (const auto& definition : town.npcs) {
-                if (definition.id != npc.persistentId) continue;
-                if (npc.craftingDomains.empty())
-                    npc.craftingDomains = definition.craftingDomains;
-                npc.teachingKnowledgeLists = definition.teachingKnowledgeLists;
-                npc.combatStyleLevels = definition.combatStyleLevels;
-                npc.fightingGroup = definition.fightingGroup;
-                npc.combatAiTier = definition.combatAiTier;
-                npc.offeredActivityIds = definition.offeredActivityIds;
-                for (const auto& [styleId, level] : definition.combatStyleLevels) {
-                    auto& styleState = npc.character.combatStyles[styleId];
-                    styleState.styleId = styleId;
-                    styleState.level = std::max(0, level);
-                    if (const auto* style = data_.combatStyle(styleId)) {
-                        for (const auto& entry : style->levels)
-                            if (entry.level == level) styleState.experience = entry.experienceRequired;
-                        for (const auto& unlock : style->unlocks) {
-                            if (unlock.level > level) continue;
-                            if (std::find(npc.character.learnedCombatSkills.begin(),
-                                npc.character.learnedCombatSkills.end(), unlock.techniqueId) ==
-                                npc.character.learnedCombatSkills.end())
-                                npc.character.learnedCombatSkills.push_back(unlock.techniqueId);
-                        }
-                    }
-                }
             }
         }
-        if (npc.craftingDomains.empty())
-            npc.craftingDomains = inferCraftingDomains(npc.occupation);
     }
 }
 

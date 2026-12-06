@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Economy.h"
+
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -14,8 +16,13 @@ struct ItemDefinition {
     int stackLimit{1};
     double weight{};
     int value{};
+    Currency currency{Currency::Gold};
     int tier{0};
     std::string rarity{"common"};
+    // Typed tool metadata. Tools use category-specific equipment slots.
+    std::string toolCategory;
+    double toolPower{1.0};
+    int toolWearPerHour{1};
     // Reusable codex books identify a broad material knowledge list.
     std::vector<std::string> knowledgeListIds;
     double studyHours{0.0};

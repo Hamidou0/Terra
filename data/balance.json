@@ -153,7 +153,9 @@
     "criticalStatPenalty": 0.10
   },
   "activity": {
-    "interruptionChancePerHour": 0.0
+    "interruptionChancePerHour": 0.0,
+    "toolPayBonusPerPoint": 0.10,
+    "toolPayBonusCap": 0.50
   },
   "affinity": {
     "xpBasePerLevel": 10.0,
@@ -174,6 +176,10 @@
     "masterySpeedPerLevel": 0.005,
     "rankStatMultiplier": 1.20,
     "maxRankFromUse": 2
+  },
+  "exchange": {
+    "goldPerSpiritStone": 10000,
+    "maximumStonesPerTransaction": 100
   },
   "combatStyle": {
     "trainingXpBasePerHour": 8.0,

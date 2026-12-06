@@ -75,7 +75,8 @@
                                            "traits":  0.40,
                                            "properties":  0.35
                                        },
-                           "tier":  0
+                           "tier":  0,
+                           "currency":  "spirit_stones"
                        },
                        {
                            "id":  "minor_healing_pill",
@@ -146,7 +147,8 @@
                                            "traits":  0.50,
                                            "properties":  0.30
                                        },
-                           "tier":  0
+                           "tier":  0,
+                           "currency":  "spirit_stones"
                        },
                        {
                            "id":  "ember_tonic",
@@ -217,7 +219,8 @@
                                            "traits":  0.45,
                                            "properties":  0.35
                                        },
-                           "tier":  0
+                           "tier":  0,
+                           "currency":  "spirit_stones"
                        },
                        {
                            "id":  "iron_blade",
@@ -297,7 +300,8 @@
                                            "traits":  0.35,
                                            "properties":  0.45
                                        },
-                           "tier":  0
+                           "tier":  0,
+                           "currency":  "spirit_stones"
                        },
                        {
                            "id":  "leather_vest",
@@ -364,7 +368,8 @@
                                            "traits":  0.40,
                                            "properties":  0.35
                                        },
-                           "tier":  0
+                           "tier":  0,
+                           "currency":  "spirit_stones"
                        },
                        {
                            "id":  "nascent_qi_pill",
@@ -436,7 +441,8 @@
                                            "composition":  0.25,
                                            "traits":  0.4,
                                            "properties":  0.35
-                                       }
+                                       },
+                           "currency":  "spirit_stones"
                        },
                        {
                            "id":  "nascent_star_blade",
@@ -520,7 +526,8 @@
                                            "composition":  0.2,
                                            "traits":  0.35,
                                            "properties":  0.45
-                                       }
+                                       },
+                           "currency":  "spirit_stones"
                        },
                        {
                            "id":  "nascent_void_robe",
@@ -595,7 +602,8 @@
                                            "composition":  0.25,
                                            "traits":  0.4,
                                            "properties":  0.35
-                                       }
+                                       },
+                           "currency":  "spirit_stones"
                        }
                    ]
 }

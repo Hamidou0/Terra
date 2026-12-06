@@ -19,6 +19,7 @@ add_library(TerraDomain STATIC
     src/registry/GameDataRegistry.cpp
     src/registry/ItemRegistry.cpp
     src/registry/CraftingRegistry.cpp
+    src/core/Economy.cpp
     src/core/Inventory.cpp
     src/systems/ActivityEngine.cpp
     src/systems/AffinityProgressionEngine.cpp

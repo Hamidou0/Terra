@@ -524,6 +524,7 @@ core::CraftedItemInstance CraftingEngine::generateItem(
     core::CraftedItemInstance item;
     item.family = family.id;
     item.templateId = schematic.outputTemplate;
+    item.currency = schematic.currency;
     item.tier = itemTier;
     item.creatorId = request.creatorId;
     int bestRarity = 1;
