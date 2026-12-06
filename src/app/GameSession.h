@@ -85,6 +85,7 @@ public:
     systems::NeedsEngine& needs() { return needsEngine_; }
     systems::PerceptionEngine& perception() { return perceptionEngine_; }
     systems::TownEngine& towns() { return townEngine_; }
+    const registry::LocationDefinition* playerLocation() const { return currentLocation(); }
     systems::CraftingEngine& crafting() { return craftingEngine_; }
     const systems::CraftingEngine& crafting() const { return craftingEngine_; }
     systems::CraftingKnowledgeEngine& craftingKnowledge() { return craftingKnowledge_; }
@@ -166,6 +167,8 @@ private:
     void advanceDay();
     double ambientForTown(const std::string& townId) const;
     double currentAmbientDensity() const;
+    double currentElementalFactor() const;
+    const registry::LocationDefinition* currentLocation() const;
     void advanceHoursStep(double hours, bool allowSleepDeprivationNap);
     bool sleepDeprived() const;
     bool maybeBeginSleepDeprivationNap(double hours);

@@ -1493,6 +1493,55 @@ int main() {
                 studentSession.character().learnedCombatSkills.end(), customId) !=
             studentSession.character().learnedCombatSkills.end(),
             "student learns the custom technique from the manual");
+
+        // Locations, ambient Qi, environment XP, suppression, root mutation.
+        check(data.location("azure_spirit_spring") != nullptr &&
+                data.location("azure_spirit_spring")->ambientQi > 2.0,
+            "spirit spring location is registered with rich ambient Qi");
+        terra::systems::CultivationEngine locationCultivation(data, fixture.balance);
+        auto meditator = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7307);
+        const auto poorAmbient = locationCultivation.estimateMeditation(meditator,
+            meditator.cultivation, 2.0, 0.2, 1.0);
+        const auto richAmbient = locationCultivation.estimateMeditation(meditator,
+            meditator.cultivation, 2.0, 3.0, 1.5);
+        check(richAmbient.qiPotential > poorAmbient.qiPotential * 1.5,
+            "rich ambient Qi and elemental lean boost meditation");
+        terra::systems::AffinityProgressionEngine affinityEngine(data, fixture.balance);
+        auto& water = meditator.affinities["water"];
+        water.currentValue = 0.0;
+        water.experience = 0.0;
+        water.learningSpeed = 1.0;
+        water.comprehension = 1.0;
+        meditator.spiritualRoot.neutral = true;
+        meditator.spiritualRoot.elementalLeanings.clear();
+        const auto environmentGain = affinityEngine.awardEnvironment(meditator, "water", 2.0);
+        check(environmentGain.success && water.experience > 0.0,
+            "elemental environments award affinity XP");
+        terra::core::Injury severe;
+        severe.severity = terra::core::InjurySeverity::Severe;
+        severe.healingHoursRemaining = 10.0;
+        meditator.injuries.push_back(severe);
+        checkNear(affinityEngine.effectiveValue(meditator, water),
+            water.currentValue * fixture.balance.affinity.injurySuppressionFactor, 1.0e-9,
+            "severe injury suppresses effective affinity");
+        meditator.injuries.clear();
+
+        terra::app::GameSession rootSession(data, fixture.items, fixture.balance);
+        rootSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7308));
+        rootSession.character().spiritualRoot.currentValue = 3.0;
+        check(addItemToCharacter(rootSession.character(), "root_elixir", 1),
+            "root elixir can be carried");
+        terra::core::Command useElixir;
+        useElixir.type = terra::core::CommandType::UseBreakthroughItem;
+        useElixir.targetId = "root_elixir";
+        const auto elixirResult = rootSession.execute(useElixir);
+        check(elixirResult.success &&
+                rootSession.character().spiritualRoot.currentValue > 3.0,
+            "root elixir mutates the Spiritual Root upward");
+        check(rootSession.character().rootMutationCount == 1,
+            "root mutation is counted");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

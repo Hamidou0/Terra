@@ -80,6 +80,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto templatesJson = readJson(dataDirectory + "/world_templates.json");
         const auto townTiersJson = readJson(dataDirectory + "/town_tiers.json");
         const auto townsJson = readJson(dataDirectory + "/towns.json");
+        const auto locationsJson = readJson(dataDirectory + "/locations.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -99,6 +100,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(templatesJson, "world_templates.json");
         requireSchema(townTiersJson, "town_tiers.json");
         requireSchema(townsJson, "towns.json");
+        requireSchema(locationsJson, "locations.json");
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -877,6 +879,34 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             towns.push_back(std::move(town));
         }
 
+        std::vector<LocationDefinition> locations;
+        {
+            std::set<std::string> knownTownIds;
+            for (const auto& town : towns) knownTownIds.insert(town.id);
+            std::set<std::string> locationIds;
+            for (const auto& item : locationsJson.at("locations")) {
+                LocationDefinition location;
+                location.id = item.at("id").get<std::string>();
+                requireUnique(locationIds, location.id, "location");
+                location.name = item.at("name").get<std::string>();
+                location.townId = item.at("townId").get<std::string>();
+                requireKnown(knownTownIds, location.townId, "location town");
+                location.kind = item.value("kind", std::string{"wilds"});
+                location.ambientQi = item.value("ambientQi", 1.0);
+                if (item.contains("elementalLean")) {
+                    for (const auto& [elementId, weight] : item.at("elementalLean").items()) {
+                        requireKnown(elementIds, elementId, "location element");
+                        if (weight.get<double>() < 0.0)
+                            throw std::runtime_error("Invalid location lean: " + location.id);
+                        location.elementalLean[elementId] = weight.get<double>();
+                    }
+                }
+                location.travelHours = std::max(0, item.value("travelHours", 1));
+                location.activities = stringArray(item, "activities");
+                locations.push_back(std::move(location));
+            }
+        }
+
         // Internal cross-reference validation.
         for (const auto& element : elements) {
             for (const auto& counter : element.counters) requireKnown(elementIds, counter, "element counter");
@@ -1089,6 +1119,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         worldTemplates_ = std::move(worldTemplates);
         townTiers_ = std::move(townTiers);
         towns_ = std::move(towns);
+        locations_ = std::move(locations);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         if (!crafting_.load(dataDirectory, error)) return false;
@@ -1203,6 +1234,12 @@ const AnatomyNodeDefinition* GameDataRegistry::anatomyNode(const std::string& id
     const auto found = std::find_if(anatomyNodes_.begin(), anatomyNodes_.end(),
         [&id](const auto& node) { return node.id == id; });
     return found == anatomyNodes_.end() ? nullptr : &*found;
+}
+
+const LocationDefinition* GameDataRegistry::location(const std::string& id) const {
+    const auto found = std::find_if(locations_.begin(), locations_.end(),
+        [&id](const LocationDefinition& entry) { return entry.id == id; });
+    return found == locations_.end() ? nullptr : &*found;
 }
 
 const MethodDefinition* GameDataRegistry::method(const std::string& id) const {

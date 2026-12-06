@@ -783,3 +783,10 @@ This file records the changes made during the current implementation session so 
 - Characters accumulate creation XP per attribute and affinity from training, combat use, and study. The Techniques tab shows creation level/budget and a creation panel (name, role, element, stat allocation) constrained by that budget, with over-spending flagged as flaw-prone.
 - Created and derived techniques are stored on the character and resolve everywhere registry techniques do (training, combat skills, activities). Derivation requires maximum mastery at rank 2+ and inherits/reallocates the source form.
 - Created techniques can be written to manuals that embed the full definition snapshot, so manuals can be traded and studied by another character.
+
+## 73. Locations, ambient Qi, environments, and root mutation (plan phase 4)
+
+- Added a locations registry (`data/locations.json`): forests, fields, riverbanks, cliffside, bamboo forest, spirit spring, and Starwatch Peak around the three towns, each with ambient Qi, elemental lean, travel time, and allowed activities.
+- Meditation uses the current location's ambient Qi and gains an elemental bonus when the location leans toward the active method's elements. The Travel tab lists nearby places, traveling/camping there (rough sleep), and the World header shows the current spot.
+- Training at an elemental location awards environment affinity XP for its dominant element. Affinity learning speed and comprehension now grow with use, resistance grows from elemental hits (engine API), and severe injuries suppress effective affinity value until healed.
+- Spiritual Root composition now grants specialization bonuses (neutral generalist, single leaning strongest). Root mutation items (elixir, essence pearl, leaning elixir) can raise value/grade or add a leaning, with backlash risk that grows with mutation count.

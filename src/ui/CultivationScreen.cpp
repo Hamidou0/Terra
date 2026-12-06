@@ -268,12 +268,18 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     bool listedAid = false;
     for (const auto& stack : character.inventory.stacks) {
         const auto found = session.items().items().find(stack.itemId);
-        if (found == session.items().items().end() || found->second.breakthroughDifficultyReduction <= 0.0 ||
+        if (found == session.items().items().end() ||
+            (found->second.breakthroughDifficultyReduction <= 0.0 &&
+             found->second.rootMutation.empty()) ||
             stack.quantity <= 0) continue;
         listedAid = true;
         ImGui::PushID(("aid-" + stack.itemId).c_str());
-        ImGui::Text("%s x%d — difficulty -%.1f", found->second.name.c_str(), stack.quantity,
-            found->second.breakthroughDifficultyReduction);
+        if (!found->second.rootMutation.empty())
+            ImGui::Text("%s x%d — Spiritual Root mutation", found->second.name.c_str(),
+                stack.quantity);
+        else
+            ImGui::Text("%s x%d — difficulty -%.1f", found->second.name.c_str(), stack.quantity,
+                found->second.breakthroughDifficultyReduction);
         ImGui::SameLine();
         if (ImGui::Button("Use")) {
             core::Command command;

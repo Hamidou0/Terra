@@ -585,7 +585,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
     switch (command.type) {
         case core::CommandType::Meditate: {
             const auto meditation = cultivation_.meditate(character(), character().cultivation,
-                command.amount, currentAmbientDensity());
+                command.amount, currentAmbientDensity(), currentElementalFactor());
             result.success = meditation.success;
             result.message = meditation.message;
             if (meditation.success) {
@@ -974,6 +974,54 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         }
         case core::CommandType::UseBreakthroughItem: {
             const auto item = items_.items().find(command.targetId);
+            if (item != items_.items().end() && !item->second.rootMutation.empty()) {
+                auto& root = character().spiritualRoot;
+                if (item->second.rootMutation == "add_leaning") {
+                    if (item->second.elementId.empty() ||
+                        std::find(root.elementalLeanings.begin(), root.elementalLeanings.end(),
+                            item->second.elementId) != root.elementalLeanings.end()) {
+                        result.message = "Your Spiritual Root already leans that way.";
+                        return result;
+                    }
+                }
+                if (!character().inventory.remove(command.targetId, 1, item->second.weight)) {
+                    result.message = "The item is not in the character's inventory.";
+                    return result;
+                }
+                const double backlashChance = std::min(0.5,
+                    0.05 + 0.03 * character().rootMutationCount);
+                if (std::bernoulli_distribution(backlashChance)(activityRng())) {
+                    core::Injury backlash;
+                    backlash.id = "root_mutation_backlash";
+                    backlash.type = "root_mutation_backlash";
+                    backlash.anatomyNode = "central_dantian";
+                    backlash.severity = core::InjurySeverity::Minor;
+                    backlash.healingHoursRemaining = balance_.injury.minorHealingHours;
+                    backlash.totalHealingHours = balance_.injury.minorHealingHours;
+                    backlash.description = "The Spiritual Root rebelled against forced change.";
+                    character().injuries.push_back(std::move(backlash));
+                    result.message = "The elixir burns through your meridians; backlash injures you. ";
+                }
+                if (item->second.rootMutation == "value_up") {
+                    root.currentValue = std::min(
+                        balance_.character.spiritualRootValueMaximum,
+                        root.currentValue + item->second.rootMutationValue);
+                } else if (item->second.rootMutation == "grade_up") {
+                    const int rank = data_.gradeRank(root.grade);
+                    if (rank >= 0 && static_cast<std::size_t>(rank + 1) < data_.grades().size())
+                        root.grade = data_.grades()[static_cast<std::size_t>(rank + 1)].id;
+                } else if (item->second.rootMutation == "add_leaning") {
+                    root.elementalLeanings.push_back(item->second.elementId);
+                    root.neutral = false;
+                }
+                ++character().rootMutationCount;
+                result.success = true;
+                result.message += "Used " + item->second.name +
+                    "; Spiritual Root is now grade " + root.grade + ", value " +
+                    std::to_string(root.currentValue) + ".";
+                recordEvent(core::DomainEventType::Item, result.message);
+                return result;
+            }
             if (item == items_.items().end() || item->second.breakthroughDifficultyReduction <= 0.0) {
                 result.message = "That item does not aid breakthroughs.";
                 return result;
@@ -1191,7 +1239,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                       state_.activity.kind == core::ActivityKind::Sleep) &&
                     maybeBeginSleepDeprivationNap(1.0)) {
                     advanceHours(1.0, false);
-                    activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity());
+                    activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity(),
+                        currentElementalFactor());
                     lastMessage = "Sleep deprivation forced a one-hour nap.";
                     ++advanced;
                     state_.activity.lastMessage = lastMessage;
@@ -1208,7 +1257,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         return result;
                     }
                 }
-                const auto step = activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity());
+                const auto step = activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity(),
+                        currentElementalFactor());
                 if (!step.success) {
                     if (state_.activity.kind == core::ActivityKind::CombatStyleTraining &&
                         trainingFee.amount > 0)
@@ -1375,6 +1425,27 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (result.success) recordEvent(core::DomainEventType::World, message);
             return result;
         }
+        case core::CommandType::TravelToLocation: {
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before traveling.";
+                return result;
+            }
+            const auto* location = data_.location(command.targetId);
+            if (!location || location->townId != state_.currentTownId) {
+                result.message = "That location is not around this town.";
+                return result;
+            }
+            if (state_.currentLocationId == location->id) {
+                result.message = "You are already there.";
+                return result;
+            }
+            state_.currentLocationId = location->id;
+            advanceHours(static_cast<double>(std::max(0, location->travelHours)));
+            result.success = true;
+            result.message = "Traveled to " + location->name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::TravelToTown: {
             if (state_.activity.active) {
                 result.message = "Stop the current activity before traveling.";
@@ -1389,6 +1460,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             state_.currentTownId = command.locationId;
+            state_.currentLocationId.clear();
             advanceHours(4.0);
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
@@ -1761,6 +1833,19 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
     needsEngine_.advanceHours(character(), hours, effectiveKind,
         state_.activity.sleepRecoveryMultiplier);
     cultivation_.passiveTick(character(), hours, currentAmbientDensity());
+    if (const auto* location = currentLocation()) {
+        const bool trainingKind = effectiveKind == core::ActivityKind::Meditation ||
+            effectiveKind == core::ActivityKind::AffinityStudy ||
+            effectiveKind == core::ActivityKind::TechniqueTraining ||
+            effectiveKind == core::ActivityKind::Activity;
+        if (trainingKind && !location->elementalLean.empty()) {
+            const auto dominant = std::max_element(location->elementalLean.begin(),
+                location->elementalLean.end(),
+                [](const auto& a, const auto& b) { return a.second < b.second; });
+            if (dominant != location->elementalLean.end() && dominant->second > 0.3)
+                affinityProgression_.awardEnvironment(character(), dominant->first, hours);
+        }
+    }
     if (napStarted) {
         state_.activity.completedHours = std::min(state_.activity.totalHours,
             state_.activity.completedHours + std::max(1,
@@ -1912,8 +1997,35 @@ double GameSession::ambientForTown(const std::string& townId) const {
     return town ? std::max(0.0, town->ambientQi) : 1.0;
 }
 
+const registry::LocationDefinition* GameSession::currentLocation() const {
+    if (state_.currentLocationId.empty()) return nullptr;
+    const auto* location = data_.location(state_.currentLocationId);
+    return location && location->townId == state_.currentTownId ? location : nullptr;
+}
+
 double GameSession::currentAmbientDensity() const {
+    if (const auto* location = currentLocation()) return std::max(0.0, location->ambientQi);
     return ambientForTown(state_.currentTownId);
+}
+
+double GameSession::currentElementalFactor() const {
+    const auto* location = currentLocation();
+    if (!location || location->elementalLean.empty()) return 1.0;
+    const auto activeIt = std::find_if(character().cultivation.methods.begin(),
+        character().cultivation.methods.end(),
+        [](const core::CultivationMethodState& method) { return method.activelyCultivated; });
+    if (activeIt == character().cultivation.methods.end()) return 1.0;
+    const auto* definition = data_.method(activeIt->id);
+    if (!definition) return 1.0;
+    double matching = 0.0;
+    const auto addLean = [&location, &matching](const std::string& elementId) {
+        const auto found = location->elementalLean.find(elementId);
+        if (found != location->elementalLean.end()) matching += found->second;
+    };
+    for (const auto& elementId : definition->requirements.elements) addLean(elementId);
+    for (const auto& elementId : definition->preferredElements) addLean(elementId);
+    for (const auto& tag : definition->tags) addLean(tag);
+    return 1.0 + balance_.cultivation.ambientElementalBonusPerLean * matching;
 }
 
 void GameSession::advanceDay() {

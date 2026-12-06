@@ -121,7 +121,8 @@ int ActivityEngine::remainingHours(const core::Character& character,
 
 ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                                                core::ActivityState& state,
-                                               double ambientQiDensity) {
+                                               double ambientQiDensity,
+                                               double elementalFactor) {
     ActivityStepResult result;
     const bool finished = !state.active ||
         (state.workBased ? state.completedWork >= state.requiredWork
@@ -135,7 +136,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
     switch (state.kind) {
     case core::ActivityKind::Meditation: {
         const auto meditation = cultivation_.meditate(character, character.cultivation, 1.0,
-            ambientQiDensity);
+            ambientQiDensity, elementalFactor);
         result.success = meditation.success;
         result.message = meditation.message;
         break;

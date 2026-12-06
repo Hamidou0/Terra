@@ -81,7 +81,22 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
                     suppressed = true;
             const double value = std::max(0.0, affinity->second.currentValue) *
                 (suppressed ? balance_.affinity.injurySuppressionFactor : 1.0);
-            elementMultiplier = 1.0 + value * balance_.affinity.techniqueDamagePerPoint;
+            double rootFactor = 1.0;
+            {
+                const auto& root = character.spiritualRoot;
+                const std::size_t leanings = root.elementalLeanings.size();
+                const bool leaning = std::find(root.elementalLeanings.begin(),
+                    root.elementalLeanings.end(), technique.elementId) !=
+                    root.elementalLeanings.end();
+                if (root.neutral || leanings == 0)
+                    rootFactor = balance_.affinity.rootSpecializationNeutral;
+                else if (leaning)
+                    rootFactor = leanings == 1 ? balance_.affinity.rootSpecializationOne :
+                        leanings == 2 ? balance_.affinity.rootSpecializationTwo :
+                        balance_.affinity.rootSpecializationThree;
+            }
+            elementMultiplier = (1.0 + value * balance_.affinity.techniqueDamagePerPoint) *
+                rootFactor;
             qiCostMultiplier = std::max(balance_.affinity.techniqueMinimumQiCostMultiplier,
                 1.0 - value * balance_.affinity.techniqueQiCostReductionPerPoint);
         }

@@ -894,6 +894,29 @@
                       "currency":  "spirit_stones"
                   },
                   {
+                      "id":  "root_essence",
+                      "name":  "Root Essence Pearl",
+                      "category":  "treasure",
+                      "description":  "A pearl that raises the grade of a Spiritual Root.",
+                      "stackLimit":  1,
+                      "weight":  0.1,
+                      "value":  800,
+                      "rootMutation":  "grade_up",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "root_wood_elixir",
+                      "name":  "Wood-Leaning Root Elixir",
+                      "category":  "treasure",
+                      "description":  "An elixir that teaches a root to lean toward wood.",
+                      "stackLimit":  1,
+                      "weight":  0.1,
+                      "value":  600,
+                      "rootMutation":  "add_leaning",
+                      "elementId":  "wood",
+                      "currency":  "spirit_stones"
+                  },
+                  {
                       "id":  "skill_rising_spear",
                       "name":  "Rising Spear Manual",
                       "category":  "combat_skill",

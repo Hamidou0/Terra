@@ -452,6 +452,17 @@ struct TownDefinition {
     std::vector<TownNpcDefinition> npcs;
 };
 
+struct LocationDefinition {
+    std::string id;
+    std::string name;
+    std::string townId;
+    std::string kind;
+    double ambientQi{1.0};
+    std::unordered_map<std::string, double> elementalLean;
+    int travelHours{1};
+    std::vector<std::string> activities;
+};
+
 struct WorldTemplateDefinition {
     std::string id;
     std::string name;

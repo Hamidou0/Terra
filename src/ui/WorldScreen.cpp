@@ -148,6 +148,10 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
             tier->name.c_str(), tier->spiritStoneAccess.c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("| local hour %02d:00", session.towns().currentHour(state));
+        if (const auto* here = session.playerLocation()) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("| at %s", here->name.c_str());
+        }
     }
     ImGui::Text("Day %lld %02d:%02d | Age %d | %d NPCs | Gold %d | Spirit Stones %d",
         state.world.day, clockHour, clockMinute, character.age,
@@ -1143,6 +1147,52 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             if (state.activity.active) ImGui::TextDisabled("Stop the current activity first.");
         }
         ImGui::Separator();
+    }
+    {
+        ImGui::Text("Around %s", state.currentTownId.c_str());
+        ImGui::TextDisabled("Outdoor places carry their own ambient Qi; elemental "
+            "places aid matching methods and affinities.");
+        const auto* here = session.playerLocation();
+        for (const auto& location : data.locations()) {
+            if (location.townId != state.currentTownId) continue;
+            ImGui::PushID(location.id.c_str());
+            ImGui::Text("%s — %s (ambient %.2f)", location.name.c_str(),
+                location.kind.c_str(), location.ambientQi);
+            if (!location.elementalLean.empty()) {
+                std::string lean;
+                for (const auto& [elementId, weight] : location.elementalLean) {
+                    const auto* element = data.element(elementId);
+                    if (!lean.empty()) lean += ", ";
+                    lean += (element ? element->name : elementId) + " " +
+                        std::to_string(weight);
+                }
+                ImGui::TextDisabled("Leans: %s", lean.c_str());
+            }
+            const bool isHere = here && here->id == location.id;
+            ImGui::BeginDisabled(state.activity.active || isHere);
+            if (ImGui::Button(isHere ? "You are here" : "Travel here")) {
+                core::Command command;
+                command.type = core::CommandType::TravelToLocation;
+                command.targetId = location.id;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::EndDisabled();
+            if (isHere) {
+                ImGui::SameLine();
+                if (ImGui::Button("Camp here (sleep outside, 1/3 recovery)")) {
+                    core::Command command;
+                    command.type = core::CommandType::BeginActivity;
+                    command.activityKind = core::ActivityKind::Sleep;
+                    command.locationId = state.currentTownId;
+                    command.amount = 8.0;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+            }
+            ImGui::PopID();
+            ImGui::Separator();
+        }
     }
     endScrollableContent();
 }

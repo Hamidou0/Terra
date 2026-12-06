@@ -32,7 +32,8 @@ public:
                core::ActivityKind kind, const std::string& targetId, int totalHours,
                std::string& error) const;
     ActivityStepResult advanceHour(core::Character& character, core::ActivityState& state,
-                                   double ambientQiDensity = 1.0);
+                                   double ambientQiDensity = 1.0,
+                                   double elementalFactor = 1.0);
     // Work speed for a job: governing attribute / configured baseline, clamped.
     double jobEfficiency(const core::Character& character,
                          const registry::ActivityDefinition& activity) const;

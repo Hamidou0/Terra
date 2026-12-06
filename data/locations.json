@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "locations": [
+    { "id": "green_river_fields", "name": "Riverside Fields", "townId": "green_river_town", "kind": "fields", "ambientQi": 0.2, "elementalLean": { "wood": 0.5, "life": 0.3 }, "travelHours": 1, "activities": ["meditate", "study", "train", "camp"] },
+    { "id": "green_river_forest", "name": "Old Forest", "townId": "green_river_town", "kind": "forest", "ambientQi": 0.35, "elementalLean": { "wood": 1.0, "life": 0.5 }, "travelHours": 2, "activities": ["meditate", "train", "camp"] },
+    { "id": "green_river_riverbank", "name": "Riverbank", "townId": "green_river_town", "kind": "riverbank", "ambientQi": 0.3, "elementalLean": { "water": 0.8 }, "travelHours": 1, "activities": ["meditate", "study", "camp"] },
+    { "id": "cloudstep_cliffside", "name": "Wind Cliffside", "townId": "cloudstep_market", "kind": "cliffside", "ambientQi": 0.8, "elementalLean": { "wind": 1.0, "space": 0.4 }, "travelHours": 2, "activities": ["meditate", "train", "camp"] },
+    { "id": "cloudstep_terraces", "name": "Terraced Fields", "townId": "cloudstep_market", "kind": "fields", "ambientQi": 0.6, "elementalLean": { "earth": 0.7, "wood": 0.4 }, "travelHours": 1, "activities": ["meditate", "study", "train", "camp"] },
+    { "id": "azure_spirit_spring", "name": "Spirit Spring", "townId": "azure_cloud_city", "kind": "spirit_spring", "ambientQi": 3.0, "elementalLean": { "water": 1.0, "life": 0.8, "earth": 0.5 }, "travelHours": 2, "activities": ["meditate", "study", "camp"] },
+    { "id": "azure_bamboo_forest", "name": "Bamboo Forest", "townId": "azure_cloud_city", "kind": "forest", "ambientQi": 2.5, "elementalLean": { "wood": 1.2, "life": 0.6 }, "travelHours": 1, "activities": ["meditate", "train", "camp"] },
+    { "id": "azure_starwatch_peak", "name": "Starwatch Peak", "townId": "azure_cloud_city", "kind": "peak", "ambientQi": 2.8, "elementalLean": { "light": 1.0, "space": 0.7 }, "travelHours": 3, "activities": ["meditate", "study", "camp"] }
+  ]
+}
