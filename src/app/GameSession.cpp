@@ -2056,6 +2056,67 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (result.success) recordEvent(core::DomainEventType::World, message);
             return result;
         }
+        case core::CommandType::ObserveTechnique: {
+            const auto resolved = techniqueProgression_.resolveTechnique(character(),
+                command.targetId);
+            if (!resolved) {
+                result.message = "There is no such technique to observe.";
+                return result;
+            }
+            const bool learned = std::find(character().learnedCombatSkills.begin(),
+                character().learnedCombatSkills.end(), resolved->id) !=
+                character().learnedCombatSkills.end();
+            if (learned) {
+                auto mastery = character().techniqueMastery.find(resolved->id);
+                if (mastery != character().techniqueMastery.end() && mastery->second.flawed)
+                    mastery->second.flawRevealed = true;
+                advanceHours(2.0);
+                result.success = true;
+                result.message = "Studying " + resolved->name + ": " + resolved->role +
+                    (resolved->elementId.empty() ? std::string{} :
+                        ", " + resolved->elementId) + " form, rank " +
+                    std::to_string(mastery == character().techniqueMastery.end()
+                        ? resolved->rank : mastery->second.rank) + ".";
+                recordEvent(core::DomainEventType::Training, result.message);
+                return result;
+            }
+            const bool seen = std::find(state_.observedTechniques.begin(),
+                state_.observedTechniques.end(), resolved->id) !=
+                state_.observedTechniques.end();
+            advanceHours(2.0);
+            if (!seen) {
+                state_.observedTechniques.push_back(resolved->id);
+                result.success = true;
+                result.message = "You watch " + resolved->name +
+                    " closely enough to recognize its form. Study it again to learn it.";
+                recordEvent(core::DomainEventType::Training, result.message);
+                return result;
+            }
+            const int observedRank = std::max(1, resolved->rank - 2);
+            character().learnedCombatSkills.push_back(resolved->id);
+            core::TechniqueMasteryState mastery;
+            mastery.techniqueId = resolved->id;
+            mastery.rank = observedRank;
+            mastery.sourceRank = observedRank;
+            mastery.flawed = resolved->rank > 1;
+            mastery.flawSeverity = mastery.flawed ? 0.3 : 0.0;
+            mastery.flawRevealed = mastery.flawed;
+            character().techniqueMastery[resolved->id] = mastery;
+            result.success = true;
+            result.message = "You piece together " + resolved->name + " as an observed form (rank " +
+                std::to_string(observedRank) + ")" +
+                (mastery.flawed ? "; the copied form is flawed." : ".");
+            recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
+        case core::CommandType::CreateMethod: {
+            std::string message;
+            result.success = cultivation_.createMethod(character(), command.customName,
+                command.specElementId, command.targetId, message);
+            result.message = message;
+            if (result.success) recordEvent(core::DomainEventType::Training, message);
+            return result;
+        }
         case core::CommandType::MasterAdjustQi: {
             if (!state_.masterMode) {
                 result.message = "Qi adjustment is only available in Master Mode.";

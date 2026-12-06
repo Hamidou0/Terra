@@ -1259,6 +1259,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"masterMode", state.masterMode},
             {"hardcoreMode", state.hardcoreMode},
             {"techniqueDeck", state.techniqueDeck},
+            {"observedTechniques", state.observedTechniques},
             {"checkpoint", [&state] {
                 json checkpoint = {{"has", state.checkpoint.has}};
                 if (state.checkpoint.has)
@@ -1358,6 +1359,9 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.hardcoreMode = root.value("hardcoreMode", false);
         if (root.contains("techniqueDeck"))
             loaded.techniqueDeck = root.at("techniqueDeck").get<std::vector<std::string>>();
+        if (root.contains("observedTechniques"))
+            loaded.observedTechniques = root.at("observedTechniques")
+                .get<std::vector<std::string>>();
         if (root.contains("checkpoint")) {
             const auto& checkpoint = root.at("checkpoint");
             loaded.checkpoint.has = checkpoint.value("has", false);

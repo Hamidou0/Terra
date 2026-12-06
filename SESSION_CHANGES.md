@@ -885,3 +885,8 @@ This file records the changes made during the current implementation session so 
 - Forging plans that engrave runes or channel Qi now add a fourth minigame phase: stop the marker inside the channel band to set Qi binding, included in the overall control score.
 - Batch crafting now executes with the stored auto-craft focus/quality averages for the schematic instead of reusing the last manual scores, so unlocked batch mode is a true one-click repeat.
 - Keeper NPC production from the economy phase covers crafting buildings, so alchemy/forge shelves are also supplied by their NPCs over time.
+
+## 89. Observation learning and method creation (plan phase J)
+
+- Techniques can now be observed in two steps (2h each): first recognize the form, then piece it together as an observed form at reduced rank with the source rank recorded. Observing learned techniques reveals flawed forms.
+- Cultivators can create their own methods once they have enough creation insight and a strong affinity, with multipliers derived from that affinity and a permanent talent roll. The Cultivation screen gained a create-method panel.

@@ -356,6 +356,72 @@ bool CultivationEngine::learnMethod(terra::core::Character& character,
     return true;
 }
 
+bool CultivationEngine::createMethod(terra::core::Character& character,
+                                     const std::string& name,
+                                     const std::string& elementId,
+                                     const std::string& grade,
+                                     std::string& message) {
+    const std::string trimmedName = [&name] {
+        std::string trimmed;
+        for (char ch : name) {
+            if (ch == ' ' && trimmed.empty()) continue;
+            trimmed += ch;
+        }
+        while (!trimmed.empty() && trimmed.back() == ' ') trimmed.pop_back();
+        return trimmed;
+    }();
+    if (trimmedName.empty()) {
+        message = "Give the method a name.";
+        return false;
+    }
+    double totalCreationXp = 0.0;
+    for (const auto& [id, xp] : character.affinityCreationXp) { (void)id; totalCreationXp += xp; }
+    for (const auto& [id, xp] : character.attributeCreationXp) { (void)id; totalCreationXp += xp; }
+    if (totalCreationXp < balance_.technique.creationXpBasePerLevel) {
+        message = "Not enough creation insight yet (train and study first).";
+        return false;
+    }
+    const auto affinityIt = character.affinities.find(elementId);
+    if (affinityIt == character.affinities.end() || affinityIt->second.currentValue < 5.0) {
+        message = "The method needs at least 5.0 affinity in its element.";
+        return false;
+    }
+    std::string slug;
+    for (char ch : trimmedName) {
+        const char lower = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if ((lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9')) slug += lower;
+        else if (!slug.empty() && slug.back() != '_') slug += '_';
+    }
+    while (!slug.empty() && slug.back() == '_') slug.pop_back();
+    if (slug.empty()) slug = "custom";
+    std::string id = "custom_method_" + slug;
+    for (int suffix = 1; data_.method(id) || std::any_of(character.cultivation.methods.begin(),
+            character.cultivation.methods.end(),
+            [&id](const core::CultivationMethodState& entry) { return entry.id == id; }); ++suffix)
+        id = "custom_method_" + slug + "_" + std::to_string(suffix);
+    const std::string useGrade = grade.empty() ? "C" : grade;
+    const double affinityValue = affinityIt->second.currentValue;
+    core::CultivationMethodState state;
+    state.id = id;
+    state.name = trimmedName;
+    state.masteryRank = 1;
+    state.talentMultiplier = rollMethodTalent(balance_, useGrade);
+    state.qiCapacityMultiplier = 1.0;
+    state.qiRecoveryMultiplier = 1.0 + affinityValue / 40.0;
+    state.lifespanMultiplier = 1.0;
+    state.affinityTrainingMultiplier = 1.0 + affinityValue / 50.0;
+    state.comprehensionMultiplier = 1.05;
+    state.sourceQuality = "Heavenly";
+    state.revealed = true;
+    if (!elementId.empty())
+        state.attributeGrowthMultipliers["spiritual_essence"] =
+            1.0 + affinityValue / 25.0;
+    state.methodExperience = balance_.cultivation.methodLearnBaseXp;
+    character.cultivation.methods.push_back(std::move(state));
+    message = "Created method " + trimmedName + " (" + id + ").";
+    return true;
+}
+
 terra::core::CultivationResult CultivationEngine::estimateMeditation(
     const terra::core::Character& character, const terra::core::CultivationState& state,
     double hours, double ambientQiDensity, double elementalFactor) const {

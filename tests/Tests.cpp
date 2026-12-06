@@ -2010,6 +2010,57 @@ int main() {
         check(guardSession.state().townPulse["green_river_town"].completedGuardShifts >= 1,
             "completed guard shifts feed the causal town pulse");
 
+        // Observation learning and method creation.
+        const terra::registry::TechniqueDefinition* observedTarget = data.technique("iron_strike");
+        check(observedTarget != nullptr, "observation target technique exists");
+        if (observedTarget) {
+            terra::app::GameSession observeSession(data, fixture.items, fixture.balance);
+            observeSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 7332));
+            if (std::find(observeSession.character().learnedCombatSkills.begin(),
+                    observeSession.character().learnedCombatSkills.end(),
+                    observedTarget->id) ==
+                observeSession.character().learnedCombatSkills.end()) {
+                terra::core::Command observe;
+                observe.type = terra::core::CommandType::ObserveTechnique;
+                observe.targetId = observedTarget->id;
+                observe.amount = 2.0;
+                check(observeSession.execute(observe).success,
+                    "first observation recognizes the form");
+                check(std::find(observeSession.character().learnedCombatSkills.begin(),
+                        observeSession.character().learnedCombatSkills.end(),
+                        observedTarget->id) ==
+                    observeSession.character().learnedCombatSkills.end(),
+                    "observation alone does not teach the technique");
+                check(observeSession.execute(observe).success,
+                    "second observation pieces the form together");
+                const auto masteryIt = observeSession.character().techniqueMastery.find(
+                    observedTarget->id);
+                check(masteryIt != observeSession.character().techniqueMastery.end() &&
+                        masteryIt->second.sourceRank ==
+                            std::max(1, observedTarget->rank - 2),
+                    "observed form carries the rank penalty");
+            }
+        }
+        terra::app::GameSession methodCreator(data, fixture.items, fixture.balance);
+        methodCreator.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7333));
+        methodCreator.character().affinities["fire"].currentValue = 10.0;
+        methodCreator.character().affinityCreationXp["fire"] = 100.0;
+        terra::core::Command createMethod;
+        createMethod.type = terra::core::CommandType::CreateMethod;
+        createMethod.customName = "Ember Heart Art";
+        createMethod.specElementId = "fire";
+        createMethod.targetId = "C";
+        check(methodCreator.execute(createMethod).success,
+            "method creation succeeds with enough insight and affinity");
+        check(std::any_of(methodCreator.character().cultivation.methods.begin(),
+                methodCreator.character().cultivation.methods.end(),
+                [](const terra::core::CultivationMethodState& method) {
+                    return method.name == "Ember Heart Art";
+                }),
+            "created method is learned");
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;

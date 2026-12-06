@@ -128,6 +128,32 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     }
 
     ImGui::Separator();
+    ImGui::Text("Create method");
+    ImGui::SetNextItemWidth(240.0f);
+    ImGui::InputText("Method name", methodName_, sizeof(methodName_));
+    {
+        std::vector<const char*> elementNames;
+        for (const auto& element : data.elements()) elementNames.push_back(element.name.c_str());
+        methodElementIndex_ = std::clamp(methodElementIndex_, 0,
+            static_cast<int>(elementNames.size()) - 1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::Combo("Element", &methodElementIndex_, elementNames.data(),
+            static_cast<int>(elementNames.size()));
+    }
+    if (ImGui::Button("Create method")) {
+        core::Command command;
+        command.type = core::CommandType::CreateMethod;
+        command.customName = methodName_;
+        command.targetId = "C";
+        command.specElementId = data.elements().empty() ? std::string{}
+            : data.elements()[static_cast<std::size_t>(methodElementIndex_)].id;
+        const auto result = session.execute(command);
+        session.setStatus(result.message);
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("Needs creation insight from training and study.");
+
+    ImGui::Separator();
     ImGui::Text("Meditation");
     auto& meditationActivity = session.state().activity;
     if (meditationActivity.active && meditationActivity.kind == core::ActivityKind::Meditation) {

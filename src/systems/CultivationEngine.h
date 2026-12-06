@@ -35,6 +35,9 @@ public:
                      const registry::MethodDefinition& definition,
                      const std::string& sourceQuality, std::string& message,
                      const bool* flawOverride = nullptr);
+    bool createMethod(terra::core::Character& character, const std::string& name,
+                      const std::string& elementId, const std::string& grade,
+                      std::string& message);
     terra::core::CultivationResult meditate(terra::core::Character& character,
                                             terra::core::CultivationState& state,
                                             double hours,

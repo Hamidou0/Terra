@@ -32,6 +32,8 @@ enum class CommandType {
     AcceptQuest,
     TurnInQuest,
     SetDeckTechnique,
+    ObserveTechnique,
+    CreateMethod,
     BuyProperty,
     BuildFacility,
     DepositItem,

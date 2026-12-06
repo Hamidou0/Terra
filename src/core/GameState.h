@@ -98,6 +98,8 @@ struct GameState {
     CheckpointState checkpoint;
     // Up to six technique ids in quick-select order for combat screens.
     std::vector<std::string> techniqueDeck;
+    // Techniques seen closely enough to study into learned form.
+    std::vector<std::string> observedTechniques;
     std::unordered_map<std::string, QuestState> quests;
     std::unordered_map<std::string, OwnedPropertyState> ownedProperties;
     std::unordered_map<std::string, std::vector<InventoryStack>> propertyStorage;

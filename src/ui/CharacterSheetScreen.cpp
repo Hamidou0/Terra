@@ -383,6 +383,32 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             }
 
             ImGui::Separator();
+            ImGui::Text("Observe a technique");
+            ImGui::TextDisabled("Watch twice: first to recognize the form, then to piece it together at a penalty.");
+            {
+                static int observeIndex = 0;
+                std::vector<const char*> observeNames;
+                for (const auto& technique : data.techniques()) observeNames.push_back(technique.name.c_str());
+                if (!observeNames.empty()) {
+                    observeIndex = std::clamp(observeIndex, 0,
+                        static_cast<int>(observeNames.size()) - 1);
+                    ImGui::SetNextItemWidth(260.0f);
+                    ImGui::Combo("Technique to observe", &observeIndex, observeNames.data(),
+                        static_cast<int>(observeNames.size()));
+                    ImGui::SameLine();
+                    if (ImGui::Button("Observe (2h)")) {
+                        core::Command command;
+                        command.type = core::CommandType::ObserveTechnique;
+                        command.targetId =
+                            data.techniques()[static_cast<std::size_t>(observeIndex)].id;
+                        command.amount = 2.0;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                }
+            }
+
+            ImGui::Separator();
             ImGui::Text("Deliberate training");
             std::vector<const registry::TechniqueDefinition*> training;
             for (const auto* technique : known) {
