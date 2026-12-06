@@ -16,7 +16,11 @@
                         "packMin":  1,
                         "packMax":  2,
                         "profileId":  "deer",
-                        "tier":  0
+                        "tier":  0,
+                        "seasonMultipliers":  {
+                                                  "winter":  1.3,
+                                                  "summer":  0.9
+                                              }
                     },
                     {
                         "id":  "boar",
@@ -33,7 +37,10 @@
                         "packMin":  1,
                         "packMax":  2,
                         "profileId":  "wild_boar",
-                        "tier":  0
+                        "tier":  0,
+                        "seasonMultipliers":  {
+                                                  "autumn":  1.2
+                                              }
                     },
                     {
                         "id":  "hare",
@@ -51,7 +58,10 @@
                         "packMin":  1,
                         "packMax":  1,
                         "profileId":  "hare",
-                        "tier":  0
+                        "tier":  0,
+                        "seasonMultipliers":  {
+                                                  "winter":  1.2
+                                              }
                     },
                     {
                         "id":  "wolf",
@@ -69,7 +79,10 @@
                         "packMin":  2,
                         "packMax":  3,
                         "profileId":  "wolf",
-                        "tier":  0
+                        "tier":  0,
+                        "seasonMultipliers":  {
+                                                  "winter":  1.25
+                                              }
                     },
                     {
                         "id":  "fox",
@@ -138,7 +151,11 @@
                         "packMin":  1,
                         "packMax":  2,
                         "profileId":  "jade_pheasant",
-                        "tier":  1
+                        "tier":  1,
+                        "seasonMultipliers":  {
+                                                  "spring":  1.2,
+                                                  "autumn":  1.4
+                                              }
                     },
                     {
                         "id":  "mist_fox",
@@ -173,7 +190,10 @@
                         "packMin":  1,
                         "packMax":  1,
                         "profileId":  "spirit_stag",
-                        "tier":  2
+                        "tier":  2,
+                        "seasonMultipliers":  {
+                                                  "winter":  1.2
+                                              }
                     },
                     {
                         "id":  "stormwolf",

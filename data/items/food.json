@@ -379,6 +379,42 @@
                       "tier":  2,
                       "hungerReduction":  58,
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "omelette",
+                      "name":  "Omelette",
+                      "category":  "food",
+                      "description":  "Fluffy farm omelette.",
+                      "stackLimit":  10,
+                      "weight":  0.3,
+                      "value":  8,
+                      "tier":  0,
+                      "hungerReduction":  30,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "goat_cheese",
+                      "name":  "Goat Cheese",
+                      "category":  "food",
+                      "description":  "Tangy fresh goat cheese.",
+                      "stackLimit":  10,
+                      "weight":  0.3,
+                      "value":  14,
+                      "tier":  0,
+                      "hungerReduction":  28,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "cheese_skillet",
+                      "name":  "Cheese Skillet",
+                      "category":  "food",
+                      "description":  "A hearty skillet of cheese and egg.",
+                      "stackLimit":  10,
+                      "weight":  0.5,
+                      "value":  22,
+                      "tier":  0,
+                      "hungerReduction":  48,
+                      "currency":  "gold"
                   }
               ]
 }

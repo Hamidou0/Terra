@@ -1036,3 +1036,9 @@ This file records the changes made during the current implementation session so 
 
 - Waystations now sell travel_rations, healing pills, and qi pills for gold, and stable horses: feeding (8 gold) applies a 12h well-fed buff that improves the mount travel factor from 0.6 to 0.5.
 - Town header now reports the watch qualitatively (thin/normal/strong) from the day's completed guard shifts alongside road suppression status.
+
+## 117. Prey ecology, seasons, and farm cooking (next-run item 4)
+
+- Hunted prey species now thin out locally for days after kills (per-species suppression timers in the town pulse, save v24), generalizing the deer rule to boars, hares, pheasants and spirit herbivores.
+- Species carry seasonal abundance multipliers (winter deer herds, autumn pheasants, …) applied to look-for chances.
+- Farm produce cooks: omelettes from eggs, goat cheese from milk, and a cheese skillet granting the hearty-meal buff.

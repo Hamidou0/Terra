@@ -3606,6 +3606,94 @@ int main() {
                 "stabling feeds the horse and speeds travel");
         }
 
+        // Ecology: prey suppression timers, seasonal multipliers, farm dishes.
+        {
+            check(data.animal("deer") != nullptr && data.animal("deer")->seasonWinter > 1.2,
+                "deer herds thin down-hill in winter");
+            terra::app::GameSession ecoSession(data, fixture.items, fixture.balance);
+            ecoSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 10021));
+            ecoSession.character().cultivation.realmId = data.realms().back().id;
+            ecoSession.character().cultivation.currentQi = 100000.0;
+            ecoSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : ecoSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = ecoSession.character().attributes.find("strength");
+                strengthIt != ecoSession.character().attributes.end())
+                strengthIt->second.value *= 4.0;
+            check(addItemToCharacter(ecoSession.character(), "nascent_star_blade", 1),
+                "ecology hunter carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : ecoSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                ecoSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = ecoSession.equipment().equip(
+                    ecoSession.character(), "main_hand", bladeInstance, equipError);
+                check(equipped, "ecology hunter equips blade: " + equipError);
+            }
+            bool deerDown = false;
+            long long killDay = -1;
+            for (long long day = 0; day < 60 && !deerDown; ++day) {
+                ecoSession.state().world.day = day;
+                ecoSession.state().currentLocationId = "green_river_forest";
+                ecoSession.state().nodeHarvests.clear();
+                ecoSession.state().pendingLoot = {};
+                ecoSession.character().injuries.clear();
+                terra::core::Command huntDeer;
+                huntDeer.type = terra::core::CommandType::LookForTarget;
+                huntDeer.targetId = "deer";
+                const auto result = ecoSession.execute(huntDeer);
+                deerDown = result.message.find("bring down a deer") != std::string::npos;
+                if (deerDown) killDay = day;
+            }
+            check(deerDown, "deer can be taken for the ecology check");
+            const auto& ecoPulse = ecoSession.state().townPulse["green_river_town"];
+            const auto preyIt = ecoPulse.preySuppressedUntilDay.find("deer");
+            check(preyIt != ecoPulse.preySuppressedUntilDay.end() &&
+                    killDay >= 0 && preyIt->second > killDay,
+                "killing prey starts its local suppression timer");
+
+            // Farm-produce cooking chain.
+            ecoSession.state().currentLocationId = "green_river_forest";
+            check(addItemToCharacter(ecoSession.character(), "egg", 3),
+                "eggs packed");
+            check(addItemToCharacter(ecoSession.character(), "goat_milk", 2),
+                "goat milk packed");
+            terra::core::Command cookOmelette;
+            cookOmelette.type = terra::core::CommandType::CookRecipe;
+            cookOmelette.targetId = "cook_omelette";
+            check(ecoSession.execute(cookOmelette).success &&
+                    ecoSession.character().inventory.stackFor("omelette") != nullptr,
+                "omelette cooks from farm eggs");
+            ecoSession.character().cookingExperience = 120.0;
+            terra::core::Command makeCheese;
+            makeCheese.type = terra::core::CommandType::CookRecipe;
+            makeCheese.targetId = "make_goat_cheese";
+            check(ecoSession.execute(makeCheese).success &&
+                    ecoSession.character().inventory.stackFor("goat_cheese") != nullptr,
+                "goat cheese is made from milk");
+            terra::core::Command cookSkillet;
+            cookSkillet.type = terra::core::CommandType::CookRecipe;
+            cookSkillet.targetId = "cook_cheese_skillet";
+            check(ecoSession.execute(cookSkillet).success &&
+                    ecoSession.character().inventory.stackFor("cheese_skillet") != nullptr,
+                "cheese skillet cooks from cheese and egg");
+            terra::core::Command eatSkillet;
+            eatSkillet.type = terra::core::CommandType::Eat;
+            eatSkillet.targetId = "cheese_skillet";
+            check(ecoSession.execute(eatSkillet).success &&
+                    std::any_of(ecoSession.character().activeBuffs.begin(),
+                        ecoSession.character().activeBuffs.end(),
+                        [](const terra::core::BuffState& buff) {
+                            return buff.id == "hearty_meal";
+                        }),
+                "cheese skillet grants the hearty meal buff");
+        }
+
         // Travel map model: fog of first visit, tints, site pins, persistence.
         {
             terra::app::GameSession mapSession(data, fixture.items, fixture.balance);

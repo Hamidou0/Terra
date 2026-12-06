@@ -1126,6 +1126,13 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 animal.price = std::max(0, item.value("price", 0));
                 animal.currency = item.value("currency", std::string{"gold"});
                 animal.breedDays = std::max(0, item.value("breedDays", 0));
+                if (item.contains("seasonMultipliers")) {
+                    const auto& seasons = item.at("seasonMultipliers");
+                    animal.seasonSpring = std::clamp(seasons.value("spring", 1.0), 0.05, 4.0);
+                    animal.seasonSummer = std::clamp(seasons.value("summer", 1.0), 0.05, 4.0);
+                    animal.seasonAutumn = std::clamp(seasons.value("autumn", 1.0), 0.05, 4.0);
+                    animal.seasonWinter = std::clamp(seasons.value("winter", 1.0), 0.05, 4.0);
+                }
                 animals.push_back(std::move(animal));
             }
         }

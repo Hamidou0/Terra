@@ -36,6 +36,7 @@ struct TownPulseState {
     int pendingBanditBounties{0};
     int pendingBeastBounties{0};
     long long deerSuppressedUntilDay{0};
+    std::unordered_map<std::string, long long> preySuppressedUntilDay;
 };
 
 struct FarmPlotState {

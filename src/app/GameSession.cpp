@@ -2117,6 +2117,21 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         state_.world.day <= pulseIt->second.deerSuppressedUntilDay)
                         huntChance *= 0.2;
                 }
+                {
+                    const long long dayOfYear = ((state_.world.day % 360) + 360) % 360;
+                    const long long seasonIndex = dayOfYear / 90;
+                    huntChance *= seasonIndex == 0 ? animal->seasonSpring :
+                        seasonIndex == 1 ? animal->seasonSummer :
+                        seasonIndex == 2 ? animal->seasonAutumn : animal->seasonWinter;
+                    const auto preyPulseIt = state_.townPulse.find(state_.currentTownId);
+                    if (preyPulseIt != state_.townPulse.end()) {
+                        const auto preyIt =
+                            preyPulseIt->second.preySuppressedUntilDay.find(animal->id);
+                        if (preyIt != preyPulseIt->second.preySuppressedUntilDay.end() &&
+                            preyIt->second > 0 && state_.world.day <= preyIt->second)
+                            huntChance *= 0.2;
+                    }
+                }
                 huntChance /= (1.0 + huntAttempts);
                 huntChance += effectiveAttribute(character(), "divine_sense") * 0.004;
                 huntChance = std::clamp(huntChance, 0.05, 0.9);
@@ -2169,6 +2184,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         state_.townPulse[state_.currentTownId].deerSuppressedUntilDay =
                             state_.world.day +
                             std::max(1, balance_.town.banditSuppressionDays);
+                    {
+                        static constexpr const char* preySpecies[] = {
+                            "deer", "hare", "boar", "thunder_hare", "ironhide_boar",
+                            "jade_pheasant", "spirit_stag"};
+                        if (std::find(std::begin(preySpecies), std::end(preySpecies),
+                                animal->id) != std::end(preySpecies))
+                            state_.townPulse[state_.currentTownId]
+                                .preySuppressedUntilDay[animal->id] =
+                                state_.world.day +
+                                std::max(1, balance_.town.banditSuppressionDays);
+                    }
                 }
                 if (kills > 0 && (profile->kind == "beast" || profile->kind == "spirit_beast"))
                     character().fame += 1;

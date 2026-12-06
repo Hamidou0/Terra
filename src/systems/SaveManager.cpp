@@ -439,6 +439,17 @@ void migrateV22ToV23(json& root) {
         root["pendingHeirId"] = "";
 }
 
+void migrateV23ToV24(json& root) {
+    // Version 24 adds per-species prey suppression timers to town pulses.
+    if (root.contains("townPulse") && root.at("townPulse").is_object()) {
+        for (auto& [townId, pulse] : root.at("townPulse").items()) {
+            (void)townId;
+            if (pulse.is_object() && !pulse.contains("preySuppressedUntilDay"))
+                pulse["preySuppressedUntilDay"] = json::object();
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -464,6 +475,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 20: migrateV20ToV21(root); break;
             case 21: migrateV21ToV22(root); break;
             case 22: migrateV22ToV23(root); break;
+            case 23: migrateV23ToV24(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1409,7 +1421,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"banditSuppressedUntilDay", pulse.banditSuppressedUntilDay},
                 {"pendingBanditBounties", pulse.pendingBanditBounties},
                 {"pendingBeastBounties", pulse.pendingBeastBounties},
-                {"deerSuppressedUntilDay", pulse.deerSuppressedUntilDay}};
+                {"deerSuppressedUntilDay", pulse.deerSuppressedUntilDay},
+                {"preySuppressedUntilDay", pulse.preySuppressedUntilDay}};
         }
         json organizationTaskPostings = json::object();
         for (const auto& [orgId, taskIds] : state.organizationTaskPostings)
@@ -1691,6 +1704,12 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                     std::max(0, pulseJson.value("pendingBeastBounties", 0));
                 pulse.deerSuppressedUntilDay =
                     pulseJson.value("deerSuppressedUntilDay", 0LL);
+                if (pulseJson.contains("preySuppressedUntilDay") &&
+                    pulseJson.at("preySuppressedUntilDay").is_object()) {
+                    for (const auto& [speciesId, until] :
+                         pulseJson.at("preySuppressedUntilDay").items())
+                        pulse.preySuppressedUntilDay[speciesId] = until.get<long long>();
+                }
                 loaded.townPulse[townId] = pulse;
             }
         }

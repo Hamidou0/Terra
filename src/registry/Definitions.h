@@ -619,6 +619,10 @@ struct AnimalDefinition {
     int price{0};
     std::string currency{"gold"};
     int breedDays{0};
+    double seasonSpring{1.0};
+    double seasonSummer{1.0};
+    double seasonAutumn{1.0};
+    double seasonWinter{1.0};
 };
 
 struct CookingIngredient {
