@@ -69,6 +69,11 @@ struct ItemDefinition {
     std::vector<std::string> effectTags;
     std::unordered_map<std::string, double> baseProperties;
     double durationHours{0.0};
+    // Template-generated catalog entries and hand-authored uniques.
+    bool generated{false};
+    std::string templateId;
+    bool unique{false};
+    bool shopEligible{true};
 };
 
 // Character-local technique created or derived through the creation system.

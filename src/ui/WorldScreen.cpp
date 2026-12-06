@@ -83,6 +83,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
 
     beginMainScreen("The World");
     drawHeader(session, screen);
+    drawLootPanel(session);
 
     if (ImGui::BeginTabBar("world-tabs")) {
         if (ImGui::BeginTabItem("Town")) {
@@ -231,6 +232,93 @@ void WorldScreen::drawActiveActivity(app::GameSession& session) {
         const auto result = session.execute(command);
         session.setStatus(result.message);
     }
+}
+
+void WorldScreen::drawLootPanel(app::GameSession& session) {
+    const auto& pile = session.state().pendingLoot;
+    if (!pile.active) return;
+    const auto& character = session.character();
+    const auto& catalog = session.items().items();
+    ImGui::Separator();
+    ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.35f, 1.0f), "Loot — from %s",
+        pile.sourceName.empty() ? "the ground" : pile.sourceName.c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("Take what you can carry; drop pack items here to make room. Leaving discards the rest.");
+    if (ImGui::BeginTable("loot-table", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("Loot pile");
+        ImGui::TableSetupColumn("Your pack");
+        ImGui::TableHeadersRow();
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        const std::vector<core::LootEntry> entries = pile.entries;
+        if (entries.empty()) ImGui::TextDisabled("Nothing left to take.");
+        for (const auto& entry : entries) {
+            ImGui::PushID(entry.entryId.c_str());
+            std::string label;
+            if (entry.isCurrency) {
+                label = core::formatCurrency({entry.quantity, entry.currency});
+            } else {
+                const auto found = catalog.find(entry.itemId);
+                label = (found == catalog.end() ? entry.itemId : found->second.name) +
+                    " x" + std::to_string(entry.quantity);
+                if (found != catalog.end())
+                    label += " (" + std::to_string(found->second.weight * entry.quantity) + " wt)";
+            }
+            ImGui::TextUnformatted(label.c_str());
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Take all")) {
+                core::Command command;
+                command.type = core::CommandType::TakeLoot;
+                command.targetId = entry.entryId;
+                command.amount = -1.0;
+                session.setStatus(session.execute(command).message);
+            }
+            if (!entry.isCurrency && entry.quantity > 1 && entry.instanceId.empty()) {
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Take 1")) {
+                    core::Command command;
+                    command.type = core::CommandType::TakeLoot;
+                    command.targetId = entry.entryId;
+                    command.amount = 1.0;
+                    session.setStatus(session.execute(command).message);
+                }
+            }
+            ImGui::PopID();
+        }
+        ImGui::TableNextColumn();
+        ImGui::Text("Pack weight %.1f / %.1f", character.inventory.carriedWeight,
+            character.inventory.maximumWeight);
+        const std::vector<core::InventoryStack> stacks = character.inventory.stacks;
+        for (const auto& stack : stacks) {
+            const auto found = catalog.find(stack.itemId);
+            const std::string identifier = stack.instanceId.empty() ? stack.itemId : stack.instanceId;
+            ImGui::PushID(("pack" + identifier).c_str());
+            ImGui::Text("%s x%d", found == catalog.end() ? stack.itemId.c_str()
+                : found->second.name.c_str(), stack.quantity);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Drop")) {
+                core::Command command;
+                command.type = core::CommandType::MoveToLoot;
+                command.targetId = identifier;
+                command.amount = 1.0;
+                session.setStatus(session.execute(command).message);
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (ImGui::Button("Take all loot")) {
+        core::Command command;
+        command.type = core::CommandType::TakeAllLoot;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Leave the rest")) {
+        core::Command command;
+        command.type = core::CommandType::LeaveLoot;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::Separator();
 }
 
 void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen) {

@@ -45,6 +45,7 @@ add_library(TerraDomain STATIC
     src/systems/TownEngine.cpp
    src/systems/TownPulseEngine.cpp
    src/systems/QuestEngine.cpp
+    src/systems/LootEngine.cpp
 )
 target_include_directories(TerraDomain PUBLIC src)
 target_compile_definitions(TerraDomain PUBLIC

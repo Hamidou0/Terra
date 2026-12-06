@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "hiddenSites": [
+    {
+      "id": "wild_cave",
+      "name": "Wild Cave",
+      "kind": "cave",
+      "parentKinds": ["forest", "cliffside", "fields"],
+      "minTier": 0,
+      "maxTier": 1,
+      "depthMin": 2,
+      "depthMax": 3,
+      "guardianProfileId": "cave_guardian",
+      "lootTableId": "cave_guardian",
+      "chestTableId": "cave_chest_low",
+      "ancientChance": 0.15,
+      "respawnDays": 14
+    },
+    {
+      "id": "old_ruin",
+      "name": "Old Ruin",
+      "kind": "ruin",
+      "parentKinds": ["peak", "spirit_spring", "cliffside"],
+      "minTier": 2,
+      "maxTier": 4,
+      "depthMin": 3,
+      "depthMax": 5,
+      "guardianProfileId": "ruin_guardian",
+      "lootTableId": "ruin_guardian",
+      "chestTableId": "ruin_chest_high",
+      "ancientChance": 0.15,
+      "respawnDays": 21
+    },
+    {
+      "id": "bandit_camp_site",
+      "name": "Bandit Camp",
+      "kind": "camp",
+      "parentKinds": ["forest", "fields", "cliffside"],
+      "minTier": 0,
+      "maxTier": 2,
+      "depthMin": 1,
+      "depthMax": 1,
+      "guardianProfileId": "bandit_chief",
+      "lootTableId": "bandit_camp",
+      "chestTableId": "cave_chest_low",
+      "ancientChance": 0.0,
+      "respawnDays": 30
+    }
+  ]
+}

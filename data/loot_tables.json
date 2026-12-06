@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "lootTables": [
+    {
+      "id": "bandit_road",
+      "rolls": [
+        { "currency": "gold", "chance": 1.0, "currencyMin": 20, "currencyMax": 90 },
+        { "itemId": "travel_ration", "chance": 0.5, "minQty": 1, "maxQty": 2 },
+        { "itemId": "crude_knife", "chance": 0.25 },
+        { "itemId": "cloth_vest", "chance": 0.15 },
+        { "itemId": "healing_pill", "chance": 0.2 }
+      ]
+    },
+    {
+      "id": "beast_wild",
+      "rolls": [
+        { "itemId": "beast_hide", "chance": 1.0, "minQty": 1, "maxQty": 2 },
+        { "itemId": "beast_bloodvine", "chance": 0.35, "minQty": 1, "maxQty": 2 },
+        { "itemId": "fresh_fish", "chance": 0.2 },
+        { "itemId": "honey", "chance": 0.15 }
+      ]
+    },
+    {
+      "id": "rogue_cultivator",
+      "rolls": [
+        { "currency": "gold", "chance": 1.0, "currencyMin": 100, "currencyMax": 400 },
+        { "currency": "spirit_stones", "chance": 0.6, "currencyMin": 5, "currencyMax": 40 },
+        { "itemId": "iron_dagger", "chance": 0.3 },
+        { "itemId": "qi_pill", "chance": 0.45, "minQty": 1, "maxQty": 3 },
+        { "itemId": "focus_pill", "chance": 0.3 },
+        { "itemId": "flame_rune", "chance": 0.15 }
+      ]
+    },
+    {
+      "id": "cave_guardian",
+      "rolls": [
+        { "currency": "gold", "chance": 1.0, "currencyMin": 80, "currencyMax": 300 },
+        { "itemId": "iron_ore", "chance": 0.8, "minQty": 2, "maxQty": 5 },
+        { "itemId": "spirit_stone_shard", "chance": 0.5, "minQty": 1, "maxQty": 3 },
+        { "itemId": "magicite_core", "chance": 0.25 },
+        { "itemId": "soul_nourish_pill", "chance": 0.2 }
+      ]
+    },
+    {
+      "id": "ruin_guardian",
+      "rolls": [
+        { "currency": "spirit_stones", "chance": 1.0, "currencyMin": 40, "currencyMax": 160 },
+        { "itemId": "nascent_core_crystal", "chance": 0.3 },
+        { "itemId": "starforged_ore", "chance": 0.35, "minQty": 1, "maxQty": 2 },
+        { "itemId": "spirit_condensation_pill", "chance": 0.35 },
+        { "itemId": "ward_rune", "chance": 0.25 }
+      ]
+    },
+    {
+      "id": "bandit_camp",
+      "rolls": [
+        { "currency": "gold", "chance": 1.0, "currencyMin": 150, "currencyMax": 500 },
+        { "itemId": "iron_sword", "chance": 0.3 },
+        { "itemId": "leather_vest", "chance": 0.3 },
+        { "itemId": "detox_pill", "chance": 0.35, "minQty": 1, "maxQty": 2 },
+        { "itemId": "travel_ration", "chance": 0.6, "minQty": 2, "maxQty": 4 }
+      ]
+    },
+    {
+      "id": "cave_chest_low",
+      "rolls": [
+        { "currency": "gold", "chance": 1.0, "currencyMin": 30, "currencyMax": 140 },
+        { "itemId": "iron_ore", "chance": 0.6, "minQty": 1, "maxQty": 4 },
+        { "itemId": "ember_herb", "chance": 0.4, "minQty": 1, "maxQty": 3 },
+        { "itemId": "healing_pill", "chance": 0.3 }
+      ]
+    },
+    {
+      "id": "ruin_chest_high",
+      "rolls": [
+        { "currency": "spirit_stones", "chance": 1.0, "currencyMin": 20, "currencyMax": 120 },
+        { "itemId": "moon_lotus", "chance": 0.4 },
+        { "itemId": "nascent_soul_lotus", "chance": 0.12 },
+        { "itemId": "breakthrough_pill", "chance": 0.3 }
+      ]
+    }
+  ]
+}

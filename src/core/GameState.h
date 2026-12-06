@@ -52,6 +52,44 @@ struct OwnedPropertyState {
     long long facilityReadyDay{0};
 };
 
+// One takeable line in a pending loot pile. Currency entries carry no itemId.
+struct LootEntry {
+    std::string entryId;
+    std::string itemId;
+    int quantity{0};
+    std::string instanceId;
+    int durability{0};
+    Currency currency{Currency::Gold};
+    bool isCurrency{false};
+};
+
+struct PendingLoot {
+    bool active{false};
+    std::string sourceName;
+    std::string sourceKind;
+    std::string townId;
+    long long expiresDay{0};
+    std::vector<LootEntry> entries;
+};
+
+struct SiteRoomState {
+    std::string kind; // enemy, chest, shrine, lore, empty, guardian
+    std::string enemyProfileId;
+    std::string lootTableId;
+    std::string inscription;
+    bool cleared{false};
+};
+
+struct DiscoveredSiteState {
+    std::string instanceId;
+    std::string templateId;
+    std::string parentId;
+    std::string townId;
+    bool ancient{false};
+    long long clearedDay{-1};
+    std::vector<SiteRoomState> rooms;
+};
+
 struct CheckpointState {
     bool has{false};
     Character character;
@@ -103,6 +141,10 @@ struct GameState {
     std::unordered_map<std::string, QuestState> quests;
     std::unordered_map<std::string, OwnedPropertyState> ownedProperties;
     std::unordered_map<std::string, std::vector<InventoryStack>> propertyStorage;
+    PendingLoot pendingLoot;
+    std::vector<DiscoveredSiteState> discoveredSites;
+    std::string activeSiteId;
+    int activeRoomIndex{0};
     Character character;
     WorldSimulation world;
     CraftingState crafting;

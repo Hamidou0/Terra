@@ -327,6 +327,11 @@ void migrateV11ToV12(json& root) {
         root["techniqueDeck"] = json::array();
 }
 
+void migrateV12ToV13(json& root) {
+    // Version 13 adds the pending loot pile. Old saves start with no pile.
+    ensureObject(root, "pendingLoot");
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -341,6 +346,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 9: migrateV9ToV10(root); break;
             case 10: migrateV10ToV11(root); break;
             case 11: migrateV11ToV12(root); break;
+            case 12: migrateV12ToV13(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1260,6 +1266,22 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"hardcoreMode", state.hardcoreMode},
             {"techniqueDeck", state.techniqueDeck},
             {"observedTechniques", state.observedTechniques},
+            {"pendingLoot", [&state] {
+                json pile = {{"active", state.pendingLoot.active},
+                    {"sourceName", state.pendingLoot.sourceName},
+                    {"sourceKind", state.pendingLoot.sourceKind},
+                    {"townId", state.pendingLoot.townId},
+                    {"expiresDay", state.pendingLoot.expiresDay},
+                    {"entries", json::array()}};
+                for (const auto& entry : state.pendingLoot.entries) {
+                    pile["entries"].push_back({{"entryId", entry.entryId},
+                        {"itemId", entry.itemId}, {"quantity", entry.quantity},
+                        {"instanceId", entry.instanceId}, {"durability", entry.durability},
+                        {"currency", core::currencyId(entry.currency)},
+                        {"isCurrency", entry.isCurrency}});
+                }
+                return pile;
+            }()},
             {"checkpoint", [&state] {
                 json checkpoint = {{"has", state.checkpoint.has}};
                 if (state.checkpoint.has)
@@ -1362,6 +1384,28 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (root.contains("observedTechniques"))
             loaded.observedTechniques = root.at("observedTechniques")
                 .get<std::vector<std::string>>();
+        if (root.contains("pendingLoot")) {
+            const auto& pile = root.at("pendingLoot");
+            loaded.pendingLoot.active = pile.value("active", false);
+            loaded.pendingLoot.sourceName = pile.value("sourceName", std::string{});
+            loaded.pendingLoot.sourceKind = pile.value("sourceKind", std::string{});
+            loaded.pendingLoot.townId = pile.value("townId", std::string{});
+            loaded.pendingLoot.expiresDay = pile.value("expiresDay", 0LL);
+            if (pile.contains("entries")) {
+                for (const auto& entryJson : pile.at("entries")) {
+                    core::LootEntry entry;
+                    entry.entryId = entryJson.value("entryId", std::string{});
+                    entry.itemId = entryJson.value("itemId", std::string{});
+                    entry.quantity = entryJson.value("quantity", 0);
+                    entry.instanceId = entryJson.value("instanceId", std::string{});
+                    entry.durability = entryJson.value("durability", 0);
+                    entry.currency = core::currencyFromId(
+                        entryJson.value("currency", std::string{"gold"}));
+                    entry.isCurrency = entryJson.value("isCurrency", false);
+                    loaded.pendingLoot.entries.push_back(std::move(entry));
+                }
+            }
+        }
         if (root.contains("checkpoint")) {
             const auto& checkpoint = root.at("checkpoint");
             loaded.checkpoint.has = checkpoint.value("has", false);

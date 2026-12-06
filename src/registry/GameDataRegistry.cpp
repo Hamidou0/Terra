@@ -83,6 +83,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto locationsJson = readJson(dataDirectory + "/locations.json");
         const auto questsJson = readJson(dataDirectory + "/quests.json");
         const auto propertiesJson = readJson(dataDirectory + "/properties.json");
+        const auto enemiesJson = readJson(dataDirectory + "/enemies.json");
+        const auto lootTablesJson = readJson(dataDirectory + "/loot_tables.json");
+        const auto hiddenSitesJson = readJson(dataDirectory + "/hidden_sites.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -105,6 +108,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(locationsJson, "locations.json");
         requireSchema(questsJson, "quests.json");
         requireSchema(propertiesJson, "properties.json");
+        requireSchema(enemiesJson, "enemies.json");
+        requireSchema(lootTablesJson, "loot_tables.json");
+        requireSchema(hiddenSitesJson, "hidden_sites.json");
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -992,6 +998,87 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
 
+        std::vector<LootTableDefinition> lootTables;
+        {
+            std::set<std::string> tableIds;
+            for (const auto& item : lootTablesJson.at("lootTables")) {
+                LootTableDefinition table;
+                table.id = item.at("id").get<std::string>();
+                requireUnique(tableIds, table.id, "loot table");
+                for (const auto& rollJson : item.at("rolls")) {
+                    LootRollDefinition roll;
+                    roll.itemId = rollJson.value("itemId", std::string{});
+                    roll.category = rollJson.value("category", std::string{});
+                    roll.tier = rollJson.value("tier", -1);
+                    roll.chance = rollJson.value("chance", 1.0);
+                    roll.minQty = std::max(1, rollJson.value("minQty", rollJson.value("quantity", 1)));
+                    roll.maxQty = std::max(roll.minQty, rollJson.value("maxQty", roll.minQty));
+                    roll.currency = rollJson.value("currency", std::string{});
+                    roll.currencyMin = std::max(0, rollJson.value("currencyMin", 0));
+                    roll.currencyMax = std::max(roll.currencyMin, rollJson.value("currencyMax", roll.currencyMin));
+                    if (roll.chance < 0.0 || roll.chance > 1.0)
+                        throw std::runtime_error("Invalid loot roll chance in table: " + table.id);
+                    if (roll.itemId.empty() && roll.category.empty() && roll.currency.empty())
+                        throw std::runtime_error("Loot roll needs itemId, category, or currency: " + table.id);
+                    table.rolls.push_back(std::move(roll));
+                }
+                lootTables.push_back(std::move(table));
+            }
+        }
+        std::vector<EnemyProfileDefinition> enemies;
+        {
+            std::set<std::string> enemyIds;
+            std::set<std::string> techniqueIds;
+            for (const auto& technique : techniques) techniqueIds.insert(technique.id);
+            std::set<std::string> tableIds;
+            for (const auto& table : lootTables) tableIds.insert(table.id);
+            for (const auto& item : enemiesJson.at("enemies")) {
+                EnemyProfileDefinition enemy;
+                enemy.id = item.at("id").get<std::string>();
+                requireUnique(enemyIds, enemy.id, "enemy");
+                enemy.name = item.at("name").get<std::string>();
+                enemy.kind = item.value("kind", std::string{"beast"});
+                enemy.tierMin = std::max(0, item.value("tierMin", 0));
+                enemy.tierMax = std::max(enemy.tierMin, item.value("tierMax", enemy.tierMin));
+                enemy.attributeScale = std::max(0.1, item.value("attributeScale", 1.0));
+                enemy.techniqueIds = stringArray(item, "techniqueIds");
+                for (const auto& techniqueId : enemy.techniqueIds)
+                    requireKnown(techniqueIds, techniqueId, "enemy technique");
+                enemy.lootTableId = item.value("lootTableId", std::string{});
+                requireKnown(tableIds, enemy.lootTableId, "enemy loot table");
+                enemies.push_back(std::move(enemy));
+            }
+        }
+        std::vector<HiddenSiteTemplateDefinition> hiddenSites;
+        {
+            std::set<std::string> siteIds;
+            std::set<std::string> enemyIds;
+            for (const auto& enemy : enemies) enemyIds.insert(enemy.id);
+            std::set<std::string> tableIds;
+            for (const auto& table : lootTables) tableIds.insert(table.id);
+            for (const auto& item : hiddenSitesJson.at("hiddenSites")) {
+                HiddenSiteTemplateDefinition site;
+                site.id = item.at("id").get<std::string>();
+                requireUnique(siteIds, site.id, "hidden site");
+                site.name = item.at("name").get<std::string>();
+                site.kind = item.value("kind", std::string{"cave"});
+                site.parentKinds = stringArray(item, "parentKinds");
+                site.minTier = std::max(0, item.value("minTier", 0));
+                site.maxTier = std::max(site.minTier, item.value("maxTier", 4));
+                site.depthMin = std::max(1, item.value("depthMin", 2));
+                site.depthMax = std::max(site.depthMin, item.value("depthMax", site.depthMin));
+                site.guardianProfileId = item.value("guardianProfileId", std::string{});
+                requireKnown(enemyIds, site.guardianProfileId, "site guardian");
+                site.lootTableId = item.value("lootTableId", std::string{});
+                requireKnown(tableIds, site.lootTableId, "site loot table");
+                site.chestTableId = item.value("chestTableId", std::string{});
+                requireKnown(tableIds, site.chestTableId, "site chest table");
+                site.ancientChance = std::clamp(item.value("ancientChance", 0.0), 0.0, 1.0);
+                site.respawnDays = std::max(1, item.value("respawnDays", 14));
+                hiddenSites.push_back(std::move(site));
+            }
+        }
+
         std::vector<LocationDefinition> locations;
         {
             std::set<std::string> knownTownIds;
@@ -1253,6 +1340,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         quests_ = std::move(quests);
         properties_ = std::move(properties);
         facilities_ = std::move(facilities);
+        enemies_ = std::move(enemies);
+        lootTables_ = std::move(lootTables);
+        hiddenSites_ = std::move(hiddenSites);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         if (!crafting_.load(dataDirectory, error)) return false;
@@ -1336,6 +1426,13 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                 throw std::runtime_error("Quest reward references unknown item: " +
                     quest.rewards.itemId);
         }
+        for (const auto& table : lootTables_) {
+            for (const auto& roll : table.rolls) {
+                if (!roll.itemId.empty() && !items.items().contains(roll.itemId))
+                    throw std::runtime_error("Loot table " + table.id +
+                        " references unknown item: " + roll.itemId);
+            }
+        }
         for (const auto& location : locations_) {
             for (const auto& resource : location.resources) {
                 if (!items.items().contains(resource.itemId))
@@ -1389,6 +1486,24 @@ const LocationDefinition* GameDataRegistry::location(const std::string& id) cons
     const auto found = std::find_if(locations_.begin(), locations_.end(),
         [&id](const LocationDefinition& entry) { return entry.id == id; });
     return found == locations_.end() ? nullptr : &*found;
+}
+
+const EnemyProfileDefinition* GameDataRegistry::enemy(const std::string& id) const {
+    const auto found = std::find_if(enemies_.begin(), enemies_.end(),
+        [&id](const EnemyProfileDefinition& entry) { return entry.id == id; });
+    return found == enemies_.end() ? nullptr : &*found;
+}
+
+const LootTableDefinition* GameDataRegistry::lootTable(const std::string& id) const {
+    const auto found = std::find_if(lootTables_.begin(), lootTables_.end(),
+        [&id](const LootTableDefinition& entry) { return entry.id == id; });
+    return found == lootTables_.end() ? nullptr : &*found;
+}
+
+const HiddenSiteTemplateDefinition* GameDataRegistry::hiddenSite(const std::string& id) const {
+    const auto found = std::find_if(hiddenSites_.begin(), hiddenSites_.end(),
+        [&id](const HiddenSiteTemplateDefinition& entry) { return entry.id == id; });
+    return found == hiddenSites_.end() ? nullptr : &*found;
 }
 
 const QuestDefinition* GameDataRegistry::quest(const std::string& id) const {

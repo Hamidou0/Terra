@@ -45,6 +45,12 @@ public:
     const PropertyDefinition* property(const std::string& id) const;
     const std::vector<FacilityDefinition>& facilities() const { return facilities_; }
     const FacilityDefinition* facility(const std::string& id) const;
+    const std::vector<EnemyProfileDefinition>& enemies() const { return enemies_; }
+    const EnemyProfileDefinition* enemy(const std::string& id) const;
+    const std::vector<LootTableDefinition>& lootTables() const { return lootTables_; }
+    const LootTableDefinition* lootTable(const std::string& id) const;
+    const std::vector<HiddenSiteTemplateDefinition>& hiddenSites() const { return hiddenSites_; }
+    const HiddenSiteTemplateDefinition* hiddenSite(const std::string& id) const;
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
     const CraftingRegistry& crafting() const { return crafting_; }
@@ -83,6 +89,9 @@ private:
     std::vector<QuestDefinition> quests_;
     std::vector<PropertyDefinition> properties_;
     std::vector<FacilityDefinition> facilities_;
+    std::vector<EnemyProfileDefinition> enemies_;
+    std::vector<LootTableDefinition> lootTables_;
+    std::vector<HiddenSiteTemplateDefinition> hiddenSites_;
     SpiritualRootRules spiritualRootRules_;
     double averageHumanNumericValue_{5.0};
     std::vector<RealmDefinition> realms_;

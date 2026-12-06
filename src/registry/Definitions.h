@@ -537,6 +537,50 @@ struct FacilityDefinition {
     core::Currency currency{core::Currency::Gold};
 };
 
+struct EnemyProfileDefinition {
+    std::string id;
+    std::string name;
+    std::string kind; // bandit, beast, rogue_cultivator, guardian
+    int tierMin{0};
+    int tierMax{0};
+    double attributeScale{1.0};
+    std::vector<std::string> techniqueIds;
+    std::string lootTableId;
+};
+
+struct LootRollDefinition {
+    std::string itemId;
+    std::string category;
+    int tier{-1};
+    double chance{1.0};
+    int minQty{1};
+    int maxQty{1};
+    std::string currency;
+    int currencyMin{0};
+    int currencyMax{0};
+};
+
+struct LootTableDefinition {
+    std::string id;
+    std::vector<LootRollDefinition> rolls;
+};
+
+struct HiddenSiteTemplateDefinition {
+    std::string id;
+    std::string name;
+    std::string kind; // cave, ruin, camp
+    std::vector<std::string> parentKinds;
+    int minTier{0};
+    int maxTier{4};
+    int depthMin{2};
+    int depthMax{4};
+    std::string guardianProfileId;
+    std::string lootTableId;
+    std::string chestTableId;
+    double ancientChance{0.0};
+    int respawnDays{14};
+};
+
 struct WorldTemplateDefinition {
     std::string id;
     std::string name;

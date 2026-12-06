@@ -895,3 +895,10 @@ This file records the changes made during the current implementation session so 
 
 - Townsfolk now die at their lifespan end, adults migrate between towns monthly, and children are born periodically while a town is below its population cap. All three are seeded by day/town for determinism and reported when they touch the current town.
 - This completes the execution plan: combat repairs, Town Hall/job-source rework, quests, property, checkpoints/death, causal events and encounters, combat interface, economy depth, crafting finish, observation/method creation, and NPC life. The isometric map remains deferred by design.
+
+## 91. Loot for real fights + loot screen (loot/items plan phase L)
+
+- New data/enemies.json (bandit, beast, rogue cultivator, cave/ruin guardians, bandit chief) and data/loot_tables.json (item/category+tier rolls and currency, seeded deterministically per table/day/salt).
+- Winning travel/gather ambushes now builds an enemy from its profile and leaves a pending loot pile instead of granting items directly. Sparring, training, and tournaments never produce piles (tournament purse money stays automatic).
+- Loot is managed on a World-screen loot panel: take all / take 1 / partial takes, currency takes, pack pane with drop-to-pile weight swapping, take-all and leave-rest actions. Piles expire after two days and are abandoned on travel.
+- New commands TakeLoot/TakeAllLoot/LeaveLoot/MoveToLoot; save schema v13 persists the pending pile.

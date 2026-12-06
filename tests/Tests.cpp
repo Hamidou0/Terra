@@ -15,6 +15,7 @@
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
 #include "systems/InjuryEngine.h"
+#include "systems/LootEngine.h"
 #include "systems/CombatAIEngine.h"
 #include "systems/NeedsEngine.h"
 #include "systems/PerceptionEngine.h"
@@ -2091,6 +2092,111 @@ int main() {
             [&dyingId](const terra::core::Npc& npc) { return npc.persistentId == dyingId; });
         check(deceased != lifeSession.state().world.npcs.end() && !deceased->alive,
             "NPCs die at their lifespan end");
+
+        // Loot: deterministic rolls, piles, partial takes, weight, drop-to-pile,
+        // leave, take-all, save round-trip, and no tournament loot.
+        {
+            const auto* banditTable = data.lootTable("bandit_road");
+            check(banditTable != nullptr, "bandit loot table exists");
+            const auto* banditProfile = data.enemy("road_bandit");
+            check(banditProfile != nullptr && banditProfile->lootTableId == "bandit_road",
+                "bandit profile points at its loot table");
+            if (banditTable) {
+                const auto rollA = terra::systems::LootEngine::rollLoot(*banditTable,
+                    fixture.items.items(), "Road Bandit", "bandit", "green_river_town", 10, 1);
+                const auto rollB = terra::systems::LootEngine::rollLoot(*banditTable,
+                    fixture.items.items(), "Road Bandit", "bandit", "green_river_town", 10, 1);
+                check(rollA.entries.size() == rollB.entries.size() &&
+                        !rollA.entries.empty(),
+                    "loot rolls are deterministic");
+                bool sameEntries = rollA.entries.size() == rollB.entries.size();
+                for (std::size_t i = 0; sameEntries && i < rollA.entries.size(); ++i)
+                    sameEntries = rollA.entries[i].itemId == rollB.entries[i].itemId &&
+                        rollA.entries[i].quantity == rollB.entries[i].quantity &&
+                        rollA.entries[i].isCurrency == rollB.entries[i].isCurrency;
+                check(sameEntries, "seeded loot rolls match entry for entry");
+            }
+            check(!tournamentSession.state().pendingLoot.active,
+                "tournament bouts never produce a loot pile");
+
+            terra::app::GameSession lootSession(data, fixture.items, fixture.balance);
+            lootSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9101));
+            check(addItemToCharacter(lootSession.character(), "travel_ration", 2),
+                "loot test rations packed");
+            terra::core::PendingLoot pile;
+            pile.active = true;
+            pile.sourceName = "Road Bandit";
+            pile.sourceKind = "bandit";
+            pile.townId = "green_river_town";
+            pile.expiresDay = lootSession.state().world.day + 2;
+            terra::core::LootEntry gold;
+            gold.entryId = "loot0";
+            gold.quantity = 50;
+            gold.isCurrency = true;
+            gold.currency = terra::core::Currency::Gold;
+            pile.entries.push_back(gold);
+            terra::core::LootEntry rations;
+            rations.entryId = "loot1";
+            rations.itemId = "travel_ration";
+            rations.quantity = 3;
+            pile.entries.push_back(rations);
+            lootSession.state().pendingLoot = pile;
+            const int goldBefore = lootSession.character().goldCoins;
+            terra::core::Command takeGold;
+            takeGold.type = terra::core::CommandType::TakeLoot;
+            takeGold.targetId = "loot0";
+            takeGold.amount = -1.0;
+            check(lootSession.execute(takeGold).success &&
+                    lootSession.character().goldCoins == goldBefore + 50,
+                "loot currency can be taken");
+            // Overweight: shrink capacity so the rations cannot fit.
+            lootSession.character().inventory.maximumWeight =
+                lootSession.character().inventory.carriedWeight;
+            const int stacksBefore = static_cast<int>(
+                lootSession.character().inventory.stacks.size());
+            terra::core::Command takeRations;
+            takeRations.type = terra::core::CommandType::TakeLoot;
+            takeRations.targetId = "loot1";
+            takeRations.amount = 1.0;
+            check(!lootSession.execute(takeRations).success,
+                "loot take respects pack weight");
+            check(static_cast<int>(lootSession.state().pendingLoot.entries.size()) == 1,
+                "failed take leaves the pile intact");
+            lootSession.character().inventory.maximumWeight = 1000.0;
+            check(lootSession.execute(takeRations).success,
+                "partial loot take succeeds with room");
+            check(lootSession.state().pendingLoot.entries.front().quantity == 2,
+                "partial take leaves the remainder in the pile");
+            terra::core::Command dropOne;
+            dropOne.type = terra::core::CommandType::MoveToLoot;
+            dropOne.targetId = "travel_ration";
+            dropOne.amount = 1.0;
+            check(lootSession.execute(dropOne).success, "pack item can be dropped into the pile");
+            terra::core::Command takeAll;
+            takeAll.type = terra::core::CommandType::TakeAllLoot;
+            check(lootSession.execute(takeAll).success && !lootSession.state().pendingLoot.active,
+                "take-all empties the pile");
+            (void)stacksBefore;
+            // Leave discards.
+            lootSession.state().pendingLoot = pile;
+            terra::core::Command leave;
+            leave.type = terra::core::CommandType::LeaveLoot;
+            check(lootSession.execute(leave).success && !lootSession.state().pendingLoot.active,
+                "leaving loot discards the pile");
+            // Save round-trip of a pending pile.
+            lootSession.state().pendingLoot = pile;
+            TempDir lootDir("terra_loot");
+            lootSession.setSavePath((lootDir.path / "save.json").string());
+            std::string saveMessage;
+            check(lootSession.save(saveMessage), "save with pending loot succeeds");
+            terra::app::GameSession lootLoaded(data, fixture.items, fixture.balance);
+            lootLoaded.setSavePath((lootDir.path / "save.json").string());
+            std::string loadMessage;
+            check(lootLoaded.load(loadMessage) && lootLoaded.state().pendingLoot.active &&
+                    lootLoaded.state().pendingLoot.entries.size() == 2,
+                "pending loot persists across save/load");
+        }
 
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;

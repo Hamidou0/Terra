@@ -189,6 +189,12 @@ private:
     bool maybeBeginSleepDeprivationNap(double hours);
     void ensureTownContent();
     void ensureInventoryInstances();
+    core::Character makeProfileEnemy(const registry::EnemyProfileDefinition& profile,
+                                     int tier, unsigned seed);
+    void awardLootPile(const std::string& tableId, const std::string& sourceName,
+                       const std::string& sourceKind);
+    bool takeLootEntry(const std::string& entryId, int quantity, std::string& message);
+    void discardLootOnTravel();
     void updateNpcLocations();
     void finishKnowledgeStudy(const std::string& targetId);
 
@@ -219,6 +225,7 @@ private:
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;
     int lastStarvationEventDay_{-1};
+    int lootSaltCounter_{0};
     double sleepDeprivationCheckHours_{0.0};
     double worldClockSpeedMultiplier_{0.5};
     std::string savePath_;

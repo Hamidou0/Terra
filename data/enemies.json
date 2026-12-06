@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "enemies": [
+    {
+      "id": "road_bandit",
+      "name": "Road Bandit",
+      "kind": "bandit",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 1.0,
+      "techniqueIds": ["basic_offense", "iron_strike", "dagger_feint"],
+      "lootTableId": "bandit_road"
+    },
+    {
+      "id": "wild_beast",
+      "name": "Wild Beast",
+      "kind": "beast",
+      "tierMin": 0,
+      "tierMax": 1,
+      "attributeScale": 1.1,
+      "techniqueIds": ["basic_offense", "iron_fist"],
+      "lootTableId": "beast_wild"
+    },
+    {
+      "id": "rogue_cultivator",
+      "name": "Rogue Cultivator",
+      "kind": "rogue_cultivator",
+      "tierMin": 2,
+      "tierMax": 3,
+      "attributeScale": 1.15,
+      "techniqueIds": ["iron_strike", "flame_palm", "thunder_lance", "sword_cleave"],
+      "lootTableId": "rogue_cultivator"
+    },
+    {
+      "id": "cave_guardian",
+      "name": "Cave Guardian",
+      "kind": "guardian",
+      "tierMin": 1,
+      "tierMax": 3,
+      "attributeScale": 1.25,
+      "techniqueIds": ["iron_strike", "stone_guard", "sword_cleave"],
+      "lootTableId": "cave_guardian"
+    },
+    {
+      "id": "ruin_guardian",
+      "name": "Ruin Guardian",
+      "kind": "guardian",
+      "tierMin": 3,
+      "tierMax": 4,
+      "attributeScale": 1.4,
+      "techniqueIds": ["flame_palm", "thunder_lance", "piercing_dragon", "mirror_aegis"],
+      "lootTableId": "ruin_guardian"
+    },
+    {
+      "id": "bandit_chief",
+      "name": "Bandit Chief",
+      "kind": "bandit",
+      "tierMin": 1,
+      "tierMax": 2,
+      "attributeScale": 1.3,
+      "techniqueIds": ["iron_strike", "shadow_cut", "sword_cleave"],
+      "lootTableId": "bandit_camp"
+    }
+  ]
+}

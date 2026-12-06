@@ -36,6 +36,7 @@ private:
     void drawJournalTab(app::GameSession& session);
     void drawEventsTab(app::GameSession& session);
     void drawActiveActivity(app::GameSession& session);
+    void drawLootPanel(app::GameSession& session);
 
     int activityHours_{8};
     int exchangeStones_{1};

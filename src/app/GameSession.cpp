@@ -1,5 +1,6 @@
 ﻿#include "GameSession.h"
 
+#include "systems/LootEngine.h"
 #include "systems/NpcSimulationEngine.h"
 #include "systems/SaveManager.h"
 
@@ -1405,6 +1406,90 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::TakeLoot: {
+            const int quantity = command.amount > 0.0
+                ? static_cast<int>(command.amount) : -1;
+            result.success = takeLootEntry(command.targetId, quantity, result.message);
+            if (result.success) recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::TakeAllLoot: {
+            if (!state_.pendingLoot.active) {
+                result.message = "There is no loot to take.";
+                return result;
+            }
+            std::vector<std::string> ids;
+            for (const auto& entry : state_.pendingLoot.entries) ids.push_back(entry.entryId);
+            int taken = 0;
+            std::string ignored;
+            for (const auto& id : ids)
+                if (takeLootEntry(id, -1, ignored)) ++taken;
+            result.success = taken > 0;
+            result.message = state_.pendingLoot.active
+                ? "Took what fits; " + std::to_string(state_.pendingLoot.entries.size()) +
+                    " loot entr(ies) remain (pack too heavy?)."
+                : "Took all the loot (" + std::to_string(taken) + " entr(ies)).";
+            if (result.success) recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::LeaveLoot: {
+            if (!state_.pendingLoot.active) {
+                result.message = "There is no loot here.";
+                return result;
+            }
+            const std::string source = state_.pendingLoot.sourceName;
+            state_.pendingLoot = {};
+            result.success = true;
+            result.message = "Left the " + source + " loot behind.";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::MoveToLoot: {
+            auto* stack = character().inventory.stackFor(command.targetId);
+            if (!stack) {
+                result.message = "That item is not in the pack.";
+                return result;
+            }
+            const auto defIt = items_.items().find(stack->itemId);
+            if (defIt == items_.items().end()) {
+                result.message = "Unknown item.";
+                return result;
+            }
+            const core::ItemDefinition& definition = defIt->second;
+            core::LootEntry entry;
+            entry.itemId = stack->itemId;
+            if (!stack->instanceId.empty()) {
+                entry.instanceId = stack->instanceId;
+                entry.durability = stack->durability;
+                entry.quantity = 1;
+                if (!character().inventory.removeInstance(stack->instanceId, stack->itemId,
+                        definition.weight)) {
+                    result.message = "Could not set that down.";
+                    return result;
+                }
+            } else {
+                const int quantity = command.amount > 0.0
+                    ? std::min(static_cast<int>(command.amount), stack->quantity) : 1;
+                if (!character().inventory.remove(stack->itemId, quantity, definition.weight)) {
+                    result.message = "Could not set that down.";
+                    return result;
+                }
+                entry.quantity = quantity;
+            }
+            if (!state_.pendingLoot.active) {
+                state_.pendingLoot.active = true;
+                state_.pendingLoot.sourceName = "the ground";
+                state_.pendingLoot.sourceKind = "dropped";
+                state_.pendingLoot.townId = state_.currentTownId;
+                state_.pendingLoot.expiresDay = state_.world.day + 2;
+            }
+            entry.entryId = "lootdrop" + std::to_string(lootSaltCounter_++);
+            state_.pendingLoot.entries.push_back(std::move(entry));
+            result.success = true;
+            result.message = "Set " + definition.name + " down with the loot.";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::BuyItem: {
             std::string message;
             result.success = townEngine_.buy(state_, command.locationId, command.buildingId,
@@ -1619,6 +1704,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already there.";
                 return result;
             }
+            discardLootOnTravel();
             state_.currentLocationId = location->id;
             advanceHours(static_cast<double>(std::max(0, location->travelHours)));
             result.success = true;
@@ -1643,6 +1729,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already in that town.";
                 return result;
             }
+            discardLootOnTravel();
             const auto* origin = townEngine_.town(state_.currentTownId);
             int travelHours = 4;
             if (origin) {
@@ -2764,6 +2851,12 @@ bool GameSession::discoverTargetInfo(const std::string& kind, const std::string&
 
 void GameSession::advanceDay() {
     systems::NpcSimulationEngine::advanceDay(state_.world);
+    if (state_.pendingLoot.active && state_.world.day > state_.pendingLoot.expiresDay) {
+        if (!state_.pendingLoot.entries.empty())
+            recordEvent(core::DomainEventType::World,
+                "The " + state_.pendingLoot.sourceName + " loot is gone, scattered or taken.");
+        state_.pendingLoot = {};
+    }
     for (const auto& message : townPulseEngine_.advanceDay(state_))
         recordEvent(core::DomainEventType::World, message);
     if (townEngine_.restockIfDue(state_))
@@ -2932,6 +3025,112 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
     return !defeated(playerCombatant) && defeated(opponentCombatant);
 }
 
+core::Character GameSession::makeProfileEnemy(
+    const registry::EnemyProfileDefinition& profile, int tier, unsigned seed) {
+    core::Character enemy = generator().generate("human", "common_human",
+        data_.backgrounds().front().id, seed);
+    enemy.name = profile.name;
+    const int clampedTier = std::clamp(tier, profile.tierMin, profile.tierMax);
+    const double scale = profile.attributeScale * (1.0 + 0.15 * clampedTier);
+    for (auto& [attributeId, attributeState] : enemy.attributes) {
+        (void)attributeId;
+        attributeState.value *= scale;
+    }
+    if (!profile.techniqueIds.empty())
+        enemy.learnedCombatSkills = profile.techniqueIds;
+    return enemy;
+}
+
+void GameSession::awardLootPile(const std::string& tableId, const std::string& sourceName,
+                                const std::string& sourceKind) {
+    const auto* table = data_.lootTable(tableId);
+    if (!table) return;
+    const unsigned salt = static_cast<unsigned>(state_.world.day * 131 +
+        static_cast<long long>(state_.hoursIntoDay) * 7 + lootSaltCounter_++);
+    core::PendingLoot pile = systems::LootEngine::rollLoot(*table, items_.items(),
+        sourceName, sourceKind, state_.currentTownId, state_.world.day, salt);
+    if (!pile.active) return;
+    if (state_.pendingLoot.active) {
+        const std::size_t offset = state_.pendingLoot.entries.size();
+        for (auto& entry : pile.entries) {
+            entry.entryId = "loot" + std::to_string(offset) + "_" + entry.entryId;
+            state_.pendingLoot.entries.push_back(std::move(entry));
+        }
+        state_.pendingLoot.expiresDay = std::max(state_.pendingLoot.expiresDay, pile.expiresDay);
+    } else {
+        state_.pendingLoot = std::move(pile);
+    }
+    recordEvent(core::DomainEventType::World,
+        "Loot from " + sourceName + " awaits. Examine it before moving on.");
+}
+
+bool GameSession::takeLootEntry(const std::string& entryId, int quantity, std::string& message) {
+    auto& pile = state_.pendingLoot;
+    if (!pile.active) {
+        message = "There is no loot to take.";
+        return false;
+    }
+    const auto it = std::find_if(pile.entries.begin(), pile.entries.end(),
+        [&entryId](const core::LootEntry& entry) { return entry.entryId == entryId; });
+    if (it == pile.entries.end()) {
+        message = "That loot is no longer there.";
+        return false;
+    }
+    if (it->isCurrency) {
+        const int amount = quantity <= 0 ? it->quantity : std::min(quantity, it->quantity);
+        core::credit(character(), {amount, it->currency});
+        it->quantity -= amount;
+        message = "Took " + core::formatCurrency({amount, it->currency}) + ".";
+        if (it->quantity <= 0) pile.entries.erase(it);
+    } else {
+        const auto defIt = items_.items().find(it->itemId);
+        if (defIt == items_.items().end()) {
+            message = "That item is no longer registered.";
+            return false;
+        }
+        const core::ItemDefinition& definition = defIt->second;
+        const bool instanced = !it->instanceId.empty() ||
+            definition.category == "weapon" || definition.category == "armor" ||
+            definition.stackLimit <= 1;
+        if (instanced) {
+            const std::string instanceId = it->instanceId.empty()
+                ? character().inventory.newInstanceId(it->itemId) : it->instanceId;
+            const int durability = it->durability > 0 ? it->durability
+                : definition.maximumDurability;
+            if (!character().inventory.addInstance(definition, instanceId, durability)) {
+                message = "The pack cannot hold " + definition.name + " (too heavy).";
+                return false;
+            }
+            message = "Took " + definition.name + ".";
+            pile.entries.erase(it);
+        } else {
+            const int amount = quantity <= 0 ? it->quantity
+                : std::min(quantity, it->quantity);
+            if (!character().inventory.add(definition, amount)) {
+                message = "The pack cannot hold " + definition.name + " (too heavy).";
+                return false;
+            }
+            it->quantity -= amount;
+            message = "Took " + std::to_string(amount) + "x " + definition.name + ".";
+            if (it->quantity <= 0) pile.entries.erase(it);
+        }
+    }
+    if (pile.entries.empty()) {
+        pile.active = false;
+        pile.sourceName.clear();
+        pile.sourceKind.clear();
+    }
+    return true;
+}
+
+void GameSession::discardLootOnTravel() {
+    if (!state_.pendingLoot.active) return;
+    if (!state_.pendingLoot.entries.empty())
+        recordEvent(core::DomainEventType::World,
+            "You leave the " + state_.pendingLoot.sourceName + " loot behind.");
+    state_.pendingLoot = {};
+}
+
 std::string GameSession::resolveTravelEncounter(const std::string& townId, double chanceScale) {
     const auto pulseIt = state_.townPulse.find(townId);
     if (pulseIt == state_.townPulse.end()) return {};
@@ -2941,28 +3140,26 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     const double chance = std::clamp(pulse.eventSeverity * 0.15 * chanceScale, 0.0, 1.0);
     if (!std::bernoulli_distribution(chance)(activityRng())) return {};
     const bool beast = pulse.activeEventKind == "beast";
-    auto opponent = generator().generate("human", "common_human",
-        data_.backgrounds().front().id,
-        static_cast<unsigned>(state_.world.day * 31 + pulse.eventSeverity * 7 + townId.size()));
-    opponent.name = beast ? "Wild Beast" : "Road Bandit";
-    const double scale = 0.8 + 0.3 * pulse.eventSeverity;
-    for (auto& [attributeId, attributeState] : opponent.attributes) {
-        (void)attributeId;
-        attributeState.value *= scale;
+    const auto* profile = data_.enemy(beast ? "wild_beast" : "road_bandit");
+    core::Character opponent;
+    if (profile) {
+        opponent = makeProfileEnemy(*profile, pulse.eventSeverity,
+            static_cast<unsigned>(state_.world.day * 31 + pulse.eventSeverity * 7 + townId.size()));
+    } else {
+        opponent = generator().generate("human", "common_human",
+            data_.backgrounds().front().id,
+            static_cast<unsigned>(state_.world.day * 31 + pulse.eventSeverity * 7 + townId.size()));
+        opponent.name = beast ? "Wild Beast" : "Road Bandit";
     }
     int rounds = 0;
     const bool won = runAutoBout(opponent, rounds);
     if (won) {
         std::string message = beast ? "Beast driven off" : "Bandit driven off";
         message += " in " + std::to_string(rounds + 1) + " rounds.";
-        if (beast) {
-            const auto hideIt = items_.items().find("beast_hide");
-            if (hideIt != items_.items().end() && character().inventory.add(hideIt->second, 1))
-                message += " You take a beast hide.";
-        } else {
-            const int loot = 30 * pulse.eventSeverity;
-            core::credit(character(), {loot, core::Currency::Gold});
-            message += " Loot " + std::to_string(loot) + " gold.";
+        if (profile) {
+            awardLootPile(profile->lootTableId, opponent.name, profile->kind);
+            if (state_.pendingLoot.active)
+                message += " Its loot awaits — examine it before moving on.";
         }
         recordEvent(core::DomainEventType::World, message);
         return message;

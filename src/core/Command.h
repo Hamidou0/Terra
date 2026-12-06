@@ -61,6 +61,18 @@ enum class CommandType {
     RenameItem,
     SaveCraftCheckpoint,
     RestoreCraftCheckpoint,
+    TakeLoot,
+    TakeAllLoot,
+    LeaveLoot,
+    MoveToLoot,
+    DiscoverSiteBySearch,
+    UseTreasureMap,
+    EnterHiddenSite,
+    SiteRoomAction,
+    SiteDeeper,
+    RetreatSite,
+    RentProperty,
+    TendGarden,
     Save,
     Load
 };
