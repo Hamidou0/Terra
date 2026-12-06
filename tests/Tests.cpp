@@ -2990,6 +2990,108 @@ int main() {
                 "bandit suppression persists across save/load");
         }
 
+        // Bounties, wanted refusal, hunting contracts, mounts, escort.
+        {
+            terra::app::GameSession bountySession(data, fixture.items, fixture.balance);
+            bountySession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9951));
+            auto& bountyPulse = bountySession.state().townPulse["green_river_town"];
+            bountyPulse.pendingBanditBounties = 2;
+            bountyPulse.banditSuppressedUntilDay = 0;
+            bountyPulse.activeEventKind.clear();
+            const int banditRate = bountySession.bountyAmount("green_river_town", "bandit");
+            check(banditRate == 40, "quiet-road bandit bounty rate");
+            const int goldBeforeBounty = bountySession.character().goldCoins;
+            terra::core::Command claim;
+            claim.type = terra::core::CommandType::ClaimBounty;
+            claim.targetId = "bandit";
+            check(bountySession.execute(claim).success &&
+                    bountySession.character().goldCoins == goldBeforeBounty + 2 * banditRate &&
+                    bountySession.state().townPulse["green_river_town"]
+                        .pendingBanditBounties == 0,
+                "bandit bounties pay out and clear");
+            bountyPulse.pendingBanditBounties = 1;
+            bountyPulse.banditSuppressedUntilDay = bountySession.state().world.day + 3;
+            check(bountySession.bountyAmount("green_river_town", "bandit") == 0,
+                "suppressed towns suspend bandit bounties");
+            check(!bountySession.execute(claim).success,
+                "suspended bounties cannot be claimed");
+            bountyPulse.banditSuppressedUntilDay = 0;
+
+            // Wanted: extreme notoriety refuses shop sales.
+            terra::systems::TownEngine towns(data, fixture.items, fixture.balance);
+            terra::core::GameState wantedState;
+            wantedState.hasCharacter = true;
+            wantedState.character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9952);
+            wantedState.currentTownId = "green_river_town";
+            wantedState.hoursIntoDay = 12.0;
+            towns.ensureStock(wantedState);
+            check(addItemToCharacter(wantedState.character, "travel_ration", 1),
+                "wanted test ration packed");
+            std::string wantedMessage;
+            check(towns.sell(wantedState, "green_river_town", "green_river_general",
+                    "travel_ration", 1, wantedMessage),
+                "ordinary sale succeeds: " + wantedMessage);
+            check(addItemToCharacter(wantedState.character, "travel_ration", 1),
+                "wanted test second ration packed");
+            wantedState.character.notoriety = 200;
+            check(!towns.sell(wantedState, "green_river_town", "green_river_general",
+                    "travel_ration", 1, wantedMessage),
+                "wanted road robber refused at the shop");
+
+            // Hunting contract: deliver venison.
+            terra::core::Command acceptVenison;
+            acceptVenison.type = terra::core::CommandType::AcceptQuest;
+            acceptVenison.targetId = "venison_delivery";
+            check(bountySession.execute(acceptVenison).success,
+                "venison contract accepts");
+            check(addItemToCharacter(bountySession.character(), "venison", 3),
+                "venison packed for delivery");
+            terra::core::Command turnVenison;
+            turnVenison.type = terra::core::CommandType::TurnInQuest;
+            turnVenison.targetId = "venison_delivery";
+            const int goldBeforeVenison = bountySession.character().goldCoins;
+            check(bountySession.execute(turnVenison).success &&
+                    bountySession.character().goldCoins == goldBeforeVenison + 120,
+                "venison contract pays and consumes the delivery");
+
+            // Mount: nearby travel is faster with a horse.
+            terra::app::GameSession mountSession(data, fixture.items, fixture.balance);
+            mountSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9953));
+            check(addItemToCharacter(mountSession.character(), "riding_horse", 1),
+                "riding horse packed");
+            const std::string wMount =
+                mountSession.state().townPulse["green_river_town"].weatherKind;
+            const double multMount = wMount == "storm" ? 1.5 :
+                (wMount == "rain" || wMount == "snow") ? 1.25 : 1.0;
+            terra::core::Command mountedHop;
+            mountedHop.type = terra::core::CommandType::TravelToLocation;
+            mountedHop.targetId = "green_river_fields";
+            const double beforeMount = mountSession.state().hoursIntoDay;
+            check(mountSession.execute(mountedHop).success, "mounted trip succeeds");
+            checkNear(mountSession.state().hoursIntoDay - beforeMount,
+                std::ceil(20 * multMount * 0.6) / 60.0, 1.0e-9,
+                "a mount cuts nearby travel time");
+
+            // Escort offers appear while waiting on the road.
+            bool sawEscort = false;
+            for (long long day = 400; day < 520 && !sawEscort; ++day) {
+                bountySession.state().world.day = day;
+                bountySession.state().currentLocationId = "green_river_road";
+                bountySession.state().townPulse["green_river_town"].banditSuppressedUntilDay = 0;
+                bountySession.character().injuries.clear();
+                bountySession.character().notoriety = 0;
+                terra::core::Command wait;
+                wait.type = terra::core::CommandType::RoadWait;
+                wait.amount = 4.0;
+                const auto result = bountySession.execute(wait);
+                sawEscort = result.message.find("caravan hires you") != std::string::npos;
+            }
+            check(sawEscort, "caravan escort offers appear while waiting on the road");
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;

@@ -1494,7 +1494,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 : std::max(0, location ? location->travelHours : 1) * 60;
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int minutes = std::max(1,
-                static_cast<int>(std::ceil(baseMinutes * weatherMult)));
+                static_cast<int>(std::ceil(baseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
             state_.currentLocationId.clear();
             advanceHours(minutes / 60.0);
             result.success = true;
@@ -1511,6 +1511,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int hours = std::clamp(
                 command.amount > 0.0 ? static_cast<int>(std::floor(command.amount)) : 1, 1, 12);
             std::string message = "You wait by the road for " + std::to_string(hours) + "h.";
+            bool escortActive = false;
+            int escortFee = 0;
+            bool stoppedByEncounter = false;
             for (int hour = 0; hour < hours; ++hour) {
                 advanceHours(1.0);
                 const auto pulseIt = state_.townPulse.find(state_.currentTownId);
@@ -1520,6 +1523,52 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     pulseIt->second.activeEventKind == "beast";
                 const int severity = pulseIt != state_.townPulse.end()
                     ? std::max(1, pulseIt->second.eventSeverity) : 1;
+                {
+                    std::mt19937_64 escortRng(systems::LootEngine::seedFor(
+                        "roadwait|escort|" + state_.currentTownId, state_.world.day,
+                        static_cast<unsigned>(hour + 500)));
+                    if (!escortActive &&
+                        std::uniform_real_distribution<double>(0.0, 1.0)(escortRng) < 0.08) {
+                        escortActive = true;
+                        escortFee = 100 + severity * 50;
+                        message += " A caravan hires you as escort (" +
+                            std::to_string(escortFee) + " gold if it passes safely).";
+                    }
+                    if (character().notoriety >= 40 &&
+                        std::uniform_real_distribution<double>(0.0, 1.0)(escortRng) < 0.08) {
+                        const auto* patrolProfile = data_.enemy("road_patrol");
+                        if (patrolProfile) {
+                            auto patrol = makeProfileEnemy(*patrolProfile, 2,
+                                static_cast<unsigned>(systems::LootEngine::seedFor(
+                                    "roadwait|patrol", state_.world.day,
+                                    static_cast<unsigned>(hour)) & 0xffffffffull));
+                            int patrolRounds = 0;
+                            const bool patrolWon = runAutoBout(patrol, patrolRounds);
+                            if (patrolWon) {
+                                character().notoriety += 2;
+                                awardLootPile(patrolProfile->lootTableId, patrol.name,
+                                    patrolProfile->kind);
+                                message += " A patrol recognizes the wanted road robber and attacks; you drive them off and take their gear.";
+                            } else {
+                                core::Injury injury;
+                                injury.id = "patrol_injury";
+                                injury.type = "patrol_injury";
+                                injury.anatomyNode = "torso";
+                                injury.severity = core::InjurySeverity::Minor;
+                                injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+                                injury.totalHealingHours = balance_.injury.minorHealingHours;
+                                injury.description = "Beaten by a road patrol.";
+                                character().injuries.push_back(std::move(injury));
+                                const int fine = std::max(0, character().goldCoins / 10);
+                                if (fine > 0)
+                                    core::pay(character(), {fine, core::Currency::Gold});
+                                message += " A patrol recognizes you, beats you, and levies a fine.";
+                            }
+                            stoppedByEncounter = true;
+                            break;
+                        }
+                    }
+                }
                 double banditChance = pulseBandits ? severity * 0.12 : 0.06;
                 if (banditSuppressed(state_.currentTownId)) banditChance *= 0.25;
                 double beastChance = pulseBeast ? severity * 0.10 : 0.03;
@@ -1534,6 +1583,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 const bool beast = std::string(profileId) == "wild_beast";
                 const auto* profile = data_.enemy(profileId);
                 if (!profile) break;
+                if (hasMount() &&
+                    std::uniform_real_distribution<double>(0.0, 1.0)(rng) < 0.3) {
+                    message += " You wheel your mount away and escape pursuit.";
+                    continue;
+                }
                 auto opponent = makeProfileEnemy(*profile, severity,
                     static_cast<unsigned>(systems::LootEngine::seedFor(
                         "roadwait|fight", state_.world.day,
@@ -1543,6 +1597,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 if (won) {
                     if (beast) {
                         character().fame += 1;
+                        state_.townPulse[state_.currentTownId].pendingBeastBounties += 1;
                     } else {
                         character().fame += 2;
                         applyBanditSuppression(state_.currentTownId);
@@ -1551,6 +1606,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     message += beast
                         ? " A beast lunges from the verge and is driven off; its loot awaits."
                         : " Bandits jump you from the roadside and are driven off; their loot awaits.";
+                    if (escortActive) {
+                        core::credit(character(), {escortFee, core::Currency::Gold});
+                        message += " The caravan pays your escort fee of " +
+                            std::to_string(escortFee) + " gold.";
+                        escortActive = false;
+                    }
                 } else {
                     core::Injury injury;
                     injury.id = "road_injury";
@@ -1572,7 +1633,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         ? " A beast mauls you before you scramble away."
                         : " Bandits beat you and take " + std::to_string(goldLoss) + " gold.";
                 }
+                stoppedByEncounter = true;
                 break;
+            }
+            if (escortActive && !stoppedByEncounter) {
+                core::credit(character(), {escortFee, core::Currency::Gold});
+                message += " The caravan pays your escort fee of " +
+                    std::to_string(escortFee) + " gold.";
             }
             result.success = true;
             result.message = message;
@@ -1663,6 +1730,33 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
+        case core::CommandType::ClaimBounty: {
+            auto& pulse = state_.townPulse[state_.currentTownId];
+            const std::string& kind = command.targetId;
+            if (kind != "bandit" && kind != "beast") {
+                result.message = "Claim bandit or beast bounties.";
+                return result;
+            }
+            int& pending = kind == "bandit" ? pulse.pendingBanditBounties
+                                            : pulse.pendingBeastBounties;
+            if (pending <= 0) {
+                result.message = "No unclaimed " + kind + " bounties at this hall.";
+                return result;
+            }
+            const int amount = bountyAmount(state_.currentTownId, kind);
+            if (amount <= 0) {
+                result.message = "Bounties are suspended while the roads are quiet.";
+                return result;
+            }
+            const int total = pending * amount;
+            pending = 0;
+            core::credit(character(), {total, core::Currency::Gold});
+            character().fame += 1;
+            result.success = true;
+            result.message = "Claimed bounty: " + std::to_string(total) + " gold.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::LookForTarget: {
             const auto* location = data_.location(state_.currentLocationId);
             if (!location ||
@@ -1699,6 +1793,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             } else if (kind == "beast" && pulseBeast) {
                 chance = 0.55;
             }
+            if (kind == "deer" && pulseIt != state_.townPulse.end() &&
+                pulseIt->second.deerSuppressedUntilDay > 0 &&
+                state_.world.day <= pulseIt->second.deerSuppressedUntilDay)
+                chance *= 0.2;
             chance /= (1.0 + attempts);
             chance += effectiveAttribute(character(), "divine_sense") * 0.004;
             chance = std::clamp(chance, 0.05, 0.9);
@@ -1736,6 +1834,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     applyBanditSuppression(state_.currentTownId);
                 } else if (kind == "beast") {
                     character().fame += 1;
+                    state_.townPulse[state_.currentTownId].pendingBeastBounties += 1;
+                } else if (kind == "deer") {
+                    state_.townPulse[state_.currentTownId].deerSuppressedUntilDay =
+                        state_.world.day + std::max(1, balance_.town.banditSuppressionDays);
                 }
                 awardLootPile(profile->lootTableId, opponent.name, profile->kind);
                 result.success = true;
@@ -2328,7 +2430,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int baseMinutes = location->travelMinutes > 0
                 ? location->travelMinutes : std::max(0, location->travelHours) * 60;
             const int effectiveMinutes = baseMinutes <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult)));
+                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult * (hasMount() ? 0.6 : 1.0))));
             advanceHours(effectiveMinutes / 60.0);
             result.success = true;
             result.message = "Traveled to " + location->name + ".";
@@ -2362,7 +2464,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int effectiveMinutes = travelHours <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(travelHours * 60 * weatherMult)));
+                : std::max(1, static_cast<int>(std::ceil(
+                      travelHours * 60 * weatherMult * (hasMount() ? 0.6 : 1.0))));
             state_.currentTownId = command.locationId;
             state_.currentLocationId.clear();
             advanceHours(effectiveMinutes / 60.0);
@@ -4056,12 +4159,13 @@ double GameSession::weatherTravelMultiplier(const std::string& townId) const {
 
 bool GameSession::banditSuppressed(const std::string& townId) const {
     const auto it = state_.townPulse.find(townId);
-    return it != state_.townPulse.end() &&
+    return it != state_.townPulse.end() && it->second.banditSuppressedUntilDay > 0 &&
         state_.world.day <= it->second.banditSuppressedUntilDay;
 }
 
 void GameSession::applyBanditSuppression(const std::string& townId) {
     auto& pulse = state_.townPulse[townId];
+    pulse.pendingBanditBounties += 1;
     const long long until = state_.world.day +
         std::max(1, balance_.town.banditSuppressionDays);
     if (until > pulse.banditSuppressedUntilDay) {
@@ -4069,6 +4173,26 @@ void GameSession::applyBanditSuppression(const std::string& townId) {
         recordEvent(core::DomainEventType::World,
             "Word spreads that the roads are cleared of bandits for a while.");
     }
+}
+
+int GameSession::bountyAmount(const std::string& townId, const std::string& kind) const {
+    const auto it = state_.townPulse.find(townId);
+    const bool found = it != state_.townPulse.end();
+    if (kind == "bandit") {
+        if (found && it->second.banditSuppressedUntilDay > 0 &&
+            state_.world.day <= it->second.banditSuppressedUntilDay) return 0;
+        return found && it->second.activeEventKind == "bandits"
+            ? 100 * std::max(1, it->second.eventSeverity) : 40;
+    }
+    if (kind == "beast")
+        return found && it->second.activeEventKind == "beast"
+            ? 80 * std::max(1, it->second.eventSeverity) : 30;
+    return 0;
+}
+
+bool GameSession::hasMount() const {
+    return character().inventory.stackFor("riding_horse") != nullptr ||
+        character().inventory.stackFor("packhorse") != nullptr;
 }
 
 int GameSession::townTierIndex(const std::string& townId) const {
@@ -4206,7 +4330,7 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     if (state_.world.day > pulse.eventExpiresDay) return {};
     const double weatherScale = pulse.weatherKind == "snow" ? 1.5 : 1.0;
     const double suppressionScale =
-        pulse.activeEventKind == "bandits" &&
+        pulse.activeEventKind == "bandits" && pulse.banditSuppressedUntilDay > 0 &&
                 state_.world.day <= pulse.banditSuppressedUntilDay
             ? 0.25 : 1.0;
     const double chance = std::clamp(
@@ -4233,6 +4357,8 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
         if (!beast) {
             character().fame += 2;
             applyBanditSuppression(townId);
+        } else {
+            state_.townPulse[townId].pendingBeastBounties += 1;
         }
         if (profile) {
             awardLootPile(profile->lootTableId, opponent.name, profile->kind);

@@ -24,6 +24,28 @@
                       "tier":  3,
                       "rarity":  "rare",
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "packhorse",
+                      "name":  "Packhorse",
+                      "category":  "mount",
+                      "description":  "A sturdy horse. Travel is faster and fleeing on the road is easier.",
+                      "stackLimit":  1,
+                      "weight":  0,
+                      "value":  800,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "riding_horse",
+                      "name":  "Riding Horse",
+                      "category":  "mount",
+                      "description":  "A swift riding horse. Roads pass more quickly beneath it.",
+                      "stackLimit":  1,
+                      "weight":  0,
+                      "value":  3000,
+                      "tier":  0,
+                      "currency":  "gold"
                   }
               ]
 }

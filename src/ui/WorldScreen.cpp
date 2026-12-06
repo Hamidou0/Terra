@@ -197,6 +197,7 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
     {
         const auto pulseIt = state.townPulse.find(state.currentTownId);
         if (pulseIt != state.townPulse.end() &&
+            pulseIt->second.banditSuppressedUntilDay > 0 &&
             state.world.day <= pulseIt->second.banditSuppressedUntilDay)
             ImGui::TextDisabled("Roads are quiet: bandits lie low after recent defeats.");
     }
@@ -420,6 +421,32 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
     ImGui::TextWrapped("Work is found where it happens: farms, forges, libraries, "
         "arenas, and the forests and mines around town. The hall keeps records, "
         "registers property and organizations, and posts the contract board.");
+    sectionHeading("Bounty board");
+    if (pulse) {
+        const int banditAmount = session.bountyAmount(town->id, "bandit");
+        ImGui::Text("Bandits: %d unclaimed at %d gold each%s",
+            pulse->pendingBanditBounties, banditAmount,
+            banditAmount <= 0 ? " (suspended while roads are quiet)" : "");
+        ImGui::BeginDisabled(pulse->pendingBanditBounties <= 0 || banditAmount <= 0);
+        if (ImGui::Button("Claim bandit bounty")) {
+            core::Command command;
+            command.type = core::CommandType::ClaimBounty;
+            command.targetId = "bandit";
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+        const int beastAmount = session.bountyAmount(town->id, "beast");
+        ImGui::Text("Beasts: %d unclaimed at %d gold each",
+            pulse->pendingBeastBounties, beastAmount);
+        ImGui::BeginDisabled(pulse->pendingBeastBounties <= 0 || beastAmount <= 0);
+        if (ImGui::Button("Claim beast bounty")) {
+            core::Command command;
+            command.type = core::CommandType::ClaimBounty;
+            command.targetId = "beast";
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+    }
     ImGui::Separator();
     ImGui::Text("Town notices");
     {

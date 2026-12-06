@@ -49,7 +49,8 @@
                                                                  "herb_knife",
                                                                  "field_hoe",
                                                                  "travel_cauldron",
-                                                                 "crude_cauldron"
+                                                                 "crude_cauldron",
+                                                                 "packhorse"
                                                              ]
                                         },
                                         {
@@ -402,7 +403,8 @@
                                                                  "smith_hammer",
                                                                  "iron_ore",
                                                                  "copper_ore",
-                                                                 "beast_hide"
+                                                                 "beast_hide",
+                                                                 "riding_horse"
                                                              ]
                                         },
                                         {

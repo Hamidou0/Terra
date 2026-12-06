@@ -658,6 +658,12 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
         message = refusal;
         return false;
     }
+    if (state.character.notoriety >= 150 &&
+        building->serviceType != "clinic" && building->serviceType != "tavern" &&
+        building->serviceType != "exchange") {
+        message = "The merchant refuses to trade with a wanted road robber.";
+        return false;
+    }
     const bool isInstance = !target->instanceId.empty();
     const int soldQuantity = isInstance ? 1 : quantity;
     const bool removed = isInstance

@@ -968,3 +968,9 @@ This file records the changes made during the current implementation session so 
 
 - Each town gained a road location (~15m out) with a Travel-tab road panel: wait 1h/4h with per-hour bandit/beast encounter rolls scaled by pulse severity, weather and suppression; ambush lone travelers, merchant caravans, or road patrols (with flee chances, notoriety/fame consequences, patrol crackdowns raising local bandit severity, and rich loot tables); and a generic Return to town action for any outdoor location.
 - Bandit victories on the road set the town suppression timer (shared with travel ambushes and look-fors); the header notes quiet roads while suppressed. Save schema v16.
+
+## 104. Bounties, hunting contracts, ecology, escorts, wanted level, mounts (addendum phase W4)
+
+- Civic Office bounty board: bandit/beast victories bank pending bounties, claimable for gold at rates that scale with active events and suspend while a town is suppressed.
+- Hunting contracts (venison/antler/hide deliveries) join the quest journal; deer populations locally thin out for days after kills, mirroring bandit suppression.
+- Roads gained caravan escort offers while waiting (fee on safe passage or a defended ambush), patrol confrontations at high notoriety, shop refusals for wanted robbers (notoriety >= 150), and purchasable horses that cut travel times and help flee pursuits. Save schema v17.

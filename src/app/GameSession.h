@@ -98,6 +98,8 @@ public:
     core::CraftResult craft(core::CraftRequest request);
     // Human-readable crafting station summary for a domain ("alchemy"/"forging").
     std::string craftStationInfo(const std::string& domain);
+    // Current per-head bounty (gold, 0 = suspended) for display and claims.
+    int bountyAmount(const std::string& townId, const std::string& kind) const;
     core::CraftResult previewCraft(const core::CraftRequest& request) const;
     const core::CraftedItemInstance* craftedItem(const std::string& instanceId) const;
     // Material knowledge and discovery.
@@ -213,6 +215,7 @@ private:
     double weatherTravelMultiplier(const std::string& townId) const;
     bool banditSuppressed(const std::string& townId) const;
     void applyBanditSuppression(const std::string& townId);
+    bool hasMount() const;
     void generateSiteRooms(core::DiscoveredSiteState& site,
                            const registry::HiddenSiteTemplateDefinition& tmpl,
                            unsigned seed);

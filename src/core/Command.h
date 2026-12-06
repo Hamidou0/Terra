@@ -77,6 +77,7 @@ enum class CommandType {
     LeaveLocation,
     RoadWait,
     RoadAmbush,
+    ClaimBounty,
     Save,
     Load
 };

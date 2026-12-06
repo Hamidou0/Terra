@@ -366,6 +366,19 @@ void migrateV15ToV16(json& root) {
     }
 }
 
+void migrateV16ToV17(json& root) {
+    // Version 17 adds bounty counters and the deer ecology timer to pulses.
+    if (root.contains("townPulse") && root.at("townPulse").is_object()) {
+        for (auto& [townId, pulse] : root.at("townPulse").items()) {
+            (void)townId;
+            if (!pulse.is_object()) continue;
+            if (!pulse.contains("pendingBanditBounties")) pulse["pendingBanditBounties"] = 0;
+            if (!pulse.contains("pendingBeastBounties")) pulse["pendingBeastBounties"] = 0;
+            if (!pulse.contains("deerSuppressedUntilDay")) pulse["deerSuppressedUntilDay"] = 0;
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -384,6 +397,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 13: migrateV13ToV14(root); break;
             case 14: migrateV14ToV15(root); break;
             case 15: migrateV15ToV16(root); break;
+            case 16: migrateV16ToV17(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1295,7 +1309,10 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"eventSeverity", pulse.eventSeverity},
                 {"completedGuardShifts", pulse.completedGuardShifts},
                 {"weatherKind", pulse.weatherKind},
-                {"banditSuppressedUntilDay", pulse.banditSuppressedUntilDay}};
+                {"banditSuppressedUntilDay", pulse.banditSuppressedUntilDay},
+                {"pendingBanditBounties", pulse.pendingBanditBounties},
+                {"pendingBeastBounties", pulse.pendingBeastBounties},
+                {"deerSuppressedUntilDay", pulse.deerSuppressedUntilDay}};
         }
         json organizationTaskPostings = json::object();
         for (const auto& [orgId, taskIds] : state.organizationTaskPostings)
@@ -1541,6 +1558,12 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 pulse.weatherKind = pulseJson.value("weatherKind", std::string{"clear"});
                 pulse.banditSuppressedUntilDay =
                     pulseJson.value("banditSuppressedUntilDay", 0LL);
+                pulse.pendingBanditBounties =
+                    std::max(0, pulseJson.value("pendingBanditBounties", 0));
+                pulse.pendingBeastBounties =
+                    std::max(0, pulseJson.value("pendingBeastBounties", 0));
+                pulse.deerSuppressedUntilDay =
+                    pulseJson.value("deerSuppressedUntilDay", 0LL);
                 loaded.townPulse[townId] = pulse;
             }
         }

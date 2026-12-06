@@ -256,6 +256,60 @@
                                        "spiritStones":  20
                                    },
                        "repeatable":  false
+                   },
+                   {
+                       "id":  "venison_delivery",
+                       "name":  "Venison for the Village",
+                       "description":  "The steward needs fresh venison for the storehouse. Bring 3 venison.",
+                       "giverNpcId":  "green_river_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "deliver_item",
+                                              "itemId":  "venison",
+                                              "count":  3
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  120,
+                                       "favorNpcId":  "green_river_steward",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "antler_delivery",
+                       "name":  "Antler Carvings",
+                       "description":  "A carver pays well for shed deer antlers. Deliver 2 deer antlers.",
+                       "objectives":  [
+                                          {
+                                              "type":  "deliver_item",
+                                              "itemId":  "deer_antler",
+                                              "count":  2
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  180
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "hide_delivery",
+                       "name":  "Beast Hides",
+                       "description":  "The tanner buys beast hides in bulk. Deliver 4 beast hides.",
+                       "giverNpcId":  "green_river_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "deliver_item",
+                                              "itemId":  "beast_hide",
+                                              "count":  4
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  90,
+                                       "favorNpcId":  "green_river_steward",
+                                       "favor":  5
+                                   },
+                       "repeatable":  true
                    }
                ]
 }

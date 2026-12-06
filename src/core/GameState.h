@@ -32,6 +32,9 @@ struct TownPulseState {
     // Day through which bandit encounters near this town are suppressed
     // after bandit defeats (0 = not suppressed).
     long long banditSuppressedUntilDay{0};
+    int pendingBanditBounties{0};
+    int pendingBeastBounties{0};
+    long long deerSuppressedUntilDay{0};
 };
 
 struct FarmPlotState {
