@@ -103,6 +103,9 @@ public:
     int craftStationTier(const std::string& domain);
     // Current per-head bounty (gold, 0 = suspended) for display and claims.
     int bountyAmount(const std::string& townId, const std::string& kind) const;
+    bool hasMount() const;
+    static constexpr int MapGridCols = 13;
+    static constexpr int MapGridRows = 10;
     struct TravelMapNode {
         std::string id;
         std::string label;
@@ -110,6 +113,8 @@ public:
         std::string townId;
         double x{0.0};
         double y{0.0};
+        int gridX{0};
+        int gridY{0};
         bool current{false};
         bool discovered{true};
         int tint{0}; // towns: 0 neutral, 1 suppressed, 2 bandits, 3 beasts
@@ -241,7 +246,7 @@ private:
     bool banditSuppressed(const std::string& townId) const;
     int penUsedUnits(const core::OwnedPropertyState& owned) const;
     void applyBanditSuppression(const std::string& townId);
-    bool hasMount() const;
+
     void generateSiteRooms(core::DiscoveredSiteState& site,
                            const registry::HiddenSiteTemplateDefinition& tmpl,
                            unsigned seed);

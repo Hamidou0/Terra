@@ -457,8 +457,8 @@ struct TownDefinition {
     double ambientQi{1.0};
     std::vector<std::string> jobBoardActivityIds;
     std::unordered_map<std::string, int> travelHours;
-    double mapX{0.0};
-    double mapY{0.0};
+    int mapGX{-1};
+    int mapGY{-1};
     std::vector<TownBuildingDefinition> buildings;
     std::vector<TownNpcDefinition> npcs;
 };

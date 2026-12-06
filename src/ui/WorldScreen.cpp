@@ -1552,6 +1552,18 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
         IM_COL32(10, 14, 18, 255), 6.0f);
     draw->AddRect(origin, ImVec2(origin.x + width, origin.y + height),
         IM_COL32(90, 110, 95, 255), 6.0f);
+    for (int gx = 1; gx < app::GameSession::MapGridCols; ++gx) {
+        const float x = origin.x + width * static_cast<float>(gx) /
+            static_cast<float>(app::GameSession::MapGridCols);
+        draw->AddLine(ImVec2(x, origin.y), ImVec2(x, origin.y + height),
+            IM_COL32(38, 46, 42, 140), 1.0f);
+    }
+    for (int gy = 1; gy < app::GameSession::MapGridRows; ++gy) {
+        const float y = origin.y + height * static_cast<float>(gy) /
+            static_cast<float>(app::GameSession::MapGridRows);
+        draw->AddLine(ImVec2(origin.x, y), ImVec2(origin.x + width, y),
+            IM_COL32(38, 46, 42, 140), 1.0f);
+    }
     const auto toScreen = [&origin, width, height](double nx, double ny) {
         return ImVec2(origin.x + static_cast<float>(nx) * width,
             origin.y + static_cast<float>(1.0 - ny) * height);
@@ -1576,15 +1588,26 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
                 : b->tint == 2 || a->tint == 2
                     ? IM_COL32(200, 90, 80, 255)
                     : IM_COL32(120, 130, 120, 255);
-            draw->AddLine(toScreen(a->x, a->y), toScreen(b->x, b->y), color, 1.5f);
+            const ImVec2 pa = toScreen(a->x, a->y);
+            const ImVec2 pb = toScreen(b->x, b->y);
+            const float bendX = origin.x +
+                ((a->gridX + b->gridX) * 0.5f + 0.5f) /
+                    static_cast<float>(app::GameSession::MapGridCols) * width;
+            draw->AddLine(pa, ImVec2(bendX, pa.y), color, 1.5f);
+            draw->AddLine(ImVec2(bendX, pa.y), ImVec2(bendX, pb.y), color, 1.5f);
+            draw->AddLine(ImVec2(bendX, pb.y), pb, color, 1.5f);
         }
     }
     for (const auto& node : nodes) {
-        if (node.kind == "town") continue;
+        if (node.kind == "town" || node.kind == "site") continue;
         const auto* townNode = findNode(node.townId);
         if (!townNode) continue;
-        draw->AddLine(toScreen(townNode->x, townNode->y), toScreen(node.x, node.y),
-            node.discovered ? IM_COL32(100, 140, 120, 200) : IM_COL32(70, 75, 70, 160), 1.0f);
+        const ImVec2 townPos = toScreen(townNode->x, townNode->y);
+        const ImVec2 nodePos = toScreen(node.x, node.y);
+        const ImU32 color = node.discovered ? IM_COL32(100, 140, 120, 200)
+                                            : IM_COL32(70, 75, 70, 160);
+        draw->AddLine(townPos, ImVec2(nodePos.x, townPos.y), color, 1.0f);
+        draw->AddLine(ImVec2(nodePos.x, townPos.y), nodePos, color, 1.0f);
     }
     const ImVec2 mouse = ImGui::GetIO().MousePos;
     const app::GameSession::TravelMapNode* hovered = nullptr;
@@ -1607,7 +1630,7 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
             draw->AddCircle(pos, radius + 4.0f, IM_COL32(232, 184, 75, 255), 0, 2.0f);
         }
         draw->AddCircleFilled(pos, radius, fill);
-        if (node.kind == "town" || node.discovered) {
+        if (node.kind == "town" || (node.discovered && width >= 900.0f)) {
             const std::string text = node.current ? node.label + " (you)" : node.label;
             draw->AddText(ImVec2(pos.x + radius + 3.0f, pos.y - 6.0f),
                 IM_COL32(225, 220, 205, 255), text.c_str());
@@ -1671,6 +1694,14 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             static_cast<int>(templateEntry->raceIds.size()));
         ImGui::Separator();
     }
+    const float travelAvailWidth = ImGui::GetContentRegionAvail().x;
+    const bool travelWide = travelAvailWidth >= 900.0f;
+    const float travelPanelWidth = travelWide
+        ? (travelAvailWidth - ImGui::GetStyle().ItemSpacing.x) * 0.5f : travelAvailWidth;
+    const float travelPanelHeight = travelWide ? 340.0f : 260.0f;
+    ImGui::BeginChild("travel-cities-panel", ImVec2(travelPanelWidth, travelPanelHeight),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    if (ImGui::CollapsingHeader("Distant Cities", ImGuiTreeNodeFlags_DefaultOpen)) {
     for (const auto& town : data.towns()) {
         ImGui::TextColored(town.id == state.currentTownId
                 ? ImVec4(0.55f, 0.85f, 0.60f, 1.0f) : ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
@@ -1692,8 +1723,15 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 const auto found = here->travelHours.find(town.id);
                 if (found != here->travelHours.end()) travelHours = std::max(0, found->second);
             }
+            double townWeatherMult = 1.0;
+            if (const auto pulseIt = state.townPulse.find(state.currentTownId);
+                pulseIt != state.townPulse.end()) {
+                const std::string& w = pulseIt->second.weatherKind;
+                townWeatherMult = w == "storm" ? 1.5 : (w == "rain" || w == "snow") ? 1.25 : 1.0;
+            }
             if (ImGui::Button(("Travel here (" +
-                    formatDuration(static_cast<double>(travelHours)) + ")##" + town.id).c_str())) {
+                    formatDuration(travelHours * townWeatherMult *
+                        (session.hasMount() ? 0.6 : 1.0)) + ")##" + town.id).c_str())) {
                 core::Command command;
                 command.type = core::CommandType::TravelToTown;
                 command.locationId = town.id;
@@ -1706,6 +1744,12 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         }
         ImGui::Separator();
     }
+    }
+    ImGui::EndChild();
+    if (travelWide) ImGui::SameLine();
+    ImGui::BeginChild("travel-ground-panel", ImVec2(travelPanelWidth, travelPanelHeight),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    if (ImGui::CollapsingHeader("Nearby Ground", ImGuiTreeNodeFlags_DefaultOpen)) {
     {
         ImGui::Text("Around %s", state.currentTownId.c_str());
         ImGui::TextDisabled("Outdoor places carry their own ambient Qi; elemental "
@@ -1878,6 +1922,8 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             ImGui::Separator();
         }
     }
+    }
+    ImGui::EndChild();
     drawHiddenSites(session);
     endScrollableContent();
 }

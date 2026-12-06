@@ -3522,8 +3522,23 @@ int main() {
                 });
             const auto* greenDef = mapSession.towns().town("green_river_town");
             check(greenBefore != nodesBefore.end() && greenDef != nullptr &&
-                    greenBefore->x == greenDef->mapX && greenBefore->y == greenDef->mapY,
-                "town nodes use their data coordinates");
+                    greenBefore->gridX == greenDef->mapGX &&
+                    greenBefore->gridY == greenDef->mapGY,
+                "town nodes use their data grid cells");
+            {
+                std::set<std::pair<int, int>> cells;
+                bool uniqueCells = true;
+                bool inBounds = true;
+                for (const auto& node : nodesBefore) {
+                    if (!cells.insert({node.gridX, node.gridY}).second) uniqueCells = false;
+                    if (node.gridX < 0 || node.gridY < 0 ||
+                        node.gridX >= terra::app::GameSession::MapGridCols ||
+                        node.gridY >= terra::app::GameSession::MapGridRows)
+                        inBounds = false;
+                }
+                check(uniqueCells, "every map node owns a distinct grid cell");
+                check(inBounds, "every map node sits inside the grid");
+            }
             check(std::count_if(nodesBefore.begin(), nodesBefore.end(),
                     [](const terra::app::GameSession::TravelMapNode& node) {
                         return node.kind == "site";

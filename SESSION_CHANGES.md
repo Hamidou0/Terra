@@ -1021,3 +1021,8 @@ This file records the changes made during the current implementation session so 
 
 - The Travel tab gained an interactive node-graph map: towns (tinted by bandit suppression/activity), locations and waystations, and pins for discovered hidden sites only. Locations start fogged ("?") until first visited; clicking a node travels there (towns via segmented waystation routes, sites via entering when in their town).
 - Map model lives in GameSession::travelMapNodes with visited-location fog persisted in save v22, hover tooltips showing travel durations and road state.
+
+## 114. Travel tab split panels + grid travel map
+
+- The Travel tab now separates Distant Cities and Nearby Ground into side-by-side dropdown panels (each independently scrollable; stacking vertically under 900px). City travel buttons show effective durations including weather and mount bonuses.
+- The travel map moved from free-floating points to a 13x10 flat grid: towns sit on data grid cells, locations ring-pack distinct nearby cells, discovered sites pin on free neighbouring cells, and roads render as orthogonal (Manhattan) polylines over a faint lattice instead of crossing diagonals. Node uniqueness/bounds are covered by tests; no save-schema change.

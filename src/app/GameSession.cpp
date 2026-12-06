@@ -4644,16 +4644,29 @@ double GameSession::weatherTravelMultiplier(const std::string& townId) const {
 
 std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
     std::vector<TravelMapNode> nodes;
-    std::unordered_map<std::string, std::pair<double, double>> townPositions;
+    std::set<std::pair<int, int>> usedCells;
+    std::unordered_map<std::string, std::pair<int, int>> nodeCells;
+    const auto cellCenter = [](int gx, int gy) {
+        return std::pair<double, double>{
+            (gx + 0.5) / static_cast<double>(MapGridCols),
+            1.0 - (gy + 0.5) / static_cast<double>(MapGridRows)};
+    };
     int townIndex = 0;
     for (const auto& town : data_.towns()) {
-        double x = town.mapX;
-        double y = town.mapY;
-        if (x == 0.0 && y == 0.0) {
-            x = 0.15 + 0.3 * townIndex;
-            y = 0.5;
+        int gx = town.mapGX;
+        int gy = town.mapGY;
+        if (gx < 0 || gy < 0 || gx >= MapGridCols || gy >= MapGridRows ||
+            usedCells.contains({gx, gy})) {
+            gx = 1 + (townIndex * 4) % std::max(1, MapGridCols - 2);
+            gy = 1 + (townIndex * 3) % std::max(1, MapGridRows - 2);
+            for (int attempt = 0; attempt < 200 && usedCells.contains({gx, gy}); ++attempt) {
+                gx = (gx + 1) % MapGridCols;
+                if (gx == 0) gy = (gy + 1) % MapGridRows;
+            }
         }
-        townPositions[town.id] = {x, y};
+        usedCells.insert({gx, gy});
+        nodeCells[town.id] = {gx, gy};
+        const auto [x, y] = cellCenter(gx, gy);
         TravelMapNode node;
         node.id = town.id;
         node.label = town.name;
@@ -4661,6 +4674,8 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
         node.townId = town.id;
         node.x = x;
         node.y = y;
+        node.gridX = gx;
+        node.gridY = gy;
         node.current = town.id == state_.currentTownId;
         node.discovered = true;
         const auto pulseIt = state_.townPulse.find(town.id);
@@ -4679,40 +4694,82 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
         nodes.push_back(std::move(node));
         ++townIndex;
     }
-    std::unordered_map<std::string, int> perTown;
-    std::unordered_map<std::string, std::pair<double, double>> nodePositions;
-    for (const auto& node : nodes) nodePositions[node.id] = {node.x, node.y};
     for (const auto& location : data_.locations()) {
-        const auto townIt = townPositions.find(location.townId);
-        if (townIt == townPositions.end()) continue;
-        const int index = perTown[location.townId]++;
-        const double angle = index * 2.39996;
-        const double radius = 0.085 + (index % 3) * 0.02;
+        const auto townIt = nodeCells.find(location.townId);
+        if (townIt == nodeCells.end()) continue;
+        const auto [townGx, townGy] = townIt->second;
+        int gx = townGx;
+        int gy = townGy;
+        bool placed = false;
+        for (int radius = 1; radius <= 5 && !placed; ++radius) {
+            std::vector<std::pair<int, int>> offsets;
+            for (int dy = -radius; dy <= radius; ++dy)
+                for (int dx = -radius; dx <= radius; ++dx)
+                    if (std::max(std::abs(dx), std::abs(dy)) == radius)
+                        offsets.emplace_back(dx, dy);
+            std::sort(offsets.begin(), offsets.end(),
+                [](const std::pair<int, int>& a, const std::pair<int, int>& b) {
+                    return std::atan2(static_cast<double>(a.second),
+                               static_cast<double>(a.first)) <
+                        std::atan2(static_cast<double>(b.second),
+                                   static_cast<double>(b.first));
+                });
+            for (const auto& [dx, dy] : offsets) {
+                const int cx = townGx + dx;
+                const int cy = townGy + dy;
+                if (cx < 0 || cy < 0 || cx >= MapGridCols || cy >= MapGridRows) continue;
+                if (usedCells.contains({cx, cy})) continue;
+                gx = cx;
+                gy = cy;
+                placed = true;
+                break;
+            }
+        }
+        usedCells.insert({gx, gy});
+        nodeCells[location.id] = {gx, gy};
+        const auto [x, y] = cellCenter(gx, gy);
         TravelMapNode node;
         node.id = location.id;
         node.kind = location.kind == "waystation" ? "waystation" : "location";
         node.townId = location.townId;
-        node.x = std::clamp(townIt->second.first + std::cos(angle) * radius, 0.02, 0.98);
-        node.y = std::clamp(townIt->second.second + std::sin(angle) * radius * 0.7, 0.04, 0.96);
+        node.x = x;
+        node.y = y;
+        node.gridX = gx;
+        node.gridY = gy;
         node.current = location.id == state_.currentLocationId;
         node.discovered = node.current ||
             std::find(state_.visitedLocationIds.begin(), state_.visitedLocationIds.end(),
                 location.id) != state_.visitedLocationIds.end();
         node.label = node.discovered ? location.name : "Unknown";
-        nodePositions[node.id] = {node.x, node.y};
         nodes.push_back(std::move(node));
     }
     for (const auto& site : state_.discoveredSites) {
-        auto parentIt = nodePositions.find(site.parentId);
-        if (parentIt == nodePositions.end()) continue;
+        const auto parentIt = nodeCells.find(site.parentId);
+        if (parentIt == nodeCells.end()) continue;
+        int gx = parentIt->second.first;
+        int gy = parentIt->second.second;
+        for (const auto& [dx, dy] : std::vector<std::pair<int, int>>{
+                 {1, -1}, {1, 0}, {0, -1}, {-1, -1}, {2, -1}, {-1, 0}, {0, 1}, {1, 1}}) {
+            const int cx = gx + dx;
+            const int cy = gy + dy;
+            if (cx < 0 || cy < 0 || cx >= MapGridCols || cy >= MapGridRows) continue;
+            if (usedCells.contains({cx, cy})) continue;
+            gx = cx;
+            gy = cy;
+            break;
+        }
+        usedCells.insert({gx, gy});
+        const auto [x, y] = cellCenter(gx, gy);
         TravelMapNode node;
         node.id = site.instanceId;
         const auto* tmpl = data_.hiddenSite(site.templateId);
         node.label = tmpl != nullptr ? tmpl->name : site.templateId;
         node.kind = "site";
         node.townId = site.townId;
-        node.x = std::clamp(parentIt->second.first + 0.03, 0.02, 0.98);
-        node.y = std::clamp(parentIt->second.second - 0.035, 0.04, 0.96);
+        node.x = x;
+        node.y = y;
+        node.gridX = gx;
+        node.gridY = gy;
         node.current = site.instanceId == state_.activeSiteId;
         node.discovered = true;
         nodes.push_back(std::move(node));

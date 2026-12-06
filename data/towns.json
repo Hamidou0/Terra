@@ -331,8 +331,8 @@
                                        "dialogue":  "Flour dust gets into everything, including your temper."
                                    }
                                ],
-                      "mapX":  0.18,
-                      "mapY":  0.68
+                      "mapGX":  2,
+                      "mapGY":  7
                   },
                   {
                       "id":  "cloudstep_market",
@@ -762,8 +762,8 @@
                                        "dialogue":  "The wagons do not load themselves."
                                    }
                                ],
-                      "mapX":  0.48,
-                      "mapY":  0.42
+                      "mapGX":  6,
+                      "mapGY":  4
                   },
                   {
                       "id":  "azure_cloud_city",
@@ -1350,8 +1350,8 @@
                                        "dialogue":  "The rate is posted. Do not ask for a mortal discount."
                                    }
                                ],
-                      "mapX":  0.78,
-                      "mapY":  0.2
+                      "mapGX":  10,
+                      "mapGY":  2
                   }
               ]
 }
