@@ -153,10 +153,14 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
             ImGui::TextDisabled("| at %s", here->name.c_str());
         }
     }
-    ImGui::Text("Day %lld %02d:%02d | Age %d | %d NPCs | Gold %d | Spirit Stones %d",
-        state.world.day, clockHour, clockMinute, character.age,
-        static_cast<int>(state.world.npcs.size()), character.goldCoins,
-        character.spiritStones);
+    {
+        static const char* seasonNames[] = {"Spring", "Summer", "Autumn", "Winter"};
+        const long long dayOfYear = ((state.world.day % 360) + 360) % 360;
+        ImGui::Text("Day %lld %02d:%02d (%s) | Age %d | %d NPCs | Gold %d | Spirit Stones %d",
+            state.world.day, clockHour, clockMinute, seasonNames[dayOfYear / 90],
+            character.age, static_cast<int>(state.world.npcs.size()), character.goldCoins,
+            character.spiritStones);
+    }
     if (town) ImGui::TextWrapped("%s", town->description.c_str());
     {
         const auto pulseIt = state.townPulse.find(state.currentTownId);
@@ -405,6 +409,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
                                      float height) {
     ImGui::BeginChild("world-town-detail", ImVec2(width, height), ImGuiChildFlags_Borders,
         ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    const auto& state = session.state();
     const auto* building = findTownBuilding(town, selectedBuildingId_);
     if (!building) {
         ImGui::TextDisabled("Select a building to inspect its services.");
@@ -459,6 +464,51 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         drawTrainingArena(session, screen, town, *building, keeper, available);
     } else if (building->serviceType == "exchange") {
         drawExchange(session, town, *building, available);
+    } else if (building->serviceType == "farm") {
+        const auto plotIt = state.farmPlots.find(building->id);
+        if (plotIt == state.farmPlots.end() || plotIt->second.cropItemId.empty()) {
+            ImGui::TextDisabled("An empty plot waits for seeds.");
+        } else {
+            const auto& plot = plotIt->second;
+            const long long daysLeft = std::max(0LL, plot.readyDay - state.world.day);
+            ImGui::Text("Growing: %s — %s", plot.cropItemId.c_str(),
+                daysLeft == 0 ? "ready to harvest" : "ready in days");
+            if (daysLeft > 0) ImGui::SameLine(), ImGui::TextDisabled("(%lld)", daysLeft);
+            ImGui::BeginDisabled(state.activity.active);
+            if (ImGui::Button("Tend plot")) {
+                core::Command command;
+                command.type = core::CommandType::TendPlot;
+                command.buildingId = building->id;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Harvest")) {
+                core::Command command;
+                command.type = core::CommandType::HarvestPlot;
+                command.buildingId = building->id;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::EndDisabled();
+        }
+        if (plotIt == state.farmPlots.end() || plotIt->second.cropItemId.empty()) {
+            const char* crops[] = {"wheat_grain", "rice_grain", "spirit_rice"};
+            const char* labels[] = {"Plant wheat", "Plant rice", "Plant spirit rice"};
+            for (int i = 0; i < 3; ++i) {
+                if (i > 0) ImGui::SameLine();
+                ImGui::BeginDisabled(state.activity.active);
+                if (ImGui::Button(labels[i])) {
+                    core::Command command;
+                    command.type = core::CommandType::PlantCrop;
+                    command.targetId = crops[i];
+                    command.buildingId = building->id;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::EndDisabled();
+            }
+        }
     } else if (building->serviceType == "town_hall") {
         ImGui::TextDisabled("The full civic and personal job board is available in the Town Hall tab.");
     } else if (!building->stockItemIds.empty()) {

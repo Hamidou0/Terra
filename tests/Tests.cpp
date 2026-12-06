@@ -1766,6 +1766,42 @@ int main() {
             "tournament entry records its day");
         check(!tournamentSession.execute(enter).success,
             "tournament cannot be re-entered within the month");
+
+        // Farming plots: plant, tend, seasons, harvest, ambient gating.
+        terra::app::GameSession farmSession(data, fixture.items, fixture.balance);
+        farmSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7320));
+        check(addItemToCharacter(farmSession.character(), "wheat_seeds", 1),
+            "wheat seeds carried");
+        check(addItemToCharacter(farmSession.character(), "spirit_rice_seeds", 1),
+            "spirit rice seeds carried");
+        terra::core::Command plantSpirit;
+        plantSpirit.type = terra::core::CommandType::PlantCrop;
+        plantSpirit.targetId = "spirit_rice";
+        plantSpirit.buildingId = "green_river_farm";
+        check(!farmSession.execute(plantSpirit).success,
+            "spirit rice refuses thin mortal ambient Qi");
+        terra::core::Command plant;
+        plant.type = terra::core::CommandType::PlantCrop;
+        plant.targetId = "wheat_grain";
+        plant.buildingId = "green_river_farm";
+        check(farmSession.execute(plant).success, "wheat planted in the farm plot");
+        terra::core::Command tendPlot;
+        tendPlot.type = terra::core::CommandType::TendPlot;
+        tendPlot.buildingId = "green_river_farm";
+        check(farmSession.execute(tendPlot).success, "plot can be tended");
+        check(!farmSession.execute(tendPlot).success,
+            "plot cannot be tended twice in a day");
+        const auto readyDay = farmSession.state().farmPlots.at("green_river_farm").readyDay;
+        farmSession.state().world.day = readyDay;
+        terra::core::Command harvest;
+        harvest.type = terra::core::CommandType::HarvestPlot;
+        harvest.buildingId = "green_river_farm";
+        check(farmSession.execute(harvest).success, "ripe crop harvests");
+        const auto wheat = farmSession.character().inventory.stackFor("wheat_grain");
+        check(wheat != nullptr && wheat->quantity >= 2, "harvest yields wheat into the pack");
+        check(!farmSession.state().farmPlots.contains("green_river_farm"),
+            "plot clears after harvest");
     }
 
     // Daily town pulse: stock sales, board rotation, events, and services.

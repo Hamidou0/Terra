@@ -1486,6 +1486,100 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
+        case core::CommandType::PlantCrop:
+        case core::CommandType::TendPlot:
+        case core::CommandType::HarvestPlot: {
+            const auto* town = townEngine_.town(state_.currentTownId);
+            const auto* building = town ? townEngine_.townBuilding(*town, command.buildingId)
+                : nullptr;
+            if (!building || building->serviceType != "farm") {
+                result.message = "Farming plots belong to a farm building.";
+                return result;
+            }
+            auto& plot = state_.farmPlots[command.buildingId];
+            if (command.type == core::CommandType::PlantCrop) {
+                if (!plot.cropItemId.empty()) {
+                    result.message = "This plot already grows " + plot.cropItemId + ".";
+                    return result;
+                }
+                struct CropRule { const char* crop; const char* seed; int days; double minAmbient; };
+                static const CropRule rules[] = {
+                    {"wheat_grain", "wheat_seeds", 2, 0.0},
+                    {"rice_grain", "rice_seeds", 3, 0.0},
+                    {"spirit_rice", "spirit_rice_seeds", 4, 1.0},
+                };
+                const CropRule* rule = nullptr;
+                for (const auto& entry : rules)
+                    if (command.targetId == entry.crop) rule = &entry;
+                if (!rule) {
+                    result.message = "That crop cannot be planted here.";
+                    return result;
+                }
+                if (currentAmbientDensity() < rule->minAmbient) {
+                    result.message = "The ambient Qi here is too thin for that crop.";
+                    return result;
+                }
+                const auto seedIt = items_.items().find(rule->seed);
+                if (seedIt == items_.items().end() ||
+                    !character().inventory.remove(rule->seed, 1, seedIt->second.weight)) {
+                    result.message = "You need " + std::string(rule->seed) + " seeds to plant.";
+                    return result;
+                }
+                const long long dayOfYear = ((state_.world.day % 360) + 360) % 360;
+                const long long season = dayOfYear / 90;
+                const double seasonFactor = season == 0 ? 0.8 : season == 1 ? 1.0 :
+                    season == 2 ? 1.0 : 1.5;
+                const long long growth = std::max(1LL,
+                    static_cast<long long>(std::ceil(rule->days * seasonFactor)));
+                plot.cropItemId = rule->crop;
+                plot.seedItemId = rule->seed;
+                plot.plantedDay = state_.world.day;
+                plot.readyDay = state_.world.day + growth;
+                plot.wateredDay = -1;
+                plot.tendCount = 0;
+                result.success = true;
+                result.message = "Planted " + plot.cropItemId + "; ready in " +
+                    std::to_string(growth) + " day(s).";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (plot.cropItemId.empty()) {
+                result.message = "Nothing is planted in this plot.";
+                return result;
+            }
+            if (command.type == core::CommandType::TendPlot) {
+                if (plot.wateredDay >= state_.world.day) {
+                    result.message = "The plot was tended today already.";
+                    return result;
+                }
+                plot.wateredDay = state_.world.day;
+                ++plot.tendCount;
+                if (plot.readyDay > state_.world.day + 1) --plot.readyDay;
+                result.success = true;
+                result.message = "Tended the " + plot.cropItemId + " plot.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (state_.world.day < plot.readyDay) {
+                result.message = "The crop is not ready for " +
+                    std::to_string(plot.readyDay - state_.world.day) + " more day(s).";
+                return result;
+            }
+            const double ambient = currentAmbientDensity();
+            const int yield = 2 + plot.tendCount / 2 + (ambient >= 2.0 ? 2 : ambient >= 1.0 ? 1 : 0);
+            const auto cropIt = items_.items().find(plot.cropItemId);
+            if (cropIt == items_.items().end() ||
+                !character().inventory.add(cropIt->second, std::max(1, yield))) {
+                result.message = "The pack cannot hold the harvest.";
+                return result;
+            }
+            result.success = true;
+            result.message = "Harvested " + std::to_string(std::max(1, yield)) + "x " +
+                cropIt->second.name + ".";
+            state_.farmPlots.erase(command.buildingId);
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::TravelToLocation: {
             if (state_.activity.active) {
                 result.message = "Stop the current activity before traveling.";

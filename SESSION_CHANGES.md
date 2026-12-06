@@ -825,3 +825,10 @@ This file records the changes made during the current implementation session so 
 - Inter-town travel now uses configured per-route hours (Green River <-> Cloudstep 4h, Cloudstep <-> Azure 10h, Green River <-> Azure 14h), shown on the Travel tab.
 - The town pulse follows a festival calendar (Green River Harvest Festival, Cloudstep Lantern Festival, Azure Founding Day) and a weekly market day that tops up shelves.
 - Training arenas host a monthly tournament: pay entry, auto-resolved bout against the arena trainer, prize and trainer favor on victory, a minor injury on defeat, and a monthly cooldown.
+
+## 79. Travel, town life, and slice-of-life production
+
+- Locations define gatherable resource nodes (timber, fish, herbs, ore, honey, spirit materials) with governing attributes, tools, danger, depletion, and beehives that can be tended daily. Herb gardens are in-town gather spots. Ambient Qi caps gatherable material tier, so mortal areas stay mundane while cultivator-city spots yield spirit materials. Selling stocked goods restocks shop shelves.
+- Inter-town travel uses configured route hours (4h/10h/14h), with outdoor locations as rest stops (rough camping at one-third recovery).
+- The town pulse follows a festival calendar (Harvest Festival, Lantern Festival, Founding Day) and a weekly market day that tops up shelves. Arenas host monthly tournaments with entry fees, auto-resolved bouts, prizes, favor, and injury on defeat.
+- Farm buildings gained plots: plant wheat/rice/spirit rice from seeds, tend daily to hasten growth (season-scaled, ambient-gated for spirit rice), and harvest into the pack. The World header shows the current season.

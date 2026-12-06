@@ -108,6 +108,11 @@ New coverage added after the first test run
 - Locations grant ambient/elemental meditation bonuses and environment XP.
 - Breakthroughs grant lifespan, tribulations can be faced or withdrawn, regression locks actions.
 - Discovery tiers, cooldowns, and appraisal reveals work.
+- Gathering yields resources at locations and tier-4 materials refuse thin ambient Qi.
+- Selling stocked goods restocks shelves; hives level when tended.
+- Distant towns take configured travel hours; harvest festival starts on calendar day.
+- Tournaments resolve and enforce the monthly cooldown.
+- Farm plots plant, tend, gate spirit rice by ambient Qi, and harvest.
 - Work-based jobs complete faster with their governing attribute, while fatigue slows them.
 - Jobs pay for the full configured workload and retain the completion guard.
 - Forced sleep completes its recorded hours during Advance Day.
@@ -130,6 +135,7 @@ Verification
 - Unit checks: all passed (the randomized crafting cases make the exact check count vary).
 - CTest: 1/1 passed.
 - TerraRPG.exe launches successfully.
+
 
 
 
