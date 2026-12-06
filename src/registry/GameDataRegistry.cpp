@@ -579,6 +579,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             activity.description = item.value("description", std::string{});
             activity.attributeIds = stringArray(item, "attributeIds");
             activity.baseHours = optionalDouble(item, "baseHours", 1.0);
+            activity.governingAttribute = item.value("governingAttribute", std::string{});
             activity.jobBoard = item.value("jobBoard", false);
             activity.jobClass = item.value("jobClass", std::string{"mortal"});
             activity.personalOnly = item.value("personalOnly", false);
@@ -605,6 +606,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     activity.attributeXpPerHour.emplace(attributeId, value);
                 }
             }
+            if (!activity.governingAttribute.empty() &&
+                !activity.attributeXpPerHour.contains(activity.governingAttribute))
+                throw std::runtime_error("Activity governingAttribute must have an XP rate: " +
+                    activity.id);
             if (activity.baseHours <= 0.0 || activity.spiritStoneRewardPerHour < 0.0 ||
                 activity.servicePerHour < 0.0 || activity.reputationPerHour < 0.0 ||
                 activity.contributionPerHour < 0.0 || activity.loyaltyPerHour < 0.0 ||

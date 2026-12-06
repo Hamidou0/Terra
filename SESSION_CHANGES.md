@@ -669,3 +669,25 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all 1952 checks passed.
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 60. Sleep debt, stronger condition debuffs, and attribute-scaled jobs
+
+- Reworked sleep need into literal hours awake. `NeedsEngine` derives the 0-100 display meter from the character's realm/stage sleep-debt threshold instead of using a cosmetic accumulation rate.
+- Added per-stage sleep-debt thresholds: 30 h for mortals, 200 h for Qi Condensation layer 3, 1000 h for layer 10, rising through layer 13, and effectively irrelevant from Foundation Establishment onward.
+- Added a sleep-debt attribute penalty that starts after the threshold and grows toward the configured cap. It stacks multiplicatively with the fatigue attribute penalty and is folded into `effectiveAttributeValue`, so combat, crafting, perception, equipment requirements, cultivation, training, and jobs all see the weakened attributes.
+- Strengthened the fatigue debuff: it now penalizes core attributes on a configurable accelerating curve, reaching a 60% attribute penalty at zero fatigue instead of the old 20% derived-stat penalty.
+- Removed the old direct derived-stat fatigue multiplier to avoid double-counting now that fatigue flows through attributes.
+- Converted jobs to work-based completion. Each job uses its relevant governing attribute (explicit `governingAttribute` or the first configured attribute), scaled against an average-human baseline and clamped between configured efficiency bounds. Pay, XP, spirit-stone rewards, and organization credit scale with work completed, so a faster worker finishes sooner without changing the job's total value.
+- Updated job UI to show governing attribute, speed multiplier, estimated duration, and work progress. The arbitrary shift-length input is hidden for jobs.
+- Split sleep recovery by quality: inn lodging and NPC home sleep use full recovery; free sleep anywhere and forced collapse use one third recovery for both fatigue and sleep debt.
+- Fixed the Advance Day quirk by stepping the day hour by hour through the activity engine, so active jobs, training, and forced sleep record their completed hours correctly instead of passing 24 hours in one lump.
+- Added save schema version 6 with migration for hours awake, work-based job progress, sleep quality, and spirit-stone payout accumulators. Old saves begin with no banked sleep debt.
+- Added tests for realm/stage sleep thresholds, sleep-debt attribute penalties, outdoor sleep recovery, fatigue-reduced job efficiency, work-based job completion, full-workload pay, and forced sleep completing during Advance Day.
+
+## 61. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all 2013 checks passed.
+- `build\Debug\TerraRPG.exe` launches and remains running.
+

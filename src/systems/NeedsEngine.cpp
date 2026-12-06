@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace terra::systems {
 
@@ -15,28 +16,71 @@ double NeedsEngine::realmFatigueMultiplier(const core::Character& character) con
     return found == balance_.needs.realmFatigueMultipliers.end() ? 1.0 : std::max(0.0, found->second);
 }
 
-double NeedsEngine::fatigueMultiplier(const core::Character& character) const {
+double NeedsEngine::sleepDebtThresholdHours(const core::Character& character) const {
+    const auto found = balance_.needs.sleepDebtThresholdHours.find(
+        character.cultivation.realmId);
+    if (found != balance_.needs.sleepDebtThresholdHours.end() && !found->second.empty()) {
+        const int stage = std::clamp(character.cultivation.realmStage, 0,
+            static_cast<int>(found->second.size()) - 1);
+        return std::max(0.0, found->second[static_cast<std::size_t>(stage)]);
+    }
+    return std::max(0.0, balance_.needs.sleepDebtDefaultThresholdHours);
+}
+
+double NeedsEngine::fatigueAttributeMultiplier(const core::Character& character) const {
     const double threshold = balance_.needs.fatigueDebuffThreshold;
     if (threshold <= 0.0) return 1.0;
     const double fatigue = character.needs.limitingFatigue();
     if (fatigue >= threshold) return 1.0;
-    const double fraction = std::clamp(fatigue / threshold, 0.0, 1.0);
-    return std::clamp(1.0 - (1.0 - fraction) * balance_.needs.fatigueDebuffScale, 0.05, 1.0);
+    const double missing = std::clamp(1.0 - fatigue / threshold, 0.0, 1.0);
+    const double penalty = balance_.needs.fatigueDebuffScale *
+        std::pow(missing, balance_.needs.fatigueDebuffExponent);
+    return std::clamp(1.0 - penalty, 1.0 - balance_.needs.fatigueDebuffScale, 1.0);
+}
+
+double NeedsEngine::sleepAttributeMultiplier(const core::Character& character) const {
+    const double threshold = sleepDebtThresholdHours(character);
+    if (threshold <= 0.0 || character.needs.hoursAwake <= threshold) return 1.0;
+    const double ratio = std::clamp(
+        (character.needs.hoursAwake - threshold) / threshold, 0.0, 1.0);
+    const double penalty = balance_.needs.sleepDebtDebuffScale *
+        std::pow(ratio, balance_.needs.sleepDebtDebuffExponent);
+    return std::clamp(1.0 - penalty, 1.0 - balance_.needs.sleepDebtDebuffScale, 1.0);
+}
+
+double NeedsEngine::attributeMultiplier(const core::Character& character) const {
+    return std::clamp(fatigueAttributeMultiplier(character) *
+        sleepAttributeMultiplier(character), 0.05, 1.0);
+}
+
+void NeedsEngine::refreshCondition(core::Character& character) const {
+    const double threshold = sleepDebtThresholdHours(character);
+    auto& needs = character.needs;
+    needs.sleepNeed = threshold > 0.0
+        ? std::clamp(needs.hoursAwake / threshold * 100.0, 0.0, 100.0) : 0.0;
+    needs.fatigueAttributeMultiplier = fatigueAttributeMultiplier(character);
+    needs.sleepAttributeMultiplier = sleepAttributeMultiplier(character);
+    needs.conditionAttributeMultiplier = attributeMultiplier(character);
 }
 
 void NeedsEngine::advanceHours(core::Character& character, double hours,
-                               core::ActivityKind kind) const {
+                               core::ActivityKind kind,
+                               double sleepRecoveryMultiplier) const {
     if (!std::isfinite(hours) || hours <= 0.0) return;
     auto& needs = character.needs;
     const double needMultiplier = realmNeedMultiplier(character);
     needs.hunger += balance_.needs.hungerPerHour * hours * needMultiplier;
-    needs.sleepNeed += balance_.needs.sleepPerHour * hours * needMultiplier;
 
     if (kind == core::ActivityKind::Sleep) {
-        needs.sleepNeed -= balance_.needs.sleepSleepRecoveryPerHour * hours;
-        needs.physicalFatigue += balance_.needs.sleepPhysicalRecoveryPerHour * hours;
-        needs.mentalFatigue += balance_.needs.sleepMentalRecoveryPerHour * hours;
+        const double recovery = std::clamp(sleepRecoveryMultiplier, 0.0, 1.0);
+        needs.physicalFatigue += balance_.needs.sleepPhysicalRecoveryPerHour * hours *
+            recovery;
+        needs.mentalFatigue += balance_.needs.sleepMentalRecoveryPerHour * hours *
+            recovery;
+        needs.hoursAwake = std::max(0.0, needs.hoursAwake -
+            balance_.needs.sleepDebtRecoveryHoursPerSleepHour * hours * recovery);
     } else {
+        needs.hoursAwake += balance_.needs.sleepDebtHoursPerAwakeHour * hours;
         const double fatigueMultiplier = realmFatigueMultiplier(character);
         switch (kind) {
         case core::ActivityKind::TechniqueTraining:
@@ -63,9 +107,10 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
         }
     }
     needs.hunger = std::clamp(needs.hunger, 0.0, 100.0);
-    needs.sleepNeed = std::clamp(needs.sleepNeed, 0.0, 100.0);
     needs.physicalFatigue = std::clamp(needs.physicalFatigue, 0.0, 100.0);
     needs.mentalFatigue = std::clamp(needs.mentalFatigue, 0.0, 100.0);
+    needs.hoursAwake = std::clamp(needs.hoursAwake, 0.0, 1.0e9);
+    refreshCondition(character);
 }
 
 void NeedsEngine::eat(core::Character& character, double hungerReduction) const {

@@ -275,6 +275,9 @@ struct ActivityDefinition {
     // Attribute XP rates for one hour of this activity.
     std::unordered_map<std::string, double> attributeXpPerHour;
     double baseHours{1.0};
+    // Attribute that governs work speed for jobs. Empty falls back to the
+    // first entry in attributeIds.
+    std::string governingAttribute;
     // Jobs and civic work.
     bool jobBoard{false};
     std::string jobClass{"mortal"};
@@ -293,6 +296,8 @@ struct ActivityDefinition {
     double reputationPerHour{0.0};
     double contributionPerHour{0.0};
     double loyaltyPerHour{0.0};
+
+    bool isJob() const { return jobBoard || category == "job"; }
 };
 
 struct RecipeIngredient {

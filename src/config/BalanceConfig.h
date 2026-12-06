@@ -3,6 +3,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace terra::config {
 
@@ -93,21 +94,34 @@ struct CultivationBalance {
 
 struct NeedsBalance {
     double hungerPerHour{0.2};
-    double sleepPerHour{0.25};
+    // Sleep debt is measured in literal hours awake. These two rates let the
+    // debt accumulate and recover without changing the hour-based thresholds.
+    double sleepDebtHoursPerAwakeHour{1.0};
+    double sleepDebtRecoveryHoursPerSleepHour{2.0};
     double passivePhysicalRecoveryPerHour{0.5};
     double passiveMentalRecoveryPerHour{0.4};
     double activityPhysicalCostPerHour{1.0};
     double activityMentalCostPerHour{0.3};
     double studyMentalCostPerHour{0.5};
     double meditationMentalCostPerHour{0.8};
-    double sleepSleepRecoveryPerHour{8.0};
     double sleepPhysicalRecoveryPerHour{8.0};
     double sleepMentalRecoveryPerHour{8.0};
+    // Fatigue weakens core attributes below this remaining-fatigue threshold.
     double fatigueDebuffThreshold{50.0};
-    double fatigueDebuffScale{0.2};
+    double fatigueDebuffScale{0.60};
+    double fatigueDebuffExponent{1.5};
+    // Sleep debt starts to weaken attributes once hoursAwake passes the
+    // realm/stage threshold and reaches its maximum at twice that threshold.
+    double sleepDebtDebuffScale{0.60};
+    double sleepDebtDebuffExponent{1.5};
+    double outdoorSleepRecoveryMultiplier{1.0 / 3.0};
+    double sleepDebtDefaultThresholdHours{1.0e9};
+    // Realm ID -> per-stage threshold in hours awake. Missing realms use the
+    // default, which makes sleep debt irrelevant for higher cultivators.
+    std::unordered_map<std::string, std::vector<double>> sleepDebtThresholdHours;
     double forcedSleepHours{8.0};
     double starvationMaxQiLossPerDay{0.01};
-    // Realm ID -> multiplier for hunger/sleep growth. Missing IDs use 1.0.
+    // Realm ID -> multiplier for hunger growth. Missing IDs use 1.0.
     std::unordered_map<std::string, double> realmNeedMultipliers;
     // Realm ID -> multiplier for activity fatigue accumulation.
     std::unordered_map<std::string, double> realmFatigueMultipliers;
@@ -173,6 +187,11 @@ struct ActivityBalance {
     double interruptionChancePerHour{0.0};
     double toolPayBonusPerPoint{0.10};
     double toolPayBonusCap{0.50};
+    // Job work speed = governing attribute / baseline, clamped. At the
+    // baseline a job takes its configured baseHours of clock time.
+    double jobAttributeBaseline{5.0};
+    double jobEfficiencyMinimum{0.25};
+    double jobEfficiencyMaximum{3.0};
 };
 
 struct AffinityBalance {

@@ -147,16 +147,24 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
 void WorldScreen::drawActiveActivity(app::GameSession& session) {
     auto& activity = session.state().activity;
     if (!activity.active) return;
-    const int total = std::max(1, activity.totalHours);
-    const float fraction = std::clamp(static_cast<float>(activity.completedHours) /
-        static_cast<float>(total), 0.0f, 1.0f);
-    ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
-        "Activity: %s  %d / %d h", activityLabel(session, activity).c_str(),
-        activity.completedHours, activity.totalHours);
+    const float fraction = activity.workBased
+        ? std::clamp(static_cast<float>(activity.completedWork /
+            std::max(1.0, activity.requiredWork)), 0.0f, 1.0f)
+        : std::clamp(static_cast<float>(activity.completedHours) /
+            static_cast<float>(std::max(1, activity.totalHours)), 0.0f, 1.0f);
+    if (activity.workBased) {
+        ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
+            "Activity: %s  work %.1f / %.1f (%.0f%%)", activityLabel(session, activity).c_str(),
+            activity.completedWork, activity.requiredWork, fraction * 100.0f);
+    } else {
+        ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
+            "Activity: %s  %d / %d h", activityLabel(session, activity).c_str(),
+            activity.completedHours, activity.totalHours);
+    }
     ImGui::SameLine();
     ImGui::ProgressBar(fraction, ImVec2(180.0f, 0.0f), "");
     ImGui::SameLine();
-    const int remaining = std::max(0, activity.totalHours - activity.completedHours);
+    const int remaining = session.activities().remainingHours(session.character(), activity);
     ImGui::BeginDisabled(remaining <= 0);
     if (ImGui::Button("Advance 1 h")) {
         core::Command command;
@@ -375,6 +383,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
             building->mealPrice, core::currencyName(building->mealCurrency),
             building->mealHungerReduction, building->lodgingPrice,
             core::currencyName(building->lodgingCurrency), building->lodgingHours);
+        ImGui::TextDisabled("Rooms restore full sleep; sleeping outside restores one third.");
         ImGui::BeginDisabled(!available);
         if (ImGui::Button(("Buy meal##" + building->id).c_str())) {
             core::Command command;
@@ -754,11 +763,28 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
         ImGui::TextDisabled("Spirit stones: %.0f / hour", activity->spiritStoneRewardPerHour);
     if (!activity->toolCategory.empty())
         ImGui::TextDisabled("Tool: %s", activity->toolCategory.c_str());
-    ImGui::SetNextItemWidth(120.0f);
-    ImGui::InputInt(("Hours##" + activityId).c_str(), &activityHours_);
-    activityHours_ = std::clamp(activityHours_, 1, 168);
+    const bool job = activity->isJob();
+    int plannedHours = activityHours_;
+    if (job) {
+        const double efficiency = session.activities().jobEfficiency(character, *activity);
+        const int estimatedHours = std::max(1, static_cast<int>(std::ceil(
+            activity->baseHours / std::max(0.01, efficiency))));
+        std::string governing = activity->governingAttribute;
+        if (governing.empty() && !activity->attributeIds.empty())
+            governing = activity->attributeIds.front();
+        ImGui::TextDisabled("Work %0.1f h | %s speed %.2fx | estimated %d h",
+            activity->baseHours, governing.empty() ? "attribute" : governing.c_str(),
+            efficiency, estimatedHours);
+        plannedHours = estimatedHours;
+    } else {
+        ImGui::SetNextItemWidth(120.0f);
+        ImGui::InputInt(("Hours##" + activityId).c_str(), &activityHours_);
+        activityHours_ = std::clamp(activityHours_, 1, 168);
+        plannedHours = activityHours_;
+    }
     const auto projection = session.progression().estimateRates(character,
-        activity->attributeXpPerHour, static_cast<double>(activityHours_));
+        activity->attributeXpPerHour, static_cast<double>(job
+            ? activity->baseHours : plannedHours));
     if (projection.success)
         ImGui::Text("Projected: %s",
             systems::AttributeProgressionEngine::formatGains(projection).c_str());
@@ -771,7 +797,7 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
         command.buildingId = buildingId;
         command.actorId = actorId;
         command.locationId = session.state().currentTownId;
-        command.amount = static_cast<double>(activityHours_);
+        command.amount = static_cast<double>(job ? activity->baseHours : plannedHours);
         const auto result = session.execute(command);
         session.setStatus(result.message);
     }

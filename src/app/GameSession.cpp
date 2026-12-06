@@ -82,6 +82,8 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
         cultivation_.calculateQiRecoveryPerDay(state_.character);
     ensureTownContent();
     updateNpcLocations();
+    needsEngine_.refreshCondition(state_.character);
+    for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
     recordEncounteredMaterials();
     recordEvent(core::DomainEventType::CharacterCreated,
         state_.character.name + " begins a new journey as a " + state_.character.subraceName + ".");
@@ -575,6 +577,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         result.message = "No character is loaded.";
         return result;
     }
+    if (state_.hasCharacter) needsEngine_.refreshCondition(state_.character);
     switch (command.type) {
         case core::CommandType::Meditate: {
             const auto meditation = cultivation_.meditate(character(), character().cultivation,
@@ -594,8 +597,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const auto breakthrough = cultivation_.attemptBreakthrough(character(), character().cultivation);
             result.success = breakthrough.success;
             result.message = breakthrough.message;
-            if (breakthrough.success)
+            if (breakthrough.success) {
+                needsEngine_.refreshCondition(state_.character);
                 recordEvent(core::DomainEventType::Breakthrough, breakthrough.message);
+            }
             return result;
         }
         case core::CommandType::SwitchMethod: {
@@ -608,7 +613,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::AdvanceDay: {
-            advanceHours(24.0);
+            // Step the day hour by hour so an active job or forced sleep
+            // advances exactly like the world clock instead of passing 24
+            // hours in one lump.
+            for (int hour = 0; hour < 24; ++hour) {
+                if (state_.activity.active) {
+                    core::Command advance;
+                    advance.type = core::CommandType::AdvanceActivity;
+                    advance.amount = 1.0;
+                    execute(advance);
+                } else {
+                    advanceHours(1.0);
+                }
+            }
             result.success = true;
             result.message = "One day passes; the world continues moving.";
             return result;
@@ -938,6 +955,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.activity.trainingCap = trainingCap;
             state_.activity.trainingCurrency = trainingCurrency;
             state_.activity.trainingCostPerHour = trainingCostPerHour;
+            if (command.activityKind == core::ActivityKind::Sleep)
+                state_.activity.sleepRecoveryMultiplier =
+                    balance_.needs.outdoorSleepRecoveryMultiplier;
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
                 " for " + std::to_string(hours) + " hours.";
@@ -950,9 +970,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             int requested = static_cast<int>(std::floor(command.amount));
-            if (requested <= 0) requested = state_.activity.totalHours - state_.activity.completedHours;
-            const int remaining = std::max(0,
-                state_.activity.totalHours - state_.activity.completedHours);
+            const int remaining = activityEngine_.remainingHours(character(), state_.activity);
+            if (requested <= 0) requested = remaining;
             const int toAdvance = std::min(requested, remaining);
             int advanced = 0;
             std::string lastMessage = state_.activity.lastMessage;
@@ -1125,6 +1144,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = message + " " + activityError;
                 return result;
             }
+            state_.activity.sleepRecoveryMultiplier = 1.0;
             result.success = true;
             result.message = message + " Sleep activity started.";
             recordEvent(core::DomainEventType::World, result.message);
@@ -1450,17 +1470,23 @@ void GameSession::advanceHours(double hours) {
         recordEvent(core::DomainEventType::World,
             std::to_string(healedInjuries) + " injur" +
             (healedInjuries == 1 ? "y" : "ies") + " finished healing.");
-    if (character().needs.limitingFatigue() <= 0.0 &&
-        state_.activity.kind != core::ActivityKind::Sleep) {
+    const bool alreadySleeping = state_.activity.active &&
+        state_.activity.kind == core::ActivityKind::Sleep;
+    if (character().needs.limitingFatigue() <= 0.0 && !alreadySleeping) {
         std::string error;
         state_.activity = core::ActivityState{};
         if (activityEngine_.start(state_.activity, character(), core::ActivityKind::Sleep,
             std::string{}, static_cast<int>(std::lround(balance_.needs.forcedSleepHours)), error)) {
+            state_.activity.sleepRecoveryMultiplier =
+                balance_.needs.outdoorSleepRecoveryMultiplier;
             recordEvent(core::DomainEventType::World,
                 "Exhaustion overwhelms the body; the character collapses into forced sleep.");
         }
     }
-    needsEngine_.advanceHours(character(), hours, state_.activity.kind);
+    const core::ActivityKind effectiveKind = state_.activity.active
+        ? state_.activity.kind : core::ActivityKind::Wait;
+    needsEngine_.advanceHours(character(), hours, effectiveKind,
+        state_.activity.sleepRecoveryMultiplier);
     auto& playerNeeds = character().needs;
     if (playerNeeds.hunger >= 100.0 && character().cultivation.maximumQi > 1.0) {
         const double loss = character().cultivation.maximumQi *
@@ -1711,6 +1737,8 @@ bool GameSession::load(std::string& message) {
         cultivation_.calculateQiRecoveryPerDay(state_.character);
     ensureTownContent();
     updateNpcLocations();
+    needsEngine_.refreshCondition(state_.character);
+    for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
     recordEncounteredMaterials();
     events_.clear();
     message = "Game loaded from " + savePath_ + ".";

@@ -13,9 +13,15 @@ public:
     explicit NeedsEngine(const config::BalanceConfig& balance) : balance_(balance) {}
 
     void advanceHours(core::Character& character, double hours,
-                      core::ActivityKind kind) const;
+                      core::ActivityKind kind, double sleepRecoveryMultiplier = 1.0) const;
     void eat(core::Character& character, double hungerReduction) const;
-    double fatigueMultiplier(const core::Character& character) const;
+    // Recomputes sleepNeed and the cached attribute multipliers after needs are
+    // changed externally, loaded from a save, or advanced by the clock.
+    void refreshCondition(core::Character& character) const;
+    double sleepDebtThresholdHours(const core::Character& character) const;
+    double fatigueAttributeMultiplier(const core::Character& character) const;
+    double sleepAttributeMultiplier(const core::Character& character) const;
+    double attributeMultiplier(const core::Character& character) const;
     double realmNeedMultiplier(const core::Character& character) const;
     double realmFatigueMultiplier(const core::Character& character) const;
 

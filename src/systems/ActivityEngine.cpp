@@ -15,10 +15,7 @@ ActivityEngine::ActivityEngine(const registry::GameDataRegistry& data,
 bool ActivityEngine::start(core::ActivityState& state, const core::Character& character,
                            core::ActivityKind kind, const std::string& targetId, int totalHours,
                            std::string& error) const {
-    if (totalHours <= 0) {
-        error = "Choose a positive whole-hour duration.";
-        return false;
-    }
+    const registry::ActivityDefinition* selectedActivity = nullptr;
     switch (kind) {
     case core::ActivityKind::Meditation:
         break;
@@ -53,13 +50,16 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
             return false;
         }
         break;
-    case core::ActivityKind::Activity:
-        if (!std::any_of(data_.activities().begin(), data_.activities().end(),
-            [&targetId](const auto& activity) { return activity.id == targetId; })) {
+    case core::ActivityKind::Activity: {
+        const auto found = std::find_if(data_.activities().begin(), data_.activities().end(),
+            [&targetId](const auto& activity) { return activity.id == targetId; });
+        if (found == data_.activities().end()) {
             error = "Unknown activity: " + targetId + ".";
             return false;
         }
+        selectedActivity = &*found;
         break;
+    }
     case core::ActivityKind::Wait:
     case core::ActivityKind::Sleep:
         break;
@@ -67,21 +67,65 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
         error = "Choose an activity.";
         return false;
     }
+    const bool workBased = selectedActivity && selectedActivity->isJob();
+    if (!workBased && totalHours <= 0) {
+        error = "Choose a positive whole-hour duration.";
+        return false;
+    }
     state = core::ActivityState{};
     state.active = true;
     state.kind = kind;
     state.targetId = targetId;
-    state.totalHours = totalHours;
     state.completedHours = 0;
     state.lastMessage = "Activity started.";
+    if (workBased) {
+        state.workBased = true;
+        state.requiredWork = std::max(1.0, selectedActivity->baseHours);
+        state.lastWorkEfficiency = jobEfficiency(character, *selectedActivity);
+        const double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
+            state.lastWorkEfficiency);
+        state.totalHours = std::max(1, static_cast<int>(std::ceil(
+            state.requiredWork / efficiency)));
+    } else {
+        state.totalHours = totalHours;
+    }
     return true;
+}
+
+double ActivityEngine::jobEfficiency(const core::Character& character,
+                                     const registry::ActivityDefinition& activity) const {
+    std::string attributeId = activity.governingAttribute;
+    if (attributeId.empty() && !activity.attributeIds.empty())
+        attributeId = activity.attributeIds.front();
+    if (attributeId.empty()) return 1.0;
+    const double baseline = std::max(0.01, balance_.activity.jobAttributeBaseline);
+    const double attribute = core::effectiveAttributeValue(character, attributeId);
+    return std::clamp(attribute / baseline, balance_.activity.jobEfficiencyMinimum,
+        balance_.activity.jobEfficiencyMaximum);
+}
+
+int ActivityEngine::remainingHours(const core::Character& character,
+                                   const core::ActivityState& state) const {
+    if (!state.active) return 0;
+    if (!state.workBased) return std::max(0, state.totalHours - state.completedHours);
+    const auto found = std::find_if(data_.activities().begin(), data_.activities().end(),
+        [&state](const auto& activity) { return activity.id == state.targetId; });
+    if (found == data_.activities().end()) return 0;
+    const double remainingWork = std::max(0.0, state.requiredWork - state.completedWork);
+    if (remainingWork <= 0.0) return 0;
+    const double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
+        jobEfficiency(character, *found));
+    return std::max(1, static_cast<int>(std::ceil(remainingWork / efficiency)));
 }
 
 ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                                                core::ActivityState& state,
                                                double ambientQiDensity) {
     ActivityStepResult result;
-    if (!state.active || state.completedHours >= state.totalHours) {
+    const bool finished = !state.active ||
+        (state.workBased ? state.completedWork >= state.requiredWork
+                         : state.completedHours >= state.totalHours);
+    if (finished) {
         result.message = "No activity is in progress.";
         return result;
     }
@@ -145,12 +189,22 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             return result;
         }
         completedActivity = &*found;
-        const auto training = progression_.trainRates(character, found->attributeXpPerHour, 1.0);
+        double workHours = 1.0;
+        if (state.workBased) {
+            const double efficiency = jobEfficiency(character, *found);
+            state.lastWorkEfficiency = efficiency;
+            const double remainingWork = std::max(0.0,
+                state.requiredWork - state.completedWork);
+            workHours = std::min(efficiency, remainingWork);
+            state.completedWork += workHours;
+        }
+        const auto training = progression_.trainRates(character, found->attributeXpPerHour,
+            std::max(0.0, workHours));
         result.success = true;
         result.message = found->name + " for 1 h";
         if (training.success) result.message += ": " + AttributeProgressionEngine::formatGains(training);
         double toolMultiplier = 1.0;
-        if (!found->toolCategory.empty()) {
+        if (workHours > 0.0 && !found->toolCategory.empty()) {
             const auto slot = character.inventory.equipmentSlots.find(
                 "tool_" + found->toolCategory);
             if (slot != character.inventory.equipmentSlots.end()) {
@@ -164,7 +218,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                 }
             }
         }
-        state.goldAccumulator += found->goldRewardPerHour * toolMultiplier;
+        state.goldAccumulator += found->goldRewardPerHour * workHours * toolMultiplier;
         const int payableGold = std::max(0,
             static_cast<int>(std::floor(state.goldAccumulator + 1.0e-9)) -
             state.goldPaidThisRun);
@@ -173,18 +227,22 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             state.goldPaidThisRun += payableGold;
             result.message += " Gold +" + std::to_string(payableGold);
         }
-        const int stones = static_cast<int>(std::lround(std::max(0.0, found->spiritStoneRewardPerHour)));
-        if (stones > 0) {
-            character.spiritStones += stones;
-            result.message += ". Spirit stones +" + std::to_string(stones);
+        state.spiritStoneAccumulator += found->spiritStoneRewardPerHour * workHours;
+        const int payableStones = std::max(0,
+            static_cast<int>(std::floor(state.spiritStoneAccumulator + 1.0e-9)) -
+            state.spiritStonesPaidThisRun);
+        if (payableStones > 0) {
+            character.spiritStones += payableStones;
+            state.spiritStonesPaidThisRun += payableStones;
+            result.message += ". Spirit stones +" + std::to_string(payableStones);
         }
         if (!found->organizationId.empty()) {
             for (auto& membership : character.society.memberships) {
                 if (membership.organizationId != found->organizationId) continue;
-                membership.service += found->servicePerHour;
-                membership.reputation += found->reputationPerHour;
-                membership.contribution += found->contributionPerHour;
-                membership.loyalty += found->loyaltyPerHour;
+                membership.service += found->servicePerHour * workHours;
+                membership.reputation += found->reputationPerHour * workHours;
+                membership.contribution += found->contributionPerHour * workHours;
+                membership.loyalty += found->loyaltyPerHour * workHours;
                 result.message += " | " + found->organizationId + " service +" +
                     std::to_string(found->servicePerHour);
                 break;
@@ -208,8 +266,12 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
 
     if (!result.success) return result;
     ++state.completedHours;
-    if (state.completedHours >= state.totalHours) {
+    const bool activityComplete = state.workBased
+        ? state.completedWork + 1.0e-9 >= state.requiredWork
+        : state.completedHours >= state.totalHours;
+    if (activityComplete) {
         state.active = false;
+        if (state.workBased) state.totalHours = state.completedHours;
         if (completedActivity && !state.completionPaid) {
             state.completionPaid = true;
             const int remainderGold = std::max(0,
@@ -221,12 +283,25 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                 state.goldPaidThisRun += extraGold;
                 result.message += " Completion gold +" + std::to_string(extraGold) + ".";
             }
+            const int remainderStones = std::max(0,
+                static_cast<int>(std::floor(state.spiritStoneAccumulator + 1.0e-9)) -
+                state.spiritStonesPaidThisRun);
+            if (remainderStones > 0) {
+                character.spiritStones += remainderStones;
+                state.spiritStonesPaidThisRun += remainderStones;
+            }
             if (completedActivity->completionSpiritStoneReward > 0) {
                 character.spiritStones += completedActivity->completionSpiritStoneReward;
                 result.message += " Spirit stones +" +
                     std::to_string(completedActivity->completionSpiritStoneReward) + ".";
             }
         }
+    } else if (state.workBased) {
+        const double remainingWork = std::max(0.0, state.requiredWork - state.completedWork);
+        const double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
+            state.lastWorkEfficiency);
+        state.totalHours = state.completedHours + std::max(1,
+            static_cast<int>(std::ceil(remainingWork / efficiency)));
     }
     state.lastMessage = result.message;
     return result;

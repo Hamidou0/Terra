@@ -33,6 +33,12 @@ public:
                std::string& error) const;
     ActivityStepResult advanceHour(core::Character& character, core::ActivityState& state,
                                    double ambientQiDensity = 1.0);
+    // Work speed for a job: governing attribute / configured baseline, clamped.
+    double jobEfficiency(const core::Character& character,
+                         const registry::ActivityDefinition& activity) const;
+    // Estimated clock hours remaining at the character's current condition.
+    int remainingHours(const core::Character& character,
+                       const core::ActivityState& state) const;
 
 private:
     const registry::GameDataRegistry& data_;

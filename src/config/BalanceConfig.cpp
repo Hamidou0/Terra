@@ -115,7 +115,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
 
         const auto& needsJson = section(root, "needs");
         needs.hungerPerHour = read(needsJson, "hungerPerHour", needs.hungerPerHour);
-        needs.sleepPerHour = read(needsJson, "sleepPerHour", needs.sleepPerHour);
+        needs.sleepDebtHoursPerAwakeHour = read(needsJson, "sleepDebtHoursPerAwakeHour",
+            needs.sleepDebtHoursPerAwakeHour);
+        needs.sleepDebtRecoveryHoursPerSleepHour = read(needsJson,
+            "sleepDebtRecoveryHoursPerSleepHour", needs.sleepDebtRecoveryHoursPerSleepHour);
         needs.passivePhysicalRecoveryPerHour = read(needsJson, "passivePhysicalRecoveryPerHour",
             needs.passivePhysicalRecoveryPerHour);
         needs.passiveMentalRecoveryPerHour = read(needsJson, "passiveMentalRecoveryPerHour",
@@ -128,8 +131,6 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             needs.studyMentalCostPerHour);
         needs.meditationMentalCostPerHour = read(needsJson, "meditationMentalCostPerHour",
             needs.meditationMentalCostPerHour);
-        needs.sleepSleepRecoveryPerHour = read(needsJson, "sleepSleepRecoveryPerHour",
-            needs.sleepSleepRecoveryPerHour);
         needs.sleepPhysicalRecoveryPerHour = read(needsJson, "sleepPhysicalRecoveryPerHour",
             needs.sleepPhysicalRecoveryPerHour);
         needs.sleepMentalRecoveryPerHour = read(needsJson, "sleepMentalRecoveryPerHour",
@@ -137,9 +138,34 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         needs.fatigueDebuffThreshold = read(needsJson, "fatigueDebuffThreshold",
             needs.fatigueDebuffThreshold);
         needs.fatigueDebuffScale = read(needsJson, "fatigueDebuffScale", needs.fatigueDebuffScale);
+        needs.fatigueDebuffExponent = read(needsJson, "fatigueDebuffExponent",
+            needs.fatigueDebuffExponent);
+        needs.sleepDebtDebuffScale = read(needsJson, "sleepDebtDebuffScale",
+            needs.sleepDebtDebuffScale);
+        needs.sleepDebtDebuffExponent = read(needsJson, "sleepDebtDebuffExponent",
+            needs.sleepDebtDebuffExponent);
+        needs.outdoorSleepRecoveryMultiplier = read(needsJson, "outdoorSleepRecoveryMultiplier",
+            needs.outdoorSleepRecoveryMultiplier);
+        needs.sleepDebtDefaultThresholdHours = read(needsJson, "sleepDebtDefaultThresholdHours",
+            needs.sleepDebtDefaultThresholdHours);
         needs.forcedSleepHours = read(needsJson, "forcedSleepHours", needs.forcedSleepHours);
         needs.starvationMaxQiLossPerDay = read(needsJson, "starvationMaxQiLossPerDay",
             needs.starvationMaxQiLossPerDay);
+        if (needsJson.contains("sleepDebtThresholdHours")) {
+            needs.sleepDebtThresholdHours.clear();
+            for (const auto& [realmId, values] : needsJson.at("sleepDebtThresholdHours").items()) {
+                if (!values.is_array())
+                    throw std::runtime_error("sleepDebtThresholdHours must be arrays: " + realmId);
+                std::vector<double> thresholds;
+                for (const auto& value : values) {
+                    const double hours = value.get<double>();
+                    if (hours < 0.0)
+                        throw std::runtime_error("Invalid sleep debt threshold: " + realmId);
+                    thresholds.push_back(hours);
+                }
+                needs.sleepDebtThresholdHours[realmId] = std::move(thresholds);
+            }
+        }
         if (needsJson.contains("realmNeedMultipliers")) {
             needs.realmNeedMultipliers.clear();
             for (const auto& [realmId, value] : needsJson.at("realmNeedMultipliers").items())
@@ -150,15 +176,21 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             for (const auto& [realmId, value] : needsJson.at("realmFatigueMultipliers").items())
                 needs.realmFatigueMultipliers[realmId] = value.get<double>();
         }
-        if (needs.hungerPerHour < 0.0 || needs.sleepPerHour < 0.0 ||
+        if (needs.hungerPerHour < 0.0 || needs.sleepDebtHoursPerAwakeHour < 0.0 ||
+            needs.sleepDebtRecoveryHoursPerSleepHour < 0.0 ||
             needs.passivePhysicalRecoveryPerHour < 0.0 || needs.passiveMentalRecoveryPerHour < 0.0 ||
             needs.activityPhysicalCostPerHour < 0.0 || needs.activityMentalCostPerHour < 0.0 ||
             needs.studyMentalCostPerHour < 0.0 || needs.meditationMentalCostPerHour < 0.0 ||
-            needs.sleepSleepRecoveryPerHour < 0.0 || needs.sleepPhysicalRecoveryPerHour < 0.0 ||
+            needs.sleepPhysicalRecoveryPerHour < 0.0 ||
             needs.sleepMentalRecoveryPerHour < 0.0 || needs.fatigueDebuffThreshold < 0.0 ||
             needs.fatigueDebuffThreshold > 100.0 || needs.fatigueDebuffScale < 0.0 ||
-            needs.fatigueDebuffScale > 1.0 || needs.forcedSleepHours < 0.0 ||
-            needs.starvationMaxQiLossPerDay < 0.0)
+            needs.fatigueDebuffScale > 1.0 || needs.fatigueDebuffExponent <= 0.0 ||
+            needs.sleepDebtDebuffScale < 0.0 || needs.sleepDebtDebuffScale > 1.0 ||
+            needs.sleepDebtDebuffExponent <= 0.0 ||
+            needs.outdoorSleepRecoveryMultiplier < 0.0 ||
+            needs.outdoorSleepRecoveryMultiplier > 1.0 ||
+            needs.sleepDebtDefaultThresholdHours < 0.0 ||
+            needs.forcedSleepHours < 0.0 || needs.starvationMaxQiLossPerDay < 0.0)
             throw std::runtime_error("Invalid needs settings");
         for (const auto& [realmId, value] : needs.realmNeedMultipliers) {
             (void)realmId;
@@ -261,7 +293,16 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             activity.toolPayBonusPerPoint);
         activity.toolPayBonusCap = read(activityJson, "toolPayBonusCap",
             activity.toolPayBonusCap);
-        if (activity.toolPayBonusPerPoint < 0.0 || activity.toolPayBonusCap < 0.0)
+        activity.jobAttributeBaseline = read(activityJson, "jobAttributeBaseline",
+            activity.jobAttributeBaseline);
+        activity.jobEfficiencyMinimum = read(activityJson, "jobEfficiencyMinimum",
+            activity.jobEfficiencyMinimum);
+        activity.jobEfficiencyMaximum = read(activityJson, "jobEfficiencyMaximum",
+            activity.jobEfficiencyMaximum);
+        if (activity.toolPayBonusPerPoint < 0.0 || activity.toolPayBonusCap < 0.0 ||
+            activity.jobAttributeBaseline <= 0.0 ||
+            activity.jobEfficiencyMinimum <= 0.0 ||
+            activity.jobEfficiencyMaximum < activity.jobEfficiencyMinimum)
             throw std::runtime_error("Invalid activity tool bonus settings");
         if (activity.interruptionChancePerHour < 0.0 || activity.interruptionChancePerHour > 1.0)
             throw std::runtime_error("Invalid activity interruption chance");

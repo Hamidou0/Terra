@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -104,7 +105,7 @@ inline double effectiveAttributeValue(const Character& character, const std::str
         if (contribution != methodValues->second.end()) value += contribution->second;
         break;
     }
-    return value;
+    return value * std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
 }
 
 } // namespace terra::core

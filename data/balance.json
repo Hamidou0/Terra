@@ -68,18 +68,27 @@
   },
   "needs": {
     "hungerPerHour": 0.2,
-    "sleepPerHour": 0.25,
+    "sleepDebtHoursPerAwakeHour": 1.0,
+    "sleepDebtRecoveryHoursPerSleepHour": 2.0,
     "passivePhysicalRecoveryPerHour": 0.5,
     "passiveMentalRecoveryPerHour": 0.4,
     "activityPhysicalCostPerHour": 1.0,
     "activityMentalCostPerHour": 0.3,
     "studyMentalCostPerHour": 0.5,
     "meditationMentalCostPerHour": 0.8,
-    "sleepSleepRecoveryPerHour": 8.0,
     "sleepPhysicalRecoveryPerHour": 8.0,
     "sleepMentalRecoveryPerHour": 8.0,
     "fatigueDebuffThreshold": 50.0,
-    "fatigueDebuffScale": 0.2,
+    "fatigueDebuffScale": 0.60,
+    "fatigueDebuffExponent": 1.5,
+    "sleepDebtDebuffScale": 0.60,
+    "sleepDebtDebuffExponent": 1.5,
+    "outdoorSleepRecoveryMultiplier": 0.3333333333,
+    "sleepDebtDefaultThresholdHours": 1000000000.0,
+    "sleepDebtThresholdHours": {
+      "mortal_body_tempering": [30.0],
+      "qi_condensation": [100.0, 140.0, 200.0, 270.0, 350.0, 440.0, 540.0, 650.0, 780.0, 1000.0, 1300.0, 1700.0, 2200.0]
+    },
     "forcedSleepHours": 8.0,
     "starvationMaxQiLossPerDay": 0.01,
     "realmNeedMultipliers": {
@@ -155,7 +164,10 @@
   "activity": {
     "interruptionChancePerHour": 0.0,
     "toolPayBonusPerPoint": 0.10,
-    "toolPayBonusCap": 0.50
+    "toolPayBonusCap": 0.50,
+    "jobAttributeBaseline": 5.0,
+    "jobEfficiencyMinimum": 0.25,
+    "jobEfficiencyMaximum": 3.0
   },
   "affinity": {
     "xpBasePerLevel": 10.0,

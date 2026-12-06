@@ -97,13 +97,6 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
         attribute(character, "physical_stamina") * balance.derived.physicalStaminaMultiplier);
     stats.anatomyEfficiency = physicalEfficiency;
 
-    const double fatigueThreshold = balance.needs.fatigueDebuffThreshold;
-    double fatigueMultiplier = 1.0;
-    if (fatigueThreshold > 0.0 && character.needs.limitingFatigue() < fatigueThreshold) {
-        const double fraction = std::clamp(character.needs.limitingFatigue() / fatigueThreshold, 0.0, 1.0);
-        fatigueMultiplier = std::clamp(1.0 - (1.0 - fraction) * balance.needs.fatigueDebuffScale,
-            0.05, 1.0);
-    }
     double injuryPenalty = 0.0;
     for (const auto& injury : character.injuries) {
         switch (injury.severity) {
@@ -119,13 +112,11 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
         }
     }
     const double injuryMultiplier = std::clamp(1.0 - injuryPenalty, 0.05, 1.0);
-    stats.bodyDefense *= fatigueMultiplier * injuryMultiplier;
-    stats.soulDefense *= fatigueMultiplier * injuryMultiplier;
-    stats.attackSpeed = std::max(0.1, stats.attackSpeed * fatigueMultiplier * injuryMultiplier);
-    stats.movementSpeed = std::max(0.1,
-        stats.movementSpeed * fatigueMultiplier * injuryMultiplier);
-    stats.physicalStamina = std::max(1.0,
-        stats.physicalStamina * fatigueMultiplier * injuryMultiplier);
+    stats.bodyDefense *= injuryMultiplier;
+    stats.soulDefense *= injuryMultiplier;
+    stats.attackSpeed = std::max(0.1, stats.attackSpeed * injuryMultiplier);
+    stats.movementSpeed = std::max(0.1, stats.movementSpeed * injuryMultiplier);
+    stats.physicalStamina = std::max(1.0, stats.physicalStamina * injuryMultiplier);
 
     const double rootPotential = gradeMultiplier(data, character.spiritualRoot.grade) *
         (balance.cultivation.qiRecoveryRootBase +

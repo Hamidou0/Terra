@@ -82,8 +82,9 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 derived.attackSpeed, derived.movementSpeed, derived.qiPower, derived.soulPower);
             ImGui::Text("Physical Stamina %.0f | Qi Recovery / round %.3f | Anatomy efficiency %.2f",
                 derived.physicalStamina, derived.qiRecoveryPerRound, derived.anatomyEfficiency);
-            ImGui::TextDisabled("Condition: hunger %.0f | sleep %.0f | limiting fatigue %.0f | injuries %d",
-                character.needs.hunger, character.needs.sleepNeed, character.needs.limitingFatigue(),
+            ImGui::TextDisabled("Condition: hunger %.0f | awake %.0f h | limiting fatigue %.0f | injuries %d",
+                character.needs.hunger, character.needs.hoursAwake,
+                character.needs.limitingFatigue(),
                 static_cast<int>(character.injuries.size()));
 
             ImGui::Separator();
@@ -127,20 +128,39 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         }
         if (ImGui::BeginTabItem("Condition")) {
             beginScrollableContent("sheet-condition");
+            const double sleepThreshold =
+                session.needs().sleepDebtThresholdHours(character);
+            const double fatigueMultiplier =
+                session.needs().fatigueAttributeMultiplier(character);
+            const double sleepMultiplier =
+                session.needs().sleepAttributeMultiplier(character);
+            const double conditionMultiplier =
+                session.needs().attributeMultiplier(character);
             ImGui::Text("Hunger: %.1f / 100", character.needs.hunger);
+            ImGui::Text("Hours awake: %.1f h", character.needs.hoursAwake);
+            if (sleepThreshold < 1.0e6)
+                ImGui::Text("Sleep debt threshold: %.0f h awake", sleepThreshold);
+            else
+                ImGui::TextDisabled("Sleep debt threshold: irrelevant at this realm");
             ImGui::Text("Sleep need: %.1f / 100", character.needs.sleepNeed);
             ImGui::Text("Physical fatigue: %.1f / 100 remaining", character.needs.physicalFatigue);
             ImGui::Text("Mental fatigue: %.1f / 100 remaining", character.needs.mentalFatigue);
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
                 "Limiting fatigue: %.1f / 100", character.needs.limitingFatigue());
-            ImGui::TextDisabled("Current fatigue multiplier: %.2fx",
-                session.needs().fatigueMultiplier(character));
+            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                "Attribute condition: %.2fx (fatigue -%.0f%%, sleep debt -%.0f%%)",
+                conditionMultiplier, (1.0 - fatigueMultiplier) * 100.0,
+                (1.0 - sleepMultiplier) * 100.0);
             if (character.needs.hunger >= 80.0)
                 ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
                     "Severe hunger. Eat soon to avoid collapse.");
-            if (character.needs.limitingFatigue() < session.balance().needs.fatigueDebuffThreshold)
+            if (fatigueMultiplier < 1.0)
                 ImGui::TextColored(ImVec4(1.0f, 0.70f, 0.35f, 1.0f),
-                    "Fatigue is below 50%%; combat and movement are reduced.");
+                    "Fatigue is weakening core attributes, job speed, and combat.");
+            if (character.needs.hoursAwake > sleepThreshold &&
+                sleepThreshold < 1.0e6)
+                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
+                    "Sleep deprivation is weakening core attributes.");
 
             if (ImGui::Button("Eat Travel Ration")) {
                 core::Command command;
@@ -153,7 +173,8 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             auto& rest = session.state().activity;
             if (rest.active && rest.kind == core::ActivityKind::Sleep) {
                 ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
-                    "Sleeping (%d / %d h)", rest.completedHours, rest.totalHours);
+                    "Sleeping (%d / %d h, %s)", rest.completedHours, rest.totalHours,
+                    rest.sleepRecoveryMultiplier < 0.999 ? "outside" : "sheltered");
                 const int remaining = std::max(0, rest.totalHours - rest.completedHours);
                 ImGui::BeginDisabled(remaining <= 0);
                 if (ImGui::Button("Sleep 1 more hour")) {
@@ -184,7 +205,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             } else if (rest.active) {
                 ImGui::TextDisabled("Another activity is in progress (%s).",
                     core::activityKindId(rest.kind));
-            } else if (ImGui::Button("Sleep for 8 hours")) {
+            } else if (ImGui::Button("Sleep outside for 8 hours (1/3 recovery)")) {
                 core::Command command;
                 command.type = core::CommandType::BeginActivity;
                 command.activityKind = core::ActivityKind::Sleep;

@@ -862,13 +862,20 @@ int main() {
             "hauling", 2, error), "shared activity starts a job: " + error);
         const int goldBefore = worker.goldCoins;
         const int stonesBefore = worker.spiritStones;
+        check(hauling.workBased && hauling.requiredWork == 8.0,
+            "job uses work-based completion");
         check(activities.advanceHour(worker, hauling).success, "job activity advances one hour");
         check(activities.advanceHour(worker, hauling).success, "job activity advances a second hour");
-        check(worker.goldCoins == goldBefore + 6,
-            "mortal job awards configured gold per hour");
+        check(worker.goldCoins == goldBefore + 1,
+            "weak worker earns scaled gold for work completed");
         check(worker.spiritStones == stonesBefore,
             "mortal job does not award spirit stones");
-        check(!hauling.active, "activity deactivates when its duration completes");
+        for (int hour = 0; hour < 64 && hauling.active; ++hour)
+            check(activities.advanceHour(worker, hauling).success,
+                "job continues until its work is complete");
+        check(!hauling.active, "activity deactivates when its work completes");
+        check(worker.goldCoins == goldBefore + 24,
+            "job pays for the full configured workload");
 
         terra::core::ActivityState invalid;
         check(!activities.start(invalid, worker, terra::core::ActivityKind::Activity,
@@ -1120,20 +1127,24 @@ int main() {
         auto exhausted = resting;
         exhausted.needs.physicalFatigue = 0.0;
         exhausted.needs.mentalFatigue = 0.0;
+        needs.refreshCondition(exhausted);
         const auto fatiguedStats = needsDerived.compute(exhausted);
         check(fatiguedStats.physicalStamina < freshStats.physicalStamina,
             "low fatigue applies a derived-stat debuff");
+        check(exhausted.needs.conditionAttributeMultiplier < 0.5,
+            "exhaustion strongly weakens core attributes");
 
         const double hungerBefore = resting.needs.hunger;
         needs.eat(resting, 30.0);
         check(resting.needs.hunger < hungerBefore, "eating reduces hunger");
 
         auto sleeper = resting;
-        sleeper.needs.sleepNeed = 80.0;
+        sleeper.needs.hoursAwake = 24.0;
+        needs.refreshCondition(sleeper);
         sleeper.needs.physicalFatigue = 20.0;
         sleeper.needs.mentalFatigue = 30.0;
         needs.advanceHours(sleeper, 8.0, terra::core::ActivityKind::Sleep);
-        check(sleeper.needs.sleepNeed < 80.0, "sleep reduces sleep need");
+        check(sleeper.needs.hoursAwake < 24.0, "sleep reduces sleep debt");
         check(sleeper.needs.physicalFatigue > 20.0, "sleep restores physical fatigue");
         check(sleeper.needs.mentalFatigue > 30.0, "sleep restores mental fatigue");
 
@@ -1143,6 +1154,76 @@ int main() {
         needs.advanceHours(advanced, 24.0, terra::core::ActivityKind::None);
         checkNear(advanced.needs.hunger, hungerBeforeAdvanced, 1.0e-9,
             "Golden Core and later realms do not accumulate hunger");
+    }
+
+    // Sleep debt thresholds, attribute debuffs, recovery quality, and job speed.
+    {
+        auto sleeper = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7001);
+        terra::systems::NeedsEngine needs(fixture.balance);
+        checkNear(needs.sleepDebtThresholdHours(sleeper), 30.0, 1.0e-9,
+            "mortal sleep debt starts after 30 hours awake");
+        sleeper.cultivation.realmId = "qi_condensation";
+        sleeper.cultivation.realmStage = 2;
+        checkNear(needs.sleepDebtThresholdHours(sleeper), 200.0, 1.0e-9,
+            "Qi Condensation layer 3 sleep debt starts after 200 hours");
+        sleeper.cultivation.realmStage = 9;
+        checkNear(needs.sleepDebtThresholdHours(sleeper), 1000.0, 1.0e-9,
+            "Qi Condensation layer 10 sleep debt starts after 1000 hours");
+        sleeper.cultivation.realmId = "foundation_establishment";
+        sleeper.cultivation.realmStage = 0;
+        check(needs.sleepDebtThresholdHours(sleeper) > 1.0e7,
+            "Foundation Establishment makes sleep debt irrelevant");
+
+        sleeper.cultivation.realmId = "mortal_body_tempering";
+        sleeper.cultivation.realmStage = 0;
+        sleeper.needs.hoursAwake = 30.0;
+        needs.refreshCondition(sleeper);
+        checkNear(sleeper.needs.conditionAttributeMultiplier, 1.0, 1.0e-9,
+            "sleep debt starts without a penalty at the threshold");
+        sleeper.needs.hoursAwake = 45.0;
+        needs.refreshCondition(sleeper);
+        check(sleeper.needs.sleepAttributeMultiplier < 1.0,
+            "sleep debt weakens attributes after the threshold");
+        check(sleeper.needs.sleepAttributeMultiplier >=
+            1.0 - fixture.balance.needs.sleepDebtDebuffScale - 1.0e-9,
+            "sleep debt penalty is bounded");
+
+        auto indoors = sleeper;
+        indoors.needs.hoursAwake = 20.0;
+        indoors.needs.physicalFatigue = 20.0;
+        indoors.needs.mentalFatigue = 20.0;
+        auto outdoors = indoors;
+        needs.advanceHours(indoors, 8.0, terra::core::ActivityKind::Sleep, 1.0);
+        needs.advanceHours(outdoors, 8.0, terra::core::ActivityKind::Sleep,
+            fixture.balance.needs.outdoorSleepRecoveryMultiplier);
+        checkNear(indoors.needs.physicalFatigue - 20.0, 64.0, 1.0e-6,
+            "sheltered sleep restores full fatigue");
+        checkNear(outdoors.needs.physicalFatigue - 20.0, 64.0 / 3.0, 1.0e-5,
+            "outdoor sleep restores one third of fatigue");
+        check(indoors.needs.hoursAwake < outdoors.needs.hoursAwake,
+            "outdoor sleep clears less sleep debt");
+
+        const auto hauling = std::find_if(data.activities().begin(), data.activities().end(),
+            [](const auto& activity) { return activity.id == "hauling"; });
+        check(hauling != data.activities().end(), "hauling activity is registered");
+        terra::systems::ActivityEngine jobs(data, fixture.items, fixture.balance);
+        if (hauling != data.activities().end()) {
+            auto strong = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 7002);
+            strong.attributes["strength"].value = 10.0;
+            needs.refreshCondition(strong);
+            auto tired = strong;
+            tired.needs.physicalFatigue = 0.0;
+            tired.needs.mentalFatigue = 0.0;
+            needs.refreshCondition(tired);
+            const double strongEfficiency = jobs.jobEfficiency(strong, *hauling);
+            const double tiredEfficiency = jobs.jobEfficiency(tired, *hauling);
+            check(strongEfficiency > tiredEfficiency,
+                "fatigue lowers job efficiency through core attributes");
+            check(strongEfficiency > 1.0,
+                "high strength finishes work faster than the baseline");
+        }
     }
 
     // Town data, service schedules, buying, selling, meals, and lodging.
@@ -1235,6 +1316,11 @@ int main() {
         collapseSession.execute(restDay);
         check(collapseSession.state().activity.kind == terra::core::ActivityKind::Sleep,
             "extreme fatigue forces sleep");
+        check(!collapseSession.state().activity.active,
+            "forced sleep runs to completion during a full day");
+        check(collapseSession.state().activity.completedHours ==
+                static_cast<int>(std::lround(fixture.balance.needs.forcedSleepHours)),
+            "forced sleep records every completed hour");
 
         terra::app::GameSession starvingSession(data, fixture.items, fixture.balance);
         starvingSession.beginNewGame(hero);
@@ -1852,6 +1938,7 @@ int main() {
     state.character.injuries.push_back(savedInjury);
     state.character.needs.hunger = 37.0;
     state.character.needs.sleepNeed = 44.0;
+    state.character.needs.hoursAwake = 13.2;
     state.character.needs.physicalFatigue = 55.0;
     state.character.needs.mentalFatigue = 66.0;
     state.townStock["green_river_town"]["green_river_general:travel_ration"] = 2;
@@ -1908,6 +1995,7 @@ int main() {
         "loaded persistent injuries");
     checkNear(loaded.character.needs.hunger, 37.0, 1.0e-9, "loaded hunger");
     checkNear(loaded.character.needs.sleepNeed, 44.0, 1.0e-9, "loaded sleep need");
+    checkNear(loaded.character.needs.hoursAwake, 13.2, 1.0e-9, "loaded hours awake");
     checkNear(loaded.character.needs.physicalFatigue, 55.0, 1.0e-9, "loaded physical fatigue");
     checkNear(loaded.character.needs.mentalFatigue, 66.0, 1.0e-9, "loaded mental fatigue");
     check(loaded.townStock["green_river_town"]["green_river_general:travel_ration"] == 2,
@@ -5120,9 +5208,10 @@ int main() {
             terra::core::ActivityKind::Activity, "farming", 8, jobError),
             "farming job starts: " + jobError);
         const int goldBeforeJob = toolSession.character().goldCoins;
-        for (int hour = 0; hour < 8; ++hour)
+        for (int hour = 0; hour < 64 && farmJob.active; ++hour)
             check(jobEngine.advanceHour(toolSession.character(), farmJob).success,
                 "farming job hour advances");
+        check(!farmJob.active, "farming job finishes its workload");
         check(toolSession.character().goldCoins > goldBeforeJob + 16,
             "equipped tool improves farming job pay");
         const auto* equippedHoe = toolSession.character().inventory.stackFor(hoeId);
@@ -5135,9 +5224,10 @@ int main() {
             terra::core::ActivityKind::Activity, "herb_gathering", 4, jobError),
             "cultivator job starts: " + jobError);
         const int stonesBeforeJob = toolSession.character().spiritStones;
-        for (int hour = 0; hour < 4; ++hour)
+        for (int hour = 0; hour < 64 && herbJob.active; ++hour)
             check(jobEngine.advanceHour(toolSession.character(), herbJob).success,
                 "cultivator job hour advances");
+        check(!herbJob.active, "cultivator job finishes its workload");
         check(toolSession.character().spiritStones > stonesBeforeJob,
             "cultivator job pays spirit stones on completion");
         check(herbJob.completionPaid, "completion payout is recorded once");

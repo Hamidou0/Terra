@@ -19,10 +19,16 @@ json toJson(const core::ActivityState& activity) {
             {"actorId", activity.actorId}, {"trainingCap", activity.trainingCap},
             {"trainingCurrency", core::currencyId(activity.trainingCurrency)},
             {"trainingCostPerHour", activity.trainingCostPerHour},
+            {"workBased", activity.workBased},
+            {"requiredWork", activity.requiredWork},
+            {"completedWork", activity.completedWork},
+            {"lastWorkEfficiency", activity.lastWorkEfficiency},
+            {"sleepRecoveryMultiplier", activity.sleepRecoveryMultiplier},
             {"completionPaid", activity.completionPaid},
             {"goldPaidThisRun", activity.goldPaidThisRun},
             {"spiritStonesPaidThisRun", activity.spiritStonesPaidThisRun},
             {"goldAccumulator", activity.goldAccumulator},
+            {"spiritStoneAccumulator", activity.spiritStoneAccumulator},
             {"lastMessage", activity.lastMessage}};
 }
 
@@ -40,13 +46,24 @@ core::ActivityState activityFromJson(const json& source) {
     activity.trainingCurrency = core::currencyFromId(
         source.value("trainingCurrency", std::string{"gold"}));
     activity.trainingCostPerHour = std::max(0, source.value("trainingCostPerHour", 0));
+    activity.workBased = source.value("workBased", false);
+    activity.requiredWork = std::max(0.0, source.value("requiredWork", 0.0));
+    activity.completedWork = std::max(0.0, source.value("completedWork", 0.0));
+    activity.lastWorkEfficiency = std::max(0.01, source.value("lastWorkEfficiency", 1.0));
+    activity.sleepRecoveryMultiplier = std::clamp(
+        source.value("sleepRecoveryMultiplier", 1.0), 0.0, 1.0);
     activity.completionPaid = source.value("completionPaid", false);
     activity.goldPaidThisRun = std::max(0, source.value("goldPaidThisRun", 0));
     activity.spiritStonesPaidThisRun = std::max(0,
         source.value("spiritStonesPaidThisRun", 0));
     activity.goldAccumulator = std::max(0.0, source.value("goldAccumulator", 0.0));
+    activity.spiritStoneAccumulator = std::max(0.0,
+        source.value("spiritStoneAccumulator", 0.0));
     activity.lastMessage = source.value("lastMessage", std::string{});
-    if (activity.completedHours >= activity.totalHours) activity.active = false;
+    const bool finished = activity.workBased
+        ? activity.completedWork >= activity.requiredWork
+        : activity.completedHours >= activity.totalHours;
+    if (finished) activity.active = false;
     return activity;
 }
 
@@ -196,6 +213,45 @@ void migrateV4ToV5(json& root) {
     }
 }
 
+void migrateV5ToV6(json& root) {
+    // Version 6 turns sleep need into literal hours awake and adds work-based
+    // job progress. Old saves start with no banked sleep debt rather than
+    // inheriting a cosmetic 0-100 meter as a punitive wake clock.
+    const auto ensureHoursAwake = [](json& character) {
+        if (!character.contains("needs") || !character.at("needs").is_object())
+            character["needs"] = json::object();
+        auto& needs = character.at("needs");
+        if (!needs.contains("hoursAwake") || !needs.at("hoursAwake").is_number())
+            needs["hoursAwake"] = 0.0;
+    };
+    if (root.contains("character")) ensureHoursAwake(root.at("character"));
+    if (root.contains("activity") && root.at("activity").is_object()) {
+        auto& activity = root.at("activity");
+        if (!activity.contains("workBased") || !activity.at("workBased").is_boolean())
+            activity["workBased"] = false;
+        for (const char* key : {"requiredWork", "completedWork"}) {
+            if (!activity.contains(key) || !activity.at(key).is_number())
+                activity[key] = 0.0;
+        }
+        if (!activity.contains("lastWorkEfficiency") ||
+            !activity.at("lastWorkEfficiency").is_number())
+            activity["lastWorkEfficiency"] = 1.0;
+        if (!activity.contains("spiritStoneAccumulator") ||
+            !activity.at("spiritStoneAccumulator").is_number())
+            activity["spiritStoneAccumulator"] = 0.0;
+        if (!activity.contains("sleepRecoveryMultiplier") ||
+            !activity.at("sleepRecoveryMultiplier").is_number())
+            activity["sleepRecoveryMultiplier"] =
+                activity.value("kind", std::string{"none"}) == "sleep" &&
+                activity.value("buildingId", std::string{}).empty()
+                ? (1.0 / 3.0) : 1.0;
+    }
+    if (root.contains("world") && root.at("world").contains("npcs")) {
+        for (auto& npc : root.at("world").at("npcs"))
+            if (npc.contains("character")) ensureHoursAwake(npc.at("character"));
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -203,6 +259,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 2: migrateV2ToV3(root); break;
             case 3: migrateV3ToV4(root); break;
             case 4: migrateV4ToV5(root); break;
+            case 5: migrateV5ToV6(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -233,6 +290,7 @@ json toJson(const core::AffinityState& affinity) {
 
 json toJson(const core::NeedsState& needs) {
     return {{"hunger", needs.hunger}, {"sleepNeed", needs.sleepNeed},
+            {"hoursAwake", needs.hoursAwake},
             {"physicalFatigue", needs.physicalFatigue}, {"mentalFatigue", needs.mentalFatigue}};
 }
 
@@ -240,6 +298,7 @@ core::NeedsState needsFromJson(const json& source) {
     core::NeedsState needs;
     needs.hunger = std::clamp(source.value("hunger", 0.0), 0.0, 100.0);
     needs.sleepNeed = std::clamp(source.value("sleepNeed", 0.0), 0.0, 100.0);
+    needs.hoursAwake = std::clamp(source.value("hoursAwake", 0.0), 0.0, 1.0e9);
     needs.physicalFatigue = std::clamp(source.value("physicalFatigue", 100.0), 0.0, 100.0);
     needs.mentalFatigue = std::clamp(source.value("mentalFatigue", 100.0), 0.0, 100.0);
     return needs;

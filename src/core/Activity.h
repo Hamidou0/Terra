@@ -33,11 +33,21 @@ struct ActivityState {
     int trainingCap{0};
     Currency trainingCurrency{Currency::Gold};
     int trainingCostPerHour{0};
+    // Work-based jobs use requiredWork/completedWork instead of a fixed shift
+    // length. One clock hour contributes the character's job efficiency.
+    bool workBased{false};
+    double requiredWork{0.0};
+    double completedWork{0.0};
+    double lastWorkEfficiency{1.0};
+    // 1.0 for sheltered rest; the outdoor fraction (one third by default)
+    // applies to rough sleep and forced collapse.
+    double sleepRecoveryMultiplier{1.0};
     // Job payout bookkeeping.
     bool completionPaid{false};
     int goldPaidThisRun{0};
     int spiritStonesPaidThisRun{0};
     double goldAccumulator{0.0};
+    double spiritStoneAccumulator{0.0};
     std::string lastMessage;
 };
 
