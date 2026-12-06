@@ -3285,6 +3285,74 @@ int main() {
             check(stagSeen, "spirit stags appear at high-Qi springs");
         }
 
+        // Cooking: station gating, level gating, dish buffs, expiry, saves.
+        {
+            terra::app::GameSession cookSession(data, fixture.items, fixture.balance);
+            cookSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9991));
+            check(addItemToCharacter(cookSession.character(), "venison", 2),
+                "cook test venison packed");
+            terra::core::Command cookVenison;
+            cookVenison.type = terra::core::CommandType::CookRecipe;
+            cookVenison.targetId = "cook_venison";
+            check(!cookSession.execute(cookVenison).success,
+                "cooking needs a campfire or kitchen");
+            cookSession.state().currentLocationId = "green_river_forest";
+            const double hoursBeforeCook = cookSession.state().hoursIntoDay;
+            check(cookSession.execute(cookVenison).success, "campfire cooking succeeds");
+            checkNear(cookSession.state().hoursIntoDay - hoursBeforeCook,
+                20.0 / 60.0, 1.0e-9, "cooking takes its recipe minutes");
+            check(cookSession.character().inventory.stackFor("cooked_venison") != nullptr &&
+                    cookSession.character().inventory.stackFor("venison") != nullptr,
+                "cooked dish produced, one venison consumed");
+            check(cookSession.character().cookingExperience > 0.0,
+                "cooking grants experience");
+
+            // Kitchen-gated spirit hotpot: level gate, then buff lifecycle.
+            check(addItemToCharacter(cookSession.character(), "spirit_stag_meat", 1),
+                "stag meat packed");
+            check(addItemToCharacter(cookSession.character(), "ember_herb", 1),
+                "herb packed");
+            terra::core::OwnedPropertyState kitchenPlot;
+            kitchenPlot.propertyId = "green_river_plot";
+            kitchenPlot.facilityId = "kitchen";
+            kitchenPlot.facilityReadyDay = 0;
+            cookSession.state().ownedProperties["green_river_plot"] = kitchenPlot;
+            terra::core::Command cookHotpot;
+            cookHotpot.type = terra::core::CommandType::CookRecipe;
+            cookHotpot.targetId = "cook_stag_hotpot";
+            check(!cookSession.execute(cookHotpot).success,
+                "hotpot refuses below cooking level 3");
+            cookSession.character().cookingExperience = 200.0;
+            check(cookSession.execute(cookHotpot).success,
+                "hotpot cooks in the kitchen at level 3");
+            terra::core::Command eatHotpot;
+            eatHotpot.type = terra::core::CommandType::Eat;
+            eatHotpot.targetId = "spirit_stag_hotpot";
+            check(cookSession.execute(eatHotpot).success, "hotpot can be eaten");
+            check(cookSession.character().activeBuffs.size() == 1 &&
+                    cookSession.character().activeBuffs.front().id == "qi_feast",
+                "spirit dish applies its timed buff");
+            const double qiBefore = cookSession.character().cultivation.maximumQi;
+            cookSession.advanceHours(1.0);
+            check(!cookSession.character().activeBuffs.empty() &&
+                    cookSession.character().cultivation.maximumQi > qiBefore,
+                "buff boosts passive cultivation and persists an hour");
+            TempDir buffDir("terra_buffs");
+            cookSession.setSavePath((buffDir.path / "save.json").string());
+            std::string buffSaveMessage;
+            check(cookSession.save(buffSaveMessage), "buff state saves");
+            terra::app::GameSession buffLoaded(data, fixture.items, fixture.balance);
+            buffLoaded.setSavePath((buffDir.path / "save.json").string());
+            std::string buffLoadMessage;
+            check(buffLoaded.load(buffLoadMessage) &&
+                    buffLoaded.character().activeBuffs.size() == 1,
+                "buffs persist across save/load");
+            buffLoaded.advanceHours(3.0);
+            check(buffLoaded.character().activeBuffs.empty(),
+                "buff expires after its duration");
+        }
+
         // Determinism: seeded RNG sequences, save/load continuation, v17->v18.
         {
             terra::app::GameSession rngA(data, fixture.items, fixture.balance);

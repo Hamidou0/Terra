@@ -247,6 +247,138 @@
                       "tier":  0,
                       "hungerReduction":  22,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "cooked_venison",
+                      "name":  "Cooked Venison",
+                      "category":  "food",
+                      "description":  "Roasted deer meat.",
+                      "stackLimit":  20,
+                      "weight":  0.4,
+                      "value":  14,
+                      "tier":  0,
+                      "hungerReduction":  48,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "cooked_boar_meat",
+                      "name":  "Cooked Boar Meat",
+                      "category":  "food",
+                      "description":  "Rich, hearty boiled pork.",
+                      "stackLimit":  20,
+                      "weight":  0.5,
+                      "value":  12,
+                      "tier":  0,
+                      "hungerReduction":  46,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "cooked_rabbit",
+                      "name":  "Cooked Rabbit",
+                      "category":  "food",
+                      "description":  "Tender stewed hare.",
+                      "stackLimit":  20,
+                      "weight":  0.3,
+                      "value":  9,
+                      "tier":  0,
+                      "hungerReduction":  40,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "cooked_wolf_meat",
+                      "name":  "Cooked Wolf Meat",
+                      "category":  "food",
+                      "description":  "Strong-flavored cooked wolf meat.",
+                      "stackLimit":  20,
+                      "weight":  0.5,
+                      "value":  11,
+                      "tier":  0,
+                      "hungerReduction":  44,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "cooked_pheasant",
+                      "name":  "Cooked Pheasant",
+                      "category":  "food",
+                      "description":  "Fine roasted game bird.",
+                      "stackLimit":  20,
+                      "weight":  0.4,
+                      "value":  22,
+                      "tier":  1,
+                      "hungerReduction":  48,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "cooked_fish",
+                      "name":  "Cooked Fish",
+                      "category":  "food",
+                      "description":  "Grilled fresh fish.",
+                      "stackLimit":  20,
+                      "weight":  0.3,
+                      "value":  8,
+                      "tier":  0,
+                      "hungerReduction":  36,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "hearty_boar_stew",
+                      "name":  "Hearty Boar Stew",
+                      "category":  "food",
+                      "description":  "A warming stew that steadies the body.",
+                      "stackLimit":  10,
+                      "weight":  0.6,
+                      "value":  26,
+                      "tier":  0,
+                      "hungerReduction":  55,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "ironhide_skewers",
+                      "name":  "Ironhide Skewers",
+                      "category":  "food",
+                      "description":  "Qi-rich boar skewers with a mineral tang.",
+                      "stackLimit":  10,
+                      "weight":  0.5,
+                      "value":  55,
+                      "tier":  1,
+                      "hungerReduction":  52,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "thunder_hare_skewer",
+                      "name":  "Thunder Hare Skewer",
+                      "category":  "food",
+                      "description":  "Crackling hare skewers that quicken the blood.",
+                      "stackLimit":  10,
+                      "weight":  0.3,
+                      "value":  48,
+                      "tier":  1,
+                      "hungerReduction":  46,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_stag_hotpot",
+                      "name":  "Spirit Stag Hotpot",
+                      "category":  "food",
+                      "description":  "A serene hotpot that nourishes cultivation.",
+                      "stackLimit":  5,
+                      "weight":  0.6,
+                      "value":  320,
+                      "tier":  2,
+                      "hungerReduction":  65,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "stormwolf_feast",
+                      "name":  "Stormwolf Feast",
+                      "category":  "food",
+                      "description":  "A fierce meal hot with storm Qi.",
+                      "stackLimit":  5,
+                      "weight":  0.6,
+                      "value":  260,
+                      "tier":  2,
+                      "hungerReduction":  58,
+                      "currency":  "spirit_stones"
                   }
               ]
 }

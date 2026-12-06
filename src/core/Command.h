@@ -79,6 +79,7 @@ enum class CommandType {
     RoadAmbush,
     ClaimBounty,
     RestAtWaystation,
+    CookRecipe,
     Save,
     Load
 };

@@ -87,6 +87,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto lootTablesJson = readJson(dataDirectory + "/loot_tables.json");
         const auto hiddenSitesJson = readJson(dataDirectory + "/hidden_sites.json");
         const auto animalsJson = readJson(dataDirectory + "/animals.json");
+        const auto cookingJson = readJson(dataDirectory + "/cooking.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -113,6 +114,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(lootTablesJson, "loot_tables.json");
         requireSchema(hiddenSitesJson, "hidden_sites.json");
         requireSchema(animalsJson, "animals.json");
+        requireSchema(cookingJson, "cooking.json");
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -1123,6 +1125,40 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
 
+        std::vector<CookingRecipeDefinition> cookingRecipes;
+        {
+            std::set<std::string> recipeIds;
+            for (const auto& item : cookingJson.at("recipes")) {
+                CookingRecipeDefinition recipe;
+                recipe.id = item.at("id").get<std::string>();
+                requireUnique(recipeIds, recipe.id, "cooking recipe");
+                recipe.name = item.at("name").get<std::string>();
+                recipe.outputItemId = item.at("outputItemId").get<std::string>();
+                recipe.outputQty = std::max(1, item.value("outputQty", 1));
+                recipe.minutes = std::max(1, item.value("minutes", 20));
+                recipe.station = item.value("station", std::string{"any"});
+                recipe.requiredCookingLevel =
+                    std::max(0, item.value("requiredCookingLevel", 0));
+                recipe.buffId = item.value("buffId", std::string{});
+                recipe.buffHours = std::max(0.0, item.value("buffHours", 0.0));
+                recipe.cultivationMultiplier =
+                    std::max(0.1, item.value("cultivationMultiplier", 1.0));
+                recipe.sleepRecoveryBonus =
+                    std::max(0.0, item.value("sleepRecoveryBonus", 0.0));
+                recipe.hungerRateMultiplier =
+                    std::clamp(item.value("hungerRateMultiplier", 1.0), 0.05, 3.0);
+                for (const auto& input : item.at("inputs")) {
+                    CookingIngredient ingredient;
+                    ingredient.itemId = input.at("itemId").get<std::string>();
+                    ingredient.quantity = std::max(1, input.value("quantity", 1));
+                    recipe.inputs.push_back(std::move(ingredient));
+                }
+                if (recipe.inputs.empty())
+                    throw std::runtime_error("Cooking recipe needs inputs: " + recipe.id);
+                cookingRecipes.push_back(std::move(recipe));
+            }
+        }
+
         std::vector<LocationDefinition> locations;
         {
             std::set<std::string> knownTownIds;
@@ -1390,6 +1426,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         lootTables_ = std::move(lootTables);
         hiddenSites_ = std::move(hiddenSites);
         animals_ = std::move(animals);
+        cookingRecipes_ = std::move(cookingRecipes);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
         if (!crafting_.load(dataDirectory, error)) return false;
@@ -1481,6 +1518,15 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                         " references unknown item: " + *itemId);
             }
         }
+        for (const auto& recipe : cookingRecipes_) {
+            if (!items.items().contains(recipe.outputItemId))
+                throw std::runtime_error("Cooking recipe references unknown output item: " +
+                    recipe.outputItemId);
+            for (const auto& input : recipe.inputs)
+                if (!items.items().contains(input.itemId))
+                    throw std::runtime_error("Cooking recipe references unknown input item: " +
+                        input.itemId);
+        }
         for (const auto& table : lootTables_) {
             for (const auto& roll : table.rolls) {
                 if (!roll.itemId.empty() && !items.items().contains(roll.itemId))
@@ -1553,6 +1599,12 @@ const LootTableDefinition* GameDataRegistry::lootTable(const std::string& id) co
     const auto found = std::find_if(lootTables_.begin(), lootTables_.end(),
         [&id](const LootTableDefinition& entry) { return entry.id == id; });
     return found == lootTables_.end() ? nullptr : &*found;
+}
+
+const CookingRecipeDefinition* GameDataRegistry::cookingRecipe(const std::string& id) const {
+    const auto found = std::find_if(cookingRecipes_.begin(), cookingRecipes_.end(),
+        [&id](const CookingRecipeDefinition& entry) { return entry.id == id; });
+    return found == cookingRecipes_.end() ? nullptr : &*found;
 }
 
 const AnimalDefinition* GameDataRegistry::animal(const std::string& id) const {

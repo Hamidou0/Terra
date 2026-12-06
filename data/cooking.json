@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "recipes": [
+    { "id": "cook_venison", "name": "Cooked Venison", "outputItemId": "cooked_venison", "outputQty": 1, "minutes": 20, "station": "any", "requiredCookingLevel": 0, "inputs": [{ "itemId": "venison", "quantity": 1 }] },
+    { "id": "cook_boar", "name": "Cooked Boar Meat", "outputItemId": "cooked_boar_meat", "outputQty": 1, "minutes": 25, "station": "any", "requiredCookingLevel": 0, "buffId": "hearty_meal", "buffHours": 3, "sleepRecoveryBonus": 0.25, "inputs": [{ "itemId": "boar_meat", "quantity": 1 }] },
+    { "id": "cook_rabbit", "name": "Cooked Rabbit", "outputItemId": "cooked_rabbit", "outputQty": 1, "minutes": 15, "station": "any", "requiredCookingLevel": 0, "inputs": [{ "itemId": "rabbit_meat", "quantity": 1 }] },
+    { "id": "cook_wolf", "name": "Cooked Wolf Meat", "outputItemId": "cooked_wolf_meat", "outputQty": 1, "minutes": 20, "station": "any", "requiredCookingLevel": 0, "inputs": [{ "itemId": "wolf_meat", "quantity": 1 }] },
+    { "id": "cook_pheasant", "name": "Cooked Pheasant", "outputItemId": "cooked_pheasant", "outputQty": 1, "minutes": 20, "station": "any", "requiredCookingLevel": 0, "inputs": [{ "itemId": "pheasant_meat", "quantity": 1 }] },
+    { "id": "cook_fish", "name": "Cooked Fish", "outputItemId": "cooked_fish", "outputQty": 1, "minutes": 15, "station": "any", "requiredCookingLevel": 0, "inputs": [{ "itemId": "fresh_fish", "quantity": 1 }] },
+    { "id": "cook_boar_stew", "name": "Hearty Boar Stew", "outputItemId": "hearty_boar_stew", "outputQty": 1, "minutes": 35, "station": "any", "requiredCookingLevel": 1, "buffId": "hearty_stew", "buffHours": 3, "sleepRecoveryBonus": 0.4, "hungerRateMultiplier": 0.85, "inputs": [{ "itemId": "boar_meat", "quantity": 1 }, { "itemId": "ember_herb", "quantity": 1 }] },
+    { "id": "cook_ironhide", "name": "Ironhide Skewers", "outputItemId": "ironhide_skewers", "outputQty": 1, "minutes": 25, "station": "any", "requiredCookingLevel": 1, "buffId": "hearty_stew", "buffHours": 3, "sleepRecoveryBonus": 0.3, "cultivationMultiplier": 1.15, "inputs": [{ "itemId": "spirit_boar_meat", "quantity": 1 }] },
+    { "id": "cook_thunder_hare", "name": "Thunder Hare Skewer", "outputItemId": "thunder_hare_skewer", "outputQty": 1, "minutes": 20, "station": "any", "requiredCookingLevel": 1, "buffId": "swift_meal", "buffHours": 2, "hungerRateMultiplier": 0.5, "inputs": [{ "itemId": "thunder_hare_meat", "quantity": 1 }] },
+    { "id": "cook_stag_hotpot", "name": "Spirit Stag Hotpot", "outputItemId": "spirit_stag_hotpot", "outputQty": 1, "minutes": 45, "station": "kitchen", "requiredCookingLevel": 3, "buffId": "qi_feast", "buffHours": 3, "cultivationMultiplier": 1.5, "inputs": [{ "itemId": "spirit_stag_meat", "quantity": 1 }, { "itemId": "ember_herb", "quantity": 1 }] },
+    { "id": "cook_stormwolf", "name": "Stormwolf Feast", "outputItemId": "stormwolf_feast", "outputQty": 1, "minutes": 30, "station": "any", "requiredCookingLevel": 2, "buffId": "qi_feast", "buffHours": 2, "cultivationMultiplier": 1.35, "inputs": [{ "itemId": "stormwolf_meat", "quantity": 1 }] }
+  ]
+}

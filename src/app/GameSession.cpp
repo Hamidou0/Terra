@@ -1470,6 +1470,81 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::CookRecipe: {
+            const auto* recipe = data_.cookingRecipe(command.targetId);
+            if (!recipe) {
+                result.message = "Unknown recipe.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Finish the current activity before cooking.";
+                return result;
+            }
+            const bool campfireOk = !state_.currentLocationId.empty();
+            bool kitchenOk = false;
+            for (const auto& [propertyId, owned] : state_.ownedProperties) {
+                const auto* property = data_.property(propertyId);
+                if (property && property->townId == state_.currentTownId &&
+                    owned.facilityId == "kitchen" &&
+                    state_.world.day >= owned.facilityReadyDay)
+                    kitchenOk = true;
+            }
+            const bool stationOk = recipe->station == "kitchen" ? kitchenOk :
+                recipe->station == "campfire" ? campfireOk : (campfireOk || kitchenOk);
+            if (!stationOk) {
+                result.message = recipe->station == "kitchen"
+                    ? "This dish needs a kitchen (build one at a property)."
+                    : "Cooking needs a campfire outdoors or a kitchen.";
+                return result;
+            }
+            if (cookingLevel() < recipe->requiredCookingLevel) {
+                result.message = "Your cooking (level " + std::to_string(cookingLevel()) +
+                    ") is not ready for " + recipe->name + " (needs level " +
+                    std::to_string(recipe->requiredCookingLevel) + ").";
+                return result;
+            }
+            const auto outputIt = items_.items().find(recipe->outputItemId);
+            if (outputIt == items_.items().end()) {
+                result.message = "Unknown dish.";
+                return result;
+            }
+            for (const auto& input : recipe->inputs) {
+                int owned = 0;
+                for (const auto& stack : character().inventory.stacks)
+                    if (stack.itemId == input.itemId) owned += stack.quantity;
+                if (owned < input.quantity) {
+                    result.message = "Not enough " + input.itemId + " to cook " +
+                        recipe->name + ".";
+                    return result;
+                }
+            }
+            const int bonusYield = rng_.chance(cookingLevel() * 0.02) ? 1 : 0;
+            const int outputQty = recipe->outputQty + bonusYield;
+            if (character().inventory.carriedWeight +
+                    outputIt->second.weight * outputQty >
+                character().inventory.maximumWeight) {
+                result.message = "The pack cannot hold the finished dish.";
+                return result;
+            }
+            for (const auto& input : recipe->inputs) {
+                const auto inputIt = items_.items().find(input.itemId);
+                if (inputIt == items_.items().end() ||
+                    !character().inventory.remove(input.itemId, input.quantity,
+                        inputIt->second.weight)) {
+                    result.message = "Could not gather the ingredients.";
+                    return result;
+                }
+            }
+            advanceHours(recipe->minutes / 60.0);
+            const bool added = character().inventory.add(outputIt->second, outputQty);
+            character().cookingExperience += 15.0 + recipe->minutes / 2.0 +
+                outputIt->second.tier * 10.0;
+            result.success = added;
+            result.message = "Cooked " + std::to_string(outputQty) + "x " +
+                outputIt->second.name + " (" + std::to_string(recipe->minutes) + "m).";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::Eat: {
             const auto item = items_.items().find(command.targetId);
             if (item == items_.items().end() || item->second.hungerReduction <= 0.0) {
@@ -1484,6 +1559,24 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Ate " + item->second.name + "; hunger reduced by " +
                 std::to_string(item->second.hungerReduction) + ".";
+            for (const auto& recipe : data_.cookingRecipes()) {
+                if (recipe.outputItemId != command.targetId || recipe.buffId.empty())
+                    continue;
+                std::erase_if(character().activeBuffs,
+                    [&recipe](const core::BuffState& buff) {
+                        return buff.id == recipe.buffId;
+                    });
+                core::BuffState buff;
+                buff.id = recipe.buffId;
+                buff.name = recipe.name + " effect";
+                buff.hoursRemaining = recipe.buffHours;
+                buff.cultivationMultiplier = recipe.cultivationMultiplier;
+                buff.sleepRecoveryBonus = recipe.sleepRecoveryBonus;
+                buff.hungerRateMultiplier = recipe.hungerRateMultiplier;
+                character().activeBuffs.push_back(std::move(buff));
+                result.message += " Its effects linger (" + recipe.buffId + ").";
+                break;
+            }
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
@@ -3636,9 +3729,36 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
     // Sleeping resets the "five hours awake" nap cadence.
     if (effectiveKind == core::ActivityKind::Sleep)
         sleepDeprivationCheckHours_ = 0.0;
+    const double hungerBeforeStep = character().needs.hunger;
     needsEngine_.advanceHours(character(), hours, effectiveKind,
         state_.activity.sleepRecoveryMultiplier);
     cultivation_.passiveTick(character(), hours, currentAmbientDensity());
+    if (!character().activeBuffs.empty()) {
+        double sleepBonus = 0.0;
+        double hungerRate = 1.0;
+        for (const auto& buff : character().activeBuffs) {
+            sleepBonus += buff.sleepRecoveryBonus;
+            hungerRate *= buff.hungerRateMultiplier;
+        }
+        if (effectiveKind == core::ActivityKind::Sleep && sleepBonus > 0.0) {
+            auto& needs = character().needs;
+            needs.physicalFatigue = std::min(100.0, needs.physicalFatigue +
+                balance_.needs.sleepPhysicalRecoveryPerHour * hours * sleepBonus *
+                    state_.activity.sleepRecoveryMultiplier);
+            needs.mentalFatigue = std::min(100.0, needs.mentalFatigue +
+                balance_.needs.sleepMentalRecoveryPerHour * hours * sleepBonus *
+                    state_.activity.sleepRecoveryMultiplier);
+        }
+        if (hungerRate < 1.0) {
+            const double hungerDelta =
+                std::max(0.0, character().needs.hunger - hungerBeforeStep);
+            character().needs.hunger =
+                std::max(0.0, character().needs.hunger - hungerDelta * (1.0 - hungerRate));
+        }
+        for (auto& buff : character().activeBuffs) buff.hoursRemaining -= hours;
+        std::erase_if(character().activeBuffs,
+            [](const core::BuffState& buff) { return buff.hoursRemaining <= 1.0e-9; });
+    }
     if (const auto* location = currentLocation()) {
         const bool trainingKind = effectiveKind == core::ActivityKind::Meditation ||
             effectiveKind == core::ActivityKind::AffinityStudy ||

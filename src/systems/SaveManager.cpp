@@ -397,6 +397,21 @@ void migrateV18ToV19(json& root) {
         root["roadSegmentTraveledMinutes"] = 0;
 }
 
+void migrateV19ToV20(json& root) {
+    // Version 20 adds timed buffs and cooking experience to characters.
+    const auto ensureDefaults = [](json& character) {
+        if (!character.is_object()) return;
+        if (!character.contains("activeBuffs") || !character.at("activeBuffs").is_array())
+            character["activeBuffs"] = json::array();
+        if (!character.contains("cookingExperience") ||
+            !character.at("cookingExperience").is_number())
+            character["cookingExperience"] = 0.0;
+    };
+    if (root.contains("character")) ensureDefaults(root.at("character"));
+    if (root.contains("checkpoint") && root.at("checkpoint").contains("character"))
+        ensureDefaults(root.at("checkpoint").at("character"));
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -418,6 +433,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 16: migrateV16ToV17(root); break;
             case 17: migrateV17ToV18(root); break;
             case 18: migrateV18ToV19(root); break;
+            case 19: migrateV19ToV20(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1092,6 +1108,18 @@ json toJson(const core::Character& character) {
         {"maximumLifespan", character.maximumLifespan}, {"rerollsRemaining", character.rerollsRemaining},
         {"spiritStones", character.spiritStones}, {"goldCoins", character.goldCoins},
         {"fame", character.fame}, {"notoriety", character.notoriety},
+        {"cookingExperience", character.cookingExperience},
+        {"activeBuffs", [&character] {
+            json buffs = json::array();
+            for (const auto& buff : character.activeBuffs) {
+                buffs.push_back({{"id", buff.id}, {"name", buff.name},
+                    {"hoursRemaining", buff.hoursRemaining},
+                    {"cultivationMultiplier", buff.cultivationMultiplier},
+                    {"sleepRecoveryBonus", buff.sleepRecoveryBonus},
+                    {"hungerRateMultiplier", buff.hungerRateMultiplier}});
+            }
+            return buffs;
+        }()},
         {"needs", toJson(character.needs)},
         {"movementMultiplier", character.movementMultiplier},
         {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
@@ -1153,6 +1181,25 @@ core::Character characterFromJson(const json& source) {
     character.goldCoins = std::max(0, source.value("goldCoins", 0));
     character.fame = std::max(0, source.value("fame", 0));
     character.notoriety = std::max(0, source.value("notoriety", 0));
+    character.cookingExperience =
+        std::max(0.0, source.value("cookingExperience", 0.0));
+    character.activeBuffs.clear();
+    if (source.contains("activeBuffs")) {
+        for (const auto& buffJson : source.at("activeBuffs")) {
+            core::BuffState buff;
+            buff.id = buffJson.value("id", std::string{});
+            buff.name = buffJson.value("name", std::string{});
+            buff.hoursRemaining = std::max(0.0, buffJson.value("hoursRemaining", 0.0));
+            buff.cultivationMultiplier =
+                std::max(0.05, buffJson.value("cultivationMultiplier", 1.0));
+            buff.sleepRecoveryBonus =
+                std::max(0.0, buffJson.value("sleepRecoveryBonus", 0.0));
+            buff.hungerRateMultiplier =
+                std::clamp(buffJson.value("hungerRateMultiplier", 1.0), 0.05, 3.0);
+            if (!buff.id.empty() && buff.hoursRemaining > 0.0)
+                character.activeBuffs.push_back(std::move(buff));
+        }
+    }
     if (source.contains("needs")) character.needs = needsFromJson(source.at("needs"));
     character.movementMultiplier = source.value("movementMultiplier", 1.0);
     if (source.contains("attributes")) {

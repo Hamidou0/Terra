@@ -133,6 +133,15 @@
                            "buildDays":  2,
                            "price":  150,
                            "currency":  "gold"
+                       },
+                       {
+                           "id":  "kitchen",
+                           "name":  "Kitchen",
+                           "description":  "A proper hearth and stove for serious cooking.",
+                           "requiredKind":  "any",
+                           "buildDays":  2,
+                           "price":  80,
+                           "currency":  "gold"
                        }
                    ]
 }

@@ -28,6 +28,7 @@
 #include "systems/QuestEngine.h"
 #include "systems/TownPulseEngine.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -103,6 +104,9 @@ public:
     // Current per-head bounty (gold, 0 = suspended) for display and claims.
     int bountyAmount(const std::string& townId, const std::string& kind) const;
     double guardStaffingFactor(const std::string& townId) const;
+    int cookingLevel() const {
+        return std::min(10, static_cast<int>(character().cookingExperience / 60.0));
+    }
     // Deterministic RNG access (tests/debug): seed or draw the next value.
     void seedRng(std::uint64_t seed) {
         rng_.state = seed;

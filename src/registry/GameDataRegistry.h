@@ -53,6 +53,8 @@ public:
     const HiddenSiteTemplateDefinition* hiddenSite(const std::string& id) const;
     const std::vector<AnimalDefinition>& animals() const { return animals_; }
     const AnimalDefinition* animal(const std::string& id) const;
+    const std::vector<CookingRecipeDefinition>& cookingRecipes() const { return cookingRecipes_; }
+    const CookingRecipeDefinition* cookingRecipe(const std::string& id) const;
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
     const CraftingRegistry& crafting() const { return crafting_; }
@@ -95,6 +97,7 @@ private:
     std::vector<LootTableDefinition> lootTables_;
     std::vector<HiddenSiteTemplateDefinition> hiddenSites_;
     std::vector<AnimalDefinition> animals_;
+    std::vector<CookingRecipeDefinition> cookingRecipes_;
     SpiritualRootRules spiritualRootRules_;
     double averageHumanNumericValue_{5.0};
     std::vector<RealmDefinition> realms_;

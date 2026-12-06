@@ -65,6 +65,15 @@ struct CombatStyleState {
     int trainingHours{0};
 };
 
+struct BuffState {
+    std::string id;
+    std::string name;
+    double hoursRemaining{0.0};
+    double cultivationMultiplier{1.0};
+    double sleepRecoveryBonus{0.0};
+    double hungerRateMultiplier{1.0};
+};
+
 struct Character {
     std::string name{"New Cultivator"};
     std::string raceId;
@@ -106,6 +115,8 @@ struct Character {
     int rootMutationCount{0};
     std::vector<Injury> injuries;
     std::vector<std::string> rememberedKnowledge;
+    std::vector<BuffState> activeBuffs;
+    double cookingExperience{0.0};
 };
 
 inline double effectiveAttributeValue(const Character& character, const std::string& attributeId) {

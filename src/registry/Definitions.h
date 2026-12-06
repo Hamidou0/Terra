@@ -616,6 +616,27 @@ struct AnimalDefinition {
     std::string feedItemId;
 };
 
+struct CookingIngredient {
+    std::string itemId;
+    int quantity{1};
+};
+
+struct CookingRecipeDefinition {
+    std::string id;
+    std::string name;
+    std::string outputItemId;
+    int outputQty{1};
+    int minutes{20};
+    std::string station{"any"}; // any, campfire, kitchen
+    int requiredCookingLevel{0};
+    std::vector<CookingIngredient> inputs;
+    std::string buffId;
+    double buffHours{0.0};
+    double cultivationMultiplier{1.0};
+    double sleepRecoveryBonus{0.0};
+    double hungerRateMultiplier{1.0};
+};
+
 struct WorldTemplateDefinition {
     std::string id;
     std::string name;

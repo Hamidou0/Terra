@@ -1003,3 +1003,8 @@ This file records the changes made during the current implementation session so 
 
 - New data/animals.json drives species by habitat and ambient-Qi tier: mundane boar/hare/wolf packs/fox, Qi beasts (thunder hare, ironhide boar, jade pheasant, mist fox), and high-Qi spirit stag/stormwolf, plus farm-only chicken/goat/pig/ox. Look-for menus are generated from the roster with flee chances, aggression scaling, and pack encounters.
 - Spirit meats are tiered food items and crafting materials (composition/traits for alchemy); pelts, feathers and spirit antlers join the material catalog. Deer behavior (including ecology suppression) is unchanged under the generalized path.
+
+## 110. Cooking system and timed buffs (next-run phase X2)
+
+- Recipes now cook at campfires (outdoors) or a buildable Kitchen facility, gated by a cooking skill level gained per dish (bonus yield at higher levels). A dozen dishes cover mundane meats through Qi-infused spirit meats.
+- Eating a dish can apply a timed buff (persisted, save v20): cultivation-speed, sleep-recovery, and hunger-rate effects tick down with the world clock and show in the HUD. Spirit dishes feed passive cultivation; alchemy remains the stronger, riskier path.

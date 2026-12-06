@@ -201,6 +201,13 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
             state.world.day <= pulseIt->second.banditSuppressedUntilDay)
             ImGui::TextDisabled("Roads are quiet: bandits lie low after recent defeats.");
     }
+    for (const auto& buff : character.activeBuffs) {
+        if (state.masterMode)
+            ImGui::TextDisabled("Effect: %s (%.1fh left)", buff.name.c_str(),
+                buff.hoursRemaining);
+        else
+            ImGui::TextDisabled("Effect: %s", buff.name.c_str());
+    }
     if (!session.status().empty()) ImGui::TextWrapped("%s", session.status().c_str());
     drawActiveActivity(session);
     ImGui::Separator();
@@ -1629,6 +1636,25 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                         }
                         ImGui::SameLine();
                     }
+                }
+                for (const auto& recipe : session.data().cookingRecipes()) {
+                    bool hasInputs = true;
+                    for (const auto& input : recipe.inputs) {
+                        int ownedQty = 0;
+                        for (const auto& stack : session.character().inventory.stacks)
+                            if (stack.itemId == input.itemId) ownedQty += stack.quantity;
+                        if (ownedQty < input.quantity) hasInputs = false;
+                    }
+                    if (!hasInputs) continue;
+                    if (ImGui::Button(("Cook " + recipe.name + " (" +
+                            formatDuration(recipe.minutes / 60.0) + ")##cook" +
+                            recipe.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::CookRecipe;
+                        command.targetId = recipe.id;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    ImGui::SameLine();
                 }
                 if (location.kind == "road") {
                     if (ImGui::Button(("Wait on the road 1h##" + location.id).c_str())) {

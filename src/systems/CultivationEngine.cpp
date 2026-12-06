@@ -126,14 +126,17 @@ double CultivationEngine::passiveTick(terra::core::Character& character, double 
         balance_.cultivation.meditationRootBaseline +
             root / std::max(0.001, balance_.cultivation.meditationRootDivisor));
     const double ambientFactor = std::max(0.0, 0.5 + 0.5 * std::max(0.0, ambientQiDensity));
+    double buffMultiplier = 1.0;
+    for (const auto& buff : character.activeBuffs)
+        buffMultiplier *= buff.cultivationMultiplier;
     const double gain = state.maximumQi * balance_.cultivation.passiveMaxQiFractionPerDay *
         (hours / 24.0) * std::max(0.0, talent) * rootFactor *
-        currentQiGrowthMultiplier(state) * ambientFactor;
+        currentQiGrowthMultiplier(state) * ambientFactor * buffMultiplier;
     if (gain <= 0.0) return 0.0;
     state.maximumQi += gain;
     state.currentQi = std::min(state.maximumQi, state.currentQi + gain);
     state.qiExperience += balance_.cultivation.passiveQiExperiencePerDay * (hours / 24.0) *
-        std::max(0.0, talent) * currentQiGrowthMultiplier(state);
+        std::max(0.0, talent) * currentQiGrowthMultiplier(state) * buffMultiplier;
     return gain;
 }
 
