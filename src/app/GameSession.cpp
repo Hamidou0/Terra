@@ -15,10 +15,6 @@
 
 namespace terra::app {
 namespace {
-std::mt19937& activityRng() {
-    static std::mt19937 engine{std::random_device{}()};
-    return engine;
-}
 
 std::string defaultSavePath() {
 #ifdef TERRA_SAVE_DIR
@@ -59,10 +55,17 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       craftingKnowledge_(data.crafting()),
       savePath_(defaultSavePath()) {
     equipmentEngine_.bindCraftingState(&state_.crafting);
+    rng_.state = state_.rngState;
+    cultivation_.bindRng(&rng_);
+    combat_.bindRng(&rng_);
+    techniqueProgression_.bindRng(&rng_);
+    activityEngine_.bindRng(&rng_);
 }
 
 void GameSession::resetForNewGame() {
     state_ = core::GameState{};
+    rng_.state = state_.rngState;
+    lastNpcLocationHour_ = -1;
     events_.clear();
     unreadWorldEvents_ = 0;
     status_.clear();
@@ -75,6 +78,8 @@ void GameSession::resetForNewGame() {
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode, bool hardcoreMode) {
     state_ = core::GameState{};
+    rng_.state = state_.rngState;
+    lastNpcLocationHour_ = -1;
     events_.clear();
     unreadWorldEvents_ = 0;
     sparringSetup_ = SparringSetup{};
@@ -1043,7 +1048,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 const double backlashChance = std::min(0.5,
                     0.05 + 0.03 * character().rootMutationCount);
-                if (std::bernoulli_distribution(backlashChance)(activityRng())) {
+                if (std::bernoulli_distribution(backlashChance)(rng_)) {
                     core::Injury backlash;
                     backlash.id = "root_mutation_backlash";
                     backlash.type = "root_mutation_backlash";
@@ -1338,7 +1343,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     continue;
                 }
                 if (interruptionChance > 0.0 &&
-                    std::bernoulli_distribution(interruptionChance)(activityRng())) {
+                    std::bernoulli_distribution(interruptionChance)(rng_)) {
                     interrupted = true;
                     interruptionReason = "A world event interrupts the activity.";
                     break;
@@ -3367,7 +3372,7 @@ bool GameSession::maybeBeginSleepDeprivationNap(double hours) {
     sleepDeprivationCheckHours_ = 0.0;
     const double chance = std::clamp(balance_.needs.sleepDeprivationNapChance,
         0.0, 1.0);
-    if (chance <= 0.0 || !std::bernoulli_distribution(chance)(activityRng()))
+    if (chance <= 0.0 || !std::bernoulli_distribution(chance)(rng_))
         return false;
     if (state_.activity.active) {
         state_.activity.active = false;
@@ -3502,6 +3507,8 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
 
 void GameSession::updateNpcLocations() {
     const int hour = static_cast<int>(std::floor(std::fmod(state_.hoursIntoDay, 24.0)));
+    if (hour == lastNpcLocationHour_) return; // locations only change by the hour
+    lastNpcLocationHour_ = hour;
     for (auto& npc : state_.world.npcs) {
         if (!npc.alive) continue;
         const bool working = npc.workStartHour <= npc.workEndHour
@@ -4336,7 +4343,7 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     const double chance = std::clamp(
         pulse.eventSeverity * 0.15 * chanceScale * weatherScale * suppressionScale,
         0.0, 1.0);
-    if (!std::bernoulli_distribution(chance)(activityRng())) return {};
+    if (!std::bernoulli_distribution(chance)(rng_)) return {};
     const bool beast = pulse.activeEventKind == "beast";
     const auto* profile = data_.enemy(beast ? "wild_beast" : "road_bandit");
     core::Character opponent;
@@ -4392,6 +4399,7 @@ bool GameSession::save(std::string& message) {
         message = "Hardcore mode: manual saves are disabled.";
         return false;
     }
+    state_.rngState = rng_.state;
     std::string error;
     if (!systems::SaveManager::save(state_, savePath_, error)) {
         message = "Save failed: " + error;
@@ -4453,6 +4461,7 @@ bool GameSession::load(std::string& message) {
         return false;
     }
     sparringSetup_ = SparringSetup{};
+    rng_.state = state_.rngState;
     ensureInventoryInstances();
     if (!state_.character.anatomy.nodes.contains("torso")) {
         if (const auto* torso = data_.anatomyNode("torso")) {

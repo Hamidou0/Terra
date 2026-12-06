@@ -3,6 +3,7 @@
 #include "config/BalanceConfig.h"
 #include "core/Character.h"
 #include "core/Combat.h"
+#include "core/Rng.h"
 #include "registry/GameDataRegistry.h"
 #include "systems/CultivationEngine.h"
 
@@ -96,6 +97,15 @@ private:
     const registry::ItemRegistry* items_{nullptr};
     const config::BalanceConfig& balance_;
     CultivationEngine cultivation_;
+    mutable core::SeededRng* rng_{nullptr};
+    mutable core::SeededRng localRng_;
+    core::SeededRng& rngRef() const { return rng_ != nullptr ? *rng_ : localRng_; }
+
+public:
+    void bindRng(core::SeededRng* rng) {
+        rng_ = rng;
+        cultivation_.bindRng(rng);
+    }
 };
 
 } // namespace terra::systems

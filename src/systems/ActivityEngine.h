@@ -3,6 +3,7 @@
 #include "config/BalanceConfig.h"
 #include "core/Activity.h"
 #include "core/Character.h"
+#include "core/Rng.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
 #include "systems/AffinityProgressionEngine.h"
@@ -40,12 +41,19 @@ public:
     // Estimated clock hours remaining at the character's current condition.
     int remainingHours(const core::Character& character,
                        const core::ActivityState& state) const;
+    void bindRng(core::SeededRng* rng) {
+        rng_ = rng;
+        cultivation_.bindRng(rng);
+    }
 
 private:
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
     CultivationEngine cultivation_;
+    mutable core::SeededRng* rng_{nullptr};
+    mutable core::SeededRng localRng_;
+    core::SeededRng& rngRef() const { return rng_ != nullptr ? *rng_ : localRng_; }
     AttributeProgressionEngine progression_;
     AffinityProgressionEngine affinities_;
     CombatStyleEngine combatStyles_;

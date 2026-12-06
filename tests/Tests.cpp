@@ -3092,6 +3092,68 @@ int main() {
             check(sawEscort, "caravan escort offers appear while waiting on the road");
         }
 
+        // Determinism: seeded RNG sequences, save/load continuation, v17->v18.
+        {
+            terra::app::GameSession rngA(data, fixture.items, fixture.balance);
+            rngA.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9961));
+            rngA.seedRng(424242);
+            terra::app::GameSession rngB(data, fixture.items, fixture.balance);
+            rngB.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9961));
+            rngB.seedRng(424242);
+            bool sequencesMatch = true;
+            for (int i = 0; i < 8; ++i)
+                sequencesMatch = sequencesMatch &&
+                    rngA.nextRandom01() == rngB.nextRandom01();
+            check(sequencesMatch, "seeded RNG sequences match across sessions");
+            check(rngA.nextRandom01() != rngA.nextRandom01(),
+                "RNG sequence actually advances");
+
+            // Persistence: rolls continue identically after save/load.
+            terra::app::GameSession rngC(data, fixture.items, fixture.balance);
+            rngC.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9962));
+            rngC.seedRng(777);
+            std::vector<double> uninterrupted;
+            for (int i = 0; i < 6; ++i) uninterrupted.push_back(rngC.nextRandom01());
+            terra::app::GameSession rngD(data, fixture.items, fixture.balance);
+            rngD.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9962));
+            rngD.seedRng(777);
+            for (int i = 0; i < 3; ++i) rngD.nextRandom01();
+            TempDir rngDir("terra_rng");
+            rngD.setSavePath((rngDir.path / "save.json").string());
+            std::string rngSaveMessage;
+            check(rngD.save(rngSaveMessage), "RNG state saves");
+            terra::app::GameSession rngE(data, fixture.items, fixture.balance);
+            rngE.setSavePath((rngDir.path / "save.json").string());
+            std::string rngLoadMessage;
+            bool continued = rngE.load(rngLoadMessage);
+            for (int i = 3; i < 6; ++i)
+                continued = continued && rngE.nextRandom01() == uninterrupted[i];
+            check(continued, "RNG sequence continues identically after save/load");
+
+            // Migration: a v17 file without rngState loads with the default seed.
+            {
+                const auto path = rngDir.path / "save.json";
+                std::ifstream in(path);
+                json doc;
+                in >> doc;
+                doc["schemaVersion"] = 17;
+                doc.erase("rngState");
+                std::ofstream out(path);
+                out << doc.dump();
+            }
+            terra::app::GameSession rngMigrated(data, fixture.items, fixture.balance);
+            rngMigrated.setSavePath((rngDir.path / "save.json").string());
+            std::string migrateMessage;
+            check(rngMigrated.load(migrateMessage) &&
+                    rngMigrated.state().rngState == 0x9E3779B97F4A7C15ull &&
+                    rngMigrated.hasCharacter(),
+                "v17 saves migrate to v18 with the default RNG seed");
+        }
+
         // Technique deck: toggle, limit, and ordering source.
         terra::core::Command deckAdd;
         deckAdd.type = terra::core::CommandType::SetDeckTechnique;
@@ -3164,9 +3226,7 @@ int main() {
         economySession.state().ownedProperties["azure_land"] = workshop;
         terra::core::Command passIncome;
         passIncome.type = terra::core::CommandType::AdvanceDay;
-        for (int attempt = 0; attempt < 3 &&
-                economySession.character().spiritStones <= 0; ++attempt)
-            economySession.execute(passIncome);
+        economySession.execute(passIncome);
         check(economySession.character().spiritStones > 0,
             "ready forge workshop earns daily income");
 

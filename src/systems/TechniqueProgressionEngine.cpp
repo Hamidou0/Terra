@@ -349,10 +349,9 @@ bool TechniqueProgressionEngine::createInternal(core::Character& character,
             character.customTechniques.end(),
             [&id](const core::CustomTechniqueState& entry) { return entry.id == id; }); ++suffix)
         id = "custom_" + slug + "_" + std::to_string(suffix);
-    static std::mt19937 flawRng{std::random_device{}()};
     const double flawChance = total > budget * 0.75 ? 0.30 : 0.05;
     const bool flawed = flawOverride != nullptr ? *flawOverride
-        : std::bernoulli_distribution(flawChance)(flawRng);
+        : std::bernoulli_distribution(flawChance)(rngRef());
     core::CustomTechniqueState custom;
     custom.id = id;
     custom.name = name;

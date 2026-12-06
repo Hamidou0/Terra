@@ -5,6 +5,7 @@
 #include "core/Command.h"
 #include "core/DomainEvent.h"
 #include "core/GameState.h"
+#include "core/Rng.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
 #include "systems/ActivityEngine.h"
@@ -100,6 +101,12 @@ public:
     std::string craftStationInfo(const std::string& domain);
     // Current per-head bounty (gold, 0 = suspended) for display and claims.
     int bountyAmount(const std::string& townId, const std::string& kind) const;
+    // Deterministic RNG access (tests/debug): seed or draw the next value.
+    void seedRng(std::uint64_t seed) {
+        rng_.state = seed;
+        state_.rngState = seed;
+    }
+    double nextRandom01() { return rng_.nextDouble(); }
     core::CraftResult previewCraft(const core::CraftRequest& request) const;
     const core::CraftedItemInstance* craftedItem(const std::string& instanceId) const;
     // Material knowledge and discovery.
@@ -233,6 +240,7 @@ private:
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
     core::GameState state_;
+    core::SeededRng rng_;
     systems::CultivationEngine cultivation_;
     systems::CombatEngine combat_;
     systems::DerivedStatsEngine derived_;
@@ -256,6 +264,7 @@ private:
     bool activityInterruptRequested_{false};
     std::string activityInterruptReason_;
     int lastStarvationEventDay_{-1};
+    int lastNpcLocationHour_{-1};
     int lootSaltCounter_{0};
     double sleepDeprivationCheckHours_{0.0};
     double worldClockSpeedMultiplier_{0.5};

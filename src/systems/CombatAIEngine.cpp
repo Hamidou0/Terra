@@ -1,5 +1,7 @@
 #include "CombatAIEngine.h"
 
+#include "core/Rng.h"
+
 #include <algorithm>
 #include <random>
 
@@ -23,7 +25,7 @@ terra::core::CombatAIChoice CombatAIEngine::chooseAction(
     if (available.empty()) return {};
 
     if (tier == terra::core::CombatAITier::Novice) {
-        static std::mt19937 randomEngine{std::random_device{}()};
+        static core::SeededRng randomEngine{0xBADA55ull};
         std::uniform_int_distribution<std::size_t> select(0, available.size() - 1);
         return {*available[select(randomEngine)], true};
     }

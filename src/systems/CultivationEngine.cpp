@@ -7,8 +7,8 @@
 
 namespace terra::systems {
 namespace {
-std::mt19937& rng() {
-    static std::mt19937 engine{std::random_device{}()};
+core::SeededRng& fallbackRng() {
+    static core::SeededRng engine{0x5EED1234ull};
     return engine;
 }
 double attribute(const terra::core::Character& character, const std::string& id, double fallback = 5.0) {
@@ -69,7 +69,7 @@ double methodTalentFallback(const config::BalanceConfig& balance, const std::str
 double rollMethodTalent(const config::BalanceConfig& balance, const std::string& grade) {
     const auto* range = talentRange(balance, grade);
     if (!range) return 1.0;
-    return std::uniform_real_distribution<double>(range->first, range->second)(rng());
+    return std::uniform_real_distribution<double>(range->first, range->second)(fallbackRng());
 }
 
 double cultivationMethodFactor(const config::BalanceConfig& balance,
@@ -323,7 +323,7 @@ bool CultivationEngine::learnMethod(terra::core::Character& character,
         return false;
     }
     const bool flawed = flawOverride != nullptr ? *flawOverride
-        : std::bernoulli_distribution(std::clamp(quality.flawChance, 0.0, 1.0))(rng());
+        : std::bernoulli_distribution(std::clamp(quality.flawChance, 0.0, 1.0))(rngRef());
     core::CultivationMethodState state;
     state.id = definition.id;
     state.name = definition.name;
@@ -496,7 +496,7 @@ terra::core::CultivationResult CultivationEngine::meditate(terra::core::Characte
             result.message += " The method strains the meridians.";
         } else if (active->compatibilityTier == 0 &&
                    std::bernoulli_distribution(std::min(1.0,
-                       balance_.cultivation.mismatchBacklashChancePerHour * hours))(rng())) {
+                       balance_.cultivation.mismatchBacklashChancePerHour * hours))(rngRef())) {
             core::Injury backlash;
             backlash.id = "method_backlash";
             backlash.type = "method_backlash";
@@ -785,7 +785,7 @@ terra::core::CultivationResult CultivationEngine::advanceBreakthroughEncounter(
     const double modifier = choice == "push" ? -0.15 : choice == "cautious" ? 0.10 : 0.0;
     const double chance = std::clamp(
         0.55 + (attribute(character, attributeId) - 5.0) * 0.05 + modifier, 0.05, 0.95);
-    if (!std::bernoulli_distribution(chance)(rng())) {
+    if (!std::bernoulli_distribution(chance)(rngRef())) {
         state.maximumQi = std::max(1.0, state.maximumQi -
             cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction);
         state.currentQi = std::min(state.currentQi, state.maximumQi);
@@ -893,7 +893,7 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
         : "";
 
     std::bernoulli_distribution roll(chance);
-    if (roll(rng())) {
+    if (roll(rngRef())) {
         result = completeBreakthrough(character, state, destinationRealmId,
             destinationStageIndex, cost, aidText, 1.0);
     } else {

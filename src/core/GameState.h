@@ -5,6 +5,7 @@
 #include "core/Crafting.h"
 #include "core/WorldSimulation.h"
 
+#include <cstdint>
 #include <unordered_map>
 
 namespace terra::core {
@@ -156,6 +157,8 @@ struct GameState {
     std::vector<DiscoveredSiteState> discoveredSites;
     std::string activeSiteId;
     int activeRoomIndex{0};
+    // Splitmix64 state for the session RNG (persisted for reproducibility).
+    std::uint64_t rngState{0x9E3779B97F4A7C15ull};
     Character character;
     WorldSimulation world;
     CraftingState crafting;

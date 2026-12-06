@@ -3,6 +3,7 @@
 #include "config/BalanceConfig.h"
 #include "core/Combat.h"
 #include "core/Inventory.h"
+#include "core/Rng.h"
 
 namespace terra::systems {
 
@@ -96,6 +97,7 @@ public:
                              const std::string& nodeId) const;
     // Deterministic testing hook for targeting/evasion/parry rolls.
     void seedRandom(unsigned int seed);
+    void bindRng(core::SeededRng* rng) { rng_ = rng; }
 
 private:
     DamageApplication applyDamage(terra::core::Combatant& target, double physical, double soul,
@@ -118,6 +120,9 @@ private:
     void onDefenseSucceeded(terra::core::Combatant& defender, double gain);
 
     const config::BalanceConfig& balance_;
+    mutable core::SeededRng* rng_{nullptr};
+    mutable core::SeededRng localRng_;
+    core::SeededRng& rngRef() const { return rng_ != nullptr ? *rng_ : localRng_; }
 };
 
 } // namespace terra::systems

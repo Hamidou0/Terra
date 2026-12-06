@@ -379,6 +379,13 @@ void migrateV16ToV17(json& root) {
     }
 }
 
+void migrateV17ToV18(json& root) {
+    // Version 18 adds the session RNG state; older saves start from the
+    // default splitmix seed.
+    if (!root.contains("rngState") || !root.at("rngState").is_number_unsigned())
+        root["rngState"] = 0x9E3779B97F4A7C15ull;
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -398,6 +405,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 14: migrateV14ToV15(root); break;
             case 15: migrateV15ToV16(root); break;
             case 16: migrateV16ToV17(root); break;
+            case 17: migrateV17ToV18(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1319,6 +1327,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             organizationTaskPostings[orgId] = taskIds;
         json root = {
             {"schemaVersion", SchemaVersion},
+            {"rngState", state.rngState},
             {"worldTemplateId", state.worldTemplateId},
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
@@ -1457,6 +1466,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (version < SchemaVersion)
             migrate(root, version, SchemaVersion);
         core::GameState loaded;
+        loaded.rngState = root.value("rngState", 0x9E3779B97F4A7C15ull);
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);

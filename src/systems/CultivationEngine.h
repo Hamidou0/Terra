@@ -3,6 +3,7 @@
 #include "config/BalanceConfig.h"
 #include "core/Character.h"
 #include "core/Cultivation.h"
+#include "core/Rng.h"
 #include "registry/GameDataRegistry.h"
 
 #include <string>
@@ -23,6 +24,7 @@ class CultivationEngine {
 public:
     CultivationEngine(const registry::GameDataRegistry& data, const config::BalanceConfig& balance)
         : data_(data), balance_(balance) {}
+    void bindRng(core::SeededRng* rng) { rng_ = rng; }
 
     bool switchActiveMethod(terra::core::Character& character, const std::string& methodId);
     bool checkMethodRequirements(const terra::core::Character& character,
@@ -98,6 +100,9 @@ private:
 
     const registry::GameDataRegistry& data_;
     const config::BalanceConfig& balance_;
+    mutable core::SeededRng* rng_{nullptr};
+    mutable core::SeededRng localRng_;
+    core::SeededRng& rngRef() const { return rng_ != nullptr ? *rng_ : localRng_; }
 };
 
 } // namespace terra::systems

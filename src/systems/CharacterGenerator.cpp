@@ -1,5 +1,6 @@
 #include "CharacterGenerator.h"
 
+#include "core/Rng.h"
 #include "systems/AncestryEngine.h"
 #include "systems/CultivationEngine.h"
 
@@ -10,8 +11,8 @@
 
 namespace terra::systems {
 namespace {
-std::mt19937& randomEngine() {
-    static std::mt19937 engine{std::random_device{}()};
+core::SeededRng& randomEngine() {
+    static core::SeededRng engine{0xC0FFEE01ull};
     return engine;
 }
 

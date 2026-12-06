@@ -8,8 +8,9 @@
 
 namespace terra::systems {
 namespace {
-std::mt19937& rng() { static std::mt19937 engine{std::random_device{}()}; return engine; }
-bool check(double chance) { return std::bernoulli_distribution(std::clamp(chance, 0.0, 1.0))(rng()); }
+bool check(core::SeededRng& rng, double chance) {
+    return std::bernoulli_distribution(std::clamp(chance, 0.0, 1.0))(rng);
+}
 
 void appendTargetFallback(std::string& message, const DamageApplication& damage,
                           const std::string& requested) {
@@ -155,8 +156,8 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
         const bool guaranteed = torsoFrac < threshold;
         const double chance = guaranteed ? 1.0
             : std::clamp((1.0 - torsoFrac) * balance_.combat.torsoSpilloverChanceScale, 0.0, 1.0);
-        if (check(chance)) {
-            std::string organ = check(0.5) ? "heart" : "lungs";
+        if (check(rngRef(), chance)) {
+            std::string organ = check(rngRef(), 0.5) ? "heart" : "lungs";
             if (!target.anatomyHealth.contains(organ))
                 organ = organ == "heart" ? "lungs" : "heart";
             if (target.anatomyHealth.contains(organ)) {
@@ -230,7 +231,8 @@ std::string CombatEngine::recommendedAnatomyTarget(const terra::core::Combatant&
 }
 
 void CombatEngine::seedRandom(unsigned int seed) {
-    rng().seed(seed);
+    rngRef().state = 0x9E3779B97F4A7C15ull ^
+        (static_cast<std::uint64_t>(seed) + 0x9E3779B97F4A7C15ull);
 }
 
 double CombatEngine::targetingSpeedMultiplier(const terra::core::Combatant& target,
@@ -275,7 +277,7 @@ std::string CombatEngine::resolveTargetedNode(terra::core::Combatant& attacker,
                                               bool& redirected) const {
     redirected = false;
     if (!validAnatomyTarget(defender, requested)) return requested;
-    if (check(targetedHitChance(attacker, defender, requested))) return requested;
+    if (check(rngRef(), targetedHitChance(attacker, defender, requested))) return requested;
     std::string arm;
     if (validAnatomyTarget(defender, "right_arm")) arm = "right_arm";
     else if (validAnatomyTarget(defender, "left_arm")) arm = "left_arm";
@@ -465,7 +467,7 @@ terra::core::CombatResult CombatEngine::resolveFleeCatch(terra::core::Combatant&
                                                           terra::core::Combatant& pursuer) {
     if (!canCatchFleeing(runner, pursuer))
         return {runner.name + " is too fast to catch and escapes.", 0, 0, true, true};
-    if (!check(fleeCatchChance(runner, pursuer)))
+    if (!check(rngRef(), fleeCatchChance(runner, pursuer)))
         return {runner.name + " slips away and escapes.", 0, 0, true, true};
 
     const double hit = std::max(0.0,
@@ -706,7 +708,7 @@ terra::core::CombatResult CombatEngine::resolveReaction(terra::core::Combatant& 
 
     const double chance = evadeChance(defender, attacker);
     if (reaction == terra::core::CombatAction::Evade) {
-        if (check(chance)) {
+        if (check(rngRef(), chance)) {
             const double takenPhysical = std::max(0.0, rawPhysical - totalBodyDefense(defender)) *
                 balance_.combat.evadeDamageFraction;
             const double takenSoul = std::max(0.0, soul - totalSoulDefense(defender)) *
@@ -730,7 +732,7 @@ terra::core::CombatResult CombatEngine::resolveReaction(terra::core::Combatant& 
         const double strengthRatio = defender.strength / std::max(0.01, attacker.strength);
         if (chance <= 0.0 || strengthRatio < balance_.combat.parryMinimumStrengthRatio ||
             defender.dexterity / std::max(0.01, attacker.dexterity) < balance_.combat.parryMinimumDexRatio ||
-            !check(chance)) {
+            !check(rngRef(), chance)) {
             auto failed = performBasicDefense(defender, rawPhysical, soul, actualTarget);
             onAttackLanded(attacker, defender);
             failed.succeeded = false;

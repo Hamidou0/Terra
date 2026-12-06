@@ -1,5 +1,7 @@
 #include "AncestryEngine.h"
 
+#include "core/Rng.h"
+
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -8,8 +10,8 @@
 
 namespace terra::systems {
 namespace {
-std::mt19937& rng() {
-    static std::mt19937 engine{std::random_device{}()};
+core::SeededRng& rng() {
+    static core::SeededRng engine{0xA11CE5ull};
     return engine;
 }
 

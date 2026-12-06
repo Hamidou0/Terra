@@ -974,3 +974,9 @@ This file records the changes made during the current implementation session so 
 - Civic Office bounty board: bandit/beast victories bank pending bounties, claimable for gold at rates that scale with active events and suspend while a town is suppressed.
 - Hunting contracts (venison/antler/hide deliveries) join the quest journal; deer populations locally thin out for days after kills, mirroring bandit suppression.
 - Roads gained caravan escort offers while waiting (fee on safe passage or a defended ambush), patrol confrontations at high notoriety, shop refusals for wanted robbers (notoriety >= 150), and purchasable horses that cut travel times and help flee pursuits. Save schema v17.
+
+## 105. Determinism: seeded session RNG (next-run phase P0, save v18)
+
+- All random_device engines replaced with a splitmix64 SeededRng whose state lives in GameState and persists in the save; GameSession binds it into Combat, Activity, Cultivation and TechniqueProgression engines. Combat rolls continue the same sequence across save/load.
+- NPC location updates now run on hour boundaries only (10-minute ticks no longer re-evaluate every NPC six times an hour).
+- Test suite is now fully deterministic: three consecutive runs produce identical results (2384 checks), and former retry-hacks (forge income) are strict single-day assertions again.

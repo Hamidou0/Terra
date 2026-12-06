@@ -334,9 +334,8 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         } else {
             result.message = "Gathered for 1 h (no whole yield yet).";
         }
-        static std::mt19937 gatherRng{std::random_device{}()};
         if (resource->danger > 0.0 &&
-            std::bernoulli_distribution(std::min(1.0, resource->danger * 0.02))(gatherRng)) {
+            std::bernoulli_distribution(std::min(1.0, resource->danger * 0.02))(rngRef())) {
             core::Injury injury;
             injury.id = "gathering_injury";
             injury.type = "gathering_injury";
