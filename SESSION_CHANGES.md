@@ -745,3 +745,17 @@ This file records the changes made during the current implementation session so 
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
 - `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
 - `build\Debug\TerraRPG.exe` launches and remains running.
+
+## 68. Hunger now weakens core attributes above 10/100
+
+- Hunger previously only eroded maximum Qi at 100. It now joins fatigue and sleep debt in the shared condition multiplier: above the configured threshold (10/100 by default) hunger weakens every core attribute through `effectiveAttributeValue`, with the penalty accelerating toward a 50% cap at hunger 100 (`hungerDebuffThreshold`/`hungerDebuffScale`/`hungerDebuffExponent` in `data/balance.json`).
+- The cached hunger component is stored on `NeedsState` and refreshed with the other condition values; eating refreshes the condition immediately so meals restore attribute strength without waiting for the next clock tick.
+- The Character Sheet Condition tab now shows the hunger percentage alongside fatigue and sleep debt in the attribute-condition line, with a warning while hunger is actively weakening attributes.
+- Added tests for the threshold, monotonic growth to the cap, effective-attribute application, and relief from eating.
+
+## 69. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`).
+- `build\Debug\TerraTests.exe` reports all domain checks passed (the randomized crafting cases make the exact check count vary).
+- `build\Debug\TerraRPG.exe` launches and remains running.

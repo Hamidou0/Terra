@@ -115,6 +115,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
 
         const auto& needsJson = section(root, "needs");
         needs.hungerPerHour = read(needsJson, "hungerPerHour", needs.hungerPerHour);
+        needs.hungerDebuffThreshold = read(needsJson, "hungerDebuffThreshold",
+            needs.hungerDebuffThreshold);
+        needs.hungerDebuffScale = read(needsJson, "hungerDebuffScale",
+            needs.hungerDebuffScale);
+        needs.hungerDebuffExponent = read(needsJson, "hungerDebuffExponent",
+            needs.hungerDebuffExponent);
         needs.sleepDebtHoursPerAwakeHour = read(needsJson, "sleepDebtHoursPerAwakeHour",
             needs.sleepDebtHoursPerAwakeHour);
         needs.sleepDebtRecoveryHoursPerSleepHour = read(needsJson,
@@ -195,7 +201,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             needs.activityPhysicalCostPerHour < 0.0 || needs.activityMentalCostPerHour < 0.0 ||
             needs.studyMentalCostPerHour < 0.0 || needs.meditationMentalCostPerHour < 0.0 ||
             needs.sleepPhysicalRecoveryPerHour < 0.0 ||
-            needs.sleepMentalRecoveryPerHour < 0.0 || needs.fatigueDebuffThreshold < 0.0 ||
+            needs.sleepMentalRecoveryPerHour < 0.0 ||
+            needs.hungerDebuffThreshold < 0.0 || needs.hungerDebuffThreshold > 100.0 ||
+            needs.hungerDebuffScale < 0.0 || needs.hungerDebuffScale > 1.0 ||
+            needs.hungerDebuffExponent <= 0.0 || needs.fatigueDebuffThreshold < 0.0 ||
             needs.fatigueDebuffThreshold > 100.0 || needs.fatigueDebuffScale < 0.0 ||
             needs.fatigueDebuffScale > 1.0 || needs.fatigueDebuffExponent <= 0.0 ||
             needs.sleepDebtDebuffScale < 0.0 || needs.sleepDebtDebuffScale > 1.0 ||

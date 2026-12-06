@@ -27,6 +27,18 @@ double NeedsEngine::sleepDebtThresholdHours(const core::Character& character) co
     return std::max(0.0, balance_.needs.sleepDebtDefaultThresholdHours);
 }
 
+double NeedsEngine::hungerAttributeMultiplier(const core::Character& character) const {
+    const double threshold = balance_.needs.hungerDebuffThreshold;
+    const double hunger = character.needs.hunger;
+    if (hunger <= threshold) return 1.0;
+    const double span = 100.0 - threshold;
+    if (span <= 0.0) return 1.0;
+    const double ratio = std::clamp((hunger - threshold) / span, 0.0, 1.0);
+    const double penalty = balance_.needs.hungerDebuffScale *
+        std::pow(ratio, balance_.needs.hungerDebuffExponent);
+    return std::clamp(1.0 - penalty, 1.0 - balance_.needs.hungerDebuffScale, 1.0);
+}
+
 double NeedsEngine::fatigueAttributeMultiplier(const core::Character& character) const {
     const double threshold = balance_.needs.fatigueDebuffThreshold;
     if (threshold <= 0.0) return 1.0;
@@ -49,7 +61,8 @@ double NeedsEngine::sleepAttributeMultiplier(const core::Character& character) c
 }
 
 double NeedsEngine::attributeMultiplier(const core::Character& character) const {
-    return std::clamp(fatigueAttributeMultiplier(character) *
+    return std::clamp(hungerAttributeMultiplier(character) *
+        fatigueAttributeMultiplier(character) *
         sleepAttributeMultiplier(character), 0.05, 1.0);
 }
 
@@ -58,6 +71,7 @@ void NeedsEngine::refreshCondition(core::Character& character) const {
     auto& needs = character.needs;
     needs.sleepNeed = threshold > 0.0
         ? std::clamp(needs.hoursAwake / threshold * 100.0, 0.0, 100.0) : 0.0;
+    needs.hungerAttributeMultiplier = hungerAttributeMultiplier(character);
     needs.fatigueAttributeMultiplier = fatigueAttributeMultiplier(character);
     needs.sleepAttributeMultiplier = sleepAttributeMultiplier(character);
     needs.conditionAttributeMultiplier = attributeMultiplier(character);
@@ -127,6 +141,7 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
 void NeedsEngine::eat(core::Character& character, double hungerReduction) const {
     character.needs.hunger = std::clamp(character.needs.hunger - std::max(0.0, hungerReduction),
         0.0, 100.0);
+    refreshCondition(character);
 }
 
 } // namespace terra::systems

@@ -19,6 +19,7 @@ public:
     // changed externally, loaded from a save, or advanced by the clock.
     void refreshCondition(core::Character& character) const;
     double sleepDebtThresholdHours(const core::Character& character) const;
+    double hungerAttributeMultiplier(const core::Character& character) const;
     double fatigueAttributeMultiplier(const core::Character& character) const;
     double sleepAttributeMultiplier(const core::Character& character) const;
     double attributeMultiplier(const core::Character& character) const;

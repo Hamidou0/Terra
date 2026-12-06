@@ -68,6 +68,9 @@
   },
   "needs": {
     "hungerPerHour": 0.2,
+    "hungerDebuffThreshold": 10.0,
+    "hungerDebuffScale": 0.50,
+    "hungerDebuffExponent": 1.5,
     "sleepDebtHoursPerAwakeHour": 1.0,
     "sleepDebtRecoveryHoursPerSleepHour": 1.0,
     "sleepResetConsecutiveHours": 6.0,

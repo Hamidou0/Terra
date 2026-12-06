@@ -94,6 +94,11 @@ struct CultivationBalance {
 
 struct NeedsBalance {
     double hungerPerHour{0.2};
+    // Hunger weakens core attributes above this hunger level; the penalty
+    // grows on an accelerating curve toward hungerDebuffScale at 100.
+    double hungerDebuffThreshold{10.0};
+    double hungerDebuffScale{0.50};
+    double hungerDebuffExponent{1.5};
     // Sleep debt is measured in literal hours awake. These two rates let the
     // debt accumulate and recover without changing the hour-based thresholds.
     double sleepDebtHoursPerAwakeHour{1.0};

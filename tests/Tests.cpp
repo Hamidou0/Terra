@@ -1190,6 +1190,36 @@ int main() {
             1.0 - fixture.balance.needs.sleepDebtDebuffScale - 1.0e-9,
             "sleep debt penalty is bounded");
 
+        // Hunger weakens core attributes above its threshold, increasingly so.
+        sleeper.needs.hoursAwake = 0.0;
+        sleeper.needs.physicalFatigue = 100.0;
+        sleeper.needs.mentalFatigue = 100.0;
+        sleeper.attributes["strength"].value = 10.0;
+        sleeper.needs.hunger = fixture.balance.needs.hungerDebuffThreshold;
+        needs.refreshCondition(sleeper);
+        checkNear(sleeper.needs.hungerAttributeMultiplier, 1.0, 1.0e-9,
+            "hunger has no penalty at the threshold");
+        const double fedStrength =
+            terra::core::effectiveAttributeValue(sleeper, "strength");
+        sleeper.needs.hunger = 30.0;
+        needs.refreshCondition(sleeper);
+        const double hungryStrength =
+            terra::core::effectiveAttributeValue(sleeper, "strength");
+        check(hungryStrength < fedStrength,
+            "hunger above the threshold weakens core attributes");
+        sleeper.needs.hunger = 100.0;
+        needs.refreshCondition(sleeper);
+        checkNear(sleeper.needs.hungerAttributeMultiplier,
+            1.0 - fixture.balance.needs.hungerDebuffScale, 1.0e-9,
+            "maximum hunger reaches the configured penalty cap");
+        checkNear(terra::core::effectiveAttributeValue(sleeper, "strength"),
+            fedStrength * sleeper.needs.hungerAttributeMultiplier, 1.0e-9,
+            "effective attributes include the hunger penalty");
+        const double starvingMultiplier = sleeper.needs.hungerAttributeMultiplier;
+        needs.eat(sleeper, 30.0);
+        check(sleeper.needs.hungerAttributeMultiplier > starvingMultiplier,
+            "eating relieves the hunger attribute penalty");
+
         auto indoors = sleeper;
         indoors.needs.hoursAwake = 20.0;
         indoors.needs.consecutiveSleepHours = 0.0;

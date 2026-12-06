@@ -201,6 +201,8 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             beginScrollableContent("sheet-condition");
             const double sleepThreshold =
                 session.needs().sleepDebtThresholdHours(character);
+            const double hungerMultiplier =
+                session.needs().hungerAttributeMultiplier(character);
             const double fatigueMultiplier =
                 session.needs().fatigueAttributeMultiplier(character);
             const double sleepMultiplier =
@@ -214,9 +216,12 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
                 "Limiting fatigue: %.1f / 100", character.needs.limitingFatigue());
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
-                "Attribute condition: %.2fx (fatigue -%.0f%%, sleep debt -%.0f%%)",
-                conditionMultiplier, (1.0 - fatigueMultiplier) * 100.0,
-                (1.0 - sleepMultiplier) * 100.0);
+                "Attribute condition: %.2fx (hunger -%.0f%%, fatigue -%.0f%%, sleep debt -%.0f%%)",
+                conditionMultiplier, (1.0 - hungerMultiplier) * 100.0,
+                (1.0 - fatigueMultiplier) * 100.0, (1.0 - sleepMultiplier) * 100.0);
+            if (hungerMultiplier < 1.0 && character.needs.hunger < 80.0)
+                ImGui::TextColored(ImVec4(1.0f, 0.70f, 0.35f, 1.0f),
+                    "Hunger is weakening core attributes, job speed, and combat.");
             if (character.needs.hunger >= 80.0)
                 ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
                     "Severe hunger. Eat soon to avoid collapse.");
