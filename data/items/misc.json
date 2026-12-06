@@ -8,10 +8,10 @@
                       "description":  "A brittle map marking a hidden place. Use it to reveal what it marks.",
                       "stackLimit":  5,
                       "weight":  0.05,
-                      "value":  250,
+                      "value":  25,
                       "tier":  1,
                       "rarity":  "uncommon",
-                      "currency":  "gold"
+                      "currency":  "spirit_stones"
                   },
                   {
                       "id":  "star_chart_map",

@@ -114,6 +114,8 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                      "Soul Power", derived.soulPower, "%.1f"},
                     {"Physical Stamina", derived.physicalStamina, "%.0f",
                      "Qi Recovery / round", derived.qiRecoveryPerRound, "%.3f"},
+                    {"Fame", character.fame, "%.0f",
+                     "Notoriety", character.notoriety, "%.0f"},
                     {"", 0.0, "", "Anatomy efficiency", derived.anatomyEfficiency, "%.2f"},
                 };
                 for (const auto& row : rows) {

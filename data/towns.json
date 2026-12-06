@@ -543,7 +543,8 @@
                                                                  "qi_pill",
                                                                  "spirit_stone_shard",
                                                                  "magicite_core",
-                                                                 "iron_cauldron"
+                                                                 "iron_cauldron",
+                                                                 "treasure_map"
                                                              ]
                                         }
                                     ],
@@ -871,7 +872,8 @@
                                                                  "starforged_ore",
                                                                  "voidbeast_hide",
                                                                  "nascent_core_crystal",
-                                                                 "nascent_soul_lotus"
+                                                                 "nascent_soul_lotus",
+                                                                 "star_chart_map"
                                                              ]
                                         },
                                         {

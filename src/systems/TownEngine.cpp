@@ -299,7 +299,8 @@ int TownEngine::buyPrice(const core::GameState& state, const std::string& townId
     const double scarcity = std::clamp((base - std::max(0, remainingStock)) / base, 0.0, 1.0);
     const double price = item.value * (1.0 - reputationDiscount(character)) *
         (1.0 + scarcity * balance_.town.scarcityPriceScale) *
-        eventDemandMultiplier(state, townId, item);
+        eventDemandMultiplier(state, townId, item) *
+        specialtyMultiplier(townId, item);
     return std::max(0, static_cast<int>(std::ceil(price)));
 }
 
@@ -307,8 +308,12 @@ int TownEngine::sellPrice(const core::Character& character, const core::ItemDefi
                           int remainingStock, int baseStock) const {
     const double base = std::max(1, baseStock);
     const double abundance = std::clamp(std::max(0, remainingStock) / base, 0.0, 1.0);
+    const double fameFactor = std::clamp(
+        1.0 + std::min(character.fame, 100) * 0.001 -
+            std::min(character.notoriety, 100) * 0.002,
+        0.5, 1.3);
     const double price = (item.value / 2.0) * (1.0 + reputationDiscount(character)) *
-        (1.0 - abundance * balance_.town.abundanceSellScale);
+        (1.0 - abundance * balance_.town.abundanceSellScale) * fameFactor;
     return std::max(0, static_cast<int>(std::floor(price)));
 }
 
@@ -395,6 +400,29 @@ core::Price TownEngine::sellPriceQuote(const core::Character& character,
     const int fair = sellPrice(character, item);
     const int adjusted = std::max(0, static_cast<int>(std::floor(
         fair * buildingSellModifier(building))));
+    return {adjusted, item.currency};
+}
+
+double TownEngine::specialtyMultiplier(const std::string& townId,
+                                       const core::ItemDefinition& item) const {
+    const auto townIt = balance_.town.regionalSpecialties.find(townId);
+    if (townIt == balance_.town.regionalSpecialties.end()) return 1.0;
+    const auto categoryIt = townIt->second.find(item.category);
+    if (categoryIt != townIt->second.end())
+        return std::clamp(categoryIt->second, 0.05, 5.0);
+    const auto wildcard = townIt->second.find("*");
+    return wildcard == townIt->second.end() ? 1.0
+        : std::clamp(wildcard->second, 0.05, 5.0);
+}
+
+core::Price TownEngine::sellPriceQuote(
+        const core::GameState& state, const std::string& townId,
+        const core::Character& character, const core::ItemDefinition& item,
+        const registry::TownBuildingDefinition& building) const {
+    (void)state;
+    const core::Price base = sellPriceQuote(character, item, building);
+    const int adjusted = std::max(0, static_cast<int>(std::floor(
+        base.amount * specialtyMultiplier(townId, item))));
     return {adjusted, item.currency};
 }
 
@@ -640,7 +668,7 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
         message = "Not enough of that item to sell.";
         return false;
     }
-    const auto gained = sellPriceQuote(state.character, *definition, *building);
+    const auto gained = sellPriceQuote(state, townId, state.character, *definition, *building);
     core::credit(state.character, {gained.amount * soldQuantity, gained.currency});
     message = "Sold " + std::to_string(soldQuantity) + "x " + definition->name + " for " +
         core::formatCurrency({gained.amount * soldQuantity, gained.currency}) + ".";

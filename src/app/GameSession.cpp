@@ -1271,6 +1271,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 state_.activity.gatherDepletionFactor = 1.0 / (1.0 + 0.5 * hoursToday);
                 const auto hive = state_.hiveLevels.find(command.locationId);
                 state_.activity.hiveLevel = hive == state_.hiveLevels.end() ? 1 : hive->second;
+                state_.activity.gatherYieldMultiplier = 1.0;
+                {
+                    const std::string weather = weatherKindFor(state_.currentTownId);
+                    const std::size_t sep = command.targetId.find('|');
+                    const std::string itemId = sep == std::string::npos
+                        ? command.targetId : command.targetId.substr(sep + 1);
+                    const auto defIt = items_.items().find(itemId);
+                    if ((weather == "rain" || weather == "storm") && itemId == "fresh_fish")
+                        state_.activity.gatherYieldMultiplier = weather == "storm" ? 1.75 : 1.5;
+                    else if (weather == "snow" && defIt != items_.items().end() &&
+                             defIt->second.category == "ingredient")
+                        state_.activity.gatherYieldMultiplier = 0.5;
+                }
             }
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
@@ -1641,6 +1654,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 std::to_string(rounds + 1) + " rounds.";
             if (state_.pendingLoot.active) result.message += " Its loot awaits.";
             if (room.kind == "guardian") {
+                character().fame += 2;
                 site->clearedDay = state_.world.day;
                 questEngine_.recordSiteClear(state_, site->templateId);
                 result.message += " The site is cleared.";
@@ -1987,7 +2001,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             discardLootOnTravel();
             state_.currentLocationId = location->id;
-            advanceHours(static_cast<double>(std::max(0, location->travelHours)));
+            const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
+            const int effectiveHours = location->travelHours <= 0 ? 0
+                : std::max(1, static_cast<int>(std::ceil(location->travelHours * weatherMult)));
+            advanceHours(static_cast<double>(effectiveHours));
             result.success = true;
             result.message = "Traveled to " + location->name + ".";
             recordEvent(core::DomainEventType::World, result.message);
@@ -2018,15 +2035,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 const auto found = origin->travelHours.find(command.locationId);
                 if (found != origin->travelHours.end()) travelHours = std::max(0, found->second);
             }
+            const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
+            const int effectiveTravelHours = travelHours <= 0 ? 0
+                : std::max(1, static_cast<int>(std::ceil(travelHours * weatherMult)));
             state_.currentTownId = command.locationId;
             state_.currentLocationId.clear();
-            advanceHours(static_cast<double>(travelHours));
+            advanceHours(static_cast<double>(effectiveTravelHours));
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
             result.success = true;
             state_.checkpoint = {true, character()};
             result.message = "Traveled to " + (town ? town->name : state_.currentTownId) +
-                " in " + std::to_string(travelHours) + " hours.";
+                " in " + std::to_string(effectiveTravelHours) + " hours.";
             recordEvent(core::DomainEventType::World, result.message);
             questEngine_.recordTravel(state_, state_.currentTownId);
             if (const std::string encounter = resolveTravelEncounter(state_.currentTownId, 1.0);
@@ -2200,6 +2220,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     (void)styleId;
                     style.experience += 15.0;
                 }
+                character().fame += 3;
                 questEngine_.recordTournamentWin(state_);
                 result.success = true;
                 result.message = "Tournament victory in " + std::to_string(rounds + 1) +
@@ -3617,6 +3638,19 @@ void GameSession::discardLootOnTravel() {
     state_.pendingLoot = {};
 }
 
+std::string GameSession::weatherKindFor(const std::string& townId) const {
+    const auto it = state_.townPulse.find(townId);
+    if (it == state_.townPulse.end() || it->second.weatherKind.empty()) return "clear";
+    return it->second.weatherKind;
+}
+
+double GameSession::weatherTravelMultiplier(const std::string& townId) const {
+    const std::string weather = weatherKindFor(townId);
+    if (weather == "storm") return 1.5;
+    if (weather == "rain" || weather == "snow") return 1.25;
+    return 1.0;
+}
+
 int GameSession::townTierIndex(const std::string& townId) const {
     const auto* town = townEngine_.town(townId);
     if (!town) return 0;
@@ -3750,7 +3784,9 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     const auto& pulse = pulseIt->second;
     if (pulse.activeEventKind != "bandits" && pulse.activeEventKind != "beast") return {};
     if (state_.world.day > pulse.eventExpiresDay) return {};
-    const double chance = std::clamp(pulse.eventSeverity * 0.15 * chanceScale, 0.0, 1.0);
+    const double weatherScale = pulse.weatherKind == "snow" ? 1.5 : 1.0;
+    const double chance = std::clamp(
+        pulse.eventSeverity * 0.15 * chanceScale * weatherScale, 0.0, 1.0);
     if (!std::bernoulli_distribution(chance)(activityRng())) return {};
     const bool beast = pulse.activeEventKind == "beast";
     const auto* profile = data_.enemy(beast ? "wild_beast" : "road_bandit");
@@ -3769,6 +3805,7 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     if (won) {
         std::string message = beast ? "Beast driven off" : "Bandit driven off";
         message += " in " + std::to_string(rounds + 1) + " rounds.";
+        if (!beast) character().fame += 2;
         if (profile) {
             awardLootPile(profile->lootTableId, opponent.name, profile->kind);
             if (state_.pendingLoot.active)
@@ -3779,6 +3816,7 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     }
     const int loss = std::max(0, character().goldCoins / 10);
     if (loss > 0) core::pay(character(), {loss, core::Currency::Gold});
+    if (!beast) character().notoriety += 1;
     core::Injury injury;
     injury.id = "ambush_injury";
     injury.type = "ambush_injury";

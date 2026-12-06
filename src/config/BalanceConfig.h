@@ -232,6 +232,9 @@ struct TownBalance {
     // Bandit roads make medicine and gear dearer; a caravan makes goods cheaper.
     std::unordered_map<std::string, std::unordered_map<std::string, double>>
         pulseEventDemandMultipliers;
+    // Permanent regional demand by town x category (>1 demanded, <1 abundant).
+    std::unordered_map<std::string, std::unordered_map<std::string, double>>
+        regionalSpecialties;
     // Best organization reputation reduces buy prices and improves sale value.
     double reputationDiscountPerPoint{0.002};
     double maximumReputationDiscount{0.20};

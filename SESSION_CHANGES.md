@@ -925,3 +925,10 @@ This file records the changes made during the current implementation session so 
 - Crafting now requires a station: best of house fixture (included cauldron/forge tiers, alchemy lab / forge workshop facilities), public building (alchemist, spirit forge, weaponsmith by town tier), or a carried cauldron item (alchemy only, five authored tiers stocked by shops). Under-tiered stations refuse high-tier schematics.
 - Station quality caps output grade (tier+1 on the D..S scale), a better station eases minigame scores, and a seeded luck roll can bump a result one grade without ever crossing the cap.
 - Houses can be rented (30 days, expiry releases the property but stored items stay), buying credits half the rent paid. Amenities: bed quality multiplies home-sleep fatigue recovery, storage capacity is enforced, gardens yield herbs daily. Save schema v15.
+
+## 96. Weather, specialties, fame, exploration quests (loot/items plan phase Q)
+
+- Daily seeded weather per town (clear/rain/storm/snow by season): slows travel, boosts river fishing in rain, thins ingredient gathering under snow, and makes beasts bolder on snowy roads. Shown qualitatively in the town header.
+- Regional specialties (balance.json): permanent town x category demand multipliers affecting buy and sell prices (Cloudstep pays premiums for food/ingredients; Green River food is cheap).
+- Fame/notoriety: tournament wins, bandit/guardian victories, and quest turn-ins raise fame; being robbed by bandits raises notoriety. Both nudge sale prices and show on the Character Sheet overview. Repair costs now scale with item tier.
+- New quest objectives clear_site and recover_artifact (artifact kept on turn-in) with three authored quests; category+tier loot rolls now pull from the generated catalog, Starfall Blade drops from ruin guardians, maps are stocked (Cloudstep curiosity shop, Azure spirit market) and found in camps/chests.

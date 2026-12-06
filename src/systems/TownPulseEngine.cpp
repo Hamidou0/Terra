@@ -19,6 +19,21 @@ std::mt19937 rngFor(long long day, const std::string& key, std::uint32_t salt) {
     return std::mt19937(seed);
 }
 
+std::string weatherFor(long long day, const std::string& townId) {
+    const long long dayOfYear = ((day % 360) + 360) % 360;
+    const long long season = dayOfYear / 90; // 0 spring .. 3 winter
+    double clear = 0.55, rain = 0.35, storm = 0.10, snow = 0.0;
+    if (season == 1) { clear = 0.45; rain = 0.30; storm = 0.25; }
+    else if (season == 2) { clear = 0.65; rain = 0.30; storm = 0.05; }
+    else if (season == 3) { clear = 0.55; rain = 0.05; storm = 0.10; snow = 0.30; }
+    auto rng = rngFor(day, townId, 77);
+    const double roll = std::uniform_real_distribution<double>(0.0, 1.0)(rng);
+    if (roll < clear) return "clear";
+    if (roll < clear + rain) return "rain";
+    if (roll < clear + rain + storm) return "storm";
+    return snow > 0.0 ? "snow" : "rain";
+}
+
 std::string stockKey(const std::string& buildingId, const std::string& itemId) {
     return buildingId + ":" + itemId;
 }
@@ -79,6 +94,7 @@ void TownPulseEngine::ensure(core::GameState& state) const {
     const long long day = state.world.day;
     for (const auto& town : data_.towns()) {
         auto& pulse = state.townPulse[town.id];
+        pulse.weatherKind = weatherFor(day, town.id);
         if (pulse.postedJobIds.empty()) {
             auto rng = rngFor(day, town.id, 1);
             pulse.postedJobIds = shuffledSample(
@@ -221,6 +237,7 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
 
     for (const auto& town : data_.towns()) {
         auto& pulse = state.townPulse[town.id];
+        pulse.weatherKind = weatherFor(day, town.id);
         const bool currentTown = town.id == state.currentTownId;
 
         // Expire yesterday's event before rolling a new one.

@@ -27,6 +27,13 @@ public:
     // Town-event demand adjustment for an item category in one town.
     double eventDemandMultiplier(const core::GameState& state, const std::string& townId,
                                  const core::ItemDefinition& item) const;
+    // Permanent regional demand for an item category in one town.
+    double specialtyMultiplier(const std::string& townId,
+                               const core::ItemDefinition& item) const;
+    core::Price sellPriceQuote(const core::GameState& state, const std::string& townId,
+                               const core::Character& character,
+                               const core::ItemDefinition& item,
+                               const registry::TownBuildingDefinition& building) const;
     int buyPrice(const core::GameState& state, const std::string& townId,
                  const core::Character& character, const core::ItemDefinition& item,
                  int remainingStock, int baseStock) const;

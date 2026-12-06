@@ -1,15 +1,261 @@
-{
-  "schemaVersion": 1,
-  "quests": [
-    { "id": "hauling_hands", "name": "Hauling Hands", "description": "The steward needs steady hands for a day of hauling.", "giverNpcId": "green_river_steward", "objectives": [{ "type": "activity", "activityId": "hauling", "count": 1 }], "rewards": { "gold": 30, "favorNpcId": "green_river_steward", "favor": 10 }, "repeatable": true },
-    { "id": "river_fish", "name": "Fish for the Kitchen", "description": "Bring back fresh river fish for the village kitchens.", "giverNpcId": "green_river_farmer", "objectives": [{ "type": "gather_item", "itemId": "fresh_fish", "count": 3 }], "rewards": { "gold": 45, "favorNpcId": "green_river_farmer", "favor": 10 }, "repeatable": true },
-    { "id": "herb_for_healer", "name": "Herbs for Healer Mu", "description": "Healer Mu needs ember herb for teas and poultices.", "giverNpcId": "green_river_healer", "objectives": [{ "type": "deliver_item", "itemId": "ember_herb", "count": 2 }], "rewards": { "gold": 60, "favorNpcId": "green_river_healer", "favor": 15 }, "repeatable": true },
-    { "id": "cloudstep_delivery", "name": "Cliff Road Errand", "description": "Carry word down the cliff road to Green River and back.", "giverNpcId": "cloudstep_steward", "objectives": [{ "type": "travel", "townId": "green_river_town", "count": 1 }], "rewards": { "gold": 120, "favorNpcId": "cloudstep_steward", "favor": 10 }, "repeatable": true },
-    { "id": "tournament_trial", "name": "Prove Yourself in the Ring", "description": "Win a monthly tournament bout at the arena.", "giverNpcId": "green_river_trainer", "objectives": [{ "type": "tournament_win", "count": 1 }], "rewards": { "gold": 150, "favorNpcId": "green_river_trainer", "favor": 15 }, "repeatable": true },
-    { "id": "azure_herbs", "name": "Spirit Ginseng Order", "description": "Merchant Luo pays well for spirit ginseng from rich soil.", "giverNpcId": "azure_spirit_merchant", "objectives": [{ "type": "deliver_item", "itemId": "spirit_ginseng", "count": 2 }], "rewards": { "spiritStones": 10, "favorNpcId": "azure_spirit_merchant", "favor": 15 }, "repeatable": true },
-    { "id": "breakthrough_path", "name": "The Path to Qi Condensation", "description": "Reach the first Qi Condensation stage and report to the mission hall.", "giverNpcId": "azure_mission_steward", "objectives": [{ "type": "reach_realm", "townId": "qi_condensation", "count": 1 }], "rewards": { "spiritStones": 20, "organizationId": "azure_cloud_sect", "service": 10, "contribution": 10, "favorNpcId": "azure_mission_steward", "favor": 10 } },
-    { "id": "bandit_watch", "name": "Bandit Watch", "description": "Walk the roads with the watch until the bandits think twice.", "giverNpcId": "cloudstep_steward", "objectives": [{ "type": "activity", "activityId": "guarding", "count": 2 }], "rewards": { "gold": 120, "favorNpcId": "cloudstep_steward", "favor": 15 }, "repeatable": true },
-    { "id": "sect_herb_run", "name": "Sect Herb Run", "description": "A sect contract: gather spirit herbs for the alchemy pavilion.", "giverNpcId": "azure_mission_steward", "requiredOrganizationId": "azure_cloud_sect", "objectives": [{ "type": "activity", "activityId": "herb_gathering", "count": 1 }], "rewards": { "spiritStones": 8, "organizationId": "azure_cloud_sect", "service": 10, "reputation": 5, "contribution": 15, "favorNpcId": "azure_mission_steward", "favor": 10 }, "repeatable": true },
-    { "id": "harvest_guard", "name": "Harvest Guard", "description": "Guard the harvest fields until the carts come in.", "giverNpcId": "green_river_steward", "requiredOrganizationId": "green_river_clan", "objectives": [{ "type": "activity", "activityId": "guarding", "count": 1 }], "rewards": { "gold": 80, "organizationId": "green_river_clan", "service": 10, "reputation": 5, "contribution": 15, "favorNpcId": "green_river_steward", "favor": 10 }, "repeatable": true }
-  ]
+﻿{
+    "schemaVersion":  1,
+    "quests":  [
+                   {
+                       "id":  "hauling_hands",
+                       "name":  "Hauling Hands",
+                       "description":  "The steward needs steady hands for a day of hauling.",
+                       "giverNpcId":  "green_river_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "activity",
+                                              "activityId":  "hauling",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  30,
+                                       "favorNpcId":  "green_river_steward",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "river_fish",
+                       "name":  "Fish for the Kitchen",
+                       "description":  "Bring back fresh river fish for the village kitchens.",
+                       "giverNpcId":  "green_river_farmer",
+                       "objectives":  [
+                                          {
+                                              "type":  "gather_item",
+                                              "itemId":  "fresh_fish",
+                                              "count":  3
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  45,
+                                       "favorNpcId":  "green_river_farmer",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "herb_for_healer",
+                       "name":  "Herbs for Healer Mu",
+                       "description":  "Healer Mu needs ember herb for teas and poultices.",
+                       "giverNpcId":  "green_river_healer",
+                       "objectives":  [
+                                          {
+                                              "type":  "deliver_item",
+                                              "itemId":  "ember_herb",
+                                              "count":  2
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  60,
+                                       "favorNpcId":  "green_river_healer",
+                                       "favor":  15
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "cloudstep_delivery",
+                       "name":  "Cliff Road Errand",
+                       "description":  "Carry word down the cliff road to Green River and back.",
+                       "giverNpcId":  "cloudstep_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "travel",
+                                              "townId":  "green_river_town",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  120,
+                                       "favorNpcId":  "cloudstep_steward",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "tournament_trial",
+                       "name":  "Prove Yourself in the Ring",
+                       "description":  "Win a monthly tournament bout at the arena.",
+                       "giverNpcId":  "green_river_trainer",
+                       "objectives":  [
+                                          {
+                                              "type":  "tournament_win",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  150,
+                                       "favorNpcId":  "green_river_trainer",
+                                       "favor":  15
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "azure_herbs",
+                       "name":  "Spirit Ginseng Order",
+                       "description":  "Merchant Luo pays well for spirit ginseng from rich soil.",
+                       "giverNpcId":  "azure_spirit_merchant",
+                       "objectives":  [
+                                          {
+                                              "type":  "deliver_item",
+                                              "itemId":  "spirit_ginseng",
+                                              "count":  2
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "spiritStones":  10,
+                                       "favorNpcId":  "azure_spirit_merchant",
+                                       "favor":  15
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "breakthrough_path",
+                       "name":  "The Path to Qi Condensation",
+                       "description":  "Reach the first Qi Condensation stage and report to the mission hall.",
+                       "giverNpcId":  "azure_mission_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "reach_realm",
+                                              "townId":  "qi_condensation",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "spiritStones":  20,
+                                       "organizationId":  "azure_cloud_sect",
+                                       "service":  10,
+                                       "contribution":  10,
+                                       "favorNpcId":  "azure_mission_steward",
+                                       "favor":  10
+                                   }
+                   },
+                   {
+                       "id":  "bandit_watch",
+                       "name":  "Bandit Watch",
+                       "description":  "Walk the roads with the watch until the bandits think twice.",
+                       "giverNpcId":  "cloudstep_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "activity",
+                                              "activityId":  "guarding",
+                                              "count":  2
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  120,
+                                       "favorNpcId":  "cloudstep_steward",
+                                       "favor":  15
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "sect_herb_run",
+                       "name":  "Sect Herb Run",
+                       "description":  "A sect contract: gather spirit herbs for the alchemy pavilion.",
+                       "giverNpcId":  "azure_mission_steward",
+                       "requiredOrganizationId":  "azure_cloud_sect",
+                       "objectives":  [
+                                          {
+                                              "type":  "activity",
+                                              "activityId":  "herb_gathering",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "spiritStones":  8,
+                                       "organizationId":  "azure_cloud_sect",
+                                       "service":  10,
+                                       "reputation":  5,
+                                       "contribution":  15,
+                                       "favorNpcId":  "azure_mission_steward",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "harvest_guard",
+                       "name":  "Harvest Guard",
+                       "description":  "Guard the harvest fields until the carts come in.",
+                       "giverNpcId":  "green_river_steward",
+                       "requiredOrganizationId":  "green_river_clan",
+                       "objectives":  [
+                                          {
+                                              "type":  "activity",
+                                              "activityId":  "guarding",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  80,
+                                       "organizationId":  "green_river_clan",
+                                       "service":  10,
+                                       "reputation":  5,
+                                       "contribution":  15,
+                                       "favorNpcId":  "green_river_steward",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "clear_wild_cave",
+                       "name":  "Things in the Wild Cave",
+                       "description":  "Something nests in the cave past the forest. Clear it out for the village.",
+                       "giverNpcId":  "green_river_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "clear_site",
+                                              "townId":  "wild_cave",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  300,
+                                       "favorNpcId":  "green_river_steward",
+                                       "favor":  10
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "bandit_camp_bounty",
+                       "name":  "Camp Bounty",
+                       "description":  "A bandit camp troubles the roads. Break it and claim the bounty.",
+                       "giverNpcId":  "green_river_steward",
+                       "objectives":  [
+                                          {
+                                              "type":  "clear_site",
+                                              "townId":  "bandit_camp_site",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  450,
+                                       "favorNpcId":  "green_river_steward",
+                                       "favor":  15
+                                   },
+                       "repeatable":  true
+                   },
+                   {
+                       "id":  "recover_starfall",
+                       "name":  "The Fallen Star",
+                       "description":  "A blade fell with a star into an old ruin. Recover it, whatever guards it.",
+                       "objectives":  [
+                                          {
+                                              "type":  "recover_artifact",
+                                              "itemId":  "starfall_blade",
+                                              "count":  1
+                                          }
+                                      ],
+                       "rewards":  {
+                                       "gold":  5000,
+                                       "spiritStones":  20
+                                   },
+                       "repeatable":  false
+                   }
+               ]
 }

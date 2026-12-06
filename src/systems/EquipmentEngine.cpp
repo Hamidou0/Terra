@@ -226,7 +226,8 @@ int EquipmentEngine::repairCost(const core::Character& character,
     if (missing <= 0) return 0;
     const int perPoint = std::max(1, static_cast<int>(std::lround(
         std::max(balance_.equipment.repairMinimumCost,
-            found->value / balance_.equipment.repairValueDivisor))));
+            found->value / balance_.equipment.repairValueDivisor) *
+        (1.0 + found->tier * 0.25))));
     return missing * perPoint;
 }
 

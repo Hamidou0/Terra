@@ -32,6 +32,7 @@ json toJson(const core::ActivityState& activity) {
             {"payMultiplier", activity.payMultiplier},
             {"gatherAccumulator", activity.gatherAccumulator},
             {"gatherDepletionFactor", activity.gatherDepletionFactor},
+            {"gatherYieldMultiplier", activity.gatherYieldMultiplier},
             {"hiveLevel", activity.hiveLevel},
             {"lastMessage", activity.lastMessage}};
 }
@@ -67,6 +68,8 @@ core::ActivityState activityFromJson(const json& source) {
     activity.gatherAccumulator = std::max(0.0, source.value("gatherAccumulator", 0.0));
     activity.gatherDepletionFactor =
         std::clamp(source.value("gatherDepletionFactor", 1.0), 0.0, 1.0);
+    activity.gatherYieldMultiplier =
+        std::clamp(source.value("gatherYieldMultiplier", 1.0), 0.0, 4.0);
     activity.hiveLevel = std::clamp(source.value("hiveLevel", 1), 1, 5);
     activity.lastMessage = source.value("lastMessage", std::string{});
     const bool finished = activity.workBased
@@ -1039,6 +1042,7 @@ json toJson(const core::Character& character) {
         {"lifespanYears", character.lifespanYears},
         {"maximumLifespan", character.maximumLifespan}, {"rerollsRemaining", character.rerollsRemaining},
         {"spiritStones", character.spiritStones}, {"goldCoins", character.goldCoins},
+        {"fame", character.fame}, {"notoriety", character.notoriety},
         {"needs", toJson(character.needs)},
         {"movementMultiplier", character.movementMultiplier},
         {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
@@ -1098,6 +1102,8 @@ core::Character characterFromJson(const json& source) {
     character.rerollsRemaining = source.value("rerollsRemaining", 0);
     character.spiritStones = std::max(0, source.value("spiritStones", 0));
     character.goldCoins = std::max(0, source.value("goldCoins", 0));
+    character.fame = std::max(0, source.value("fame", 0));
+    character.notoriety = std::max(0, source.value("notoriety", 0));
     if (source.contains("needs")) character.needs = needsFromJson(source.at("needs"));
     character.movementMultiplier = source.value("movementMultiplier", 1.0);
     if (source.contains("attributes")) {
@@ -1272,7 +1278,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"activeEventMessage", pulse.activeEventMessage},
                 {"eventExpiresDay", pulse.eventExpiresDay},
                 {"eventSeverity", pulse.eventSeverity},
-                {"completedGuardShifts", pulse.completedGuardShifts}};
+                {"completedGuardShifts", pulse.completedGuardShifts},
+                {"weatherKind", pulse.weatherKind}};
         }
         json organizationTaskPostings = json::object();
         for (const auto& [orgId, taskIds] : state.organizationTaskPostings)
@@ -1515,6 +1522,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 pulse.eventSeverity = std::clamp(pulseJson.value("eventSeverity", 0), 0, 3);
                 pulse.completedGuardShifts =
                     std::max(0, pulseJson.value("completedGuardShifts", 0));
+                pulse.weatherKind = pulseJson.value("weatherKind", std::string{"clear"});
                 loaded.townPulse[townId] = pulse;
             }
         }

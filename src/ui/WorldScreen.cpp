@@ -170,6 +170,17 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
     if (town) ImGui::TextWrapped("%s", town->description.c_str());
     {
         const auto pulseIt = state.townPulse.find(state.currentTownId);
+        if (pulseIt != state.townPulse.end() && !pulseIt->second.weatherKind.empty() &&
+            pulseIt->second.weatherKind != "clear") {
+            const std::string& w = pulseIt->second.weatherKind;
+            ImGui::Text("Weather: %s%s", w.c_str(),
+                w == "rain" ? " — roads slow, fish bite" :
+                w == "storm" ? " — roads slow badly, fish bite well" :
+                w == "snow" ? " — herbs thin, beasts bold" : "");
+        }
+    }
+    {
+        const auto pulseIt = state.townPulse.find(state.currentTownId);
         if (pulseIt != state.townPulse.end() && !pulseIt->second.activeEventKind.empty() &&
             state.world.day <= pulseIt->second.eventExpiresDay) {
             const auto& pulse = pulseIt->second;
@@ -1395,7 +1406,8 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         ImGui::PushID(identifier.c_str());
         const int availableQuantity = stack->instanceId.empty() ? stack->quantity : 1;
         const std::string sellName = session.materialDisplayName(stack->itemId);
-        const auto sellPrice = session.towns().sellPriceQuote(character, item->second, building);
+        const auto sellPrice = session.towns().sellPriceQuote(state, town.id, character,
+            item->second, building);
         std::string refusal;
         const bool currencyOk = std::find(building.acceptedCurrencies.begin(),
             building.acceptedCurrencies.end(), item->second.currency) !=

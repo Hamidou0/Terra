@@ -324,7 +324,8 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         }
         const double hiveFactor = resource->hive ? std::max(1, state.hiveLevel) : 1.0;
         state.gatherAccumulator += resource->abundance * efficiency * toolMultiplier *
-            std::max(0.0, state.gatherDepletionFactor) * hiveFactor;
+            std::max(0.0, state.gatherDepletionFactor) * hiveFactor *
+            std::max(0.0, state.gatherYieldMultiplier);
         const int whole = static_cast<int>(std::floor(state.gatherAccumulator + 1.0e-9));
         state.gatherAccumulator -= whole;
         if (whole > 0 && character.inventory.add(itemIt->second, whole)) {

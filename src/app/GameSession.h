@@ -205,6 +205,8 @@ private:
     CraftStation resolveCraftStation(const std::string& domain) const;
     void applyStationQuality(core::CraftResult& result, const CraftStation& station) const;
     int townTierIndex(const std::string& townId) const;
+    std::string weatherKindFor(const std::string& townId) const;
+    double weatherTravelMultiplier(const std::string& townId) const;
     void generateSiteRooms(core::DiscoveredSiteState& site,
                            const registry::HiddenSiteTemplateDefinition& tmpl,
                            unsigned seed);

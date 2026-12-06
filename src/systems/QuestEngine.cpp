@@ -89,6 +89,9 @@ bool QuestEngine::objectivesMet(const core::GameState& state,
         } else if (objective.type == "deliver_item") {
             const auto* stack = state.character.inventory.stackFor(objective.itemId);
             if (!stack || stack->quantity < objective.count) return false;
+        } else if (objective.type == "recover_artifact") {
+            const auto* stack = state.character.inventory.stackFor(objective.itemId);
+            if (!stack || stack->quantity < objective.count) return false;
         } else {
             const auto progress = found->second.progress.find(static_cast<int>(i));
             if (progress == found->second.progress.end() || progress->second < objective.count)
@@ -118,6 +121,7 @@ bool QuestEngine::turnIn(core::GameState& state, const registry::QuestDefinition
         }
     }
     const auto& rewards = definition.rewards;
+    state.character.fame += 1;
     state.character.goldCoins += std::max(0, rewards.gold);
     state.character.spiritStones += std::max(0, rewards.spiritStones);
     if (!rewards.itemId.empty() && rewards.itemQuantity > 0) {

@@ -83,6 +83,8 @@ struct Character {
     int rerollsRemaining{3};
     int spiritStones{0};
     int goldCoins{0};
+    int fame{0};
+    int notoriety{0};
     NeedsState needs;
     double movementMultiplier{1.0};
     std::unordered_map<std::string, AttributeState> attributes;

@@ -380,6 +380,24 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
                 town.pulseEventDemandMultipliers[kind] = std::move(multipliers);
             }
         }
+        town.regionalSpecialties.clear();
+        if (townJson.contains("regionalSpecialties")) {
+            for (const auto& [townId, categories] :
+                 townJson.at("regionalSpecialties").items()) {
+                if (!categories.is_object())
+                    throw std::runtime_error(
+                        "regionalSpecialties must be objects: " + townId);
+                std::unordered_map<std::string, double> multipliers;
+                for (const auto& [category, value] : categories.items()) {
+                    const double multiplier = value.get<double>();
+                    if (multiplier <= 0.0 || multiplier > 5.0)
+                        throw std::runtime_error(
+                            "Invalid regional specialty multiplier: " + townId);
+                    multipliers[category] = multiplier;
+                }
+                town.regionalSpecialties[townId] = std::move(multipliers);
+            }
+        }
         if (town.restockIntervalDays <= 0 || town.restockQuantity < 0 ||
             town.reputationDiscountPerPoint < 0.0 || town.maximumReputationDiscount < 0.0 ||
             town.maximumReputationDiscount > 1.0 || town.scarcityPriceScale < 0.0 ||

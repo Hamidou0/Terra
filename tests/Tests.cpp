@@ -1790,11 +1790,17 @@ int main() {
         terra::core::Command longTravel;
         longTravel.type = terra::core::CommandType::TravelToTown;
         longTravel.locationId = "azure_cloud_city";
+        const std::string travelWeather =
+            travelSession.state().townPulse["green_river_town"].weatherKind;
+        const double travelMult = travelWeather == "storm" ? 1.5 :
+            (travelWeather == "rain" || travelWeather == "snow") ? 1.25 : 1.0;
+        const int baseTravelHours = static_cast<int>(
+            travelSession.towns().town("green_river_town")->travelHours.at("azure_cloud_city"));
         const auto longResult = travelSession.execute(longTravel);
         check(longResult.success &&
-                travelSession.state().hoursIntoDay >= 13.0 &&
-                travelSession.state().hoursIntoDay < 15.0,
-            "distant towns take the configured travel hours");
+                std::abs(travelSession.state().hoursIntoDay -
+                    std::ceil(baseTravelHours * travelMult)) < 1.0e-9,
+            "distant towns take the configured travel hours (weather-scaled)");
 
         terra::systems::TownPulseEngine pulseEngine(data, fixture.items, fixture.balance);
         terra::core::GameState festivalState;
@@ -2366,12 +2372,18 @@ int main() {
             if (auto strengthIt = runSession.character().attributes.find("strength");
                 strengthIt != runSession.character().attributes.end())
                 strengthIt->second.value *= 4.0; // meet the tier-4 blade's requirement
-            check(addItemToCharacter(runSession.character(), "iron_sword", 1),
-                "site runner carries a sword");
+            runSession.character().cultivation.realmId = data.realms().back().id;
+            runSession.character().cultivation.currentQi = 100000.0;
+            runSession.character().cultivation.maximumQi = 100000.0;
+            if (auto constitutionIt = runSession.character().attributes.find("constitution");
+                constitutionIt != runSession.character().attributes.end())
+                constitutionIt->second.value = 2.0; // low HP: win the damage race fast
+            check(addItemToCharacter(runSession.character(), "nascent_star_blade", 1),
+                "site runner carries a star blade");
             {
                 std::string swordInstance;
                 for (const auto& stack : runSession.character().inventory.stacks)
-                    if (stack.itemId == "iron_sword") swordInstance = stack.instanceId;
+                    if (stack.itemId == "nascent_star_blade") swordInstance = stack.instanceId;
                 std::string equipError;
                 runSession.character().inventory.equipmentSlots.erase("main_hand");
                 const bool equippedBlade = runSession.equipment().equip(
@@ -2383,7 +2395,13 @@ int main() {
                         runSession.character().learnedCombatSkills.end(), skillId) ==
                     runSession.character().learnedCombatSkills.end())
                     runSession.character().learnedCombatSkills.push_back(skillId);
+                terra::core::TechniqueMasteryState mastery;
+                mastery.techniqueId = skillId;
+                mastery.rank = 10;
+                mastery.sourceRank = 10;
+                runSession.character().techniqueMastery[skillId] = mastery;
             }
+            runSession.character().combatStyles["sword"].level = 10;
             if (std::find(runSession.character().learnedCombatSkills.begin(),
                     runSession.character().learnedCombatSkills.end(), "iron_strike") ==
                 runSession.character().learnedCombatSkills.end())
@@ -2519,6 +2537,151 @@ int main() {
             gardenSession.execute(passDay);
             check(!gardenSession.state().ownedProperties.contains("green_river_plot"),
                 "expired rental is released on the next day advance");
+        }
+
+        // Weather, regional specialties, fame pricing, exploration quests.
+        {
+            terra::systems::TownPulseEngine pulse(data, fixture.items, fixture.balance);
+            terra::core::GameState weatherState;
+            weatherState.hasCharacter = true;
+            weatherState.world.day = 3;
+            pulse.ensure(weatherState);
+            const std::string dayThree = weatherState.townPulse["green_river_town"].weatherKind;
+            weatherState.townPulse.clear();
+            pulse.ensure(weatherState);
+            check(weatherState.townPulse["green_river_town"].weatherKind == dayThree,
+                "weather is deterministic per town and day");
+            check(dayThree == "clear" || dayThree == "rain" || dayThree == "storm" ||
+                    dayThree == "snow",
+                "weather kind is a known value");
+
+            // Advance days until slowing weather arrives, then verify travel slows.
+            {
+                terra::app::GameSession weatherSession(data, fixture.items, fixture.balance);
+                weatherSession.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 9501));
+                bool slowing = false;
+                for (int i = 0; i < 90 && !slowing; ++i) {
+                    terra::core::Command pass;
+                    pass.type = terra::core::CommandType::AdvanceDay;
+                    weatherSession.execute(pass);
+                    const std::string w =
+                        weatherSession.state().townPulse["green_river_town"].weatherKind;
+                    slowing = w == "rain" || w == "storm" || w == "snow";
+                }
+                check(slowing, "some day has slowing weather");
+                if (slowing) {
+                    terra::core::Command travel;
+                    travel.type = terra::core::CommandType::TravelToLocation;
+                    travel.targetId = "green_river_fields";
+                    const double before = weatherSession.state().hoursIntoDay;
+                    check(weatherSession.execute(travel).success, "rainy travel succeeds");
+                    const double delta = weatherSession.state().hoursIntoDay - before;
+                    check(delta >= 2.0,
+                        "bad weather slows a 1h trip to 2h (delta=" + std::to_string(delta) +
+                            ", weather=" +
+                            weatherSession.state().townPulse["green_river_town"].weatherKind + ")");
+                }
+            }
+
+            terra::systems::TownEngine towns(data, fixture.items, fixture.balance);
+            const auto& foodDef = fixture.items.items().at("travel_ration");
+            checkNear(towns.specialtyMultiplier("cloudstep_market", foodDef), 1.5, 1.0e-9,
+                "cloudstep specialty multiplier applies to food");
+            checkNear(towns.specialtyMultiplier("green_river_town", foodDef), 0.8, 1.0e-9,
+                "farm town food is abundant");
+            terra::core::Character plainChar = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9502);
+            terra::core::Character famousChar = plainChar;
+            famousChar.fame = 100;
+            const auto& priceyDef = fixture.items.items().at("spirit_condensation_pill");
+            check(towns.sellPrice(famousChar, priceyDef) > towns.sellPrice(plainChar, priceyDef),
+                "fame improves sale prices");
+            terra::core::Character notoriousChar = plainChar;
+            notoriousChar.notoriety = 100;
+            check(towns.sellPrice(notoriousChar, priceyDef) <
+                    towns.sellPrice(plainChar, priceyDef),
+                "notoriety worsens sale prices");
+
+            // Exploration quests: clear_site progress and recover_artifact.
+            terra::app::GameSession questSession(data, fixture.items, fixture.balance);
+            questSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9503));
+            for (auto& [attrId, attr] : questSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = questSession.character().attributes.find("strength");
+                strengthIt != questSession.character().attributes.end())
+                strengthIt->second.value *= 4.0;
+            questSession.character().cultivation.realmId = data.realms().back().id;
+            check(addItemToCharacter(questSession.character(), "nascent_star_blade", 1),
+                "quest runner carries a star blade");
+            {
+                std::string swordInstance;
+                for (const auto& stack : questSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") swordInstance = stack.instanceId;
+                std::string equipError;
+                questSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = questSession.equipment().equip(
+                    questSession.character(), "main_hand", swordInstance, equipError);
+                check(equipped, "quest runner equips sword: " + equipError);
+            }
+            for (const char* skillId : {"sword_cleave", "iron_strike"}) {
+                if (std::find(questSession.character().learnedCombatSkills.begin(),
+                        questSession.character().learnedCombatSkills.end(), skillId) ==
+                    questSession.character().learnedCombatSkills.end())
+                    questSession.character().learnedCombatSkills.push_back(skillId);
+                terra::core::TechniqueMasteryState mastery;
+                mastery.techniqueId = skillId;
+                mastery.rank = 10;
+                mastery.sourceRank = 10;
+                questSession.character().techniqueMastery[skillId] = mastery;
+            }
+            questSession.character().combatStyles["sword"].level = 10;
+            terra::core::Command acceptCave;
+            acceptCave.type = terra::core::CommandType::AcceptQuest;
+            acceptCave.targetId = "clear_wild_cave";
+            check(questSession.execute(acceptCave).success, "clear-cave quest accepts");
+            terra::core::DiscoveredSiteState cave;
+            cave.instanceId = "wild_cave@green_river_forest@0";
+            cave.templateId = "wild_cave";
+            cave.parentId = "green_river_forest";
+            cave.townId = "green_river_town";
+            terra::core::SiteRoomState caveGuardian;
+            caveGuardian.kind = "guardian";
+            caveGuardian.enemyProfileId = "wild_beast";
+            caveGuardian.lootTableId = "cave_guardian";
+            cave.rooms.push_back(caveGuardian);
+            questSession.state().discoveredSites.push_back(cave);
+            terra::core::Command enterCave;
+            enterCave.type = terra::core::CommandType::EnterHiddenSite;
+            enterCave.targetId = cave.instanceId;
+            check(questSession.execute(enterCave).success, "quest cave entered");
+            terra::core::Command fightCave;
+            fightCave.type = terra::core::CommandType::SiteRoomAction;
+            fightCave.targetId = "fight";
+            const auto caveFight = questSession.execute(fightCave);
+            check(caveFight.success, "quest cave guardian beaten: " + caveFight.message);
+            const auto* caveQuest = data.quest("clear_wild_cave");
+            check(caveQuest && questSession.quests().objectivesMet(
+                    questSession.state(), *caveQuest),
+                "clear_site objective completes on guardian victory");
+            terra::core::Command acceptStar;
+            acceptStar.type = terra::core::CommandType::AcceptQuest;
+            acceptStar.targetId = "recover_starfall";
+            check(questSession.execute(acceptStar).success, "recover quest accepts");
+            check(addItemToCharacter(questSession.character(), "starfall_blade", 1),
+                "starfall blade recovered");
+            const int fameBefore = questSession.character().fame;
+            terra::core::Command turnStar;
+            turnStar.type = terra::core::CommandType::TurnInQuest;
+            turnStar.targetId = "recover_starfall";
+            check(questSession.execute(turnStar).success, "recover quest turns in");
+            check(questSession.character().fame > fameBefore,
+                "quest completion raises fame");
+            check(questSession.character().inventory.stackFor("starfall_blade") != nullptr,
+                "recovered artifact is kept, not consumed");
         }
 
         // Technique deck: toggle, limit, and ordering source.

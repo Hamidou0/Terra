@@ -27,6 +27,8 @@ struct TownPulseState {
     long long eventExpiresDay{0};
     int eventSeverity{0};
     int completedGuardShifts{0};
+    // clear, rain, storm, or snow for the current day.
+    std::string weatherKind{"clear"};
 };
 
 struct FarmPlotState {

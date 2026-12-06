@@ -55,6 +55,7 @@ struct ActivityState {
     // Fractional gather yield carried between hours, plus today's depletion.
     double gatherAccumulator{0.0};
     double gatherDepletionFactor{1.0};
+    double gatherYieldMultiplier{1.0};
     int hiveLevel{1};
     std::string lastMessage;
 };
