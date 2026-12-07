@@ -112,6 +112,10 @@ public:
     // Divine Sense cost of deliberately sustaining the best movement art
     // for a trip of the given minutes (0 when no art applies).
     double movementTravelDivineSenseCost(double minutes) const;
+    // Real seconds per in-game minute while walking a transit leg (0 when
+    // not in transit); used by the app's real-time clock pacing.
+    double transitRealSecondsPerGameMinute() const;
+    bool inTransit() const { return state_.transit.active; }
     bool hasLight() const;
     // NPC interaction (Phase N): dialogue topics, gifting, and queries.
     std::string talkToNpc(const std::string& npcId, const std::string& topic) const;
@@ -253,6 +257,13 @@ private:
                                      int tier, unsigned seed);
     void awardLootPile(const std::string& tableId, const std::string& sourceName,
                        const std::string& sourceKind);
+    // Wilderness transit (Phase U3): arrival resolution shared by instant
+    // short legs and in-progress journeys.
+    void arriveFromTransit();
+    void startTransit(const std::string& fromId, const std::string& fromKind,
+                      const std::string& toId, const std::string& toKind,
+                      const std::string& townId, const std::string& finalTownId,
+                      int totalMinutes);
     // Full-inventory pile for killed named NPCs; standard seeded table plus
     // a rare surprise for background NPCs.
     void awardNpcInventoryPile(const core::Npc& npc);

@@ -257,6 +257,36 @@ int main() {
         if (found == fixture.items.items().end()) return false;
         return character.inventory.add(found->second, quantity);
     };
+    // Drives an active wilderness transit to arrival (handling camps/sleep
+    // and re-departing after waystation stop interrupts).
+    const auto finishTransit = [](terra::app::GameSession& session) {
+        for (int i = 0; i < 600; ++i) {
+            if (session.state().transit.active) {
+                if (session.state().activity.active) {
+                    terra::core::Command advance;
+                    advance.type = terra::core::CommandType::AdvanceActivity;
+                    advance.amount = 24.0;
+                    session.execute(advance);
+                } else {
+                    // Top up needs so long test journeys do not collapse.
+                    session.character().needs.hunger = 0.0;
+                    session.character().needs.hoursAwake = 0.0;
+                    session.advanceHours(24.0);
+                }
+            } else if (!session.state().transit.finalTownId.empty() &&
+                       session.state().currentTownId !=
+                           session.state().transit.finalTownId &&
+                       session.state().roadSegmentToTown ==
+                           session.state().transit.finalTownId) {
+                terra::core::Command cont;
+                cont.type = terra::core::CommandType::TravelToTown;
+                cont.locationId = session.state().transit.finalTownId;
+                if (!session.execute(cont).success) break;
+            } else {
+                break;
+            }
+        }
+    };
     check(data.grades().size() == 5, "five grades are loaded");
     check(data.grades().front().id == "D", "grade order starts at D");
     check(data.grades().back().id == "S", "grade order ends at S");
@@ -1840,10 +1870,9 @@ int main() {
         longTravel.type = terra::core::CommandType::TravelToTown;
         longTravel.locationId = "azure_cloud_city";
         const auto longResult = travelSession.execute(longTravel);
-        check(!longResult.success &&
-                longResult.message.find("stop to stop") != std::string::npos &&
+        check(longResult.success && travelSession.state().transit.active &&
                 travelSession.state().currentTownId == "green_river_town",
-            "year roads refuse one-stretch walks and demand stop-to-stop travel");
+            "year roads begin as wilderness journeys, not instant arrivals");
 
         terra::systems::TownPulseEngine pulseEngine(data, fixture.items, fixture.balance);
         terra::core::GameState festivalState;
@@ -2023,12 +2052,14 @@ int main() {
             hop.type = terra::core::CommandType::TravelToLocation;
             hop.targetId = stopId;
             checkpointSession.execute(hop);
+            finishTransit(checkpointSession);
         }
         terra::core::Command travelForCheckpoint;
         travelForCheckpoint.type = terra::core::CommandType::TravelToTown;
         travelForCheckpoint.locationId = "cloudstep_market";
         check(checkpointSession.execute(travelForCheckpoint).success,
             "week road completes in hops plus a final leg");
+        finishTransit(checkpointSession);
         checkpointSession.character().goldCoins = 0;
         checkpointSession.setSaveSlot(3);
         check(checkpointSession.handleLethalDeath("test ambush"),
@@ -3238,14 +3269,16 @@ int main() {
                 hopStop.type = terra::core::CommandType::TravelToLocation;
                 hopStop.targetId = stopId;
                 check(segLoaded.execute(hopStop).success, "segment hops between stops");
+                finishTransit(segLoaded);
                 check(segLoaded.state().roadSegmentTraveledMinutes > 120,
                     "traveled minutes accumulate across stops");
             }
             terra::core::Command finishSegment;
             finishSegment.type = terra::core::CommandType::TravelToTown;
             finishSegment.locationId = "cloudstep_market";
-            check(segLoaded.execute(finishSegment).success &&
-                    segLoaded.state().currentTownId == "cloudstep_market",
+            check(segLoaded.execute(finishSegment).success, "final leg underway");
+            finishTransit(segLoaded);
+            check(segLoaded.state().currentTownId == "cloudstep_market",
                 "remaining segment completes the week road");
             check(segLoaded.state().roadSegmentFromTown.empty(),
                 "segment clears on arrival");
@@ -4724,16 +4757,33 @@ int main() {
             directRoad.type = terra::core::CommandType::TravelToTown;
             directRoad.locationId = "cloudstep_market";
             const auto direct = geoSession.execute(directRoad);
-            check(!direct.success &&
-                    direct.message.find("stop to stop") != std::string::npos,
-                "week-long roads cannot be walked in one stretch");
+            check(direct.success && geoSession.state().transit.active &&
+                    geoSession.state().transit.toId == "cloudstep_market",
+                "week roads start as wilderness journeys toward the far town");
+            terra::core::Command turnBack;
+            turnBack.type = terra::core::CommandType::TurnBackTransit;
+            geoSession.advanceHours(1.0);
+            check(geoSession.state().transit.traveledMinutes > 0 &&
+                    geoSession.execute(turnBack).success,
+                "walking accrues transit progress and can be reversed");
+            geoSession.state().transit = {};
+            geoSession.character().cultivation.realmId = data.realms().back().id;
+            geoSession.character().cultivation.currentQi = 100000.0;
+            geoSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : geoSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
             terra::core::Command hopStop;
             hopStop.type = terra::core::CommandType::TravelToLocation;
             hopStop.targetId = "way_green_river_town_cloudstep_market_1";
             check(geoSession.execute(hopStop).success &&
-                    geoSession.state().currentLocationId ==
-                        "way_green_river_town_cloudstep_market_1",
-                "travelers hop between waystation stops");
+                    geoSession.state().transit.active,
+                "travelers set out between waystation stops");
+            finishTransit(geoSession);
+            check(geoSession.state().currentLocationId ==
+                    "way_green_river_town_cloudstep_market_1",
+                "travelers arrive at waystation stops on foot");
             // Formation routes from Stonebridge.
             geoSession.state().currentLocationId.clear();
             geoSession.state().activity = {};
@@ -5083,8 +5133,53 @@ int main() {
                         sawRoadEvent = true;
             }
             check(sawRoadEvent, "the road itself answers with random travel events");
-            check(terra::systems::SaveManager::SchemaVersion == 33,
-                "save schema advanced to 33 for exhaustion strikes");
+            check(terra::systems::SaveManager::SchemaVersion >= 33,
+                "save schema covers exhaustion strikes");
+        }
+
+        // Wilderness transit (phase U3): progress only while walking, camp
+        // pauses and quality tiers, and the capped real-time pace formula.
+        {
+            terra::app::GameSession transitSession(data, fixture.items, fixture.balance);
+            transitSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 24001));
+            transitSession.state().currentTownId = "cloudstep_market";
+            terra::core::Command toPass;
+            toPass.type = terra::core::CommandType::TravelToLocation;
+            toPass.targetId = "cloudpass_waystation";
+            check(transitSession.execute(toPass).success &&
+                    transitSession.state().transit.active &&
+                    transitSession.state().transit.totalMinutes >= 300,
+                "five-hour legs begin as wilderness journeys");
+            check(std::abs(transitSession.transitRealSecondsPerGameMinute() - 0.15) < 1.0e-9,
+                "five game hours walk in about forty-five real seconds");
+            transitSession.advanceHours(2.0);
+            const int walked = transitSession.state().transit.traveledMinutes;
+            check(walked > 0, "walking accrues transit progress");
+            terra::core::Command camp;
+            camp.type = terra::core::CommandType::CampTransit;
+            check(transitSession.execute(camp).success &&
+                    std::abs(transitSession.state().activity.sleepRecoveryMultiplier -
+                        fixture.balance.needs.outdoorSleepRecoveryMultiplier) < 1.0e-9,
+                "rough camps recover at outdoor quality");
+            transitSession.advanceHours(2.0);
+            check(transitSession.state().transit.traveledMinutes == walked,
+                "camping pauses journey progress");
+            transitSession.state().activity = {};
+            check(addItemToCharacter(transitSession.character(), "bedroll", 1),
+                "bedroll packed");
+            check(transitSession.execute(camp).success &&
+                    std::abs(transitSession.state().activity.sleepRecoveryMultiplier -
+                        2.0 / 3.0) < 1.0e-9,
+                "a bedroll upgrades camp quality");
+            transitSession.state().activity = {};
+            terra::core::Command forage;
+            forage.type = terra::core::CommandType::ForageTransit;
+            check(transitSession.execute(forage).success &&
+                    transitSession.state().activity.kind == terra::core::ActivityKind::Gather,
+                "foraging starts a gather activity at the roadside");
+            check(terra::systems::SaveManager::SchemaVersion == 34,
+                "save schema advanced to 34 for wilderness transit");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
@@ -5880,11 +5975,13 @@ int main() {
             hop.type = terra::core::CommandType::TravelToLocation;
             hop.targetId = stopId;
             session.execute(hop);
+            finishTransit(session);
         }
         terra::core::Command travel;
         travel.type = terra::core::CommandType::TravelToTown;
         travel.locationId = "cloudstep_market";
         const auto travelResult = session.execute(travel);
+        finishTransit(session);
         check(travelResult.success, "town travel succeeds: " + travelResult.message);
         check(session.state().currentTownId == "cloudstep_market",
             "town travel updates the current town");

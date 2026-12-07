@@ -1823,6 +1823,21 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
             hovered = &node;
         }
     }
+    if (session.state().transit.active) {
+        const auto* fromNode = findNode(session.state().transit.fromId);
+        const auto* toNode = findNode(session.state().transit.toId);
+        if (fromNode != nullptr && toNode != nullptr &&
+            session.state().transit.totalMinutes > 0) {
+            const float frac = static_cast<float>(session.state().transit.traveledMinutes) /
+                static_cast<float>(session.state().transit.totalMinutes);
+            const double nx = fromNode->x + (toNode->x - fromNode->x) * frac;
+            const double ny = fromNode->y + (toNode->y - fromNode->y) * frac;
+            const ImVec2 pos = toScreen(nx, ny);
+            draw->AddCircleFilled(pos, 7.0f, IM_COL32(232, 184, 75, 255));
+            draw->AddText(ImVec2(pos.x + 9.0f, pos.y - 5.0f),
+                IM_COL32(232, 184, 75, 255), "Wilderness");
+        }
+    }
     if (hovered != nullptr && ImGui::IsWindowHovered()) {
         ImGui::BeginTooltip();
         ImGui::TextUnformatted(hovered->label.c_str());
@@ -1872,6 +1887,47 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         ImGui::TextWrapped("%s", templateEntry->description.c_str());
         ImGui::TextDisabled("Settlements: %d | Races present: %d", templateEntry->settlementCount,
             static_cast<int>(templateEntry->raceIds.size()));
+        ImGui::Separator();
+    }
+    if (state.transit.active) {
+        const auto& transit = state.transit;
+        std::string destinationName = transit.toId;
+        if (const auto* town = session.towns().town(transit.toId))
+            destinationName = town->name;
+        else if (const auto* loc = data.location(transit.toId))
+            destinationName = loc->name;
+        const float fraction = transit.totalMinutes > 0
+            ? static_cast<float>(transit.traveledMinutes) /
+                static_cast<float>(transit.totalMinutes) : 0.0f;
+        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+            "Wilderness — heading to %s", destinationName.c_str());
+        ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f),
+            ImVec2(-1.0f, 0.0f), "journey progress");
+        const int remaining = std::max(0, transit.totalMinutes - transit.traveledMinutes);
+        const double pace = session.transitRealSecondsPerGameMinute();
+        const double realEta = pace > 0.0
+            ? remaining * pace / std::max(0.1, session.worldClockSpeedMultiplier()) : 0.0;
+        ImGui::TextDisabled("%s left on foot (~%.0fs of walking)", 
+            formatDuration(remaining / 60.0).c_str(), realEta);
+        ImGui::BeginDisabled(state.activity.active);
+        if (ImGui::SmallButton("Camp")) {
+            core::Command command;
+            command.type = core::CommandType::CampTransit;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Forage")) {
+            core::Command command;
+            command.type = core::CommandType::ForageTransit;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Turn back")) {
+            core::Command command;
+            command.type = core::CommandType::TurnBackTransit;
+            session.setStatus(session.execute(command).message);
+        }
         ImGui::Separator();
     }
     const float travelAvailWidth = ImGui::GetContentRegionAvail().x;

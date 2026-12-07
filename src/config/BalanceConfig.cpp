@@ -319,6 +319,14 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         const auto& worldJson = section(root, "world");
         world.realSecondsPerGameHour = read(worldJson, "realSecondsPerGameHour",
             world.realSecondsPerGameHour);
+        world.travelRealSecondsPerGameMinute = read(worldJson, "travelRealSecondsPerGameMinute",
+            world.travelRealSecondsPerGameMinute);
+        world.travelLegRealSecondsMin = read(worldJson, "travelLegRealSecondsMin",
+            world.travelLegRealSecondsMin);
+        world.travelLegRealSecondsMax = read(worldJson, "travelLegRealSecondsMax",
+            world.travelLegRealSecondsMax);
+        world.instantTravelMaxMinutes = readInt(worldJson, "instantTravelMaxMinutes",
+            world.instantTravelMaxMinutes);
         if (world.realSecondsPerGameHour <= 0.0)
             throw std::runtime_error("realSecondsPerGameHour must be positive");
 

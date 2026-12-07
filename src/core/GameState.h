@@ -107,6 +107,25 @@ struct SiteRoomState {
     int lockLevel{0};
 };
 
+// Wilderness transit (Phase U3): a journey in progress between nodes.
+// Progress accrues only while walking (Travel/Wait kinds); camping,
+// foraging, and sleeping pause it.
+struct TransitState {
+    bool active{false};
+    std::string fromId;
+    std::string toId;
+    std::string fromKind; // town, location, waystation
+    std::string toKind;
+    std::string townId; // context town for encounters/weather
+    std::string finalTownId; // town journeys: ultimate destination town
+    std::string routeFromTownId; // town journeys: route origin for stop math
+    int routeStartMinutes{0}; // cumulative minutes from route origin at leg start
+    int cumulativeMinutes{0}; // destination cumulative minutes from route origin
+    int totalMinutes{0};
+    int traveledMinutes{0};
+    double encounterCarryHours{0.0};
+};
+
 struct DiscoveredSiteState {
     std::string instanceId;
     std::string templateId;
@@ -189,6 +208,7 @@ struct GameState {
     int activeRoomIndex{0};
     // Splitmix64 state for the session RNG (persisted for reproducibility).
     std::uint64_t rngState{0x9E3779B97F4A7C15ull};
+    TransitState transit;
     // Active intercity road segment when stopped at a waystation.
     std::string roadSegmentFromTown;
     std::string roadSegmentToTown;

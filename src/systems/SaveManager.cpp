@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV33ToV34(json& root) {
+    // Version 34 adds wilderness transit state. Parsing defaults an absent
+    // transit to inactive for older saves.
+    (void)root;
+}
+
 void migrateV32ToV33(json& root) {
     // Version 33 adds exhaustion strikes. Parsing defaults them to zero.
     (void)root;
@@ -540,6 +546,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 30: migrateV30ToV31(root); break;
             case 31: migrateV31ToV32(root); break;
             case 32: migrateV32ToV33(root); break;
+            case 33: migrateV33ToV34(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1564,6 +1571,17 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"roadSegmentFromTown", state.roadSegmentFromTown},
             {"roadSegmentToTown", state.roadSegmentToTown},
             {"roadSegmentTraveledMinutes", state.roadSegmentTraveledMinutes},
+            {"transit", {{"active", state.transit.active},
+                {"fromId", state.transit.fromId}, {"toId", state.transit.toId},
+                {"fromKind", state.transit.fromKind}, {"toKind", state.transit.toKind},
+                {"townId", state.transit.townId},
+                {"finalTownId", state.transit.finalTownId},
+                {"routeFromTownId", state.transit.routeFromTownId},
+                {"routeStartMinutes", state.transit.routeStartMinutes},
+                {"cumulativeMinutes", state.transit.cumulativeMinutes},
+                {"totalMinutes", state.transit.totalMinutes},
+                {"traveledMinutes", state.transit.traveledMinutes},
+                {"encounterCarryHours", state.transit.encounterCarryHours}}},
             {"visitedLocationIds", state.visitedLocationIds},
             {"deathPending", state.deathPending},
             {"deathCause", state.deathCause},
@@ -1735,6 +1753,24 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.roadSegmentToTown = root.value("roadSegmentToTown", std::string{});
         loaded.roadSegmentTraveledMinutes =
             root.value("roadSegmentTraveledMinutes", 0);
+        if (root.contains("transit")) {
+            const auto& transit = root.at("transit");
+            loaded.transit.active = transit.value("active", false);
+            loaded.transit.fromId = transit.value("fromId", std::string{});
+            loaded.transit.toId = transit.value("toId", std::string{});
+            loaded.transit.fromKind = transit.value("fromKind", std::string{});
+            loaded.transit.toKind = transit.value("toKind", std::string{});
+            loaded.transit.townId = transit.value("townId", std::string{});
+            loaded.transit.finalTownId = transit.value("finalTownId", std::string{});
+            loaded.transit.routeFromTownId =
+                transit.value("routeFromTownId", std::string{});
+            loaded.transit.routeStartMinutes = transit.value("routeStartMinutes", 0);
+            loaded.transit.cumulativeMinutes = transit.value("cumulativeMinutes", 0);
+            loaded.transit.totalMinutes = transit.value("totalMinutes", 0);
+            loaded.transit.traveledMinutes = transit.value("traveledMinutes", 0);
+            loaded.transit.encounterCarryHours =
+                transit.value("encounterCarryHours", 0.0);
+        }
         if (root.contains("visitedLocationIds"))
             loaded.visitedLocationIds = root.at("visitedLocationIds")
                 .get<std::vector<std::string>>();

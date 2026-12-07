@@ -1181,3 +1181,9 @@ This file records the changes made during the current implementation session so 
 
 - Map nodes gained a model-level `visible` flag: towns and waystations always visible, regular locations only while in their town (or standing there), sites discovered-only as before.
 - The map now renders into a pannable scrollable viewport at fixed cell size (25×19 grid no longer squished to the window), camera-centering on the current node when the Travel tab opens; invisible nodes are skipped in drawing/hover.
+
+## 141. Wilderness transit, travel pace, camp tiers (plan workstream U3)
+
+- Long legs (>3 game-hours; shorter hops stay instant) now start a persisted transit journey instead of advancing the clock lump-sum: progress accrues only while walking (Travel/Wait kinds), camping/foraging/sleeping pauses it, waystation stops interrupt town journeys (segment state preserved), and TurnBack/Camp/Forage commands manage the wilderness state. Encounters roll per 4h traveled; arrival reuses existing town/location effects (checkpoint, fog, segments, quest hooks). Save schema v34.
+- Real-time pace while walking: leg seconds = clamp(gameMinutes × 0.15, 3, 90), stacked with clock speed and floored per tick; pace pauses when not walking. Travel tab shows progress/ETAs and camp/forage/turn-back actions; the map draws a Wilderness marker along the route.
+- Camp quality tiers: rough camp ⅓ recovery, proper camp ⅔ with the new bedroll item (general-store stocked), waystation beds full — multi-day legs stay sustainable with preparation.

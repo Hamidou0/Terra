@@ -434,6 +434,17 @@
                       "value":  12,
                       "tier":  0,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "bedroll",
+                      "name":  "Bedroll",
+                      "category":  "tool",
+                      "description":  "A proper camp bedroll; rough camps become proper ones.",
+                      "stackLimit":  5,
+                      "weight":  1,
+                      "value":  15,
+                      "tier":  0,
+                      "currency":  "gold"
                   }
               ]
 }

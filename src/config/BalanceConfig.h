@@ -219,6 +219,13 @@ struct NeedsBalance {
 struct WorldBalance {
     // Real seconds required to advance one in-game hour while the world runs.
     double realSecondsPerGameHour{60.0};
+    // Wilderness transit pace (Phase U3): real seconds per game minute while
+    // walking, with per-leg floor/cap so no leg feels like a loading bar.
+    double travelRealSecondsPerGameMinute{0.15};
+    double travelLegRealSecondsMin{3.0};
+    double travelLegRealSecondsMax{90.0};
+    // Legs at or under this many minutes complete instantly on command.
+    int instantTravelMaxMinutes{180};
 };
 
 struct PerceptionBalance {

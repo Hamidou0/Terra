@@ -3347,9 +3347,96 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
+        case core::CommandType::TurnBackTransit: {
+            if (!state_.transit.active) {
+                result.message = "You are not on a journey.";
+                return result;
+            }
+            if (state_.transit.traveledMinutes <= 0) {
+                result.message = "You just set out; there is nowhere to turn back to.";
+                return result;
+            }
+            auto& transit = state_.transit;
+            std::swap(transit.fromId, transit.toId);
+            std::swap(transit.fromKind, transit.toKind);
+            transit.totalMinutes = std::max(1, transit.traveledMinutes);
+            transit.traveledMinutes = 0;
+            transit.routeStartMinutes = 0;
+            transit.cumulativeMinutes = 0;
+            transit.finalTownId = transit.toKind == "town" ? transit.toId : std::string{};
+            result.success = true;
+            result.message = "You turn back toward " + transit.toId + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::CampTransit: {
+            if (!state_.transit.active) {
+                result.message = "You are not on a journey to camp through.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before camping.";
+                return result;
+            }
+            std::string error;
+            const bool properCamp =
+                character().inventory.stackFor("bedroll") != nullptr;
+            if (!activityEngine_.start(state_.activity, character(),
+                    core::ActivityKind::Sleep, std::string{},
+                    static_cast<int>(balance_.needs.forcedSleepHours), error)) {
+                result.message = error;
+                return result;
+            }
+            state_.activity.sleepRecoveryMultiplier = properCamp
+                ? 2.0 / 3.0 : balance_.needs.outdoorSleepRecoveryMultiplier;
+            result.success = true;
+            result.message = properCamp
+                ? "You make a proper camp with your bedroll."
+                : "You make rough camp on the roadside.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::ForageTransit: {
+            if (!state_.transit.active) {
+                result.message = "You are not in the wilderness to forage.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before foraging.";
+                return result;
+            }
+            const registry::LocationDefinition* forageSource = nullptr;
+            for (const auto& location : data_.locations()) {
+                if (location.townId == state_.transit.townId &&
+                    !location.resources.empty()) {
+                    forageSource = &location;
+                    break;
+                }
+            }
+            if (forageSource == nullptr) {
+                result.message = "Nothing grows here to forage.";
+                return result;
+            }
+            std::string error;
+            const std::string target = forageSource->id + "|" +
+                forageSource->resources.front().itemId;
+            if (!activityEngine_.start(state_.activity, character(),
+                    core::ActivityKind::Gather, target, 1, error)) {
+                result.message = error;
+                return result;
+            }
+            result.success = true;
+            result.message = "You forage the roadside.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::TravelToLocation: {
             if (state_.activity.active) {
                 result.message = "Stop the current activity before traveling.";
+                return result;
+            }
+            if (state_.transit.active) {
+                result.message = "You are already on the road. Arrive, turn back, or camp here.";
                 return result;
             }
             const auto* location = data_.location(command.targetId);
@@ -3412,6 +3499,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int effectiveMinutes = baseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult *
                       mountTravelFactor() * moveFactor * (ropeHelps ? 0.8 : 1.0))));
+            if (effectiveMinutes > balance_.world.instantTravelMaxMinutes) {
+                startTransit(previousLocation != nullptr ? previousLocation->id
+                             : state_.currentTownId,
+                             previousLocation != nullptr ? previousLocation->kind
+                                                         : std::string{"town"},
+                             location->id, location->kind, state_.currentTownId, "",
+                             effectiveMinutes);
+                state_.currentLocationId.clear();
+                result.success = true;
+                result.message = "Setting out for " + location->name + " (" +
+                    formatDurationMinutes(effectiveMinutes) + " on foot).";
+                return result;
+            }
             traveling_ = true;
             advanceHours(effectiveMinutes / 60.0);
             // Sustained movement training: the best usable movement art
@@ -3535,6 +3635,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Stop the current activity before traveling.";
                 return result;
             }
+            if (state_.transit.active) {
+                result.message = "You are already on the road. Arrive, turn back, or camp here.";
+                return result;
+            }
             if (!townEngine_.town(command.locationId)) {
                 result.message = "Unknown destination town.";
                 return result;
@@ -3571,13 +3675,24 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int effectiveMinutes = remainingBaseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(
                       remainingBaseMinutes * weatherMult * mountTravelFactor() * moveFactor)));
-            // Geography gate (Phase I): stretches longer than one leg must
-            // be walked stop-to-stop or shortcut by a teleport formation.
-            if (remainingBaseMinutes > balance_.town.longRoadMaxLegMinutes) {
-                result.message = "That road runs " +
-                    formatDurationMinutes(remainingBaseMinutes) +
-                    " on foot. Travel it stop to stop via the waystations, or take a teleport formation.";
-                recordEvent(core::DomainEventType::World, result.message);
+            // Wilderness transit (Phase U3): long roads are walked, with
+            // waystation stops interrupting the journey along the way.
+            if (effectiveMinutes > balance_.world.instantTravelMaxMinutes) {
+                const auto* currentLoc = state_.currentLocationId.empty()
+                    ? nullptr : data_.location(state_.currentLocationId);
+                startTransit(currentLoc != nullptr ? currentLoc->id
+                             : state_.currentTownId,
+                             currentLoc != nullptr ? currentLoc->kind
+                                                   : std::string{"town"},
+                             command.locationId, "town", state_.currentTownId,
+                             command.locationId, effectiveMinutes);
+                state_.currentLocationId.clear();
+                const auto* destTown = townEngine_.town(command.locationId);
+                result.success = true;
+                result.message = "Setting out for " +
+                    (destTown ? destTown->name : command.locationId) + " (" +
+                    formatDurationMinutes(effectiveMinutes) +
+                    " on foot). Waystations along the road will break the journey.";
                 return result;
             }
             state_.roadSegmentFromTown.clear();
@@ -4582,7 +4697,8 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
     }
     const core::ActivityKind effectiveKind = state_.activity.active
         ? state_.activity.kind
-        : (traveling_ ? core::ActivityKind::Travel : core::ActivityKind::Wait);
+        : ((traveling_ || state_.transit.active) ? core::ActivityKind::Travel
+                                                 : core::ActivityKind::Wait);
     // Sleeping resets the "five hours awake" nap cadence.
     if (effectiveKind == core::ActivityKind::Sleep)
         sleepDeprivationCheckHours_ = 0.0;
@@ -4684,6 +4800,55 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         advanceDay();
     }
     updateNpcLocations();
+    // Wilderness transit (Phase U3): progress only while walking; camping,
+    // foraging, sleeping, and training pause the journey.
+    if (state_.transit.active &&
+        (effectiveKind == core::ActivityKind::Travel ||
+         effectiveKind == core::ActivityKind::Wait)) {
+        const int beforeAbsolute = state_.transit.routeStartMinutes +
+            state_.transit.traveledMinutes;
+        state_.transit.traveledMinutes +=
+            std::max(0, static_cast<int>(std::lround(hours * 60.0)));
+        state_.transit.encounterCarryHours += hours;
+        while (state_.transit.active && state_.transit.encounterCarryHours >= 4.0) {
+            state_.transit.encounterCarryHours -= 4.0;
+            resolveTravelEncounter(state_.transit.townId, 1.0);
+        }
+        if (!state_.transit.active) return; // arrived via a nested event advance
+        bool stopped = false;
+        if (!state_.transit.finalTownId.empty() && state_.transit.toKind == "town") {
+            const int afterAbsolute = state_.transit.routeStartMinutes +
+                state_.transit.traveledMinutes;
+            for (const auto& loc : data_.locations()) {
+                if (loc.kind != "waystation" ||
+                    loc.townId != state_.transit.routeFromTownId ||
+                    loc.routeToTownId != state_.transit.finalTownId)
+                    continue;
+                const int cum = loc.travelMinutes > 0 ? loc.travelMinutes
+                    : std::max(0, loc.travelHours) * 60;
+                if (cum > beforeAbsolute && cum <= afterAbsolute) {
+                    state_.transit.traveledMinutes = cum -
+                        state_.transit.routeStartMinutes;
+                    state_.transit.active = false;
+                    state_.currentLocationId = loc.id;
+                    if (std::find(state_.visitedLocationIds.begin(),
+                            state_.visitedLocationIds.end(), loc.id) ==
+                        state_.visitedLocationIds.end())
+                        state_.visitedLocationIds.push_back(loc.id);
+                    state_.roadSegmentFromTown = loc.townId;
+                    state_.roadSegmentToTown = loc.routeToTownId;
+                    state_.roadSegmentTraveledMinutes = cum;
+                    recordEvent(core::DomainEventType::World,
+                        "You reach " + loc.name + ". Continue when ready.");
+                    stopped = true;
+                    break;
+                }
+            }
+        }
+        if (!stopped && state_.transit.active &&
+            state_.transit.traveledMinutes >= state_.transit.totalMinutes)
+            arriveFromTransit();
+    }
 }
 
 void GameSession::updateNpcLocations() {
@@ -5965,7 +6130,8 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
         node.gridY = gy;
         node.current = location.id == state_.currentLocationId;
         node.visible = location.kind == "waystation" ||
-            location.townId == state_.currentTownId || node.current;
+            location.townId == state_.currentTownId || node.current ||
+            location.id == state_.transit.toId;
         if (location.kind == "waystation" && !state_.roadSegmentToTown.empty() &&
             ((location.townId == state_.roadSegmentFromTown &&
               location.routeToTownId == state_.roadSegmentToTown) ||
@@ -6272,6 +6438,111 @@ std::string GameSession::maybeRevealSiteByLuck(const std::string& locationId) {
     std::string message;
     if (!revealSite(*tmpl, locationId, location->townId, message)) return {};
     return " You notice a hidden spot nearby: " + tmpl->name + " (see the Travel tab).";
+}
+
+void GameSession::startTransit(const std::string& fromId, const std::string& fromKind,
+                               const std::string& toId, const std::string& toKind,
+                               const std::string& townId, const std::string& finalTownId,
+                               int totalMinutes) {
+    auto& transit = state_.transit;
+    transit = core::TransitState{};
+    transit.active = true;
+    transit.fromId = fromId;
+    transit.toId = toId;
+    transit.fromKind = fromKind;
+    transit.toKind = toKind;
+    transit.townId = townId;
+    transit.finalTownId = finalTownId;
+    transit.totalMinutes = std::max(1, totalMinutes);
+    // Route bookkeeping for stop interrupts on town journeys.
+    const bool townJourney = !finalTownId.empty();
+    transit.routeFromTownId = townJourney && !state_.roadSegmentFromTown.empty()
+        ? state_.roadSegmentFromTown : townId;
+    transit.routeStartMinutes = townJourney ? state_.roadSegmentTraveledMinutes : 0;
+    if (const auto* destination = data_.location(toId)) {
+        const int cumulative = destination->travelMinutes > 0
+            ? destination->travelMinutes
+            : std::max(0, destination->travelHours) * 60;
+        transit.cumulativeMinutes =
+            (destination->townId == transit.routeFromTownId)
+                ? cumulative
+                : std::max(0, transit.routeStartMinutes + totalMinutes);
+    }
+    discardLootOnTravel();
+    std::string destinationName = toId;
+    if (const auto* town = townEngine_.town(toId)) destinationName = town->name;
+    else if (const auto* loc = data_.location(toId)) destinationName = loc->name;
+    recordEvent(core::DomainEventType::World,
+        "You set out for " + destinationName + " (" +
+        formatDurationMinutes(totalMinutes) + " on foot).");
+}
+
+void GameSession::arriveFromTransit() {
+    const core::TransitState transit = state_.transit;
+    state_.transit.active = false;
+    if (transit.toKind == "town") {
+        const auto* town = townEngine_.town(transit.toId);
+        state_.currentTownId = transit.toId;
+        state_.currentLocationId.clear();
+        state_.roadSegmentFromTown.clear();
+        state_.roadSegmentToTown.clear();
+        state_.roadSegmentTraveledMinutes = 0;
+        state_.checkpoint = {true, character(), state_.crafting};
+        state_.transit.finalTownId.clear();
+        questEngine_.recordTravel(state_, state_.currentTownId);
+        recordEvent(core::DomainEventType::World,
+            "Arrived in " + (town ? town->name : transit.toId) + ".");
+        return;
+    }
+    const auto* location = data_.location(transit.toId);
+    state_.currentLocationId = transit.toId;
+    if (location != nullptr &&
+        std::find(state_.visitedLocationIds.begin(), state_.visitedLocationIds.end(),
+            location->id) == state_.visitedLocationIds.end())
+        state_.visitedLocationIds.push_back(location->id);
+    if (location != nullptr && location->kind == "waystation" &&
+        !location->routeToTownId.empty()) {
+        state_.roadSegmentFromTown = location->townId;
+        state_.roadSegmentToTown = location->routeToTownId;
+        state_.roadSegmentTraveledMinutes = transit.cumulativeMinutes;
+    } else {
+        state_.roadSegmentFromTown.clear();
+        state_.roadSegmentToTown.clear();
+        state_.roadSegmentTraveledMinutes = 0;
+        state_.transit.finalTownId.clear();
+    }
+    // Movement training from the journey itself.
+    {
+        std::string bestArt;
+        double bestFactor = 1.0;
+        for (const auto& skillId : character().learnedCombatSkills) {
+            const auto resolved =
+                techniqueProgression_.resolveTechnique(character(), skillId);
+            if (!resolved || resolved->travelSpeedFactor >= 1.0) continue;
+            if (!techniqueProgression_.skillAvailability(character(), *resolved).usable)
+                continue;
+            if (resolved->travelSpeedFactor < bestFactor) {
+                bestFactor = resolved->travelSpeedFactor;
+                bestArt = resolved->id;
+            }
+        }
+        if (!bestArt.empty()) techniqueProgression_.awardUse(character(), bestArt);
+    }
+    recordEvent(core::DomainEventType::World,
+        "Arrived at " + (location ? location->name : transit.toId) + ".");
+    if (location != nullptr) {
+        if (const std::string reveal = maybeRevealSiteByLuck(location->id);
+            !reveal.empty())
+            recordEvent(core::DomainEventType::World, reveal);
+    }
+}
+
+double GameSession::transitRealSecondsPerGameMinute() const {
+    if (!state_.transit.active || state_.transit.totalMinutes <= 0) return 0.0;
+    const double legSeconds = std::clamp(
+        state_.transit.totalMinutes * balance_.world.travelRealSecondsPerGameMinute,
+        balance_.world.travelLegRealSecondsMin, balance_.world.travelLegRealSecondsMax);
+    return legSeconds / static_cast<double>(state_.transit.totalMinutes);
 }
 
 std::string GameSession::resolveTravelEncounter(const std::string& townId, double chanceScale) {

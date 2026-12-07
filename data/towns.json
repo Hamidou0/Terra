@@ -64,7 +64,8 @@
                                                                  "saddle",
                                                                  "horseshoe_set",
                                                                  "climbing_rope",
-                                                                 "detox_pill"
+                                                                 "detox_pill",
+                                                                 "bedroll"
                                                              ]
                                         },
                                         {
@@ -401,7 +402,8 @@
                                                                  "iron_ore",
                                                                  "copper_ore",
                                                                  "beast_hide",
-                                                                 "detox_pill"
+                                                                 "detox_pill",
+                                                                 "bedroll"
                                                              ]
                                         },
                                         {
@@ -831,7 +833,8 @@
                                                                  "crude_pick",
                                                                  "herb_knife",
                                                                  "field_hoe",
-                                                                 "smith_hammer"
+                                                                 "smith_hammer",
+                                                                 "bedroll"
                                                              ]
                                         },
                                         {
@@ -1431,7 +1434,8 @@
                                                                  "iron_ore",
                                                                  "copper_ore",
                                                                  "beast_hide",
-                                                                 "detox_pill"
+                                                                 "detox_pill",
+                                                                 "bedroll"
                                                              ]
                                         },
                                         {

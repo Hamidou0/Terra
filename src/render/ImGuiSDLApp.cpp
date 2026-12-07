@@ -119,7 +119,20 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             worldClockAccumulator += elapsedSeconds;
             const double secondsPerHour = balance.world.realSecondsPerGameHour /
                 std::max(0.1, session.worldClockSpeedMultiplier());
-            const double secondsPerTick = secondsPerHour / 6.0; // 10-minute ticks
+            double secondsPerTick = secondsPerHour / 6.0; // 10-minute ticks
+            // Wilderness transit pace (Phase U3): walking the road runs the
+            // clock faster in real time, capped per leg in GameSession.
+            const bool transitMoving = session.inTransit() &&
+                (!session.state().activity.active ||
+                 session.state().activity.kind == core::ActivityKind::Wait);
+            if (transitMoving) {
+                const double pace = session.transitRealSecondsPerGameMinute();
+                if (pace > 0.0) {
+                    const double transitTick = pace * 10.0 /
+                        std::max(0.1, session.worldClockSpeedMultiplier());
+                    secondsPerTick = std::max(0.05, std::min(secondsPerTick, transitTick));
+                }
+            }
             while (worldClockAccumulator >= secondsPerTick) {
                 worldClockAccumulator -= secondsPerTick;
                 if (session.state().activity.active) {
