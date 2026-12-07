@@ -27,6 +27,7 @@ private:
     int schematicIndex_{0};
     bool freeCraft_{false};
     std::unordered_map<std::string, int> quantities_;
+    std::unordered_map<std::string, int> placements_;
     std::vector<std::string> operations_;
     std::vector<int> operationAmounts_;
     ItemFilterState materialItemFilter_;

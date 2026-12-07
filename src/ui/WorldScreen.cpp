@@ -830,6 +830,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
             ImGui::Text("Growing: %s â€” %s", plot.cropItemId.c_str(),
                 daysLeft == 0 ? "ready to harvest" : "ready in days");
             if (daysLeft > 0) ImGui::SameLine(), ImGui::TextDisabled("(%lld)", daysLeft);
+            ImGui::TextDisabled("Soil quality %.0f%%", plot.soilQuality * 100.0);
             ImGui::BeginDisabled(state.activity.active);
             if (ImGui::Button("Tend plot")) {
                 core::Command command;

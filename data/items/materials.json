@@ -543,6 +543,29 @@
                       "value":  6,
                       "tier":  0,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "swift_rune",
+                      "name":  "Swift Rune",
+                      "category":  "rune",
+                      "description":  "A rune that sharpens footwork and quickens the strike.",
+                      "stackLimit":  10,
+                      "weight":  0.05,
+                      "value":  60,
+                      "runeSpeedBonus":  0.3,
+                      "runeQiCostReduction":  0.1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "focus_rune",
+                      "name":  "Focus Rune",
+                      "category":  "rune",
+                      "description":  "A rune that thins the cost of channeling Qi.",
+                      "stackLimit":  10,
+                      "weight":  0.05,
+                      "value":  80,
+                      "runeQiCostReduction":  0.25,
+                      "currency":  "spirit_stones"
                   }
               ]
 }

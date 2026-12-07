@@ -1150,3 +1150,10 @@ This file records the changes made during the current implementation session so 
 - Unique anatomy special functions are data-driven: wings/tail grant condition-scaled evade bonuses, horns a parry bonus, and the third eye soul defense, accumulated into combatants at creation.
 - Predictive-lite AI: Tactical/Genius now read the rival's last technique (Sparring passes it) and weight guards/interrupts accordingly; Novice/Trained unchanged.
 - The two-turn regression action lock is now consumed by auto-bouts as well as Sparring. Technique data with a `cooldown` field is rejected at load — balance stays speed/cost/stagger only.
+
+## 136. Crafting & economy completion (remaining-tracker run phase K)
+
+- Ingredient timeline placement: material lots carry a 1–10000 placement (validated, quantity-weighted on merge, included in the batch fingerprint, ordered accumulation in the evaluator). The crafting panel gained a per-material placement slider; default placements preserve prior results.
+- Advanced runes: Swift and Focus runes add typed `runeSpeedBonus`/`runeQiCostReduction` effects aggregated across equipped gear into combat skills (socket capacity display already existed).
+- Farm plots roll soil quality at planting (ambient-scaled), which divides growth time and shows in the farm panel.
+- Remembered-information catalog enforced: checkpoints now snapshot crafting state, and ordinary-death rollback restores it — recipes learned after the checkpoint are lost, while world knowledge (discovered sites, visited ground) persists. Save schema v32.

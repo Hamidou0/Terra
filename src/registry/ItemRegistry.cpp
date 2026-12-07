@@ -85,6 +85,8 @@ terra::core::ItemDefinition parseItem(const json& entry) {
     item.skillRole = entry.value("skillRole", std::string{});
     item.breakthroughDifficultyReduction = entry.value("breakthroughDifficultyReduction", 0.0);
     item.ailmentCureTag = entry.value("ailmentCureTag", std::string{});
+    item.runeQiCostReduction = entry.value("runeQiCostReduction", 0.0);
+    item.runeSpeedBonus = entry.value("runeSpeedBonus", 0.0);
     item.magical = entry.value("magical", false);
     item.elementId = entry.value("elementId", std::string{});
     item.combatStyleId = entry.value("combatStyleId", std::string{});

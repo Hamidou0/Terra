@@ -61,6 +61,10 @@ struct ItemDefinition {
     std::string attachedSkillId;
     std::string skillRole;
     int runeSlots{0};
+    // Advanced rune effects (Phase K): fraction off technique Qi costs and
+    // flat combat-speed bonus while socketed in equipped gear.
+    double runeQiCostReduction{0.0};
+    double runeSpeedBonus{0.0};
     std::string scalingAttribute;
     double scalingPerPoint{0.0};
     // Optional crafting metadata on authored templates.

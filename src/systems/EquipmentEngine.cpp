@@ -360,6 +360,36 @@ double EquipmentEngine::runeSoulDefense(const core::Character& character,
     return total;
 }
 
+double EquipmentEngine::runeQiCostFactor(const core::Character& character) const {
+    double reduction = 0.0;
+    for (const auto& [slot, instanceId] : character.inventory.equipmentSlots) {
+        (void)slot;
+        const auto* stack = character.inventory.stackFor(instanceId);
+        if (stack == nullptr) continue;
+        for (const auto& runeId : stack->runes) {
+            const auto rune = items_.items().find(runeId);
+            if (rune != items_.items().end())
+                reduction += std::max(0.0, rune->second.runeQiCostReduction);
+        }
+    }
+    return std::clamp(1.0 - reduction, 0.5, 1.0);
+}
+
+double EquipmentEngine::runeSpeedBonus(const core::Character& character) const {
+    double total = 0.0;
+    for (const auto& [slot, instanceId] : character.inventory.equipmentSlots) {
+        (void)slot;
+        const auto* stack = character.inventory.stackFor(instanceId);
+        if (stack == nullptr) continue;
+        for (const auto& runeId : stack->runes) {
+            const auto rune = items_.items().find(runeId);
+            if (rune != items_.items().end())
+                total += std::max(0.0, rune->second.runeSpeedBonus);
+        }
+    }
+    return total;
+}
+
 bool EquipmentEngine::socketRune(core::Character& character, const std::string& itemId,
                                  const std::string& runeItemId, std::string& message) const {
     const auto* item = resolveItem(itemId, &character);

@@ -58,6 +58,9 @@ public:
     double runeSoulDamage(const core::Character& character, const std::string& itemId) const;
     double runePhysicalDefense(const core::Character& character, const std::string& itemId) const;
     double runeSoulDefense(const core::Character& character, const std::string& itemId) const;
+    // Aggregated advanced rune effects across all equipped gear.
+    double runeQiCostFactor(const core::Character& character) const;
+    double runeSpeedBonus(const core::Character& character) const;
 
     core::CombatSkill applyWeapon(const core::Character& character, core::CombatSkill skill) const;
     void applyArmor(const core::Character& character, core::Combatant& combatant) const;

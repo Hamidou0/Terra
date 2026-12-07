@@ -46,6 +46,8 @@ struct FarmPlotState {
     long long readyDay{0};
     long long wateredDay{-1};
     int tendCount{0};
+    // Soil quality multiplier (0.5..1.5) rolled at planting from ambient Qi.
+    double soilQuality{1.0};
 };
 
 struct QuestState {
@@ -124,6 +126,9 @@ struct PlacedTrapState {
 struct CheckpointState {
     bool has{false};
     Character character;
+    // Crafting knowledge snapshot: ordinary death rolls recipes back to the
+    // checkpoint (Phase K remembered-information catalog).
+    CraftingState crafting;
 };
 
 struct GameState {

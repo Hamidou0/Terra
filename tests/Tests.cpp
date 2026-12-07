@@ -4687,8 +4687,8 @@ int main() {
             const auto forced = doorSession.execute(forceChest);
             check(forced.success && doorSession.state().pendingLoot.active,
                 "strong arms force the lock and spill the chest");
-            check(terra::systems::SaveManager::SchemaVersion == 31,
-                "save schema advanced to 31 for utility arts");
+            check(terra::systems::SaveManager::SchemaVersion >= 31,
+                "save schema covers utility arts");
         }
 
         // Geography hierarchy (phase I): jurisdiction tiers, week/month/year
@@ -4854,6 +4854,106 @@ int main() {
                     lockSession.character().cultivation.pendingActionLockTurns < 2;
             }
             check(lockConsumed, "auto-bouts consume the regression action lock");
+        }
+
+        // Crafting/economy completion (phase K): timeline placement, rune
+        // effects, soil quality, and checkpoint recipe rollback.
+        {
+            terra::systems::CraftingEngine placeEngine(data.crafting());
+            const auto makeRequest = [](double firstPlacement, double secondPlacement) {
+                terra::core::CraftRequest request;
+                request.domain = "alchemy";
+                request.schematicId = "qi_gathering_pill";
+                terra::core::MaterialLot first;
+                first.materialId = "spirit_ginseng";
+                first.quantity = 2.0;
+                first.placement = firstPlacement;
+                terra::core::MaterialLot second;
+                second.materialId = "iron_ore";
+                second.quantity = 1.0;
+                second.placement = secondPlacement;
+                request.lots = {first, second};
+                request.plan.operations = {"grind", "boil", "infuse_qi"};
+                request.plan.operationAmounts = {3.0, 3.0, 500.0};
+                request.plan.scores = {0.9, 0.9, 0.9, 0.9, 0.9, 0.0};
+                request.creatorId = "placer";
+                request.skillLevel = 6.0;
+                request.insight = 20.0;
+                request.divineSense = 20.0;
+                request.qiControl = 20.0;
+                request.fireAffinity = 1.0;
+                request.realmTier = 2;
+                return request;
+            };
+            const auto earlyFirst = placeEngine.evaluate(makeRequest(1000.0, 9000.0));
+            const auto lateFirst = placeEngine.evaluate(makeRequest(9000.0, 1000.0));
+            check(earlyFirst.valid && lateFirst.valid &&
+                    earlyFirst.fingerprint != lateFirst.fingerprint,
+                "timeline placement changes the batch fingerprint");
+            auto badPlacement = makeRequest(0.0, 5000.0);
+            const auto rejected = placeEngine.evaluate(badPlacement);
+            check(!rejected.valid &&
+                    rejected.error.find("placement") != std::string::npos,
+                "out-of-range placement is rejected");
+            // Rune effects flow into combat skills.
+            terra::app::GameSession runeSession(data, fixture.items, fixture.balance);
+            runeSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 21001));
+            check(addItemToCharacter(runeSession.character(), "iron_sword", 1),
+                "rune test sword packed");
+            std::string swordInstance;
+            for (auto& stack : runeSession.character().inventory.stacks)
+                if (stack.itemId == "iron_sword") {
+                    swordInstance = stack.instanceId;
+                    stack.runes.push_back("swift_rune");
+                    stack.runes.push_back("focus_rune");
+                }
+            runeSession.character().inventory.equipmentSlots["main_hand"] = swordInstance;
+            const auto* strikeDef = data.technique("iron_strike");
+            check(strikeDef != nullptr, "iron strike exists for rune test");
+            const auto plainSkill = runeSession.combatSkill(
+                runeSession.character(), *strikeDef);
+            check(std::abs(runeSession.equipment().runeSpeedBonus(runeSession.character()) -
+                    0.3) < 1.0e-9 &&
+                    std::abs(runeSession.equipment().runeQiCostFactor(
+                        runeSession.character()) - 0.65) < 1.0e-9,
+                "socketed runes aggregate speed and qi-cost effects");
+            check(plainSkill.speed > strikeDef->speed,
+                "rune speed bonus reaches the combat skill");
+            // Soil quality at planting.
+            terra::app::GameSession soilSession(data, fixture.items, fixture.balance);
+            soilSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 21002));
+            check(addItemToCharacter(soilSession.character(), "wheat_seeds", 1),
+                "wheat seeds packed");
+            terra::core::Command plant;
+            plant.type = terra::core::CommandType::PlantCrop;
+            plant.buildingId = "green_river_farm";
+            plant.targetId = "wheat_grain";
+            check(soilSession.execute(plant).success, "wheat planted");
+            const auto& plot = soilSession.state().farmPlots["green_river_farm"];
+            check(plot.soilQuality >= 0.5 && plot.soilQuality <= 1.5 &&
+                    plot.readyDay > plot.plantedDay,
+                "soil quality rolls at planting and drives growth");
+            // Ordinary death rolls recipes back to the checkpoint.
+            terra::app::GameSession recipeSession(data, fixture.items, fixture.balance);
+            recipeSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 21003));
+            recipeSession.craftingKnowledge().discoverSchematic(
+                recipeSession.state().crafting.knowledge, "iron_blade");
+            check(std::find(recipeSession.state().crafting.knowledge.discoveredSchematics.begin(),
+                    recipeSession.state().crafting.knowledge.discoveredSchematics.end(),
+                    "iron_blade") !=
+                    recipeSession.state().crafting.knowledge.discoveredSchematics.end(),
+                "schematic discovered after checkpoint");
+            recipeSession.handleLethalDeath("test ambush");
+            check(std::find(recipeSession.state().crafting.knowledge.discoveredSchematics.begin(),
+                    recipeSession.state().crafting.knowledge.discoveredSchematics.end(),
+                    "iron_blade") ==
+                    recipeSession.state().crafting.knowledge.discoveredSchematics.end(),
+                "recipes learned after the checkpoint do not survive ordinary death");
+            check(terra::systems::SaveManager::SchemaVersion == 32,
+                "save schema advanced to 32 for checkpoint crafting");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

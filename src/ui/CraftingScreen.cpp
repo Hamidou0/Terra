@@ -65,6 +65,7 @@ std::string CraftingScreen::requestSignature(const app::GameSession& session) co
     source << (domainIndex_ == 0 ? "alchemy" : "forging") << '|' << (freeCraft_ ? 1 : 0)
            << '|' << schematicIndex_;
     for (const auto& [id, quantity] : quantities_) source << '|' << id << ':' << quantity;
+    for (const auto& [id, placement] : placements_) source << "|place:" << id << ':' << placement;
     for (std::size_t index = 0; index < operations_.size(); ++index) {
         source << '|' << operations_[index] << ':'
                << (index < operationAmounts_.size() ? operationAmounts_[index] : 0);
@@ -127,8 +128,15 @@ core::CraftRequest CraftingScreen::buildRequest(const app::GameSession& session)
     }
     for (const auto& material : session.data().crafting().materials()) {
         const auto it = quantities_.find(material.id);
-        if (it != quantities_.end() && it->second > 0)
-            request.lots.push_back({material.id, static_cast<double>(it->second)});
+        if (it != quantities_.end() && it->second > 0) {
+            core::MaterialLot lot;
+            lot.materialId = material.id;
+            lot.quantity = static_cast<double>(it->second);
+            const auto placementIt = placements_.find(material.id);
+            lot.placement = placementIt == placements_.end()
+                ? 5000.0 : static_cast<double>(placementIt->second);
+            request.lots.push_back(lot);
+        }
     }
     request.plan.operations = operations_;
     request.plan.operationAmounts.clear();
@@ -272,6 +280,12 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
         quantity = std::clamp(quantity, 0, owned);
         ImGui::InputInt(("##qty-" + material.id).c_str(), &quantity, 1, 5);
         quantity = std::clamp(quantity, 0, owned);
+        int& placement = placements_[material.id];
+        if (placement <= 0) placement = 5000;
+        ImGui::SetNextItemWidth(90.0f);
+        ImGui::SliderInt(("##place-" + material.id).c_str(), &placement, 1, 10000);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Timeline placement (1-10000): %d", placement);
         ImGui::TableNextColumn();
         if (!showMaterialProperties_ || !known) {
             ImGui::TextDisabled("%s", showMaterialProperties_ ? "Unknown" : "Hidden");

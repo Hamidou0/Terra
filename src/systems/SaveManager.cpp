@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV31ToV32(json& root) {
+    // Version 32 adds the checkpoint crafting snapshot and plot soil
+    // quality. Parsing defaults both for older saves.
+    (void)root;
+}
+
 void migrateV30ToV31(json& root) {
     // Version 31 adds utility-skill proficiency and site chest lock levels.
     // Parsing defaults both to empty/unlocked for older saves.
@@ -527,6 +533,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 28: migrateV28ToV29(root); break;
             case 29: migrateV29ToV30(root); break;
             case 30: migrateV30ToV31(root); break;
+            case 31: migrateV31ToV32(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1607,8 +1614,10 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"activeRoomIndex", state.activeRoomIndex},
             {"checkpoint", [&state] {
                 json checkpoint = {{"has", state.checkpoint.has}};
-                if (state.checkpoint.has)
+                if (state.checkpoint.has) {
                     checkpoint["character"] = toJson(state.checkpoint.character);
+                    checkpoint["crafting"] = toJson(state.checkpoint.crafting);
+                }
                 return checkpoint;
             }()},
             {"verboseCombatLog", state.verboseCombatLog},
@@ -1634,7 +1643,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                     plots[key] = {{"cropItemId", plot.cropItemId},
                         {"seedItemId", plot.seedItemId}, {"plantedDay", plot.plantedDay},
                         {"readyDay", plot.readyDay}, {"wateredDay", plot.wateredDay},
-                        {"tendCount", plot.tendCount}};
+                        {"tendCount", plot.tendCount},
+                        {"soilQuality", plot.soilQuality}};
                 return plots;
             }()},
             {"lastTournamentDay", state.lastTournamentDay},
@@ -1770,6 +1780,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             loaded.checkpoint.has = checkpoint.value("has", false);
             if (loaded.checkpoint.has && checkpoint.contains("character"))
                 loaded.checkpoint.character = characterFromJson(checkpoint.at("character"));
+            if (loaded.checkpoint.has && checkpoint.contains("crafting"))
+                loaded.checkpoint.crafting = craftingFromJson(checkpoint.at("crafting"));
         }
         if (root.contains("discoveredSites")) {
             for (const auto& siteJson : root.at("discoveredSites")) {
@@ -1885,6 +1897,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 plot.readyDay = plotJson.value("readyDay", 0LL);
                 plot.wateredDay = plotJson.value("wateredDay", -1LL);
                 plot.tendCount = std::max(0, plotJson.value("tendCount", 0));
+                plot.soilQuality = plotJson.value("soilQuality", 1.0);
                 loaded.farmPlots[key] = plot;
             }
         }

@@ -86,17 +86,37 @@ bool CraftingEngine::buildBatch(const std::vector<core::MaterialLot>& lots, core
         return false;
     }
 
+    for (const auto& lot : lots) {
+        if (!std::isfinite(lot.placement) || lot.placement < 1.0 || lot.placement > 10000.0) {
+            error = "Material placement must be between 1 and 10000";
+            return false;
+        }
+    }
     std::vector<core::MaterialLot> sorted = lots;
     std::sort(sorted.begin(), sorted.end(), [](const auto& left, const auto& right) {
         if (left.materialId != right.materialId) return left.materialId < right.materialId;
         return left.quantity < right.quantity;
     });
     // Merge duplicate entries so duplicate input order cannot change results.
+    // Placement merges as the quantity-weighted average (Phase K timeline).
     std::vector<core::MaterialLot> merged;
     for (const auto& lot : sorted) {
-        if (!merged.empty() && merged.back().materialId == lot.materialId) merged.back().quantity += lot.quantity;
-        else merged.push_back(lot);
+        if (!merged.empty() && merged.back().materialId == lot.materialId) {
+            auto& back = merged.back();
+            const double total = back.quantity + lot.quantity;
+            if (total > 0.0)
+                back.placement = (back.placement * back.quantity +
+                    lot.placement * lot.quantity) / total;
+            back.quantity = total;
+        } else merged.push_back(lot);
     }
+    // Timeline order: earlier placements enter the batch first.
+    std::vector<core::MaterialLot> ordered = merged;
+    std::stable_sort(ordered.begin(), ordered.end(),
+        [](const auto& left, const auto& right) {
+            if (left.placement != right.placement) return left.placement < right.placement;
+            return left.materialId < right.materialId;
+        });
 
     core::Batch combined;
     combined.lots = merged;
@@ -111,7 +131,7 @@ bool CraftingEngine::buildBatch(const std::vector<core::MaterialLot>& lots, core
     std::set<std::string> tags;
     std::set<std::string> roles;
 
-    for (const auto& lot : merged) {
+    for (const auto& lot : ordered) {
         if (lot.quantity <= 0.0 || !std::isfinite(lot.quantity)) {
             error = "Material quantity must be positive: " + lot.materialId;
             return false;
@@ -468,10 +488,12 @@ std::string CraftingEngine::fingerprint(const core::Batch& batch,
     source << std::fixed << std::setprecision(4) << "evaluator:" << registry_.balance().evaluatorVersion;
     std::vector<core::MaterialLot> lots = batch.lots;
     std::sort(lots.begin(), lots.end(), [](const auto& left, const auto& right) {
+        if (left.placement != right.placement) return left.placement < right.placement;
         if (left.materialId != right.materialId) return left.materialId < right.materialId;
         return left.quantity < right.quantity;
     });
-    for (const auto& lot : lots) source << "|lot:" << lot.materialId << ':' << lot.quantity;
+    for (const auto& lot : lots)
+        source << "|lot:" << lot.materialId << ':' << lot.quantity << ':' << lot.placement;
     source << "|quality:" << batch.quality.purity << ':' << batch.quality.maturity << ':'
            << batch.quality.contamination << ':' << batch.quality.moisture << ':'
            << batch.quality.damage << ':' << batch.quality.structuralIntegrity << ':'

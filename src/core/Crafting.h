@@ -48,6 +48,9 @@ struct MaterialProfile {
 struct MaterialLot {
     std::string materialId;
     double quantity{1.0};
+    // Timeline placement 1..10000 (Phase K): earlier placements enter the
+    // batch first; affects evaluation order and the batch fingerprint.
+    double placement{5000.0};
 };
 
 struct TraitDefinition {

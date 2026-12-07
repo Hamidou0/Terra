@@ -108,7 +108,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     updateNpcLocations();
     needsEngine_.refreshCondition(state_.character);
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
-    state_.checkpoint = {true, state_.character};
+    state_.checkpoint = {true, state_.character, state_.crafting};
     recordEncounteredMaterials();
     recordEvent(core::DomainEventType::CharacterCreated,
         state_.character.name + " begins a new journey as a " + state_.character.subraceName + ".");
@@ -3291,8 +3291,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 const long long season = dayOfYear / 90;
                 const double seasonFactor = season == 0 ? 0.8 : season == 1 ? 1.0 :
                     season == 2 ? 1.0 : 1.5;
+                plot.soilQuality = std::clamp(0.8 + currentAmbientDensity() * 0.15 +
+                    rng_.nextDouble() * 0.3, 0.5, 1.5);
                 const long long growth = std::max(1LL,
-                    static_cast<long long>(std::ceil(rule->days * seasonFactor)));
+                    static_cast<long long>(std::ceil(
+                        rule->days * seasonFactor / plot.soilQuality)));
                 plot.cropItemId = rule->crop;
                 plot.seedItemId = rule->seed;
                 plot.plantedDay = state_.world.day;
@@ -3516,7 +3519,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.currentLocationId.clear();
             advanceHours(0.25);
             updateNpcLocations();
-            state_.checkpoint = {true, character()};
+            state_.checkpoint = {true, character(), state_.crafting};
             result.success = true;
             result.message += " You arrive in " + destination->name + ".";
             recordEvent(core::DomainEventType::World, result.message);
@@ -3582,7 +3585,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
             result.success = true;
-            state_.checkpoint = {true, character()};
+            state_.checkpoint = {true, character(), state_.crafting};
             result.message = "Traveled to " + (town ? town->name : state_.currentTownId) +
                 " in " + formatDurationMinutes(effectiveMinutes) + ".";
             recordEvent(core::DomainEventType::World, result.message);
@@ -4309,6 +4312,8 @@ core::CombatSkill GameSession::combatSkill(const core::Character& character,
                                            const registry::TechniqueDefinition& technique) const {
     auto skill = equipmentEngine_.applyWeapon(character,
         techniqueProgression_.combatSkill(character, technique));
+    skill.qiCost *= equipmentEngine_.runeQiCostFactor(character);
+    skill.speed += equipmentEngine_.runeSpeedBonus(character);
     return combatStyleEngine_.apply(character, technique, std::move(skill));
 }
 
@@ -5178,7 +5183,7 @@ bool GameSession::continueAsHeir() {
     state_.deathPending = false;
     state_.deathCause.clear();
     state_.pendingHeirId.clear();
-    state_.checkpoint = {true, state_.character};
+    state_.checkpoint = {true, state_.character, state_.crafting};
     ensureInventoryInstances();
     needsEngine_.refreshCondition(state_.character);
     recordEvent(core::DomainEventType::World,
@@ -5194,6 +5199,9 @@ bool GameSession::restoreCheckpoint() {
     state_.deathCause.clear();
     state_.pendingHeirId.clear();
     state_.character = state_.checkpoint.character;
+    // Remembered-information catalog (Phase K): recipes follow the
+    // checkpoint; world knowledge (sites, visited ground) persists.
+    state_.crafting = state_.checkpoint.crafting;
     state_.activity = core::ActivityState{};
     ensureInventoryInstances();
     needsEngine_.refreshCondition(state_.character);
