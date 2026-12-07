@@ -2,6 +2,7 @@
 
 #include "systems/LootEngine.h"
 #include "systems/NpcSimulationEngine.h"
+#include "systems/SocietyEngine.h"
 #include "systems/SaveManager.h"
 
 #include <algorithm>
@@ -1690,6 +1691,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = "Bought " + definition.name + " from " +
                 npcIt->character.name + ".";
             recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::ToggleAffiliationConcealment: {
+            for (auto& membership : character().society.memberships) {
+                if (membership.organizationId != command.targetId) continue;
+                membership.affiliationConcealed = !membership.affiliationConcealed;
+                result.success = true;
+                result.message = membership.affiliationConcealed
+                    ? "You keep your affiliation hidden."
+                    : "You openly acknowledge your affiliation.";
+                recordEvent(core::DomainEventType::Custom, result.message);
+                return result;
+            }
+            result.message = "You do not belong to that organization.";
             return result;
         }
         case core::CommandType::BuyLivestock: {
@@ -5348,6 +5363,21 @@ std::string GameSession::talkToNpc(const std::string& npcId, const std::string& 
                 text += "; married to " + spouse->character.name;
         } else if (npc->spouseId == "player") {
             text += "; married to you";
+        }
+        // Sharp-eyed counterparties may see through concealed affiliations.
+        {
+            const double observerDiscover =
+                perceptionEngine_.discoverScore(npc->character);
+            for (const auto& membership : state_.character.society.memberships) {
+                if (!membership.affiliationConcealed) continue;
+                const double concealment = 20.0 + membership.loyalty * 2.0;
+                if (systems::SocietyEngine::isAffiliationKnown(membership, false, false,
+                        observerDiscover, concealment)) {
+                    text += ". " + npc->character.name +
+                        " eyes you knowingly; your hidden affiliation shows through";
+                    break;
+                }
+            }
         }
         text += ".";
         return text;

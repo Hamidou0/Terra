@@ -2291,11 +2291,39 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
         const auto membership = std::find_if(character.society.memberships.begin(),
             character.society.memberships.end(),
             [&organization](const auto& entry) { return entry.organizationId == organization.id; });
-        if (membership != character.society.memberships.end())
-            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.6f, 1.0f), "Member â€” rank %s",
+        if (membership != character.society.memberships.end()) {
+            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.6f, 1.0f), "Member, rank %s",
                 membership->rankId.c_str());
+            ImGui::TextDisabled("Service %.1f | Reputation %.1f | Contribution %.1f | Loyalty %.1f%s",
+                membership->service, membership->reputation,
+                membership->contribution, membership->loyalty,
+                membership->affiliationConcealed ? " | concealed" : "");
+            ImGui::PushID(organization.id.c_str());
+            if (ImGui::SmallButton(membership->affiliationConcealed
+                    ? "Acknowledge openly" : "Conceal affiliation")) {
+                core::Command command;
+                command.type = core::CommandType::ToggleAffiliationConcealment;
+                command.targetId = organization.id;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::PopID();
+        }
         else
             ImGui::TextDisabled("Not a member.");
+        if (const auto relIt = state.organizationRelations.find(organization.id);
+            relIt != state.organizationRelations.end()) {
+            for (const auto& other : data.organizations()) {
+                if (other.id == organization.id) continue;
+                const auto scoreIt = relIt->second.find(other.id);
+                if (scoreIt == relIt->second.end()) continue;
+                ImGui::TextDisabled("Relations with %s: %d (%s)", other.name.c_str(),
+                    scoreIt->second,
+                    scoreIt->second <= -30 ? "rival" :
+                    scoreIt->second < 0 ? "strained" :
+                    scoreIt->second < 30 ? "neutral" : "allied");
+            }
+        }
     }
     endScrollableContent();
 }

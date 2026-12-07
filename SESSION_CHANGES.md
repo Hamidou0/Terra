@@ -1121,3 +1121,10 @@ This file records the changes made during the current implementation session so 
 - Named townsfolk are interactable from the World people panel: Talk topics (greeting/dialogue, rumors from the live town pulse, directions with road times, person summary, teleport-token holdings), item gifts that earn favor, marriage, buying held items (including teleport tokens ahead of Phase I), and lethal attack.
 - New `AttackNpc` command resolves through the shared auto-bout machinery. Killing a heavily simulated named NPC leaves their **full inventory** (stacks with instance ids/durability, equipped gear, gold and spirit stones) as a loot pile and raises notoriety; background NPCs drop standard deterministic role-table loot (traveler/patrol/caravan/rogue tables) with a rare surprise item. Defeat leaves an injury and gold loss. Dead NPCs now stay dead across town reconciliation and save/loads (the unconditional `alive = true` reset was removed).
 - New `BuyNpcItem` command transfers one held item at a favor-discounted markup. Save schema unchanged (28-era fields reused; schema remains 29 from Phase F).
+
+## 132. Organizations depth (remaining-tracker run phase G)
+
+- Membership ranks now advance from contribution thresholds (`SocietyEngine::refreshRanks`, invoked on quest turn-in alongside the existing split service/reputation/contribution/loyalty ledger updates).
+- Organization relations (-100 rival .. 100 allied, symmetric) drift monthly in the town pulse and persist in save schema v30.
+- Affiliations can be concealed (`ToggleAffiliationConcealment`); detection now uses a threshold model — witnesses/records always reveal, overwhelming perception (Discover score vs loyalty-scaled concealment, doubled when concealed) sees through. Sharp-eyed NPCs remark on it when talked to (`person` topic).
+- The Organizations tab shows ledger values, concealment state with a toggle button, and relation standings per organization.

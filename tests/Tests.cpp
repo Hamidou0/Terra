@@ -20,6 +20,7 @@
 #include "systems/NeedsEngine.h"
 #include "systems/PerceptionEngine.h"
 #include "systems/SaveManager.h"
+#include "systems/SocietyEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 #include "systems/TownPulseEngine.h"
@@ -4423,8 +4424,8 @@ int main() {
                     coupleChild = true;
             }
             check(coupleChild, "married couples bear children with recorded parentage");
-            check(terra::systems::SaveManager::SchemaVersion == 29,
-                "save schema advanced to 29 for families");
+            check(terra::systems::SaveManager::SchemaVersion >= 29,
+                "save schema covers families");
         }
 
         // NPC interaction & death loot (phase N): talk, gifts, full named
@@ -4513,6 +4514,57 @@ int main() {
                     npcInteraction.state().pendingLoot.active &&
                     !npcInteraction.state().pendingLoot.entries.empty(),
                 "background npc drops standard deterministic loot");
+        }
+
+        // Organizations (phase G): contribution ranks, concealment and
+        // detection, relation drift, split ledgers.
+        {
+            auto memberChar = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 17001);
+            terra::core::OrganizationMembership membership;
+            membership.organizationId = "azure_cloud_sect";
+            membership.type = terra::core::OrganizationType::Sect;
+            membership.contribution = 150.0;
+            memberChar.society.memberships.push_back(membership);
+            terra::systems::SocietyEngine::refreshRanks(data, memberChar);
+            check(memberChar.society.memberships.front().rankId == "core_disciple",
+                "contribution thresholds promote organization rank");
+            terra::app::GameSession orgSession(data, fixture.items, fixture.balance);
+            orgSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 17002));
+            orgSession.character().society.memberships.push_back(membership);
+            terra::core::Command conceal;
+            conceal.type = terra::core::CommandType::ToggleAffiliationConcealment;
+            conceal.targetId = "azure_cloud_sect";
+            check(orgSession.execute(conceal).success &&
+                    orgSession.character().society.memberships.front().affiliationConcealed,
+                "affiliation concealment toggles on");
+            std::string sharpNpcId;
+            for (auto& npc : orgSession.state().world.npcs) {
+                if (npc.settlementId == "green_river_town" && npc.alive) {
+                    npc.character.attributes["insight"].value = 60.0;
+                    npc.character.attributes["divine_sense"].value = 60.0;
+                    sharpNpcId = npc.persistentId;
+                    break;
+                }
+            }
+            check(!orgSession.talkToNpc(sharpNpcId, "person").empty() &&
+                    orgSession.talkToNpc(sharpNpcId, "person").find("knowingly") !=
+                        std::string::npos,
+                "sharp-eyed npc sees through concealed affiliation");
+            orgSession.state().world.day = 29;
+            terra::core::Command passDay;
+            passDay.type = terra::core::CommandType::AdvanceDay;
+            orgSession.execute(passDay);
+            bool drifted = false;
+            for (const auto& [orgA, relations] : orgSession.state().organizationRelations)
+                for (const auto& [orgB, score] : relations) {
+                    (void)orgB;
+                    if (score != 0) drifted = true;
+                }
+            check(drifted, "organization relations drift monthly");
+            check(terra::systems::SaveManager::SchemaVersion == 30,
+                "save schema advanced to 30 for organization relations");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

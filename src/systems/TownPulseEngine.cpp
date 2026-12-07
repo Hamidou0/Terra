@@ -229,6 +229,20 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             }
         }
     }
+    // Organization relations drift monthly (seeded, bounded).
+    if (day > 0 && day % 30 == 0) {
+        const auto& orgs = data_.organizations();
+        for (std::size_t i = 0; i < orgs.size(); ++i) {
+            for (std::size_t j = i + 1; j < orgs.size(); ++j) {
+                auto rng = rngFor(day, orgs[i].id + "|" + orgs[j].id, 71);
+                const int drift = std::uniform_int_distribution<int>(-3, 3)(rng);
+                const int current = state.organizationRelations[orgs[i].id][orgs[j].id];
+                const int next = std::clamp(current + drift, -100, 100);
+                state.organizationRelations[orgs[i].id][orgs[j].id] = next;
+                state.organizationRelations[orgs[j].id][orgs[i].id] = next;
+            }
+        }
+    }
     if (day > 0 && day % 30 == 0) {
         const auto& towns = data_.towns();
         for (std::size_t townIndex = 0; townIndex < towns.size(); ++townIndex) {

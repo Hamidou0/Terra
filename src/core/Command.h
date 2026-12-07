@@ -51,6 +51,7 @@ enum class CommandType {
     WriteWill,
     AttackNpc,
     BuyNpcItem,
+    ToggleAffiliationConcealment,
     Eat,
     BuyItem,
     SellItem,

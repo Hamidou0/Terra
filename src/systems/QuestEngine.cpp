@@ -1,5 +1,7 @@
 #include "QuestEngine.h"
 
+#include "systems/SocietyEngine.h"
+
 #include <algorithm>
 
 namespace terra::systems {
@@ -137,6 +139,7 @@ bool QuestEngine::turnIn(core::GameState& state, const registry::QuestDefinition
             membership.contribution += rewards.contribution;
             membership.loyalty += rewards.loyalty;
         }
+        SocietyEngine::refreshRanks(data_, state.character);
     }
     if (!rewards.favorNpcId.empty() && rewards.favor != 0)
         state.npcFavor[rewards.favorNpcId] += rewards.favor;

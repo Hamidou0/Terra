@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV29ToV30(json& root) {
+    // Version 30 adds organization relations. Parsing defaults an absent
+    // map to empty for older saves.
+    (void)root;
+}
+
 void migrateV28ToV29(json& root) {
     // Version 29 adds family links (spouse/parents/goals on NPCs, spouse/
     // children/will on characters). Parsing defaults them empty.
@@ -513,6 +519,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 26: migrateV26ToV27(root); break;
             case 27: migrateV27ToV28(root); break;
             case 28: migrateV28ToV29(root); break;
+            case 29: migrateV29ToV30(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1604,6 +1611,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"organizationTaskPostings", organizationTaskPostings},
             {"organizationTasksPostedDay", state.organizationTasksPostedDay},
             {"npcFavor", state.npcFavor},
+            {"organizationRelations", state.organizationRelations},
             {"currentLocationId", state.currentLocationId},
             {"discoveryLastDay", state.discoveryLastDay},
             {"nodeHarvests", state.nodeHarvests},
@@ -1840,6 +1848,10 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.organizationTasksPostedDay = root.value("organizationTasksPostedDay", 0LL);
         if (root.contains("npcFavor"))
             loaded.npcFavor = root.at("npcFavor").get<std::unordered_map<std::string, int>>();
+        if (root.contains("organizationRelations"))
+            loaded.organizationRelations = root.at("organizationRelations")
+                .get<std::unordered_map<std::string,
+                    std::unordered_map<std::string, int>>>();
         loaded.currentLocationId = root.value("currentLocationId", std::string{});
         if (root.contains("discoveryLastDay"))
             loaded.discoveryLastDay = root.at("discoveryLastDay")

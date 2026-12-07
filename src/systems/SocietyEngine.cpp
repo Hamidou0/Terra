@@ -30,11 +30,34 @@ void SocietyEngine::recordRelationshipEvent(terra::core::SocialProfile& profile,
     found->rememberedEvents.push_back(event);
 }
 
+void SocietyEngine::refreshRanks(const registry::GameDataRegistry& data,
+                                 terra::core::Character& character) {
+    for (auto& membership : character.society.memberships) {
+        const registry::OrganizationDefinition* organization = nullptr;
+        for (const auto& candidate : data.organizations())
+            if (candidate.id == membership.organizationId) organization = &candidate;
+        if (organization == nullptr) continue;
+        std::string bestRank = membership.rankId;
+        double bestMinimum = -1.0;
+        for (const auto& rank : organization->ranks) {
+            if (rank.minimumContribution <= membership.contribution &&
+                rank.minimumContribution > bestMinimum) {
+                bestMinimum = rank.minimumContribution;
+                bestRank = rank.id;
+            }
+        }
+        if (!bestRank.empty()) membership.rankId = bestRank;
+    }
+}
+
 bool SocietyEngine::isAffiliationKnown(const terra::core::OrganizationMembership& membership,
                                       bool witnessed, bool recordFound, double observerDiscover,
                                       double concealmentStrength) {
     if (witnessed || recordFound) return true;
-    return observerDiscover > concealmentStrength && !membership.affiliationConcealed;
+    // Concealment raises the bar; overwhelming perception still sees through.
+    const double threshold = membership.affiliationConcealed
+        ? concealmentStrength * 2.0 : concealmentStrength;
+    return observerDiscover > threshold;
 }
 
 } // namespace terra::systems
