@@ -182,6 +182,12 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
             combatant.anatomyTargetDamageMultiplier[id] = definition->targetingDamageMultiplier;
             combatant.anatomyTargetHitChance[id] = definition->targetingHitChance;
             combatant.anatomyTargetSpeedMultiplier[id] = definition->targetingSpeedMultiplier;
+            const double condition = node.maximumIntegrity > 0.0
+                ? std::clamp(node.integrity / node.maximumIntegrity, 0.0, 1.0) : 0.0;
+            combatant.specialEvadeBonus += definition->specialEvadeBonus * condition;
+            combatant.specialParryBonus += definition->specialParryBonus * condition;
+            combatant.specialSoulDefenseBonus +=
+                definition->specialSoulDefenseBonus * condition;
         }
     }
     if (combatant.anatomyHealth.empty()) {

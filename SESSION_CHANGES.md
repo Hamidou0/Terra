@@ -1143,3 +1143,10 @@ This file records the changes made during the current implementation session so 
 - Long roads gain generated waystation stops at load (both directions, ~1 day legs on the week road and 5 day legs beyond), placed along the road line on an expanded 25×19 grid travel map. Journeys hop stop-to-stop using cumulative segment accounting; direct walks longer than the longest leg (5 days) are refused with a stop-to-stop/formation message. No new save fields (existing road-segment state; schema remains 31).
 - Teleport formations at Stonebridge and Azure: `UseTeleportFormation` with three access routes — held teleport tokens (attuned per destination, consumed; seeded with formation-keeper NPCs and sold at Azure's spirit market), organization member slots (half price from the second rank up), or the premium public pad (double). Arrival sets a checkpoint like road travel.
 - Cloudstep's tier change keeps its exchange/private-vendor character under the new small-town tier definition; public station tiers now key off tier index ≥3 for the top grade.
+
+## 135. Combat completion (remaining-tracker run phase J)
+
+- Momentum flip streaks: sign-flipping momentum deltas build a streak that adds damage (both resolution paths); consecutive successful defenses build poise that adds to body/soul defense until a hit lands.
+- Unique anatomy special functions are data-driven: wings/tail grant condition-scaled evade bonuses, horns a parry bonus, and the third eye soul defense, accumulated into combatants at creation.
+- Predictive-lite AI: Tactical/Genius now read the rival's last technique (Sparring passes it) and weight guards/interrupts accordingly; Novice/Trained unchanged.
+- The two-turn regression action lock is now consumed by auto-bouts as well as Sparring. Technique data with a `cooldown` field is rejected at load — balance stays speed/cost/stagger only.

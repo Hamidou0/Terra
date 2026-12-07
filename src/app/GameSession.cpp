@@ -5323,11 +5323,21 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         auto& second = playerFirst ? opponentCombatant : playerCombatant;
         core::Character& firstOwner = playerFirst ? playerCopy : opponentCharacter;
         core::Character& secondOwner = playerFirst ? opponentCharacter : playerCopy;
-        if (const auto skill = bestSkill(firstOwner, first))
-            combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
+        // Regression action lock: locked fighters lose their attack this round.
+        const auto lockedOut = [](core::Character& owner) {
+            if (owner.cultivation.pendingActionLockTurns <= 0) return false;
+            --owner.cultivation.pendingActionLockTurns;
+            return true;
+        };
+        if (!lockedOut(firstOwner)) {
+            if (const auto skill = bestSkill(firstOwner, first))
+                combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
+        }
         if (defeated(second)) break;
-        if (const auto skill = bestSkill(secondOwner, second))
-            combat_.useOffensiveSkill(second, first, *skill, core::CombatAction::Endure);
+        if (!lockedOut(secondOwner)) {
+            if (const auto skill = bestSkill(secondOwner, second))
+                combat_.useOffensiveSkill(second, first, *skill, core::CombatAction::Endure);
+        }
         if (defeated(first)) break;
         combat_.restoreQiAfterRound(playerCombatant, playerCopy.cultivation.maximumQi);
         combat_.restoreQiAfterRound(opponentCombatant, opponentCharacter.cultivation.maximumQi);
@@ -5340,6 +5350,8 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
             "viper_bite", "Viper venom burns through your blood.");
     // Persist the player's remaining stamina; it regenerates with world time.
     character().currentPhysicalStamina = playerCombatant.physicalStamina;
+    character().cultivation.pendingActionLockTurns =
+        playerCopy.cultivation.pendingActionLockTurns;
     return !defeated(playerCombatant) && defeated(opponentCombatant);
 }
 

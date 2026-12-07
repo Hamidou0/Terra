@@ -1,21 +1,219 @@
-{
-  "schemaVersion": 1,
-  "nodes": [
-    { "id": "head", "name": "Head", "category": "vital", "weight": 2.0, "critical": true, "targetingFactor": 0.55, "targetingDamageMultiplier": 1.25, "targetingHitChance": 0.15, "targetingSpeedMultiplier": 0.65, "effects": { "physicalHp": -0.90, "attackSpeed": -0.15 } },
-    { "id": "torso", "name": "Torso", "category": "body", "weight": 3.0, "targetingFactor": 0.35, "targetingDamageMultiplier": 1.00, "targetingHitChance": 0.20, "targetingSpeedMultiplier": 0.75, "effects": {} },
-    { "id": "heart", "name": "Heart", "category": "vital", "weight": 1.0, "critical": true, "protectedByTorso": true, "targetingFactor": 0.45, "targetingDamageMultiplier": 1.50, "targetingSpeedMultiplier": 0.60, "effects": { "physicalHp": -0.80 } },
-    { "id": "lungs", "name": "Lungs", "category": "vital", "weight": 1.0, "critical": true, "protectedByTorso": true, "targetingFactor": 0.55, "targetingDamageMultiplier": 1.20, "targetingSpeedMultiplier": 0.70, "effects": { "physicalHp": -0.40, "movementSpeed": -0.20 } },
-    { "id": "lower_dantian", "name": "Lower Dantian", "category": "cultivation", "weight": 1.0, "critical": true, "protectedByTorso": true, "targetingFactor": 0.65, "targetingDamageMultiplier": 1.20, "targetingSpeedMultiplier": 0.75, "effects": { "qiRecovery": -0.30, "physicalHp": -0.10 } },
-    { "id": "central_dantian", "name": "Central Dantian", "category": "cultivation", "weight": 1.0, "protectedByTorso": true, "targetingFactor": 0.70, "targetingDamageMultiplier": 1.10, "targetingSpeedMultiplier": 0.80, "effects": { "qiRecovery": -0.30 } },
-    { "id": "left_arm", "name": "Left Arm", "category": "limb", "weight": 0.5, "targetingFactor": 0.95, "targetingDamageMultiplier": 1.00, "targetingSpeedMultiplier": 1.00, "effects": { "attackSpeed": -0.20, "bodyDefense": -0.10 } },
-    { "id": "right_arm", "name": "Right Arm", "category": "limb", "weight": 0.5, "targetingFactor": 0.95, "targetingDamageMultiplier": 1.00, "targetingSpeedMultiplier": 1.00, "effects": { "attackSpeed": -0.20, "bodyDefense": -0.10 } },
-    { "id": "left_leg", "name": "Left Leg", "category": "limb", "weight": 0.5, "targetingFactor": 0.90, "targetingDamageMultiplier": 0.95, "targetingSpeedMultiplier": 0.95, "effects": { "movementSpeed": -0.40 } },
-    { "id": "right_leg", "name": "Right Leg", "category": "limb", "weight": 0.5, "targetingFactor": 0.90, "targetingDamageMultiplier": 0.95, "targetingSpeedMultiplier": 0.95, "effects": { "movementSpeed": -0.40 } },
-    { "id": "meridians", "name": "Meridians", "category": "cultivation", "weight": 0.5, "targetingFactor": 0.75, "targetingDamageMultiplier": 1.00, "targetingSpeedMultiplier": 0.80, "effects": { "qiRecovery": -0.60 } },
-    { "id": "soul_sea", "name": "Soul Sea", "category": "soul", "weight": 0.5, "soul": true, "targetingFactor": 0.50, "targetingDamageMultiplier": 1.30, "targetingSpeedMultiplier": 1.00, "effects": { "soulHp": -0.90, "soulDefense": -0.40 } },
-    { "id": "tail", "name": "Tail", "category": "species", "weight": 0.25, "targetingFactor": 0.90, "targetingDamageMultiplier": 0.90, "targetingSpeedMultiplier": 0.95, "effects": { "movementSpeed": -0.10 } },
-    { "id": "wings", "name": "Wings", "category": "species", "weight": 0.5, "targetingFactor": 0.85, "targetingDamageMultiplier": 0.95, "targetingSpeedMultiplier": 0.90, "effects": { "movementSpeed": -0.30 } },
-    { "id": "horns", "name": "Horns", "category": "species", "weight": 0.5, "targetingFactor": 0.85, "targetingDamageMultiplier": 0.95, "targetingSpeedMultiplier": 0.95, "effects": { "physicalHp": -0.05 } },
-    { "id": "third_eye", "name": "Third Eye", "category": "species", "weight": 0.25, "soul": true, "targetingFactor": 0.45, "targetingDamageMultiplier": 1.20, "targetingSpeedMultiplier": 1.00, "effects": { "soulDefense": -0.20 } }
-  ]
+﻿{
+    "schemaVersion":  1,
+    "nodes":  [
+                  {
+                      "id":  "head",
+                      "name":  "Head",
+                      "category":  "vital",
+                      "weight":  2.0,
+                      "critical":  true,
+                      "targetingFactor":  0.55,
+                      "targetingDamageMultiplier":  1.25,
+                      "targetingHitChance":  0.15,
+                      "targetingSpeedMultiplier":  0.65,
+                      "effects":  {
+                                      "physicalHp":  -0.90,
+                                      "attackSpeed":  -0.15
+                                  }
+                  },
+                  {
+                      "id":  "torso",
+                      "name":  "Torso",
+                      "category":  "body",
+                      "weight":  3.0,
+                      "targetingFactor":  0.35,
+                      "targetingDamageMultiplier":  1.00,
+                      "targetingHitChance":  0.20,
+                      "targetingSpeedMultiplier":  0.75,
+                      "effects":  {
+
+                                  }
+                  },
+                  {
+                      "id":  "heart",
+                      "name":  "Heart",
+                      "category":  "vital",
+                      "weight":  1.0,
+                      "critical":  true,
+                      "protectedByTorso":  true,
+                      "targetingFactor":  0.45,
+                      "targetingDamageMultiplier":  1.50,
+                      "targetingSpeedMultiplier":  0.60,
+                      "effects":  {
+                                      "physicalHp":  -0.80
+                                  }
+                  },
+                  {
+                      "id":  "lungs",
+                      "name":  "Lungs",
+                      "category":  "vital",
+                      "weight":  1.0,
+                      "critical":  true,
+                      "protectedByTorso":  true,
+                      "targetingFactor":  0.55,
+                      "targetingDamageMultiplier":  1.20,
+                      "targetingSpeedMultiplier":  0.70,
+                      "effects":  {
+                                      "physicalHp":  -0.40,
+                                      "movementSpeed":  -0.20
+                                  }
+                  },
+                  {
+                      "id":  "lower_dantian",
+                      "name":  "Lower Dantian",
+                      "category":  "cultivation",
+                      "weight":  1.0,
+                      "critical":  true,
+                      "protectedByTorso":  true,
+                      "targetingFactor":  0.65,
+                      "targetingDamageMultiplier":  1.20,
+                      "targetingSpeedMultiplier":  0.75,
+                      "effects":  {
+                                      "qiRecovery":  -0.30,
+                                      "physicalHp":  -0.10
+                                  }
+                  },
+                  {
+                      "id":  "central_dantian",
+                      "name":  "Central Dantian",
+                      "category":  "cultivation",
+                      "weight":  1.0,
+                      "protectedByTorso":  true,
+                      "targetingFactor":  0.70,
+                      "targetingDamageMultiplier":  1.10,
+                      "targetingSpeedMultiplier":  0.80,
+                      "effects":  {
+                                      "qiRecovery":  -0.30
+                                  }
+                  },
+                  {
+                      "id":  "left_arm",
+                      "name":  "Left Arm",
+                      "category":  "limb",
+                      "weight":  0.5,
+                      "targetingFactor":  0.95,
+                      "targetingDamageMultiplier":  1.00,
+                      "targetingSpeedMultiplier":  1.00,
+                      "effects":  {
+                                      "attackSpeed":  -0.20,
+                                      "bodyDefense":  -0.10
+                                  }
+                  },
+                  {
+                      "id":  "right_arm",
+                      "name":  "Right Arm",
+                      "category":  "limb",
+                      "weight":  0.5,
+                      "targetingFactor":  0.95,
+                      "targetingDamageMultiplier":  1.00,
+                      "targetingSpeedMultiplier":  1.00,
+                      "effects":  {
+                                      "attackSpeed":  -0.20,
+                                      "bodyDefense":  -0.10
+                                  }
+                  },
+                  {
+                      "id":  "left_leg",
+                      "name":  "Left Leg",
+                      "category":  "limb",
+                      "weight":  0.5,
+                      "targetingFactor":  0.90,
+                      "targetingDamageMultiplier":  0.95,
+                      "targetingSpeedMultiplier":  0.95,
+                      "effects":  {
+                                      "movementSpeed":  -0.40
+                                  }
+                  },
+                  {
+                      "id":  "right_leg",
+                      "name":  "Right Leg",
+                      "category":  "limb",
+                      "weight":  0.5,
+                      "targetingFactor":  0.90,
+                      "targetingDamageMultiplier":  0.95,
+                      "targetingSpeedMultiplier":  0.95,
+                      "effects":  {
+                                      "movementSpeed":  -0.40
+                                  }
+                  },
+                  {
+                      "id":  "meridians",
+                      "name":  "Meridians",
+                      "category":  "cultivation",
+                      "weight":  0.5,
+                      "targetingFactor":  0.75,
+                      "targetingDamageMultiplier":  1.00,
+                      "targetingSpeedMultiplier":  0.80,
+                      "effects":  {
+                                      "qiRecovery":  -0.60
+                                  }
+                  },
+                  {
+                      "id":  "soul_sea",
+                      "name":  "Soul Sea",
+                      "category":  "soul",
+                      "weight":  0.5,
+                      "soul":  true,
+                      "targetingFactor":  0.50,
+                      "targetingDamageMultiplier":  1.30,
+                      "targetingSpeedMultiplier":  1.00,
+                      "effects":  {
+                                      "soulHp":  -0.90,
+                                      "soulDefense":  -0.40
+                                  }
+                  },
+                  {
+                      "id":  "tail",
+                      "name":  "Tail",
+                      "category":  "species",
+                      "weight":  0.25,
+                      "targetingFactor":  0.90,
+                      "targetingDamageMultiplier":  0.90,
+                      "targetingSpeedMultiplier":  0.95,
+                      "effects":  {
+                                      "movementSpeed":  -0.10
+                                  },
+                      "specialEvadeBonus":  0.05
+                  },
+                  {
+                      "id":  "wings",
+                      "name":  "Wings",
+                      "category":  "species",
+                      "weight":  0.5,
+                      "targetingFactor":  0.85,
+                      "targetingDamageMultiplier":  0.95,
+                      "targetingSpeedMultiplier":  0.90,
+                      "effects":  {
+                                      "movementSpeed":  -0.30
+                                  },
+                      "specialEvadeBonus":  0.15
+                  },
+                  {
+                      "id":  "horns",
+                      "name":  "Horns",
+                      "category":  "species",
+                      "weight":  0.5,
+                      "targetingFactor":  0.85,
+                      "targetingDamageMultiplier":  0.95,
+                      "targetingSpeedMultiplier":  0.95,
+                      "effects":  {
+                                      "physicalHp":  -0.05
+                                  },
+                      "specialParryBonus":  0.15
+                  },
+                  {
+                      "id":  "third_eye",
+                      "name":  "Third Eye",
+                      "category":  "species",
+                      "weight":  0.25,
+                      "soul":  true,
+                      "targetingFactor":  0.45,
+                      "targetingDamageMultiplier":  1.20,
+                      "targetingSpeedMultiplier":  1.00,
+                      "effects":  {
+                                      "soulDefense":  -0.20
+                                  },
+                      "specialSoulDefenseBonus":  2
+                  }
+              ]
 }

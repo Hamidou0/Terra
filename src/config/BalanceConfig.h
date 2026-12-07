@@ -448,6 +448,11 @@ struct CombatBalance {
     double torsoSpilloverMaxFraction{0.60};
     double torsoSpilloverChanceScale{0.50};
     double internalExposureChanceScale{0.80};
+    // Momentum flip streaks and consecutive-defense poise.
+    double momentumFlipBonusPerStreak{0.05};
+    int momentumFlipMaxStreak{5};
+    double consecutiveDefenseBonusPerTurn{0.5};
+    int consecutiveDefenseMaxTurns{5};
 };
 
 struct DerivedStatBalance {

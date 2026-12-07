@@ -15,7 +15,8 @@ double outputScore(const terra::core::CombatSkill& skill) {
 
 terra::core::CombatAIChoice CombatAIEngine::chooseAction(
         const std::vector<terra::core::CombatSkill>& skills,
-        terra::core::CombatAITier tier, double currentQi, double currentStamina) {
+        terra::core::CombatAITier tier, double currentQi, double currentStamina,
+        const terra::core::CombatSkill* opponentLastSkill) {
     std::vector<const terra::core::CombatSkill*> available;
     for (const auto& skill : skills) {
         if (skill.qiCost <= currentQi && skill.staminaCost <= currentStamina &&
@@ -49,6 +50,17 @@ terra::core::CombatAIChoice CombatAIEngine::chooseAction(
             if (lowResources && skill->defensive) score += 18.0;
             if (lowResources && (skill->qiCost > currentQi * 0.45 ||
                 skill->staminaCost > currentStamina * 0.45)) score -= 10.0;
+        }
+        // Predictive-lite (Phase J): Tactical/Genius read the opponent's
+        // last technique and weight reactions/interrupts accordingly.
+        if (opponentLastSkill != nullptr &&
+            tier != terra::core::CombatAITier::Novice &&
+            tier != terra::core::CombatAITier::Trained) {
+            const double readBonus = tier == terra::core::CombatAITier::Genius ? 10.0 : 6.0;
+            if (!opponentLastSkill->defensive && skill->defensive) score += readBonus;
+            if (!opponentLastSkill->elementId.empty() &&
+                skill->elementId != opponentLastSkill->elementId)
+                score += skill->speed * 0.5;
         }
         if (score > bestScore) {
             bestScore = score;

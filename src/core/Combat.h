@@ -35,6 +35,14 @@ struct Combatant {
     double maximumPhysicalStamina{100.0};
     double dexterity{5.0};
     double momentum{};
+    // Momentum flip streak and consecutive-defense poise (Phase J).
+    int momentumFlipStreak{0};
+    double lastMomentumDelta{0.0};
+    int consecutiveDefenses{0};
+    // Unique anatomy special functions (wings/tail/horns/third eye).
+    double specialEvadeBonus{0.0};
+    double specialParryBonus{0.0};
+    double specialSoulDefenseBonus{0.0};
     int staggeredTurns{};
     std::unordered_map<std::string, double> anatomyHealth;
     std::unordered_map<std::string, double> anatomyMaximumHealth;

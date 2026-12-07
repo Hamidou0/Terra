@@ -13,7 +13,8 @@ public:
     static terra::core::CombatAIChoice chooseAction(const std::vector<terra::core::CombatSkill>& skills,
                                                      terra::core::CombatAITier tier,
                                                      double currentQi,
-                                                     double currentStamina);
+                                                     double currentStamina,
+                                                     const terra::core::CombatSkill* opponentLastSkill = nullptr);
 };
 
 } // namespace terra::systems

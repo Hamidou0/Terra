@@ -332,8 +332,18 @@ SparringScreen::ActionOption SparringScreen::aiAction(app::GameSession& session,
     }
     if (skills.empty()) return attacks.front();
     const double currentQi = fighter.sharedCurrentQi ? *fighter.sharedCurrentQi : 0.0;
+    // Predictive-lite: read the rival's last technique from last round.
+    std::optional<core::CombatSkill> opponentLast;
+    const ActionOption& rivalLast = (&fighter == &opponent_) ? roundActionPlayer_
+        : roundActionOpponent_;
+    if (rivalLast.technique != nullptr) {
+        const core::Character& rivalCharacter =
+            (&fighter == &opponent_) ? session.character()
+                : (opponentCharacter_ ? *opponentCharacter_ : session.character());
+        opponentLast = skillFromTechnique(session, rivalCharacter, *rivalLast.technique);
+    }
     const auto choice = systems::CombatAIEngine::chooseAction(skills, fighter.aiTier, currentQi,
-        fighter.physicalStamina);
+        fighter.physicalStamina, opponentLast ? &*opponentLast : nullptr);
     if (!choice.valid) return attacks.front();
     for (std::size_t i = 0; i < skills.size(); ++i) {
         if (skills[i].id == choice.skill.id) return options[i];

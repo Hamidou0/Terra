@@ -444,7 +444,11 @@
                    "torsoSpilloverThreshold":  0.40,
                    "torsoSpilloverMinFraction":  0.15,
                    "torsoSpilloverMaxFraction":  0.60,
-                   "torsoSpilloverChanceScale":  0.50
+                   "torsoSpilloverChanceScale":  0.50,
+                   "momentumFlipBonusPerStreak":  0.05,
+                   "momentumFlipMaxStreak":  5,
+                   "consecutiveDefenseBonusPerTurn":  0.5,
+                   "consecutiveDefenseMaxTurns":  5
                },
     "derived":  {
                     "physicalHpBase":  50.0,

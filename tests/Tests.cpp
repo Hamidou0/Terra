@@ -4314,6 +4314,8 @@ int main() {
                     blocked.message.find("comprehension") != std::string::npos,
                 "missing space comprehension gates spatial tempering");
             aspirant.lawComprehension["space"] = 20.0;
+            for (const char* elementId : {"earth", "water", "fire", "metal", "wood"})
+                aspirant.affinities[elementId].currentValue = 0.0;
             const auto unharmonized = lawEngine.attemptBreakthrough(aspirant,
                 aspirant.cultivation);
             check(!unharmonized.success &&
@@ -4768,6 +4770,90 @@ int main() {
                         "teleport_token_azure_cloud_city") == nullptr &&
                     geoSession.character().spiritStones == 0,
                 "a held token buys free formation passage");
+        }
+
+        // Combat completion (phase J): flip streaks, defense poise, anatomy
+        // specials, predictive-lite AI, and auto-bout action locks.
+        {
+            terra::systems::CombatEngine combatJ(fixture.balance);
+            terra::systems::DerivedStatsEngine derivedJ(data, fixture.balance);
+            auto atkChar = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 20001);
+            auto defChar = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 20002);
+            auto wingNode = defChar.anatomy.nodes["left_arm"];
+            wingNode.id = "wings";
+            wingNode.name = "Wings";
+            defChar.anatomy.nodes["wings"] = wingNode;
+            auto atk = derivedJ.makeCombatant(atkChar, "Attacker");
+            auto def = derivedJ.makeCombatant(defChar, "Defender");
+            check(def.specialEvadeBonus > 0.1,
+                "healthy wings grant their special evade bonus");
+            def.bodyDefense = 50.0;
+            atk.strength = 5.0;
+            def.dexterity = atk.dexterity;
+            combatJ.resolveAttack(atk, def, terra::core::CombatAction::Endure, 0.0, 0.0, 1.0, "");
+            combatJ.resolveAttack(atk, def, terra::core::CombatAction::Endure, 0.0, 0.0, 1.0, "");
+            check(def.consecutiveDefenses == 2,
+                "consecutive successful defenses build poise");
+            auto freshDef = derivedJ.makeCombatant(defChar, "Fresh");
+            freshDef.bodyDefense = 50.0;
+            const auto freshHit = combatJ.resolveAttack(atk, freshDef,
+                terra::core::CombatAction::Endure, 100.0, 0.0, 1.0, "");
+            const auto poisedHit = combatJ.resolveAttack(atk, def,
+                terra::core::CombatAction::Endure, 100.0, 0.0, 1.0, "");
+            check(poisedHit.physicalDamage < freshHit.physicalDamage,
+                "poise blunts the next landed hit");
+            combatJ.resolveAttack(atk, def, terra::core::CombatAction::Endure, 100.0, 0.0, 1.0, "");
+            check(def.momentumFlipStreak >= 1 && def.consecutiveDefenses == 0,
+                "a landed hit flips momentum and breaks poise");
+            // Predictive-lite AI: Genius reads an offensive last technique.
+            terra::core::CombatSkill fastOffense;
+            fastOffense.id = "test_blast";
+            fastOffense.physicalDamage = 20.0;
+            fastOffense.speed = 1.0;
+            terra::core::CombatSkill guard;
+            guard.id = "test_guard";
+            guard.defensive = true;
+            guard.physicalDefense = 18.0;
+            guard.speed = 1.0;
+            const std::vector<terra::core::CombatSkill> choices{fastOffense, guard};
+            const auto blindPick = terra::systems::CombatAIEngine::chooseAction(
+                choices, terra::core::CombatAITier::Genius, 100.0, 100.0);
+            terra::core::CombatSkill lastFire;
+            lastFire.id = "rival_fire";
+            lastFire.elementId = "fire";
+            const auto readPick = terra::systems::CombatAIEngine::chooseAction(
+                choices, terra::core::CombatAITier::Genius, 100.0, 100.0, &lastFire);
+            check(!blindPick.skill.defensive && readPick.skill.defensive,
+                "genius AI answers an observed offense with a guard");
+            // Auto-bout regression lock is consumed by bouts.
+            terra::app::GameSession lockSession(data, fixture.items, fixture.balance);
+            lockSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 20003));
+            lockSession.character().cultivation.realmId = data.realms().back().id;
+            lockSession.character().cultivation.currentQi = 100000.0;
+            lockSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : lockSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            lockSession.state().currentLocationId = "green_river_forest";
+            bool lockConsumed = false;
+            for (long long day = 0; day < 60 && !lockConsumed; ++day) {
+                lockSession.state().world.day = day;
+                lockSession.state().nodeHarvests.clear();
+                lockSession.state().pendingLoot = {};
+                lockSession.character().cultivation.pendingActionLockTurns = 2;
+                lockSession.character().injuries.clear();
+                terra::core::Command huntDeer;
+                huntDeer.type = terra::core::CommandType::LookForTarget;
+                huntDeer.targetId = "deer";
+                lockSession.execute(huntDeer);
+                lockConsumed =
+                    lockSession.character().cultivation.pendingActionLockTurns < 2;
+            }
+            check(lockConsumed, "auto-bouts consume the regression action lock");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

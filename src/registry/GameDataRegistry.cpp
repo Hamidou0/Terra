@@ -262,6 +262,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             node.targetingDamageMultiplier = item.value("targetingDamageMultiplier", 1.0);
             node.targetingHitChance = item.value("targetingHitChance", 1.0);
             node.targetingSpeedMultiplier = item.value("targetingSpeedMultiplier", 1.0);
+            node.specialEvadeBonus = item.value("specialEvadeBonus", 0.0);
+            node.specialParryBonus = item.value("specialParryBonus", 0.0);
+            node.specialSoulDefenseBonus = item.value("specialSoulDefenseBonus", 0.0);
             if (node.targetingFactor < 0.0 || node.targetingDamageMultiplier < 0.0 ||
                 node.targetingHitChance < 0.0 || node.targetingHitChance > 1.0 ||
                 node.targetingSpeedMultiplier < 0.0)
@@ -547,6 +550,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     technique.attributeXpPerHour.emplace(attributeId, value);
                 }
             }
+            if (item.contains("cooldown"))
+                throw std::runtime_error("Techniques have no cooldown model: " + technique.id);
             if (technique.qiCost < 0.0 || technique.staminaCost < 0.0 || technique.speed <= 0.0 ||
                 technique.rank < 1 || technique.maxLevel < 1 ||
                 technique.travelSpeedFactor <= 0.0 || technique.travelSpeedFactor > 1.0 ||

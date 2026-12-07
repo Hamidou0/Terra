@@ -54,6 +54,10 @@ struct AnatomyNodeDefinition {
     double targetingHitChance{1.0};
     // Multiplies the attacker's effective speed when selecting this target.
     double targetingSpeedMultiplier{1.0};
+    // Unique special functions (scaled by node condition in combat).
+    double specialEvadeBonus{0.0};
+    double specialParryBonus{0.0};
+    double specialSoulDefenseBonus{0.0};
     std::unordered_map<std::string, double> effects;
 };
 

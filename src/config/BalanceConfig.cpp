@@ -663,6 +663,14 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.internalBaseHitChance);
         combat.internalExposureChanceScale = read(combatJson, "internalExposureChanceScale",
             combat.internalExposureChanceScale);
+        combat.momentumFlipBonusPerStreak = read(combatJson, "momentumFlipBonusPerStreak",
+            combat.momentumFlipBonusPerStreak);
+        combat.momentumFlipMaxStreak = readInt(combatJson, "momentumFlipMaxStreak",
+            combat.momentumFlipMaxStreak);
+        combat.consecutiveDefenseBonusPerTurn = read(combatJson, "consecutiveDefenseBonusPerTurn",
+            combat.consecutiveDefenseBonusPerTurn);
+        combat.consecutiveDefenseMaxTurns = readInt(combatJson, "consecutiveDefenseMaxTurns",
+            combat.consecutiveDefenseMaxTurns);
         combat.torsoSpilloverThreshold = read(combatJson, "torsoSpilloverThreshold",
             combat.torsoSpilloverThreshold);
         combat.torsoSpilloverMinFraction = read(combatJson, "torsoSpilloverMinFraction",

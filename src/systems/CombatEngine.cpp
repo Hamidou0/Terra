@@ -288,11 +288,18 @@ std::string CombatEngine::resolveTargetedNode(terra::core::Combatant& attacker,
 }
 
 double CombatEngine::totalBodyDefense(const terra::core::Combatant& target) const {
-    return target.bodyDefense + target.armorFlatPhysicalDefense;
+    const double poise = std::min(target.consecutiveDefenses,
+        std::max(0, balance_.combat.consecutiveDefenseMaxTurns)) *
+        balance_.combat.consecutiveDefenseBonusPerTurn;
+    return target.bodyDefense + target.armorFlatPhysicalDefense + poise;
 }
 
 double CombatEngine::totalSoulDefense(const terra::core::Combatant& target) const {
-    return target.soulDefense + target.armorFlatSoulDefense;
+    const double poise = std::min(target.consecutiveDefenses,
+        std::max(0, balance_.combat.consecutiveDefenseMaxTurns)) *
+        balance_.combat.consecutiveDefenseBonusPerTurn;
+    return target.soulDefense + target.armorFlatSoulDefense +
+        target.specialSoulDefenseBonus + poise;
 }
 
 double CombatEngine::nodeCondition(const terra::core::Combatant& target,
@@ -355,7 +362,7 @@ double CombatEngine::evadeChance(const terra::core::Combatant& defender,
     const double span = std::max(0.001, 1.0 - balance_.combat.evadeMinimumDexRatio);
     const double raw = std::clamp((dexRatio - balance_.combat.evadeMinimumDexRatio) / span *
         balance_.combat.evadeMaximumChance, 0.0, balance_.combat.evadeMaximumChance);
-    return raw * legsCondition(defender);
+    return std::clamp(raw * legsCondition(defender) + defender.specialEvadeBonus, 0.0, 1.0);
 }
 
 double CombatEngine::parryChance(const terra::core::Combatant& defender,
@@ -377,22 +384,48 @@ double CombatEngine::parryChance(const terra::core::Combatant& defender,
         const double span = std::max(0.001, midRatio - floorRatio);
         const double t = std::clamp((effective - floorRatio) / span, 0.0, 1.0);
         return (balance_.combat.parryChanceFloor +
-            (balance_.combat.parryChanceMid - balance_.combat.parryChanceFloor) * t) * limbFactor;
+            (balance_.combat.parryChanceMid - balance_.combat.parryChanceFloor) * t) * limbFactor +
+            defender.specialParryBonus * limbFactor;
     }
     const double span = std::max(0.001, maxRatio - midRatio);
     const double t = std::clamp((effective - midRatio) / span, 0.0, 1.0);
     return (balance_.combat.parryChanceMid +
-        (balance_.combat.parryChanceMax - balance_.combat.parryChanceMid) * t) * limbFactor;
+        (balance_.combat.parryChanceMax - balance_.combat.parryChanceMid) * t) * limbFactor +
+        defender.specialParryBonus * limbFactor;
 }
 
 void CombatEngine::onAttackLanded(terra::core::Combatant& attacker, terra::core::Combatant& defender) {
+    const double attackerBefore = attacker.momentum;
+    const double defenderBefore = defender.momentum;
     attacker.momentum = std::max(0.0, attacker.momentum - balance_.combat.momentumAttackDecay +
         balance_.combat.momentumAttackerGain);
     defender.momentum = std::max(0.0, defender.momentum - balance_.combat.momentumDefenseLoss);
+    const auto trackFlip = [this](terra::core::Combatant& fighter, double delta) {
+        if (delta == 0.0) return;
+        if (fighter.lastMomentumDelta != 0.0 &&
+            (delta > 0.0) != (fighter.lastMomentumDelta > 0.0))
+            fighter.momentumFlipStreak = std::min(
+                std::max(0, balance_.combat.momentumFlipMaxStreak),
+                fighter.momentumFlipStreak + 1);
+        fighter.lastMomentumDelta = delta;
+    };
+    trackFlip(attacker, attacker.momentum - attackerBefore);
+    trackFlip(defender, defender.momentum - defenderBefore);
+    attacker.consecutiveDefenses = 0;
+    defender.consecutiveDefenses = 0;
 }
 
 void CombatEngine::onDefenseSucceeded(terra::core::Combatant& defender, double gain) {
     defender.momentum += gain;
+    if (gain != 0.0) {
+        if (defender.lastMomentumDelta != 0.0 &&
+            (gain > 0.0) != (defender.lastMomentumDelta > 0.0))
+            defender.momentumFlipStreak = std::min(
+                std::max(0, balance_.combat.momentumFlipMaxStreak),
+                defender.momentumFlipStreak + 1);
+        defender.lastMomentumDelta = gain;
+    }
+    defender.consecutiveDefenses += 1;
 }
 
 terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& attacker,
@@ -408,7 +441,10 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
         return {attacker.name + " is staggered and cannot attack.", 0, 0, false, false};
     }
     const double momentumBonus = std::clamp(attacker.momentum, 0.0, balance_.combat.momentumCap) *
-        balance_.combat.momentumPerPoint;
+            balance_.combat.momentumPerPoint +
+        std::min(attacker.momentumFlipStreak,
+            std::max(0, balance_.combat.momentumFlipMaxStreak)) *
+            balance_.combat.momentumFlipBonusPerStreak;
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
@@ -549,7 +585,11 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
         *defender.sharedDivineSense =
             std::max(0.0, *defender.sharedDivineSense - defense.divineSenseCost);
     const double scale = std::clamp(damageScale, 0.0, 1.0) *
-        (1.0 + std::clamp(attacker.momentum, 0.0, balance_.combat.momentumCap) * balance_.combat.momentumPerPoint);
+        (1.0 + std::clamp(attacker.momentum, 0.0, balance_.combat.momentumCap) *
+            balance_.combat.momentumPerPoint +
+            std::min(attacker.momentumFlipStreak,
+                std::max(0, balance_.combat.momentumFlipMaxStreak)) *
+                balance_.combat.momentumFlipBonusPerStreak);
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
