@@ -1112,6 +1112,9 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
         ImGui::Text("%s â€” %s", npc.character.name.c_str(), npc.occupation.c_str());
         ImGui::SameLine();
         ImGui::TextDisabled("%s", working ? "(working)" : "(away)");
+        if (!npc.drive.empty())
+            ImGui::TextDisabled("Drive: %s%s%s", npc.drive.c_str(),
+                npc.goal.empty() ? "" : " · now: ", npc.goal.c_str());
         if (!npc.fightingGroup.empty())
             ImGui::TextDisabled("%s Â· %s", npc.fightingGroup.c_str(),
                 npc.combatStyleLevels.empty() ? "fighter" : "trainer");

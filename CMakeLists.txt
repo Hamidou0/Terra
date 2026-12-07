@@ -45,6 +45,7 @@ add_library(TerraDomain STATIC
     src/systems/TownEngine.cpp
    src/systems/TownPulseEngine.cpp
     src/systems/UtilitySkillEngine.cpp
+    src/systems/NpcMindEngine.cpp
    src/systems/QuestEngine.cpp
     src/systems/LootEngine.cpp
 )

@@ -1,0 +1,113 @@
+#include "NpcMindEngine.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
+namespace terra::systems {
+namespace {
+
+// Deterministic per-NPC preference jitter in [0.75, 1.25].
+double jitterFor(const std::string& npcId, const std::string& intent,
+                 long long day, int hour) {
+    std::uint64_t hash = 1469598103934665603ull;
+    const auto mix = [&hash](char ch) {
+        hash ^= static_cast<unsigned char>(ch);
+        hash *= 1099511628211ull;
+    };
+    for (char ch : npcId) mix(ch);
+    for (char ch : intent) mix(ch);
+    for (int shift = 0; shift < 8; ++shift)
+        mix(static_cast<char>((day >> (shift * 8)) & 0xff));
+    mix(static_cast<char>(hour));
+    const double unit = static_cast<double>(hash % 10000) / 10000.0;
+    return 0.75 + unit * 0.5;
+}
+
+bool contains(const std::string& text, const char* needle) {
+    return text.find(needle) != std::string::npos;
+}
+
+} // namespace
+
+NpcMindEngine::NpcMindEngine(const registry::GameDataRegistry& data,
+                             const config::BalanceConfig& balance)
+    : data_(data), balance_(balance) {}
+
+std::string NpcMindEngine::deriveDrive(const std::string& occupation, int realmTier,
+                                       const std::string& workplaceServiceType,
+                                       bool hasFamily) {
+    if (contains(occupation, "Healer") || contains(occupation, "Physician") ||
+        contains(occupation, "Guard") || contains(occupation, "Captain"))
+        return "duty";
+    const bool tradeService = workplaceServiceType == "general_store" ||
+        workplaceServiceType == "market" || workplaceServiceType == "spirit_market" ||
+        workplaceServiceType == "exchange" || workplaceServiceType == "spirit_vendor" ||
+        contains(occupation, "Merchant") || contains(occupation, "Shopkeeper") ||
+        contains(occupation, "Keeper");
+    if (contains(occupation, "Trainer") || contains(occupation, "Master") ||
+        contains(occupation, "Elder"))
+        return realmTier >= 2 ? "cultivation" : "duty";
+    if (tradeService) return "wealth";
+    if (realmTier >= 2) return "cultivation";
+    if (hasFamily) return "family";
+    return "survival";
+}
+
+MindDecision NpcMindEngine::evaluate(const core::GameState& state, const core::Npc& npc,
+                                     long long day, int hour) const {
+    const auto& character = npc.character;
+    config::MindBalance::DriveWeights weights;
+    if (const auto found = balance_.mind.drives.find(npc.drive);
+        found != balance_.mind.drives.end())
+        weights = found->second;
+
+    const double hungerPressure = std::clamp(
+        (character.needs.hunger - weights.eatThreshold) / 50.0, 0.0, 1.0);
+    const double fatiguePressure = std::clamp(
+        (50.0 - character.needs.limitingFatigue()) / 50.0, 0.0, 1.0);
+    double healthPressure = 0.0;
+    for (const auto& injury : character.injuries)
+        if (injury.healingHoursRemaining > 0.0) healthPressure = std::max(healthPressure, 0.8);
+    for (const auto& ailment : character.ailments)
+        healthPressure = std::max(healthPressure, 1.0);
+    const double brokePressure = character.goldCoins < 20 ? 0.6 : 0.0;
+    bool hasFamily = !npc.spouseId.empty() || !npc.fatherId.empty() ||
+        !npc.motherId.empty();
+    if (!hasFamily) {
+        for (const auto& other : state.world.npcs)
+            if (other.persistentId == npc.spouseId) hasFamily = true;
+    }
+    const bool canCultivate = npc.realmTier >= 1;
+    const bool hasWorkplace = !npc.workplaceId.empty();
+
+    struct Option {
+        std::string intent;
+        double score;
+    };
+    const auto jitter = [&](const std::string& intent) {
+        return jitterFor(npc.persistentId, intent, day, hour);
+    };
+    std::vector<Option> options;
+    options.push_back({"eat", hungerPressure * 3.0 * weights.eat * jitter("eat")});
+    options.push_back({"sleep", fatiguePressure * 3.0 * weights.sleep * jitter("sleep")});
+    options.push_back({"treat", healthPressure * 3.0 * weights.treat * jitter("treat")});
+    const std::string workIntent = npc.goal == "teach" ? "teach"
+        : npc.goal == "serve" ? "serve"
+        : npc.goal == "guard" ? "guard" : "work";
+    options.push_back({workIntent,
+        (brokePressure * 2.0 + (hasWorkplace ? 0.5 : 0.0)) * weights.work * jitter(workIntent)});
+    options.push_back({"cultivate",
+        (canCultivate ? 1.2 : 0.15) * weights.cultivate * jitter("cultivate")});
+    options.push_back({"socialize",
+        (hasFamily ? 0.4 : 0.15) * weights.social * jitter("socialize")});
+    options.push_back({"rest", 0.3});
+
+    MindDecision best{"rest", 0.3};
+    for (const auto& option : options) {
+        if (option.score > best.score) best = {option.intent, option.score};
+    }
+    return best;
+}
+
+} // namespace terra::systems

@@ -495,5 +495,56 @@
                     "soulPowerDivineSenseWeight":  0.8,
                     "soulPowerEssenceWeight":  0.2,
                     "anatomyFloor":  0.25
-                }
+                },
+    "mind":  {
+                 "deathStrikes":  6,
+                 "strikeClearHunger":  70,
+                 "drives":  {
+                                "cultivation":  {
+                                                    "eatThreshold":  70,
+                                                    "eat":  0.7,
+                                                    "sleep":  0.8,
+                                                    "treat":  0.8,
+                                                    "work":  0.5,
+                                                    "cultivate":  2,
+                                                    "social":  0.3
+                                                },
+                                "wealth":  {
+                                               "eatThreshold":  55,
+                                               "eat":  0.9,
+                                               "sleep":  1,
+                                               "treat":  0.6,
+                                               "work":  2,
+                                               "cultivate":  0.4,
+                                               "social":  0.5
+                                           },
+                                "family":  {
+                                               "eatThreshold":  45,
+                                               "eat":  1.1,
+                                               "sleep":  1,
+                                               "treat":  1.2,
+                                               "work":  1.2,
+                                               "cultivate":  0.3,
+                                               "social":  2
+                                           },
+                                "duty":  {
+                                             "eatThreshold":  50,
+                                             "eat":  0.8,
+                                             "sleep":  0.9,
+                                             "treat":  0.7,
+                                             "work":  1.5,
+                                             "cultivate":  0.6,
+                                             "social":  0.6
+                                         },
+                                "survival":  {
+                                                 "eatThreshold":  35,
+                                                 "eat":  1.6,
+                                                 "sleep":  1.3,
+                                                 "treat":  1.4,
+                                                 "work":  0.8,
+                                                 "cultivate":  0.3,
+                                                 "social":  0.4
+                                             }
+                            }
+             }
 }

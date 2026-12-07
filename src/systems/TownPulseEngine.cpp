@@ -1,5 +1,7 @@
 #include "TownPulseEngine.h"
 
+#include "systems/NpcMindEngine.h"
+
 #include "systems/CharacterGenerator.h"
 
 #include <algorithm>
@@ -359,6 +361,25 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             newborn.currentLocationId = newborn.homeId;
             newborn.lifeStage = "child";
             const std::string childName = newborn.character.name;
+            {
+                // Drive inheritance (Phase M): children usually take a
+                // parent's drive, sometimes mutating to a fresh roll.
+                auto birthRng = rngFor(day, town.id + "|drive", 97);
+                std::string inherited;
+                for (const auto& npc : state.world.npcs) {
+                    if (!motherId.empty() && npc.persistentId == motherId &&
+                        !npc.drive.empty())
+                        inherited = npc.drive;
+                    else if (!fatherId.empty() && fatherId != "player" &&
+                             npc.persistentId == fatherId && inherited.empty() &&
+                             !npc.drive.empty())
+                        inherited = npc.drive;
+                }
+                newborn.drive = (inherited.empty() ||
+                        std::bernoulli_distribution(0.25)(birthRng))
+                    ? NpcMindEngine::deriveDrive("Child", 0, "", true)
+                    : inherited;
+            }
             state.world.npcs.push_back(std::move(newborn));
             if (town.id == state.currentTownId)
                 messages.push_back("A child, " + childName + ", is born in " + town.name + ".");

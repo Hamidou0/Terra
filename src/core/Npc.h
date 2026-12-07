@@ -36,6 +36,10 @@ struct Npc {
     std::string fatherId;
     std::string motherId;
     std::string goal;
+    // Mind engine (Phase M): stable personality drive + relaxed death strikes.
+    std::string drive;
+    int exhaustionStrikes{0};
+    long long lastStrikeDay{-1};
     int elapsedDaysInYear{0};
     std::vector<std::string> rememberedEvents;
     bool detailedSimulation{false};

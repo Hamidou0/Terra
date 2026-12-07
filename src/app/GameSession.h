@@ -24,6 +24,7 @@
 #include "systems/NeedsEngine.h"
 #include "systems/PerceptionEngine.h"
 #include "systems/UtilitySkillEngine.h"
+#include "systems/NpcMindEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 #include "systems/QuestEngine.h"
@@ -120,6 +121,9 @@ public:
     // NPC interaction (Phase N): dialogue topics, gifting, and queries.
     std::string talkToNpc(const std::string& npcId, const std::string& topic) const;
     bool giftToNpc(const std::string& npcId, const std::string& itemId, std::string& message);
+    // NPC mind evaluation (Phase M): detailed hourly decisions + actions.
+    void applyNpcMinds();
+    void summarizeDistantNpcs();
     const core::Npc* findNpc(const std::string& npcId) const;
     bool hasCompass() const;
     bool hasSpyglass() const;
@@ -318,6 +322,7 @@ private:
     systems::TownEngine townEngine_;
     systems::TownPulseEngine townPulseEngine_;
     systems::UtilitySkillEngine utilityEngine_;
+    systems::NpcMindEngine mindEngine_;
     systems::QuestEngine questEngine_;
     systems::CraftingEngine craftingEngine_;
     systems::CraftingKnowledgeEngine craftingKnowledge_;
@@ -326,6 +331,8 @@ private:
     SparringSetup sparringSetup_;
     bool activityInterruptRequested_{false};
     bool traveling_{false};
+    int lastMindHour_{-1};
+    bool updateNpcExhaustion(core::Npc& npc);
     std::string activityInterruptReason_;
     int lastStarvationEventDay_{-1};
     int lastNpcLocationHour_{-1};

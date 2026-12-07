@@ -5178,8 +5178,99 @@ int main() {
             check(transitSession.execute(forage).success &&
                     transitSession.state().activity.kind == terra::core::ActivityKind::Gather,
                 "foraging starts a gather activity at the roadside");
-            check(terra::systems::SaveManager::SchemaVersion == 34,
-                "save schema advanced to 34 for wilderness transit");
+            check(terra::systems::SaveManager::SchemaVersion >= 34,
+                "save schema covers wilderness transit");
+        }
+
+        // NPC minds (phase M1): drives, need-driven purchases, relaxed
+        // starvation death, and deterministic decisions.
+        {
+            terra::app::GameSession mindSession(data, fixture.items, fixture.balance);
+            mindSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 25001));
+            bool allDriven = true;
+            bool anyCultivation = false;
+            bool anyWealth = false;
+            bool anyDuty = false;
+            for (const auto& npc : mindSession.state().world.npcs) {
+                if (npc.drive.empty()) allDriven = false;
+                if (npc.drive == "cultivation") anyCultivation = true;
+                if (npc.drive == "wealth") anyWealth = true;
+                if (npc.drive == "duty") anyDuty = true;
+            }
+            check(allDriven && anyCultivation && anyWealth && anyDuty,
+                "every named npc carries a personality drive");
+            // A hungry townsfolk buys a ration when the shelf has one.
+            std::string hungryId;
+            for (auto& npc : mindSession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    npc.character.needs.hunger = 95.0;
+                    npc.character.goldCoins = 100;
+                    hungryId = npc.persistentId;
+                    break;
+                }
+            }
+            check(!hungryId.empty(), "hungry test npc found");
+            mindSession.applyNpcMinds();
+            const auto* hungry = mindSession.findNpc(hungryId);
+            check(hungry != nullptr && hungry->character.needs.hunger < 90.0,
+                "hungry npc buys and eats a ration");
+            // Relaxed starvation: sixth strike kills, feeding clears strikes.
+            terra::app::GameSession starveSession(data, fixture.items, fixture.balance);
+            starveSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 25002));
+            starveSession.state().townStock["green_river_town"]
+                                  ["green_river_general:travel_ration"] = 0;
+            std::string victimId;
+            for (auto& npc : starveSession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    npc.character.needs.hunger = 100.0;
+                    npc.character.needs.hoursAwake = 500.0;
+                    npc.character.goldCoins = 0;
+                    npc.character.inventory.stacks.clear();
+                    npc.exhaustionStrikes = 5;
+                    victimId = npc.persistentId;
+                    break;
+                }
+            }
+            starveSession.applyNpcMinds();
+            const auto* victim = starveSession.findNpc(victimId);
+            check(victim != nullptr && !victim->alive,
+                "sixth collapse while starved kills the npc");
+            std::string fedId;
+            for (auto& npc : starveSession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    npc.exhaustionStrikes = 3;
+                    npc.character.needs.hunger = 50.0;
+                    npc.character.needs.hoursAwake = 0.0;
+                    fedId = npc.persistentId;
+                    break;
+                }
+            }
+            starveSession.applyNpcMinds();
+            const auto* fed = starveSession.findNpc(fedId);
+            check(fed != nullptr && fed->exhaustionStrikes == 0,
+                "feeding and rest clear npc exhaustion strikes");
+            // Determinism: identical setups choose identical intents.
+            const auto intentOfFirst = [&data, &fixture, &generator]() {
+                terra::app::GameSession session(data, fixture.items, fixture.balance);
+                session.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 25003));
+                for (auto& npc : session.state().world.npcs)
+                    if (npc.alive && npc.settlementId == "green_river_town") {
+                        npc.character.needs.hunger = 80.0;
+                        break;
+                    }
+                session.applyNpcMinds();
+                for (const auto& npc : session.state().world.npcs)
+                    if (npc.alive && npc.settlementId == "green_river_town")
+                        return npc.goal;
+                return std::string{};
+            };
+            check(intentOfFirst() == intentOfFirst() && !intentOfFirst().empty(),
+                "npc mind decisions are deterministic across identical runs");
+            check(terra::systems::SaveManager::SchemaVersion == 35,
+                "save schema advanced to 35 for npc minds");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

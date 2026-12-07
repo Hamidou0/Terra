@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV34ToV35(json& root) {
+    // Version 35 adds NPC mind fields (drive, exhaustion strikes). Parsing
+    // defaults them for older saves; drives re-derive on town ensure.
+    (void)root;
+}
+
 void migrateV33ToV34(json& root) {
     // Version 34 adds wilderness transit state. Parsing defaults an absent
     // transit to inactive for older saves.
@@ -547,6 +553,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 31: migrateV31ToV32(root); break;
             case 32: migrateV32ToV33(root); break;
             case 33: migrateV33ToV34(root); break;
+            case 34: migrateV34ToV35(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1488,6 +1495,8 @@ json toJson(const core::Npc& npc) {
             {"detailedSimulation", npc.detailedSimulation}, {"alive", npc.alive},
             {"spouseId", npc.spouseId}, {"fatherId", npc.fatherId},
             {"motherId", npc.motherId}, {"goal", npc.goal},
+            {"drive", npc.drive}, {"exhaustionStrikes", npc.exhaustionStrikes},
+            {"lastStrikeDay", npc.lastStrikeDay},
             {"character", toJson(npc.character)}};
 }
 
@@ -1526,6 +1535,9 @@ core::Npc npcFromJson(const json& source) {
     npc.fatherId = source.value("fatherId", std::string{});
     npc.motherId = source.value("motherId", std::string{});
     npc.goal = source.value("goal", std::string{});
+    npc.drive = source.value("drive", std::string{});
+    npc.exhaustionStrikes = source.value("exhaustionStrikes", 0);
+    npc.lastStrikeDay = source.value("lastStrikeDay", -1LL);
     if (source.contains("character")) npc.character = characterFromJson(source.at("character"));
     return npc;
 }

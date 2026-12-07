@@ -424,6 +424,8 @@ struct TownNpcDefinition {
     int workStartHour{8};
     int workEndHour{20};
     std::string dialogue;
+    // Authored personality drive override (empty = derive from occupation).
+    std::string drive;
 };
 
 struct TownExchangeDefinition {

@@ -724,6 +724,24 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         derived.soulPowerEssenceWeight = read(derivedJson, "soulPowerEssenceWeight", derived.soulPowerEssenceWeight);
         derived.anatomyFloor = read(derivedJson, "anatomyFloor", derived.anatomyFloor);
 
+        const auto& mindJson = section(root, "mind");
+        mind.deathStrikes = readInt(mindJson, "deathStrikes", mind.deathStrikes);
+        mind.strikeClearHunger = read(mindJson, "strikeClearHunger", mind.strikeClearHunger);
+        if (mindJson.contains("drives")) {
+            mind.drives.clear();
+            for (const auto& [driveId, values] : mindJson.at("drives").items()) {
+                MindBalance::DriveWeights weights;
+                weights.eatThreshold = values.value("eatThreshold", weights.eatThreshold);
+                weights.eat = values.value("eat", weights.eat);
+                weights.sleep = values.value("sleep", weights.sleep);
+                weights.treat = values.value("treat", weights.treat);
+                weights.work = values.value("work", weights.work);
+                weights.cultivate = values.value("cultivate", weights.cultivate);
+                weights.social = values.value("social", weights.social);
+                mind.drives[driveId] = weights;
+            }
+        }
+
         if (character.startingMaximumQiMinimum <= 0.0 ||
             character.startingMaximumQiMaximum < character.startingMaximumQiMinimum)
             throw std::runtime_error("Invalid starting maximum Qi range");

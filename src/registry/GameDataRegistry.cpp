@@ -924,6 +924,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 npc.workStartHour = npcJson.value("workStartHour", 8);
                 npc.workEndHour = npcJson.value("workEndHour", 20);
                 npc.dialogue = npcJson.value("dialogue", std::string{});
+                npc.drive = npcJson.value("drive", std::string{});
                 if (npc.workStartHour < 0 || npc.workStartHour > 24 ||
                     npc.workEndHour < 0 || npc.workEndHour > 24)
                     throw std::runtime_error("Invalid town NPC schedule: " + npc.id);

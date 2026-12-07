@@ -216,6 +216,28 @@ struct NeedsBalance {
     std::unordered_map<std::string, double> realmFatigueMultipliers;
 };
 
+// NPC mind (Phase M): per-drive utility weights and relaxed death rules.
+struct MindBalance {
+    struct DriveWeights {
+        double eatThreshold{50.0}; // hunger level where eating starts to compete
+        double eat{1.0};
+        double sleep{1.0};
+        double treat{1.0};
+        double work{1.0};
+        double cultivate{1.0};
+        double social{1.0};
+    };
+    std::unordered_map<std::string, DriveWeights> drives{
+        {"cultivation", {70.0, 0.7, 0.8, 0.8, 0.5, 2.0, 0.3}},
+        {"wealth", {55.0, 0.9, 1.0, 0.6, 2.0, 0.4, 0.5}},
+        {"family", {45.0, 1.1, 1.0, 1.2, 1.2, 0.3, 2.0}},
+        {"duty", {50.0, 0.8, 0.9, 0.7, 1.5, 0.6, 0.6}},
+        {"survival", {35.0, 1.6, 1.3, 1.4, 0.8, 0.3, 0.4}},
+    };
+    int deathStrikes{6};
+    double strikeClearHunger{70.0};
+};
+
 struct WorldBalance {
     // Real seconds required to advance one in-game hour while the world runs.
     double realSecondsPerGameHour{60.0};
@@ -512,6 +534,7 @@ struct BalanceConfig {
     CombatStyleBalance combatStyle;
     CombatBalance combat;
     DerivedStatBalance derived;
+    MindBalance mind;
 
     bool load(const std::string& path, std::string& error);
 };

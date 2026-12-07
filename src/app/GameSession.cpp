@@ -53,6 +53,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       townEngine_(data, items, balance),
       townPulseEngine_(data, items, balance),
       utilityEngine_(data, balance),
+      mindEngine_(data, balance),
       questEngine_(data, items, balance),
       craftingEngine_(data.crafting()),
       craftingKnowledge_(data.crafting()),
@@ -4788,9 +4789,10 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         const bool working = npc.workStartHour <= npc.workEndHour
             ? projectedHour >= npc.workStartHour && projectedHour < npc.workEndHour
             : projectedHour >= npc.workStartHour || projectedHour < npc.workEndHour;
-        const core::ActivityKind kind = working ? core::ActivityKind::Activity :
+        core::ActivityKind kind = working ? core::ActivityKind::Activity :
             (projectedHour < 6 || projectedHour >= 22 ? core::ActivityKind::Sleep
                                                        : core::ActivityKind::Wait);
+        if (npc.goal == "sleep") kind = core::ActivityKind::Sleep;
         needsEngine_.advanceHours(npc.character, hours, kind);
         cultivation_.passiveTick(npc.character, hours, ambientForTown(npc.settlementId));
     }
@@ -4800,6 +4802,15 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         advanceDay();
     }
     updateNpcLocations();
+    // NPC minds evaluate hourly (Phase M): detailed for current town + named.
+    {
+        const int mindHour =
+            static_cast<int>(std::floor(std::fmod(state_.hoursIntoDay, 24.0)));
+        if (mindHour != lastMindHour_) {
+            lastMindHour_ = mindHour;
+            applyNpcMinds();
+        }
+    }
     // Wilderness transit (Phase U3): progress only while walking; camping,
     // foraging, sleeping, and training pause the journey.
     if (state_.transit.active &&
@@ -5011,6 +5022,18 @@ void GameSession::ensureTownContent() {
                     npc.character.inventory.stackFor(tokenId) == nullptr)
                     npc.character.inventory.add(tokenIt->second, 1);
             }
+            // Personality drive (Phase M): authored override or derived.
+            if (npc.drive.empty()) {
+                std::string serviceType;
+                for (const auto& building : town.buildings)
+                    if (building.id == definition.buildingId)
+                        serviceType = building.serviceType;
+                npc.drive = !definition.drive.empty()
+                    ? definition.drive
+                    : systems::NpcMindEngine::deriveDrive(definition.occupation,
+                          definition.realmTier, serviceType,
+                          !npc.character.familyId.empty());
+            }
         }
     }
 }
@@ -5129,6 +5152,7 @@ bool GameSession::discoverTargetInfo(const std::string& kind, const std::string&
 
 void GameSession::advanceDay() {
     systems::NpcSimulationEngine::advanceDay(state_.world);
+    summarizeDistantNpcs();
     if (state_.pendingLoot.active && state_.world.day > state_.pendingLoot.expiresDay) {
         if (!state_.pendingLoot.entries.empty())
             recordEvent(core::DomainEventType::World,
@@ -5723,6 +5747,145 @@ void GameSession::awardLootPile(const std::string& tableId, const std::string& s
     }
     recordEvent(core::DomainEventType::World,
         "Loot from " + sourceName + " awaits. Examine it before moving on.");
+}
+
+bool GameSession::updateNpcExhaustion(core::Npc& npc) {
+    const double threshold = needsEngine_.sleepDebtThresholdHours(npc.character);
+    if (npc.character.needs.hunger < balance_.mind.strikeClearHunger &&
+        npc.character.needs.hoursAwake < threshold) {
+        npc.exhaustionStrikes = 0;
+        return false;
+    }
+    if (npc.character.needs.hunger >= 100.0 && threshold > 0.0 &&
+        npc.character.needs.hoursAwake > 3.0 * threshold &&
+        npc.lastStrikeDay != state_.world.day) {
+        npc.lastStrikeDay = state_.world.day;
+        ++npc.exhaustionStrikes;
+        if (npc.exhaustionStrikes >= balance_.mind.deathStrikes) {
+            npc.alive = false;
+            if (npc.settlementId == state_.currentTownId)
+                recordEvent(core::DomainEventType::World,
+                    npc.character.name + " has starved and collapsed for the last time.");
+            return true;
+        }
+    }
+    return false;
+}
+
+void GameSession::applyNpcMinds() {
+    const int hour = static_cast<int>(std::floor(std::fmod(state_.hoursIntoDay, 24.0)));
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.alive) continue;
+        const bool named = npc.persistentId.rfind("born_", 0) != 0;
+        if (npc.settlementId != state_.currentTownId && !named) continue;
+        const auto decision = mindEngine_.evaluate(state_, npc, state_.world.day, hour);
+        npc.goal = decision.intent;
+        if (updateNpcExhaustion(npc)) continue;
+        auto& character = npc.character;
+        if (decision.intent == "eat") {
+            const auto rationIt = items_.items().find("travel_ration");
+            if (rationIt != items_.items().end()) {
+                bool ate = false;
+                if (character.inventory.stackFor("travel_ration") != nullptr &&
+                    character.inventory.remove("travel_ration", 1,
+                        rationIt->second.weight)) {
+                    needsEngine_.eat(character, rationIt->second.hungerReduction);
+                    ate = true;
+                } else if (const auto* town = townEngine_.town(npc.settlementId)) {
+                    for (const auto& building : town->buildings) {
+                        if (building.serviceType != "general_store" &&
+                            building.serviceType != "market")
+                            continue;
+                        const std::string key = building.id + ":travel_ration";
+                        auto& stock = state_.townStock[npc.settlementId][key];
+                        if (stock <= 0) continue;
+                        const auto price = townEngine_.buyPriceQuote(state_,
+                            npc.settlementId, character, rationIt->second, stock,
+                            std::max(1, stock));
+                        if (!core::pay(character, {price.amount, price.currency})) continue;
+                        --stock;
+                        needsEngine_.eat(character, rationIt->second.hungerReduction);
+                        ate = true;
+                        if (npc.settlementId == state_.currentTownId)
+                            recordEvent(core::DomainEventType::World,
+                                character.name + " buys a travel ration.");
+                        break;
+                    }
+                }
+                (void)ate;
+            }
+        } else if (decision.intent == "treat") {
+            const auto* town = townEngine_.town(npc.settlementId);
+            const registry::TownBuildingDefinition* clinic = nullptr;
+            if (town != nullptr)
+                for (const auto& building : town->buildings)
+                    if (building.serviceType == "clinic") clinic = &building;
+            std::string reason;
+            if (town != nullptr && clinic != nullptr &&
+                townEngine_.serviceAvailable(state_, *town, clinic->id, reason)) {
+                const int fee = static_cast<int>(
+                    std::ceil(balance_.injury.clinicTreatmentFee));
+                if (core::pay(character, {fee, core::Currency::Gold})) {
+                    bool treated = false;
+                    for (auto it = character.ailments.begin();
+                         it != character.ailments.end(); ++it) {
+                        if (it->kind == "curse") continue;
+                        if (it->kind == "soul") {
+                            it->hoursRemaining *= (1.0 - std::clamp(
+                                balance_.injury.clinicSoulRecoveryFraction, 0.0, 1.0));
+                            if (it->hoursRemaining <= 0.0) character.ailments.erase(it);
+                        } else {
+                            character.ailments.erase(it);
+                        }
+                        treated = true;
+                        break;
+                    }
+                    if (!treated && !character.injuries.empty()) {
+                        auto& injury = character.injuries.front();
+                        injury.treated = true;
+                        injury.requiresTreatment = false;
+                        injury.healingHoursRemaining = std::max(0.0,
+                            injury.healingHoursRemaining *
+                                (1.0 - balance_.injury.treatmentHealingFraction));
+                        treated = true;
+                    }
+                    if (treated && npc.settlementId == state_.currentTownId)
+                        recordEvent(core::DomainEventType::World,
+                            character.name + " visits the clinic.");
+                }
+            }
+        } else if (decision.intent == "socialize") {
+            const core::Npc* kin = findNpc(npc.spouseId);
+            if (kin != nullptr && kin->alive &&
+                kin->settlementId == npc.settlementId) {
+                systems::SocietyEngine::recordRelationshipEvent(character.society,
+                    kin->persistentId, "family", "shared time together");
+                character.needs.mentalFatigue =
+                    std::min(100.0, character.needs.mentalFatigue + 5.0);
+            }
+        }
+    }
+}
+
+void GameSession::summarizeDistantNpcs() {
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.settlementId == state_.currentTownId) continue;
+        if (updateNpcExhaustion(npc)) continue;
+        auto& character = npc.character;
+        if (character.needs.hunger > 70.0 &&
+            character.inventory.stackFor("travel_ration") != nullptr) {
+            const auto rationIt = items_.items().find("travel_ration");
+            if (rationIt != items_.items().end() &&
+                character.inventory.remove("travel_ration", 1, rationIt->second.weight))
+                needsEngine_.eat(character, rationIt->second.hungerReduction);
+        }
+        if (character.needs.limitingFatigue() < 30.0) {
+            character.needs.physicalFatigue =
+                std::min(100.0, character.needs.physicalFatigue + 40.0);
+            character.needs.mentalFatigue =
+                std::min(100.0, character.needs.mentalFatigue + 40.0);
+        }
+    }
 }
 
 const core::Npc* GameSession::findNpc(const std::string& npcId) const {
