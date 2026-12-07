@@ -502,8 +502,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             technique.name = item.at("name").get<std::string>();
             technique.role = item.at("role").get<std::string>();
             if (technique.role != "offense" && technique.role != "defense" &&
-                technique.role != "training")
-                throw std::runtime_error("Technique role must be offense, defense, or training: " + technique.id);
+                technique.role != "training" && technique.role != "movement")
+                throw std::runtime_error("Technique role must be offense, defense, training, or movement: " + technique.id);
             technique.description = item.value("description", std::string{});
             technique.elementId = optionalString(item, "elementId");
             technique.combatStyleId = optionalString(item, "combatStyleId");
@@ -515,9 +515,13 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             technique.soulDamage = optionalDouble(item, "soulDamage", 0.0);
             technique.physicalDefense = optionalDouble(item, "physicalDefense", 0.0);
             technique.soulDefense = optionalDouble(item, "soulDefense", 0.0);
+            technique.travelSpeedFactor = optionalDouble(item, "travelSpeedFactor", 1.0);
+            technique.combatSpeedBonus = optionalDouble(item, "combatSpeedBonus", 0.0);
+            technique.divineSenseCost = optionalDouble(item, "divineSenseCost", 0.0);
             technique.rank = optionalInt(item, "rank", 1);
             technique.maxLevel = optionalInt(item, "maxLevel", 10);
             technique.actuationNode = item.value("actuationNode",
+                technique.role == "movement" ? std::string{"left_leg"} :
                 technique.role == "defense" ? std::string{"left_arm"} :
                 technique.role == "training" ? std::string{"torso"} : std::string{"right_arm"});
             technique.requiresFreeHand = item.value("requiresFreeHand",
@@ -534,12 +538,17 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
             }
             if (technique.qiCost < 0.0 || technique.staminaCost < 0.0 || technique.speed <= 0.0 ||
-                technique.rank < 1 || technique.maxLevel < 1)
+                technique.rank < 1 || technique.maxLevel < 1 ||
+                technique.travelSpeedFactor <= 0.0 || technique.travelSpeedFactor > 1.0 ||
+                technique.combatSpeedBonus < 0.0 || technique.divineSenseCost < 0.0)
                 throw std::runtime_error("Invalid technique values: " + technique.id);
             if (technique.role == "training" &&
                 (technique.physicalDamage > 0.0 || technique.soulDamage > 0.0 ||
                  technique.physicalDefense > 0.0 || technique.soulDefense > 0.0))
                 throw std::runtime_error("Training techniques cannot deal damage or defend: " + technique.id);
+            if (technique.role == "movement" &&
+                (technique.physicalDamage > 0.0 || technique.soulDamage > 0.0))
+                throw std::runtime_error("Movement techniques cannot deal damage: " + technique.id);
             if (item.contains("requirements")) {
                 const auto& requirements = item.at("requirements");
                 if (requirements.contains("attributes")) {

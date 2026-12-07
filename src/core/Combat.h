@@ -55,6 +55,8 @@ struct Combatant {
     std::unordered_map<std::string, double> anatomyTargetSpeedMultiplier;
     std::string targetAnatomy{"torso"};
     double* sharedCurrentQi{};
+    // Pointer to the owner's persistent Divine Sense pool current value.
+    double* sharedDivineSense{};
     double qiRecoveryPerRound{1.0};
     // Equipment-derived combat values, populated from the character loadout.
     double armorPhysicalReductionPercent{};
@@ -82,6 +84,7 @@ struct CombatSkill {
     double soulDefense{};
     double qiCost{};
     double staminaCost{};
+    double divineSenseCost{};
     double speed{};
     std::string elementId;
     // Effective combat style after weapon/technique resolution.

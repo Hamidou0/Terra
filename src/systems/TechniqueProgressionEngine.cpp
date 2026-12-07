@@ -95,6 +95,12 @@ SkillAvailability TechniqueProgressionEngine::skillAvailability(
         result.reason = "Needs a free hand";
         return result;
     }
+    if (technique.divineSenseCost > 0.0 &&
+        character.divineSense.current + 1.0e-9 < technique.divineSenseCost) {
+        result.usable = false;
+        result.reason = "Divine Sense exhausted";
+        return result;
+    }
     if (!technique.combatStyleId.empty()) {
         if (const auto* style = data_.combatStyle(technique.combatStyleId)) {
             if (style->category == "weapon" &&
@@ -177,14 +183,15 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     skill.name = technique.name;
     skill.elementId = technique.elementId;
     skill.targetingBonuses = technique.targetingBonuses;
-    skill.defensive = technique.role == "defense";
+    skill.defensive = technique.role == "defense" || technique.role == "movement";
     skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier * anatomyCondition;
     skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier * anatomyCondition;
     skill.physicalDefense = technique.physicalDefense * statMultiplier * elementMultiplier * anatomyCondition;
     skill.soulDefense = technique.soulDefense * statMultiplier * elementMultiplier * anatomyCondition;
     skill.qiCost = technique.qiCost * qiCostMultiplier;
     skill.staminaCost = technique.staminaCost;
-    skill.speed = technique.speed * speedMultiplier;
+    skill.divineSenseCost = technique.divineSenseCost;
+    skill.speed = technique.speed * speedMultiplier + technique.combatSpeedBonus;
     skill.anatomyUsable = anatomyUsable;
     skill.anatomyCondition = anatomyCondition;
     if (!anatomyUsable) {

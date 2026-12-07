@@ -419,6 +419,63 @@
                                            ],
                       "studyHours":  2400,
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "manual_cloud_stride",
+                      "name":  "Cloud Stride Manual",
+                      "category":  "combat_skill",
+                      "description":  "Glide over the ground as if walking on mist.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  120,
+                      "grantedSkillId":  "cloud_stride",
+                      "skillRole":  "movement",
+                      "stats":  {
+                                    "physicalDamage":  0,
+                                    "soulDamage":  0,
+                                    "qiCost":  2,
+                                    "staminaCost":  3,
+                                    "speed":  2
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "manual_gale_rush",
+                      "name":  "Gale Rush Manual",
+                      "category":  "combat_skill",
+                      "description":  "A headlong gust-driven dash.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  260,
+                      "grantedSkillId":  "gale_rush",
+                      "skillRole":  "movement",
+                      "stats":  {
+                                    "physicalDamage":  0,
+                                    "soulDamage":  0,
+                                    "qiCost":  4,
+                                    "staminaCost":  6,
+                                    "speed":  2
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "manual_phantom_trail",
+                      "name":  "Phantom Trail Manual",
+                      "category":  "combat_skill",
+                      "description":  "Steps dissolve into drifting mist.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  340,
+                      "grantedSkillId":  "phantom_trail",
+                      "skillRole":  "movement",
+                      "stats":  {
+                                    "physicalDamage":  0,
+                                    "soulDamage":  0,
+                                    "qiCost":  5,
+                                    "staminaCost":  4,
+                                    "speed":  2
+                                },
+                      "currency":  "spirit_stones"
                   }
               ]
 }

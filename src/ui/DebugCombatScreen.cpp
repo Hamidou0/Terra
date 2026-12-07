@@ -62,8 +62,9 @@ void DebugCombatScreen::buildActions(const app::GameSession& session) {
         if (technique.role == "offense") {
             attackActions_.push_back({"Attack: " + technique.name, ActionKind::OffensiveTechnique,
                 core::CombatAction::Attack, &technique});
-        } else if (technique.role == "defense") {
-            defenseActions_.push_back({"Defend: " + technique.name, ActionKind::DefensiveTechnique,
+        } else if (technique.role == "defense" || technique.role == "movement") {
+            defenseActions_.push_back({(technique.role == "movement" ? "Move: " : "Defend: ") +
+                technique.name, ActionKind::DefensiveTechnique,
                 core::CombatAction::Defend, &technique});
         }
     }
@@ -104,12 +105,16 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
     fighterA_.staggeredTurns = 0;
     fighterA_.momentum = 0.0;
     fighterA_.sharedCurrentQi = &qiA_;
+    divineSenseA_ = 100.0;
+    fighterA_.sharedDivineSense = &divineSenseA_;
 
     fighterB_ = fighterA_;
     fighterB_.name = "Fighter B";
     qiB_ = qiA_;
     maxQiB_ = maxQiA_;
     fighterB_.sharedCurrentQi = &qiB_;
+    divineSenseB_ = 100.0;
+    fighterB_.sharedDivineSense = &divineSenseB_;
     if (!session.combat().validAnatomyTarget(fighterA_, fighterA_.targetAnatomy))
         fighterA_.targetAnatomy = session.combat().deterministicAnatomyTarget(fighterA_);
     if (!session.combat().validAnatomyTarget(fighterB_, fighterB_.targetAnatomy))

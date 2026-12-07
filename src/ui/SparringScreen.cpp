@@ -108,8 +108,9 @@ void SparringScreen::buildActions(app::GameSession& session) {
             attackActions_.push_back({"Attack: " + displayName, ActionKind::OffensiveTechnique,
                 core::CombatAction::Attack, &technique, !availability.usable,
                 availability.reason});
-        } else if (technique.role == "defense") {
-            defenseActions_.push_back({"Defend: " + displayName, ActionKind::DefensiveTechnique,
+        } else if (technique.role == "defense" || technique.role == "movement") {
+            defenseActions_.push_back({(technique.role == "movement" ? "Move: " : "Defend: ") +
+                displayName, ActionKind::DefensiveTechnique,
                 core::CombatAction::Defend, &technique, !availability.usable,
                 availability.reason});
         }
@@ -154,9 +155,10 @@ void SparringScreen::buildOpponentActions(app::GameSession& session) {
         if (technique.role == "offense") {
             opponentAttackActions_.push_back({"Attack: " + technique.name,
                 ActionKind::OffensiveTechnique, core::CombatAction::Attack, &technique});
-        } else if (technique.role == "defense") {
-            opponentDefenseActions_.push_back({"Defend: " + technique.name,
-                ActionKind::DefensiveTechnique, core::CombatAction::Defend, &technique});
+        } else if (technique.role == "defense" || technique.role == "movement") {
+            opponentDefenseActions_.push_back({(technique.role == "movement" ? "Move: " : "Defend: ") +
+                technique.name, ActionKind::DefensiveTechnique, core::CombatAction::Defend,
+                &technique});
         }
     };
     for (const auto& skillId : opponentCharacter_->learnedCombatSkills) {
@@ -246,6 +248,10 @@ void SparringScreen::reset(app::GameSession& session) {
         opponentMaximumQi_ = std::max(1.0, session.character().cultivation.maximumQi * 0.9);
     opponentQi_ = opponentMaximumQi_;
     opponent_.sharedCurrentQi = &opponentQi_;
+    opponentDivineSense_ = opponentCharacter_
+        ? std::max(1.0, opponentCharacter_->divineSense.current)
+        : std::max(1.0, session.character().divineSense.maximum);
+    opponent_.sharedDivineSense = &opponentDivineSense_;
     buildOpponentActions(session);
 
     targetNodeIds_.clear();

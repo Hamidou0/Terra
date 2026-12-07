@@ -4072,6 +4072,50 @@ int main() {
                 "save schema advanced to 26 for recovery pools");
         }
 
+        // Movement skills (phase M): travel factor, leg gating, DS costs,
+        // and combat speed bonus through the shared skill resolution.
+        {
+            terra::app::GameSession moveSession(data, fixture.items, fixture.balance);
+            auto mover = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 11003);
+            mover.learnedCombatSkills.push_back("cloud_stride");
+            moveSession.beginNewGame(mover);
+            check(std::abs(moveSession.movementTravelFactor() - 0.8) < 1.0e-9,
+                "cloud stride quickens travel by its factor");
+            check(std::abs(moveSession.movementTravelDivineSenseCost(120.0) - 1.0) < 1.0e-9,
+                "sustained movement arts draw divine sense per hour");
+            auto& leftLeg = moveSession.character().anatomy.nodes["left_leg"];
+            const double legMax = leftLeg.maximumIntegrity;
+            leftLeg.integrity = legMax * 0.05;
+            check(std::abs(moveSession.movementTravelFactor() - 1.0) < 1.0e-9,
+                "injured legs negate the movement travel bonus");
+            leftLeg.integrity = legMax;
+            const auto* strideDef = data.technique("cloud_stride");
+            check(strideDef != nullptr && strideDef->role == "movement" &&
+                    strideDef->travelSpeedFactor > 0.0 &&
+                    strideDef->travelSpeedFactor < 1.0,
+                "cloud stride registered as a movement technique");
+            const auto strideSkill = moveSession.combatSkill(
+                moveSession.character(), *strideDef);
+            check(std::abs(strideSkill.divineSenseCost - 0.5) < 1.0e-9 &&
+                    strideSkill.speed > strideDef->speed,
+                "movement skill carries divine sense cost and speed bonus into combat");
+            terra::systems::CombatEngine moveCombat(fixture.balance);
+            terra::core::Combatant moverCombatant;
+            moverCombatant.sharedCurrentQi = &moveSession.character().cultivation.currentQi;
+            moveSession.character().cultivation.currentQi = 100.0;
+            moverCombatant.physicalStamina = 100.0;
+            moverCombatant.sharedDivineSense = &moveSession.character().divineSense.current;
+            moveSession.character().divineSense.current = 10.0;
+            check(moveCombat.spendSkillCost(moverCombatant, strideSkill) &&
+                    std::abs(moveSession.character().divineSense.current - 9.5) < 1.0e-9,
+                "combat movement arts spend divine sense from the pool");
+            check(data.technique("gale_rush") != nullptr &&
+                    data.technique("phantom_trail") != nullptr &&
+                    data.technique("phantom_trail")->divineSenseCost == 3.0,
+                "gale rush and phantom trail registered with pool costs");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {

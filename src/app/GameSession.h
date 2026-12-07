@@ -105,6 +105,12 @@ public:
     int bountyAmount(const std::string& townId, const std::string& kind) const;
     bool hasMount() const;
     double mountTravelFactor() const;
+    // Best learned movement technique's travel factor (mastery-scaled,
+    // leg-availability gated); 1.0 when none is usable.
+    double movementTravelFactor() const;
+    // Divine Sense cost of deliberately sustaining the best movement art
+    // for a trip of the given minutes (0 when no art applies).
+    double movementTravelDivineSenseCost(double minutes) const;
     bool hasLight() const;
     bool hasCompass() const;
     bool hasSpyglass() const;

@@ -173,7 +173,7 @@ struct TechniqueRequirements {
 struct TechniqueDefinition {
     std::string id;
     std::string name;
-    std::string role; // offense, defense, training
+    std::string role; // offense, defense, training, movement
     std::string description;
     std::string elementId;
     // Optional combat-style affinity. Weapon styles require the matching
@@ -187,6 +187,13 @@ struct TechniqueDefinition {
     double soulDamage{};
     double physicalDefense{};
     double soulDefense{};
+    // Movement techniques (Phase M): travelSpeedFactor (<1) multiplies
+    // travel minutes when this is the best learned movement art;
+    // combatSpeedBonus adds to the combat skill's effective speed;
+    // divineSenseCost is spent from the pool per combat use / travel leg.
+    double travelSpeedFactor{1.0};
+    double combatSpeedBonus{};
+    double divineSenseCost{};
     int rank{1};
     int maxLevel{10};
     // Primary body part performing the skill (anatomy node id).

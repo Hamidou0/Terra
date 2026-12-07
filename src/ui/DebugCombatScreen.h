@@ -133,6 +133,8 @@ private:
     std::vector<std::string> targetNamesB_;
     int targetIndexA_{0};
     int targetIndexB_{0};
+    double divineSenseA_{100.0};
+    double divineSenseB_{100.0};
     double qiA_{10.0};
     double maxQiA_{10.0};
     double qiB_{10.0};

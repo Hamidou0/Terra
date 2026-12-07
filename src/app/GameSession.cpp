@@ -1794,7 +1794,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 : std::max(0, location ? location->travelHours : 1) * 60;
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int minutes = std::max(1,
-                static_cast<int>(std::ceil(baseMinutes * weatherMult * mountTravelFactor())));
+                static_cast<int>(std::ceil(baseMinutes * weatherMult * mountTravelFactor() *
+                    movementTravelFactor())));
             state_.roadSegmentFromTown.clear();
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
@@ -3057,10 +3058,36 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     const auto* stack = character().inventory.stackFor(slotIt->second);
                     return stack != nullptr && stack->durability > 0;
                 }();
+            double moveFactor = movementTravelFactor();
+            if (moveFactor < 1.0 && baseMinutes > 0) {
+                const double estimated = baseMinutes * weatherMult *
+                    mountTravelFactor() * (ropeHelps ? 0.8 : 1.0) * moveFactor;
+                const double cost = movementTravelDivineSenseCost(estimated);
+                if (cost > 0.0 && !needsEngine_.spendDivineSense(character(), cost))
+                    moveFactor = 1.0;
+            }
             const int effectiveMinutes = baseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult *
-                      mountTravelFactor() * (ropeHelps ? 0.8 : 1.0))));
+                      mountTravelFactor() * moveFactor * (ropeHelps ? 0.8 : 1.0))));
             advanceHours(effectiveMinutes / 60.0);
+            // Sustained movement training: the best usable movement art
+            // gains mastery from the journey itself.
+            if (moveFactor < 1.0) {
+                std::string bestArt;
+                double bestFactor = 1.0;
+                for (const auto& skillId : character().learnedCombatSkills) {
+                    const auto resolved =
+                        techniqueProgression_.resolveTechnique(character(), skillId);
+                    if (!resolved || resolved->travelSpeedFactor >= 1.0) continue;
+                    if (!techniqueProgression_.skillAvailability(character(), *resolved).usable)
+                        continue;
+                    if (resolved->travelSpeedFactor < bestFactor) {
+                        bestFactor = resolved->travelSpeedFactor;
+                        bestArt = resolved->id;
+                    }
+                }
+                if (!bestArt.empty()) techniqueProgression_.awardUse(character(), bestArt);
+            }
             if (std::find(state_.visitedLocationIds.begin(),
                     state_.visitedLocationIds.end(), location->id) ==
                 state_.visitedLocationIds.end())
@@ -3114,9 +3141,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     remainingBaseMinutes =
                         std::max(30, state_.roadSegmentTraveledMinutes);
             }
+            double moveFactor = movementTravelFactor();
+            if (moveFactor < 1.0 && remainingBaseMinutes > 0) {
+                const double estimated = remainingBaseMinutes * weatherMult *
+                    mountTravelFactor() * moveFactor;
+                const double cost = movementTravelDivineSenseCost(estimated);
+                if (cost > 0.0 && !needsEngine_.spendDivineSense(character(), cost))
+                    moveFactor = 1.0;
+            }
             const int effectiveMinutes = remainingBaseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(
-                      remainingBaseMinutes * weatherMult * mountTravelFactor())));
+                      remainingBaseMinutes * weatherMult * mountTravelFactor() * moveFactor)));
             state_.roadSegmentFromTown.clear();
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
@@ -4722,6 +4757,19 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
     core::Character playerCopy = character();
     auto playerCombatant = derived_.makeCombatant(playerCopy, playerCopy.name);
     auto opponentCombatant = derived_.makeCombatant(opponentCharacter, opponentCharacter.name);
+    // Movement arts add their speed bonus to initiative in auto-bouts too.
+    const auto movementBonus = [this](const core::Character& owner) {
+        double bonus = 0.0;
+        for (const auto& skillId : owner.learnedCombatSkills) {
+            const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
+            if (!resolved || resolved->combatSpeedBonus <= 0.0) continue;
+            if (!techniqueProgression_.skillAvailability(owner, *resolved).usable) continue;
+            bonus = std::max(bonus, resolved->combatSpeedBonus);
+        }
+        return bonus;
+    };
+    playerCombatant.speed += movementBonus(playerCopy);
+    opponentCombatant.speed += movementBonus(opponentCharacter);
     const auto bestSkill = [this](const core::Character& owner,
                                   const core::Combatant& combatant) {
         std::optional<core::CombatSkill> best;
@@ -5229,6 +5277,40 @@ double GameSession::mountTravelFactor() const {
     if (character().inventory.stackFor("saddle") != nullptr) factor *= 0.92;
     if (character().inventory.stackFor("horseshoe_set") != nullptr) factor *= 0.92;
     return std::max(0.4, factor);
+}
+
+double GameSession::movementTravelFactor() const {
+    if (!hasCharacter()) return 1.0;
+    double best = 1.0;
+    for (const auto& skillId : character().learnedCombatSkills) {
+        const auto resolved = techniqueProgression_.resolveTechnique(character(), skillId);
+        if (!resolved || resolved->travelSpeedFactor >= 1.0) continue;
+        if (!techniqueProgression_.skillAvailability(character(), *resolved).usable) continue;
+        const auto stateIt = character().techniqueMastery.find(resolved->id);
+        const int level = stateIt == character().techniqueMastery.end()
+            ? 0 : stateIt->second.masteryLevel;
+        const double masteryBoost = 1.0 + level * balance_.technique.masterySpeedPerLevel;
+        const double effective = std::clamp(
+            1.0 - (1.0 - resolved->travelSpeedFactor) * masteryBoost, 0.25, 1.0);
+        best = std::min(best, effective);
+    }
+    return best;
+}
+
+double GameSession::movementTravelDivineSenseCost(double minutes) const {
+    if (!hasCharacter() || minutes <= 0.0 || movementTravelFactor() >= 1.0) return 0.0;
+    double bestCostPerHour = 0.0;
+    bool any = false;
+    for (const auto& skillId : character().learnedCombatSkills) {
+        const auto resolved = techniqueProgression_.resolveTechnique(character(), skillId);
+        if (!resolved || resolved->travelSpeedFactor >= 1.0) continue;
+        if (!techniqueProgression_.skillAvailability(character(), *resolved).usable) continue;
+        if (!any || resolved->divineSenseCost < bestCostPerHour) {
+            bestCostPerHour = resolved->divineSenseCost;
+            any = true;
+        }
+    }
+    return any ? bestCostPerHour * (minutes / 60.0) : 0.0;
 }
 
 bool GameSession::hasLight() const {

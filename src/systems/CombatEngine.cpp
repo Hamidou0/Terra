@@ -501,6 +501,9 @@ terra::core::CombatResult CombatEngine::useOffensiveSkill(terra::core::Combatant
 
 bool CombatEngine::canAfford(const terra::core::Combatant& user, const terra::core::CombatSkill& skill) const {
     if (!user.sharedCurrentQi) return false;
+    if (skill.divineSenseCost > 0.0 &&
+        (!user.sharedDivineSense || *user.sharedDivineSense + 1.0e-9 < skill.divineSenseCost))
+        return false;
     return *user.sharedCurrentQi >= skill.qiCost && user.physicalStamina >= skill.staminaCost;
 }
 
@@ -508,6 +511,9 @@ bool CombatEngine::spendSkillCost(terra::core::Combatant& user, const terra::cor
     if (!canAfford(user, skill)) return false;
     *user.sharedCurrentQi -= skill.qiCost;
     user.physicalStamina -= skill.staminaCost;
+    if (skill.divineSenseCost > 0.0 && user.sharedDivineSense)
+        *user.sharedDivineSense =
+            std::max(0.0, *user.sharedDivineSense - skill.divineSenseCost);
     return true;
 }
 
@@ -522,7 +528,11 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
                                                    : defense.anatomyBlockReason, 0, 0, false, false};
     if (attack.defensive || !defense.defensive || !attacker.sharedCurrentQi || !defender.sharedCurrentQi ||
         *attacker.sharedCurrentQi < attack.qiCost || *defender.sharedCurrentQi < defense.qiCost ||
-        attacker.physicalStamina < attack.staminaCost || defender.physicalStamina < defense.staminaCost)
+        attacker.physicalStamina < attack.staminaCost || defender.physicalStamina < defense.staminaCost ||
+        (attack.divineSenseCost > 0.0 && (!attacker.sharedDivineSense ||
+            *attacker.sharedDivineSense + 1.0e-9 < attack.divineSenseCost)) ||
+        (defense.divineSenseCost > 0.0 && (!defender.sharedDivineSense ||
+            *defender.sharedDivineSense + 1.0e-9 < defense.divineSenseCost)))
         return {"Attack-versus-defense unavailable: a skill type or resource requirement is not met.", 0, 0, false, false};
     if (!validAnatomyTarget(defender, attacker.targetAnatomy))
         return {"Invalid target: " + attacker.targetAnatomy + " is not a physical anatomy node of " +
@@ -532,6 +542,12 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
     attacker.physicalStamina -= attack.staminaCost;
     *defender.sharedCurrentQi -= defense.qiCost;
     defender.physicalStamina -= defense.staminaCost;
+    if (attack.divineSenseCost > 0.0 && attacker.sharedDivineSense)
+        *attacker.sharedDivineSense =
+            std::max(0.0, *attacker.sharedDivineSense - attack.divineSenseCost);
+    if (defense.divineSenseCost > 0.0 && defender.sharedDivineSense)
+        *defender.sharedDivineSense =
+            std::max(0.0, *defender.sharedDivineSense - defense.divineSenseCost);
     const double scale = std::clamp(damageScale, 0.0, 1.0) *
         (1.0 + std::clamp(attacker.momentum, 0.0, balance_.combat.momentumCap) * balance_.combat.momentumPerPoint);
     bool redirected = false;

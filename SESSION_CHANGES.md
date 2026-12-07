@@ -1084,3 +1084,10 @@ This file records the changes made during the current implementation session so 
 - Physical Stamina is now a persistent character pool used to seed combatants, regenerated out of combat by the clock and fully on sleep; auto-bouts write the remainder back.
 - Debug Combat now restores Qi after every exchange type (parity with Sparring; defend-vs-defend no longer double-restores).
 - Save schema v26 persists the recovery profile, realm rank, Divine Sense pool, and stamina with deterministic defaults for older saves. Realm rank is recomputed on load.
+
+## 126. Movement skills (remaining-tracker run phase M)
+
+- Techniques gained a `movement` role plus `travelSpeedFactor`, `combatSpeedBonus`, and `divineSenseCost` fields (registry-validated; movement arts cannot deal damage). Cloud Stride, Gale Rush, and Phantom Trail join Wind Step/Thunder Step (now travel-annotated), each with a study manual.
+- In combat, movement arts appear as Move actions: they add effective speed for initiative and spend Divine Sense from the shooter's pool through the shared `sharedDivineSense` combatant pointer (canAfford/spendSkillCost and attack-vs-defense paths). Sparring and the debug sandbox (sandbox-local pools) include them; auto-bouts add the best movement bonus to initiative speed.
+- Out of combat, the best usable learned movement art (mastery-scaled, leg-injury gated) multiplies travel minutes alongside mount/weather/rope factors at both location and inter-city travel, draining Divine Sense per hour of sustained use (falling back to base speed when the pool is dry). Traveling with an art trains it.
+- Availability grey-outs movement arts on injured legs or an exhausted Divine Sense pool.

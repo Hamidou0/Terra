@@ -154,6 +154,7 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         : derived.physicalStamina;
     combatant.qiRecoveryPerRound = derived.qiRecoveryPerRound;
     combatant.sharedCurrentQi = &character.cultivation.currentQi;
+    combatant.sharedDivineSense = &character.divineSense.current;
     for (const auto& [id, node] : character.anatomy.nodes) {
         combatant.anatomyHealth[id] = node.integrity;
         combatant.anatomyMaximumHealth[id] = node.maximumIntegrity;

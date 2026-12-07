@@ -92,6 +92,7 @@ private:
     int styleUses_{0};
     bool styleAwarded_{false};
     double opponentQi_{10.0};
+    double opponentDivineSense_{10.0};
     double opponentMaximumQi_{10.0};
     std::vector<registry::TechniqueDefinition> resolvedStorage_;
     std::vector<registry::TechniqueDefinition> weaponBasics_;
