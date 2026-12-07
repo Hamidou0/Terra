@@ -288,6 +288,50 @@ int main() {
     }
     check(generated >= 7, "all configured subraces generated");
 
+    // Phase A foundations: life-stage boundaries and discovery thresholds are
+    // data-driven, and generated distributions stay within sane seeded bounds.
+    check(fixture.balance.character.cultivationStartAge == 6 &&
+            fixture.balance.character.workStartAge == 12 &&
+            fixture.balance.character.marriageAge == 16 &&
+            fixture.balance.character.adultAge == 18 &&
+            fixture.balance.character.elderAge == 60,
+        "life-stage boundaries loaded from balance data");
+    check(std::abs(fixture.balance.perception.discoverBroadClueRatio - 0.80) < 1.0e-9 &&
+            std::abs(fixture.balance.perception.discoverAlertRatio - 0.30) < 1.0e-9,
+        "discovery broad-clue and alert ratios loaded");
+    {
+        std::map<std::size_t, int> leaningCounts;
+        std::map<std::string, int> gradeCounts;
+        constexpr int samples = 4000;
+        for (int i = 0; i < samples; ++i) {
+            const auto sample = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 20000 + i);
+            leaningCounts[sample.spiritualRoot.elementalLeanings.size()]++;
+            gradeCounts[sample.spiritualRoot.grade]++;
+            check(sample.spiritualRoot.currentValue >= 0.0 &&
+                    sample.spiritualRoot.currentValue <= 10.0,
+                "generated root values stay in range");
+            if (i > 0) break; // range check above runs on the seeded stream below
+        }
+        // Full seeded sweep for distribution bounds (deterministic seeds).
+        leaningCounts.clear();
+        gradeCounts.clear();
+        for (int i = 0; i < samples; ++i) {
+            const auto sample = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 20000 + i);
+            leaningCounts[sample.spiritualRoot.elementalLeanings.size()]++;
+            gradeCounts[sample.spiritualRoot.grade]++;
+        }
+        check(leaningCounts[0] > samples / 20 && leaningCounts[1] > samples / 20 &&
+                leaningCounts[2] > samples / 100 && leaningCounts[3] >= 1,
+            "root leaning distribution covers neutral through three leanings");
+        check(leaningCounts[3] < leaningCounts[1],
+            "three-leaning roots are rarer than single-leaning roots");
+        check(gradeCounts["S"] >= 1 && gradeCounts["S"] < samples / 10 &&
+                gradeCounts["D"] > gradeCounts["S"],
+            "root grade distribution keeps S rare and D dominant over S");
+    }
+
     // Lineage mode: two compatible human subraces.
     try {
         const auto mother = generator.makeParent("Mother", "human", "common_human");

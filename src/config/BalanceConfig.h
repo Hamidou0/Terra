@@ -25,6 +25,13 @@ struct CharacterBalance {
     double heavenlyOutlierMultiplier{20.0};
     double spiritualRootValueMinimum{0.0};
     double spiritualRootValueMaximum{10.0};
+    // Life-stage boundaries (years). Cultivation may begin at
+    // cultivationStartAge; work, marriage, adulthood, and elder follow.
+    int cultivationStartAge{6};
+    int workStartAge{12};
+    int marriageAge{16};
+    int adultAge{18};
+    int elderAge{60};
 };
 
 struct CultivationBalance {
@@ -200,6 +207,9 @@ struct PerceptionBalance {
     double powerHideRatio{1.5};
     int realmHideGap{1};
     double discoverBaseScore{10.0};
+    // Score at/above this fraction of the target requirement yields broad
+    // clues; alertRatio is the rival-senses threshold for failed attempts.
+    double discoverBroadClueRatio{0.80};
     double discoverAlertRatio{0.30};
     double appraisalBaseFee{5.0};
     double appraisalFeePerDifficulty{0.5};

@@ -50,6 +50,11 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         character.heavenlyOutlierMultiplier = read(characterJson, "heavenlyOutlierMultiplier", character.heavenlyOutlierMultiplier);
         character.spiritualRootValueMinimum = read(characterJson, "spiritualRootValueMinimum", character.spiritualRootValueMinimum);
         character.spiritualRootValueMaximum = read(characterJson, "spiritualRootValueMaximum", character.spiritualRootValueMaximum);
+        character.cultivationStartAge = readInt(characterJson, "cultivationStartAge", character.cultivationStartAge);
+        character.workStartAge = readInt(characterJson, "workStartAge", character.workStartAge);
+        character.marriageAge = readInt(characterJson, "marriageAge", character.marriageAge);
+        character.adultAge = readInt(characterJson, "adultAge", character.adultAge);
+        character.elderAge = readInt(characterJson, "elderAge", character.elderAge);
 
         const auto& cultivationJson = section(root, "cultivation");
         cultivation.meditationBaseRate = read(cultivationJson, "meditationBaseRate", cultivation.meditationBaseRate);
@@ -310,6 +315,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         perception.realmHideGap = readInt(perceptionJson, "realmHideGap", perception.realmHideGap);
         perception.discoverBaseScore = read(perceptionJson, "discoverBaseScore",
             perception.discoverBaseScore);
+        perception.discoverBroadClueRatio = read(perceptionJson, "discoverBroadClueRatio",
+            perception.discoverBroadClueRatio);
         perception.discoverAlertRatio = read(perceptionJson, "discoverAlertRatio",
             perception.discoverAlertRatio);
         perception.appraisalBaseFee = read(perceptionJson, "appraisalBaseFee",
@@ -323,6 +330,7 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             perception.techniqueInsight < 0 || perception.magicalInsight < 0 ||
             perception.magicalDivineSenseWeight < 0.0 || perception.powerHideRatio < 0.0 ||
             perception.realmHideGap < 0 || perception.discoverBaseScore < 0.0 ||
+            perception.discoverBroadClueRatio < 0.0 || perception.discoverBroadClueRatio > 1.0 ||
             perception.discoverAlertRatio < 0.0 || perception.discoverAlertRatio > 1.0 ||
             perception.appraisalBaseFee < 0.0 || perception.appraisalFeePerDifficulty < 0.0 ||
             perception.intentConcealmentThreshold < 0.0)

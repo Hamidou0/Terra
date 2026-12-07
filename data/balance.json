@@ -15,7 +15,12 @@
                       "bigOutlierMultiplier":  5.0,
                       "heavenlyOutlierMultiplier":  20.0,
                       "spiritualRootValueMinimum":  0.0,
-                      "spiritualRootValueMaximum":  10.0
+                      "spiritualRootValueMaximum":  10.0,
+                      "cultivationStartAge":  6,
+                      "workStartAge":  12,
+                      "marriageAge":  16,
+                      "adultAge":  18,
+                      "elderAge":  60
                   },
     "cultivation":  {
                         "meditationBaseRate":  0.001,
@@ -227,7 +232,8 @@
                        "discoverAlertRatio":  0.30,
                        "appraisalBaseFee":  5.0,
                        "appraisalFeePerDifficulty":  0.5,
-                       "intentConcealmentThreshold":  30.0
+                       "intentConcealmentThreshold":  30.0,
+                       "discoverBroadClueRatio":  0.8
                    },
     "town":  {
                  "restockIntervalDays":  7,

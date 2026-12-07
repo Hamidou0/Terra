@@ -1070,3 +1070,9 @@ This file records the changes made during the current implementation session so 
 ## 123. Preserves & spice cooking (field-gear run G4)
 
 - Salted venison and smoked fish preserve catches with hearty buffs; spiced boar stew and mushroom omelettes extend the cooking tree, with mushrooms forageable in forests. Completes the hunt → cook → buff loop alongside husbandry produce.
+
+## 124. Decisions & balance foundations (remaining-tracker run phase A)
+
+- Life-stage boundaries (cultivation 6, work 12, marriage 16, adult 18, elder 60) moved into balance data (`character` section) for later society phases.
+- Discovery broad-clue ratio (0.80) formalized in balance data and wired into `PerceptionEngine` (previously a hardcoded tier threshold); alert ratio 0.30 unchanged.
+- Added a seeded statistical harness: 4,000 generated humans asserting root leaning/grade distributions stay in sane bounds deterministically.

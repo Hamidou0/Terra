@@ -66,7 +66,7 @@ DiscoverResult PerceptionEngine::discover(const core::Character& observer, doubl
     result.score = discoverScore(observer);
     result.difficulty = std::max(1.0, difficulty);
     result.ratio = result.score / result.difficulty;
-    if (result.ratio >= 0.8) result.tier = 2;
+    if (result.ratio >= balance_.perception.discoverBroadClueRatio) result.tier = 2;
     else if (result.ratio >= 0.5) result.tier = 1;
     else result.tier = 0;
     if (result.tier == 0) {
