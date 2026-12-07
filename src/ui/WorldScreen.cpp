@@ -1177,6 +1177,82 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
         }
         ImGui::EndDisabled();
 
+        // NPC interaction (Phase N): talk topics, gifts, marriage, token
+        // purchase, and lethal violence with full-inventory loot.
+        {
+            static const char* talkTopics[] = {"greeting", "rumors", "directions",
+                "person", "token"};
+            static int talkIndex = 0;
+            ImGui::SetNextItemWidth(105.0f);
+            ImGui::Combo("##talk-topic", &talkIndex, talkTopics, IM_ARRAYSIZE(talkTopics));
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Talk##npc"))
+                session.setStatus(session.talkToNpc(npc.persistentId, talkTopics[talkIndex]));
+            static int giftIndex = 0;
+            std::vector<std::string> giftIds;
+            std::vector<std::string> giftNames;
+            for (const auto& stack : session.character().inventory.stacks) {
+                if (stack.quantity <= 0) continue;
+                if (std::find(giftIds.begin(), giftIds.end(), stack.itemId) != giftIds.end())
+                    continue;
+                const auto defIt = session.items().items().find(stack.itemId);
+                if (defIt == session.items().items().end()) continue;
+                giftIds.push_back(stack.itemId);
+                giftNames.push_back(defIt->second.name);
+            }
+            if (!giftIds.empty()) {
+                giftIndex = std::clamp(giftIndex, 0,
+                    static_cast<int>(giftIds.size()) - 1);
+                const char** giftLabels = new const char*[giftNames.size()];
+                for (std::size_t i = 0; i < giftNames.size(); ++i)
+                    giftLabels[i] = giftNames[i].c_str();
+                ImGui::SetNextItemWidth(130.0f);
+                ImGui::Combo("##gift-item", &giftIndex, giftLabels,
+                    static_cast<int>(giftNames.size()));
+                delete[] giftLabels;
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Gift##npc")) {
+                    std::string message;
+                    session.giftToNpc(npc.persistentId, giftIds[static_cast<std::size_t>(giftIndex)],
+                        message);
+                    session.setStatus(message);
+                }
+            }
+            if (npc.spouseId.empty() && session.character().spouseId.empty() &&
+                npc.character.age >= 16 && session.character().age >= 16) {
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Marry##npc")) {
+                    core::Command command;
+                    command.type = core::CommandType::MarryNpc;
+                    command.targetId = npc.persistentId;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+            }
+            for (const auto& stack : npc.character.inventory.stacks) {
+                if (stack.itemId.rfind("teleport_token", 0) == 0 && stack.quantity > 0) {
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Buy token##npc")) {
+                        core::Command command;
+                        command.type = core::CommandType::BuyNpcItem;
+                        command.actorId = npc.persistentId;
+                        command.targetId = stack.itemId;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                    break;
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Attack##npc")) {
+                core::Command command;
+                command.type = core::CommandType::AttackNpc;
+                command.targetId = npc.persistentId;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+        }
+
         if (working && !npc.offeredActivityIds.empty()) {
             for (const auto& activityId : npc.offeredActivityIds) {
                 const auto* activity = findActivity(session.data(), activityId);

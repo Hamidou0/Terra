@@ -49,6 +49,8 @@ enum class CommandType {
     TreatAilment,
     MarryNpc,
     WriteWill,
+    AttackNpc,
+    BuyNpcItem,
     Eat,
     BuyItem,
     SellItem,

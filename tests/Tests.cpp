@@ -4427,6 +4427,94 @@ int main() {
                 "save schema advanced to 29 for families");
         }
 
+        // NPC interaction & death loot (phase N): talk, gifts, full named
+        // inventories, and deterministic background loot.
+        {
+            terra::app::GameSession npcInteraction(data, fixture.items, fixture.balance);
+            npcInteraction.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 16001));
+            std::string merchantId;
+            for (const auto& npc : npcInteraction.state().world.npcs)
+                if (npc.settlementId == "green_river_town" && npc.alive) {
+                    merchantId = npc.persistentId;
+                    break;
+                }
+            check(!merchantId.empty(), "a named townsfolk exists to interact with");
+            check(!npcInteraction.talkToNpc(merchantId, "person").empty() &&
+                    npcInteraction.talkToNpc(merchantId, "directions").find("hours") !=
+                        std::string::npos,
+                "npc dialogue topics answer person and direction queries");
+            check(addItemToCharacter(npcInteraction.character(), "travel_ration", 1),
+                "gift ration packed");
+            std::string giftMessage;
+            check(npcInteraction.giftToNpc(merchantId, "travel_ration", giftMessage) &&
+                    npcInteraction.state().npcFavor[merchantId] > 0,
+                "gifting earns npc favor");
+            // Buff the player and kill the named NPC: full inventory loots.
+            npcInteraction.character().cultivation.realmId = data.realms().back().id;
+            npcInteraction.character().cultivation.currentQi = 100000.0;
+            npcInteraction.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : npcInteraction.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            check(addItemToCharacter(npcInteraction.character(), "nascent_star_blade", 1),
+                "npc killer carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : npcInteraction.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                npcInteraction.character().inventory.equipmentSlots.erase("main_hand");
+                check(npcInteraction.equipment().equip(npcInteraction.character(),
+                        "main_hand", bladeInstance, equipError),
+                    "npc killer equips blade: " + equipError);
+            }
+            for (auto& npc : npcInteraction.state().world.npcs) {
+                if (npc.persistentId != merchantId) continue;
+                npc.character.goldCoins = 77;
+                addItemToCharacter(npc.character, "healing_pill", 3);
+            }
+            terra::core::Command attackNamed;
+            attackNamed.type = terra::core::CommandType::AttackNpc;
+            attackNamed.targetId = merchantId;
+            const auto killResult = npcInteraction.execute(attackNamed);
+            check(killResult.success, "buffed player kills the named npc: " + killResult.message);
+            const auto* corpse = npcInteraction.findNpc(merchantId);
+            check(corpse != nullptr && !corpse->alive, "killed npc stays dead");
+            check(npcInteraction.state().pendingLoot.active &&
+                    npcInteraction.character().notoriety >= 40,
+                "killing in town raises notoriety and leaves a pile");
+            bool sawPills = false;
+            bool sawGold = false;
+            for (const auto& entry : npcInteraction.state().pendingLoot.entries) {
+                if (entry.itemId == "healing_pill" && entry.quantity >= 3) sawPills = true;
+                if (entry.isCurrency && entry.currency == terra::core::Currency::Gold &&
+                    entry.quantity >= 77)
+                    sawGold = true;
+            }
+            check(sawPills && sawGold,
+                "named npc drops their full inventory including coin");
+            // Background npc: standard deterministic traveler loot.
+            terra::core::Npc backgroundNpc;
+            backgroundNpc.persistentId = "born_test_bg";
+            backgroundNpc.character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 16002);
+            backgroundNpc.character.name = "Background Fisher";
+            backgroundNpc.settlementId = "green_river_town";
+            backgroundNpc.occupation = "Fisher";
+            npcInteraction.state().world.npcs.push_back(backgroundNpc);
+            npcInteraction.state().pendingLoot = {};
+            terra::core::Command attackBackground;
+            attackBackground.type = terra::core::CommandType::AttackNpc;
+            attackBackground.targetId = "born_test_bg";
+            const auto bgResult = npcInteraction.execute(attackBackground);
+            check(bgResult.success &&
+                    npcInteraction.state().pendingLoot.active &&
+                    !npcInteraction.state().pendingLoot.entries.empty(),
+                "background npc drops standard deterministic loot");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {

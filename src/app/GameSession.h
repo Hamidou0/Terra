@@ -112,6 +112,10 @@ public:
     // for a trip of the given minutes (0 when no art applies).
     double movementTravelDivineSenseCost(double minutes) const;
     bool hasLight() const;
+    // NPC interaction (Phase N): dialogue topics, gifting, and queries.
+    std::string talkToNpc(const std::string& npcId, const std::string& topic) const;
+    bool giftToNpc(const std::string& npcId, const std::string& itemId, std::string& message);
+    const core::Npc* findNpc(const std::string& npcId) const;
     bool hasCompass() const;
     bool hasSpyglass() const;
     int butcheryTier() const;
@@ -245,6 +249,10 @@ private:
                                      int tier, unsigned seed);
     void awardLootPile(const std::string& tableId, const std::string& sourceName,
                        const std::string& sourceKind);
+    // Full-inventory pile for killed named NPCs; standard seeded table plus
+    // a rare surprise for background NPCs.
+    void awardNpcInventoryPile(const core::Npc& npc);
+    void awardBackgroundLootPile(const core::Npc& npc);
     bool takeLootEntry(const std::string& entryId, int quantity, std::string& message);
     void discardLootOnTravel();
     struct CraftStation {

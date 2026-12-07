@@ -1594,6 +1594,104 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
+        case core::CommandType::AttackNpc: {
+            auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.targetId;
+                });
+            if (npcIt == state_.world.npcs.end() || !npcIt->alive) {
+                result.message = "That person cannot be found.";
+                return result;
+            }
+            if (npcIt->settlementId != state_.currentTownId ||
+                !state_.currentLocationId.empty()) {
+                result.message = "You must face them in town.";
+                return result;
+            }
+            const std::string victimName = npcIt->character.name;
+            const bool named = npcIt->persistentId.rfind("born_", 0) != 0;
+            core::Character opponent = npcIt->character;
+            int rounds = 0;
+            const bool won = runAutoBout(opponent, rounds);
+            if (won) {
+                npcIt->alive = false;
+                if (npcIt->spouseId == "player") character().spouseId.clear();
+                else if (!npcIt->spouseId.empty()) {
+                    for (auto& other : state_.world.npcs)
+                        if (other.persistentId == npcIt->spouseId) other.spouseId.clear();
+                }
+                if (named) awardNpcInventoryPile(*npcIt);
+                else awardBackgroundLootPile(*npcIt);
+                character().notoriety += named ? 40 : 15;
+                result.success = true;
+                result.message = victimName + " is dead. Notoriety rises; their "
+                    "possessions await in a loot pile.";
+            } else {
+                core::Injury injury;
+                injury.id = "npc_fight_injury_" + std::to_string(state_.world.day) +
+                    "_" + std::to_string(character().injuries.size() + 1);
+                injury.type = "beaten";
+                injury.anatomyNode = "torso";
+                injury.severity = core::InjurySeverity::Minor;
+                injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+                injury.totalHealingHours = balance_.injury.minorHealingHours;
+                injury.description = "Beaten by " + victimName + ".";
+                character().injuries.push_back(std::move(injury));
+                const int goldLoss = std::max(0, character().goldCoins / 10);
+                if (goldLoss > 0) core::pay(character(), {goldLoss, core::Currency::Gold});
+                result.message = victimName + " beats you down and takes " +
+                    std::to_string(goldLoss) + " gold.";
+            }
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::BuyNpcItem: {
+            auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.actorId;
+                });
+            const auto itemIt = items_.items().find(command.targetId);
+            if (npcIt == state_.world.npcs.end() || !npcIt->alive || itemIt == items_.items().end()) {
+                result.message = "That trade cannot be made.";
+                return result;
+            }
+            if (npcIt->settlementId != state_.currentTownId) {
+                result.message = npcIt->character.name + " is in another town.";
+                return result;
+            }
+            const core::ItemDefinition& definition = itemIt->second;
+            bool held = false;
+            for (const auto& stack : npcIt->character.inventory.stacks)
+                if (stack.itemId == command.targetId && stack.quantity > 0) held = true;
+            if (!held) {
+                result.message = npcIt->character.name + " does not have that to sell.";
+                return result;
+            }
+            int price = static_cast<int>(std::ceil(definition.value * 1.5));
+            const int favor = state_.npcFavor[npcIt->persistentId];
+            price = std::max(1, price - price * std::min(30, favor) / 100);
+            if (!npcIt->character.inventory.remove(command.targetId, 1, definition.weight)) {
+                result.message = npcIt->character.name + " will not part with that.";
+                return result;
+            }
+            if (!core::pay(character(), {price, definition.currency})) {
+                npcIt->character.inventory.add(definition, 1);
+                result.message = "You cannot afford it.";
+                return result;
+            }
+            if (!character().inventory.add(definition, 1)) {
+                npcIt->character.inventory.add(definition, 1);
+                core::credit(character(), {price, definition.currency});
+                result.message = "Your pack cannot hold it.";
+                return result;
+            }
+            state_.npcFavor[npcIt->persistentId] = favor + 1;
+            result.success = true;
+            result.message = "Bought " + definition.name + " from " +
+                npcIt->character.name + ".";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::BuyLivestock: {
             const auto* animal = data_.animal(command.targetId);
             const auto ownedIt = state_.ownedProperties.find(command.actorId);
@@ -4436,7 +4534,8 @@ void GameSession::ensureTownContent() {
             if (npc.currentLocationId.empty())
                 npc.currentLocationId = definition.buildingId.empty() ? definition.homeId
                                                                       : definition.buildingId;
-            npc.alive = true;
+            // Dead NPCs stay dead across reconciliation/loads (Phase N);
+            // newly created NPCs default to alive.
             npc.lifeStage = npc.character.age < 16 ? "youth" :
                 npc.character.age < 60 ? "adult" : "elder";
             if (definition.realmTier > 0) {
@@ -5202,6 +5301,182 @@ void GameSession::awardLootPile(const std::string& tableId, const std::string& s
     }
     recordEvent(core::DomainEventType::World,
         "Loot from " + sourceName + " awaits. Examine it before moving on.");
+}
+
+const core::Npc* GameSession::findNpc(const std::string& npcId) const {
+    for (const auto& npc : state_.world.npcs)
+        if (npc.persistentId == npcId) return &npc;
+    return nullptr;
+}
+
+std::string GameSession::talkToNpc(const std::string& npcId, const std::string& topic) const {
+    const core::Npc* npc = findNpc(npcId);
+    if (npc == nullptr || !npc->alive) return "They cannot be found.";
+    if (npc->settlementId != state_.currentTownId)
+        return npc->character.name + " is in another town.";
+    if (topic == "rumors") {
+        if (const auto pulseIt = state_.townPulse.find(state_.currentTownId);
+            pulseIt != state_.townPulse.end() && !pulseIt->second.activeEventMessage.empty())
+            return pulseIt->second.activeEventMessage;
+        return "Quiet days. Stock moves, the weather turns, and little else.";
+    }
+    if (topic == "directions") {
+        std::string best;
+        int bestHours = 1 << 30;
+        if (const auto* town = townEngine_.town(state_.currentTownId)) {
+            for (const auto& [townId, hours] : town->travelHours) {
+                if (hours < bestHours) {
+                    bestHours = hours;
+                    const auto* destination = townEngine_.town(townId);
+                    best = destination ? destination->name : townId;
+                }
+            }
+        }
+        if (best.empty()) return "There is nowhere nearer than here.";
+        return "The nearest town is " + best + ", about " +
+            std::to_string(bestHours) + " hours by road.";
+    }
+    if (topic == "person") {
+        std::string realmName = npc->character.cultivation.realmId;
+        for (const auto& realm : data_.realms())
+            if (realm.id == realmName) realmName = realm.name;
+        std::string text = npc->character.name + ", " + npc->occupation +
+            ", " + std::to_string(npc->character.age) + " years old, " + realmName;
+        if (!npc->goal.empty()) text += "; currently set to " + npc->goal;
+        if (!npc->spouseId.empty() && npc->spouseId != "player") {
+            if (const core::Npc* spouse = findNpc(npc->spouseId))
+                text += "; married to " + spouse->character.name;
+        } else if (npc->spouseId == "player") {
+            text += "; married to you";
+        }
+        text += ".";
+        return text;
+    }
+    if (topic == "token") {
+        for (const auto& stack : npc->character.inventory.stacks) {
+            if (stack.itemId.rfind("teleport_token", 0) == 0 && stack.quantity > 0) {
+                const auto defIt = items_.items().find(stack.itemId);
+                const int price = defIt == items_.items().end() ? 0
+                    : static_cast<int>(std::ceil(defIt->second.value * 1.5));
+                return npc->character.name + " carries a teleport token and would "
+                    "part with it for " + std::to_string(price) + " (use the Buy button).";
+            }
+        }
+        return npc->character.name + " carries no teleport token.";
+    }
+    if (!npc->dialogue.empty()) return npc->dialogue;
+    return npc->character.name + " nods politely.";
+}
+
+bool GameSession::giftToNpc(const std::string& npcId, const std::string& itemId,
+                            std::string& message) {
+    const core::Npc* npc = findNpc(npcId);
+    if (npc == nullptr || !npc->alive) { message = "They cannot be found."; return false; }
+    if (npc->settlementId != state_.currentTownId) {
+        message = npc->character.name + " is in another town.";
+        return false;
+    }
+    const auto defIt = items_.items().find(itemId);
+    if (defIt == items_.items().end()) { message = "No such item."; return false; }
+    if (!character().inventory.remove(itemId, 1, defIt->second.weight)) {
+        message = "That gift is not in your inventory.";
+        return false;
+    }
+    const int gained = std::max(1, static_cast<int>(defIt->second.value) / 25);
+    state_.npcFavor[npcId] += gained;
+    message = "You give the " + defIt->second.name + " to " + npc->character.name +
+        " (+" + std::to_string(gained) + " favor).";
+    recordEvent(core::DomainEventType::Item, message);
+    return true;
+}
+
+void GameSession::awardNpcInventoryPile(const core::Npc& npc) {
+    core::PendingLoot pile;
+    pile.active = true;
+    pile.sourceName = npc.character.name;
+    pile.sourceKind = "npc";
+    pile.townId = state_.currentTownId;
+    pile.expiresDay = state_.world.day + 2;
+    std::size_t index = 0;
+    for (const auto& stack : npc.character.inventory.stacks) {
+        if (stack.quantity <= 0) continue;
+        core::LootEntry entry;
+        entry.entryId = "loot" + std::to_string(index++);
+        entry.itemId = stack.itemId;
+        entry.quantity = stack.quantity;
+        entry.instanceId = stack.instanceId;
+        entry.durability = stack.durability;
+        pile.entries.push_back(std::move(entry));
+    }
+    if (npc.character.goldCoins > 0) {
+        core::LootEntry entry;
+        entry.entryId = "loot" + std::to_string(index++);
+        entry.quantity = npc.character.goldCoins;
+        entry.currency = core::Currency::Gold;
+        entry.isCurrency = true;
+        pile.entries.push_back(entry);
+    }
+    if (npc.character.spiritStones > 0) {
+        core::LootEntry entry;
+        entry.entryId = "loot" + std::to_string(index++);
+        entry.quantity = npc.character.spiritStones;
+        entry.currency = core::Currency::SpiritStones;
+        entry.isCurrency = true;
+        pile.entries.push_back(entry);
+    }
+    if (pile.entries.empty()) return;
+    if (state_.pendingLoot.active) {
+        std::size_t offset = state_.pendingLoot.entries.size();
+        for (auto& entry : pile.entries) {
+            entry.entryId = "loot" + std::to_string(offset++) + "_" + entry.entryId;
+            state_.pendingLoot.entries.push_back(std::move(entry));
+        }
+        state_.pendingLoot.expiresDay = std::max(state_.pendingLoot.expiresDay,
+            pile.expiresDay);
+    } else {
+        state_.pendingLoot = std::move(pile);
+    }
+    recordEvent(core::DomainEventType::World,
+        "Everything " + npc.character.name + " carried is on the ground. Examine the loot.");
+}
+
+void GameSession::awardBackgroundLootPile(const core::Npc& npc) {
+    std::string tableId = "traveler";
+    if (npc.occupation.find("Guard") != std::string::npos ||
+        npc.occupation.find("Captain") != std::string::npos)
+        tableId = "road_patrol";
+    else if (npc.occupation.find("Merchant") != std::string::npos ||
+             npc.occupation.find("Caravan") != std::string::npos)
+        tableId = "merchant_caravan";
+    else if (npc.realmTier >= 2)
+        tableId = "rogue_cultivator";
+    awardLootPile(tableId, npc.character.name, "npc");
+    // Rare surprise: one out-of-table low-tier item.
+    if (rng_.chance(0.05)) {
+        std::vector<std::string> candidates;
+        for (const auto& [itemId, definition] : items_.items()) {
+            if (definition.tier <= 1 && !definition.unique &&
+                definition.category != "combat_skill" &&
+                definition.category != "material_codex")
+                candidates.push_back(itemId);
+        }
+        if (!candidates.empty()) {
+            const std::string& pick =
+                candidates[static_cast<std::size_t>(
+                    rng_.rangeInt(0, static_cast<int>(candidates.size()) - 1))];
+            if (state_.pendingLoot.active) {
+                core::LootEntry entry;
+                entry.entryId = "loot_surprise_" +
+                    std::to_string(state_.pendingLoot.entries.size());
+                entry.itemId = pick;
+                entry.quantity = 1;
+                state_.pendingLoot.entries.push_back(std::move(entry));
+                recordEvent(core::DomainEventType::World,
+                    "Something unexpected turns up among " + npc.character.name +
+                    "'s possessions.");
+            }
+        }
+    }
 }
 
 bool GameSession::takeLootEntry(const std::string& entryId, int quantity, std::string& message) {

@@ -1115,3 +1115,9 @@ This file records the changes made during the current implementation session so 
 - NPCs carry spouse/parent links and an optional bounded daily goal; the player character carries spouse, child ids, and will allocations (save v29).
 - The town pulse now marries unpaired adults monthly (seeded), assigns hybrid goals to named NPCs by occupation (teach/serve/guard/cultivate/work — cultivators with the goal progress faster in daily simulation), and births prefer real couples: married pairs and the player's own family produce children via parent-profile inheritance with recorded mother/father ids and shared family id.
 - New `MarryNpc` and `WriteWill` commands; the Society sheet tab shows spouse/children and will controls. Heir succession honors the will: the highest-allocation eligible heir is chosen and inherits that percentage (default half).
+
+## 131. NPC interaction & death loot (remaining-tracker run phase N)
+
+- Named townsfolk are interactable from the World people panel: Talk topics (greeting/dialogue, rumors from the live town pulse, directions with road times, person summary, teleport-token holdings), item gifts that earn favor, marriage, buying held items (including teleport tokens ahead of Phase I), and lethal attack.
+- New `AttackNpc` command resolves through the shared auto-bout machinery. Killing a heavily simulated named NPC leaves their **full inventory** (stacks with instance ids/durability, equipped gear, gold and spirit stones) as a loot pile and raises notoriety; background NPCs drop standard deterministic role-table loot (traveler/patrol/caravan/rogue tables) with a rare surprise item. Defeat leaves an injury and gold loss. Dead NPCs now stay dead across town reconciliation and save/loads (the unconditional `alive = true` reset was removed).
+- New `BuyNpcItem` command transfers one held item at a favor-discounted markup. Save schema unchanged (28-era fields reused; schema remains 29 from Phase F).

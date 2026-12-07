@@ -872,7 +872,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     return persistentId;
                 };
                 if (character.spouseId.empty())
-                    ImGui::TextDisabled("Unmarried. Marry a townsfolk from the World screen people panel interaction flows (coming with NPC interaction).");
+                    ImGui::TextDisabled("Unmarried. Use the Marry button in the World screen people panel.");
                 else
                     ImGui::Text("Spouse: %s", npcName(character.spouseId).c_str());
                 if (character.childIds.empty()) {
