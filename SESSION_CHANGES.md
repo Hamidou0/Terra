@@ -1076,3 +1076,11 @@ This file records the changes made during the current implementation session so 
 - Life-stage boundaries (cultivation 6, work 12, marriage 16, adult 18, elder 60) moved into balance data (`character` section) for later society phases.
 - Discovery broad-clue ratio (0.80) formalized in balance data and wired into `PerceptionEngine` (previously a hardcoded tier threshold); alert ratio 0.30 unchanged.
 - Added a seeded statistical harness: 4,000 generated humans asserting root leaning/grade distributions stay in sane bounds deterministically.
+
+## 125. Recovery resources: Qi Recovery profile & Divine Sense pool (remaining-tracker run phase B)
+
+- Characters now roll a Qi Recovery affinity profile (grade/value/XP) at generation; it scales passive/combat Qi recovery and grows slowly through passive cultivation ticks.
+- Divine Sense is a spendable pool derived from the effective divine_sense attribute and cached realm rank; it regenerates over world time (faster sleeping/meditating, slower when sleeping rough) and is spent by Discover (a dulled pool reveals nothing). The HUD shows the pool.
+- Physical Stamina is now a persistent character pool used to seed combatants, regenerated out of combat by the clock and fully on sleep; auto-bouts write the remainder back.
+- Debug Combat now restores Qi after every exchange type (parity with Sparring; defend-vs-defend no longer double-restores).
+- Save schema v26 persists the recovery profile, realm rank, Divine Sense pool, and stamina with deterministic defaults for older saves. Realm rank is recomputed on load.

@@ -219,6 +219,11 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
             1.0 + 0.1 * static_cast<double>(rank)});
     }
 
+    // Qi Recovery affinity profile: its own grade/value rolled at birth.
+    character.cultivation.qiRecoveryGrade = ancestryEngine.shiftedGrade(1.0);
+    character.cultivation.qiRecoveryValue = std::uniform_real_distribution<double>(0.0, 10.0)(randomEngine());
+    character.cultivation.qiRecoveryExperience = 0.0;
+
     // Overall outlier: rare profile that escapes the usual racial distribution.
     if (ancestry.outlierTier != core::OutlierTier::None && !character.attributes.empty()) {
         const double multiplier = ancestry.outlierTier == core::OutlierTier::Heavenly
@@ -253,6 +258,14 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         (balance_.character.startingMaximumQiMaximum - balance_.character.startingMaximumQiMinimum) * qiFactor;
     character.cultivation.currentQi = character.cultivation.maximumQi;
     character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
+    // Divine Sense pool starts full (mortal realm rank 0).
+    {
+        const auto ds = character.attributes.find("divine_sense");
+        const double dsValue = ds == character.attributes.end() ? 0.0 : ds->second.value;
+        character.divineSense.maximum = balance_.perception.divineSensePoolBase +
+            std::max(0.0, dsValue) * balance_.perception.divineSensePoolPerPoint;
+        character.divineSense.current = character.divineSense.maximum;
+    }
 
     // Anatomy nodes come from the race/subrace definition, defaulting to all registered nodes.
     std::vector<std::string> anatomyIds = race.baselineAnatomyNodeIds;

@@ -743,8 +743,6 @@ void DebugCombatScreen::resolvePhase1(app::GameSession& session, bool forceBothA
 
     actionResultA_ = "held defense";
     actionResultB_ = "held defense";
-    session.combat().restoreQiAfterRound(fighterA_, maxQiA_);
-    session.combat().restoreQiAfterRound(fighterB_, maxQiB_);
     finishExchange(session);
 }
 
@@ -842,6 +840,9 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
             roundActionB_.kind == ActionKind::DefensiveTechnique;
         session.combat().restoreStaminaAfterRound(fighterA_, defenseVsDefense);
         session.combat().restoreStaminaAfterRound(fighterB_, defenseVsDefense);
+        // Qi recovery parity with Sparring: every exchange type restores Qi.
+        session.combat().restoreQiAfterRound(fighterA_, maxQiA_);
+        session.combat().restoreQiAfterRound(fighterB_, maxQiB_);
     }
     if (session.hasCharacter() && !fighterA_.pendingArmorDurabilityLossBySlot.empty()) {
         session.equipment().applyDurabilityLoss(session.character(),

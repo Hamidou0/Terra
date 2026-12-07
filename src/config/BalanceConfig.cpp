@@ -77,6 +77,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         cultivation.passiveEssenceDivisor = read(cultivationJson, "passiveEssenceDivisor", cultivation.passiveEssenceDivisor);
         cultivation.qiRecoveryRootBase = read(cultivationJson, "qiRecoveryRootBase", cultivation.qiRecoveryRootBase);
         cultivation.qiRecoveryRootValueScale = read(cultivationJson, "qiRecoveryRootValueScale", cultivation.qiRecoveryRootValueScale);
+        cultivation.qiRecoveryProfileBaseline = read(cultivationJson, "qiRecoveryProfileBaseline", cultivation.qiRecoveryProfileBaseline);
+        cultivation.qiRecoveryProfileDivisor = read(cultivationJson, "qiRecoveryProfileDivisor", cultivation.qiRecoveryProfileDivisor);
+        cultivation.qiRecoveryProfileXpPerDay = read(cultivationJson, "qiRecoveryProfileXpPerDay", cultivation.qiRecoveryProfileXpPerDay);
         cultivation.qiRecoveryControlBaseline = read(cultivationJson, "qiRecoveryControlBaseline", cultivation.qiRecoveryControlBaseline);
         cultivation.qiRecoveryControlDivisor = read(cultivationJson, "qiRecoveryControlDivisor", cultivation.qiRecoveryControlDivisor);
         cultivation.combatRecoveryFactor = read(cultivationJson, "combatRecoveryFactor", cultivation.combatRecoveryFactor);
@@ -230,6 +233,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             needs.outdoorSleepRecoveryMultiplier);
         needs.sleepDebtDefaultThresholdHours = read(needsJson, "sleepDebtDefaultThresholdHours",
             needs.sleepDebtDefaultThresholdHours);
+        needs.staminaRecoveryPerHourFraction = read(needsJson, "staminaRecoveryPerHourFraction",
+            needs.staminaRecoveryPerHourFraction);
         needs.forcedSleepHours = read(needsJson, "forcedSleepHours", needs.forcedSleepHours);
         needs.starvationMaxQiLossPerDay = read(needsJson, "starvationMaxQiLossPerDay",
             needs.starvationMaxQiLossPerDay);
@@ -325,6 +330,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             "appraisalFeePerDifficulty", perception.appraisalFeePerDifficulty);
         perception.intentConcealmentThreshold = read(perceptionJson,
             "intentConcealmentThreshold", perception.intentConcealmentThreshold);
+        perception.divineSensePoolBase = read(perceptionJson, "divineSensePoolBase", perception.divineSensePoolBase);
+        perception.divineSensePoolPerPoint = read(perceptionJson, "divineSensePoolPerPoint", perception.divineSensePoolPerPoint);
+        perception.divineSensePoolPerRealmRank = read(perceptionJson, "divineSensePoolPerRealmRank", perception.divineSensePoolPerRealmRank);
+        perception.divineSenseRecoveryPerHour = read(perceptionJson, "divineSenseRecoveryPerHour", perception.divineSenseRecoveryPerHour);
+        perception.divineSenseSleepRecoveryMultiplier = read(perceptionJson, "divineSenseSleepRecoveryMultiplier", perception.divineSenseSleepRecoveryMultiplier);
+        perception.divineSenseMeditationRecoveryMultiplier = read(perceptionJson, "divineSenseMeditationRecoveryMultiplier", perception.divineSenseMeditationRecoveryMultiplier);
         if (perception.enemyHpInsight < 0 || perception.externalAnatomyInsight < 0 ||
             perception.internalAnatomyInsight < 0 || perception.internalDivineSense < 0 ||
             perception.techniqueInsight < 0 || perception.magicalInsight < 0 ||
@@ -333,7 +344,11 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             perception.discoverBroadClueRatio < 0.0 || perception.discoverBroadClueRatio > 1.0 ||
             perception.discoverAlertRatio < 0.0 || perception.discoverAlertRatio > 1.0 ||
             perception.appraisalBaseFee < 0.0 || perception.appraisalFeePerDifficulty < 0.0 ||
-            perception.intentConcealmentThreshold < 0.0)
+            perception.intentConcealmentThreshold < 0.0 ||
+            perception.divineSensePoolBase < 0.0 || perception.divineSensePoolPerPoint < 0.0 ||
+            perception.divineSensePoolPerRealmRank < 0.0 || perception.divineSenseRecoveryPerHour < 0.0 ||
+            perception.divineSenseSleepRecoveryMultiplier < 0.0 ||
+            perception.divineSenseMeditationRecoveryMultiplier < 0.0)
             throw std::runtime_error("Invalid perception settings");
 
         const auto& townJson = section(root, "town");

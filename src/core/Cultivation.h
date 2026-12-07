@@ -34,10 +34,18 @@ struct CultivationMethodState {
 struct CultivationState {
     std::string realmId{"mortal_body_tempering"};
     int realmStage{0};
+    // Index of realmId in the realm registry, cached for derived pools
+    // (e.g. Divine Sense maximum) that have no registry access.
+    int realmRank{0};
     double currentQi{0.0};
     double maximumQi{1.0};
     double qiExperience{0.0};
     double qiRecoveryPerDay{0.0};
+    // Qi Recovery affinity profile (grade/value/XP), generated like other
+    // affinities and grown through passive recovery over time.
+    std::string qiRecoveryGrade{"C"};
+    double qiRecoveryValue{5.0};
+    double qiRecoveryExperience{0.0};
     double breakthroughProgress{0.0};
     // Cost paid for the most recent successful transition; the next cost is
     // derived from this by the destination transition's multiplier.

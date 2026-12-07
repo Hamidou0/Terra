@@ -3160,10 +3160,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             state_.discoveryLastDay[key] = state_.world.day;
+            // Discovery draws on the spendable Divine Sense pool; a dulled
+            // pool reveals nothing this attempt.
+            bool sensesDulled = false;
             for (const auto& skill : data_.utilitySkills()) {
-                if (skill.id == "discover" && skill.resource == "qi")
-                    character().cultivation.currentQi =
-                        std::max(0.0, character().cultivation.currentQi - skill.baseCost);
+                if (skill.id == "discover" && skill.resource == "divine_sense")
+                    sensesDulled = !needsEngine_.spendDivineSense(character(), skill.baseCost);
+            }
+            if (sensesDulled) {
+                result.success = false;
+                result.message = "Divine Sense exhausted; the search reveals nothing.";
+                recordEvent(core::DomainEventType::Custom, result.message);
+                return result;
             }
             const auto outcome = perceptionEngine_.discover(character(), difficulty, name,
                 facts, targetScore);
@@ -4771,6 +4779,8 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         combat_.restoreStaminaAfterRound(playerCombatant, false);
         combat_.restoreStaminaAfterRound(opponentCombatant, false);
     }
+    // Persist the player's remaining stamina; it regenerates with world time.
+    character().currentPhysicalStamina = playerCombatant.physicalStamina;
     return !defeated(playerCombatant) && defeated(opponentCombatant);
 }
 
@@ -5543,6 +5553,16 @@ bool GameSession::load(std::string& message) {
         state_.character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
     state_.character.cultivation.qiRecoveryPerDay =
         cultivation_.calculateQiRecoveryPerDay(state_.character);
+    // Recompute cached realm ranks and refresh recovery pools (older saves
+    // may carry stale/zero ranks).
+    const auto refreshPools = [this](core::Character& subject) {
+        for (std::size_t i = 0; i < data_.realms().size(); ++i)
+            if (data_.realms()[i].id == subject.cultivation.realmId)
+                subject.cultivation.realmRank = static_cast<int>(i);
+        needsEngine_.refreshDivineSense(subject);
+    };
+    refreshPools(state_.character);
+    for (auto& npc : state_.world.npcs) refreshPools(npc.character);
     ensureTownContent();
     updateNpcLocations();
     needsEngine_.refreshCondition(state_.character);

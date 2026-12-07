@@ -135,11 +135,71 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
             break;
         }
     }
+    // Divine Sense pool: regenerates over time, faster asleep/meditating;
+    // outdoor (rough) sleep slows the sleep bonus like other recovery.
+    {
+        double dsRate = balance_.perception.divineSenseRecoveryPerHour;
+        if (kind == core::ActivityKind::Sleep)
+            dsRate *= balance_.perception.divineSenseSleepRecoveryMultiplier *
+                std::clamp(sleepRecoveryMultiplier, 0.05, 2.0);
+        else if (kind == core::ActivityKind::Meditation)
+            dsRate *= balance_.perception.divineSenseMeditationRecoveryMultiplier;
+        character.divineSense.maximum = divineSenseMaximum(character);
+        character.divineSense.current = std::clamp(
+            character.divineSense.current + dsRate * hours,
+            0.0, character.divineSense.maximum);
+    }
+    // Out-of-combat Physical Stamina: regenerates over time; sleep restores.
+    {
+        const double staminaMax = physicalStaminaMaximum(character);
+        if (character.currentPhysicalStamina < 0.0)
+            character.currentPhysicalStamina = staminaMax;
+        if (kind == core::ActivityKind::Sleep) {
+            character.currentPhysicalStamina = staminaMax;
+        } else {
+            character.currentPhysicalStamina = std::clamp(
+                character.currentPhysicalStamina +
+                    staminaMax * balance_.needs.staminaRecoveryPerHourFraction * hours,
+                0.0, staminaMax);
+        }
+    }
     needs.hunger = std::clamp(needs.hunger, 0.0, 100.0);
     needs.physicalFatigue = std::clamp(needs.physicalFatigue, 0.0, 100.0);
     needs.mentalFatigue = std::clamp(needs.mentalFatigue, 0.0, 100.0);
     needs.hoursAwake = std::clamp(needs.hoursAwake, 0.0, 1.0e9);
     refreshCondition(character);
+}
+
+double NeedsEngine::divineSenseMaximum(const core::Character& character) const {
+    const double ds = std::max(0.0, core::effectiveAttributeValue(character, "divine_sense"));
+    return balance_.perception.divineSensePoolBase +
+        ds * balance_.perception.divineSensePoolPerPoint +
+        std::max(0, character.cultivation.realmRank) *
+            balance_.perception.divineSensePoolPerRealmRank;
+}
+
+double NeedsEngine::physicalStaminaMaximum(const core::Character& character) const {
+    const double stamina = std::max(0.0,
+        core::effectiveAttributeValue(character, "physical_stamina"));
+    return std::max(1.0, stamina * balance_.derived.physicalStaminaMultiplier);
+}
+
+void NeedsEngine::refreshDivineSense(core::Character& character) const {
+    character.divineSense.maximum = divineSenseMaximum(character);
+    character.divineSense.current = std::clamp(character.divineSense.current,
+        0.0, character.divineSense.maximum);
+    if (character.currentPhysicalStamina < 0.0)
+        character.currentPhysicalStamina = physicalStaminaMaximum(character);
+    character.currentPhysicalStamina = std::clamp(character.currentPhysicalStamina,
+        0.0, physicalStaminaMaximum(character));
+}
+
+bool NeedsEngine::spendDivineSense(core::Character& character, double amount) const {
+    if (amount <= 0.0) return true;
+    refreshDivineSense(character);
+    if (character.divineSense.current + 1.0e-9 < amount) return false;
+    character.divineSense.current -= amount;
+    return true;
 }
 
 void NeedsEngine::eat(core::Character& character, double hungerReduction) const {

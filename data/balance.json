@@ -134,7 +134,10 @@
                                                              8.00,
                                                              12.00
                                                          ]
-                                               }
+                                               },
+                        "qiRecoveryProfileBaseline":  0.5,
+                        "qiRecoveryProfileDivisor":  10,
+                        "qiRecoveryProfileXpPerDay":  1
                     },
     "needs":  {
                   "hungerPerHour":  0.2,
@@ -213,7 +216,8 @@
                                                   "golden_immortal":  0.01,
                                                   "taiyi_jade_immortal":  0.01,
                                                   "dao_ancestor":  0.01
-                                              }
+                                              },
+                  "staminaRecoveryPerHourFraction":  0.05
               },
     "world":  {
                   "realSecondsPerGameHour":  60.0
@@ -233,7 +237,13 @@
                        "appraisalBaseFee":  5.0,
                        "appraisalFeePerDifficulty":  0.5,
                        "intentConcealmentThreshold":  30.0,
-                       "discoverBroadClueRatio":  0.8
+                       "discoverBroadClueRatio":  0.8,
+                       "divineSensePoolBase":  10,
+                       "divineSensePoolPerPoint":  2,
+                       "divineSensePoolPerRealmRank":  5,
+                       "divineSenseRecoveryPerHour":  0.5,
+                       "divineSenseSleepRecoveryMultiplier":  4,
+                       "divineSenseMeditationRecoveryMultiplier":  2
                    },
     "town":  {
                  "restockIntervalDays":  7,

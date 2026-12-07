@@ -148,7 +148,10 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
     combatant.dexterity = attribute(character, "dexterity");
     combatant.speed = derived.attackSpeed;
     combatant.maximumPhysicalStamina = derived.physicalStamina;
-    combatant.physicalStamina = derived.physicalStamina;
+    // Start from the persistent out-of-combat stamina pool when initialized.
+    combatant.physicalStamina = character.currentPhysicalStamina >= 0.0
+        ? std::clamp(character.currentPhysicalStamina, 0.0, derived.physicalStamina)
+        : derived.physicalStamina;
     combatant.qiRecoveryPerRound = derived.qiRecoveryPerRound;
     combatant.sharedCurrentQi = &character.cultivation.currentQi;
     for (const auto& [id, node] : character.anatomy.nodes) {

@@ -57,6 +57,11 @@ struct CultivationBalance {
     double passiveEssenceDivisor{10.0};
     double qiRecoveryRootBase{0.02};
     double qiRecoveryRootValueScale{0.01};
+    // Qi Recovery affinity profile: recovery multiplier is
+    // baseline + clamp(value, 0, 10) / divisor.
+    double qiRecoveryProfileBaseline{0.5};
+    double qiRecoveryProfileDivisor{10.0};
+    double qiRecoveryProfileXpPerDay{1.0};
     double qiRecoveryControlBaseline{0.5};
     double qiRecoveryControlDivisor{10.0};
     double combatRecoveryFactor{24.0};
@@ -180,6 +185,9 @@ struct NeedsBalance {
     double sleepDebtDebuffExponent{1.5};
     double outdoorSleepRecoveryMultiplier{1.0 / 3.0};
     double sleepDebtDefaultThresholdHours{1.0e9};
+    // Out-of-combat Physical Stamina regeneration as a fraction of the
+    // derived maximum per hour (sleep restores at the sleep rate below).
+    double staminaRecoveryPerHourFraction{0.05};
     // Realm ID -> per-stage threshold in hours awake. Missing realms use the
     // default, which makes sleep debt irrelevant for higher cultivators.
     std::unordered_map<std::string, std::vector<double>> sleepDebtThresholdHours;
@@ -214,6 +222,15 @@ struct PerceptionBalance {
     double appraisalBaseFee{5.0};
     double appraisalFeePerDifficulty{0.5};
     double intentConcealmentThreshold{30.0};
+    // Spendable Divine Sense pool: maximum = base + effective divine_sense *
+    // perPoint + realmRank * perRealmRank. Regenerates per hour, faster while
+    // sleeping or meditating.
+    double divineSensePoolBase{10.0};
+    double divineSensePoolPerPoint{2.0};
+    double divineSensePoolPerRealmRank{5.0};
+    double divineSenseRecoveryPerHour{0.5};
+    double divineSenseSleepRecoveryMultiplier{4.0};
+    double divineSenseMeditationRecoveryMultiplier{2.0};
 };
 
 struct TownBalance {

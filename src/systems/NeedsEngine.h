@@ -15,6 +15,12 @@ public:
     void advanceHours(core::Character& character, double hours,
                       core::ActivityKind kind, double sleepRecoveryMultiplier = 1.0) const;
     void eat(core::Character& character, double hungerReduction) const;
+    // Divine Sense spendable pool (Phase B): maximum derived from the
+    // effective divine_sense attribute and cached realm rank.
+    double divineSenseMaximum(const core::Character& character) const;
+    double physicalStaminaMaximum(const core::Character& character) const;
+    void refreshDivineSense(core::Character& character) const;
+    bool spendDivineSense(core::Character& character, double amount) const;
     // Recomputes sleepNeed and the cached attribute multipliers after needs are
     // changed externally, loaded from a save, or advanced by the clock.
     void refreshCondition(core::Character& character) const;

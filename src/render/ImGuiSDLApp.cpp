@@ -214,12 +214,13 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                     pulseIt->second.weatherKind != "clear")
                     weather = " | Weather: " + pulseIt->second.weatherKind;
                 if (viewport->WorkSize.x >= 900.0f) {
-                    ImGui::TextDisabled("%s%s | Gold %d | Stones %d | Pack %.1f/%.1f | %s, %s%s",
+                    ImGui::TextDisabled("%s%s | Gold %d | Stones %d | Pack %.1f/%.1f | %s, %s%s | Sense %.0f/%.0f",
                         townDef ? townDef->name.c_str() : state.currentTownId.c_str(),
                         here ? (" — " + here->name).c_str() : "",
                         character.goldCoins, character.spiritStones,
                         character.inventory.carriedWeight, character.inventory.maximumWeight,
-                        condition, hungerWord, weather.c_str());
+                        condition, hungerWord, weather.c_str(),
+                        character.divineSense.current, character.divineSense.maximum);
                 } else {
                     ImGui::TextDisabled("%s | Gold %d | Stones %d",
                         townDef ? townDef->name.c_str() : state.currentTownId.c_str(),

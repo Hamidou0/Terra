@@ -456,6 +456,14 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV25ToV26(json& root) {
+    // Version 26 adds the Qi Recovery profile, cached realm rank, the Divine
+    // Sense pool, and persistent physical stamina. Parsing supplies
+    // deterministic defaults (C/5 recovery profile, full pools) for older
+    // saves, so no field backfill is required here.
+    (void)root;
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -483,6 +491,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 22: migrateV22ToV23(root); break;
             case 23: migrateV23ToV24(root); break;
             case 24: migrateV24ToV25(root); break;
+            case 25: migrateV25ToV26(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1182,10 +1191,17 @@ json toJson(const core::Character& character) {
         {"affinityCreationXp", character.affinityCreationXp},
         {"customTechniques", customTechniques},
         {"rootMutationCount", character.rootMutationCount},
+        {"divineSenseCurrent", character.divineSense.current},
+        {"divineSenseMaximum", character.divineSense.maximum},
+        {"currentPhysicalStamina", character.currentPhysicalStamina},
         {"combatStyles", combatStyles},
         {"injuries", injuries},
         {"cultivation", {{"realmId", character.cultivation.realmId},
             {"realmStage", character.cultivation.realmStage},
+            {"realmRank", character.cultivation.realmRank},
+            {"qiRecoveryGrade", character.cultivation.qiRecoveryGrade},
+            {"qiRecoveryValue", character.cultivation.qiRecoveryValue},
+            {"qiRecoveryExperience", character.cultivation.qiRecoveryExperience},
             {"currentQi", character.cultivation.currentQi},
             {"maximumQi", character.cultivation.maximumQi},
             {"qiExperience", character.cultivation.qiExperience},
@@ -1276,6 +1292,12 @@ core::Character characterFromJson(const json& source) {
         const auto& cultivation = source.at("cultivation");
         character.cultivation.realmId = cultivation.value("realmId", std::string{"mortal_body_tempering"});
         character.cultivation.realmStage = cultivation.value("realmStage", 0);
+        character.cultivation.realmRank = cultivation.value("realmRank", 0);
+        character.cultivation.qiRecoveryGrade =
+            cultivation.value("qiRecoveryGrade", std::string{"C"});
+        character.cultivation.qiRecoveryValue = cultivation.value("qiRecoveryValue", 5.0);
+        character.cultivation.qiRecoveryExperience =
+            cultivation.value("qiRecoveryExperience", 0.0);
         character.cultivation.currentQi = cultivation.value("currentQi", 0.0);
         character.cultivation.maximumQi = cultivation.value("maximumQi", 1.0);
         character.cultivation.qiExperience = cultivation.value("qiExperience", 0.0);
@@ -1327,6 +1349,9 @@ core::Character characterFromJson(const json& source) {
             character.customTechniques.push_back(customTechniqueFromJson(techniqueJson));
     }
     character.rootMutationCount = std::max(0, source.value("rootMutationCount", 0));
+    character.divineSense.current = source.value("divineSenseCurrent", 10.0);
+    character.divineSense.maximum = source.value("divineSenseMaximum", 10.0);
+    character.currentPhysicalStamina = source.value("currentPhysicalStamina", -1.0);
     if (source.contains("combatStyles")) {
         for (const auto& [id, styleJson] : source.at("combatStyles").items()) {
             core::CombatStyleState style;

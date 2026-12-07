@@ -137,6 +137,17 @@ double CultivationEngine::passiveTick(terra::core::Character& character, double 
     state.currentQi = std::min(state.maximumQi, state.currentQi + gain);
     state.qiExperience += balance_.cultivation.passiveQiExperiencePerDay * (hours / 24.0) *
         std::max(0.0, talent) * currentQiGrowthMultiplier(state) * buffMultiplier;
+    // Qi Recovery profile grows slowly through passive recovery.
+    state.qiRecoveryExperience +=
+        balance_.cultivation.qiRecoveryProfileXpPerDay * (hours / 24.0);
+    const double growth = data_.grade(state.qiRecoveryGrade)
+        ? data_.grade(state.qiRecoveryGrade)->growthMultiplier : 1.0;
+    while (state.qiRecoveryExperience >= 10.0 + state.qiRecoveryValue * 10.0 &&
+           state.qiRecoveryValue < 10.0) {
+        state.qiRecoveryExperience -= 10.0 + state.qiRecoveryValue * 10.0;
+        state.qiRecoveryValue = std::min(10.0,
+            state.qiRecoveryValue + 0.1 * std::max(0.0, growth));
+    }
     return gain;
 }
 
@@ -533,7 +544,10 @@ double CultivationEngine::calculateQiRecoveryPerDay(const terra::core::Character
         (balance_.cultivation.qiRecoveryRootBase + root * balance_.cultivation.qiRecoveryRootValueScale);
     const double control = balance_.cultivation.qiRecoveryControlBaseline +
         qiControl / std::max(0.001, balance_.cultivation.qiRecoveryControlDivisor);
-    return rootPotential * control *
+    const double profileFactor = balance_.cultivation.qiRecoveryProfileBaseline +
+        std::clamp(character.cultivation.qiRecoveryValue, 0.0, 10.0) /
+            std::max(0.001, balance_.cultivation.qiRecoveryProfileDivisor);
+    return rootPotential * control * profileFactor *
         activeMethodMultiplier(balance_, character.cultivation, "qi_recovery") *
         cultivationTalentMultiplier(character.cultivation) *
         currentQiGrowthMultiplier(character.cultivation) *
@@ -673,6 +687,9 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
     const double oldMaximumQi = state.maximumQi;
     state.realmId = destinationRealmId;
     state.realmStage = destinationStageIndex;
+    for (std::size_t i = 0; i < data_.realms().size(); ++i)
+        if (data_.realms()[i].id == destinationRealmId)
+            state.realmRank = static_cast<int>(i);
     state.maximumQi = std::max(state.maximumQi,
         effectiveQiThreshold(character, destination) * std::max(0.0, bonusFactor));
     state.lastBreakthroughQiCost = cost;
@@ -841,6 +858,9 @@ bool CultivationEngine::checkRealmRegression(terra::core::Character& character) 
     if (target == current) return false;
     state.realmId = stages[static_cast<std::size_t>(target)].realm->id;
     state.realmStage = stages[static_cast<std::size_t>(target)].stage;
+    for (std::size_t i = 0; i < data_.realms().size(); ++i)
+        if (data_.realms()[i].id == state.realmId)
+            state.realmRank = static_cast<int>(i);
     state.pendingActionLockTurns = 2;
     state.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
     return true;

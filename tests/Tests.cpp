@@ -4011,6 +4011,67 @@ int main() {
                 "spiced stew grants the hearty stew buff");
         }
 
+        // Recovery resources (phase B): Qi Recovery profile, Divine Sense
+        // spendable pool, out-of-combat stamina regeneration, schema v26.
+        {
+            terra::systems::NeedsEngine poolNeeds(fixture.balance);
+            terra::systems::CultivationEngine poolCultivation(data, fixture.balance);
+            auto subject = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 11001);
+            check(!subject.cultivation.qiRecoveryGrade.empty() &&
+                    subject.cultivation.qiRecoveryValue >= 0.0 &&
+                    subject.cultivation.qiRecoveryValue <= 10.0,
+                "qi recovery profile generated at birth");
+            poolNeeds.refreshDivineSense(subject);
+            check(subject.divineSense.maximum >= 10.0 &&
+                    subject.divineSense.current <= subject.divineSense.maximum,
+                "divine sense pool maximum derived from attribute");
+            subject.divineSense.current = 1.0;
+            check(!poolNeeds.spendDivineSense(subject, 5.0),
+                "divine sense spend rejected when pool is short");
+            check(poolNeeds.spendDivineSense(subject, 1.0) &&
+                    std::abs(subject.divineSense.current) < 1.0e-9,
+                "divine sense spend succeeds and drains the pool");
+            poolNeeds.advanceHours(subject, 4.0, terra::core::ActivityKind::Wait);
+            check(std::abs(subject.divineSense.current - 2.0) < 1.0e-9,
+                "divine sense regenerates per hour while waiting");
+            subject.divineSense.current = 0.0;
+            poolNeeds.advanceHours(subject, 1.0, terra::core::ActivityKind::Meditation);
+            check(std::abs(subject.divineSense.current - 1.0) < 1.0e-9,
+                "meditation regenerates divine sense faster");
+            subject.currentPhysicalStamina = 0.0;
+            poolNeeds.advanceHours(subject, 2.0, terra::core::ActivityKind::Wait);
+            check(subject.currentPhysicalStamina > 0.0,
+                "physical stamina regenerates out of combat");
+            auto lowProfile = subject;
+            lowProfile.cultivation.qiRecoveryValue = 0.0;
+            auto highProfile = subject;
+            highProfile.cultivation.qiRecoveryValue = 10.0;
+            check(poolCultivation.calculateQiRecoveryPerDay(highProfile) >
+                    poolCultivation.calculateQiRecoveryPerDay(lowProfile),
+                "qi recovery profile value scales passive recovery");
+            auto growing = subject;
+            growing.cultivation.qiRecoveryValue = 5.0;
+            growing.cultivation.qiRecoveryExperience = 59.0;
+            poolCultivation.passiveTick(growing, 48.0, 1.0);
+            check(growing.cultivation.qiRecoveryValue > 5.0,
+                "qi recovery profile grows through passive ticks");
+            terra::app::GameSession poolSession(data, fixture.items, fixture.balance);
+            poolSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 11002));
+            poolSession.character().divineSense.current = 0.0;
+            terra::core::Command dulledDiscover;
+            dulledDiscover.type = terra::core::CommandType::Discover;
+            dulledDiscover.discoverTargetKind = "npc";
+            dulledDiscover.targetId = "green_river_merchant";
+            const auto dulled = poolSession.execute(dulledDiscover);
+            check(!dulled.success &&
+                    dulled.message.find("Divine Sense exhausted") != std::string::npos,
+                "discovery fails on an exhausted divine sense pool");
+            check(terra::systems::SaveManager::SchemaVersion == 26,
+                "save schema advanced to 26 for recovery pools");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {
