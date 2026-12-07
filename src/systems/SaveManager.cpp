@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV30ToV31(json& root) {
+    // Version 31 adds utility-skill proficiency and site chest lock levels.
+    // Parsing defaults both to empty/unlocked for older saves.
+    (void)root;
+}
+
 void migrateV29ToV30(json& root) {
     // Version 30 adds organization relations. Parsing defaults an absent
     // map to empty for older saves.
@@ -520,6 +526,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 27: migrateV27ToV28(root); break;
             case 28: migrateV28ToV29(root); break;
             case 29: migrateV29ToV30(root); break;
+            case 30: migrateV30ToV31(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1248,6 +1255,7 @@ json toJson(const core::Character& character) {
         {"divineSenseMaximum", character.divineSense.maximum},
         {"currentPhysicalStamina", character.currentPhysicalStamina},
         {"spouseId", character.spouseId}, {"childIds", character.childIds},
+        {"utilityProficiency", character.utilityProficiency},
         {"willPercent", character.willPercent},
         {"combatStyles", combatStyles},
         {"injuries", injuries},
@@ -1414,6 +1422,9 @@ core::Character characterFromJson(const json& source) {
     character.spouseId = source.value("spouseId", std::string{});
     if (source.contains("childIds"))
         character.childIds = source.at("childIds").get<std::vector<std::string>>();
+    if (source.contains("utilityProficiency"))
+        character.utilityProficiency = source.at("utilityProficiency")
+            .get<std::unordered_map<std::string, double>>();
     if (source.contains("willPercent"))
         character.willPercent =
             source.at("willPercent").get<std::unordered_map<std::string, int>>();
@@ -1583,7 +1594,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                             {"enemyProfileId", room.enemyProfileId},
                             {"lootTableId", room.lootTableId},
                             {"inscription", room.inscription},
-                            {"cleared", room.cleared}});
+                            {"cleared", room.cleared}, {"lockLevel", room.lockLevel}});
                     }
                     sites.push_back({{"instanceId", site.instanceId},
                         {"templateId", site.templateId}, {"parentId", site.parentId},
@@ -1777,6 +1788,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                         room.lootTableId = roomJson.value("lootTableId", std::string{});
                         room.inscription = roomJson.value("inscription", std::string{});
                         room.cleared = roomJson.value("cleared", false);
+                        room.lockLevel = roomJson.value("lockLevel", 0);
                         site.rooms.push_back(std::move(room));
                     }
                 }

@@ -128,6 +128,8 @@ struct Character {
     // Family (Phase F): spouse NPC id, born child NPC ids, will allocations
     // (heir persistent id -> percent of the estate).
     std::string spouseId;
+    // Utility-skill proficiency XP by skill id (Phase H).
+    std::unordered_map<std::string, double> utilityProficiency;
     std::vector<std::string> childIds;
     std::unordered_map<std::string, int> willPercent;
     DivineSenseState divineSense;

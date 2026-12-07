@@ -2116,8 +2116,18 @@ void WorldScreen::drawHiddenSites(app::GameSession& session) {
             if (!room.cleared) {
                 if (room.kind == "enemy" || room.kind == "guardian")
                     siteAction("fight", "Fight");
-                else if (room.kind == "chest")
-                    siteAction("open", "Open chest");
+                else if (room.kind == "chest") {
+                    if (room.lockLevel > 0) {
+                        ImGui::TextDisabled("Locked (level %d)", room.lockLevel);
+                        siteAction("force", "Force lock");
+                        ImGui::SameLine();
+                        siteAction("blast", "Blast with Qi");
+                        ImGui::SameLine();
+                        siteAction("silent", "Slip silently");
+                    } else {
+                        siteAction("open", "Open chest");
+                    }
+                }
                 else if (room.kind == "lore")
                     siteAction("read", "Read inscriptions");
                 else if (room.kind == "shrine")

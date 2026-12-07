@@ -4563,8 +4563,87 @@ int main() {
                     if (score != 0) drifted = true;
                 }
             check(drifted, "organization relations drift monthly");
-            check(terra::systems::SaveManager::SchemaVersion == 30,
-                "save schema advanced to 30 for organization relations");
+            check(terra::systems::SaveManager::SchemaVersion >= 30,
+                "save schema covers organization relations");
+        }
+
+        // Utility arts (phase H): proficiency, charm pricing, concealment,
+        // pacification odds, scheduling, and locked site chests.
+        {
+            terra::systems::UtilitySkillEngine utility(data, fixture.balance);
+            auto adept = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 18001);
+            utility.award(adept, "charm", 40.0);
+            utility.award(adept, "stealth", 100.0);
+            utility.award(adept, "illusion", 100.0);
+            utility.award(adept, "scheduling", 250.0);
+            check(utility.level(adept, "stealth") == 3 &&
+                    utility.level(adept, "charm") == 2,
+                "utility proficiency levels scale with practice");
+            check(std::abs(utility.charmPriceFactor(adept) - 0.96) < 1.0e-9,
+                "charm discounts shop prices");
+            check(utility.concealmentLevel(adept) == 6,
+                "stealth and illusion stack into concealment");
+            check(std::abs(utility.interruptionFactor(adept) - 0.6) < 1.0e-9,
+                "scheduling blunts activity interruptions");
+            check(utility.pacifyChance(adept, 0) > 0.05,
+                "calm beasts can be pacified by a practiced hand");
+            terra::systems::TownEngine priceEngine(data, fixture.items, fixture.balance);
+            const auto& rationDef = fixture.items.items().at("heavenly_medicine");
+            auto plain = adept;
+            plain.utilityProficiency.clear();
+            check(priceEngine.buyPrice(adept, rationDef, 3, 3) <
+                    priceEngine.buyPrice(plain, rationDef, 3, 3),
+                "charm lowers the quoted buy price");
+            // Concealment softens wanted refusals.
+            terra::core::GameState wantedState2;
+            wantedState2.hasCharacter = true;
+            wantedState2.character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 18003);
+            wantedState2.currentTownId = "green_river_town";
+            wantedState2.hoursIntoDay = 12.0;
+            priceEngine.ensureStock(wantedState2);
+            wantedState2.character.notoriety = 160;
+            wantedState2.character.utilityProficiency["stealth"] = 100.0;
+            wantedState2.character.utilityProficiency["illusion"] = 100.0;
+            check(addItemToCharacter(wantedState2.character, "travel_ration", 1),
+                "concealment test ration packed");
+            std::string concealMessage;
+            check(priceEngine.sell(wantedState2, "green_river_town", "green_river_general",
+                    "travel_ration", 1, concealMessage),
+                "concealment ducks under the wanted threshold: " + concealMessage);
+            // Locked site chest: open refused, force works with strength.
+            terra::app::GameSession doorSession(data, fixture.items, fixture.balance);
+            doorSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 18004));
+            terra::core::DiscoveredSiteState site;
+            site.instanceId = "test_site_doors";
+            site.templateId = "wild_cave";
+            site.townId = "green_river_town";
+            terra::core::SiteRoomState chestRoom;
+            chestRoom.kind = "chest";
+            chestRoom.lootTableId = "cave_chest_low";
+            chestRoom.lockLevel = 2;
+            site.rooms.push_back(chestRoom);
+            doorSession.state().discoveredSites.push_back(site);
+            doorSession.state().activeSiteId = "test_site_doors";
+            doorSession.state().activeRoomIndex = 0;
+            terra::core::Command openChest;
+            openChest.type = terra::core::CommandType::SiteRoomAction;
+            openChest.targetId = "open";
+            const auto lockedTry = doorSession.execute(openChest);
+            check(!lockedTry.success &&
+                    lockedTry.message.find("locked") != std::string::npos,
+                "locked chests refuse a plain open");
+            doorSession.character().attributes["strength"].value = 30.0;
+            terra::core::Command forceChest;
+            forceChest.type = terra::core::CommandType::SiteRoomAction;
+            forceChest.targetId = "force";
+            const auto forced = doorSession.execute(forceChest);
+            check(forced.success && doorSession.state().pendingLoot.active,
+                "strong arms force the lock and spill the chest");
+            check(terra::systems::SaveManager::SchemaVersion == 31,
+                "save schema advanced to 31 for utility arts");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

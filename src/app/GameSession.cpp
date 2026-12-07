@@ -52,6 +52,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
       townPulseEngine_(data, items, balance),
+      utilityEngine_(data, balance),
       questEngine_(data, items, balance),
       craftingEngine_(data.crafting()),
       craftingKnowledge_(data.crafting()),
@@ -1328,7 +1329,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             bool interrupted = false;
             std::string interruptionReason;
             const double interruptionChance = std::clamp(
-                balance_.activity.interruptionChancePerHour, 0.0, 1.0);
+                balance_.activity.interruptionChancePerHour *
+                    utilityEngine_.interruptionFactor(character()),
+                0.0, 1.0);
             constexpr double kTick = 1.0 / 6.0;
             double simulated = 0.0;
             while (state_.activity.active && simulated < toSimulate - 1.0e-9) {
@@ -1414,6 +1417,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     activityTargetId == "beast_culling")
                     state_.townPulse[state_.currentTownId].completedGuardShifts += 1;
             }
+            if (!interrupted && !state_.activity.active && advanced > 0)
+                utilityEngine_.award(character(), "scheduling", 1.0);
             result.success = true;
             if (interrupted) {
                 state_.activity.active = false;
@@ -2502,6 +2507,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     recordEvent(core::DomainEventType::World, result.message);
                     return result;
                 }
+                // Beast pacification (Phase H): calm creatures may simply
+                // let you pass, leaving no loot but training the art.
+                if (animal->aggression < 0.9 &&
+                    rng_.chance(utilityEngine_.pacifyChance(character(), animal->tier))) {
+                    utilityEngine_.award(character(), "charm", 2.0);
+                    result.success = true;
+                    result.message = "Your calm presence settles the " + animal->name +
+                        "; it watches you pass without a fight.";
+                    recordEvent(core::DomainEventType::World, result.message);
+                    return result;
+                }
                 const auto* profile = data_.enemy(animal->profileId);
                 if (!profile) {
                     result.message = "Nothing answers your search.";
@@ -2873,8 +2889,63 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 recordEvent(core::DomainEventType::World, result.message);
                 return result;
             }
-            if (command.targetId == "open") {
+            // Locked chests (Phase H doors): force, blast, or slip silently.
+            bool doorBlastSinged = false;
+            bool doorOpened = false;
+            if (room.kind == "chest" && room.lockLevel > 0 &&
+                (command.targetId == "force" || command.targetId == "blast" ||
+                 command.targetId == "silent")) {
+                const int requirement = 4 + room.lockLevel * 4;
+                bool opened = false;
+                if (command.targetId == "force") {
+                    opened = core::effectiveAttributeValue(character(), "strength") >=
+                        requirement;
+                    if (!opened)
+                        result.message = "The lock holds; stronger arms are needed.";
+                } else if (command.targetId == "blast") {
+                    const double qiCost = 15.0 * room.lockLevel;
+                    if (character().cultivation.currentQi >= qiCost) {
+                        character().cultivation.currentQi -= qiCost;
+                        opened = true;
+                        doorBlastSinged = true;
+                    } else {
+                        result.message = "Not enough Qi to blast the lock.";
+                    }
+                } else {
+                    const double score = core::effectiveAttributeValue(character(), "dexterity") +
+                        utilityEngine_.level(character(), "lock_breaking") * 2.0 +
+                        utilityEngine_.level(character(), "stealth");
+                    const bool senses = needsEngine_.spendDivineSense(character(),
+                        2.0 * room.lockLevel);
+                    opened = senses && score >= requirement + 2.0;
+                    if (!senses)
+                        result.message = "Your senses are too dulled to feel the lock.";
+                    else if (!opened)
+                        result.message = "The lock defeats your fingers.";
+                    else
+                        utilityEngine_.award(character(), "lock_breaking", 3.0);
+                }
+                if (!opened) {
+                    recordEvent(core::DomainEventType::World, result.message);
+                    return result;
+                }
+                room.lockLevel = 0;
+                doorOpened = true;
+                // Fall through to opening the now-unlocked chest below.
+            }
+            if (command.targetId == "open" && room.kind == "chest" && room.lockLevel > 0) {
+                result.message = "The chest is locked (level " +
+                    std::to_string(room.lockLevel) +
+                    "). Force it, blast it with Qi, or slip it silently.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (command.targetId == "open" || doorOpened) {
                 awardLootPile(room.lootTableId, "Hidden chest", "chest");
+                if (doorBlastSinged && state_.pendingLoot.active) {
+                    for (auto& entry : state_.pendingLoot.entries)
+                        entry.quantity = std::max(1, entry.quantity / 2);
+                }
                 room.cleared = true;
                 result.success = true;
                 result.message = state_.pendingLoot.active
@@ -5414,6 +5485,7 @@ bool GameSession::giftToNpc(const std::string& npcId, const std::string& itemId,
     }
     const int gained = std::max(1, static_cast<int>(defIt->second.value) / 25);
     state_.npcFavor[npcId] += gained;
+    utilityEngine_.award(character(), "charm", 2.0);
     message = "You give the " + defIt->second.name + " to " + npc->character.name +
         " (+" + std::to_string(gained) + " favor).";
     recordEvent(core::DomainEventType::Item, message);
@@ -5886,6 +5958,7 @@ void GameSession::generateSiteRooms(core::DiscoveredSiteState& site,
             } else if (last || i % 2 == 1) {
                 room.kind = "chest";
                 room.lootTableId = tmpl.chestTableId;
+                room.lockLevel = i >= 2 ? 2 : 1;
             } else {
                 room.kind = "empty";
             }
@@ -5901,6 +5974,7 @@ void GameSession::generateSiteRooms(core::DiscoveredSiteState& site,
             } else if (roll < 0.75) {
                 room.kind = "chest";
                 room.lootTableId = tmpl.chestTableId;
+                room.lockLevel = i >= 2 ? 2 : 1;
             } else if (roll < 0.85) {
                 room.kind = "shrine";
             } else {

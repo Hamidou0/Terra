@@ -1128,3 +1128,11 @@ This file records the changes made during the current implementation session so 
 - Organization relations (-100 rival .. 100 allied, symmetric) drift monthly in the town pulse and persist in save schema v30.
 - Affiliations can be concealed (`ToggleAffiliationConcealment`); detection now uses a threshold model — witnesses/records always reveal, overwhelming perception (Discover score vs loyalty-scaled concealment, doubled when concealed) sees through. Sharp-eyed NPCs remark on it when talked to (`person` topic).
 - The Organizations tab shows ledger values, concealment state with a toggle button, and relation standings per organization.
+
+## 133. Utility arts & infiltration-lite (remaining-tracker run phase H)
+
+- New `UtilitySkillEngine`: per-skill proficiency XP on the character (grows through use: gifts/calm beasts train Charm, completed activities train Scheduling, silent locks train Lock Breaking/Stealth).
+- Charm discounts buy prices and improves sell prices in `TownEngine` (both quote paths). Stealth+Illusion concealment softens wanted shop refusals (effective notoriety reduced per level).
+- Beast pacification joins look-for hunts: calm creatures may settle instead of fighting (no loot, Charm grows).
+- Scheduling proficiency reduces the configured per-hour activity interruption chance.
+- Hidden-site chests gained lock levels: plain open is refused while locked; Force (Strength), Blast (Qi, singes contents), and Silent (Dexterity + lock/stealth proficiency, spends Divine Sense) open them, with panel buttons. Save schema v31 persists proficiency and lock levels.

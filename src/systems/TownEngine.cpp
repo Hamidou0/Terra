@@ -1,5 +1,7 @@
 #include "TownEngine.h"
 
+#include "systems/UtilitySkillEngine.h"
+
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -271,7 +273,8 @@ int TownEngine::buyPrice(const core::Character& character, const core::ItemDefin
     const double base = std::max(1, baseStock);
     const double scarcity = std::clamp((base - std::max(0, remainingStock)) / base, 0.0, 1.0);
     const double price = item.value * (1.0 - reputationDiscount(character)) *
-        (1.0 + scarcity * balance_.town.scarcityPriceScale);
+        (1.0 + scarcity * balance_.town.scarcityPriceScale) *
+        UtilitySkillEngine(data_, balance_).charmPriceFactor(character);
     return std::max(0, static_cast<int>(std::ceil(price)));
 }
 
@@ -300,7 +303,8 @@ int TownEngine::buyPrice(const core::GameState& state, const std::string& townId
     const double price = item.value * (1.0 - reputationDiscount(character)) *
         (1.0 + scarcity * balance_.town.scarcityPriceScale) *
         eventDemandMultiplier(state, townId, item) *
-        specialtyMultiplier(townId, item);
+        specialtyMultiplier(townId, item) *
+        UtilitySkillEngine(data_, balance_).charmPriceFactor(character);
     return std::max(0, static_cast<int>(std::ceil(price)));
 }
 
@@ -313,7 +317,8 @@ int TownEngine::sellPrice(const core::Character& character, const core::ItemDefi
             std::min(character.notoriety, 100) * 0.002,
         0.5, 1.3);
     const double price = (item.value / 2.0) * (1.0 + reputationDiscount(character)) *
-        (1.0 - abundance * balance_.town.abundanceSellScale) * fameFactor;
+        (1.0 - abundance * balance_.town.abundanceSellScale) * fameFactor /
+        UtilitySkillEngine(data_, balance_).charmPriceFactor(character);
     return std::max(0, static_cast<int>(std::floor(price)));
 }
 
@@ -658,7 +663,8 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
         message = refusal;
         return false;
     }
-    if (state.character.notoriety >= 150 &&
+    if (std::max(0, state.character.notoriety -
+            UtilitySkillEngine(data_, balance_).concealmentLevel(state.character) * 10) >= 150 &&
         building->serviceType != "clinic" && building->serviceType != "tavern" &&
         building->serviceType != "exchange") {
         message = "The merchant refuses to trade with a wanted road robber.";

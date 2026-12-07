@@ -101,6 +101,8 @@ struct SiteRoomState {
     std::string lootTableId;
     std::string inscription;
     bool cleared{false};
+    // Chest lock level (0 = unlocked); opened by force, blast, or stealth.
+    int lockLevel{0};
 };
 
 struct DiscoveredSiteState {

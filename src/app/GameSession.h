@@ -23,6 +23,7 @@
 #include "systems/InjuryEngine.h"
 #include "systems/NeedsEngine.h"
 #include "systems/PerceptionEngine.h"
+#include "systems/UtilitySkillEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 #include "systems/QuestEngine.h"
@@ -302,6 +303,7 @@ private:
     systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
     systems::TownPulseEngine townPulseEngine_;
+    systems::UtilitySkillEngine utilityEngine_;
     systems::QuestEngine questEngine_;
     systems::CraftingEngine craftingEngine_;
     systems::CraftingKnowledgeEngine craftingKnowledge_;
