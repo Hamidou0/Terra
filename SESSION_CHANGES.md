@@ -1061,3 +1061,8 @@ This file records the changes made during the current implementation session so 
 - Campfire cooking now requires a tinderbox (kitchens unaffected) — no portable stations of any kind were added.
 - Snare traps (two tiers) can be placed at forests/clearings/riverbanks (max three, persisted in save v25) and catch small game daily until they break.
 - Whetstones and sewing kits enable field repairs outdoors (25 durability per 10-minute use); rain cloaks and winter boots negate their weather travel penalties, climbing ropes speed cliff/peak routes and aid hunting there, backpacks add real carry capacity in a new back slot, and saddles/horsesh\\oe sets plus feed bags stack into the mount travel factor and stabling.
+
+## 122. Beast-part materials chain (field-gear run G3)
+
+- River turtles, vipers, and wild ducks join the huntable roster (riverbank look-fors now work), and clams at riverbank/spring nodes yield freshwater and spirit pearls.
+- Turtle shells, venom glands, pearls, and duck feathers are tiered crafting materials feeding three new schematics: Antidote Pill, Pearl Qi Pill, and the Shellplate Vest.

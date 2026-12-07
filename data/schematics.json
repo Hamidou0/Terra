@@ -754,6 +754,217 @@
                                        },
                            "tier":  2,
                            "currency":  "spirit_stones"
+                       },
+                       {
+                           "id":  "antidote_pill",
+                           "name":  "Antidote Pill",
+                           "family":  "pill",
+                           "outputTemplate":  "detox_pill",
+                           "difficulty":  30,
+                           "requiredSkill":  "alchemy",
+                           "requiredLevel":  1,
+                           "detailLevel":  2,
+                           "revealsIngredients":  true,
+                           "revealsOperationOrder":  true,
+                           "revealsAmounts":  true,
+                           "targetComposition":  {
+                                                     "plant":  [
+                                                                   0.3,
+                                                                   0.7
+                                                               ],
+                                                     "beast":  [
+                                                                   0.05,
+                                                                   0.4
+                                                               ]
+                                                 },
+                           "targetTraits":  {
+                                                "medicinal":  [
+                                                                  2,
+                                                                  5
+                                                              ],
+                                                "toxicity":  [
+                                                                 0,
+                                                                 0.3
+                                                             ]
+                                            },
+                           "targetProperties":  {
+                                                    "potency":  [
+                                                                    2,
+                                                                    5
+                                                                ],
+                                                    "stability":  [
+                                                                      1.5,
+                                                                      5
+                                                                  ]
+                                                },
+                           "targetOperationAmounts":  {
+                                                          "grind":  [
+                                                                        2,
+                                                                        4
+                                                                    ],
+                                                          "boil":  [
+                                                                       2,
+                                                                       4
+                                                                   ],
+                                                          "infuse_qi":  [
+                                                                            300,
+                                                                            700
+                                                                        ]
+                                                      },
+                           "attributeRequirements":  {
+                                                         "dexterity":  4,
+                                                         "insight":  5,
+                                                         "qi_control":  4
+                                                     },
+                           "weights":  {
+                                           "composition":  0.25,
+                                           "traits":  0.4,
+                                           "properties":  0.35
+                                       },
+                           "tier":  1,
+                           "currency":  "spirit_stones"
+                       },
+                       {
+                           "id":  "pearl_qi_pill",
+                           "name":  "Pearl Qi Pill",
+                           "family":  "pill",
+                           "outputTemplate":  "qi_pill",
+                           "difficulty":  48,
+                           "requiredSkill":  "alchemy",
+                           "requiredLevel":  2,
+                           "detailLevel":  2,
+                           "revealsIngredients":  true,
+                           "revealsOperationOrder":  true,
+                           "revealsAmounts":  true,
+                           "targetComposition":  {
+                                                     "spirit":  [
+                                                                    0.3,
+                                                                    0.7
+                                                                ],
+                                                     "beast":  [
+                                                                   0.1,
+                                                                   0.5
+                                                               ]
+                                                 },
+                           "targetTraits":  {
+                                                "spiritualDensity":  [
+                                                                         2,
+                                                                         5
+                                                                     ],
+                                                "tonic":  [
+                                                              1.5,
+                                                              4
+                                                          ],
+                                                "toxicity":  [
+                                                                 0,
+                                                                 0.5
+                                                             ]
+                                            },
+                           "targetProperties":  {
+                                                    "potency":  [
+                                                                    3,
+                                                                    7
+                                                                ],
+                                                    "stability":  [
+                                                                      1,
+                                                                      5
+                                                                  ]
+                                                },
+                           "targetOperationAmounts":  {
+                                                          "grind":  [
+                                                                        2,
+                                                                        4
+                                                                    ],
+                                                          "boil":  [
+                                                                       2,
+                                                                       4
+                                                                   ],
+                                                          "infuse_qi":  [
+                                                                            500,
+                                                                            1000
+                                                                        ]
+                                                      },
+                           "attributeRequirements":  {
+                                                         "dexterity":  5,
+                                                         "insight":  7,
+                                                         "qi_control":  6
+                                                     },
+                           "weights":  {
+                                           "composition":  0.25,
+                                           "traits":  0.4,
+                                           "properties":  0.35
+                                       },
+                           "tier":  2,
+                           "currency":  "spirit_stones"
+                       },
+                       {
+                           "id":  "shellplate_vest",
+                           "name":  "Shellplate Vest",
+                           "family":  "armor",
+                           "outputTemplate":  "scale_coat",
+                           "difficulty":  40,
+                           "requiredSkill":  "forging",
+                           "requiredLevel":  1,
+                           "detailLevel":  2,
+                           "revealsIngredients":  true,
+                           "revealsOperationOrder":  true,
+                           "revealsAmounts":  true,
+                           "targetComposition":  {
+                                                     "hide":  [
+                                                                  0.4,
+                                                                  0.85
+                                                              ],
+                                                     "earth":  [
+                                                                   0.05,
+                                                                   0.4
+                                                               ]
+                                                 },
+                           "targetTraits":  {
+                                                "toughness":  [
+                                                                  2,
+                                                                  5
+                                                              ],
+                                                "hardness":  [
+                                                                 1.5,
+                                                                 4.5
+                                                             ]
+                                            },
+                           "targetProperties":  {
+                                                    "durability":  [
+                                                                       80,
+                                                                       220
+                                                                   ],
+                                                    "toughness":  [
+                                                                      1,
+                                                                      4
+                                                                  ]
+                                                },
+                           "targetOperationAmounts":  {
+                                                          "smelt":  [
+                                                                        5000,
+                                                                        7000
+                                                                    ],
+                                                          "hammer_impurities":  [
+                                                                                    3,
+                                                                                    6
+                                                                                ],
+                                                          "quench":  [
+                                                                         30,
+                                                                         70
+                                                                     ]
+                                                      },
+                           "attributeRequirements":  {
+                                                         "strength":  5,
+                                                         "dexterity":  4,
+                                                         "divine_sense":  3
+                                                     },
+                           "weights":  {
+                                           "composition":  0.2,
+                                           "traits":  0.35,
+                                           "properties":  0.45
+                                       },
+                           "tier":  1,
+                           "currency":  "spirit_stones"
                        }
                    ]
 }

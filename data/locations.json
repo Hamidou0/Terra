@@ -101,6 +101,11 @@
                                                 "itemId":  "spring_water",
                                                 "attribute":  "insight",
                                                 "abundance":  0.8
+                                            },
+                                            {
+                                                "itemId":  "freshwater_pearl",
+                                                "attribute":  "insight",
+                                                "abundance":  0.35
                                             }
                                         ],
                           "travelMinutes":  20
@@ -273,6 +278,11 @@
                                                 "attribute":  "dexterity",
                                                 "abundance":  0.7,
                                                 "toolCategory":  "fishing"
+                                            },
+                                            {
+                                                "itemId":  "spirit_pearl",
+                                                "attribute":  "insight",
+                                                "abundance":  0.3
                                             }
                                         ],
                           "travelMinutes":  35

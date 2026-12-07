@@ -3801,6 +3801,102 @@ int main() {
                 "feeding the horse stacks onto the factor");
         }
 
+        // Beast parts: duck/turtle/snake hunts, clam pearls, new schematics.
+        {
+            terra::app::GameSession partSession(data, fixture.items, fixture.balance);
+            partSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 10051));
+            partSession.character().cultivation.realmId = data.realms().back().id;
+            partSession.character().cultivation.currentQi = 100000.0;
+            partSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : partSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            if (auto strengthIt = partSession.character().attributes.find("strength");
+                strengthIt != partSession.character().attributes.end())
+                strengthIt->second.value *= 4.0;
+            check(addItemToCharacter(partSession.character(), "nascent_star_blade", 1),
+                "parts hunter carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : partSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                partSession.character().inventory.equipmentSlots.erase("main_hand");
+                const bool equipped = partSession.equipment().equip(
+                    partSession.character(), "main_hand", bladeInstance, equipError);
+                check(equipped, "parts hunter equips blade: " + equipError);
+            }
+            bool duckDown = false;
+            for (long long day = 0; day < 60 && !duckDown; ++day) {
+                partSession.state().world.day = day;
+                partSession.state().currentLocationId = "green_river_riverbank";
+                partSession.state().nodeHarvests.clear();
+                partSession.state().pendingLoot = {};
+                partSession.character().injuries.clear();
+                terra::core::Command huntDuck;
+                huntDuck.type = terra::core::CommandType::LookForTarget;
+                huntDuck.targetId = "duck";
+                partSession.execute(huntDuck);
+                duckDown = partSession.state().pendingLoot.active;
+            }
+            check(duckDown, "riverbank ducks can be hunted");
+            // Clam pearls at the azure spring via gathering.
+            partSession.state().currentTownId = "azure_cloud_city";
+            bool pearlFound = false;
+            for (int attempt = 0; attempt < 12 && !pearlFound; ++attempt) {
+                std::string error;
+                if (!partSession.activities().start(partSession.state().activity,
+                        partSession.character(), terra::core::ActivityKind::Gather,
+                        "azure_spirit_spring|spirit_pearl", 2, error))
+                    break;
+                for (int hour = 0; hour < 2; ++hour)
+                    partSession.activities().advanceHour(partSession.character(),
+                        partSession.state().activity, 3.0, 1.0);
+                pearlFound =
+                    partSession.character().inventory.stackFor("spirit_pearl") != nullptr;
+                partSession.state().activity = {};
+            }
+            check(pearlFound, "spirit pearls can be dug at the spring");
+            // Schematics: antidote (alchemy) and shellplate (forging).
+            const auto craftWith = [&data, &fixture, &addItemToCharacter](
+                    terra::app::GameSession& session, const std::string& schematicId,
+                    const std::string& domain,
+                    const std::vector<terra::core::MaterialLot>& lots,
+                    const std::vector<std::string>& operations,
+                    const std::vector<double>& amounts) {
+                session.craftingKnowledge().discoverSchematic(
+                    session.state().crafting.knowledge, schematicId);
+                for (const auto& lot : lots)
+                    addItemToCharacter(session.character(), lot.materialId,
+                        static_cast<int>(lot.quantity));
+                terra::core::CraftRequest request;
+                request.domain = domain;
+                request.schematicId = schematicId;
+                request.lots = lots;
+                request.plan.operations = operations;
+                request.plan.operationAmounts = amounts;
+                request.plan.scores = {0.9, 0.9, 0.9, 0.9, 0.9, 0.0};
+                request.creatorId = session.character().name;
+                request.skillLevel = 6.0;
+                request.insight = 20.0;
+                request.divineSense = 20.0;
+                request.qiControl = 20.0;
+                request.fireAffinity = 1.0;
+                request.realmTier = 3;
+                return session.craft(request);
+            };
+            const auto antidote = craftWith(partSession, "antidote_pill", "alchemy",
+                {{"venom_gland", 1.0}, {"ember_herb", 1.0}},
+                {"grind", "boil", "infuse_qi"}, {3.0, 3.0, 500.0});
+            check(antidote.valid, "antidote pill schematic evaluates with venom gland");
+            const auto shellplate = craftWith(partSession, "shellplate_vest", "forging",
+                {{"turtle_shell", 1.0}, {"beast_hide", 1.0}},
+                {"smelt", "hammer_impurities", "quench"}, {6000.0, 5.0, 40.0});
+            check(shellplate.valid, "shellplate vest schematic evaluates with turtle shell");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {

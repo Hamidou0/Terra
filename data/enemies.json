@@ -268,6 +268,43 @@
                                              "basic_offense"
                                          ],
                         "lootTableId":  "stormwolf"
+                    },
+                    {
+                        "id":  "turtle",
+                        "name":  "River Turtle",
+                        "kind":  "prey",
+                        "tierMin":  0,
+                        "tierMax":  0,
+                        "attributeScale":  0.65,
+                        "techniqueIds":  [
+                                             "basic_offense"
+                                         ],
+                        "lootTableId":  "turtle"
+                    },
+                    {
+                        "id":  "snake",
+                        "name":  "Viper",
+                        "kind":  "beast",
+                        "tierMin":  0,
+                        "tierMax":  1,
+                        "attributeScale":  0.8,
+                        "techniqueIds":  [
+                                             "shadow_cut",
+                                             "basic_offense"
+                                         ],
+                        "lootTableId":  "snake"
+                    },
+                    {
+                        "id":  "duck",
+                        "name":  "Wild Duck",
+                        "kind":  "prey",
+                        "tierMin":  0,
+                        "tierMax":  0,
+                        "attributeScale":  0.5,
+                        "techniqueIds":  [
+                                             "basic_offense"
+                                         ],
+                        "lootTableId":  "duck"
                     }
                 ]
 }

@@ -2187,7 +2187,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (!location ||
                 (location->kind != "forest" && location->kind != "fields" &&
                  location->kind != "cliffside" && location->kind != "peak" &&
-                 location->kind != "spirit_spring")) {
+                 location->kind != "spirit_spring" && location->kind != "riverbank")) {
                 result.message = "There is nothing to hunt here. Head to a forest, clearing, cliffside, or peak.";
                 return result;
             }

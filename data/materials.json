@@ -1155,6 +1155,204 @@
                           "tier":  2,
                           "rarity":  "rare",
                           "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "turtle_shell",
+                          "name":  "Turtle Shell",
+                          "category":  "shell",
+                          "description":  "A hard river-turtle shell.",
+                          "composition":  {
+                                              "hide":  0.6,
+                                              "beast":  0.3,
+                                              "earth":  0.1
+                                          },
+                          "traits":  {
+                                         "toughness":  3.2,
+                                         "hardness":  2.2,
+                                         "binding":  0.3
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.3,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.92,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  2,
+                          "spiritualDensity":  0.4,
+                          "mass":  1.2,
+                          "unit":  "shell",
+                          "tags":  [
+                                       "beast",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "venom_gland",
+                          "name":  "Venom Gland",
+                          "category":  "gland",
+                          "description":  "A dripping poison gland.",
+                          "composition":  {
+                                              "beast":  0.6,
+                                              "spirit":  0.2,
+                                              "water":  0.2
+                                          },
+                          "traits":  {
+                                         "poison":  3.5,
+                                         "toxicity":  3
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.3,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.92,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  3.2,
+                          "spiritualDensity":  0.8,
+                          "mass":  0.2,
+                          "unit":  "gland",
+                          "tags":  [
+                                       "beast",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "poisonBase",
+                                        "medicinalIngredient"
+                                    ],
+                          "tier":  1,
+                          "rarity":  "uncommon",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "spirit_pearl",
+                          "name":  "Spirit Pearl",
+                          "category":  "pearl",
+                          "description":  "A pearl dense with ambient Qi.",
+                          "composition":  {
+                                              "spirit":  0.7,
+                                              "water":  0.3
+                                          },
+                          "traits":  {
+                                         "spiritualDensity":  3.2,
+                                         "tonic":  1.8,
+                                         "spiritResonance":  2.2
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.3,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.92,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  3.4,
+                          "spiritualDensity":  3.2,
+                          "mass":  0.1,
+                          "unit":  "pearl",
+                          "tags":  [
+                                       "beast",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "catalyst",
+                                        "medicinalIngredient"
+                                    ],
+                          "tier":  1,
+                          "rarity":  "uncommon",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "freshwater_pearl",
+                          "name":  "Freshwater Pearl",
+                          "category":  "pearl",
+                          "description":  "A lustrous river pearl.",
+                          "composition":  {
+                                              "spirit":  0.3,
+                                              "water":  0.7
+                                          },
+                          "traits":  {
+                                         "spiritualDensity":  0.8,
+                                         "tonic":  0.8
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.3,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.92,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  1.4,
+                          "spiritualDensity":  0.8,
+                          "mass":  0.1,
+                          "unit":  "pearl",
+                          "tags":  [
+                                       "beast",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "duck_feather",
+                          "name":  "Duck Feather",
+                          "category":  "feather",
+                          "description":  "Soft duck down and feathers.",
+                          "composition":  {
+                                              "beast":  0.6,
+                                              "wood":  0.2,
+                                              "water":  0.2
+                                          },
+                          "traits":  {
+                                         "elasticity":  2.2,
+                                         "toughness":  0.8,
+                                         "binding":  0.2
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.82,
+                                          "maturity":  0.85,
+                                          "contamination":  0.06,
+                                          "moisture":  0.3,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.92,
+                                          "spiritualCoherence":  0.85
+                                      },
+                          "potency":  1.2,
+                          "spiritualDensity":  0.2,
+                          "mass":  0.1,
+                          "unit":  "feather",
+                          "tags":  [
+                                       "beast",
+                                       "raw"
+                                   ],
+                          "roles":  [
+                                        "binder"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_beasts"
                       }
                   ]
 }

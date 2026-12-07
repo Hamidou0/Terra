@@ -477,6 +477,61 @@
                                     "physicalDefense":  1
                                 },
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "turtle_shell",
+                      "name":  "Turtle Shell",
+                      "category":  "material",
+                      "description":  "A hard river-turtle shell.",
+                      "stackLimit":  10,
+                      "weight":  1.2,
+                      "value":  60,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "venom_gland",
+                      "name":  "Venom Gland",
+                      "category":  "material",
+                      "description":  "A dripping poison gland. Handle with care.",
+                      "stackLimit":  10,
+                      "weight":  0.2,
+                      "value":  90,
+                      "tier":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "spirit_pearl",
+                      "name":  "Spirit Pearl",
+                      "category":  "treasure",
+                      "description":  "A pearl dense with ambient Qi.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  150,
+                      "tier":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "freshwater_pearl",
+                      "name":  "Freshwater Pearl",
+                      "category":  "treasure",
+                      "description":  "A lustrous river pearl.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  20,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "duck_feather",
+                      "name":  "Duck Feather",
+                      "category":  "material",
+                      "description":  "Soft duck down and feathers.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  8,
+                      "tier":  0,
+                      "currency":  "gold"
                   }
               ]
 }

@@ -288,6 +288,55 @@
                         "price":  450,
                         "breedDays":  90,
                         "currency":  "gold"
+                    },
+                    {
+                        "id":  "turtle",
+                        "name":  "River Turtle",
+                        "kind":  "prey",
+                        "habitats":  [
+                                         "riverbank"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.5,
+                        "fleeChance":  0,
+                        "aggression":  0.2,
+                        "packMin":  1,
+                        "packMax":  1,
+                        "profileId":  "turtle",
+                        "tier":  0
+                    },
+                    {
+                        "id":  "snake",
+                        "name":  "Viper",
+                        "kind":  "beast",
+                        "habitats":  [
+                                         "forest",
+                                         "riverbank"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.35,
+                        "fleeChance":  0,
+                        "aggression":  0.9,
+                        "packMin":  1,
+                        "packMax":  1,
+                        "profileId":  "snake",
+                        "tier":  0
+                    },
+                    {
+                        "id":  "duck",
+                        "name":  "Wild Duck",
+                        "kind":  "prey",
+                        "habitats":  [
+                                         "riverbank"
+                                     ],
+                        "minAmbient":  0,
+                        "huntChance":  0.55,
+                        "fleeChance":  0.3,
+                        "aggression":  0,
+                        "packMin":  2,
+                        "packMax":  4,
+                        "profileId":  "duck",
+                        "tier":  0
                     }
                 ]
 }

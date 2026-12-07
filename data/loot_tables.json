@@ -504,6 +504,45 @@
                                              "chance":  0.35
                                          }
                                      ]
+                       },
+                       {
+                           "id":  "turtle",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "turtle_shell",
+                                             "chance":  0.6
+                                         },
+                                         {
+                                             "itemId":  "turtle_meat",
+                                             "chance":  0.85
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "snake",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "venom_gland",
+                                             "chance":  0.55
+                                         },
+                                         {
+                                             "itemId":  "snake_meat",
+                                             "chance":  0.8
+                                         }
+                                     ]
+                       },
+                       {
+                           "id":  "duck",
+                           "rolls":  [
+                                         {
+                                             "itemId":  "duck_meat",
+                                             "chance":  0.85
+                                         },
+                                         {
+                                             "itemId":  "duck_feather",
+                                             "chance":  0.45
+                                         }
+                                     ]
                        }
                    ]
 }
