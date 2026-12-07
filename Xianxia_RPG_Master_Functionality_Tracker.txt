@@ -1,4 +1,4 @@
-XIANXIA RPG — MASTER FUNCTIONALITY TRACKER
+﻿XIANXIA RPG â€” MASTER FUNCTIONALITY TRACKER
 Implementation checklist and interaction ledger
 Version: Discussion consolidation with implementation review, 2026-12-06
 
@@ -15,7 +15,7 @@ STATUS KEY
 
 Current status: Foundation and several domain prototypes are implemented. The smoke tests cover registry loading, character generation, selected cultivation/combat rules (including method talent, scaled breakthrough costs, breakthrough difficulty, and realm Qi-growth/core-attribute multipliers), derived stats, and save/load. SDL3/ImGui screens are not covered by automated UI tests, and the domain suite does not establish full feature completeness. NPC simulation, society, and world presentation are data/model prototypes rather than a complete living-world simulation.
 
-Status update (2026-12-06, save schema v25): the domain suite is fully deterministic (seeded splitmix64 RNG persisted in the save; identical results across repeated runs, 2559 checks; ctest 1/1). Implemented since the v18 snapshot: UI completion, item-spectrum fill (231 template-generated tiers 0-4 + 179 authored items, catalogVersion 3), waystation road depth with segmented travel and guard staffing, the 18-species animal roster with generalized hunting, cooking with timed buffs (v20) and husbandry pens (v21), Qi-meat alchemy schematics, the schematic grid travel map with first-visit fog (v22), first-form heir mode (v23), waystation shop/stable and qualitative watch display, prey ecology/seasons and farm-produce cooking (v24), persisted presentation settings, and the field-gear run: bench-required crafting with cauldrons as quality-only at benches (R1), fishing/light/butchery/climbing tool slots (G1), tinderbox-gated campfire cooking, snare traps, weather/terrain gear, backpacks, field repairs, and mount gear (G2, save v25), the beast-part materials chain with turtle/viper/duck hunts and clam pearls (G3), and preserves/spiced cooking with forageable mushrooms (G4). Loot piles/loot screen, merchant buy categories, hidden-site exploration, house rentals/amenities, weather/specialties/fame, per-slot weapon basic attacks, 10-minute clock ticks, look-for hunting, roads with ambushes and bandit suppression, bounties, escorts, wanted thresholds and mounts remain implemented. Still deferred by decision: predictive/counter combat AI, the full isometric map with walkable towns (the schematic grid map is the implemented substitute), editable wills/sibling consequences, and full autonomous NPC society simulation.
+Status update (2026-12-06, save schema v32): the remaining-tracker run (phases A-N) is implemented and pushed to tinsel_alpha. Domain suite deterministic at 2760 checks (ctest 1/1). Highlights: life-stage/distribution foundations (A); Qi Recovery profile, spendable Divine Sense pool, persistent stamina regen (B); movement techniques boosting combat speed and travel (M); soul/sickness/toxin/curse ailments with clinic cures (C); source-quality ladder on all manuals and NPC-authored signature techniques (D); law-comprehension realm gates with five-element harmonization (E); families, marriage, editable wills, hybrid NPC goals (F); NPC interaction with full-inventory death loot for named NPCs and deterministic background loot (N); organization ranks/relations/concealment (G); utility arts incl. charm pricing, pacification, scheduling, locked site chests (H); jurisdiction geography (village 7d / small town 30d / large city ~1yr) with generated waystation stops, stop-to-stop journey gating, expanded 25x19 grid map, and paid/member/token teleport formations (I); momentum flips, defense poise, anatomy specials, predictive-lite AI, auto-bout locks (J); timeline placement, advanced runes, soil quality, checkpoint recipe rollback (K); sheet clarity, journey highlighting, legacy browser (L). Terrain distances rebalanced: Green River/Cloudstep 168h, Cloudstep/Stonebridge 720h, Stonebridge/Azure 8760h with generated rest stops; Stonebridge City (new large mortal city) joins the three starter towns (56 persistent NPCs). Still deferred by decision: full predictive/counter combat AI, isometric walkable towns, editable-will sibling consequences, full autonomous NPC simulation.
 
 0. PROJECT FOUNDATION AND ARCHITECTURE
 ======================================
@@ -36,7 +36,7 @@ Status update (2026-12-06, save schema v25): the domain suite is fully determini
 [x] Race/subrace registry: starting numeric ranges, grade odds, lifespan range, anatomy, senses, movement, method/body compatibility, elemental leaning.
 [x] Anatomy registry: shared nodes and species-specific extra nodes/effects; validate node references.
 [x] Attribute-grade registry: D/C/B/A/S multipliers, ceilings, thresholds, shared grade semantics (ordered through `gradeOrder`).
-[x] Spiritual Root definition schema: grade/value, neutral or 1–3 fixed elemental leanings, rarity and spread parameters.
+[x] Spiritual Root definition schema: grade/value, neutral or 1â€“3 fixed elemental leanings, rarity and spread parameters.
 [x] Affinity profile/schema: every registered element receives grade, numeric value, XP, learning speed, resistance, comprehension.
 [~] Realm registry: mortal and transcendent/divine hierarchy, thresholds, lifespan gains, comprehension requirements, regression thresholds (hierarchy/thresholds/costs exist; lifespan gains on breakthrough, law-comprehension factor, dynamic thresholds, and regression implemented).
 [~] Cultivation methods registry and runtime-created methods schema: multipliers, requirements, tradeoffs, compatibility, mastery rank (registry, manual/teacher/shop acquisition, flaws and compatibility, method XP with permanent ranks, observation, and player method creation implemented).
@@ -56,7 +56,7 @@ Status update (2026-12-06, save schema v25): the domain suite is fully determini
 [~] Implement nine core attributes: Strength, Dexterity, Constitution, Spiritual Essence, Divine Sense, Qi Control, Physical Stamina, Qi Stamina, Insight (generation/display; action-driven XP implemented via deliberate training, combat credit capped at 10 credited hours per attribute per encounter, activities, and work-based jobs, with grade-ceiling slowdown).
 [x] Restrict Divine Sense XP growth: ordinary jobs, study, generic activities, combat-style training, and basic combat do not award Divine Sense XP. Direct growth is reserved for special jobs, items, cultivation methods, realm effects, and other explicitly configured sources.
 [~] Implement Spiritual Root as a distinct tenth cultivation attribute with generated grade/value and fixed birth composition (generation and cultivation use exist; ordinary mutation is absent; rare item/encounter changes remain pending).
-[x] Implement core attribute numeric values and D–S potential grades; C represents average human potential.
+[x] Implement core attribute numeric values and Dâ€“S potential grades; C represents average human potential.
 [x] Implement grade multipliers for growth and usual max; allow beyond-ceiling training/breakthrough at much slower rate (growth/max multipliers are data-driven; beyond-ceiling training at reduced factor implemented).
 [x] Implement action-based attribute XP meters; later levels cost more; fill gains depend on grade and current numeric value (training formula, per-attribute XP state, combat credit, and projections/feedback implemented; balance tuning remains).
 [x] Implement background selection affecting starting rolls, upbringing, connections/resources; allow up to three rerolls after background choice.
@@ -69,7 +69,7 @@ Status update (2026-12-06, save schema v25): the domain suite is fully determini
 
 3. SPIRITUAL ROOT AND ELEMENTAL AFFINITIES
 ==========================================
-[x] Generate Spiritual Root at character generation: D–S grade, numeric value, neutral/one/two/three elemental leaning; parent grade inheritance and outlier adjustment are included.
+[x] Generate Spiritual Root at character generation: Dâ€“S grade, numeric value, neutral/one/two/three elemental leaning; parent grade inheritance and outlier adjustment are included.
 [~] Keep root composition fixed at generation by default; rare root mutation items (elixir, essence pearl, leaning elixir) can raise grade/value or add a leaning, with backlash risk growing by mutation count.
 [~] Configure composition weights for neutral and one/two/three leanings; this is data-driven, but the intended rarity curve has not been validated statistically.
 [x] Apply specialization balance: one-element root strongest per-element bonus; more elements spread weaker bonus; neutral root general/no elemental preference.
@@ -150,7 +150,7 @@ Status update (2026-12-06, save schema v25): the domain suite is fully determini
 6. LEARNING, TECHNIQUES, SKILLS, DISCOVERY
 ==========================================
 [~] Add `attributeXpPerHour` rates to techniques and validate registered core-attribute IDs/non-negative rates; rates exist for combat techniques and Push-Ups.
-[~] Deliberately train known training techniques for whole-hour durations using rate × hours; time advances, sessions can be advanced/completed/stopped, and earned XP is retained. Broader interruption/event behavior remains pending.
+[~] Deliberately train known training techniques for whole-hour durations using rate Ã— hours; time advances, sessions can be advanced/completed/stopped, and earned XP is retained. Broader interruption/event behavior remains pending.
 [~] Award one credited hour per successfully executed combat technique use, capped at 10 hours per character/attribute/encounter; offence must connect (even if mitigated) and defense must actually meet an incoming attack. Encounter caps reset at encounter start; full-game and debug sparring award once per technique execution.
 [~] Apply training XP through attribute progression and potential-grade growth modifier; projections and feedback exist, but activity coverage and balance tuning remain.
 [x] Implement activity-specific learning formulas with Insight bonus (example Qi Control + Insight/30 for precise technique learning).
@@ -213,7 +213,7 @@ Status update (2026-12-06, save schema v25): the domain suite is fully determini
 [~] World screen uses Town / Civic Office / Travel / Organizations / Events / Journal tabs. The Town tab has independent building, service-detail, and people panels. Generic activities are offered only by configured buildings or NPCs, active work is advanced/stopped in the World header, and activity origin persists for repeat/save. Training arenas, farm plots, mission halls, and cultivation chambers give every generic activity a location home. The old World Activities, Buildings, Crafting, and People tabs were removed. the Civic Office lists town notices, organization registrations, the property registry, and the bounty board, while jobs are taken at their source building, employer NPC, or outdoor location; mortal jobs pay gold only and cultivator jobs can pay completion spirit stones. Travel shows town tier, population, and spirit-stone access.
 [~] Combat styles are data-driven specializations: Bare Fist, Sword, Spear, Dagger, Fire, Water, and Lightning. Characters train multiple styles at fighting-group trainers, gain modest matching-weapon/element bonuses, unlock style-gated techniques, and are capped by trainer rank. Style training is a timed activity; arena sparring awards style XP and uses the trainer's character and style techniques. The Styles tab shows rank, XP, passives, and unlocks.
 [ ] Implement learnable scheduling skill.
-[?] Finalize whether UI/menu pausing freezes the simulation; “everything keeps moving” supersedes old strict stationary/menu pause rule.
+[?] Finalize whether UI/menu pausing freezes the simulation; â€œeverything keeps movingâ€ supersedes old strict stationary/menu pause rule.
 [~] Implement isometric overworld map, km distance, speed km/h, pathfinding, auto-travel. (Implemented substitute: schematic travel map on a 13x10 grid with unique node cells, orthogonal roads, danger/suppression tints, and click-to-travel; intercity travel is segmented via waystations. The full isometric map remains deferred by decision.)
 [ ] Ground movement from Strength/Dexterity/leg efficiency; elemental movement from Qi Power, affinity, technique; Qi/hour drain and walking fallback.
 [~] Implement fog of war, Divine Sense detection radius, party detection/chase/flee, relative-speed interception. (First-visit location fog implemented and persisted in save v22, with discovered hidden sites pinned only after discovery; detection radii and party chase/flee remain pending.)
@@ -293,7 +293,7 @@ Status update (2026-12-06, save schema v25): the domain suite is fully determini
 =========================================
 [~] Character creation: background, race/subrace, ancestry presentation as allowed, stats/rerolls, family context; current screen supports race/subrace, background, parent lineage, rerolls, and draft review. Master Mode reuses the flow with editable attributes, potential grades, lifespan/movement, Spiritual Root, affinities, items, techniques, and methods before beginning.
 [ ] Attribute/affinity/root screens distinguish current numeric value, potential grade, XP, and birth-fixed traits.
-[~] HUD: Physical HP, Soul HP, stamina, current/max Qi, Divine Sense, a real-time global day/phase clock, fixed clock-speed choices, and global UI text scaling (0.85x–1.50x, persisted in settings.json together with clock speed). Inventory and World show both gold coins and spirit stones. Full combat HUD slot/grimoire work remains.
+[~] HUD: Physical HP, Soul HP, stamina, current/max Qi, Divine Sense, a real-time global day/phase clock, fixed clock-speed choices, and global UI text scaling (0.85xâ€“1.50x, persisted in settings.json together with clock speed). Inventory and World show both gold coins and spirit stones. Full combat HUD slot/grimoire work remains.
 [~] Sparring HUD includes perception-filtered information, condition bars, compact inline anatomy-health bars, manual/automatic anatomy targeting, reaction prompts, flee, verbose combat calculations, attached equipped skills, trainer/fighting-group/style identity, style rank progress, and end-of-bout style XP. Sparring is entered only from an arena trainer. The six-slot deck and grimoire ordering are implemented (deck first, unavailable skills greyed with reasons), and per-slot equipped-weapon basic attacks plus innate weapon skills are listed separately from learned techniques.
 [ ] Show technique rank penalty and mastery level distinctly.
 [ ] Show method active/inventory state, Novice/Initiate/Master, compatibility estimate where known, hidden data only after reveal.
@@ -329,11 +329,11 @@ Status update (2026-12-06, save schema v25): the domain suite is fully determini
 
 14. MILESTONE SUGGESTION (NOT A SCOPE REDUCTION)
 ================================================
-Milestone A — data schemas, registry validation, character/ancestry/attribute/root/affinity model.
-Milestone B — learning, methods, techniques, cultivation growth and breakthrough rules.
-Milestone C — NPC persistence, family/inheritance, organizations, daily simulation, settlement economy.
-Milestone D — overworld/city exploration, combat, injury, checkpoint/save behavior.
-Milestone E — farming/business, crafting minigames, polish and balance.
+Milestone A â€” data schemas, registry validation, character/ancestry/attribute/root/affinity model.
+Milestone B â€” learning, methods, techniques, cultivation growth and breakthrough rules.
+Milestone C â€” NPC persistence, family/inheritance, organizations, daily simulation, settlement economy.
+Milestone D â€” overworld/city exploration, combat, injury, checkpoint/save behavior.
+Milestone E â€” farming/business, crafting minigames, polish and balance.
 
 Each milestone should implement the relevant cross-system checklist items rather than treating systems as isolated features. This ordering is only a planning aid; exact priorities can change.
 
@@ -350,6 +350,6 @@ Each milestone should implement the relevant cross-system checklist items rather
 [x] Field gear without portable stations: fishing rod, lantern (deep-room darkness rules), butchery knife, climbing rope, compass/spyglass tool slots; whetstone/sewing-kit field repairs; rain cloak/winter boots; snare traps with daily catches (v25); tiered backpacks (back slot); saddle/horseshoe/feed-bag mount gear stacking into travel and stabling.
 [x] Beast-part chain: turtle shells, venom glands, pearls, feathers, spirit meats, and beast cores as tiered materials feeding Antidote Pill, Pearl Qi Pill, Shellplate Vest, Spirit Vitality Pill, and Storm Core Elixir schematics.
 [x] Bench-required crafting: no portable forge or field alchemy; carried cauldrons set quality/tier only at a bench (R1).
-[ ] Deferred by decision: predictive/counter combat AI; full isometric overworld with walkable towns; editable wills with sibling consequences; full autonomous NPC society simulation.
+[~] Deferred by decision: full predictive/counter combat AI (predictive-lite last-technique reading shipped in Phase J); full isometric overworld with walkable towns; sibling-relationship consequences beyond will allocation; full autonomous NPC society simulation (hybrid bounded goals shipped in Phase F).
 
 END OF MASTER TRACKER

@@ -163,3 +163,10 @@ UPDATE - 2026-12-06 (field-gear run R1 + G1-G4 complete)
 Build: cmake --build --preset windows-msvc-debug -- /m:1  -> SUCCESS
 Tests: .\build\Debug\TerraTests.exe -> All 2559 Terra domain checks passed
 CTest: 1/1 passed. Launch sanity: TerraRPG.exe starts and runs.
+
+UPDATE - 2026-12-06 (remaining-tracker run phases A-N complete)
+----------------------------------------------------------------
+Build: cmake --build --preset windows-msvc-debug -- /m:1  -> SUCCESS
+Tests: .\build\Debug\TerraTests.exe -> All 2760 Terra domain checks passed
+CTest: 1/1 passed. Launch sanity: TerraRPG.exe starts and runs.
+Save schema: v32. Coverage adds: life-stage/distribution harness, Qi Recovery profile and Divine Sense pool, movement techniques, ailments/clinic cures, source-quality manuals and NPC signature techniques, law comprehension gates, families/marriage/wills/goals, NPC interaction and death loot, organization ranks/relations/concealment, utility arts and site locks, jurisdiction geography with generated waystations and teleport formations, combat flips/poise/specials/AI/locks, timeline placement/runes/soil/checkpoint recipes, presentation (journey tint, legacy artifacts).
