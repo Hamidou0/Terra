@@ -133,6 +133,9 @@ public:
         int gridY{0};
         bool current{false};
         bool discovered{true};
+        // Map visibility (Phase U2): towns and waystations always; regular
+        // locations only while in their town.
+        bool visible{true};
         int tint{0}; // towns: 0 neutral, 1 suppressed, 2 bandits, 3 beasts
     };
     std::vector<TravelMapNode> travelMapNodes() const;

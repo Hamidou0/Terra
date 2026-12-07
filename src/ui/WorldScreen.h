@@ -55,6 +55,7 @@ private:
     ItemFilterState packFilter_;
     int sellAmount_{1};
     bool giftPickerOpen_{false};
+    bool travelMapCentered_{false};
     std::string pendingGiftNpcId_;
     ItemFilterState giftFilter_;
     bool giftSortAsc_{true};

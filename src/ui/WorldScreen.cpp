@@ -1686,11 +1686,33 @@ void WorldScreen::drawShopServices(app::GameSession& session,
 }
 
 void WorldScreen::drawTravelMap(app::GameSession& session) {
-    if (!ImGui::CollapsingHeader("Map", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    if (!ImGui::CollapsingHeader("Map", ImGuiTreeNodeFlags_DefaultOpen)) {
+        travelMapCentered_ = false;
+        return;
+    }
     const auto nodes = session.travelMapNodes();
+    const float cellPx = 38.0f;
+    const float width = app::GameSession::MapGridCols * cellPx;
+    const float height = app::GameSession::MapGridRows * cellPx;
+    const float viewportWidth = std::max(200.0f, ImGui::GetContentRegionAvail().x);
+    const float viewportHeight = 320.0f;
+    ImGui::BeginChild("travel-map-viewport", ImVec2(viewportWidth, viewportHeight),
+        ImGuiChildFlags_Borders,
+        ImGuiWindowFlags_AlwaysVerticalScrollbar | ImGuiWindowFlags_HorizontalScrollbar);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
-    const float width = std::max(200.0f, ImGui::GetContentRegionAvail().x);
-    const float height = 240.0f;
+    if (!travelMapCentered_) {
+        for (const auto& node : nodes) {
+            if (!node.current) continue;
+            const float px = static_cast<float>(node.x) * width;
+            const float py = static_cast<float>(1.0 - node.y) * height;
+            ImGui::SetScrollX(std::clamp(px - viewportWidth * 0.5f, 0.0f,
+                std::max(0.0f, width - viewportWidth)));
+            ImGui::SetScrollY(std::clamp(py - viewportHeight * 0.5f, 0.0f,
+                std::max(0.0f, height - viewportHeight)));
+            break;
+        }
+        travelMapCentered_ = true;
+    }
     const bool clicked = ImGui::InvisibleButton("travel-map", ImVec2(width, height));
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height),
@@ -1753,6 +1775,7 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
     }
     for (const auto& node : nodes) {
         if (node.kind == "town" || node.kind == "site") continue;
+        if (!node.visible) continue;
         const auto* townNode = findNode(node.townId);
         if (!townNode) continue;
         const ImVec2 townPos = toScreen(townNode->x, townNode->y);
@@ -1766,6 +1789,7 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
     const app::GameSession::TravelMapNode* hovered = nullptr;
     float bestDistance = 1.0e9f;
     for (const auto& node : nodes) {
+        if (!node.visible) continue;
         const ImVec2 pos = toScreen(node.x, node.y);
         const float radius = node.kind == "town" ? 10.0f : 6.0f;
         ImU32 fill = IM_COL32(150, 160, 150, 255);
@@ -1833,6 +1857,7 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
             }
         }
     }
+    ImGui::EndChild();
 }
 
 void WorldScreen::drawTravelTab(app::GameSession& session) {

@@ -5964,6 +5964,8 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
         node.gridX = gx;
         node.gridY = gy;
         node.current = location.id == state_.currentLocationId;
+        node.visible = location.kind == "waystation" ||
+            location.townId == state_.currentTownId || node.current;
         if (location.kind == "waystation" && !state_.roadSegmentToTown.empty() &&
             ((location.townId == state_.roadSegmentFromTown &&
               location.routeToTownId == state_.roadSegmentToTown) ||

@@ -5220,6 +5220,21 @@ int main() {
                         return node.kind == "site";
                     }) == 0,
                 "no site pins before discovery");
+            {
+                bool ownForestVisible = false;
+                bool foreignForestVisible = true;
+                bool waystationVisible = false;
+                bool foreignTownVisible = false;
+                for (const auto& node : nodesBefore) {
+                    if (node.id == "green_river_forest") ownForestVisible = node.visible;
+                    if (node.id == "azure_bamboo_forest") foreignForestVisible = node.visible;
+                    if (node.id == "midway_waystation") waystationVisible = node.visible;
+                    if (node.id == "azure_cloud_city") foreignTownVisible = node.visible;
+                }
+                check(ownForestVisible && waystationVisible && foreignTownVisible &&
+                        !foreignForestVisible,
+                    "map shows own-town ground, waystations and towns; foreign ground hides");
+            }
             terra::core::Command toForest;
             toForest.type = terra::core::CommandType::TravelToLocation;
             toForest.targetId = "green_river_forest";

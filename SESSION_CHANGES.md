@@ -1176,3 +1176,8 @@ This file records the changes made during the current implementation session so 
 
 - Replaced the per-NPC gift dropdown (which rebuilt the full pack label list for every NPC every frame) with a single modal picker opened by the Gift button: shared `ItemFilter` bar plus Name/Category/Tier/Value/Weight/Quantity sorting with direction toggle, built once per open.
 - `ItemFilter` sort modes extended to Weight (4) and Quantity (5) for reuse across inventory surfaces.
+
+## 140. Scrollable travel map + visibility rules (plan workstream U2)
+
+- Map nodes gained a model-level `visible` flag: towns and waystations always visible, regular locations only while in their town (or standing there), sites discovered-only as before.
+- The map now renders into a pannable scrollable viewport at fixed cell size (25×19 grid no longer squished to the window), camera-centering on the current node when the Travel tab opens; invisible nodes are skipped in drawing/hover.
