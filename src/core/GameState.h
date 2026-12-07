@@ -182,6 +182,8 @@ struct GameState {
     // Organization relations: orgA -> orgB -> score (-100 rival .. 100 allied).
     std::unordered_map<std::string, std::unordered_map<std::string, int>>
         organizationRelations;
+    // Service succession (Phase M3): "townId:buildingId" -> replacement keeper.
+    std::unordered_map<std::string, std::string> serviceKeeperOverrides;
     // Outdoor location id when outside town proper; empty means town center.
     std::string currentLocationId;
     // Discover target key -> world day it was last attempted.

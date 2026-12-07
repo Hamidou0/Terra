@@ -1199,3 +1199,9 @@ This file records the changes made during the current implementation session so 
 - Mind decisions read favor: gratitude (≥20) boosts socialize, grudges (≤−20) suppress it and boost work. Killing an NPC writes grudges into kin (favor −20 + hostile relationship record); grudging NPCs refuse gifts.
 - New `HireNpc` (drive-priced: cultivation 200 / wealth 30 / family 80 / duty 50 / survival 40 gold; heal effects, trainer drills, or chore-cover fatigue relief; +5 favor) and `AskFavor` (spend 20 favor: held teleport token transfer, healing, pointers, or a shared ration) commands, with people-panel buttons showing the hire price.
 - New Talk topic "What are you up to?" reporting current intent and drive.
+
+## 144. Life ripple: drive drift, household sharing, inheritance & succession (plan workstream M3)
+
+- Natural/exhaustion deaths now ripple: kin grieve (mental fatigue −30, bereaved relationship records), spouses inherit half the coin plus up to three stacks and are unlinked, children split a quarter of the coin. Player kills still route the full inventory to the loot pile instead.
+- Service succession: dead keepers are replaced by eligible residents via persisted `serviceKeeperOverrides`, consulted by service availability and keeper production. Save schema v36.
+- Yearly seeded drive drift follows life stage (young cultivation/survival, mid-life family/wealth, elder duty); household pooling lets a hungry spouse eat a ration shared by their partner when shops/gold fail.

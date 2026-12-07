@@ -3,6 +3,7 @@
 #include "config/BalanceConfig.h"
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
+#include "registry/ItemRegistry.h"
 
 #include <string>
 
@@ -18,6 +19,7 @@ struct MindDecision {
 class NpcMindEngine {
 public:
     NpcMindEngine(const registry::GameDataRegistry& data,
+                  const registry::ItemRegistry& items,
                   const config::BalanceConfig& balance);
 
     MindDecision evaluate(const core::GameState& state, const core::Npc& npc,
@@ -27,9 +29,14 @@ public:
     static std::string deriveDrive(const std::string& occupation, int realmTier,
                                    const std::string& workplaceServiceType,
                                    bool hasFamily);
+    // Death ripple (Phase M3): grief for kin, inheritance to spouse/children.
+    // Natural/exhaustion deaths only — player kills route loot to the pile.
+    static void applyDeathRipple(core::GameState& state, const core::Npc& deceased,
+                                 const registry::ItemRegistry& items);
 
 private:
     const registry::GameDataRegistry& data_;
+    const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
 };
 

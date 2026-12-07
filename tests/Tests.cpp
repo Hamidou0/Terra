@@ -5269,8 +5269,8 @@ int main() {
             };
             check(intentOfFirst() == intentOfFirst() && !intentOfFirst().empty(),
                 "npc mind decisions are deterministic across identical runs");
-            check(terra::systems::SaveManager::SchemaVersion == 35,
-                "save schema advanced to 35 for npc minds");
+            check(terra::systems::SaveManager::SchemaVersion >= 35,
+                "save schema covers npc minds");
         }
 
         // Memory & levers (phase M2): favor weighting, grudges, hiring,
@@ -5279,7 +5279,7 @@ int main() {
             terra::app::GameSession memorySession(data, fixture.items, fixture.balance);
             memorySession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 26001));
-            terra::systems::NpcMindEngine mindEngine(data, fixture.balance);
+            terra::systems::NpcMindEngine mindEngine(data, fixture.items, fixture.balance);
             std::string socialId;
             for (auto& npc : memorySession.state().world.npcs) {
                 if (npc.alive && npc.settlementId == "green_river_town") {
@@ -5410,6 +5410,108 @@ int main() {
             check(couple.size() == 2 &&
                     grudgeSession.state().npcFavor[couple[1]] <= -20,
                 "the widow(er) nurses a grudge");
+        }
+
+        // Life ripple (phase M3): drive drift, household sharing, death
+        // inheritance/grief, and service succession.
+        {
+            terra::app::GameSession rippleSession(data, fixture.items, fixture.balance);
+            rippleSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 27001));
+            for (auto& npc : rippleSession.state().world.npcs) {
+                npc.character.age = 55;
+                npc.drive = "survival";
+            }
+            rippleSession.state().world.day = 359;
+            {
+                terra::core::Command passDay;
+                passDay.type = terra::core::CommandType::AdvanceDay;
+                rippleSession.execute(passDay);
+            }
+            bool anyDuty = false;
+            for (const auto& npc : rippleSession.state().world.npcs)
+                if (npc.drive == "duty") anyDuty = true;
+            check(anyDuty, "elder drives drift toward duty over the years");
+            // Household pooling: a rationless hungry spouse eats the other's ration.
+            std::vector<std::string> household;
+            for (auto& npc : rippleSession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town" &&
+                    npc.persistentId.rfind("born_", 0) != 0) {
+                    household.push_back(npc.persistentId);
+                    if (household.size() == 2) break;
+                }
+            }
+            check(household.size() == 2, "household pair found");
+            if (household.size() == 2) {
+                for (auto& npc : rippleSession.state().world.npcs) {
+                    if (npc.persistentId == household[0]) {
+                        npc.spouseId = household[1];
+                        npc.character.needs.hunger = 95.0;
+                        npc.character.goldCoins = 0;
+                        npc.character.inventory.stacks.clear();
+                    }
+                    if (npc.persistentId == household[1]) {
+                        npc.spouseId = household[0];
+                        npc.character.needs.hunger = 0.0;
+                        addItemToCharacter(npc.character, "travel_ration", 1);
+                        npc.character.needs.mentalFatigue = 80.0;
+                        npc.character.goldCoins = 0;
+                    }
+                }
+                rippleSession.applyNpcMinds();
+                const auto* hungrySpouse = rippleSession.findNpc(household[0]);
+                check(hungrySpouse != nullptr &&
+                        hungrySpouse->character.needs.hunger < 90.0,
+                    "spouse shares a ration with the hungry partner");
+                // Starve the first spouse: inheritance + grief for the survivor.
+                rippleSession.state().townStock["green_river_town"]
+                                      ["green_river_general:travel_ration"] = 0;
+                for (auto& npc : rippleSession.state().world.npcs) {
+                    if (npc.persistentId == household[0]) {
+                        npc.character.needs.hunger = 100.0;
+                        npc.character.needs.hoursAwake = 500.0;
+                        npc.character.goldCoins = 100;
+                        npc.exhaustionStrikes = 5;
+                        npc.lastStrikeDay = -1;
+                        npc.character.inventory.stacks.clear();
+                    }
+                    if (npc.persistentId == household[1]) {
+                        npc.character.goldCoins = 0;
+                        npc.character.inventory.stacks.clear();
+                    }
+                }
+                rippleSession.applyNpcMinds();
+                const auto* survivor = rippleSession.findNpc(household[1]);
+                check(survivor != nullptr && survivor->alive &&
+                        survivor->character.goldCoins >= 50 &&
+                        survivor->character.needs.mentalFatigue < 80.0 &&
+                        survivor->spouseId.empty(),
+                    "widow(er) inherits coin, grieves, and is unlinked");
+            }
+            // Succession: a dead clinic keeper is replaced after load.
+            rippleSession.setSavePath(
+                (std::filesystem::temp_directory_path() / "terra_succession_save.json").string());
+            for (auto& npc : rippleSession.state().world.npcs)
+                if (npc.persistentId == "green_river_healer") npc.alive = false;
+            std::string saveMessage;
+            check(rippleSession.save(saveMessage), "succession test saves");
+            terra::app::GameSession loadedSession(data, fixture.items, fixture.balance);
+            loadedSession.setSavePath(rippleSession.savePath());
+            std::string loadMessage;
+            check(loadedSession.load(loadMessage) &&
+                    loadedSession.state().serviceKeeperOverrides.contains(
+                        "green_river_town:green_river_clinic"),
+                "dead clinic keeper gains a successor");
+            if (loadedSession.state().serviceKeeperOverrides.contains(
+                    "green_river_town:green_river_clinic")) {
+                const auto* successor = loadedSession.findNpc(
+                    loadedSession.state().serviceKeeperOverrides.at(
+                        "green_river_town:green_river_clinic"));
+                check(successor != nullptr && successor->alive,
+                    "successor keeper is alive");
+            }
+            check(terra::systems::SaveManager::SchemaVersion == 36,
+                "save schema advanced to 36 for keeper overrides");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

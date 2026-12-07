@@ -1,5 +1,7 @@
 #include "NpcMindEngine.h"
 
+#include "systems/SocietyEngine.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -31,8 +33,9 @@ bool contains(const std::string& text, const char* needle) {
 } // namespace
 
 NpcMindEngine::NpcMindEngine(const registry::GameDataRegistry& data,
+                             const registry::ItemRegistry& items,
                              const config::BalanceConfig& balance)
-    : data_(data), balance_(balance) {}
+    : data_(data), items_(items), balance_(balance) {}
 
 std::string NpcMindEngine::deriveDrive(const std::string& occupation, int realmTier,
                                        const std::string& workplaceServiceType,
@@ -52,6 +55,63 @@ std::string NpcMindEngine::deriveDrive(const std::string& occupation, int realmT
     if (realmTier >= 2) return "cultivation";
     if (hasFamily) return "family";
     return "survival";
+}
+
+void NpcMindEngine::applyDeathRipple(core::GameState& state, const core::Npc& deceased,
+                                     const registry::ItemRegistry& items) {
+    const auto isKin = [&deceased](const core::Npc& other) {
+        return other.spouseId == deceased.persistentId ||
+            other.fatherId == deceased.persistentId ||
+            other.motherId == deceased.persistentId ||
+            deceased.fatherId == other.persistentId ||
+            deceased.motherId == other.persistentId;
+    };
+    // Grief for living kin.
+    for (auto& other : state.world.npcs) {
+        if (!other.alive || other.persistentId == deceased.persistentId || !isKin(other))
+            continue;
+        other.character.needs.mentalFatigue =
+            std::max(0.0, other.character.needs.mentalFatigue - 30.0);
+        SocietyEngine::recordRelationshipEvent(other.character.society,
+            deceased.persistentId, "bereaved",
+            deceased.character.name + " has died");
+    }
+    // Inheritance: spouse takes half the coin, children split much of the rest;
+    // a few household stacks pass to the spouse.
+    core::Npc* spouse = nullptr;
+    std::vector<core::Npc*> children;
+    for (auto& other : state.world.npcs) {
+        if (!other.alive || other.persistentId == deceased.persistentId) continue;
+        if (other.persistentId == deceased.spouseId) spouse = &other;
+        if (other.fatherId == deceased.persistentId ||
+            other.motherId == deceased.persistentId)
+            children.push_back(&other);
+    }
+    if (spouse != nullptr) {
+        spouse->spouseId.clear();
+        const int share = deceased.character.goldCoins / 2;
+        spouse->character.goldCoins += share;
+        int movedStacks = 0;
+        for (const auto& stack : deceased.character.inventory.stacks) {
+            if (movedStacks >= 3) break;
+            const auto defIt = items.items().find(stack.itemId);
+            if (defIt == items.items().end()) continue;
+            bool added = false;
+            if (!stack.instanceId.empty())
+                added = spouse->character.inventory.addInstance(defIt->second,
+                    stack.instanceId, stack.durability);
+            else
+                added = spouse->character.inventory.add(defIt->second, stack.quantity);
+            if (added) ++movedStacks;
+        }
+        spouse->character.inventory.carriedWeight =
+            spouse->character.inventory.weight(items.items());
+    }
+    if (!children.empty()) {
+        const int perChild = (deceased.character.goldCoins / 4) /
+            static_cast<int>(children.size());
+        for (auto* child : children) child->character.goldCoins += perChild;
+    }
 }
 
 MindDecision NpcMindEngine::evaluate(const core::GameState& state, const core::Npc& npc,

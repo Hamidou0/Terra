@@ -179,6 +179,23 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             npc.alive = false;
             if (npc.settlementId == state.currentTownId)
                 messages.push_back(npc.character.name + " has died of old age.");
+            NpcMindEngine::applyDeathRipple(state, npc, items_);
+        }
+    }
+    // Drive drift (Phase M3): personalities evolve with age, seeded yearly.
+    if (day > 0 && day % 360 == 0) {
+        for (auto& npc : state.world.npcs) {
+            if (!npc.alive || npc.persistentId.rfind("born_", 0) == 0) continue;
+            auto driftRng = rngFor(day, npc.persistentId, 101);
+            if (!std::bernoulli_distribution(0.2)(driftRng)) continue;
+            const int age = npc.character.age;
+            const bool hasFamily = !npc.spouseId.empty() || !npc.fatherId.empty() ||
+                !npc.motherId.empty();
+            std::string preferred;
+            if (age < 25) preferred = npc.realmTier >= 1 ? "cultivation" : "survival";
+            else if (age < 50) preferred = hasFamily ? "family" : "wealth";
+            else preferred = "duty";
+            npc.drive = preferred;
         }
     }
     // Hybrid goals (Phase F): named NPCs carry one bounded daily goal,
@@ -443,9 +460,14 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
         // Keeper NPCs produce stock for their own shelves on some days.
         for (const auto& building : town.buildings) {
             if (building.stockItemIds.empty() || building.npcId.empty()) continue;
+            std::string keeperId = building.npcId;
+            if (const auto overrideIt =
+                    state.serviceKeeperOverrides.find(town.id + ":" + building.id);
+                overrideIt != state.serviceKeeperOverrides.end())
+                keeperId = overrideIt->second;
             const auto keeper = std::find_if(state.world.npcs.begin(), state.world.npcs.end(),
-                [&building](const core::Npc& npc) {
-                    return npc.persistentId == building.npcId;
+                [&keeperId](const core::Npc& npc) {
+                    return npc.persistentId == keeperId;
                 });
             if (keeper == state.world.npcs.end() || !keeper->alive ||
                 keeper->character.needs.limitingFatigue() <= 20.0)

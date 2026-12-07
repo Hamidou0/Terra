@@ -488,8 +488,13 @@ bool TownEngine::serviceAvailable(const core::GameState& state, const registry::
         return false;
     }
     if (building->npcId.empty()) return true;
+    std::string keeperId = building->npcId;
+    if (const auto overrideIt =
+            state.serviceKeeperOverrides.find(town.id + ":" + building->id);
+        overrideIt != state.serviceKeeperOverrides.end())
+        keeperId = overrideIt->second;
     const auto npc = std::find_if(state.world.npcs.begin(), state.world.npcs.end(),
-        [&building](const auto& entry) { return entry.persistentId == building->npcId; });
+        [&keeperId](const auto& entry) { return entry.persistentId == keeperId; });
     if (npc == state.world.npcs.end() || !npc->alive) {
         reason = "The service keeper is unavailable.";
         return false;

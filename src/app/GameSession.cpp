@@ -53,7 +53,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       townEngine_(data, items, balance),
       townPulseEngine_(data, items, balance),
       utilityEngine_(data, balance),
-      mindEngine_(data, balance),
+      mindEngine_(data, items, balance),
       questEngine_(data, items, balance),
       craftingEngine_(data.crafting()),
       craftingKnowledge_(data.crafting()),
@@ -5187,6 +5187,41 @@ void GameSession::ensureTownContent() {
             }
         }
     }
+
+    // Service succession (Phase M3): dead keepers are replaced by a resident.
+    for (const auto& town : data_.towns()) {
+        for (const auto& building : town.buildings) {
+            if (building.npcId.empty()) continue;
+            const std::string key = town.id + ":" + building.id;
+            const auto existing = state_.serviceKeeperOverrides.find(key);
+            const std::string& currentKeeperId =
+                existing == state_.serviceKeeperOverrides.end()
+                    ? building.npcId : existing->second;
+            const auto keeperIt = std::find_if(state_.world.npcs.begin(),
+                state_.world.npcs.end(), [&currentKeeperId](const core::Npc& entry) {
+                    return entry.persistentId == currentKeeperId;
+                });
+            if (keeperIt != state_.world.npcs.end() && keeperIt->alive) continue;
+            for (const auto& candidate : state_.world.npcs) {
+                if (!candidate.alive || candidate.settlementId != town.id ||
+                    candidate.character.age < 18)
+                    continue;
+                bool alreadyKeeper = false;
+                for (const auto& [usedKey, usedId] : state_.serviceKeeperOverrides) {
+                    (void)usedKey;
+                    if (usedId == candidate.persistentId) alreadyKeeper = true;
+                }
+                for (const auto& otherTown : data_.towns())
+                    for (const auto& otherBuilding : otherTown.buildings)
+                        if (otherBuilding.npcId == candidate.persistentId)
+                            alreadyKeeper = true;
+                if (!alreadyKeeper) {
+                    state_.serviceKeeperOverrides[key] = candidate.persistentId;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 double GameSession::ambientForTown(const std::string& townId) const {
@@ -5917,6 +5952,7 @@ bool GameSession::updateNpcExhaustion(core::Npc& npc) {
             if (npc.settlementId == state_.currentTownId)
                 recordEvent(core::DomainEventType::World,
                     npc.character.name + " has starved and collapsed for the last time.");
+            systems::NpcMindEngine::applyDeathRipple(state_, npc, items_);
             return true;
         }
     }
@@ -5963,7 +5999,21 @@ void GameSession::applyNpcMinds() {
                         break;
                     }
                 }
-                (void)ate;
+                if (!ate && !npc.spouseId.empty()) {
+                    // Household pooling (Phase M3): a fed spouse shares rations.
+                    for (auto& spouse : state_.world.npcs) {
+                        if (spouse.persistentId != npc.spouseId || !spouse.alive) continue;
+                        if (spouse.character.inventory.stackFor("travel_ration") != nullptr &&
+                            spouse.character.inventory.remove("travel_ration", 1,
+                                rationIt->second.weight)) {
+                            needsEngine_.eat(character, rationIt->second.hungerReduction);
+                            if (npc.settlementId == state_.currentTownId)
+                                recordEvent(core::DomainEventType::World,
+                                    character.name + " eats a ration shared by their spouse.");
+                        }
+                        break;
+                    }
+                }
             }
         } else if (decision.intent == "treat") {
             const auto* town = townEngine_.town(npc.settlementId);

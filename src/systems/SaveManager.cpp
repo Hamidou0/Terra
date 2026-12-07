@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV35ToV36(json& root) {
+    // Version 36 adds service keeper overrides. Parsing defaults an absent
+    // map to empty for older saves.
+    (void)root;
+}
+
 void migrateV34ToV35(json& root) {
     // Version 35 adds NPC mind fields (drive, exhaustion strikes). Parsing
     // defaults them for older saves; drives re-derive on town ensure.
@@ -554,6 +560,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 32: migrateV32ToV33(root); break;
             case 33: migrateV33ToV34(root); break;
             case 34: migrateV34ToV35(root); break;
+            case 35: migrateV35ToV36(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1669,6 +1676,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"npcFavor", state.npcFavor},
             {"organizationRelations", state.organizationRelations},
             {"exhaustionStrikes", state.exhaustionStrikes},
+            {"serviceKeeperOverrides", state.serviceKeeperOverrides},
             {"currentLocationId", state.currentLocationId},
             {"discoveryLastDay", state.discoveryLastDay},
             {"nodeHarvests", state.nodeHarvests},
@@ -1928,6 +1936,9 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (root.contains("npcFavor"))
             loaded.npcFavor = root.at("npcFavor").get<std::unordered_map<std::string, int>>();
         loaded.exhaustionStrikes = std::max(0, root.value("exhaustionStrikes", 0));
+        if (root.contains("serviceKeeperOverrides"))
+            loaded.serviceKeeperOverrides = root.at("serviceKeeperOverrides")
+                .get<std::unordered_map<std::string, std::string>>();
         if (root.contains("organizationRelations"))
             loaded.organizationRelations = root.at("organizationRelations")
                 .get<std::unordered_map<std::string,
