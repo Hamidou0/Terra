@@ -455,6 +455,29 @@ bool TechniqueProgressionEngine::studyManualAdvancement(core::Character& charact
     return false;
 }
 
+std::string TechniqueProgressionEngine::applyManualSourceQuality(
+        core::Character& character, const std::string& techniqueId,
+        const std::string& sourceQuality) {
+    const auto resolved = resolveTechnique(character, techniqueId);
+    if (!resolved) return {};
+    config::CultivationBalance::SourceQualityBalance quality{1.0, 0.15};
+    if (const auto found = balance_.cultivation.sourceQualities.find(sourceQuality);
+        found != balance_.cultivation.sourceQualities.end())
+        quality = found->second;
+    auto& state = ensureState(character, *resolved);
+    std::string note;
+    if (quality.flawChance > 0.0 && rngRef().chance(quality.flawChance)) {
+        state.flawed = true;
+        state.flawSeverity = std::clamp(quality.flawChance, 0.0, 1.0);
+        note = " The form is flawed; better instruction could correct it.";
+    }
+    // Better sources teach faster: partial starting mastery scaled by the
+    // ladder's learning multiplier.
+    awardExperience(character, *resolved,
+        balance_.technique.masteryXpBasePerLevel * quality.learningMultiplier * 0.5);
+    return note;
+}
+
 TechniqueMasteryGain TechniqueProgressionEngine::awardExperience(
     core::Character& character, const registry::TechniqueDefinition& technique, double experience) {
     TechniqueMasteryGain result;

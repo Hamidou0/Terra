@@ -1098,3 +1098,8 @@ This file records the changes made during the current implementation session so 
 - Sources: deep soul-node combat damage (syncFromCombat), viper bites in auto-bouts, epidemic town-event days, and failing the heart-demon tribulation phase (curse). Duplicate kind+source inflictions do not stack.
 - Cures: Detoxification Pill (tagged onto the existing pill, now gold-stocked at mortal general stores), Soul-Nourish Elixir and Soul-Nourishing Pill (soul_elixir), Heavenly Medicine treasure (curses only, Azure spirit market), and clinic treatment via the existing town clinics/healers (new `TreatAilment` command; sickness/toxin cured, soul eased, curses refused). The Character Sheet Anatomy tab lists ailments with clinic treatment.
 - Save schema v27 persists ailments.
+
+## 128. Source-quality ladder & NPC creation (remaining-tracker run phase D)
+
+- All combat-skill manuals now carry ladder source qualities (assigned by value tier). First-time manual study rolls flaws from the Poor→Heavenly ladder and grants starting mastery scaled by the source's learning multiplier (`TechniqueProgressionEngine::applyManualSourceQuality`); methods already used the same ladder, so quality now applies uniformly per subject.
+- Important NPCs (combat-style trainers and realm-tier ≥2 cultivators) author a signature technique at town generation using the player custom-technique machinery — deterministic id/stats from style level and realm tier, learned with matching mastery. They resolve everywhere player creations do (auto-bouts included).

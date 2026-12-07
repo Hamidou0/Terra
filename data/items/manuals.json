@@ -18,7 +18,8 @@
                                     "staminaCost":  8,
                                     "speed":  1
                                 },
-                      "currency":  "gold"
+                      "currency":  "gold",
+                      "sourceQuality":  "Common"
                   },
                   {
                       "id":  "custom_technique_manual",
@@ -131,7 +132,8 @@
                                     "staminaCost":  6,
                                     "speed":  1.3
                                 },
-                      "currency":  "gold"
+                      "currency":  "gold",
+                      "sourceQuality":  "Common"
                   },
                   {
                       "id":  "skill_flame_palm",
@@ -150,7 +152,8 @@
                                     "staminaCost":  4,
                                     "speed":  0.9
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Poor"
                   },
                   {
                       "id":  "skill_shadow_cut",
@@ -169,7 +172,8 @@
                                     "staminaCost":  5,
                                     "speed":  1.5
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Poor"
                   },
                   {
                       "id":  "skill_thunder_lance",
@@ -188,7 +192,8 @@
                                     "staminaCost":  7,
                                     "speed":  0.6
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Common"
                   },
                   {
                       "id":  "skill_stone_guard",
@@ -207,7 +212,8 @@
                                     "staminaCost":  3,
                                     "speed":  1
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Poor"
                   },
                   {
                       "id":  "skill_water_veil",
@@ -226,7 +232,8 @@
                                     "staminaCost":  2,
                                     "speed":  1.2
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Poor"
                   },
                   {
                       "id":  "skill_soul_lantern",
@@ -245,7 +252,8 @@
                                     "staminaCost":  1,
                                     "speed":  0.8
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Poor"
                   },
                   {
                       "id":  "skill_wind_step",
@@ -264,7 +272,8 @@
                                     "staminaCost":  5,
                                     "speed":  1.5
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Poor"
                   },
                   {
                       "id":  "skill_mirror_aegis",
@@ -283,7 +292,8 @@
                                     "staminaCost":  3,
                                     "speed":  0.7
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Common"
                   },
                   {
                       "id":  "skill_push_ups",
@@ -437,7 +447,8 @@
                                     "staminaCost":  3,
                                     "speed":  2
                                 },
-                      "currency":  "gold"
+                      "currency":  "gold",
+                      "sourceQuality":  "Common"
                   },
                   {
                       "id":  "manual_gale_rush",
@@ -456,7 +467,8 @@
                                     "staminaCost":  6,
                                     "speed":  2
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Good"
                   },
                   {
                       "id":  "manual_phantom_trail",
@@ -475,7 +487,8 @@
                                     "staminaCost":  4,
                                     "speed":  2
                                 },
-                      "currency":  "spirit_stones"
+                      "currency":  "spirit_stones",
+                      "sourceQuality":  "Good"
                   }
               ]
 }

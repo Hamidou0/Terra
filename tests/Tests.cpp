@@ -4200,6 +4200,63 @@ int main() {
                 "save schema advanced to 27 for ailments");
         }
 
+        // Source quality & NPC creation (phase D): ladder-tagged manuals,
+        // flaw rolls by quality, and trainer-authored signature techniques.
+        {
+            bool allTagged = true;
+            for (const auto& [id, def] : fixture.items.items()) {
+                (void)id;
+                if (def.category == "combat_skill" &&
+                    !fixture.balance.cultivation.sourceQualities.contains(def.sourceQuality))
+                    allTagged = false;
+                if (!def.grantedMethodId.empty() &&
+                    !fixture.balance.cultivation.sourceQualities.contains(def.sourceQuality))
+                    allTagged = false;
+            }
+            check(allTagged, "every manual carries a ladder source quality");
+            bool heavenlyFlawed = false;
+            int poorFlawed = 0;
+            for (int seed = 0; seed < 30; ++seed) {
+                terra::core::SeededRng rng(static_cast<std::uint64_t>(seed * 7919 + 13));
+                terra::systems::TechniqueProgressionEngine qualityEngine(data, fixture.items,
+                    fixture.balance);
+                qualityEngine.bindRng(&rng);
+                auto poorStudent = generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 13001 + seed);
+                poorStudent.learnedCombatSkills.push_back("iron_strike");
+                qualityEngine.applyManualSourceQuality(poorStudent, "iron_strike", "Poor");
+                if (poorStudent.techniqueMastery["iron_strike"].flawed) ++poorFlawed;
+                auto heavenStudent = generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 13001 + seed);
+                heavenStudent.learnedCombatSkills.push_back("iron_strike");
+                qualityEngine.applyManualSourceQuality(heavenStudent, "iron_strike",
+                    "Heavenly");
+                if (heavenStudent.techniqueMastery["iron_strike"].flawed)
+                    heavenlyFlawed = true;
+            }
+            check(poorFlawed >= 1 && poorFlawed < 30,
+                "poor sources sometimes teach flawed forms");
+            check(!heavenlyFlawed, "heavenly sources never teach flawed forms");
+            terra::app::GameSession npcSession(data, fixture.items, fixture.balance);
+            npcSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 13002));
+            bool anySignature = false;
+            bool signatureResolves = false;
+            for (const auto& npc : npcSession.state().world.npcs) {
+                if (npc.character.customTechniques.empty()) continue;
+                anySignature = true;
+                const auto& signature = npc.character.customTechniques.front();
+                if (npcSession.techniques().resolveTechnique(npc.character, signature.id))
+                    signatureResolves = true;
+                check(std::find(npc.character.learnedCombatSkills.begin(),
+                        npc.character.learnedCombatSkills.end(), signature.id) !=
+                        npc.character.learnedCombatSkills.end(),
+                    "npc signature technique is learned by its author");
+            }
+            check(anySignature, "important npcs author signature techniques");
+            check(signatureResolves, "npc signature techniques resolve like player creations");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {

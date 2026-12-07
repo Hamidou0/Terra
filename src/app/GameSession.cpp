@@ -770,8 +770,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 mastery.sourceRank = mastery.rank;
                 character().techniqueMastery.emplace(skillId, std::move(mastery));
             }
+            const std::string qualityNote = techniqueProgression_.applyManualSourceQuality(
+                character(), skillId,
+                item->second.sourceQuality.empty() ? "Common" : item->second.sourceQuality);
             result.success = true;
-            result.message = "Studied " + item->second.name + " and learned " + skillId + ".";
+            result.message = "Studied " + item->second.name + " and learned " + skillId + "." +
+                qualityNote;
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
@@ -4389,6 +4393,53 @@ void GameSession::ensureTownContent() {
                             npc.character.learnedCombatSkills.push_back(unlock.techniqueId);
                     }
                 }
+            }
+            // Important NPCs author a signature technique with the same
+            // custom-technique machinery players use (Phase D).
+            if (npc.character.customTechniques.empty() &&
+                (!npc.combatStyleLevels.empty() || definition.realmTier >= 2)) {
+                std::string bestStyleId;
+                int bestLevel = definition.realmTier;
+                for (const auto& [candidateId, level] : npc.combatStyleLevels) {
+                    if (bestStyleId.empty() || level > bestLevel) {
+                        bestStyleId = candidateId;
+                        bestLevel = std::max(0, level);
+                    }
+                }
+                const bool elementalStyle = bestStyleId == "fire" ||
+                    bestStyleId == "water" || bestStyleId == "lightning";
+                std::string elementId = elementalStyle ? bestStyleId : std::string{};
+                if (elementId.empty())
+                    for (const auto& [element, affinity] : npc.character.affinities)
+                        if (affinity.currentValue >= 7.0) elementId = element;
+                core::CustomTechniqueState signature;
+                signature.id = "npc_custom_" + definition.id;
+                signature.name = npc.character.name + " " +
+                    (elementalStyle ? bestStyleId + " art" : "signature art");
+                signature.role = "offense";
+                signature.elementId = elementId;
+                signature.description = "A technique authored by " +
+                    npc.character.name + " through long practice.";
+                signature.qiCost = 2.0 + bestLevel + definition.realmTier;
+                signature.staminaCost = 4.0 + bestLevel;
+                signature.speed = 1.0 + 0.05 * bestLevel;
+                signature.physicalDamage = 6.0 + bestLevel * 3.0 +
+                    definition.realmTier * 4.0;
+                signature.soulDamage = elementalStyle ? 4.0 + bestLevel * 2.0 : 0.0;
+                signature.rank = 1 + std::min(2, definition.realmTier);
+                signature.actuationNode = "right_arm";
+                signature.attributeXpPerHour = {{"strength", 0.6}, {"dexterity", 0.6}};
+                npc.character.customTechniques.push_back(signature);
+                if (std::find(npc.character.learnedCombatSkills.begin(),
+                        npc.character.learnedCombatSkills.end(), signature.id) ==
+                    npc.character.learnedCombatSkills.end())
+                    npc.character.learnedCombatSkills.push_back(signature.id);
+                core::TechniqueMasteryState mastery;
+                mastery.techniqueId = signature.id;
+                mastery.rank = signature.rank;
+                mastery.sourceRank = signature.rank;
+                mastery.masteryLevel = std::min(10, bestLevel);
+                npc.character.techniqueMastery[signature.id] = mastery;
             }
         }
     }

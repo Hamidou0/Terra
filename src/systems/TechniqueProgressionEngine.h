@@ -82,6 +82,12 @@ public:
     // Manual study at maximum mastery rank-up (up to the manual cap) or flaw cure.
     bool studyManualAdvancement(core::Character& character, const std::string& techniqueId,
                                 std::string& message);
+    // Applies a manual's source quality on first learning: flaw roll from the
+    // quality ladder plus starting mastery scaled by its learning multiplier.
+    // Returns a "; flawed form" note (empty when the form is clean).
+    std::string applyManualSourceQuality(core::Character& character,
+                                         const std::string& techniqueId,
+                                         const std::string& sourceQuality);
 
 private:
     core::TechniqueMasteryState& ensureState(core::Character& character,
