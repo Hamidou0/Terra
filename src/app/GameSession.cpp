@@ -5934,6 +5934,12 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
         node.gridX = gx;
         node.gridY = gy;
         node.current = location.id == state_.currentLocationId;
+        if (location.kind == "waystation" && !state_.roadSegmentToTown.empty() &&
+            ((location.townId == state_.roadSegmentFromTown &&
+              location.routeToTownId == state_.roadSegmentToTown) ||
+             (location.townId == state_.roadSegmentToTown &&
+              location.routeToTownId == state_.roadSegmentFromTown)))
+            node.tint = 4; // on the active journey road
         node.discovered = node.current ||
             std::find(state_.visitedLocationIds.begin(), state_.visitedLocationIds.end(),
                 location.id) != state_.visitedLocationIds.end();

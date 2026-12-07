@@ -4,7 +4,11 @@
 #include "Theme.h"
 
 #include <imgui.h>
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <vector>
 
 namespace terra::ui {
 
@@ -76,6 +80,35 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
         ImGui::TextWrapped("%s", session.status().c_str());
     }
     ImGui::Dummy(ImVec2(0.0f, 24.0f));
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
+    if (ImGui::CollapsingHeader("Legacy artifacts (past lives)")) {
+        std::vector<std::filesystem::path> artifacts;
+        const std::filesystem::path saveDir =
+            std::filesystem::path(session.savePath()).parent_path();
+        std::error_code ignored;
+        if (!saveDir.empty() && std::filesystem::exists(saveDir, ignored)) {
+            for (const auto& entry : std::filesystem::directory_iterator(saveDir, ignored)) {
+                const std::string name = entry.path().filename().string();
+                if (name.rfind("legacy_", 0) == 0) artifacts.push_back(entry.path());
+            }
+        }
+        std::sort(artifacts.begin(), artifacts.end());
+        if (artifacts.empty()) {
+            ImGui::TextDisabled("None recorded yet. Fallen cultivators leave one behind.");
+        } else {
+            for (const auto& artifact : artifacts) {
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
+                if (ImGui::CollapsingHeader(artifact.filename().string().c_str())) {
+                    std::ifstream input(artifact);
+                    std::string content((std::istreambuf_iterator<char>(input)),
+                        std::istreambuf_iterator<char>());
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
+                    ImGui::TextWrapped("%s", content.c_str());
+                }
+            }
+        }
+    }
+    ImGui::Dummy(ImVec2(0.0f, 12.0f));
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);
     if (ImGui::CollapsingHeader("Debug Tools", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + indent);

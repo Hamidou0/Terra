@@ -1157,3 +1157,9 @@ This file records the changes made during the current implementation session so 
 - Advanced runes: Swift and Focus runes add typed `runeSpeedBonus`/`runeQiCostReduction` effects aggregated across equipped gear into combat skills (socket capacity display already existed).
 - Farm plots roll soil quality at planting (ambient-scaled), which divides growth time and shows in the farm panel.
 - Remembered-information catalog enforced: checkpoints now snapshot crafting state, and ordinary-death rollback restores it — recipes learned after the checkpoint are lost, while world knowledge (discovered sites, visited ground) persists. Save schema v32.
+
+## 137. Presentation completion (remaining-tracker run phase L)
+
+- Character Sheet: Attributes tab now reads effective (base) values, explains birth-fixed potential grades, and surfaces the Divine Sense pool and Qi Recovery profile; the Spiritual Root tab labels birth-fixed traits and lists law comprehension tracks; the Techniques tab distinctly calls out observed-form rank penalties and flawed forms (revealed or not).
+- The grid travel map highlights the active journey road: waystations on the current segment route render gold, and the segment's town edge is drawn gold.
+- Main menu gained a view-only Legacy artifacts browser listing past-life records beside the saves.

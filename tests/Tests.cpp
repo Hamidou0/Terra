@@ -4956,6 +4956,36 @@ int main() {
                 "save schema advanced to 32 for checkpoint crafting");
         }
 
+        // Presentation completion (phase L): journey highlighting on the
+        // grid map and legacy artifact records for the menu browser.
+        {
+            terra::app::GameSession tintSession(data, fixture.items, fixture.balance);
+            tintSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 22001));
+            terra::core::Command toMidway;
+            toMidway.type = terra::core::CommandType::TravelToLocation;
+            toMidway.targetId = "midway_waystation";
+            check(tintSession.execute(toMidway).success, "travel to midway resthouse");
+            int journeyNodes = 0;
+            for (const auto& node : tintSession.travelMapNodes())
+                if (node.tint == 4) ++journeyNodes;
+            check(journeyNodes > 0,
+                "waystations on the active road are highlighted on the map");
+            TempDir artifactDir("terra_artifacts");
+            terra::app::GameSession artifactSession(data, fixture.items, fixture.balance);
+            artifactSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 22002));
+            artifactSession.setSavePath((artifactDir.path / "slot1.json").string());
+            artifactSession.handleLethalDeath("old age");
+            std::string foundArtifact;
+            for (const auto& entry : std::filesystem::directory_iterator(artifactDir.path)) {
+                const std::string name = entry.path().filename().string();
+                if (name.rfind("legacy_", 0) == 0) foundArtifact = name;
+            }
+            check(!foundArtifact.empty(),
+                "death writes a legacy artifact the menu browser can list");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {

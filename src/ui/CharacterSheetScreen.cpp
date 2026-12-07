@@ -183,6 +183,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         }
         if (ImGui::BeginTabItem("Attributes")) {
             beginScrollableContent("sheet-attributes");
+            ImGui::TextDisabled("Values show effective (base): condition penalties apply to the effective number. Potential grades are birth-fixed.");
+            ImGui::Text("Divine Sense pool: %.0f / %.0f | Qi Recovery profile: grade %s, value %.1f",
+                character.divineSense.current, character.divineSense.maximum,
+                character.cultivation.qiRecoveryGrade.c_str(),
+                character.cultivation.qiRecoveryValue);
             if (ImGui::BeginTable("character-attributes", 4,
                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::TableSetupColumn("Attribute");
@@ -195,8 +200,9 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     if (found == character.attributes.end()) continue;
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(definition.name.c_str());
-                    ImGui::TableNextColumn(); ImGui::Text("%.1f",
-                        core::effectiveAttributeValue(character, definition.id));
+                    ImGui::TableNextColumn(); ImGui::Text("%.1f (%.1f)",
+                        core::effectiveAttributeValue(character, definition.id),
+                        found->second.value);
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(found->second.potentialGrade.c_str());
                     ImGui::TableNextColumn(); ImGui::Text("%.1f", found->second.experience);
                 }
@@ -330,6 +336,13 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     else
                         ImGui::Text("Mastery Lv %d/%d (maximum) | Rank %d",
                             mastery.masteryLevel, technique->maxLevel, mastery.rank);
+                    if (mastery.sourceRank != mastery.rank)
+                        ImGui::TextDisabled("Observed form: learned at rank %d from a rank %d source (penalty applies).",
+                            mastery.rank, mastery.sourceRank);
+                    if (mastery.flawed)
+                        ImGui::TextDisabled(mastery.flawRevealed
+                            ? "Flawed form: stats reduced until corrected by better instruction."
+                            : "Form feels flawed, though the flaw is not yet understood.");
                     {
                         const bool inDeck = std::find(session.state().techniqueDeck.begin(),
                             session.state().techniqueDeck.end(), technique->id) !=
@@ -627,9 +640,31 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         }
         if (ImGui::BeginTabItem("Spiritual Root")) {
             beginScrollableContent("sheet-spiritual-root");
-            ImGui::Text("Grade: %s | Value %.2f | %s", character.spiritualRoot.grade.c_str(),
+            ImGui::Text("Grade: %s | Value %.2f | %s (birth-fixed; rare elixirs may mutate it)",
+                character.spiritualRoot.grade.c_str(),
                 character.spiritualRoot.currentValue,
                 character.spiritualRoot.neutral ? "Neutral" : "Elementally aligned");
+            ImGui::Text("Qi Recovery profile: grade %s | value %.1f (grows with passive recovery)",
+                character.cultivation.qiRecoveryGrade.c_str(),
+                character.cultivation.qiRecoveryValue);
+            ImGui::Separator();
+            ImGui::Text("Law comprehension (transcendent realm gates):");
+            {
+                bool anyLaw = false;
+                for (const auto& element : data.elements()) {
+                    if (element.category != "elemental_law" &&
+                        element.category != "supreme_edict" &&
+                        element.id != "space" && element.id != "time")
+                        continue;
+                    const auto track = character.lawComprehension.find(element.id);
+                    const double value = track == character.lawComprehension.end()
+                        ? 0.0 : track->second;
+                    if (value <= 0.0) continue;
+                    anyLaw = true;
+                    ImGui::Text("  %s: %.0f / 100", element.name.c_str(), value);
+                }
+                if (!anyLaw) ImGui::TextDisabled("  No laws comprehended yet.");
+            }
             if (!character.spiritualRoot.elementalLeanings.empty()) {
                 ImGui::Text("Leanings:");
                 for (const auto& elementId : character.spiritualRoot.elementalLeanings) {

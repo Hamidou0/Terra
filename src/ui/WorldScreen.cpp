@@ -1667,7 +1667,15 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
             if (town.id >= otherId) continue;
             const auto* b = findNode(otherId);
             if (!b) continue;
-            const ImU32 color = b->tint == 1 || a->tint == 1
+            const bool onJourney =
+                (!session.state().roadSegmentFromTown.empty() &&
+                 ((town.id == session.state().roadSegmentFromTown &&
+                   otherId == session.state().roadSegmentToTown) ||
+                  (town.id == session.state().roadSegmentToTown &&
+                   otherId == session.state().roadSegmentFromTown)));
+            const ImU32 color = onJourney
+                ? IM_COL32(232, 184, 75, 255)
+                : b->tint == 1 || a->tint == 1
                 ? IM_COL32(90, 180, 110, 255)
                 : b->tint == 2 || a->tint == 2
                     ? IM_COL32(200, 90, 80, 255)
@@ -1707,6 +1715,8 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
                 IM_COL32(120, 150, 180, 255);
         } else if (node.kind == "site") {
             fill = IM_COL32(215, 175, 70, 255);
+        } else if (node.tint == 4) {
+            fill = IM_COL32(232, 184, 75, 255);
         } else if (!node.discovered) {
             fill = IM_COL32(90, 95, 90, 255);
         }
