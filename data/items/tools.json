@@ -278,6 +278,162 @@
                                              "accessory"
                                          ],
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "tinderbox",
+                      "name":  "Tinderbox",
+                      "category":  "tool",
+                      "description":  "Flint and steel for campfire cooking and repairs.",
+                      "stackLimit":  1,
+                      "weight":  0.3,
+                      "value":  40,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "whetstone",
+                      "name":  "Whetstone",
+                      "category":  "tool",
+                      "description":  "Hones blades in the field. Consumed per use.",
+                      "stackLimit":  5,
+                      "weight":  0.5,
+                      "value":  30,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "sewing_kit",
+                      "name":  "Sewing Kit",
+                      "category":  "tool",
+                      "description":  "Mends armor and cloth in the field. Consumed per use.",
+                      "stackLimit":  5,
+                      "weight":  0.3,
+                      "value":  35,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "snare_trap",
+                      "name":  "Snare Trap",
+                      "category":  "tool",
+                      "description":  "A simple snare for small game.",
+                      "stackLimit":  5,
+                      "weight":  1,
+                      "value":  30,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "sturdy_snare",
+                      "name":  "Sturdy Snare",
+                      "category":  "tool",
+                      "description":  "A reinforced snare with better yields.",
+                      "stackLimit":  5,
+                      "weight":  1.2,
+                      "value":  120,
+                      "tier":  2,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "climbing_rope",
+                      "name":  "Climbing Rope",
+                      "category":  "tool",
+                      "description":  "Safe lines for cliffside and peak routes.",
+                      "stackLimit":  1,
+                      "weight":  1.5,
+                      "value":  90,
+                      "tier":  0,
+                      "toolCategory":  "climbing",
+                      "toolPower":  1.5,
+                      "maximumDurability":  200,
+                      "equipmentSlots":  [
+                                             "tool_climbing"
+                                         ],
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "backpack_daypack",
+                      "name":  "Daypack",
+                      "category":  "tool",
+                      "description":  "A modest pack. Carries more.",
+                      "stackLimit":  1,
+                      "weight":  1,
+                      "value":  120,
+                      "tier":  0,
+                      "equipmentSlots":  [
+                                             "back"
+                                         ],
+                      "stats":  {
+                                    "carryCapacity":  40
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "backpack_hiking",
+                      "name":  "Hiking Pack",
+                      "category":  "tool",
+                      "description":  "A sturdy expedition pack.",
+                      "stackLimit":  1,
+                      "weight":  2,
+                      "value":  450,
+                      "tier":  1,
+                      "equipmentSlots":  [
+                                             "back"
+                                         ],
+                      "stats":  {
+                                    "carryCapacity":  100
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "backpack_spirit",
+                      "name":  "Spirit Pack",
+                      "category":  "tool",
+                      "description":  "A spirit-woven pack that weighs almost nothing.",
+                      "stackLimit":  1,
+                      "weight":  0.5,
+                      "value":  1400,
+                      "tier":  2,
+                      "equipmentSlots":  [
+                                             "back"
+                                         ],
+                      "stats":  {
+                                    "carryCapacity":  180
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "saddle",
+                      "name":  "Saddle",
+                      "category":  "treasure",
+                      "description":  "A comfortable saddle. Horses pace faster with one.",
+                      "stackLimit":  1,
+                      "weight":  2,
+                      "value":  260,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "horseshoe_set",
+                      "name":  "Horseshoe Set",
+                      "category":  "treasure",
+                      "description":  "Freshly shod hooves grip the road better.",
+                      "stackLimit":  1,
+                      "weight":  1,
+                      "value":  180,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "feed_bag",
+                      "name":  "Feed Bag",
+                      "category":  "misc",
+                      "description":  "Grain for a horse. Stabling without coin.",
+                      "stackLimit":  10,
+                      "weight":  1,
+                      "value":  12,
+                      "tier":  0,
+                      "currency":  "gold"
                   }
               ]
 }

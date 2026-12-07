@@ -410,6 +410,73 @@
                       "value":  400,
                       "tier":  2,
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "salt",
+                      "name":  "Salt",
+                      "category":  "material",
+                      "description":  "Preserving salt for cooking.",
+                      "stackLimit":  20,
+                      "weight":  0.2,
+                      "value":  8,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "spice_blend",
+                      "name":  "Spice Blend",
+                      "category":  "material",
+                      "description":  "A fiery wilderness spice mix.",
+                      "stackLimit":  20,
+                      "weight":  0.2,
+                      "value":  45,
+                      "tier":  1,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "bait",
+                      "name":  "Bait",
+                      "category":  "misc",
+                      "description":  "Grubs and fat-mix bait for fishing.",
+                      "stackLimit":  20,
+                      "weight":  0.2,
+                      "value":  10,
+                      "tier":  0,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "rain_cloak",
+                      "name":  "Rain Cloak",
+                      "category":  "armor",
+                      "description":  "Oiled cloth that sheds rain on the road.",
+                      "stackLimit":  1,
+                      "weight":  1,
+                      "value":  80,
+                      "tier":  0,
+                      "equipmentSlots":  [
+                                             "body"
+                                         ],
+                      "stats":  {
+                                    "physicalDefense":  1
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "winter_boots",
+                      "name":  "Winter Boots",
+                      "category":  "armor",
+                      "description":  "Fur-lined boots for snow roads.",
+                      "stackLimit":  1,
+                      "weight":  1.2,
+                      "value":  90,
+                      "tier":  0,
+                      "equipmentSlots":  [
+                                             "accessory"
+                                         ],
+                      "stats":  {
+                                    "physicalDefense":  1
+                                },
+                      "currency":  "gold"
                   }
               ]
 }

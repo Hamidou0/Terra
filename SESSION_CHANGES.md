@@ -1055,3 +1055,9 @@ This file records the changes made during the current implementation session so 
 
 - New tool slots (fishing/light/butchery) with generated template families (catalogVersion 3, 231 generated items) plus a unique Spirit Lantern in deep-ruin chests and purchasable Spyglasses.
 - Fishing gathers are penalized without a rod and scale with rod tier; dark site depths (room 3+) penalize fighting and chest coin without a working lantern, while the Spirit Lantern deepens shrine rests. Butchery knives add bonus meat yields on hunts and culls; the compass now cuts travel encounters and aids site discovery, and the spyglass aids searching.
+
+## 121. Field gear: tinderboxes, traps, weather gear, backpacks (field-gear run G2)
+
+- Campfire cooking now requires a tinderbox (kitchens unaffected) — no portable stations of any kind were added.
+- Snare traps (two tiers) can be placed at forests/clearings/riverbanks (max three, persisted in save v25) and catch small game daily until they break.
+- Whetstones and sewing kits enable field repairs outdoors (25 durability per 10-minute use); rain cloaks and winter boots negate their weather travel penalties, climbing ropes speed cliff/peak routes and aid hunting there, backpacks add real carry capacity in a new back slot, and saddles/horsesh\\oe sets plus feed bags stack into the mount travel factor and stabling.

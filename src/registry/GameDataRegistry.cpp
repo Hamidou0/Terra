@@ -1468,7 +1468,8 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
         const std::set<std::string> equipmentSlotIds = {
             "main_hand", "off_hand", "body", "head", "accessory", "trinket",
             "tool_farming", "tool_harvesting", "tool_mining", "tool_woodcutting",
-            "tool_forging", "tool_fishing", "tool_light", "tool_butchery"
+            "tool_forging", "tool_fishing", "tool_light", "tool_butchery",
+            "tool_climbing", "back"
         };
         std::set<std::string> knownAttributes;
         for (const auto& attribute : attributes_) knownAttributes.insert(attribute.id);

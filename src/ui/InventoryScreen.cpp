@@ -43,7 +43,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TableHeadersRow();
         const char* slots[] = {"head", "body", "main_hand", "off_hand", "accessory", "trinket",
             "tool_farming", "tool_harvesting", "tool_mining", "tool_woodcutting", "tool_forging",
-            "tool_fishing", "tool_light", "tool_butchery"};
+            "tool_fishing", "tool_light", "tool_butchery", "tool_climbing", "back"};
         for (const char* slot : slots) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn(); ImGui::TextUnformatted(slot);
@@ -279,6 +279,14 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         session.setStatus(repairMessage);
                     }
                     ImGui::SameLine();
+                    if (!session.state().currentLocationId.empty() &&
+                        ImGui::Button(("Field repair##" + identifier).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::FieldRepair;
+                        command.targetId = identifier;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    if (!session.state().currentLocationId.empty()) ImGui::SameLine();
                 }
             }
             if (ImGui::Button(("Drop##" + identifier).c_str()))

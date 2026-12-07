@@ -1582,6 +1582,95 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
+        case core::CommandType::PlaceTrap: {
+            const auto* location = data_.location(state_.currentLocationId);
+            if (!location ||
+                (location->kind != "forest" && location->kind != "fields" &&
+                 location->kind != "riverbank")) {
+                result.message = "Traps need a forest, clearing, or riverbank.";
+                return result;
+            }
+            if (command.targetId != "snare_trap" && command.targetId != "sturdy_snare") {
+                result.message = "Place a snare trap.";
+                return result;
+            }
+            if (state_.placedTraps.size() >= 3) {
+                result.message = "You cannot tend more than three traps.";
+                return result;
+            }
+            const auto itemIt = items_.items().find(command.targetId);
+            if (itemIt == items_.items().end() ||
+                !character().inventory.remove(command.targetId, 1, itemIt->second.weight)) {
+                result.message = "No trap to place.";
+                return result;
+            }
+            core::PlacedTrapState trap;
+            trap.locationId = location->id;
+            trap.placedDay = state_.world.day;
+            trap.tier = itemIt->second.tier;
+            state_.placedTraps.push_back(std::move(trap));
+            result.success = true;
+            result.message = "Trap set at " + location->name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::RemoveTrap: {
+            const auto trapIt = std::find_if(state_.placedTraps.begin(),
+                state_.placedTraps.end(),
+                [&command](const core::PlacedTrapState& entry) {
+                    return entry.locationId == command.targetId;
+                });
+            if (trapIt == state_.placedTraps.end()) {
+                result.message = "No trap there.";
+                return result;
+            }
+            state_.placedTraps.erase(trapIt);
+            result.success = true;
+            result.message = "Trap taken up.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::FieldRepair: {
+            if (state_.currentLocationId.empty()) {
+                result.message = "Field repairs need the outdoors (a camp or wild place).";
+                return result;
+            }
+            auto* stack = character().inventory.stackFor(command.targetId);
+            if (!stack) {
+                result.message = "That is not in the pack.";
+                return result;
+            }
+            const auto defIt = items_.items().find(stack->itemId);
+            if (defIt == items_.items().end() ||
+                (defIt->second.category != "weapon" && defIt->second.category != "armor" &&
+                 defIt->second.category != "tool")) {
+                result.message = "Only weapons, armor and tools can be field-repaired.";
+                return result;
+            }
+            if (stack->durability >= defIt->second.maximumDurability) {
+                result.message = defIt->second.name + " is already in full condition.";
+                return result;
+            }
+            const std::string kitId =
+                defIt->second.category == "armor" ? "sewing_kit" : "whetstone";
+            const auto kitIt = items_.items().find(kitId);
+            if (kitIt == items_.items().end() ||
+                !character().inventory.remove(kitId, 1, kitIt->second.weight)) {
+                result.message = std::string("Field repair needs ") +
+                    (defIt->second.category == "armor" ? "a sewing kit." : "a whetstone.");
+                return result;
+            }
+            advanceHours(1.0 / 6.0);
+            stack = character().inventory.stackFor(command.targetId);
+            const int restored = std::min(25,
+                defIt->second.maximumDurability - stack->durability);
+            stack->durability += restored;
+            result.success = true;
+            result.message = "Field-repaired " + defIt->second.name +
+                " (+" + std::to_string(restored) + " durability).";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::CookRecipe: {
             const auto* recipe = data_.cookingRecipe(command.targetId);
             if (!recipe) {
@@ -1592,7 +1681,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Finish the current activity before cooking.";
                 return result;
             }
-            const bool campfireOk = !state_.currentLocationId.empty();
+            const bool campfireOk = !state_.currentLocationId.empty() &&
+                character().inventory.stackFor("tinderbox") != nullptr;
             bool kitchenOk = false;
             for (const auto& [propertyId, owned] : state_.ownedProperties) {
                 const auto* property = data_.property(propertyId);
@@ -1756,9 +1846,16 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You have no horse to stable.";
                 return result;
             }
-            if (!core::pay(character(), {8, core::Currency::Gold})) {
-                result.message = "Stabling costs 8 gold.";
-                return result;
+            {
+                const auto feedIt = items_.items().find("feed_bag");
+                const bool usedFeedBag = feedIt != items_.items().end() &&
+                    character().inventory.stackFor("feed_bag") != nullptr &&
+                    character().inventory.remove("feed_bag", 1, feedIt->second.weight);
+                if (!usedFeedBag &&
+                    !core::pay(character(), {8, core::Currency::Gold})) {
+                    result.message = "Stabling costs 8 gold (or a feed bag).";
+                    return result;
+                }
             }
             std::erase_if(character().activeBuffs,
                 [](const core::BuffState& buff) { return buff.id == "horse_fed"; });
@@ -2137,6 +2234,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 huntChance /= (1.0 + huntAttempts);
                 huntChance += effectiveAttribute(character(), "divine_sense") * 0.004;
                 if (hasSpyglass()) huntChance += 0.05;
+                if ((location->kind == "cliffside" || location->kind == "peak") &&
+                    [this] {
+                        const auto slotIt =
+                            character().inventory.equipmentSlots.find("tool_climbing");
+                        if (slotIt == character().inventory.equipmentSlots.end()) return false;
+                        const auto* stack = character().inventory.stackFor(slotIt->second);
+                        return stack != nullptr && stack->durability > 0;
+                    }())
+                    huntChance += 0.1;
                 huntChance = std::clamp(huntChance, 0.05, 0.9);
                 std::mt19937_64 huntRng(systems::LootEngine::seedFor(
                     "hunt|" + location->id + "|" + animal->id, state_.world.day,
@@ -2943,8 +3049,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int baseMinutes = location->travelMinutes > 0
                 ? location->travelMinutes : std::max(0, location->travelHours) * 60;
+            const bool ropeHelps = (location->kind == "cliffside" || location->kind == "peak") &&
+                [this] {
+                    const auto slotIt =
+                        character().inventory.equipmentSlots.find("tool_climbing");
+                    if (slotIt == character().inventory.equipmentSlots.end()) return false;
+                    const auto* stack = character().inventory.stackFor(slotIt->second);
+                    return stack != nullptr && stack->durability > 0;
+                }();
             const int effectiveMinutes = baseMinutes <= 0 ? 0
-                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult * mountTravelFactor())));
+                : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult *
+                      mountTravelFactor() * (ropeHelps ? 0.8 : 1.0))));
             advanceHours(effectiveMinutes / 60.0);
             if (std::find(state_.visitedLocationIds.begin(),
                     state_.visitedLocationIds.end(), location->id) ==
@@ -4389,6 +4504,40 @@ void GameSession::advanceDay() {
                     "A " + def->name + " is born at " + property->name + ".");
         }
     }
+    // Snare traps check once per day.
+    for (auto trapIt = state_.placedTraps.begin(); trapIt != state_.placedTraps.end();) {
+        if (trapIt->placedDay >= state_.world.day) {
+            ++trapIt;
+            continue;
+        }
+        bool broke = false;
+        if (rng_.chance(trapIt->tier >= 2 ? 0.5 : 0.35)) {
+            const auto* trapLocation = data_.location(trapIt->locationId);
+            std::string catchId = "rabbit_meat";
+            if (trapLocation != nullptr && trapLocation->kind == "riverbank")
+                catchId = "fresh_fish";
+            else if (rng_.chance(0.3))
+                catchId = "hare_pelt";
+            const auto catchIt = items_.items().find(catchId);
+            if (catchIt != items_.items().end() &&
+                character().inventory.add(catchIt->second, 1) &&
+                trapLocation != nullptr &&
+                trapLocation->townId == state_.currentTownId)
+                recordEvent(core::DomainEventType::World,
+                    "A snare at " + trapLocation->name + " caught " +
+                        catchIt->second.name + ".");
+            broke = rng_.chance(0.2);
+        }
+        if (broke) {
+            const auto* trapLocation = data_.location(trapIt->locationId);
+            if (trapLocation != nullptr && trapLocation->townId == state_.currentTownId)
+                recordEvent(core::DomainEventType::World,
+                    "A snare at " + trapLocation->name + " broke.");
+            trapIt = state_.placedTraps.erase(trapIt);
+        } else {
+            ++trapIt;
+        }
+    }
     auto& player = character();
     ++player.elapsedDaysInYear;
     if (player.elapsedDaysInYear >= 365) {
@@ -4867,8 +5016,15 @@ std::string GameSession::weatherKindFor(const std::string& townId) const {
 
 double GameSession::weatherTravelMultiplier(const std::string& townId) const {
     const std::string weather = weatherKindFor(townId);
-    if (weather == "storm") return 1.5;
-    if (weather == "rain" || weather == "snow") return 1.25;
+    const auto equippedId = [this](const char* slot) -> std::string {
+        const auto slotIt = character().inventory.equipmentSlots.find(slot);
+        if (slotIt == character().inventory.equipmentSlots.end()) return {};
+        const auto* stack = character().inventory.stackFor(slotIt->second);
+        return stack != nullptr && stack->durability > 0 ? stack->itemId : std::string{};
+    };
+    if (weather == "storm") return equippedId("body") == "rain_cloak" ? 1.25 : 1.5;
+    if (weather == "rain") return equippedId("body") == "rain_cloak" ? 1.0 : 1.25;
+    if (weather == "snow") return equippedId("accessory") == "winter_boots" ? 1.0 : 1.25;
     return 1.0;
 }
 
@@ -5057,9 +5213,12 @@ int GameSession::bountyAmount(const std::string& townId, const std::string& kind
 
 double GameSession::mountTravelFactor() const {
     if (!hasMount()) return 1.0;
+    double factor = 0.6;
     for (const auto& buff : character().activeBuffs)
-        if (buff.id == "horse_fed") return 0.5;
-    return 0.6;
+        if (buff.id == "horse_fed") factor *= 0.85;
+    if (character().inventory.stackFor("saddle") != nullptr) factor *= 0.92;
+    if (character().inventory.stackFor("horseshoe_set") != nullptr) factor *= 0.92;
+    return std::max(0.4, factor);
 }
 
 bool GameSession::hasLight() const {

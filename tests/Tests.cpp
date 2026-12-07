@@ -3302,7 +3302,9 @@ int main() {
             cookVenison.type = terra::core::CommandType::CookRecipe;
             cookVenison.targetId = "cook_venison";
             check(!cookSession.execute(cookVenison).success,
-                "cooking needs a campfire or kitchen");
+                "cooking needs a campfire (with tinderbox) or kitchen");
+            check(addItemToCharacter(cookSession.character(), "tinderbox", 1),
+                "tinderbox packed");
             cookSession.state().currentLocationId = "green_river_forest";
             const double hoursBeforeCook = cookSession.state().hoursIntoDay;
             check(cookSession.execute(cookVenison).success, "campfire cooking succeeds");
@@ -3605,7 +3607,7 @@ int main() {
             const int goldBeforeStable = stableSession.character().goldCoins;
             check(stableSession.execute(stable).success &&
                     stableSession.character().goldCoins == goldBeforeStable - 8 &&
-                    stableSession.mountTravelFactor() == 0.5,
+                    std::abs(stableSession.mountTravelFactor() - 0.51) < 1.0e-9,
                 "stabling feeds the horse and speeds travel");
         }
 
@@ -3662,6 +3664,8 @@ int main() {
 
             // Farm-produce cooking chain.
             ecoSession.state().currentLocationId = "green_river_forest";
+            check(addItemToCharacter(ecoSession.character(), "tinderbox", 1),
+                "ecology tinderbox packed");
             check(addItemToCharacter(ecoSession.character(), "egg", 3),
                 "eggs packed");
             check(addItemToCharacter(ecoSession.character(), "goat_milk", 2),
@@ -3695,6 +3699,106 @@ int main() {
                             return buff.id == "hearty_meal";
                         }),
                 "cheese skillet grants the hearty meal buff");
+        }
+
+        // Field gear: tinderbox gating, field repair, backpacks, weather gear,
+        // traps, mount gear stacking.
+        {
+            terra::app::GameSession gearSession(data, fixture.items, fixture.balance);
+            gearSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 10041));
+            check(addItemToCharacter(gearSession.character(), "venison", 1),
+                "gear test venison packed");
+            gearSession.state().currentLocationId = "green_river_forest";
+            terra::core::Command cookVenison;
+            cookVenison.type = terra::core::CommandType::CookRecipe;
+            cookVenison.targetId = "cook_venison";
+            check(!gearSession.execute(cookVenison).success,
+                "campfire cooking needs a tinderbox");
+            check(addItemToCharacter(gearSession.character(), "tinderbox", 1),
+                "tinderbox packed");
+            check(gearSession.execute(cookVenison).success,
+                "tinderbox enables campfire cooking");
+            // Field repair outdoors only, consumes a whetstone.
+            check(addItemToCharacter(gearSession.character(), "iron_sword", 1),
+                "repair test sword packed");
+            check(addItemToCharacter(gearSession.character(), "whetstone", 2),
+                "whetstones packed");
+            std::string swordInstance;
+            for (auto& stack : gearSession.character().inventory.stacks)
+                if (stack.itemId == "iron_sword") {
+                    swordInstance = stack.instanceId;
+                    stack.durability = 10;
+                }
+            terra::core::Command fieldRepair;
+            fieldRepair.type = terra::core::CommandType::FieldRepair;
+            fieldRepair.targetId = swordInstance;
+            check(gearSession.execute(fieldRepair).success,
+                "field repair works outdoors");
+            const auto* repaired = gearSession.character().inventory.stackFor(swordInstance);
+            check(repaired != nullptr && repaired->durability == 35,
+                "field repair restores 25 durability");
+            gearSession.state().currentLocationId.clear();
+            check(!gearSession.execute(fieldRepair).success,
+                "field repair refuses in town");
+            // Backpack capacity via the back slot.
+            check(addItemToCharacter(gearSession.character(), "backpack_daypack", 1),
+                "daypack packed");
+            const double baseMax = gearSession.character().inventory.maximumWeight;
+            {
+                std::string packInstance;
+                for (const auto& stack : gearSession.character().inventory.stacks)
+                    if (stack.itemId == "backpack_daypack") packInstance = stack.instanceId;
+                std::string equipError;
+                const bool equipped = gearSession.equipment().equip(
+                    gearSession.character(), "back", packInstance, equipError);
+                check(equipped, "daypack equips on the back: " + equipError);
+            }
+            checkNear(gearSession.character().inventory.maximumWeight, baseMax + 40.0, 1.0e-9,
+                "daypack adds its carry capacity");
+            {
+                std::string unequipError;
+                check(gearSession.equipment().unequip(gearSession.character(), "back",
+                    unequipError), "daypack unequips");
+            }
+            checkNear(gearSession.character().inventory.maximumWeight, baseMax, 1.0e-9,
+                "unequipping restores the base limit");
+            // Traps catch game over days and persist.
+            gearSession.state().currentLocationId = "green_river_forest";
+            check(addItemToCharacter(gearSession.character(), "snare_trap", 1),
+                "snare packed");
+            terra::core::Command placeTrap;
+            placeTrap.type = terra::core::CommandType::PlaceTrap;
+            placeTrap.targetId = "snare_trap";
+            check(gearSession.execute(placeTrap).success &&
+                    gearSession.state().placedTraps.size() == 1,
+                "snare placed in the forest");
+            bool caught = false;
+            for (int day = 0; day < 40 && !caught; ++day) {
+                terra::core::Command pass;
+                pass.type = terra::core::CommandType::AdvanceDay;
+                gearSession.execute(pass);
+                gearSession.character().injuries.clear();
+                caught = gearSession.character().inventory.stackFor("rabbit_meat") != nullptr ||
+                    gearSession.character().inventory.stackFor("hare_pelt") != nullptr;
+            }
+            check(caught, "the snare eventually catches game");
+            // Mount factor stacking: saddle + shoes + fed buff.
+            gearSession.state().currentLocationId = "midway_waystation";
+            gearSession.character().goldCoins += 500;
+            check(addItemToCharacter(gearSession.character(), "riding_horse", 1),
+                "gear horse acquired");
+            check(addItemToCharacter(gearSession.character(), "saddle", 1),
+                "saddle packed");
+            check(addItemToCharacter(gearSession.character(), "horseshoe_set", 1),
+                "horseshoes packed");
+            checkNear(gearSession.mountTravelFactor(), 0.6 * 0.92 * 0.92, 1.0e-9,
+                "saddle and shoes stack onto the mount factor");
+            terra::core::Command stable;
+            stable.type = terra::core::CommandType::StableMount;
+            check(gearSession.execute(stable).success &&
+                    std::abs(gearSession.mountTravelFactor() - 0.6 * 0.92 * 0.92 * 0.85) < 1.0e-9,
+                "feeding the horse stacks onto the factor");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

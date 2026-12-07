@@ -179,6 +179,8 @@ bool EquipmentEngine::equip(core::Character& character, const std::string& slot,
         return false;
     }
     character.inventory.equipmentSlots[slot] = itemId;
+    if (slot == "back")
+        character.inventory.maximumWeight += itemStat(*found, "carryCapacity");
     return true;
 }
 
@@ -188,6 +190,13 @@ bool EquipmentEngine::unequip(core::Character& character, const std::string& slo
     if (found == character.inventory.equipmentSlots.end()) {
         error = "Nothing is equipped in that slot.";
         return false;
+    }
+    if (found->first == "back") {
+        const auto* item = resolveItem(found->second, &character);
+        const double capacity = item != nullptr ? itemStat(*item, "carryCapacity") : 0.0;
+        character.inventory.maximumWeight =
+            std::max(character.inventory.carriedWeight,
+                character.inventory.maximumWeight - capacity);
     }
     character.inventory.equipmentSlots.erase(found);
     return true;

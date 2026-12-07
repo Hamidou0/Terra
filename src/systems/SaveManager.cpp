@@ -450,6 +450,12 @@ void migrateV23ToV24(json& root) {
     }
 }
 
+void migrateV24ToV25(json& root) {
+    // Version 25 adds placed snare traps.
+    if (!root.contains("placedTraps") || !root.at("placedTraps").is_array())
+        root["placedTraps"] = json::array();
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -476,6 +482,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 21: migrateV21ToV22(root); break;
             case 22: migrateV22ToV23(root); break;
             case 23: migrateV23ToV24(root); break;
+            case 24: migrateV24ToV25(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1437,6 +1444,14 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"deathPending", state.deathPending},
             {"deathCause", state.deathCause},
             {"pendingHeirId", state.pendingHeirId},
+            {"placedTraps", [&state] {
+                json traps = json::array();
+                for (const auto& trap : state.placedTraps) {
+                    traps.push_back({{"locationId", trap.locationId},
+                        {"placedDay", trap.placedDay}, {"tier", trap.tier}});
+                }
+                return traps;
+            }()},
             {"worldTemplateId", state.worldTemplateId},
             {"hasCharacter", state.hasCharacter},
             {"masterMode", state.masterMode},
@@ -1597,6 +1612,16 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.deathPending = root.value("deathPending", false);
         loaded.deathCause = root.value("deathCause", std::string{});
         loaded.pendingHeirId = root.value("pendingHeirId", std::string{});
+        if (root.contains("placedTraps")) {
+            for (const auto& trapJson : root.at("placedTraps")) {
+                core::PlacedTrapState trap;
+                trap.locationId = trapJson.value("locationId", std::string{});
+                trap.placedDay = trapJson.value("placedDay", 0LL);
+                trap.tier = trapJson.value("tier", 0);
+                if (!trap.locationId.empty())
+                    loaded.placedTraps.push_back(std::move(trap));
+            }
+        }
         loaded.worldTemplateId = root.value("worldTemplateId", std::string{"frontier"});
         loaded.hasCharacter = root.value("hasCharacter", false);
         loaded.masterMode = root.value("masterMode", false);

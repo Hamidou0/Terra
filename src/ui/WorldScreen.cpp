@@ -1873,6 +1873,30 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                     }
                     ImGui::SameLine();
                 }
+                if (location.kind == "forest" || location.kind == "fields" ||
+                    location.kind == "riverbank") {
+                    for (const char* trapItem : {"snare_trap", "sturdy_snare"}) {
+                        if (!session.character().inventory.stackFor(trapItem)) continue;
+                        if (ImGui::Button(("Place trap##" + location.id + trapItem).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::PlaceTrap;
+                            command.targetId = trapItem;
+                            session.setStatus(session.execute(command).message);
+                        }
+                        ImGui::SameLine();
+                    }
+                    for (const auto& trap : state.placedTraps) {
+                        if (trap.locationId != location.id) continue;
+                        if (ImGui::Button(("Take up trap##" + location.id +
+                                std::to_string(trap.placedDay)).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::RemoveTrap;
+                            command.targetId = location.id;
+                            session.setStatus(session.execute(command).message);
+                        }
+                        ImGui::SameLine();
+                    }
+                }
                 if (location.kind == "road") {
                     if (ImGui::Button(("Wait on the road 1h##" + location.id).c_str())) {
                         core::Command command;

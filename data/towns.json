@@ -50,7 +50,19 @@
                                                                  "field_hoe",
                                                                  "travel_cauldron",
                                                                  "crude_cauldron",
-                                                                 "packhorse"
+                                                                 "packhorse",
+                                                                 "tinderbox",
+                                                                 "whetstone",
+                                                                 "sewing_kit",
+                                                                 "snare_trap",
+                                                                 "salt",
+                                                                 "bait",
+                                                                 "rain_cloak",
+                                                                 "winter_boots",
+                                                                 "backpack_daypack",
+                                                                 "saddle",
+                                                                 "horseshoe_set",
+                                                                 "climbing_rope"
                                                              ]
                                         },
                                         {
@@ -549,7 +561,9 @@
                                                                  "magicite_core",
                                                                  "iron_cauldron",
                                                                  "treasure_map",
-                                                                 "spyglass"
+                                                                 "spyglass",
+                                                                 "spice_blend",
+                                                                 "backpack_hiking"
                                                              ]
                                         }
                                     ],
@@ -880,7 +894,9 @@
                                                                  "voidbeast_hide",
                                                                  "nascent_core_crystal",
                                                                  "nascent_soul_lotus",
-                                                                 "star_chart_map"
+                                                                 "star_chart_map",
+                                                                 "backpack_spirit",
+                                                                 "sturdy_snare"
                                                              ]
                                         },
                                         {

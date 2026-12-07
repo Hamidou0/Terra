@@ -113,6 +113,12 @@ struct DiscoveredSiteState {
     std::vector<SiteRoomState> rooms;
 };
 
+struct PlacedTrapState {
+    std::string locationId;
+    long long placedDay{0};
+    int tier{0};
+};
+
 struct CheckpointState {
     bool has{false};
     Character character;
@@ -178,6 +184,7 @@ struct GameState {
     bool deathPending{false};
     std::string deathCause;
     std::string pendingHeirId;
+    std::vector<PlacedTrapState> placedTraps;
     Character character;
     WorldSimulation world;
     CraftingState crafting;
