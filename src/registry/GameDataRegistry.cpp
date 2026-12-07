@@ -385,6 +385,16 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 realmDefaults.value("coreAttributeMultiplier", 1.0));
             if (realm.qiGrowthMultiplier < 0.0 || realm.coreAttributeMultiplier < 0.0)
                 throw std::runtime_error("Invalid realm progression multipliers: " + realm.id);
+            if (item.contains("lawRequirements")) {
+                if (!item.at("lawRequirements").is_object())
+                    throw std::runtime_error("Realm lawRequirements must be an object: " + realm.id);
+                for (const auto& [lawId, required] : item.at("lawRequirements").items()) {
+                    const double value = required.get<double>();
+                    if (value < 0.0 || value > 100.0)
+                        throw std::runtime_error("Invalid law requirement in realm: " + realm.id);
+                    realm.lawRequirements.emplace(lawId, value);
+                }
+            }
             const double minorBreakthroughCostMultiplier = item.value("minorBreakthroughCostMultiplier",
                 realmDefaults.value("minorBreakthroughCostMultiplier", 2.0));
             if (minorBreakthroughCostMultiplier <= 0.0)

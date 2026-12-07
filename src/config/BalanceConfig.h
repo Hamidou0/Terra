@@ -109,6 +109,12 @@ struct CultivationBalance {
     double breakthroughThresholdTalentDivisor{10.0};
     double breakthroughThresholdComprehensionDivisor{20.0};
     double lawComprehensionDivisor{20.0};
+    // Explicit Law/Edict comprehension tracks (0-100): passive gain per hour
+    // for method-preferred laws, tribulation grant, and the five-element
+    // harmonization affinity floor for Spatial Tempering.
+    double lawComprehensionGainPerHour{0.02};
+    double lawComprehensionPerTribulation{2.0};
+    double harmonizationMinimumAffinity{3.0};
     double lifespanGainMinorStage{2.0};
     double lifespanGainMajorRealm{25.0};
 

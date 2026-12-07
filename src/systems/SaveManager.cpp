@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV27ToV28(json& root) {
+    // Version 28 adds law comprehension tracks. Parsing defaults an absent
+    // map to empty for older saves.
+    (void)root;
+}
+
 void migrateV26ToV27(json& root) {
     // Version 27 adds per-character ailment lists. Parsing defaults an
     // absent list to empty for older saves.
@@ -499,6 +505,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 24: migrateV24ToV25(root); break;
             case 25: migrateV25ToV26(root); break;
             case 26: migrateV26ToV27(root); break;
+            case 27: migrateV27ToV28(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1213,6 +1220,7 @@ json toJson(const core::Character& character) {
         {"movementMultiplier", character.movementMultiplier},
         {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
         {"affinities", affinities},
+        {"lawComprehension", character.lawComprehension},
         {"spiritualRoot", {{"grade", character.spiritualRoot.grade},
             {"currentValue", character.spiritualRoot.currentValue},
             {"neutral", character.spiritualRoot.neutral},
@@ -1312,6 +1320,9 @@ core::Character characterFromJson(const json& source) {
         for (const auto& [id, affinityJson] : source.at("affinities").items())
             character.affinities[id] = affinityFromJson(affinityJson);
     }
+    if (source.contains("lawComprehension"))
+        character.lawComprehension =
+            source.at("lawComprehension").get<std::unordered_map<std::string, double>>();
     if (source.contains("spiritualRoot")) {
         const auto& root = source.at("spiritualRoot");
         character.spiritualRoot.grade = root.value("grade", std::string{"C"});

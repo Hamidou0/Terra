@@ -141,6 +141,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.breakthroughThresholdComprehensionDivisor);
         cultivation.lawComprehensionDivisor = read(cultivationJson, "lawComprehensionDivisor",
             cultivation.lawComprehensionDivisor);
+        cultivation.lawComprehensionGainPerHour = read(cultivationJson, "lawComprehensionGainPerHour",
+            cultivation.lawComprehensionGainPerHour);
+        cultivation.lawComprehensionPerTribulation = read(cultivationJson, "lawComprehensionPerTribulation",
+            cultivation.lawComprehensionPerTribulation);
+        cultivation.harmonizationMinimumAffinity = read(cultivationJson, "harmonizationMinimumAffinity",
+            cultivation.harmonizationMinimumAffinity);
         cultivation.lifespanGainMinorStage = read(cultivationJson, "lifespanGainMinorStage",
             cultivation.lifespanGainMinorStage);
         cultivation.lifespanGainMajorRealm = read(cultivationJson, "lifespanGainMajorRealm",

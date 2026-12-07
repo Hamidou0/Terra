@@ -148,6 +148,22 @@ double CultivationEngine::passiveTick(terra::core::Character& character, double 
         state.qiRecoveryValue = std::min(10.0,
             state.qiRecoveryValue + 0.1 * std::max(0.0, growth));
     }
+    // Law comprehension seeps in while cultivating a method aligned with it.
+    if (const auto* method = activeMethod(state)) {
+        if (const auto* definition = data_.method(method->id)) {
+            for (const auto& elementId : definition->preferredElements) {
+                const auto* element = data_.element(elementId);
+                const bool isLaw = element && (element->category == "elemental_law" ||
+                    element->category == "supreme_edict" ||
+                    elementId == "space" || elementId == "time");
+                if (!isLaw) continue;
+                double& track = character.lawComprehension[elementId];
+                track = std::min(100.0, track +
+                    balance_.cultivation.lawComprehensionGainPerHour * hours *
+                        std::max(0.0, talent));
+            }
+        }
+    }
     return gain;
 }
 
@@ -646,9 +662,17 @@ double CultivationEngine::lawComprehensionScore(const terra::core::Character& ch
     }
     const double averageComprehension = character.affinities.empty() ? 1.0
         : comprehensionTotal / static_cast<double>(character.affinities.size());
+    double lawTotal = 0.0;
+    for (const auto& [lawId, value] : character.lawComprehension) {
+        (void)lawId;
+        lawTotal += std::max(0.0, value);
+    }
+    const double averageLaw = character.lawComprehension.empty() ? 0.0
+        : lawTotal / static_cast<double>(character.lawComprehension.size());
     return (attribute(character, "insight") + attribute(character, "divine_sense")) /
             (2.0 * std::max(0.001, balance_.cultivation.lawComprehensionDivisor)) +
-        averageComprehension / std::max(0.001, balance_.cultivation.lawComprehensionDivisor);
+        averageComprehension / std::max(0.001, balance_.cultivation.lawComprehensionDivisor) +
+        averageLaw / 100.0;
 }
 
 double CultivationEngine::effectiveQiThreshold(const terra::core::Character& character,
@@ -702,6 +726,15 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
     result.maximumQiGained = state.maximumQi - oldMaximumQi;
 
     const bool major = destinationRealmId != previousRealmId;
+    if (major) {
+        for (const auto& element : data_.elements()) {
+            if (element.category != "elemental_law" && element.category != "supreme_edict")
+                continue;
+            double& track = character.lawComprehension[element.id];
+            track = std::min(100.0,
+                track + balance_.cultivation.lawComprehensionPerTribulation);
+        }
+    }
     const double appliedQiGrowthMultiplier = currentQiGrowthMultiplier(state);
     const double appliedCoreAttributeMultiplier =
         major ? std::max(0.0, destinationRealm->coreAttributeMultiplier) : 1.0;
@@ -849,6 +882,13 @@ terra::core::CultivationResult CultivationEngine::advanceBreakthroughEncounter(
             result.message += " A curse settles over your heart.";
         return result;
     }
+    // Enduring a tribulation phase deepens law comprehension.
+    for (const auto& element : data_.elements()) {
+        if (element.category != "elemental_law" && element.category != "supreme_edict")
+            continue;
+        double& track = character.lawComprehension[element.id];
+        track = std::min(100.0, track + balance_.cultivation.lawComprehensionPerTribulation);
+    }
     ++state.breakthroughEncounterPhase;
     if (state.breakthroughEncounterPhase > 3) {
         const double bonus = choice == "push" ? 1.10 : 1.0;
@@ -907,6 +947,35 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
     if (destination->requiresSpiritualRoot && character.spiritualRoot.currentValue <= 0.0) {
         result.message = "This realm requires a Spiritual Root.";
         return result;
+    }
+    // Transcendent realms demand Law/Edict comprehension (Phase E).
+    if (const auto* destinationRealm = realmFor(destinationRealmId)) {
+        for (const auto& [lawId, required] : destinationRealm->lawRequirements) {
+            const auto track = character.lawComprehension.find(lawId);
+            const double have = track == character.lawComprehension.end() ? 0.0 : track->second;
+            if (have + 1.0e-9 < required) {
+                const auto* element = data_.element(lawId);
+                result.message = "This realm requires " +
+                    std::to_string(static_cast<int>(required)) + " comprehension of the " +
+                    (element ? element->name : lawId) + " law (currently " +
+                    std::to_string(static_cast<int>(have)) + ").";
+                return result;
+            }
+        }
+        // Spatial Tempering additionally demands five-element harmonization.
+        if (destinationRealmId == "spatial_tempering") {
+            for (const char* elementId : {"earth", "water", "fire", "metal", "wood"}) {
+                const auto affinity = character.affinities.find(elementId);
+                const double value = affinity == character.affinities.end()
+                    ? 0.0 : affinity->second.currentValue;
+                if (value + 1.0e-9 < balance_.cultivation.harmonizationMinimumAffinity) {
+                    result.message = std::string("Spatial Tempering requires harmonized "
+                        "five elements; your ") + elementId +
+                        " affinity is too weak.";
+                    return result;
+                }
+            }
+        }
     }
     const double cost = nextBreakthroughCost(state);
     if (state.currentQi < cost) {

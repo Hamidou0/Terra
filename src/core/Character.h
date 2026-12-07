@@ -107,6 +107,10 @@ struct Character {
     std::unordered_map<std::string, AttributeState> attributes;
     MethodAttributeValues cultivationMethodAttributeValues;
     std::unordered_map<std::string, AffinityState> affinities;
+    // Explicit Law/Edict comprehension tracks (element id -> 0-100), required
+    // by transcendent realms. Grows via method-aligned passive cultivation
+    // and tribulation endurance.
+    std::unordered_map<std::string, double> lawComprehension;
     SpiritualRootState spiritualRoot;
     CultivationState cultivation;
     Inventory inventory;

@@ -137,7 +137,10 @@
                                                },
                         "qiRecoveryProfileBaseline":  0.5,
                         "qiRecoveryProfileDivisor":  10,
-                        "qiRecoveryProfileXpPerDay":  1
+                        "qiRecoveryProfileXpPerDay":  1,
+                        "lawComprehensionGainPerHour":  0.02,
+                        "lawComprehensionPerTribulation":  2,
+                        "harmonizationMinimumAffinity":  3
                     },
     "needs":  {
                   "hungerPerHour":  0.2,

@@ -576,6 +576,8 @@ int main() {
         majorCharacter.cultivation.maximumQi = 6000.0;
         majorCharacter.cultivation.lastBreakthroughQiCost = 1.0;
         majorCharacter.cultivation.pendingBreakthroughReduction = 1000.0;
+        majorCharacter.lawComprehension["space"] = 100.0;
+        majorCharacter.lawComprehension["time"] = 100.0;
         majorCharacter.cultivation.methods.clear();
         terra::core::CultivationMethodState majorMethod;
         majorMethod.id = "major_method";
@@ -1620,6 +1622,8 @@ int main() {
         tribulation.cultivation.maximumQi = 100000.0;
         tribulation.cultivation.lastBreakthroughQiCost = 1.0;
         tribulation.cultivation.breakthroughDifficulty = 10.0;
+        tribulation.lawComprehension["space"] = 100.0;
+        tribulation.lawComprehension["time"] = 100.0;
         const auto started = breakthroughEngine.attemptBreakthrough(tribulation,
             tribulation.cultivation);
         check(tribulation.cultivation.breakthroughEncounterPhase == 1,
@@ -4196,8 +4200,8 @@ int main() {
             check(!curseResult.success &&
                     curseResult.message.find("Heavenly Medicine") != std::string::npos,
                 "clinics refuse curses");
-            check(terra::systems::SaveManager::SchemaVersion == 27,
-                "save schema advanced to 27 for ailments");
+            check(terra::systems::SaveManager::SchemaVersion >= 27,
+                "save schema covers ailments");
         }
 
         // Source quality & NPC creation (phase D): ladder-tagged manuals,
@@ -4255,6 +4259,69 @@ int main() {
             }
             check(anySignature, "important npcs author signature techniques");
             check(signatureResolves, "npc signature techniques resolve like player creations");
+        }
+
+        // Law comprehension (phase E): transcendent realm gates, five-element
+        // harmonization, and passive/tribulation comprehension growth.
+        {
+            terra::systems::CultivationEngine lawEngine(data, fixture.balance);
+            const terra::registry::RealmDefinition* spatial = nullptr;
+            for (const auto& realm : data.realms())
+                if (realm.id == "spatial_tempering") spatial = &realm;
+            check(spatial != nullptr &&
+                    spatial->lawRequirements.contains("space") &&
+                    std::abs(spatial->lawRequirements.at("space") - 20.0) < 1.0e-9,
+                "spatial tempering requires space law comprehension");
+            auto aspirant = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 14001);
+            aspirant.cultivation.realmId = "deity_transformation";
+            aspirant.cultivation.realmStage = 3;
+            aspirant.cultivation.maximumQi = 1.0e9;
+            aspirant.cultivation.currentQi = 1.0e9;
+            aspirant.spiritualRoot.currentValue = std::max(1.0,
+                aspirant.spiritualRoot.currentValue);
+            const auto blocked = lawEngine.attemptBreakthrough(aspirant,
+                aspirant.cultivation);
+            check(!blocked.success &&
+                    blocked.message.find("comprehension") != std::string::npos,
+                "missing space comprehension gates spatial tempering");
+            aspirant.lawComprehension["space"] = 20.0;
+            const auto unharmonized = lawEngine.attemptBreakthrough(aspirant,
+                aspirant.cultivation);
+            check(!unharmonized.success &&
+                    unharmonized.message.find("harmonized") != std::string::npos,
+                "weak elements fail five-element harmonization");
+            for (const char* elementId : {"earth", "water", "fire", "metal", "wood"})
+                aspirant.affinities[elementId].currentValue = 5.0;
+            const auto admitted = lawEngine.attemptBreakthrough(aspirant,
+                aspirant.cultivation);
+            check(admitted.success || admitted.message.find("tribulation") !=
+                    std::string::npos,
+                "satisfied law and harmonization gates admit the breakthrough");
+            // Passive growth along a method's preferred law.
+            const terra::registry::MethodDefinition* lawMethod = nullptr;
+            for (const auto& method : data.methods()) {
+                bool aligned = false;
+                for (const auto& elementId : method.preferredElements)
+                    if (const auto* element = data.element(elementId);
+                        element && element->category == "elemental_law")
+                        aligned = true;
+                if (aligned) { lawMethod = &method; break; }
+            }
+            check(lawMethod != nullptr, "a law-aligned method exists for growth test");
+            auto student = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 14002);
+            std::string learnMessage;
+            check(lawEngine.learnMethod(student, *lawMethod, "Heavenly", learnMessage) &&
+                    lawEngine.switchActiveMethod(student, lawMethod->id),
+                "law-aligned method learned and activated");
+            lawEngine.passiveTick(student, 100.0, 1.0);
+            bool anyLawGrew = false;
+            for (const auto& [lawId, value] : student.lawComprehension)
+                if (value > 0.0) anyLawGrew = true;
+            check(anyLawGrew, "passive cultivation grows preferred law comprehension");
+            check(terra::systems::SaveManager::SchemaVersion == 28,
+                "save schema advanced to 28 for law comprehension");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

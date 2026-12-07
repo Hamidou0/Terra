@@ -129,6 +129,9 @@ struct RealmDefinition {
     // Permanent multiplier applied to base and method-tied core attributes
     // when entering this realm from the preceding realm.
     double coreAttributeMultiplier{1.0};
+    // Law/Edict comprehension required to enter this realm (element id ->
+    // required comprehension 0-100). Empty for low realms.
+    std::unordered_map<std::string, double> lawRequirements;
     std::vector<RealmStageDefinition> stages;
 };
 

@@ -1103,3 +1103,9 @@ This file records the changes made during the current implementation session so 
 
 - All combat-skill manuals now carry ladder source qualities (assigned by value tier). First-time manual study rolls flaws from the Poor→Heavenly ladder and grants starting mastery scaled by the source's learning multiplier (`TechniqueProgressionEngine::applyManualSourceQuality`); methods already used the same ladder, so quality now applies uniformly per subject.
 - Important NPCs (combat-style trainers and realm-tier ≥2 cultivators) author a signature technique at town generation using the player custom-technique machinery — deterministic id/stats from style level and realm tier, learned with matching mastery. They resolve everywhere player creations do (auto-bouts included).
+
+## 129. Law comprehension for transcendent realms (remaining-tracker run phase E)
+
+- Characters carry explicit Law/Edict comprehension tracks (0–100 per element), grown by cultivating aligned methods and by enduring tribulation phases/major breakthroughs; the tracks feed the existing law-comprehension breakthrough factor.
+- Realms from Deity Transformation onward declare per-law comprehension requirements in `realms.json` (validated at load); `attemptBreakthrough` blocks entry with a named-law message until met. Spatial Tempering additionally requires five-element harmonization (earth/water/fire/metal/wood affinities at or above the balance floor).
+- Save schema v28 persists law comprehension tracks.
