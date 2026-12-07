@@ -727,6 +727,7 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         const auto& mindJson = section(root, "mind");
         mind.deathStrikes = readInt(mindJson, "deathStrikes", mind.deathStrikes);
         mind.strikeClearHunger = read(mindJson, "strikeClearHunger", mind.strikeClearHunger);
+        mind.maxDailyPurchases = readInt(mindJson, "maxDailyPurchases", mind.maxDailyPurchases);
         if (mindJson.contains("drives")) {
             mind.drives.clear();
             for (const auto& [driveId, values] : mindJson.at("drives").items()) {

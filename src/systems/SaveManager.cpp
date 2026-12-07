@@ -456,6 +456,11 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV36ToV37(json& root) {
+    // Version 37 adds NPC daily purchase counters. Parsing defaults them.
+    (void)root;
+}
+
 void migrateV35ToV36(json& root) {
     // Version 36 adds service keeper overrides. Parsing defaults an absent
     // map to empty for older saves.
@@ -561,6 +566,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 33: migrateV33ToV34(root); break;
             case 34: migrateV34ToV35(root); break;
             case 35: migrateV35ToV36(root); break;
+            case 36: migrateV36ToV37(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1504,6 +1510,7 @@ json toJson(const core::Npc& npc) {
             {"motherId", npc.motherId}, {"goal", npc.goal},
             {"drive", npc.drive}, {"exhaustionStrikes", npc.exhaustionStrikes},
             {"lastStrikeDay", npc.lastStrikeDay},
+            {"purchasesToday", npc.purchasesToday}, {"purchasesDay", npc.purchasesDay},
             {"character", toJson(npc.character)}};
 }
 
@@ -1545,6 +1552,8 @@ core::Npc npcFromJson(const json& source) {
     npc.drive = source.value("drive", std::string{});
     npc.exhaustionStrikes = source.value("exhaustionStrikes", 0);
     npc.lastStrikeDay = source.value("lastStrikeDay", -1LL);
+    npc.purchasesToday = source.value("purchasesToday", 0);
+    npc.purchasesDay = source.value("purchasesDay", -1LL);
     if (source.contains("character")) npc.character = characterFromJson(source.at("character"));
     return npc;
 }

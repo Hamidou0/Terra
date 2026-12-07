@@ -550,6 +550,7 @@
                                                  "social":  0.4,
                                                  "hirePrice":  40
                                              }
-                            }
+                            },
+                 "maxDailyPurchases":  2
              }
 }

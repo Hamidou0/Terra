@@ -473,7 +473,15 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
                 keeper->character.needs.limitingFatigue() <= 20.0)
                 continue;
             auto productionRng = rngFor(day, building.id, 9);
-            if (!std::bernoulli_distribution(0.35)(productionRng)) continue;
+            bool lowStock = false;
+            for (const auto& itemId : building.stockItemIds) {
+                const auto stockIt = state.townStock[town.id].find(
+                    stockKey(building.id, itemId));
+                if (stockIt == state.townStock[town.id].end() || stockIt->second <= 0)
+                    lowStock = true;
+            }
+            if (!std::bernoulli_distribution(lowStock ? 0.6 : 0.35)(productionRng))
+                continue;
             auto& stock = state.townStock[town.id];
             for (const auto& itemId : building.stockItemIds) {
                 int& quantity = stock[stockKey(building.id, itemId)];

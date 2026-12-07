@@ -682,6 +682,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             // Step the day hour by hour so an active job or forced sleep
             // advances exactly like the world clock instead of passing 24
             // hours in one lump.
+            const double startClock =
+                static_cast<double>(state_.world.day) * 24.0 + state_.hoursIntoDay;
             for (int hour = 0; hour < 24; ++hour) {
                 if (state_.activity.active) {
                     core::Command advance;
@@ -692,6 +694,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     advanceHours(1.0);
                 }
             }
+            // An interrupted activity can leave the day a quantum short;
+            // AdvanceDay always passes a full 24 hours of clock time.
+            const auto clockNow = [this] {
+                return static_cast<double>(state_.world.day) * 24.0 +
+                    state_.hoursIntoDay;
+            };
+            for (int guard = 0; guard < 48 && clockNow() - startClock < 24.0 - 1.0e-6;
+                 ++guard)
+                advanceHours(std::min(1.0, 24.0 - (clockNow() - startClock)));
             result.success = true;
             result.message = "One day passes; the world continues moving.";
             return result;
@@ -1356,6 +1367,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     std::bernoulli_distribution(interruptionChance)(rng_)) {
                     interrupted = true;
                     interruptionReason = "A world event interrupts the activity.";
+                    // The interrupted quantum still elapses on the clock.
+                    advanceHours(quantum, false);
+                    simulated += quantum;
                     break;
                 }
                 // Sleep deprivation can turn this hour into an involuntary nap.
@@ -5965,11 +5979,22 @@ void GameSession::applyNpcMinds() {
         if (!npc.alive) continue;
         const bool named = npc.persistentId.rfind("born_", 0) != 0;
         if (npc.settlementId != state_.currentTownId && !named) continue;
+        if (!named) {
+            // Evaluation budget (Phase M4): background townsfolk evaluate
+            // every other hour, staggered by identity hash.
+            std::size_t hash = 0;
+            for (char ch : npc.persistentId) hash = hash * 31 + static_cast<unsigned char>(ch);
+            if ((hash + static_cast<std::size_t>(hour)) % 2 == 1) continue;
+        }
         const auto decision = mindEngine_.evaluate(state_, npc, state_.world.day, hour);
         npc.goal = decision.intent;
         if (updateNpcExhaustion(npc)) continue;
         auto& character = npc.character;
         if (decision.intent == "eat") {
+            if (npc.purchasesDay != state_.world.day) {
+                npc.purchasesDay = state_.world.day;
+                npc.purchasesToday = 0;
+            }
             const auto rationIt = items_.items().find("travel_ration");
             if (rationIt != items_.items().end()) {
                 bool ate = false;
@@ -5979,6 +6004,7 @@ void GameSession::applyNpcMinds() {
                     needsEngine_.eat(character, rationIt->second.hungerReduction);
                     ate = true;
                 } else if (const auto* town = townEngine_.town(npc.settlementId)) {
+                    if (npc.purchasesToday < balance_.mind.maxDailyPurchases)
                     for (const auto& building : town->buildings) {
                         if (building.serviceType != "general_store" &&
                             building.serviceType != "market")
@@ -5993,6 +6019,7 @@ void GameSession::applyNpcMinds() {
                         --stock;
                         needsEngine_.eat(character, rationIt->second.hungerReduction);
                         ate = true;
+                        ++npc.purchasesToday;
                         if (npc.settlementId == state_.currentTownId)
                             recordEvent(core::DomainEventType::World,
                                 character.name + " buys a travel ration.");
@@ -6073,12 +6100,53 @@ void GameSession::summarizeDistantNpcs() {
         if (!npc.alive || npc.settlementId == state_.currentTownId) continue;
         if (updateNpcExhaustion(npc)) continue;
         auto& character = npc.character;
-        if (character.needs.hunger > 70.0 &&
-            character.inventory.stackFor("travel_ration") != nullptr) {
+        if (character.needs.hunger > 70.0) {
             const auto rationIt = items_.items().find("travel_ration");
+            bool ate = false;
             if (rationIt != items_.items().end() &&
-                character.inventory.remove("travel_ration", 1, rationIt->second.weight))
+                character.inventory.stackFor("travel_ration") != nullptr &&
+                character.inventory.remove("travel_ration", 1, rationIt->second.weight)) {
                 needsEngine_.eat(character, rationIt->second.hungerReduction);
+                ate = true;
+            }
+            if (!ate && rationIt != items_.items().end() &&
+                npc.purchasesDay != state_.world.day) {
+                npc.purchasesDay = state_.world.day;
+                npc.purchasesToday = 0;
+            }
+            if (!ate && rationIt != items_.items().end() &&
+                npc.purchasesToday < balance_.mind.maxDailyPurchases) {
+                if (const auto* town = townEngine_.town(npc.settlementId)) {
+                    for (const auto& building : town->buildings) {
+                        if (building.serviceType != "general_store" &&
+                            building.serviceType != "market")
+                            continue;
+                        const std::string key = building.id + ":travel_ration";
+                        auto& stock = state_.townStock[npc.settlementId][key];
+                        if (stock <= 0) continue;
+                        const auto price = townEngine_.buyPriceQuote(state_,
+                            npc.settlementId, character, rationIt->second, stock,
+                            std::max(1, stock));
+                        if (!core::pay(character, {price.amount, price.currency}))
+                            continue;
+                        --stock;
+                        ++npc.purchasesToday;
+                        needsEngine_.eat(character, rationIt->second.hungerReduction);
+                        break;
+                    }
+                }
+            }
+        }
+        if (!character.injuries.empty()) {
+            const int fee = static_cast<int>(
+                std::ceil(balance_.injury.clinicTreatmentFee));
+            if (core::pay(character, {fee, core::Currency::Gold})) {
+                auto& injury = character.injuries.front();
+                injury.treated = true;
+                injury.requiresTreatment = false;
+                injury.healingHoursRemaining =
+                    std::max(0.0, injury.healingHoursRemaining - 12.0);
+            }
         }
         if (character.needs.limitingFatigue() < 30.0) {
             character.needs.physicalFatigue =

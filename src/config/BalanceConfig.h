@@ -237,6 +237,7 @@ struct MindBalance {
     };
     int deathStrikes{6};
     double strikeClearHunger{70.0};
+    int maxDailyPurchases{2};
 };
 
 struct WorldBalance {

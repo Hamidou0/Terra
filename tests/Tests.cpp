@@ -5510,8 +5510,87 @@ int main() {
                 check(successor != nullptr && successor->alive,
                     "successor keeper is alive");
             }
-            check(terra::systems::SaveManager::SchemaVersion == 36,
-                "save schema advanced to 36 for keeper overrides");
+            check(terra::systems::SaveManager::SchemaVersion >= 36,
+                "save schema covers keeper overrides");
+        }
+
+        // Summarized distant minds & guardrails (phase M4): purchase caps,
+        // distant buying/treatment, wealth satiation.
+        {
+            terra::app::GameSession guardSession(data, fixture.items, fixture.balance);
+            guardSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 28001));
+            std::string cappedId;
+            for (auto& npc : guardSession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    npc.character.needs.hunger = 95.0;
+                    npc.character.goldCoins = 1000;
+                    npc.character.inventory.stacks.clear();
+                    npc.purchasesDay = guardSession.state().world.day;
+                    npc.purchasesToday = 2;
+                    cappedId = npc.persistentId;
+                    break;
+                }
+            }
+            guardSession.applyNpcMinds();
+            const auto* capped = guardSession.findNpc(cappedId);
+            check(capped != nullptr && capped->character.needs.hunger >= 95.0,
+                "daily purchase cap stops shelf-clearing");
+            // Distant townsfolk buy abstractly in the daily summary.
+            std::string distantId;
+            for (auto& npc : guardSession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "azure_cloud_city") {
+                    npc.character.needs.hunger = 90.0;
+                    npc.character.goldCoins = 500;
+                    npc.character.inventory.stacks.clear();
+                    distantId = npc.persistentId;
+                    break;
+                }
+            }
+            check(!distantId.empty(), "distant test npc found");
+            {
+                terra::core::Command passDay;
+                passDay.type = terra::core::CommandType::AdvanceDay;
+                guardSession.execute(passDay);
+            }
+            const auto* distant = guardSession.findNpc(distantId);
+            check(distant != nullptr && distant->character.needs.hunger < 90.0,
+                "distant townsfolk buy rations in the daily summary");
+            // Wealth satiation: rich merchants stop grinding.
+            terra::systems::NpcMindEngine satiationEngine(data, fixture.items,
+                fixture.balance);
+            std::string richId;
+            for (auto& npc : guardSession.state().world.npcs) {
+                if (npc.alive && npc.drive == "wealth") {
+                    npc.character.needs.hunger = 0.0;
+                    npc.character.needs.physicalFatigue = 100.0;
+                    npc.character.needs.mentalFatigue = 100.0;
+                    npc.character.injuries.clear();
+                    npc.character.ailments.clear();
+                    npc.workplaceId = "somewhere";
+                    richId = npc.persistentId;
+                    break;
+                }
+            }
+            check(!richId.empty(), "wealth satiation test npc found");
+            if (!richId.empty()) {
+                auto* rich = [&] {
+                    for (auto& npc : guardSession.state().world.npcs)
+                        if (npc.persistentId == richId) return &npc;
+                    return static_cast<terra::core::Npc*>(nullptr);
+                }();
+                rich->character.goldCoins = 0;
+                rich->workplaceId.clear();
+                const auto grinding = satiationEngine.evaluate(
+                    guardSession.state(), *rich, guardSession.state().world.day, 10);
+                rich->character.goldCoins = 1000;
+                const auto satiated = satiationEngine.evaluate(
+                    guardSession.state(), *rich, guardSession.state().world.day, 10);
+                check(grinding.intent == "work" && satiated.intent != "work",
+                    "wealth satiation shifts rich merchants off grinding");
+            }
+            check(terra::systems::SaveManager::SchemaVersion == 37,
+                "save schema advanced to 37 for purchase counters");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

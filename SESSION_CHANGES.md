@@ -1205,3 +1205,10 @@ This file records the changes made during the current implementation session so 
 - Natural/exhaustion deaths now ripple: kin grieve (mental fatigue −30, bereaved relationship records), spouses inherit half the coin plus up to three stacks and are unlinked, children split a quarter of the coin. Player kills still route the full inventory to the loot pile instead.
 - Service succession: dead keepers are replaced by eligible residents via persisted `serviceKeeperOverrides`, consulted by service availability and keeper production. Save schema v36.
 - Yearly seeded drive drift follows life stage (young cultivation/survival, mid-life family/wealth, elder duty); household pooling lets a hungry spouse eat a ration shared by their partner when shops/gold fail.
+
+## 145. Distant summarized minds & anti-spiral guardrails (plan workstream M4)
+
+- Distant-town daily summary now also buys rations abstractly (same daily purchase cap as detailed minds) and pays for clinic treatment of injuries, so faraway townsfolk visibly eat and heal between visits.
+- Purchase caps persisted per NPC (`purchasesToday`/`purchasesDay`, save v37, `mind.maxDailyPurchases` default 2) stop shelf-clearing spirals; wealth satiation de-weights work for drive-wealth NPCs holding 500+ gold; background (unnamed) mind evaluations are staggered to every other hour by identity hash as an evaluation budget.
+- Town pulse keeper production doubles its chance when a stocked shelf is empty, refilling towns faster.
+- Fixed a lost 10-minute quantum when an activity interruption (or similar early exit) ended an AdvanceDay hour early: the interrupted quantum now elapses, and AdvanceDay guarantees a full 24 hours of clock time.

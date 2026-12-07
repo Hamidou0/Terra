@@ -1,21 +1,23 @@
 # Terra — Latest Change Log
 
-_Last updated: 2026-12-06 (M3: life ripple — drive drift, household sharing, inheritance & succession)_
-_BRANCH: `tinsel_alpha` · Save schema: **v36** · Tests: **2,814 deterministic checks passed, ctest 1/1, game launches**_
+_Last updated: 2026-12-06 (M4: distant summarized minds & anti-spiral guardrails — completes NPC mind engine M1–M4)_
+_BRANCH: `tinsel_alpha` · Save schema: **v37** · Tests: **2,827 deterministic checks passed, ctest 1/1, game launches**_
 
-## Life ripple for NPC deaths & aging
+## Distant NPCs live fuller lives, with spiral guardrails
 
-- **Death ripple (natural/exhaustion deaths):** living kin grieve (−30 mental fatigue, "bereaved" relationship record); the spouse inherits half the coin plus up to three household stacks and is unlinked; children split a quarter of the coin. Player kills are unchanged (full-inventory loot pile instead).
-- **Service succession:** when a shop/clinic keeper dies, town reconciliation promotes an eligible resident into the role (persisted keeper overrides consulted by service availability and keeper production), so towns don't permanently lose services.
-- **Drive drift:** yearly, seeded — personalities evolve with age (young → cultivation/survival, mid-life → family/wealth, elder → duty), so long-lived worlds don't freeze their casts.
-- **Household pooling:** a hungry NPC with no food or gold eats a ration shared by their spouse (family drives buy for the household, per Phase F links).
+- **Summarized distant minds completed:** townsfolk in faraway towns now also buy rations abstractly in the daily summary (under the same daily purchase cap as detailed minds) and pay for clinic treatment of injuries — distant towns visibly eat and heal between visits instead of only sleeping/working.
+- **Daily purchase caps:** each NPC may buy at most `mind.maxDailyPurchases` (default 2) shelf items per day, applied in both detailed and summarized minds, so a hungry crowd can't clear a shop in a spiral. Counters are persisted (save v37).
+- **Wealth satiation:** drive-wealth NPCs holding 500+ gold de-weight grinding work (0.4×) in favor of cultivation/socializing (1.3×).
+- **Evaluation budget:** background (unnamed) NPC minds evaluate every other hour, staggered by identity hash; named NPCs and the current town still evaluate hourly.
+- **Keeper production boost:** shopkeepers are twice as likely to produce stock on days when a shelf is empty, so depleted towns refill faster.
+- **Clock fix:** an interrupted activity no longer swallows a 10-minute quantum, and AdvanceDay always passes a full 24 hours of clock time (this surfaced via the forge-workshop income check).
 
 ## Verification
 - `cmake --build --preset windows-msvc-debug -- /m:1` — SUCCESS
-- `.\build\Debug\TerraTests.exe` — **All 2814 Terra domain checks passed**
+- `.\build\Debug\TerraTests.exe` — **All 2827 Terra domain checks passed** (twice, deterministic)
 - `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed
 - `TerraRPG.exe` launch sanity — starts and runs
 
 ## Notes
-- Save schema v36 persists service keeper overrides.
-- Remaining in this workstream: M4 distant-town summarized mind polish and anti-spiral guardrails (purchase caps, evaluation budgeting).
+- Save schema v37 persists per-NPC daily purchase counters; older saves default them.
+- With M4, the NPC mind workstream (M1–M4) and the travel/NPC plan sections are complete.

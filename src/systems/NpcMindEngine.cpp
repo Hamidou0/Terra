@@ -176,6 +176,15 @@ MindDecision NpcMindEngine::evaluate(const core::GameState& state, const core::N
         }
     }
 
+    // Wealth satiation (Phase M4): the rich stop grinding and look outward.
+    if (npc.drive == "wealth" && character.goldCoins >= 500) {
+        for (auto& option : options) {
+            if (option.intent == workIntent) option.score *= 0.4;
+            if (option.intent == "cultivate" || option.intent == "socialize")
+                option.score *= 1.3;
+        }
+    }
+
     MindDecision best{"rest", 0.3};
     for (const auto& option : options) {
         if (option.score > best.score) best = {option.intent, option.score};

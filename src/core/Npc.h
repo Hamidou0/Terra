@@ -40,6 +40,9 @@ struct Npc {
     std::string drive;
     int exhaustionStrikes{0};
     long long lastStrikeDay{-1};
+    // Daily purchase cap bookkeeping (Phase M4 anti-spiral).
+    int purchasesToday{0};
+    long long purchasesDay{-1};
     int elapsedDaysInYear{0};
     std::vector<std::string> rememberedEvents;
     bool detailedSimulation{false};
