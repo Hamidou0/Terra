@@ -318,7 +318,11 @@
                                                                       "weapon":  0.9
                                                                   }
                                          },
-                 "banditSuppressionDays":  6
+                 "banditSuppressionDays":  6,
+                 "longRoadMaxLegMinutes":  7200,
+                 "teleportPricePerDay":  25,
+                 "teleportMemberFactor":  0.5,
+                 "teleportPremiumFactor":  2
              },
     "equipment":  {
                       "repairMinimumCost":  1.0,

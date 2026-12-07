@@ -52,6 +52,7 @@ enum class CommandType {
     AttackNpc,
     BuyNpcItem,
     ToggleAffiliationConcealment,
+    UseTeleportFormation,
     Eat,
     BuyItem,
     SellItem,

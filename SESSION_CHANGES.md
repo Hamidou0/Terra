@@ -1136,3 +1136,10 @@ This file records the changes made during the current implementation session so 
 - Beast pacification joins look-for hunts: calm creatures may settle instead of fighting (no loot, Charm grows).
 - Scheduling proficiency reduces the configured per-hour activity interruption chance.
 - Hidden-site chests gained lock levels: plain open is refused while locked; Force (Strength), Blast (Qi, singes contents), and Silent (Dexterity + lock/stealth proficiency, spends Divine Sense) open them, with panel buttons. Save schema v31 persists proficiency and lock levels.
+
+## 134. Geography hierarchy & teleport formations (remaining-tracker run phase I)
+
+- Jurisdiction ladder: Green River (village) → Cloudstep (reclassed small-town seat, new tier) → **Stonebridge City** (new large mortal city with full building/NPC rosters and its own locations) → Azure Cloud City. Roads are 7 days, 30 days, and ~1 year respectively (complete-graph routes chain through the seats).
+- Long roads gain generated waystation stops at load (both directions, ~1 day legs on the week road and 5 day legs beyond), placed along the road line on an expanded 25×19 grid travel map. Journeys hop stop-to-stop using cumulative segment accounting; direct walks longer than the longest leg (5 days) are refused with a stop-to-stop/formation message. No new save fields (existing road-segment state; schema remains 31).
+- Teleport formations at Stonebridge and Azure: `UseTeleportFormation` with three access routes — held teleport tokens (attuned per destination, consumed; seeded with formation-keeper NPCs and sold at Azure's spirit market), organization member slots (half price from the second rank up), or the premium public pad (double). Arrival sets a checkpoint like road travel.
+- Cloudstep's tier change keeps its exchange/private-vendor character under the new small-town tier definition; public station tiers now key off tier index ≥3 for the top grade.

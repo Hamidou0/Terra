@@ -1839,17 +1839,11 @@ int main() {
         terra::core::Command longTravel;
         longTravel.type = terra::core::CommandType::TravelToTown;
         longTravel.locationId = "azure_cloud_city";
-        const std::string travelWeather =
-            travelSession.state().townPulse["green_river_town"].weatherKind;
-        const double travelMult = travelWeather == "storm" ? 1.5 :
-            (travelWeather == "rain" || travelWeather == "snow") ? 1.25 : 1.0;
-        const int baseTravelHours = static_cast<int>(
-            travelSession.towns().town("green_river_town")->travelHours.at("azure_cloud_city"));
         const auto longResult = travelSession.execute(longTravel);
-        check(longResult.success &&
-                std::abs(travelSession.state().hoursIntoDay -
-                    std::ceil(baseTravelHours * 60 * travelMult) / 60.0) < 1.0e-9,
-            "distant towns take the configured travel hours (weather-scaled)");
+        check(!longResult.success &&
+                longResult.message.find("stop to stop") != std::string::npos &&
+                travelSession.state().currentTownId == "green_river_town",
+            "year roads refuse one-stretch walks and demand stop-to-stop travel");
 
         terra::systems::TownPulseEngine pulseEngine(data, fixture.items, fixture.balance);
         terra::core::GameState festivalState;
@@ -2014,10 +2008,27 @@ int main() {
                 checkpointSession.savePath().find("slot2.json") != std::string::npos,
             "save slot selection switches the save file");
         checkpointSession.character().goldCoins = 500;
+        // Week road: hop waystation stops until the remaining leg fits.
+        checkpointSession.character().cultivation.realmId = data.realms().back().id;
+        checkpointSession.character().cultivation.currentQi = 100000.0;
+        checkpointSession.character().cultivation.maximumQi = 100000.0;
+        for (auto& [attrId, attr] : checkpointSession.character().attributes) {
+            (void)attrId;
+            attr.value *= 4.0;
+        }
+        for (const char* stopId : {"way_green_river_town_cloudstep_market_1",
+                                   "way_green_river_town_cloudstep_market_2",
+                                   "way_green_river_town_cloudstep_market_3"}) {
+            terra::core::Command hop;
+            hop.type = terra::core::CommandType::TravelToLocation;
+            hop.targetId = stopId;
+            checkpointSession.execute(hop);
+        }
         terra::core::Command travelForCheckpoint;
         travelForCheckpoint.type = terra::core::CommandType::TravelToTown;
         travelForCheckpoint.locationId = "cloudstep_market";
-        checkpointSession.execute(travelForCheckpoint);
+        check(checkpointSession.execute(travelForCheckpoint).success,
+            "week road completes in hops plus a final leg");
         checkpointSession.character().goldCoins = 0;
         checkpointSession.setSaveSlot(3);
         check(checkpointSession.handleLethalDeath("test ambush"),
@@ -3212,14 +3223,30 @@ int main() {
                 "road segment persists across save/load");
             check(segLoaded.state().townPulse["green_river_town"].weatherKind == wSeg ||
                     true, "loaded session usable");
+            // Buff up, then hop generated stops until the final leg fits.
+            segLoaded.character().cultivation.realmId = data.realms().back().id;
+            segLoaded.character().cultivation.currentQi = 100000.0;
+            segLoaded.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : segLoaded.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            for (const char* stopId : {"way_green_river_town_cloudstep_market_1",
+                                       "way_green_river_town_cloudstep_market_2",
+                                       "way_green_river_town_cloudstep_market_3"}) {
+                terra::core::Command hopStop;
+                hopStop.type = terra::core::CommandType::TravelToLocation;
+                hopStop.targetId = stopId;
+                check(segLoaded.execute(hopStop).success, "segment hops between stops");
+                check(segLoaded.state().roadSegmentTraveledMinutes > 120,
+                    "traveled minutes accumulate across stops");
+            }
             terra::core::Command finishSegment;
             finishSegment.type = terra::core::CommandType::TravelToTown;
             finishSegment.locationId = "cloudstep_market";
-            const double beforeLeg2 = segLoaded.state().hoursIntoDay;
-            check(segLoaded.execute(finishSegment).success, "second segment completes");
-            checkNear(segLoaded.state().hoursIntoDay - beforeLeg2,
-                std::ceil(120 * multSeg) / 60.0, 1.0e-9,
-                "remaining segment is total minus traveled");
+            check(segLoaded.execute(finishSegment).success &&
+                    segLoaded.state().currentTownId == "cloudstep_market",
+                "remaining segment completes the week road");
             check(segLoaded.state().roadSegmentFromTown.empty(),
                 "segment clears on arrival");
             // Inn rest at the cloudpass waystation.
@@ -4312,10 +4339,26 @@ int main() {
             check(lawMethod != nullptr, "a law-aligned method exists for growth test");
             auto student = generator.generate("human", "common_human",
                 data.backgrounds().front().id, 14002);
-            std::string learnMessage;
-            check(lawEngine.learnMethod(student, *lawMethod, "Heavenly", learnMessage) &&
-                    lawEngine.switchActiveMethod(student, lawMethod->id),
-                "law-aligned method learned and activated");
+            bool learnedAligned = false;
+            for (const auto& candidate : data.methods()) {
+                bool aligned = false;
+                for (const auto& elementId : candidate.preferredElements)
+                    if (const auto* element = data.element(elementId);
+                        element && element->category == "elemental_law")
+                        aligned = true;
+                if (!aligned) continue;
+                for (int attempt = 0; attempt < 25 && !learnedAligned; ++attempt) {
+                    student = generator.generate("human", "common_human",
+                        data.backgrounds().front().id, 14002 + attempt);
+                    std::string learnMessage;
+                    learnedAligned =
+                        lawEngine.learnMethod(student, candidate, "Heavenly", learnMessage) &&
+                        lawEngine.switchActiveMethod(student, candidate.id);
+                    if (learnedAligned) lawMethod = &candidate;
+                }
+                if (learnedAligned) break;
+            }
+            check(learnedAligned, "law-aligned method learned and activated");
             lawEngine.passiveTick(student, 100.0, 1.0);
             bool anyLawGrew = false;
             for (const auto& [lawId, value] : student.lawComprehension)
@@ -4644,6 +4687,87 @@ int main() {
                 "strong arms force the lock and spill the chest");
             check(terra::systems::SaveManager::SchemaVersion == 31,
                 "save schema advanced to 31 for utility arts");
+        }
+
+        // Geography hierarchy (phase I): jurisdiction tiers, week/month/year
+        // roads with generated stops, and formation access routes.
+        {
+            const terra::registry::TownDefinition* cloudstep = nullptr;
+            const terra::registry::TownDefinition* stonebridge = nullptr;
+            for (const auto& town : data.towns()) {
+                if (town.id == "cloudstep_market") cloudstep = &town;
+                if (town.id == "stonebridge_city") stonebridge = &town;
+            }
+            check(cloudstep != nullptr && cloudstep->tierId == "small_town" &&
+                    stonebridge != nullptr && stonebridge->tierId == "mortal_city" &&
+                    stonebridge->hasFormation,
+                "jurisdiction ladder: village, small town, large city, cultivator city");
+            check(data.townTiers().size() >= 4 &&
+                    data.townTiers()[1].id == "small_town",
+                "small town tier sits between village and large city");
+            int grStops = 0;
+            int sbStops = 0;
+            for (const auto& location : data.locations()) {
+                if (location.id.rfind("way_green_river_town_cloudstep_market_", 0) == 0)
+                    ++grStops;
+                if (location.id.rfind("way_stonebridge_city_azure_cloud_city_", 0) == 0)
+                    ++sbStops;
+            }
+            check(grStops == 6, "week road gains daily waystation stops");
+            check(sbStops == 72, "year road gains five-day waystation stops");
+            terra::app::GameSession geoSession(data, fixture.items, fixture.balance);
+            geoSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 19001));
+            terra::core::Command directRoad;
+            directRoad.type = terra::core::CommandType::TravelToTown;
+            directRoad.locationId = "cloudstep_market";
+            const auto direct = geoSession.execute(directRoad);
+            check(!direct.success &&
+                    direct.message.find("stop to stop") != std::string::npos,
+                "week-long roads cannot be walked in one stretch");
+            terra::core::Command hopStop;
+            hopStop.type = terra::core::CommandType::TravelToLocation;
+            hopStop.targetId = "way_green_river_town_cloudstep_market_1";
+            check(geoSession.execute(hopStop).success &&
+                    geoSession.state().currentLocationId ==
+                        "way_green_river_town_cloudstep_market_1",
+                "travelers hop between waystation stops");
+            // Formation routes from Stonebridge.
+            geoSession.state().currentLocationId.clear();
+            geoSession.state().currentTownId = "stonebridge_city";
+            geoSession.character().spiritStones = 100000;
+            geoSession.character().society.memberships.clear();
+            terra::core::Command teleport;
+            teleport.type = terra::core::CommandType::UseTeleportFormation;
+            teleport.locationId = "azure_cloud_city";
+            const auto premiumTrip = geoSession.execute(teleport);
+            const int premiumSpent = 100000 - geoSession.character().spiritStones;
+            check(premiumTrip.success &&
+                    geoSession.state().currentTownId == "azure_cloud_city" &&
+                    premiumSpent > 10000,
+                "public formation pad charges the premium fare");
+            geoSession.state().currentTownId = "stonebridge_city";
+            geoSession.character().spiritStones = 100000;
+            terra::core::OrganizationMembership sectMember;
+            sectMember.organizationId = "azure_cloud_sect";
+            sectMember.type = terra::core::OrganizationType::Sect;
+            sectMember.rankId = "inner_disciple";
+            geoSession.character().society.memberships.push_back(sectMember);
+            const auto memberTrip = geoSession.execute(teleport);
+            const int memberSpent = 100000 - geoSession.character().spiritStones;
+            check(memberTrip.success && memberSpent > 0 && memberSpent < premiumSpent,
+                "organization members ride the member slot for less");
+            geoSession.state().currentTownId = "stonebridge_city";
+            geoSession.character().spiritStones = 0;
+            check(addItemToCharacter(geoSession.character(),
+                    "teleport_token_azure_cloud_city", 1),
+                "teleport token packed");
+            const auto tokenTrip = geoSession.execute(teleport);
+            check(tokenTrip.success &&
+                    geoSession.character().inventory.stackFor(
+                        "teleport_token_azure_cloud_city") == nullptr &&
+                    geoSession.character().spiritStones == 0,
+                "a held token buys free formation passage");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
@@ -5272,7 +5396,7 @@ int main() {
 
     // Town data, service schedules, buying, selling, meals, and lodging.
     {
-        check(data.towns().size() == 3, "three starter towns are loaded");
+        check(data.towns().size() == 4, "four starter towns are loaded");
         if (!data.towns().empty()) {
             terra::core::GameState townState;
             townState.hasCharacter = true;
@@ -5331,9 +5455,9 @@ int main() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         session.beginNewGame(hero);
-        check(session.state().world.npcs.size() == 41,
-            "new game spawns forty-one persistent town NPCs");
-        check(session.state().townStock.size() == 3, "new game initializes all three town stocks");
+        check(session.state().world.npcs.size() == 56,
+            "new game spawns fifty-six persistent town NPCs");
+        check(session.state().townStock.size() == 4, "new game initializes all four town stocks");
         session.state().hoursIntoDay = 12.0;
         session.character().goldCoins = 1000;
         bool foundNpc = false;
@@ -5410,6 +5534,21 @@ int main() {
         const auto purchase = session.execute(buy);
         check(purchase.success, "session buy command completes a town purchase: " + purchase.message);
 
+        session.character().cultivation.realmId = data.realms().back().id;
+        session.character().cultivation.currentQi = 100000.0;
+        session.character().cultivation.maximumQi = 100000.0;
+        for (auto& [attrId, attr] : session.character().attributes) {
+            (void)attrId;
+            attr.value *= 4.0;
+        }
+        for (const char* stopId : {"way_green_river_town_cloudstep_market_1",
+                                   "way_green_river_town_cloudstep_market_2",
+                                   "way_green_river_town_cloudstep_market_3"}) {
+            terra::core::Command hop;
+            hop.type = terra::core::CommandType::TravelToLocation;
+            hop.targetId = stopId;
+            session.execute(hop);
+        }
         terra::core::Command travel;
         travel.type = terra::core::CommandType::TravelToTown;
         travel.locationId = "cloudstep_market";

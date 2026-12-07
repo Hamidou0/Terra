@@ -3357,10 +3357,37 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             discardLootOnTravel();
+            const auto* previousLocation = state_.currentLocationId.empty()
+                ? nullptr : data_.location(state_.currentLocationId);
             state_.currentLocationId = location->id;
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
-            const int baseMinutes = location->travelMinutes > 0
+            const int cumulativeMinutes = location->travelMinutes > 0
                 ? location->travelMinutes : std::max(0, location->travelHours) * 60;
+            int baseMinutes = cumulativeMinutes;
+            // Waystation-to-waystation hops cover only the leg between stops,
+            // even when the two stops belong to opposite direction sets.
+            if (previousLocation != nullptr && previousLocation->kind == "waystation" &&
+                location->kind == "waystation" &&
+                ((previousLocation->townId == location->townId &&
+                  previousLocation->routeToTownId == location->routeToTownId) ||
+                 (previousLocation->townId == location->routeToTownId &&
+                  previousLocation->routeToTownId == location->townId))) {
+                const int prevCumulative = previousLocation->travelMinutes > 0
+                    ? previousLocation->travelMinutes
+                    : std::max(0, previousLocation->travelHours) * 60;
+                int prevFromDestTown = prevCumulative;
+                if (previousLocation->townId != location->townId) {
+                    int totalMinutes = 0;
+                    if (const auto* destTown = townEngine_.town(location->townId)) {
+                        const auto found = destTown->travelHours.find(
+                            location->routeToTownId);
+                        if (found != destTown->travelHours.end())
+                            totalMinutes = found->second * 60;
+                    }
+                    if (totalMinutes > 0) prevFromDestTown = totalMinutes - prevCumulative;
+                }
+                baseMinutes = std::max(30, std::abs(cumulativeMinutes - prevFromDestTown));
+            }
             const bool ropeHelps = (location->kind == "cliffside" || location->kind == "peak") &&
                 [this] {
                     const auto slotIt =
@@ -3406,7 +3433,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (location->kind == "waystation" && !location->routeToTownId.empty()) {
                 state_.roadSegmentFromTown = location->townId;
                 state_.roadSegmentToTown = location->routeToTownId;
-                state_.roadSegmentTraveledMinutes = baseMinutes;
+                state_.roadSegmentTraveledMinutes = cumulativeMinutes;
             } else {
                 state_.roadSegmentFromTown.clear();
                 state_.roadSegmentToTown.clear();
@@ -3420,6 +3447,80 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 !encounter.empty())
                 result.message += " " + encounter;
             result.message += maybeRevealSiteByLuck(location->id);
+            return result;
+        }
+        case core::CommandType::UseTeleportFormation: {
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before using the formation.";
+                return result;
+            }
+            const auto* origin = townEngine_.town(state_.currentTownId);
+            const auto* destination = townEngine_.town(command.locationId);
+            if (!origin || !destination || !origin->hasFormation ||
+                !destination->hasFormation) {
+                result.message = "No teleport formation links those towns.";
+                return result;
+            }
+            if (state_.currentTownId == command.locationId) {
+                result.message = "You are already there.";
+                return result;
+            }
+            const int routeHours = [&] {
+                const auto found = origin->travelHours.find(command.locationId);
+                return found == origin->travelHours.end() ? 24 * 30 : found->second;
+            }();
+            const double basePrice = balance_.town.teleportPricePerDay *
+                std::max(1.0, routeHours / 24.0);
+            // Access routes: held token (free, consumed), organization member
+            // slot (discounted), or the premium public pad.
+            const std::string tokenId = "teleport_token_" + command.locationId;
+            bool memberSlot = false;
+            for (const auto& membership : character().society.memberships) {
+                const registry::OrganizationDefinition* org = nullptr;
+                for (const auto& candidate : data_.organizations())
+                    if (candidate.id == membership.organizationId) org = &candidate;
+                if (org == nullptr) continue;
+                for (std::size_t rankIndex = 0; rankIndex < org->ranks.size(); ++rankIndex) {
+                    if (org->ranks[rankIndex].id == membership.rankId && rankIndex >= 1)
+                        memberSlot = true;
+                }
+            }
+            const auto tokenIt = items_.items().find(tokenId);
+            const bool hasToken = tokenIt != items_.items().end() &&
+                character().inventory.stackFor(tokenId) != nullptr;
+            if (hasToken) {
+                if (!character().inventory.remove(tokenId, 1, tokenIt->second.weight)) {
+                    result.message = "The token slips from your grasp.";
+                    return result;
+                }
+                result.message = "The formation drinks the token and flares.";
+            } else {
+                const double factor = memberSlot
+                    ? balance_.town.teleportMemberFactor
+                    : balance_.town.teleportPremiumFactor;
+                const int price = std::max(1, static_cast<int>(std::ceil(basePrice * factor)));
+                if (!core::pay(character(), {price, core::Currency::SpiritStones})) {
+                    result.message = "The formation demands " + std::to_string(price) +
+                        " spirit stones (member slot unavailable or unaffordable).";
+                    return result;
+                }
+                result.message = std::string("The formation flares for ") +
+                    std::to_string(price) + " spirit stones" +
+                    (memberSlot ? " (member slot)." : " (public premium pad).");
+            }
+            discardLootOnTravel();
+            state_.roadSegmentFromTown.clear();
+            state_.roadSegmentToTown.clear();
+            state_.roadSegmentTraveledMinutes = 0;
+            state_.currentTownId = command.locationId;
+            state_.currentLocationId.clear();
+            advanceHours(0.25);
+            updateNpcLocations();
+            state_.checkpoint = {true, character()};
+            result.success = true;
+            result.message += " You arrive in " + destination->name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            questEngine_.recordTravel(state_, state_.currentTownId);
             return result;
         }
         case core::CommandType::TravelToTown: {
@@ -3463,6 +3564,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int effectiveMinutes = remainingBaseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(
                       remainingBaseMinutes * weatherMult * mountTravelFactor() * moveFactor)));
+            // Geography gate (Phase I): stretches longer than one leg must
+            // be walked stop-to-stop or shortcut by a teleport formation.
+            if (remainingBaseMinutes > balance_.town.longRoadMaxLegMinutes) {
+                result.message = "That road runs " +
+                    formatDurationMinutes(remainingBaseMinutes) +
+                    " on foot. Travel it stop to stop via the waystations, or take a teleport formation.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
             state_.roadSegmentFromTown.clear();
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
@@ -4691,6 +4801,17 @@ void GameSession::ensureTownContent() {
                 mastery.masteryLevel = std::min(10, bestLevel);
                 npc.character.techniqueMastery[signature.id] = mastery;
             }
+            // Formation keepers carry teleport tokens for their destination.
+            if (town.hasFormation) {
+                const std::string tokenId = "teleport_token_" + town.id;
+                const auto tokenIt = items_.items().find(tokenId);
+                const bool keeper = definition.realmTier >= 2 ||
+                    definition.occupation.find("Formation") != std::string::npos ||
+                    definition.occupation.find("Steward") != std::string::npos;
+                if (tokenIt != items_.items().end() && keeper &&
+                    npc.character.inventory.stackFor(tokenId) == nullptr)
+                    npc.character.inventory.add(tokenIt->second, 1);
+            }
         }
     }
 }
@@ -5252,9 +5373,9 @@ GameSession::CraftStation GameSession::resolveCraftStation(const std::string& do
         const int tierIndex = townTierIndex(state_.currentTownId);
         for (const auto& building : town->buildings) {
             if (alchemy && building.serviceType == "alchemist")
-                consider(tierIndex >= 2 ? 4 : tierIndex + 1, building.name);
+                consider(tierIndex >= 3 ? 4 : tierIndex + 1, building.name);
             if (!alchemy && building.serviceType == "spirit_forge")
-                consider(tierIndex >= 2 ? 4 : tierIndex + 1, building.name);
+                consider(tierIndex >= 3 ? 4 : tierIndex + 1, building.name);
             if (!alchemy && building.serviceType == "weaponsmith")
                 consider(std::min(3, tierIndex + 1), building.name);
         }
@@ -5726,8 +5847,32 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
         const auto [townGx, townGy] = townIt->second;
         int gx = townGx;
         int gy = townGy;
+        // Waystations sit along the road line toward their destination town.
+        int centerGx = townGx;
+        int centerGy = townGy;
+        if (location.kind == "waystation" && !location.routeToTownId.empty()) {
+            if (const auto destIt = nodeCells.find(location.routeToTownId);
+                destIt != nodeCells.end()) {
+                const auto* fromTown = townEngine_.town(location.townId);
+                double fraction = 0.5;
+                if (fromTown != nullptr) {
+                    const auto hoursIt = fromTown->travelHours.find(location.routeToTownId);
+                    const int cumulative = location.travelMinutes > 0
+                        ? location.travelMinutes
+                        : std::max(0, location.travelHours) * 60;
+                    if (hoursIt != fromTown->travelHours.end() && hoursIt->second > 0)
+                        fraction = std::clamp(
+                            static_cast<double>(cumulative) / (hoursIt->second * 60.0),
+                            0.0, 1.0);
+                }
+                centerGx = static_cast<int>(std::lround(
+                    townGx + (destIt->second.first - townGx) * fraction));
+                centerGy = static_cast<int>(std::lround(
+                    townGy + (destIt->second.second - townGy) * fraction));
+            }
+        }
         bool placed = false;
-        for (int radius = 1; radius <= 5 && !placed; ++radius) {
+        for (int radius = 0; radius <= 8 && !placed; ++radius) {
             std::vector<std::pair<int, int>> offsets;
             for (int dy = -radius; dy <= radius; ++dy)
                 for (int dx = -radius; dx <= radius; ++dx)
@@ -5741,8 +5886,8 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
                                    static_cast<double>(b.first));
                 });
             for (const auto& [dx, dy] : offsets) {
-                const int cx = townGx + dx;
-                const int cy = townGy + dy;
+                const int cx = centerGx + dx;
+                const int cy = centerGy + dy;
                 if (cx < 0 || cy < 0 || cx >= MapGridCols || cy >= MapGridRows) continue;
                 if (usedCells.contains({cx, cy})) continue;
                 gx = cx;
@@ -5750,6 +5895,12 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
                 placed = true;
                 break;
             }
+        }
+        if (!placed) {
+            // Last resort: first free cell on the whole grid.
+            for (int cy2 = 0; cy2 < MapGridRows && !placed; ++cy2)
+                for (int cx2 = 0; cx2 < MapGridCols && !placed; ++cx2)
+                    if (!usedCells.contains({cx2, cy2})) { gx = cx2; gy = cy2; placed = true; }
         }
         usedCells.insert({gx, gy});
         nodeCells[location.id] = {gx, gy};
@@ -5783,6 +5934,17 @@ std::vector<GameSession::TravelMapNode> GameSession::travelMapNodes() const {
             gx = cx;
             gy = cy;
             break;
+        }
+        if (usedCells.contains({gx, gy})) {
+            for (int cy2 = 0; cy2 < MapGridRows; ++cy2) {
+                bool foundFree = false;
+                for (int cx2 = 0; cx2 < MapGridCols; ++cx2) {
+                    if (!usedCells.contains({cx2, cy2})) {
+                        gx = cx2; gy = cy2; foundFree = true; break;
+                    }
+                }
+                if (foundFree) break;
+            }
         }
         usedCells.insert({gx, gy});
         const auto [x, y] = cellCenter(gx, gy);

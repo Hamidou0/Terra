@@ -24,8 +24,9 @@
                                                   "fishing"
                                               ],
                       "travelHours":  {
-                                          "cloudstep_market":  4,
-                                          "azure_cloud_city":  14
+                                          "stonebridge_city":  888,
+                                          "azure_cloud_city":  9648,
+                                          "cloudstep_market":  168
                                       },
                       "buildings":  [
                                         {
@@ -345,13 +346,13 @@
                                    }
                                ],
                       "mapGX":  2,
-                      "mapGY":  7
+                      "mapGY":  15
                   },
                   {
                       "id":  "cloudstep_market",
                       "name":  "Cloudstep City",
                       "description":  "A large cliffside trade city of merchants, caravan yards, and crowded markets. Spirit stones exist here, but only the wealthy or the very lucky ever touch them.",
-                      "tierId":  "mortal_city",
+                      "tierId":  "small_town",
                       "population":  24000,
                       "wealthLevel":  "wealthy",
                       "securityLevel":  "city watch",
@@ -371,8 +372,9 @@
                                                   "fishing"
                                               ],
                       "travelHours":  {
-                                          "green_river_town":  4,
-                                          "azure_cloud_city":  10
+                                          "stonebridge_city":  720,
+                                          "azure_cloud_city":  9480,
+                                          "green_river_town":  168
                                       },
                       "buildings":  [
                                         {
@@ -779,8 +781,8 @@
                                        "dialogue":  "The wagons do not load themselves."
                                    }
                                ],
-                      "mapGX":  6,
-                      "mapGY":  4
+                      "mapGX":  7,
+                      "mapGY":  11
                   },
                   {
                       "id":  "azure_cloud_city",
@@ -804,8 +806,9 @@
                                                   "fishing"
                                               ],
                       "travelHours":  {
-                                          "green_river_town":  14,
-                                          "cloudstep_market":  10
+                                          "stonebridge_city":  8760,
+                                          "cloudstep_market":  9480,
+                                          "green_river_town":  9648
                                       },
                       "buildings":  [
                                         {
@@ -899,7 +902,8 @@
                                                                  "star_chart_map",
                                                                  "backpack_spirit",
                                                                  "sturdy_snare",
-                                                                 "heavenly_medicine"
+                                                                 "heavenly_medicine",
+                                                                 "teleport_token_azure_cloud_city"
                                                              ]
                                         },
                                         {
@@ -1370,8 +1374,446 @@
                                        "dialogue":  "The rate is posted. Do not ask for a mortal discount."
                                    }
                                ],
-                      "mapGX":  10,
-                      "mapGY":  2
+                      "mapGX":  22,
+                      "mapGY":  3,
+                      "hasFormation":  true
+                  },
+                  {
+                      "id":  "stonebridge_city",
+                      "name":  "Stonebridge City",
+                      "description":  "A great walled trade city of the mortal heartland, ruling counties of villages and feeding caravans toward the cultivator cities.",
+                      "tierId":  "mortal_city",
+                      "population":  30000,
+                      "wealthLevel":  "wealthy",
+                      "securityLevel":  "city watch",
+                      "ambientQi":  0.6,
+                      "jobBoardActivityIds":  [
+                                                  "dock_work",
+                                                  "hauling",
+                                                  "caravan_guard",
+                                                  "market_porter",
+                                                  "construction",
+                                                  "city_watch",
+                                                  "clerk_work",
+                                                  "courier",
+                                                  "guarding",
+                                                  "ring_fighting",
+                                                  "shopkeeping",
+                                                  "fishing"
+                                              ],
+                      "travelHours":  {
+                                          "azure_cloud_city":  8760,
+                                          "cloudstep_market":  720,
+                                          "green_river_town":  888
+                                      },
+                      "buildings":  [
+                                        {
+                                            "id":  "stonebridge_general",
+                                            "buildingId":  "general_store",
+                                            "name":  "Stonebridge Provisions",
+                                            "serviceType":  "general_store",
+                                            "npcId":  "stonebridge_merchant",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "travel_ration",
+                                                                 "cloth_vest",
+                                                                 "padded_hood",
+                                                                 "crude_hoe",
+                                                                 "crude_knife",
+                                                                 "crude_axe",
+                                                                 "crude_pick",
+                                                                 "herb_knife",
+                                                                 "field_hoe",
+                                                                 "smith_hammer",
+                                                                 "iron_ore",
+                                                                 "copper_ore",
+                                                                 "beast_hide",
+                                                                 "detox_pill"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "stonebridge_market",
+                                            "buildingId":  "market",
+                                            "name":  "Stonebridge Market",
+                                            "serviceType":  "market",
+                                            "npcId":  "stonebridge_marketkeeper",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "travel_ration",
+                                                                 "herb_knife",
+                                                                 "field_hoe",
+                                                                 "smith_hammer",
+                                                                 "iron_ore",
+                                                                 "copper_ore",
+                                                                 "beast_hide",
+                                                                 "riding_horse"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "stonebridge_armory",
+                                            "buildingId":  "armorer",
+                                            "name":  "Stonebridge Armory",
+                                            "serviceType":  "armorer",
+                                            "npcId":  "stonebridge_armorer",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "padded_hood",
+                                                                 "cloth_vest",
+                                                                 "leather_vest",
+                                                                 "scale_coat"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "stonebridge_weapons",
+                                            "buildingId":  "weaponsmith",
+                                            "name":  "Skyfall Weapons",
+                                            "serviceType":  "weaponsmith",
+                                            "npcId":  "stonebridge_weaponsmith",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "wooden_sword",
+                                                                 "iron_sword",
+                                                                 "iron_dagger",
+                                                                 "crude_spear",
+                                                                 "spear",
+                                                                 "short_bow"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "stonebridge_library",
+                                            "buildingId":  "library",
+                                            "name":  "Stonebridge Library",
+                                            "serviceType":  "library",
+                                            "npcId":  "stonebridge_librarian",
+                                            "marketClass":  "public_mortal",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "skill_iron_strike",
+                                                                 "skill_rising_spear",
+                                                                 "skill_push_ups"
+                                                             ]
+                                        },
+                                        {
+                                            "id":  "stonebridge_tavern",
+                                            "buildingId":  "tavern",
+                                            "name":  "The Azure Lantern",
+                                            "serviceType":  "tavern",
+                                            "npcId":  "stonebridge_tavernkeeper",
+                                            "marketClass":  "service",
+                                            "acceptedCurrencies":  [
+                                                                       "gold"
+                                                                   ],
+                                            "mealItemId":  "travel_ration",
+                                            "mealPrice":  5,
+                                            "mealCurrency":  "gold",
+                                            "mealHungerReduction":  35,
+                                            "lodgingPrice":  12,
+                                            "lodgingCurrency":  "gold",
+                                            "lodgingHours":  8
+                                        },
+                                        {
+                                            "id":  "stonebridge_sword_arena",
+                                            "buildingId":  "training_arena",
+                                            "name":  "Stonebridge Sword Pavilion",
+                                            "serviceType":  "training_arena",
+                                            "npcId":  "stonebridge_swordmaster",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "physical_training",
+                                                                "ring_fighting"
+                                                            ],
+                                            "fightingGroup":  "Cloudstep Sword Society"
+                                        },
+                                        {
+                                            "id":  "stonebridge_farm",
+                                            "buildingId":  "farm_plot",
+                                            "name":  "Cliff Terrace",
+                                            "serviceType":  "farm",
+                                            "npcId":  "",
+                                            "marketClass":  "service",
+                                            "activityIds":  [
+                                                                "farming",
+                                                                "plant_tending"
+                                                            ]
+                                        },
+                                        {
+                                            "id":  "stonebridge_town_hall",
+                                            "buildingId":  "town_hall",
+                                            "name":  "Stonebridge Town Hall",
+                                            "serviceType":  "town_hall",
+                                            "npcId":  "stonebridge_steward",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "stonebridge_clinic",
+                                            "buildingId":  "clinic",
+                                            "name":  "Stonebridge Clinic",
+                                            "serviceType":  "clinic",
+                                            "npcId":  "stonebridge_healer",
+                                            "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "stonebridge_exchange",
+                                            "buildingId":  "exchange",
+                                            "name":  "Golden Scale Exchange",
+                                            "serviceType":  "exchange",
+                                            "npcId":  "stonebridge_exchange_clerk",
+                                            "marketClass":  "exchange",
+                                            "acceptedCurrencies":  [
+                                                                       "gold",
+                                                                       "spirit_stones"
+                                                                   ]
+                                        },
+                                        {
+                                            "id":  "stonebridge_curiosity",
+                                            "buildingId":  "general_store",
+                                            "name":  "The Quiet Lantern",
+                                            "serviceType":  "spirit_vendor",
+                                            "npcId":  "stonebridge_retired_cultivator",
+                                            "marketClass":  "private_cultivator",
+                                            "acceptedCurrencies":  [
+                                                                       "spirit_stones"
+                                                                   ],
+                                            "stockItemIds":  [
+                                                                 "healing_pill",
+                                                                 "qi_pill",
+                                                                 "spirit_stone_shard",
+                                                                 "magicite_core",
+                                                                 "iron_cauldron",
+                                                                 "treasure_map",
+                                                                 "spyglass",
+                                                                 "spice_blend",
+                                                                 "backpack_hiking"
+                                                             ]
+                                        }
+                                    ],
+                      "npcs":  [
+                                   {
+                                       "id":  "stonebridge_merchant",
+                                       "name":  "Ye Lan",
+                                       "occupation":  "General-store merchant",
+                                       "buildingId":  "stonebridge_general",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  19,
+                                       "dialogue":  "Everything here came up the cliff. That is why it costs more."
+                                   },
+                                   {
+                                       "id":  "stonebridge_marketkeeper",
+                                       "name":  "Auntie Shao",
+                                       "occupation":  "Market keeper",
+                                       "buildingId":  "stonebridge_market",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "market_porter"
+                                                              ],
+                                       "dialogue":  "Keep your hands where I can see them and your coin where I can hear it."
+                                   },
+                                   {
+                                       "id":  "stonebridge_armorer",
+                                       "name":  "Guo Shan",
+                                       "occupation":  "Armorer",
+                                       "buildingId":  "stonebridge_armory",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  18,
+                                       "dialogue":  "Leather for the road. Steel for the ambitious."
+                                   },
+                                   {
+                                       "id":  "stonebridge_weaponsmith",
+                                       "name":  "Rin Tao",
+                                       "occupation":  "Weaponsmith",
+                                       "buildingId":  "stonebridge_weapons",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Bows for distance. Blades for those who like to be close."
+                                   },
+                                   {
+                                       "id":  "stonebridge_librarian",
+                                       "name":  "Master Wen",
+                                       "occupation":  "Librarian",
+                                       "buildingId":  "stonebridge_library",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  9,
+                                       "workEndHour":  16,
+                                       "dialogue":  "A manual is a promise. Reading it does not make you worthy."
+                                   },
+                                   {
+                                       "id":  "stonebridge_tavernkeeper",
+                                       "name":  "Sister Bai",
+                                       "occupation":  "Tavernkeeper",
+                                       "buildingId":  "stonebridge_tavern",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  10,
+                                       "workEndHour":  24,
+                                       "dialogue":  "The lantern stays lit for travelers. Mostly."
+                                   },
+                                   {
+                                       "id":  "stonebridge_resident_1",
+                                       "name":  "Hua Lin",
+                                       "occupation":  "Resident",
+                                       "buildingId":  "",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  21,
+                                       "dialogue":  "The wind sounds different before a storm."
+                                   },
+                                   {
+                                       "id":  "stonebridge_resident_2",
+                                       "name":  "Young Bo",
+                                       "occupation":  "Resident",
+                                       "buildingId":  "",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  21,
+                                       "dialogue":  "When I grow up, I am going to fly without a talisman."
+                                   },
+                                   {
+                                       "id":  "stonebridge_swordmaster",
+                                       "name":  "Swordmaster Lin",
+                                       "occupation":  "Sword Pavilion Master",
+                                       "fightingGroup":  "Cloudstep Sword Society",
+                                       "combatStyleLevels":  {
+                                                                 "sword":  4,
+                                                                 "dagger":  4
+                                                             },
+                                       "combatStyleOffers":  [
+                                                                 {
+                                                                     "styleId":  "sword",
+                                                                     "maximumRank":  4,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  60,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "sword_cleave":  60,
+                                                                                                  "sword_guard":  90
+                                                                                              }
+                                                                 },
+                                                                 {
+                                                                     "styleId":  "dagger",
+                                                                     "maximumRank":  4,
+                                                                     "trainingCurrency":  "gold",
+                                                                     "trainingCostPerHour":  2,
+                                                                     "lessonCurrency":  "gold",
+                                                                     "baseLessonCost":  60,
+                                                                     "techniqueLessonCosts":  {
+                                                                                                  "dagger_feint":  60,
+                                                                                                  "shadow_execution":  90
+                                                                                              }
+                                                                 }
+                                                             ],
+                                       "combatAiTier":  "tactical",
+                                       "realmTier":  0,
+                                       "buildingId":  "stonebridge_sword_arena",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  20,
+                                       "dialogue":  "The blade is honest only while the wrist is calm."
+                                   },
+                                   {
+                                       "id":  "stonebridge_steward",
+                                       "name":  "Steward Ru",
+                                       "occupation":  "Town Clerk",
+                                       "buildingId":  "stonebridge_town_hall",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "clerk_work",
+                                                                  "courier"
+                                                              ],
+                                       "dialogue":  "The cliff roads are never quiet for long."
+                                   },
+                                   {
+                                       "id":  "stonebridge_healer",
+                                       "name":  "Physician Gao",
+                                       "occupation":  "Physician",
+                                       "buildingId":  "stonebridge_clinic",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  7,
+                                       "workEndHour":  20,
+                                       "dialogue":  "Pay for the medicine, not the sermon."
+                                   },
+                                   {
+                                       "id":  "stonebridge_exchange_clerk",
+                                       "name":  "Clerk Su",
+                                       "occupation":  "Exchange clerk",
+                                       "buildingId":  "stonebridge_exchange",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  9,
+                                       "workEndHour":  18,
+                                       "dialogue":  "Gold in, stone out. The rate is the rate."
+                                   },
+                                   {
+                                       "id":  "stonebridge_retired_cultivator",
+                                       "name":  "Old Master Shen",
+                                       "occupation":  "Retired cultivator",
+                                       "realmTier":  1,
+                                       "buildingId":  "stonebridge_curiosity",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  10,
+                                       "workEndHour":  16,
+                                       "dialogue":  "I have one pill, one shard, and very little patience.",
+                                       "methodOffers":  [
+                                                            {
+                                                                "methodId":  "azure_breath",
+                                                                "quality":  "Common",
+                                                                "price":  150,
+                                                                "currency":  "gold",
+                                                                "minimumFavor":  10
+                                                            }
+                                                        ]
+                                   },
+                                   {
+                                       "id":  "stonebridge_patron",
+                                       "name":  "Wandering Cultivator Yue",
+                                       "occupation":  "Wandering cultivator",
+                                       "realmTier":  1,
+                                       "buildingId":  "",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  8,
+                                       "workEndHour":  20,
+                                       "offeredActivityIds":  [
+                                                                  "spirit_beast_material"
+                                                              ],
+                                       "dialogue":  "Bring me the beast\u0027s core and I will make it worth your while."
+                                   },
+                                   {
+                                       "id":  "stonebridge_dockmaster",
+                                       "name":  "Foreman Dai",
+                                       "occupation":  "Dock foreman",
+                                       "buildingId":  "stonebridge_market",
+                                       "homeId":  "cliffside_home",
+                                       "workStartHour":  6,
+                                       "workEndHour":  18,
+                                       "offeredActivityIds":  [
+                                                                  "dock_work",
+                                                                  "caravan_guard"
+                                                              ],
+                                       "dialogue":  "The wagons do not load themselves."
+                                   }
+                               ],
+                      "mapGX":  14,
+                      "mapGY":  7,
+                      "hasFormation":  true
                   }
               ]
 }

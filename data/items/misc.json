@@ -46,6 +46,28 @@
                       "value":  3000,
                       "tier":  0,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "teleport_token_azure_cloud_city",
+                      "name":  "Azure Formation Token",
+                      "category":  "treasure",
+                      "description":  "A one-use formation token attuned to Azure Cloud City.",
+                      "stackLimit":  5,
+                      "weight":  0.1,
+                      "value":  600,
+                      "tier":  2,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "teleport_token_stonebridge_city",
+                      "name":  "Stonebridge Formation Token",
+                      "category":  "treasure",
+                      "description":  "A one-use formation token attuned to Stonebridge City.",
+                      "stackLimit":  5,
+                      "weight":  0.1,
+                      "value":  400,
+                      "tier":  1,
+                      "currency":  "spirit_stones"
                   }
               ]
 }

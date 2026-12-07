@@ -467,6 +467,8 @@ struct TownDefinition {
     double ambientQi{1.0};
     std::vector<std::string> jobBoardActivityIds;
     std::unordered_map<std::string, int> travelHours;
+    // Teleport formation pad present (Phase I): paid/member/token travel.
+    bool hasFormation{false};
     int mapGX{-1};
     int mapGY{-1};
     std::vector<TownBuildingDefinition> buildings;

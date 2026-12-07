@@ -120,8 +120,8 @@ public:
     bool hasCompass() const;
     bool hasSpyglass() const;
     int butcheryTier() const;
-    static constexpr int MapGridCols = 13;
-    static constexpr int MapGridRows = 10;
+    static constexpr int MapGridCols = 25;
+    static constexpr int MapGridRows = 19;
     struct TravelMapNode {
         std::string id;
         std::string label;

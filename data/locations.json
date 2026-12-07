@@ -498,6 +498,168 @@
                           "resources":  [
 
                                         ]
+                      },
+                      {
+                          "id":  "stonebridge_fields",
+                          "name":  "Riverside Fields",
+                          "townId":  "stonebridge_city",
+                          "kind":  "fields",
+                          "ambientQi":  0.6,
+                          "elementalLean":  {
+                                                "wood":  0.5,
+                                                "life":  0.3
+                                            },
+                          "travelHours":  1,
+                          "activities":  [
+                                             "meditate",
+                                             "study",
+                                             "train",
+                                             "camp"
+                                         ],
+                          "resources":  [
+                                            {
+                                                "itemId":  "wheat_grain",
+                                                "attribute":  "insight",
+                                                "abundance":  1.2,
+                                                "toolCategory":  "farming"
+                                            },
+                                            {
+                                                "itemId":  "ember_herb",
+                                                "attribute":  "insight",
+                                                "abundance":  0.4
+                                            }
+                                        ],
+                          "travelMinutes":  20
+                      },
+                      {
+                          "id":  "stonebridge_forest",
+                          "name":  "Old Forest",
+                          "townId":  "stonebridge_city",
+                          "kind":  "forest",
+                          "ambientQi":  0.6,
+                          "elementalLean":  {
+                                                "wood":  1.0,
+                                                "life":  0.5
+                                            },
+                          "travelHours":  2,
+                          "activities":  [
+                                             "meditate",
+                                             "train",
+                                             "camp",
+                                             "woodcutting",
+                                             "herb_gathering"
+                                         ],
+                          "resources":  [
+                                            {
+                                                "itemId":  "timber",
+                                                "attribute":  "strength",
+                                                "abundance":  1.2,
+                                                "toolCategory":  "woodcutting"
+                                            },
+                                            {
+                                                "itemId":  "iron_ore",
+                                                "attribute":  "constitution",
+                                                "abundance":  0.4,
+                                                "toolCategory":  "mining",
+                                                "danger":  0.3
+                                            },
+                                            {
+                                                "itemId":  "honey",
+                                                "attribute":  "insight",
+                                                "abundance":  0.8,
+                                                "hive":  true
+                                            },
+                                            {
+                                                "itemId":  "mushroom",
+                                                "attribute":  "insight",
+                                                "abundance":  0.5
+                                            }
+                                        ],
+                          "travelMinutes":  30
+                      },
+                      {
+                          "id":  "stonebridge_riverbank",
+                          "name":  "Riverbank",
+                          "townId":  "stonebridge_city",
+                          "kind":  "riverbank",
+                          "ambientQi":  0.6,
+                          "elementalLean":  {
+                                                "water":  0.8
+                                            },
+                          "travelHours":  1,
+                          "activities":  [
+                                             "meditate",
+                                             "study",
+                                             "camp",
+                                             "fishing"
+                                         ],
+                          "resources":  [
+                                            {
+                                                "itemId":  "fresh_fish",
+                                                "attribute":  "dexterity",
+                                                "abundance":  1.0,
+                                                "toolCategory":  "fishing"
+                                            },
+                                            {
+                                                "itemId":  "spring_water",
+                                                "attribute":  "insight",
+                                                "abundance":  0.8
+                                            },
+                                            {
+                                                "itemId":  "freshwater_pearl",
+                                                "attribute":  "insight",
+                                                "abundance":  0.35
+                                            }
+                                        ],
+                          "travelMinutes":  20
+                      },
+                      {
+                          "id":  "stonebridge_garden",
+                          "name":  "Herb Garden",
+                          "townId":  "stonebridge_city",
+                          "buildingId":  "green_river_clinic",
+                          "kind":  "garden",
+                          "ambientQi":  0.6,
+                          "elementalLean":  {
+                                                "life":  0.6
+                                            },
+                          "travelHours":  0,
+                          "activities":  [
+                                             "gather"
+                                         ],
+                          "resources":  [
+                                            {
+                                                "itemId":  "ember_herb",
+                                                "attribute":  "insight",
+                                                "abundance":  0.9,
+                                                "toolCategory":  "harvesting"
+                                            },
+                                            {
+                                                "itemId":  "spirit_ginseng",
+                                                "attribute":  "insight",
+                                                "abundance":  0.4,
+                                                "toolCategory":  "harvesting"
+                                            }
+                                        ],
+                          "travelMinutes":  10
+                      },
+                      {
+                          "id":  "stonebridge_road",
+                          "name":  "Stonebridge Road",
+                          "townId":  "stonebridge_city",
+                          "kind":  "road",
+                          "ambientQi":  0.6,
+                          "elementalLean":  {
+
+                                            },
+                          "travelHours":  1,
+                          "travelMinutes":  15,
+                          "activities":  [
+                                             "camp"
+                                         ],
+                          "resources":  [
+
+                                        ]
                       }
                   ]
 }

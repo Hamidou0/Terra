@@ -368,6 +368,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         town.banditSuppressionDays = readInt(townJson, "banditSuppressionDays",
             town.banditSuppressionDays);
         town.abundanceSellScale = read(townJson, "abundanceSellScale", town.abundanceSellScale);
+        town.longRoadMaxLegMinutes = readInt(townJson, "longRoadMaxLegMinutes", town.longRoadMaxLegMinutes);
+        town.teleportPricePerDay = read(townJson, "teleportPricePerDay", town.teleportPricePerDay);
+        town.teleportMemberFactor = read(townJson, "teleportMemberFactor", town.teleportMemberFactor);
+        town.teleportPremiumFactor = read(townJson, "teleportPremiumFactor", town.teleportPremiumFactor);
         town.pulseJobBoardSize = readInt(townJson, "pulseJobBoardSize", town.pulseJobBoardSize);
         town.pulseJobBoardDays = readInt(townJson, "pulseJobBoardDays", town.pulseJobBoardDays);
         town.pulseOrganizationTaskBoardSize = readInt(townJson,

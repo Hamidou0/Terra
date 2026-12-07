@@ -1821,6 +1821,19 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 const auto result = session.execute(command);
                 session.setStatus(result.message);
             }
+            {
+                const auto* hereTown = session.towns().town(state.currentTownId);
+                if (hereTown != nullptr && hereTown->hasFormation && town.hasFormation) {
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(("Teleport##" + town.id).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::UseTeleportFormation;
+                        command.locationId = town.id;
+                        const auto result = session.execute(command);
+                        session.setStatus(result.message);
+                    }
+                }
+            }
             ImGui::EndDisabled();
             if (state.activity.active) ImGui::SameLine();
             if (state.activity.active) ImGui::TextDisabled("Stop the current activity first.");

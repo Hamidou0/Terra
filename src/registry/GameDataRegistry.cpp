@@ -808,6 +808,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             town.wealthLevel = item.value("wealthLevel", std::string{"modest"});
             town.securityLevel = item.value("securityLevel", std::string{"militia"});
             town.ambientQi = item.value("ambientQi", 1.0);
+            town.hasFormation = item.value("hasFormation", false);
             town.mapGX = item.value("mapGX", -1);
             town.mapGY = item.value("mapGY", -1);
             town.jobBoardActivityIds = stringArray(item, "jobBoardActivityIds");
@@ -1448,6 +1449,63 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         buildings_ = std::move(buildings);
         worldTemplates_ = std::move(worldTemplates);
         townTiers_ = std::move(townTiers);
+        // Generated route waystations (Phase I geography): long inter-city
+        // roads gain rest stops every legMinutes so journeys segment into
+        // travelable hops ending at a stop, never one huge lump. Stops are
+        // cumulative from the route's first town; the existing road-segment
+        // accounting handles travel in either direction.
+        {
+            std::set<std::string> locationIds;
+            for (const auto& known : locations) locationIds.insert(known.id);
+            for (const auto& town : towns) {
+                for (const auto& [destId, hours] : town.travelHours) {
+                    const TownDefinition* dest = nullptr;
+                    for (const auto& candidate : towns)
+                        if (candidate.id == destId) dest = &candidate;
+                    if (dest == nullptr) continue;
+                    // Only adjacent jurisdiction tiers gain road stops; longer
+                    // leaps chain through the intermediate seats.
+                    const auto tierIndexOf = [this](const std::string& tierId) {
+                        for (std::size_t i = 0; i < townTiers_.size(); ++i)
+                            if (townTiers_[i].id == tierId) return static_cast<int>(i);
+                        return -1;
+                    };
+                    const int fromTier = tierIndexOf(town.tierId);
+                    const int toTier = tierIndexOf(dest->tierId);
+                    if (fromTier < 0 || toTier < 0 ||
+                        std::abs(fromTier - toTier) != 1)
+                        continue;
+                    // Both directions get their own stop set (locations are
+                    // scoped to their origin town for travel listing).
+                    const TownDefinition& from = town;
+                    const TownDefinition& to = *dest;
+                    const int totalMinutes = hours * 60;
+                    if (totalMinutes <= 2880) continue;
+                    const int legMinutes = totalMinutes <= 200 * 60 ? 1440 : 7200;
+                    int stopIndex = 0;
+                    for (int cumulative = legMinutes; cumulative < totalMinutes;
+                         cumulative += legMinutes) {
+                        ++stopIndex;
+                        LocationDefinition stop;
+                        stop.id = "way_" + from.id + "_" + to.id + "_" +
+                            std::to_string(stopIndex);
+                        if (locationIds.contains(stop.id)) continue;
+                        stop.name = "Milepost " + std::to_string(stopIndex) + " Resthouse";
+                        stop.townId = from.id;
+                        stop.kind = "waystation";
+                        stop.ambientQi = from.ambientQi +
+                            (to.ambientQi - from.ambientQi) *
+                                (static_cast<double>(cumulative) / totalMinutes);
+                        stop.travelMinutes = cumulative;
+                        stop.travelHours = cumulative / 60;
+                        stop.routeToTownId = to.id;
+                        stop.activities = {"camp"};
+                        locations.push_back(std::move(stop));
+                        locationIds.insert(stop.id);
+                    }
+                }
+            }
+        }
         towns_ = std::move(towns);
         locations_ = std::move(locations);
         quests_ = std::move(quests);

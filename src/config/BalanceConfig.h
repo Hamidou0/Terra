@@ -274,6 +274,13 @@ struct TownBalance {
     double scarcityPriceScale{0.50};
     int banditSuppressionDays{6};
     double abundanceSellScale{0.30};
+    // Longest single stretch of road walkable in one command (Phase I
+    // geography); longer journeys hop between waystation stops.
+    int longRoadMaxLegMinutes{7200};
+    // Teleport formation pricing (spirit stones per road-day of distance).
+    double teleportPricePerDay{25.0};
+    double teleportMemberFactor{0.5};
+    double teleportPremiumFactor{2.0};
 };
 
 struct EquipmentBalance {
