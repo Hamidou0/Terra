@@ -1353,6 +1353,45 @@
                           "tier":  0,
                           "rarity":  "common",
                           "knowledgeListId":  "basic_beasts"
+                      },
+                      {
+                          "id":  "mushroom",
+                          "name":  "Mushroom",
+                          "category":  "fungus",
+                          "description":  "A savory forest mushroom.",
+                          "composition":  {
+                                              "plant":  0.7,
+                                              "spirit":  0.2,
+                                              "water":  0.1
+                                          },
+                          "traits":  {
+                                         "tonic":  1.5,
+                                         "spiritualDensity":  0.9
+                                     },
+                          "quality":  {
+                                          "grade":  "C",
+                                          "purity":  0.8,
+                                          "maturity":  0.85,
+                                          "contamination":  0.05,
+                                          "moisture":  0.4,
+                                          "damage":  0.02,
+                                          "structuralIntegrity":  0.85,
+                                          "spiritualCoherence":  0.7
+                                      },
+                          "potency":  1.6,
+                          "spiritualDensity":  0.9,
+                          "mass":  0.1,
+                          "unit":  "piece",
+                          "tags":  [
+                                       "herb",
+                                       "edible"
+                                   ],
+                          "roles":  [
+                                        "medicinalIngredient"
+                                    ],
+                          "tier":  0,
+                          "rarity":  "common",
+                          "knowledgeListId":  "basic_plants"
                       }
                   ]
 }

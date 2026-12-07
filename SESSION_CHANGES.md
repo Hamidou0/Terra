@@ -1066,3 +1066,7 @@ This file records the changes made during the current implementation session so 
 
 - River turtles, vipers, and wild ducks join the huntable roster (riverbank look-fors now work), and clams at riverbank/spring nodes yield freshwater and spirit pearls.
 - Turtle shells, venom glands, pearls, and duck feathers are tiered crafting materials feeding three new schematics: Antidote Pill, Pearl Qi Pill, and the Shellplate Vest.
+
+## 123. Preserves & spice cooking (field-gear run G4)
+
+- Salted venison and smoked fish preserve catches with hearty buffs; spiced boar stew and mushroom omelettes extend the cooking tree, with mushrooms forageable in forests. Completes the hunt → cook → buff loop alongside husbandry produce.

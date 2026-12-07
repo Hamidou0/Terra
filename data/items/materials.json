@@ -532,6 +532,17 @@
                       "value":  8,
                       "tier":  0,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "mushroom",
+                      "name":  "Mushroom",
+                      "category":  "ingredient",
+                      "description":  "A savory forest mushroom.",
+                      "stackLimit":  20,
+                      "weight":  0.1,
+                      "value":  6,
+                      "tier":  0,
+                      "currency":  "gold"
                   }
               ]
 }

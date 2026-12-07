@@ -3897,6 +3897,76 @@ int main() {
             check(shellplate.valid, "shellplate vest schematic evaluates with turtle shell");
         }
 
+        // Preserves & spice: salted venison buff, mushroom foraging, spiced stew.
+        {
+            terra::app::GameSession preserveSession(data, fixture.items, fixture.balance);
+            preserveSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 10061));
+            preserveSession.state().currentLocationId = "green_river_forest";
+            preserveSession.character().cookingExperience = 120.0;
+            check(addItemToCharacter(preserveSession.character(), "tinderbox", 1),
+                "preserve test tinderbox packed");
+            check(addItemToCharacter(preserveSession.character(), "venison", 1),
+                "venison packed");
+            check(addItemToCharacter(preserveSession.character(), "salt", 1),
+                "salt packed");
+            terra::core::Command cookSalted;
+            cookSalted.type = terra::core::CommandType::CookRecipe;
+            cookSalted.targetId = "cook_salted_venison";
+            check(preserveSession.execute(cookSalted).success &&
+                    preserveSession.character().inventory.stackFor("salted_venison") != nullptr,
+                "salted venison cooks at the campfire");
+            terra::core::Command eatSalted;
+            eatSalted.type = terra::core::CommandType::Eat;
+            eatSalted.targetId = "salted_venison";
+            check(preserveSession.execute(eatSalted).success &&
+                    std::any_of(preserveSession.character().activeBuffs.begin(),
+                        preserveSession.character().activeBuffs.end(),
+                        [](const terra::core::BuffState& buff) {
+                            return buff.id == "hearty_meal" &&
+                                buff.sleepRecoveryBonus > 0.25;
+                        }),
+                "salted venison grants a sleep-recovery buff");
+            bool mushroomFound = false;
+            {
+                std::string error;
+                if (preserveSession.activities().start(preserveSession.state().activity,
+                        preserveSession.character(), terra::core::ActivityKind::Gather,
+                        "green_river_forest|mushroom", 24, error)) {
+                    for (int hour = 0; hour < 24 && !mushroomFound; ++hour) {
+                        preserveSession.activities().advanceHour(
+                            preserveSession.character(), preserveSession.state().activity,
+                            0.35, 1.0);
+                        mushroomFound = preserveSession.character().inventory
+                            .stackFor("mushroom") != nullptr;
+                    }
+                }
+                preserveSession.state().activity = {};
+            }
+            check(mushroomFound, "mushrooms can be foraged in the forest");
+            check(addItemToCharacter(preserveSession.character(), "boar_meat", 1),
+                "boar meat packed");
+            check(addItemToCharacter(preserveSession.character(), "spice_blend", 1),
+                "spice blend packed");
+            terra::core::Command cookStew;
+            cookStew.type = terra::core::CommandType::CookRecipe;
+            cookStew.targetId = "cook_spiced_stew";
+            check(preserveSession.execute(cookStew).success &&
+                    preserveSession.character().inventory
+                        .stackFor("spiced_boar_stew") != nullptr,
+                "spiced boar stew cooks");
+            terra::core::Command eatStew;
+            eatStew.type = terra::core::CommandType::Eat;
+            eatStew.targetId = "spiced_boar_stew";
+            check(preserveSession.execute(eatStew).success &&
+                    std::any_of(preserveSession.character().activeBuffs.begin(),
+                        preserveSession.character().activeBuffs.end(),
+                        [](const terra::core::BuffState& buff) {
+                            return buff.id == "hearty_stew";
+                        }),
+                "spiced stew grants the hearty stew buff");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {

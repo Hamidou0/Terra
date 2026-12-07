@@ -463,6 +463,54 @@
                       "tier":  0,
                       "hungerReduction":  30,
                       "currency":  "gold"
+                  },
+                  {
+                      "id":  "salted_venison",
+                      "name":  "Salted Venison",
+                      "category":  "food",
+                      "description":  "Salt-cured venison that keeps its strength.",
+                      "stackLimit":  10,
+                      "weight":  0.4,
+                      "value":  20,
+                      "tier":  0,
+                      "hungerReduction":  50,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "smoked_fish",
+                      "name":  "Smoked Fish",
+                      "category":  "food",
+                      "description":  "Slow-smoked fish, filling and durable.",
+                      "stackLimit":  10,
+                      "weight":  0.3,
+                      "value":  14,
+                      "tier":  0,
+                      "hungerReduction":  42,
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "spiced_boar_stew",
+                      "name":  "Spiced Boar Stew",
+                      "category":  "food",
+                      "description":  "A fiery wilderness stew.",
+                      "stackLimit":  10,
+                      "weight":  0.6,
+                      "value":  34,
+                      "tier":  1,
+                      "hungerReduction":  58,
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "mushroom_omelette",
+                      "name":  "Mushroom Omelette",
+                      "category":  "food",
+                      "description":  "Eggs folded with forest mushrooms.",
+                      "stackLimit":  10,
+                      "weight":  0.4,
+                      "value":  18,
+                      "tier":  0,
+                      "hungerReduction":  44,
+                      "currency":  "gold"
                   }
               ]
 }

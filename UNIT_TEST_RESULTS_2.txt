@@ -157,3 +157,9 @@ UPDATE - 2026-12-06 (next-run complete: Step 0 + P0/P1/C0/P3/X1-X4/P5)
 Build: cmake --build --preset windows-msvc-debug -- /m:1  -> SUCCESS
 Tests: .\build\Debug\TerraTests.exe -> All 2462 Terra domain checks passed
 CTest: 1/1 passed. Launch sanity: TerraRPG.exe starts and runs.
+
+UPDATE - 2026-12-06 (field-gear run R1 + G1-G4 complete)
+---------------------------------------------------------
+Build: cmake --build --preset windows-msvc-debug -- /m:1  -> SUCCESS
+Tests: .\build\Debug\TerraTests.exe -> All 2559 Terra domain checks passed
+CTest: 1/1 passed. Launch sanity: TerraRPG.exe starts and runs.

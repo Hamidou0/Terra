@@ -245,6 +245,92 @@
                                            "quantity":  1
                                        }
                                    ]
+                    },
+                    {
+                        "id":  "cook_salted_venison",
+                        "name":  "Salted Venison",
+                        "outputItemId":  "salted_venison",
+                        "outputQty":  1,
+                        "minutes":  15,
+                        "station":  "any",
+                        "requiredCookingLevel":  1,
+                        "buffId":  "hearty_meal",
+                        "buffHours":  4,
+                        "sleepRecoveryBonus":  0.3,
+                        "inputs":  [
+                                       {
+                                           "itemId":  "venison",
+                                           "quantity":  1
+                                       },
+                                       {
+                                           "itemId":  "salt",
+                                           "quantity":  1
+                                       }
+                                   ]
+                    },
+                    {
+                        "id":  "cook_smoked_fish",
+                        "name":  "Smoked Fish",
+                        "outputItemId":  "smoked_fish",
+                        "outputQty":  1,
+                        "minutes":  20,
+                        "station":  "any",
+                        "requiredCookingLevel":  1,
+                        "inputs":  [
+                                       {
+                                           "itemId":  "fresh_fish",
+                                           "quantity":  1
+                                       },
+                                       {
+                                           "itemId":  "salt",
+                                           "quantity":  1
+                                       }
+                                   ]
+                    },
+                    {
+                        "id":  "cook_spiced_stew",
+                        "name":  "Spiced Boar Stew",
+                        "outputItemId":  "spiced_boar_stew",
+                        "outputQty":  1,
+                        "minutes":  35,
+                        "station":  "any",
+                        "requiredCookingLevel":  1,
+                        "buffId":  "hearty_stew",
+                        "buffHours":  3,
+                        "sleepRecoveryBonus":  0.3,
+                        "hungerRateMultiplier":  0.9,
+                        "inputs":  [
+                                       {
+                                           "itemId":  "boar_meat",
+                                           "quantity":  1
+                                       },
+                                       {
+                                           "itemId":  "spice_blend",
+                                           "quantity":  1
+                                       }
+                                   ]
+                    },
+                    {
+                        "id":  "cook_mushroom_omelette",
+                        "name":  "Mushroom Omelette",
+                        "outputItemId":  "mushroom_omelette",
+                        "outputQty":  1,
+                        "minutes":  15,
+                        "station":  "any",
+                        "requiredCookingLevel":  1,
+                        "buffId":  "swift_meal",
+                        "buffHours":  1,
+                        "hungerRateMultiplier":  0.7,
+                        "inputs":  [
+                                       {
+                                           "itemId":  "egg",
+                                           "quantity":  1
+                                       },
+                                       {
+                                           "itemId":  "mushroom",
+                                           "quantity":  2
+                                       }
+                                   ]
                     }
                 ]
 }

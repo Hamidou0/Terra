@@ -70,6 +70,11 @@
                                                 "attribute":  "insight",
                                                 "abundance":  0.8,
                                                 "hive":  true
+                                            },
+                                            {
+                                                "itemId":  "mushroom",
+                                                "attribute":  "insight",
+                                                "abundance":  0.5
                                             }
                                         ],
                           "travelMinutes":  30
@@ -323,6 +328,11 @@
                                                 "attribute":  "dexterity",
                                                 "abundance":  0.2,
                                                 "danger":  0.8
+                                            },
+                                            {
+                                                "itemId":  "mushroom",
+                                                "attribute":  "insight",
+                                                "abundance":  0.5
                                             }
                                         ],
                           "travelMinutes":  45
