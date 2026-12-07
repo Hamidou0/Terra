@@ -1109,3 +1109,9 @@ This file records the changes made during the current implementation session so 
 - Characters carry explicit Law/Edict comprehension tracks (0–100 per element), grown by cultivating aligned methods and by enduring tribulation phases/major breakthroughs; the tracks feed the existing law-comprehension breakthrough factor.
 - Realms from Deity Transformation onward declare per-law comprehension requirements in `realms.json` (validated at load); `attemptBreakthrough` blocks entry with a named-law message until met. Spatial Tempering additionally requires five-element harmonization (earth/water/fire/metal/wood affinities at or above the balance floor).
 - Save schema v28 persists law comprehension tracks.
+
+## 130. Society: families, marriage, wills (remaining-tracker run phase F)
+
+- NPCs carry spouse/parent links and an optional bounded daily goal; the player character carries spouse, child ids, and will allocations (save v29).
+- The town pulse now marries unpaired adults monthly (seeded), assigns hybrid goals to named NPCs by occupation (teach/serve/guard/cultivate/work — cultivators with the goal progress faster in daily simulation), and births prefer real couples: married pairs and the player's own family produce children via parent-profile inheritance with recorded mother/father ids and shared family id.
+- New `MarryNpc` and `WriteWill` commands; the Society sheet tab shows spouse/children and will controls. Heir succession honors the will: the highest-allocation eligible heir is chosen and inherits that percentage (default half).

@@ -4320,8 +4320,111 @@ int main() {
             for (const auto& [lawId, value] : student.lawComprehension)
                 if (value > 0.0) anyLawGrew = true;
             check(anyLawGrew, "passive cultivation grows preferred law comprehension");
-            check(terra::systems::SaveManager::SchemaVersion == 28,
-                "save schema advanced to 28 for law comprehension");
+            check(terra::systems::SaveManager::SchemaVersion >= 28,
+                "save schema covers law comprehension");
+        }
+
+        // Society (phase F): marriages, goals, couple births, wills, heirs.
+        {
+            terra::app::GameSession familySession(data, fixture.items, fixture.balance);
+            familySession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 15001));
+            familySession.setSavePath(
+                (std::filesystem::temp_directory_path() / "terra_family_save.json").string());
+            std::string spouseCandidate;
+            for (const auto& npc : familySession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town" &&
+                    npc.spouseId.empty() && npc.character.age >= 18) {
+                    spouseCandidate = npc.persistentId;
+                    break;
+                }
+            }
+            check(!spouseCandidate.empty(), "an unmarried adult townsfolk exists");
+            terra::core::Command marry;
+            marry.type = terra::core::CommandType::MarryNpc;
+            marry.targetId = spouseCandidate;
+            check(familySession.execute(marry).success &&
+                    familySession.character().spouseId == spouseCandidate &&
+                    !familySession.character().familyId.empty(),
+                "player marries a townsfolk and joins a household");
+            {
+                bool mutual = false;
+                for (const auto& npc : familySession.state().world.npcs)
+                    if (npc.persistentId == spouseCandidate)
+                        mutual = npc.spouseId == "player";
+                check(mutual, "marriage links are mutual");
+            }
+            terra::core::Command will;
+            will.type = terra::core::CommandType::WriteWill;
+            will.targetId = spouseCandidate;
+            will.amount = 75.0;
+            check(familySession.execute(will).success &&
+                    familySession.character().willPercent[spouseCandidate] == 75,
+                "will allocates 75 percent to the spouse-heir");
+            familySession.character().goldCoins = 1000;
+            check(familySession.handleLethalDeath("old age") &&
+                    familySession.state().pendingHeirId == spouseCandidate,
+                "the will names the spouse as heir");
+            check(familySession.continueAsHeir() &&
+                    familySession.character().goldCoins == 750,
+                "heir receives the will's share of the estate");
+            // Pulse marriages and bounded goals on a fresh world.
+            terra::app::GameSession pulseFamily(data, fixture.items, fixture.balance);
+            pulseFamily.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 15002));
+            pulseFamily.state().world.day = 6;
+            {
+                terra::core::Command passDay;
+                passDay.type = terra::core::CommandType::AdvanceDay;
+                pulseFamily.execute(passDay);
+            }
+            bool anyMarried = false;
+            bool anyGoal = false;
+            int marriedCount = 0;
+            int goalCount = 0;
+            int adultSingles = 0;
+            for (const auto& npc : pulseFamily.state().world.npcs) {
+                if (!npc.spouseId.empty() && npc.spouseId != "player") { anyMarried = true; ++marriedCount; }
+                if (npc.goal == "teach" || npc.goal == "serve" || npc.goal == "guard" ||
+                    npc.goal == "cultivate" || npc.goal == "work") { anyGoal = true; ++goalCount; }
+                if (npc.alive && npc.character.age >= 16 && npc.character.age < 60) ++adultSingles;
+            }
+            check(anyMarried, "townsfolk marry on the monthly pulse (day=" +
+                std::to_string(pulseFamily.state().world.day) + " married=" +
+                std::to_string(marriedCount) + " adults=" + std::to_string(adultSingles) + ")");
+            check(anyGoal, "named npcs carry bounded daily goals (goals=" +
+                std::to_string(goalCount) + ")");
+            // Couple birth with real parentage.
+            terra::app::GameSession birthSession(data, fixture.items, fixture.balance);
+            birthSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 15003));
+            std::vector<std::string> coupleIds;
+            for (auto& npc : birthSession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    npc.character.age = 25;
+                    coupleIds.push_back(npc.persistentId);
+                    if (coupleIds.size() == 2) break;
+                }
+            }
+            check(coupleIds.size() == 2, "couple candidates found");
+            for (auto& npc : birthSession.state().world.npcs) {
+                if (npc.persistentId == coupleIds[0]) npc.spouseId = coupleIds[1];
+                if (npc.persistentId == coupleIds[1]) npc.spouseId = coupleIds[0];
+            }
+            birthSession.state().world.day = 14;
+            {
+                terra::core::Command passDay;
+                passDay.type = terra::core::CommandType::AdvanceDay;
+                birthSession.execute(passDay);
+            }
+            bool coupleChild = false;
+            for (const auto& npc : birthSession.state().world.npcs) {
+                if (npc.motherId == coupleIds[0] && npc.fatherId == coupleIds[1])
+                    coupleChild = true;
+            }
+            check(coupleChild, "married couples bear children with recorded parentage");
+            check(terra::systems::SaveManager::SchemaVersion == 29,
+                "save schema advanced to 29 for families");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

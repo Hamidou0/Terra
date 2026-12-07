@@ -1529,6 +1529,71 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::MarryNpc: {
+            auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.targetId;
+                });
+            if (npcIt == state_.world.npcs.end() || !npcIt->alive) {
+                result.message = "That person cannot be found.";
+                return result;
+            }
+            if (npcIt->settlementId != state_.currentTownId) {
+                result.message = npcIt->character.name + " lives in another town.";
+                return result;
+            }
+            if (character().age < balance_.character.marriageAge ||
+                npcIt->character.age < balance_.character.marriageAge) {
+                result.message = "Both partners must reach marriageable age.";
+                return result;
+            }
+            if (!character().spouseId.empty() || !npcIt->spouseId.empty()) {
+                result.message = "One of you is already married.";
+                return result;
+            }
+            character().spouseId = npcIt->persistentId;
+            npcIt->spouseId = "player";
+            if (character().familyId.empty())
+                character().familyId = npcIt->character.familyId.empty()
+                    ? "family_" + npcIt->persistentId : npcIt->character.familyId;
+            if (npcIt->character.familyId.empty())
+                npcIt->character.familyId = character().familyId;
+            result.success = true;
+            result.message = "You and " + npcIt->character.name + " are married, joining the " +
+                character().familyId + " household.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::WriteWill: {
+            const int percent = std::clamp(static_cast<int>(command.amount), 0, 100);
+            auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.targetId;
+                });
+            const bool isChild = std::find(character().childIds.begin(),
+                character().childIds.end(), command.targetId) != character().childIds.end();
+            const bool isSpouse = character().spouseId == command.targetId;
+            const bool isFamily = npcIt != state_.world.npcs.end() && npcIt->alive &&
+                !character().familyId.empty() &&
+                npcIt->character.familyId == character().familyId;
+            if (npcIt == state_.world.npcs.end() || !npcIt->alive ||
+                (!isChild && !isSpouse && !isFamily)) {
+                result.message = "Only your spouse, children, or family may inherit by will.";
+                return result;
+            }
+            if (percent <= 0) character().willPercent.erase(command.targetId);
+            else character().willPercent[command.targetId] = percent;
+            int total = 0;
+            for (const auto& [heirId, pct] : character().willPercent) { (void)heirId; total += pct; }
+            result.success = true;
+            result.message = percent <= 0
+                ? "Removed " + npcIt->character.name + " from your will."
+                : "Your will leaves " + std::to_string(percent) + "% to " +
+                    npcIt->character.name + " (allocations total " +
+                    std::to_string(total) + "%).";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::BuyLivestock: {
             const auto* animal = data_.animal(command.targetId);
             const auto ownedIt = state_.ownedProperties.find(command.actorId);
@@ -4731,6 +4796,19 @@ void GameSession::setSaveSlot(int slot) {
 }
 
 const core::Npc* GameSession::findHeirNpc() const {
+    // A written will names the heir: highest allocation wins.
+    const core::Npc* willed = nullptr;
+    int bestPercent = 0;
+    for (const auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.character.age < balance_.character.marriageAge) continue;
+        const auto allocation = state_.character.willPercent.find(npc.persistentId);
+        if (allocation != state_.character.willPercent.end() &&
+            allocation->second > bestPercent) {
+            bestPercent = allocation->second;
+            willed = &npc;
+        }
+    }
+    if (willed != nullptr) return willed;
     if (state_.character.familyId.empty()) return nullptr;
     const core::Npc* best = nullptr;
     for (const auto& npc : state_.world.npcs) {
@@ -4778,9 +4856,14 @@ bool GameSession::continueAsHeir() {
         heir.lifeStage = "adult";
     }
     heir.injuries.clear();
-    heir.goldCoins = std::max(0, deceased.goldCoins / 2);
-    heir.spiritStones = std::max(0, deceased.spiritStones / 2);
-    heir.fame = std::max(0, deceased.fame / 2);
+    // A written will sets the heir's share; the default first-form split is half.
+    int sharePercent = 50;
+    if (const auto allocation = deceased.willPercent.find(state_.pendingHeirId);
+        allocation != deceased.willPercent.end())
+        sharePercent = std::clamp(allocation->second, 0, 100);
+    heir.goldCoins = std::max(0, deceased.goldCoins * sharePercent / 100);
+    heir.spiritStones = std::max(0, deceased.spiritStones * sharePercent / 100);
+    heir.fame = std::max(0, deceased.fame * sharePercent / 100);
     heir.notoriety = deceased.notoriety;
     const std::string heirName = heir.name;
     state_.character = std::move(heir);

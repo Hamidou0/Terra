@@ -30,6 +30,12 @@ struct Npc {
     int workEndHour{20};
     std::string currentLocationId;
     std::string lifeStage{"adult"};
+    // Family links (Phase F): spouse ("player" for the player character),
+    // parents by persistent id, and a bounded daily goal for named NPCs.
+    std::string spouseId;
+    std::string fatherId;
+    std::string motherId;
+    std::string goal;
     int elapsedDaysInYear{0};
     std::vector<std::string> rememberedEvents;
     bool detailedSimulation{false};

@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV28ToV29(json& root) {
+    // Version 29 adds family links (spouse/parents/goals on NPCs, spouse/
+    // children/will on characters). Parsing defaults them empty.
+    (void)root;
+}
+
 void migrateV27ToV28(json& root) {
     // Version 28 adds law comprehension tracks. Parsing defaults an absent
     // map to empty for older saves.
@@ -506,6 +512,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 25: migrateV25ToV26(root); break;
             case 26: migrateV26ToV27(root); break;
             case 27: migrateV27ToV28(root); break;
+            case 28: migrateV28ToV29(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1233,6 +1240,8 @@ json toJson(const core::Character& character) {
         {"divineSenseCurrent", character.divineSense.current},
         {"divineSenseMaximum", character.divineSense.maximum},
         {"currentPhysicalStamina", character.currentPhysicalStamina},
+        {"spouseId", character.spouseId}, {"childIds", character.childIds},
+        {"willPercent", character.willPercent},
         {"combatStyles", combatStyles},
         {"injuries", injuries},
         {"ailments", ailments},
@@ -1395,6 +1404,12 @@ core::Character characterFromJson(const json& source) {
     character.divineSense.current = source.value("divineSenseCurrent", 10.0);
     character.divineSense.maximum = source.value("divineSenseMaximum", 10.0);
     character.currentPhysicalStamina = source.value("currentPhysicalStamina", -1.0);
+    character.spouseId = source.value("spouseId", std::string{});
+    if (source.contains("childIds"))
+        character.childIds = source.at("childIds").get<std::vector<std::string>>();
+    if (source.contains("willPercent"))
+        character.willPercent =
+            source.at("willPercent").get<std::unordered_map<std::string, int>>();
     if (source.contains("combatStyles")) {
         for (const auto& [id, styleJson] : source.at("combatStyles").items()) {
             core::CombatStyleState style;
@@ -1433,6 +1448,8 @@ json toJson(const core::Npc& npc) {
             {"lifeStage", npc.lifeStage},
             {"elapsedDaysInYear", npc.elapsedDaysInYear}, {"rememberedEvents", npc.rememberedEvents},
             {"detailedSimulation", npc.detailedSimulation}, {"alive", npc.alive},
+            {"spouseId", npc.spouseId}, {"fatherId", npc.fatherId},
+            {"motherId", npc.motherId}, {"goal", npc.goal},
             {"character", toJson(npc.character)}};
 }
 
@@ -1467,6 +1484,10 @@ core::Npc npcFromJson(const json& source) {
         npc.rememberedEvents = source.at("rememberedEvents").get<std::vector<std::string>>();
     npc.detailedSimulation = source.value("detailedSimulation", false);
     npc.alive = source.value("alive", true);
+    npc.spouseId = source.value("spouseId", std::string{});
+    npc.fatherId = source.value("fatherId", std::string{});
+    npc.motherId = source.value("motherId", std::string{});
+    npc.goal = source.value("goal", std::string{});
     if (source.contains("character")) npc.character = characterFromJson(source.at("character"));
     return npc;
 }

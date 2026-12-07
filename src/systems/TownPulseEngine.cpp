@@ -179,6 +179,56 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
                 messages.push_back(npc.character.name + " has died of old age.");
         }
     }
+    // Hybrid goals (Phase F): named NPCs carry one bounded daily goal,
+    // assigned deterministically from occupation and identity.
+    for (auto& npc : state.world.npcs) {
+        if (!npc.alive || !npc.goal.empty() ||
+            npc.persistentId.rfind("born_", 0) == 0)
+            continue;
+        const std::string& occ = npc.occupation;
+        const auto has = [&occ](const char* needle) {
+            return occ.find(needle) != std::string::npos;
+        };
+        if (!npc.fightingGroup.empty() || has("Trainer") || has("Master"))
+            npc.goal = "teach";
+        else if (has("Healer") || has("Physician") || has("Herbalist"))
+            npc.goal = "serve";
+        else if (has("Guard") || has("Captain"))
+            npc.goal = "guard";
+        else if (npc.realmTier >= 2)
+            npc.goal = "cultivate";
+        else
+            npc.goal = "work";
+    }
+    // Marriages: unpaired adults wed on a monthly cadence (seeded).
+    if (day > 0 && day % 30 == 7) {
+        for (const auto& town : data_.towns()) {
+            std::vector<core::Npc*> singles;
+            for (auto& npc : state.world.npcs)
+                if (npc.alive && npc.settlementId == town.id && npc.spouseId.empty() &&
+                    npc.character.age >= balance_.character.marriageAge &&
+                    npc.character.age < 60)
+                    singles.push_back(&npc);
+            if (singles.size() < 2) continue;
+            auto rng = rngFor(day, town.id, 31);
+            std::shuffle(singles.begin(), singles.end(), rng);
+            for (std::size_t i = 0; i + 1 < singles.size(); i += 2) {
+                core::Npc* first = singles[i];
+                core::Npc* second = singles[i + 1];
+                first->spouseId = second->persistentId;
+                second->spouseId = first->persistentId;
+                if (first->character.familyId.empty())
+                    first->character.familyId = second->character.familyId.empty()
+                        ? "family_" + first->persistentId
+                        : second->character.familyId;
+                if (second->character.familyId.empty())
+                    second->character.familyId = first->character.familyId;
+                if (town.id == state.currentTownId)
+                    messages.push_back(first->character.name + " and " +
+                        second->character.name + " were married in " + town.name + ".");
+            }
+        }
+    }
     if (day > 0 && day % 30 == 0) {
         const auto& towns = data_.towns();
         for (std::size_t townIndex = 0; townIndex < towns.size(); ++townIndex) {
@@ -215,13 +265,79 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             const long long cap = town.population / 1000 + 16;
             if (aliveCount >= cap) continue;
             CharacterGenerator generator(data_, items_, balance_);
-            auto child = generator.generate("human", "common_human",
-                data_.backgrounds().front().id,
-                static_cast<unsigned>(day * 100 + static_cast<long long>(townIndex) * 7 + 3));
+            const auto profileOf = [](const core::Character& parent) {
+                core::ParentProfile profile;
+                profile.record.name = parent.name;
+                profile.record.raceId = parent.raceId;
+                profile.record.raceName = parent.raceName;
+                profile.record.subraceId = parent.subraceId;
+                profile.record.subraceName = parent.subraceName;
+                for (const auto& [attrId, attr] : parent.attributes)
+                    profile.attributeGrades[attrId] = attr.potentialGrade;
+                profile.spiritualRootGrade = parent.spiritualRoot.grade;
+                return profile;
+            };
+            // Prefer a real couple (the player's family first, then any
+            // married pair here); fall back to a foundling generation.
+            const core::Character* motherChar = nullptr;
+            const core::Character* fatherChar = nullptr;
+            std::string motherId;
+            std::string fatherId;
+            const auto eligibleAge = [](int age) { return age >= 18 && age <= 45; };
+            if (town.id == state.currentTownId && !state.character.spouseId.empty() &&
+                eligibleAge(state.character.age)) {
+                for (const auto& npc : state.world.npcs) {
+                    if (npc.persistentId == state.character.spouseId && npc.alive &&
+                        eligibleAge(npc.character.age)) {
+                        motherChar = &npc.character;
+                        motherId = npc.persistentId;
+                        fatherChar = &state.character;
+                        fatherId = "player";
+                        break;
+                    }
+                }
+            }
+            if (motherChar == nullptr) {
+                for (const auto& npc : state.world.npcs) {
+                    if (!npc.alive || npc.settlementId != town.id ||
+                        npc.spouseId.empty() || npc.spouseId == "player" ||
+                        !eligibleAge(npc.character.age))
+                        continue;
+                    const auto partner = std::find_if(state.world.npcs.begin(),
+                        state.world.npcs.end(), [&npc](const core::Npc& entry) {
+                            return entry.persistentId == npc.spouseId;
+                        });
+                    if (partner == state.world.npcs.end() || !partner->alive ||
+                        !eligibleAge(partner->character.age))
+                        continue;
+                    motherChar = &npc.character;
+                    motherId = npc.persistentId;
+                    fatherChar = &partner->character;
+                    fatherId = partner->persistentId;
+                    break;
+                }
+            }
+            core::Character child;
+            const unsigned seed = static_cast<unsigned>(
+                day * 100 + static_cast<long long>(townIndex) * 7 + 3);
+            if (motherChar != nullptr && fatherChar != nullptr) {
+                child = generator.generateFromParents(profileOf(*motherChar),
+                    profileOf(*fatherChar), data_.backgrounds().front().id,
+                    static_cast<int>(seed));
+                child.familyId = motherChar->familyId.empty()
+                    ? fatherChar->familyId : motherChar->familyId;
+            } else {
+                child = generator.generate("human", "common_human",
+                    data_.backgrounds().front().id, seed);
+            }
             child.age = 0;
             child.lifeStage = "child";
             core::Npc newborn;
             newborn.persistentId = "born_" + town.id + "_" + std::to_string(day);
+            newborn.motherId = motherId;
+            newborn.fatherId = fatherId;
+            if (fatherId == "player")
+                state.character.childIds.push_back(newborn.persistentId);
             newborn.character = std::move(child);
             newborn.settlementId = town.id;
             newborn.occupation = "Child";

@@ -864,6 +864,40 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     membership.service, membership.reputation, membership.contribution, membership.loyalty);
             }
             ImGui::Separator();
+            ImGui::Text("Family");
+            {
+                const auto npcName = [&session](const std::string& persistentId) {
+                    for (const auto& npc : session.state().world.npcs)
+                        if (npc.persistentId == persistentId) return npc.character.name;
+                    return persistentId;
+                };
+                if (character.spouseId.empty())
+                    ImGui::TextDisabled("Unmarried. Marry a townsfolk from the World screen people panel interaction flows (coming with NPC interaction).");
+                else
+                    ImGui::Text("Spouse: %s", npcName(character.spouseId).c_str());
+                if (character.childIds.empty()) {
+                    ImGui::TextDisabled("No children recorded.");
+                } else {
+                    for (const auto& childId : character.childIds) {
+                        const auto willIt = character.willPercent.find(childId);
+                        ImGui::Text("Child: %s%s", npcName(childId).c_str(),
+                            willIt == character.willPercent.end() ? "" :
+                                (" (will: " + std::to_string(willIt->second) + "%)").c_str());
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton(willIt == character.willPercent.end()
+                                ? "Leave 50% in will" : "Remove from will"))
+                        {
+                            core::Command command;
+                            command.type = core::CommandType::WriteWill;
+                            command.targetId = childId;
+                            command.amount = willIt == character.willPercent.end() ? 50.0 : 0.0;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                    }
+                }
+            }
+            ImGui::Separator();
             ImGui::Text("Known techniques");
             for (const auto& skillId : character.learnedCombatSkills) {
                 const auto* technique = data.technique(skillId);

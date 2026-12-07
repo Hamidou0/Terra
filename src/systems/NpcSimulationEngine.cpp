@@ -28,6 +28,9 @@ void NpcSimulationEngine::advanceDay(terra::core::WorldSimulation& world) {
         if (canCultivate) {
             if (npc.detailedSimulation) npc.character.cultivation.breakthroughProgress += 0.0001;
             else npc.character.cultivation.breakthroughProgress += 0.00002;
+            // Hybrid goals: cultivators pursuing the goal progress faster.
+            if (npc.goal == "cultivate")
+                npc.character.cultivation.breakthroughProgress += 0.00005;
         }
     }
 }
