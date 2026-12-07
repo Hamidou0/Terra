@@ -1189,35 +1189,10 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
             ImGui::SameLine();
             if (ImGui::SmallButton("Talk##npc"))
                 session.setStatus(session.talkToNpc(npc.persistentId, talkTopics[talkIndex]));
-            static int giftIndex = 0;
-            std::vector<std::string> giftIds;
-            std::vector<std::string> giftNames;
-            for (const auto& stack : session.character().inventory.stacks) {
-                if (stack.quantity <= 0) continue;
-                if (std::find(giftIds.begin(), giftIds.end(), stack.itemId) != giftIds.end())
-                    continue;
-                const auto defIt = session.items().items().find(stack.itemId);
-                if (defIt == session.items().items().end()) continue;
-                giftIds.push_back(stack.itemId);
-                giftNames.push_back(defIt->second.name);
-            }
-            if (!giftIds.empty()) {
-                giftIndex = std::clamp(giftIndex, 0,
-                    static_cast<int>(giftIds.size()) - 1);
-                const char** giftLabels = new const char*[giftNames.size()];
-                for (std::size_t i = 0; i < giftNames.size(); ++i)
-                    giftLabels[i] = giftNames[i].c_str();
-                ImGui::SetNextItemWidth(130.0f);
-                ImGui::Combo("##gift-item", &giftIndex, giftLabels,
-                    static_cast<int>(giftNames.size()));
-                delete[] giftLabels;
-                ImGui::SameLine();
-                if (ImGui::SmallButton("Gift##npc")) {
-                    std::string message;
-                    session.giftToNpc(npc.persistentId, giftIds[static_cast<std::size_t>(giftIndex)],
-                        message);
-                    session.setStatus(message);
-                }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Gift##npc")) {
+                pendingGiftNpcId_ = npc.persistentId;
+                giftPickerOpen_ = true;
             }
             if (npc.spouseId.empty() && session.character().spouseId.empty() &&
                 npc.character.age >= 16 && session.character().age >= 16) {
@@ -1313,6 +1288,92 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
         ImGui::PopID();
     }
     ImGui::EndChild();
+    drawGiftPicker(session);
+}
+
+void WorldScreen::drawGiftPicker(app::GameSession& session) {
+    if (!giftPickerOpen_) return;
+    const core::Npc* npc = session.findNpc(pendingGiftNpcId_);
+    if (npc == nullptr || !npc->alive) {
+        giftPickerOpen_ = false;
+        return;
+    }
+    if (!ImGui::IsPopupOpen("Gift##modal")) ImGui::OpenPopup("Gift##modal");
+    ImGui::SetNextWindowSize(ImVec2(720.0f, 480.0f), ImGuiCond_Appearing);
+    if (!ImGui::BeginPopupModal("Gift##modal", &giftPickerOpen_)) return;
+    ImGui::Text("Gift to %s", npc->character.name.c_str());
+    ImGui::Separator();
+    drawItemFilterBar(giftFilter_, session.items().items(), "gift");
+    ImGui::SameLine();
+    ImGui::Checkbox("Ascending##gift-sort", &giftSortAsc_);
+    struct Row {
+        std::string itemId;
+        const core::ItemDefinition* definition{};
+        int quantity{0};
+    };
+    std::vector<Row> rows;
+    {
+        std::unordered_map<std::string, int> quantities;
+        for (const auto& stack : session.character().inventory.stacks)
+            if (stack.quantity > 0) quantities[stack.itemId] += stack.quantity;
+        for (const auto& [itemId, quantity] : quantities) {
+            const auto defIt = session.items().items().find(itemId);
+            if (defIt == session.items().items().end()) continue;
+            if (!itemMatchesFilter(giftFilter_, defIt->second)) continue;
+            rows.push_back({itemId, &defIt->second, quantity});
+        }
+    }
+    const auto lessBy = [this](const Row& a, const Row& b) {
+        bool less = false;
+        switch (giftFilter_.sort) {
+        case 1: less = a.definition->category < b.definition->category; break;
+        case 2: less = a.definition->tier < b.definition->tier; break;
+        case 3: less = a.definition->value < b.definition->value; break;
+        case 4: less = a.definition->weight < b.definition->weight; break;
+        case 5: less = a.quantity < b.quantity; break;
+        default: less = a.definition->name < b.definition->name; break;
+        }
+        return giftSortAsc_ ? less : !less;
+    };
+    std::sort(rows.begin(), rows.end(), lessBy);
+    ImGui::BeginChild("gift-rows", ImVec2(0.0f, 300.0f), ImGuiChildFlags_Borders,
+        ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    if (rows.empty()) {
+        ImGui::TextDisabled("Nothing matches. Clear the filter or pack more first.");
+    } else if (ImGui::BeginTable("gift-table", 5,
+        ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("Item");
+        ImGui::TableSetupColumn("Qty");
+        ImGui::TableSetupColumn("Value");
+        ImGui::TableSetupColumn("Weight");
+        ImGui::TableSetupColumn("");
+        ImGui::TableHeadersRow();
+        for (const auto& row : rows) {
+            ImGui::PushID(row.itemId.c_str());
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::Text("%s", row.definition->name.c_str());
+            ImGui::TableNextColumn(); ImGui::Text("%d", row.quantity);
+            ImGui::TableNextColumn(); ImGui::Text("%d", row.definition->value);
+            ImGui::TableNextColumn(); ImGui::Text("%.2f", row.definition->weight);
+            ImGui::TableNextColumn();
+            if (ImGui::SmallButton("Gift")) {
+                std::string message;
+                session.giftToNpc(pendingGiftNpcId_, row.itemId, message);
+                session.setStatus(message);
+                giftPickerOpen_ = false;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    ImGui::EndChild();
+    if (ImGui::Button("Cancel")) {
+        giftPickerOpen_ = false;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
 }
 
 void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string& activityId,

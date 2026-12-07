@@ -1171,3 +1171,8 @@ This file records the changes made during the current implementation session so 
 - Sleep deprivation past the debt threshold multiplies fatigue drain by `1 + 2×(excess/threshold)²` (balance-tunable), stacking with existing attribute penalties and nap rolls.
 - Exhaustion strikes: collapsing into forced sleep while hunger is 100 and sleep debt exceeds 3× threshold adds a strike (warnings shown); three strikes kill via the existing death flows. Fed + rested clears strikes; checkpoint restore clears them. Save schema v33.
 - Ambient per-segment travel events (forage, shrines, travelers to help or rob, weather delays, getting lost mitigated by compass), scaled by remoteness. Condition tab shows endurance/strikes; travel panel projects road fatigue per town.
+
+## 139. Sortable inventory picker for NPC gifting (plan workstream U1)
+
+- Replaced the per-NPC gift dropdown (which rebuilt the full pack label list for every NPC every frame) with a single modal picker opened by the Gift button: shared `ItemFilter` bar plus Name/Category/Tier/Value/Weight/Quantity sorting with direction toggle, built once per open.
+- `ItemFilter` sort modes extended to Weight (4) and Quantity (5) for reuse across inventory surfaces.

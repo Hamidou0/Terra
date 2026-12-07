@@ -23,6 +23,7 @@ private:
                             const registry::TownDefinition& town, float width, float height);
     void drawPeoplePanel(app::GameSession& session, const registry::TownDefinition& town,
                          float height);
+    void drawGiftPicker(app::GameSession& session);
     void drawActivityOffer(app::GameSession& session, const std::string& activityId,
                            const std::string& buildingId, const std::string& actorId,
                            bool enabled, const std::string& disabledReason, bool compact);
@@ -53,6 +54,10 @@ private:
     ItemFilterState lootFilter_;
     ItemFilterState packFilter_;
     int sellAmount_{1};
+    bool giftPickerOpen_{false};
+    std::string pendingGiftNpcId_;
+    ItemFilterState giftFilter_;
+    bool giftSortAsc_{true};
 };
 
 } // namespace terra::ui

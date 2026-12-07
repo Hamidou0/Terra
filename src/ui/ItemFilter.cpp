@@ -77,9 +77,9 @@ void drawItemFilterBar(ItemFilterState& state,
     ImGui::Combo(("Source##filter" + suffix).c_str(), &state.source, sourceModes,
         IM_ARRAYSIZE(sourceModes));
     ImGui::SameLine();
-    const char* sortModes[] = {"Name", "Category", "Tier", "Value"};
+    const char* sortModes[] = {"Name", "Category", "Tier", "Value", "Weight", "Quantity"};
     ImGui::SetNextItemWidth(130.0f);
-    state.sort = std::clamp(state.sort, 0, 3);
+    state.sort = std::clamp(state.sort, 0, 5);
     ImGui::Combo(("Sort##filter" + suffix).c_str(), &state.sort, sortModes,
         IM_ARRAYSIZE(sortModes));
     ImGui::SetNextItemWidth(110.0f);
