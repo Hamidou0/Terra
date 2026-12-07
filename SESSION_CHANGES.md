@@ -1163,3 +1163,11 @@ This file records the changes made during the current implementation session so 
 - Character Sheet: Attributes tab now reads effective (base) values, explains birth-fixed potential grades, and surfaces the Divine Sense pool and Qi Recovery profile; the Spiritual Root tab labels birth-fixed traits and lists law comprehension tracks; the Techniques tab distinctly calls out observed-form rank penalties and flawed forms (revealed or not).
 - The grid travel map highlights the active journey road: waystations on the current segment route render gold, and the segment's town edge is drawn gold.
 - Main menu gained a view-only Legacy artifacts browser listing past-life records beside the saves.
+
+## 138. Travel survival: endurance, exponential sleep-debt fatigue, exhaustion death, road events (Phase O)
+
+- Travel commands now advance under an internal `Travel` activity kind: walking drains fatigue at 100/endurance-hours per hour instead of recovering it as `Wait`.
+- Endurance model: `(12 + physicalStamina×0.9 + constitution×0.4) × realm multiplier` (QC stages ×1.5→×6.3, Foundation ×15, Core ×60, up the curve after). Average mortal ≈18h, strong mortal ≈30h, weak cultivators walk weeks with camp sleeps. Pools stay 0–100; drain rate carries the scaling.
+- Sleep deprivation past the debt threshold multiplies fatigue drain by `1 + 2×(excess/threshold)²` (balance-tunable), stacking with existing attribute penalties and nap rolls.
+- Exhaustion strikes: collapsing into forced sleep while hunger is 100 and sleep debt exceeds 3× threshold adds a strike (warnings shown); three strikes kill via the existing death flows. Fed + rested clears strikes; checkpoint restore clears them. Save schema v33.
+- Ambient per-segment travel events (forage, shrines, travelers to help or rob, weather delays, getting lost mitigated by compass), scaled by remoteness. Condition tab shows endurance/strikes; travel panel projects road fatigue per town.

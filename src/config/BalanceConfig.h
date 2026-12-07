@@ -194,6 +194,17 @@ struct NeedsBalance {
     // Out-of-combat Physical Stamina regeneration as a fraction of the
     // derived maximum per hour (sleep restores at the sleep rate below).
     double staminaRecoveryPerHourFraction{0.05};
+    // Endurance model (Phase O): hours of exertion before exhaustion =
+    // (base + physStamina*perPhys + constitution*perCon) * realm multiplier.
+    // The 0-100 fatigue pools drain at 100/endurance per travel hour.
+    double enduranceBaseHours{12.0};
+    double endurancePerPhysicalStamina{0.9};
+    double endurancePerConstitution{0.4};
+    std::unordered_map<std::string, double> realmEnduranceMultipliers;
+    // Sleep-deprivation fatigue amplification past the debt threshold:
+    // drain x (1 + scale * (excess/threshold)^exponent).
+    double sleepDeprivationFatigueScale{2.0};
+    double sleepDeprivationFatigueExponent{2.0};
     // Realm ID -> per-stage threshold in hours awake. Missing realms use the
     // default, which makes sleep debt irrelevant for higher cultivators.
     std::unordered_map<std::string, std::vector<double>> sleepDebtThresholdHours;

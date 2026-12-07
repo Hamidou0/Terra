@@ -2045,7 +2045,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
             state_.currentLocationId.clear();
+            traveling_ = true;
             advanceHours(minutes / 60.0);
+            traveling_ = false;
             result.success = true;
             result.message = "You return to town (" + formatDurationMinutes(minutes) + ").";
             recordEvent(core::DomainEventType::World, result.message);
@@ -3410,6 +3412,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int effectiveMinutes = baseMinutes <= 0 ? 0
                 : std::max(1, static_cast<int>(std::ceil(baseMinutes * weatherMult *
                       mountTravelFactor() * moveFactor * (ropeHelps ? 0.8 : 1.0))));
+            traveling_ = true;
             advanceHours(effectiveMinutes / 60.0);
             // Sustained movement training: the best usable movement art
             // gains mastery from the journey itself.
@@ -3450,6 +3453,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 !encounter.empty())
                 result.message += " " + encounter;
             result.message += maybeRevealSiteByLuck(location->id);
+            traveling_ = false;
             return result;
         }
         case core::CommandType::UseTeleportFormation: {
@@ -3581,6 +3585,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.roadSegmentTraveledMinutes = 0;
             state_.currentTownId = command.locationId;
             state_.currentLocationId.clear();
+            traveling_ = true;
             advanceHours(effectiveMinutes / 60.0);
             updateNpcLocations();
             const auto* town = townEngine_.town(state_.currentTownId);
@@ -3600,6 +3605,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         result.message += " " + encounter;
                 }
             }
+            traveling_ = false;
             return result;
         }
         case core::CommandType::Discover: {
@@ -4548,6 +4554,22 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
     const bool sleepingNow = state_.activity.active &&
         state_.activity.kind == core::ActivityKind::Sleep;
     if (character().needs.limitingFatigue() <= 0.0 && !sleepingNow) {
+        // Exhaustion strikes (Phase O): collapsing while starved and deeply
+        // sleep-deprived accumulates; three strikes are fatal.
+        const double debtThreshold =
+            needsEngine_.sleepDebtThresholdHours(character());
+        if (character().needs.hunger >= 100.0 && debtThreshold > 0.0 &&
+            character().needs.hoursAwake > 3.0 * debtThreshold) {
+            ++state_.exhaustionStrikes;
+            recordEvent(core::DomainEventType::World,
+                "Your body gives out from exhaustion and hunger (strike " +
+                std::to_string(state_.exhaustionStrikes) + " of 3). Eat and sleep properly, or die.");
+            if (state_.exhaustionStrikes >= 3) {
+                traveling_ = false;
+                handleLethalDeath("exhaustion and starvation");
+                return;
+            }
+        }
         std::string error;
         state_.activity = core::ActivityState{};
         if (activityEngine_.start(state_.activity, character(), core::ActivityKind::Sleep,
@@ -4559,13 +4581,20 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         }
     }
     const core::ActivityKind effectiveKind = state_.activity.active
-        ? state_.activity.kind : core::ActivityKind::Wait;
+        ? state_.activity.kind
+        : (traveling_ ? core::ActivityKind::Travel : core::ActivityKind::Wait);
     // Sleeping resets the "five hours awake" nap cadence.
     if (effectiveKind == core::ActivityKind::Sleep)
         sleepDeprivationCheckHours_ = 0.0;
     const double hungerBeforeStep = character().needs.hunger;
     needsEngine_.advanceHours(character(), hours, effectiveKind,
         state_.activity.sleepRecoveryMultiplier);
+    // Recovery clears exhaustion strikes: fed and rested enough to be below
+    // the sleep-debt threshold again.
+    if (character().needs.hunger < 50.0 &&
+        character().needs.hoursAwake <
+            needsEngine_.sleepDebtThresholdHours(character()))
+        state_.exhaustionStrikes = 0;
     cultivation_.passiveTick(character(), hours, currentAmbientDensity());
     if (!character().activeBuffs.empty()) {
         double sleepBonus = 0.0;
@@ -5202,6 +5231,7 @@ bool GameSession::restoreCheckpoint() {
     // Remembered-information catalog (Phase K): recipes follow the
     // checkpoint; world knowledge (sites, visited ground) persists.
     state_.crafting = state_.checkpoint.crafting;
+    state_.exhaustionStrikes = 0;
     state_.activity = core::ActivityState{};
     ensureInventoryInstances();
     needsEngine_.refreshCondition(state_.character);
@@ -6244,10 +6274,12 @@ std::string GameSession::maybeRevealSiteByLuck(const std::string& locationId) {
 
 std::string GameSession::resolveTravelEncounter(const std::string& townId, double chanceScale) {
     const auto pulseIt = state_.townPulse.find(townId);
-    if (pulseIt == state_.townPulse.end()) return {};
+    const bool pulseApplicable = pulseIt != state_.townPulse.end() &&
+        (pulseIt->second.activeEventKind == "bandits" ||
+         pulseIt->second.activeEventKind == "beast") &&
+        state_.world.day <= pulseIt->second.eventExpiresDay;
+    if (pulseApplicable) {
     const auto& pulse = pulseIt->second;
-    if (pulse.activeEventKind != "bandits" && pulse.activeEventKind != "beast") return {};
-    if (state_.world.day > pulse.eventExpiresDay) return {};
     const double weatherScale = pulse.weatherKind == "snow" ? 1.5 : 1.0;
     const double suppressionScale =
         pulse.activeEventKind == "bandits" && pulse.banditSuppressedUntilDay > 0 &&
@@ -6260,7 +6292,7 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
         pulse.eventSeverity * 0.15 * chanceScale * weatherScale * suppressionScale *
             guardScale * compassScale,
         0.0, 1.0);
-    if (!std::bernoulli_distribution(chance)(rng_)) return {};
+    if (std::bernoulli_distribution(chance)(rng_)) {
     const bool beast = pulse.activeEventKind == "beast";
     const auto* profile = data_.enemy(beast ? "wild_beast" : "road_bandit");
     core::Character opponent;
@@ -6307,6 +6339,57 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     const std::string message = std::string(beast ? "The beast mauls you" : "Bandits ambush you") +
         " and you barely escape after " + std::to_string(rounds + 1) + " rounds" +
         (loss > 0 ? "; " + std::to_string(loss) + " gold is gone." : ".");
+    recordEvent(core::DomainEventType::World, message);
+    return message;
+    }
+    }
+    // Ambient travel events (Phase O): the road itself answers with forage,
+    // weather, shrines, travelers, and the occasional wrong turn. Chance
+    // grows with remoteness (town tier distance from the heartland).
+    const double ambientChance = std::clamp(
+        0.04 * chanceScale * (1.0 + std::max(0, townTierIndex(townId)) * 0.5), 0.0, 0.5);
+    if (!rng_.chance(ambientChance)) return {};
+    const int pick = rng_.rangeInt(0, 4);
+    std::string message;
+    if (pick == 0) {
+        const auto rationIt = items_.items().find("travel_ration");
+        if (rationIt != items_.items().end() &&
+            character().inventory.add(rationIt->second, 1))
+            message = "You forage a travel ration from the roadside.";
+        else
+            message = "You find windfall along the road, but nothing edible.";
+    } else if (pick == 1) {
+        needsEngine_.refreshDivineSense(character());
+        character().divineSense.current = std::min(character().divineSense.maximum,
+            character().divineSense.current + 5.0);
+        character().needs.physicalFatigue =
+            std::min(100.0, character().needs.physicalFatigue + 15.0);
+        message = "A quiet roadside shrine lends you a moment of rest.";
+    } else if (pick == 2) {
+        if (rng_.chance(0.5)) {
+            character().fame += 1;
+            message = "You share food with a stranded traveler, who blesses your road (+fame).";
+        } else {
+            core::credit(character(), {25, core::Currency::Gold});
+            character().notoriety += 2;
+            message = "A lone traveler is far too trusting; their purse is lighter now (+notoriety).";
+        }
+    } else if (pick == 3) {
+        advanceHours(2.0);
+        message = "Weather turns foul and slows the road.";
+    } else {
+        if (hasCompass()) {
+            const auto rationIt = items_.items().find("travel_ration");
+            if (rationIt != items_.items().end() &&
+                character().inventory.add(rationIt->second, 1))
+                message = "Your compass holds the line, and the detour turns up a forageable cache.";
+            else
+                message = "Your compass holds the line through the confusion.";
+        } else {
+            advanceHours(2.0);
+            message = "The trail forks treacherously; you lose hours finding the way again.";
+        }
+    }
     recordEvent(core::DomainEventType::World, message);
     return message;
 }

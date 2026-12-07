@@ -16,6 +16,34 @@ double NeedsEngine::realmFatigueMultiplier(const core::Character& character) con
     return found == balance_.needs.realmFatigueMultipliers.end() ? 1.0 : std::max(0.0, found->second);
 }
 
+double NeedsEngine::enduranceHours(const core::Character& character) const {
+    const double physStamina =
+        std::max(0.0, core::effectiveAttributeValue(character, "physical_stamina"));
+    const double constitution =
+        std::max(0.0, core::effectiveAttributeValue(character, "constitution"));
+    double realmMultiplier = 1.0;
+    if (character.cultivation.realmId == "qi_condensation") {
+        realmMultiplier = 1.5 + std::max(0, character.cultivation.realmStage) * 0.4;
+    } else if (const auto found =
+                   balance_.needs.realmEnduranceMultipliers.find(
+                       character.cultivation.realmId);
+               found != balance_.needs.realmEnduranceMultipliers.end()) {
+        realmMultiplier = std::max(0.0, found->second);
+    }
+    return std::max(1.0, (balance_.needs.enduranceBaseHours +
+                         physStamina * balance_.needs.endurancePerPhysicalStamina +
+                         constitution * balance_.needs.endurancePerConstitution) *
+                        realmMultiplier);
+}
+
+double NeedsEngine::sleepDebtFatigueMultiplier(const core::Character& character) const {
+    const double threshold = sleepDebtThresholdHours(character);
+    if (threshold <= 0.0 || character.needs.hoursAwake <= threshold) return 1.0;
+    const double ratio = (character.needs.hoursAwake - threshold) / threshold;
+    return 1.0 + balance_.needs.sleepDeprivationFatigueScale *
+        std::pow(ratio, balance_.needs.sleepDeprivationFatigueExponent);
+}
+
 double NeedsEngine::sleepDebtThresholdHours(const core::Character& character) const {
     const auto found = balance_.needs.sleepDebtThresholdHours.find(
         character.cultivation.realmId);
@@ -109,8 +137,16 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
     } else {
         needs.consecutiveSleepHours = 0.0;
         needs.hoursAwake += balance_.needs.sleepDebtHoursPerAwakeHour * hours;
-        const double fatigueMultiplier = realmFatigueMultiplier(character);
+        const double fatigueMultiplier = realmFatigueMultiplier(character) *
+            sleepDebtFatigueMultiplier(character);
         switch (kind) {
+        case core::ActivityKind::Travel: {
+            const double drain = (100.0 / enduranceHours(character)) * hours *
+                sleepDebtFatigueMultiplier(character);
+            needs.physicalFatigue -= drain;
+            needs.mentalFatigue -= drain * 0.3;
+            break;
+        }
         case core::ActivityKind::TechniqueTraining:
         case core::ActivityKind::Gather:
         case core::ActivityKind::Activity:

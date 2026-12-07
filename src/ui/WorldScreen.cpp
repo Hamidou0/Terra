@@ -1846,6 +1846,18 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 }
             }
             ImGui::EndDisabled();
+            {
+                const double roadHours = travelHours * townWeatherMult *
+                    session.mountTravelFactor();
+                const double endurance = session.needs().enduranceHours(session.character());
+                const double drainPct = roadHours / std::max(1.0, endurance) * 100.0 *
+                    session.needs().sleepDebtFatigueMultiplier(session.character());
+                if (travelHours * 60 > session.balance().town.longRoadMaxLegMinutes)
+                    ImGui::TextDisabled("Walk it in stages between waystations (endurance ~%.0f h).",
+                        endurance);
+                else
+                    ImGui::TextDisabled("Road fatigue: ~%.0f%% of your endurance.", drainPct);
+            }
             if (state.activity.active) ImGui::SameLine();
             if (state.activity.active) ImGui::TextDisabled("Stop the current activity first.");
         }

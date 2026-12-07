@@ -269,6 +269,20 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             for (const auto& [realmId, value] : needsJson.at("realmFatigueMultipliers").items())
                 needs.realmFatigueMultipliers[realmId] = value.get<double>();
         }
+        needs.enduranceBaseHours = read(needsJson, "enduranceBaseHours", needs.enduranceBaseHours);
+        needs.endurancePerPhysicalStamina = read(needsJson, "endurancePerPhysicalStamina",
+            needs.endurancePerPhysicalStamina);
+        needs.endurancePerConstitution = read(needsJson, "endurancePerConstitution",
+            needs.endurancePerConstitution);
+        needs.sleepDeprivationFatigueScale = read(needsJson, "sleepDeprivationFatigueScale",
+            needs.sleepDeprivationFatigueScale);
+        needs.sleepDeprivationFatigueExponent = read(needsJson, "sleepDeprivationFatigueExponent",
+            needs.sleepDeprivationFatigueExponent);
+        if (needsJson.contains("realmEnduranceMultipliers")) {
+            needs.realmEnduranceMultipliers.clear();
+            for (const auto& [realmId, value] : needsJson.at("realmEnduranceMultipliers").items())
+                needs.realmEnduranceMultipliers[realmId] = value.get<double>();
+        }
         if (needs.hungerPerHour < 0.0 || needs.sleepDebtHoursPerAwakeHour < 0.0 ||
             needs.sleepDebtRecoveryHoursPerSleepHour < 0.0 ||
             needs.sleepResetConsecutiveHours < 0.0 ||

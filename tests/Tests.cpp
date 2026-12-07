@@ -4736,6 +4736,11 @@ int main() {
                 "travelers hop between waystation stops");
             // Formation routes from Stonebridge.
             geoSession.state().currentLocationId.clear();
+            geoSession.state().activity = {};
+            geoSession.character().needs.physicalFatigue = 100.0;
+            geoSession.character().needs.mentalFatigue = 100.0;
+            geoSession.character().needs.hunger = 0.0;
+            geoSession.character().needs.hoursAwake = 0.0;
             geoSession.state().currentTownId = "stonebridge_city";
             geoSession.character().spiritStones = 100000;
             geoSession.character().society.memberships.clear();
@@ -4952,8 +4957,8 @@ int main() {
                     "iron_blade") ==
                     recipeSession.state().crafting.knowledge.discoveredSchematics.end(),
                 "recipes learned after the checkpoint do not survive ordinary death");
-            check(terra::systems::SaveManager::SchemaVersion == 32,
-                "save schema advanced to 32 for checkpoint crafting");
+            check(terra::systems::SaveManager::SchemaVersion >= 32,
+                "save schema covers checkpoint crafting");
         }
 
         // Presentation completion (phase L): journey highlighting on the
@@ -4984,6 +4989,102 @@ int main() {
             }
             check(!foundArtifact.empty(),
                 "death writes a legacy artifact the menu browser can list");
+        }
+
+        // Travel survival (phase O): endurance scaling, exponential
+        // sleep-debt fatigue, exhaustion death, and road events.
+        {
+            terra::systems::NeedsEngine travelNeeds(fixture.balance);
+            auto walker = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 23001);
+            const double mortalEndurance = travelNeeds.enduranceHours(walker);
+            check(mortalEndurance >= 14.0 && mortalEndurance <= 24.0,
+                "average mortal endures roughly eighteen hours");
+            walker.attributes["physical_stamina"].value = 15.0;
+            walker.attributes["constitution"].value = 12.0;
+            check(travelNeeds.enduranceHours(walker) >= 27.0,
+                "strong mortal endures roughly thirty hours");
+            walker.attributes["physical_stamina"].value = 5.0;
+            walker.attributes["constitution"].value = 5.0;
+            walker.cultivation.realmId = "qi_condensation";
+            walker.cultivation.realmStage = 2;
+            check(travelNeeds.enduranceHours(walker) > mortalEndurance * 2.0,
+                "weak cultivators out-walk mortals by weeks");
+            walker.cultivation.realmId = "mortal_body_tempering";
+            walker.cultivation.realmStage = 0;
+            walker.needs.physicalFatigue = 100.0;
+            walker.needs.mentalFatigue = 100.0;
+            walker.needs.hoursAwake = 0.0;
+            travelNeeds.advanceHours(walker, 18.0, terra::core::ActivityKind::Travel);
+            check(walker.needs.physicalFatigue < 25.0,
+                "walking drains the average mortal dry in a day");
+            auto rested = walker;
+            rested.needs.physicalFatigue = 100.0;
+            rested.needs.mentalFatigue = 100.0;
+            rested.needs.hoursAwake = 10.0;
+            travelNeeds.advanceHours(rested, 2.0, terra::core::ActivityKind::Travel);
+            const double restedDrain = 100.0 - rested.needs.physicalFatigue;
+            auto deprived = walker;
+            deprived.needs.physicalFatigue = 100.0;
+            deprived.needs.mentalFatigue = 100.0;
+            deprived.needs.hoursAwake = 90.0;
+            travelNeeds.advanceHours(deprived, 2.0, terra::core::ActivityKind::Travel);
+            const double deprivedDrain = 100.0 - deprived.needs.physicalFatigue;
+            check(deprivedDrain > restedDrain * 2.5,
+                "sleep deprivation amplifies fatigue drain exponentially");
+            // Exhaustion strikes kill after three collapses starved and sleepless.
+            terra::app::GameSession strikeSession(data, fixture.items, fixture.balance);
+            strikeSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 23002));
+            strikeSession.setSavePath(
+                (std::filesystem::temp_directory_path() / "terra_strikes_save.json").string());
+            strikeSession.character().goldCoins = 777;
+            for (int collapse = 0; collapse < 3; ++collapse) {
+                strikeSession.state().activity = {};
+                strikeSession.character().needs.hunger = 100.0;
+                strikeSession.character().needs.hoursAwake = 200.0;
+                strikeSession.character().needs.physicalFatigue = 0.0;
+                strikeSession.character().needs.mentalFatigue = 0.0;
+                strikeSession.advanceHours(0.25);
+            }
+            check(strikeSession.hasCharacter() &&
+                    strikeSession.character().goldCoins != 777 &&
+                    strikeSession.state().exhaustionStrikes == 0,
+                "third starved collapse kills and the checkpoint restores");
+            // Recovery clears strikes.
+            strikeSession.state().exhaustionStrikes = 2;
+            strikeSession.character().needs.hunger = 10.0;
+            strikeSession.character().needs.hoursAwake = 0.0;
+            strikeSession.advanceHours(1.0);
+            check(strikeSession.state().exhaustionStrikes == 0,
+                "eating and resting clears exhaustion strikes");
+            // Road events occur over many short hops.
+            terra::app::GameSession roadSession(data, fixture.items, fixture.balance);
+            roadSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 23003));
+            roadSession.character().cultivation.realmId = data.realms().back().id;
+            roadSession.character().cultivation.currentQi = 100000.0;
+            roadSession.character().cultivation.maximumQi = 100000.0;
+            bool sawRoadEvent = false;
+            for (int hop = 0; hop < 150 && !sawRoadEvent; ++hop) {
+                roadSession.state().world.day = 1000 + hop;
+                roadSession.character().needs.hunger = 0.0;
+                roadSession.character().needs.physicalFatigue = 100.0;
+                roadSession.character().needs.mentalFatigue = 100.0;
+                roadSession.character().needs.hoursAwake = 0.0;
+                roadSession.state().townPulse["green_river_town"].activeEventKind.clear();
+                terra::core::Command hopCmd;
+                hopCmd.type = terra::core::CommandType::TravelToLocation;
+                hopCmd.targetId = hop % 2 == 0 ? "green_river_fields" : "green_river_garden";
+                const auto hopResult = roadSession.execute(hopCmd);
+                for (const char* keyword : {"forage", "shrine", "traveler", "purse",
+                                            "Weather turns", "compass", "trail forks"})
+                    if (hopResult.message.find(keyword) != std::string::npos)
+                        sawRoadEvent = true;
+            }
+            check(sawRoadEvent, "the road itself answers with random travel events");
+            check(terra::systems::SaveManager::SchemaVersion == 33,
+                "save schema advanced to 33 for exhaustion strikes");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern

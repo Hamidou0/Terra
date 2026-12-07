@@ -29,6 +29,10 @@ public:
     double fatigueAttributeMultiplier(const core::Character& character) const;
     double sleepAttributeMultiplier(const core::Character& character) const;
     double attributeMultiplier(const core::Character& character) const;
+    // Endurance model (Phase O): hours of exertion before exhaustion.
+    double enduranceHours(const core::Character& character) const;
+    // Exponential sleep-deprivation fatigue amplification past threshold.
+    double sleepDebtFatigueMultiplier(const core::Character& character) const;
     double realmNeedMultiplier(const core::Character& character) const;
     double realmFatigueMultiplier(const core::Character& character) const;
 

@@ -157,6 +157,9 @@ struct GameState {
     long long organizationTasksPostedDay{0};
     // NPC id -> favor points earned through jobs, gifts, and lessons.
     std::unordered_map<std::string, int> npcFavor;
+    // Exhaustion collapse strikes (Phase O): forced sleeps while starved and
+    // deeply sleep-deprived; three strikes kill.
+    int exhaustionStrikes{0};
     // Organization relations: orgA -> orgB -> score (-100 rival .. 100 allied).
     std::unordered_map<std::string, std::unordered_map<std::string, int>>
         organizationRelations;

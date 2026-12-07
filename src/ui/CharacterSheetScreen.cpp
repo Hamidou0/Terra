@@ -229,6 +229,13 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             ImGui::Text("Mental fatigue: %.1f / 100 remaining", character.needs.mentalFatigue);
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
                 "Limiting fatigue: %.1f / 100", character.needs.limitingFatigue());
+            ImGui::Text("Endurance: ~%.0f h of exertion (sleep-deprivation drain x%.1f)",
+                session.needs().enduranceHours(character),
+                session.needs().sleepDebtFatigueMultiplier(character));
+            if (session.state().exhaustionStrikes > 0)
+                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
+                    "Exhaustion strikes: %d / 3 — eat and sleep properly, or die.",
+                    session.state().exhaustionStrikes);
             ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
                 "Attribute condition: %.2fx (hunger -%.0f%%, fatigue -%.0f%%, sleep debt -%.0f%%)",
                 conditionMultiplier, (1.0 - hungerMultiplier) * 100.0,

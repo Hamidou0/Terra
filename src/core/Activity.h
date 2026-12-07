@@ -16,7 +16,10 @@ enum class ActivityKind {
     Activity,
     Gather,
     Wait,
-    Sleep
+    Sleep,
+    // Internal clock kind for over-road travel (Phase O); never a
+    // player-started activity.
+    Travel
 };
 
 struct ActivityState {
@@ -73,6 +76,7 @@ inline const char* activityKindId(ActivityKind kind) {
     case ActivityKind::Gather: return "gather";
     case ActivityKind::Wait: return "wait";
     case ActivityKind::Sleep: return "sleep";
+    case ActivityKind::Travel: return "travel";
     case ActivityKind::None: break;
     }
     return "none";
@@ -88,6 +92,7 @@ inline ActivityKind activityKindFromId(const std::string& id) {
     if (id == "gather") return ActivityKind::Gather;
     if (id == "wait") return ActivityKind::Wait;
     if (id == "sleep") return ActivityKind::Sleep;
+    if (id == "travel") return ActivityKind::Travel;
     return ActivityKind::None;
 }
 

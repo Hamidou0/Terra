@@ -220,7 +220,27 @@
                                                   "taiyi_jade_immortal":  0.01,
                                                   "dao_ancestor":  0.01
                                               },
-                  "staminaRecoveryPerHourFraction":  0.05
+                  "staminaRecoveryPerHourFraction":  0.05,
+                  "enduranceBaseHours":  12,
+                  "endurancePerPhysicalStamina":  0.9,
+                  "endurancePerConstitution":  0.4,
+                  "sleepDeprivationFatigueScale":  2,
+                  "sleepDeprivationFatigueExponent":  2,
+                  "realmEnduranceMultipliers":  {
+                                                    "mortal_body_tempering":  1,
+                                                    "qi_condensation":  2,
+                                                    "foundation_establishment":  15,
+                                                    "core_formation":  60,
+                                                    "nascent_soul":  200,
+                                                    "deity_transformation":  500,
+                                                    "spatial_tempering":  800,
+                                                    "body_integration":  1500,
+                                                    "grand_ascension":  3000,
+                                                    "true_immortal":  10000,
+                                                    "golden_immortal":  10000,
+                                                    "taiyi_jade_immortal":  10000,
+                                                    "dao_ancestor":  10000
+                                                }
               },
     "world":  {
                   "realSecondsPerGameHour":  60.0

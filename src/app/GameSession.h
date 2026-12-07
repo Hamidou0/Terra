@@ -311,6 +311,7 @@ private:
     int unreadWorldEvents_{0};
     SparringSetup sparringSetup_;
     bool activityInterruptRequested_{false};
+    bool traveling_{false};
     std::string activityInterruptReason_;
     int lastStarvationEventDay_{-1};
     int lastNpcLocationHour_{-1};
