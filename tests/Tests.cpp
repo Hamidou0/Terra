@@ -5273,6 +5273,145 @@ int main() {
                 "save schema advanced to 35 for npc minds");
         }
 
+        // Memory & levers (phase M2): favor weighting, grudges, hiring,
+        // favor spending, and the intent topic.
+        {
+            terra::app::GameSession memorySession(data, fixture.items, fixture.balance);
+            memorySession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 26001));
+            terra::systems::NpcMindEngine mindEngine(data, fixture.balance);
+            std::string socialId;
+            for (auto& npc : memorySession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    npc.drive = "family";
+                    npc.character.goldCoins = 100;
+                    npc.workplaceId.clear();
+                    npc.character.needs.hunger = 0.0;
+                    npc.character.needs.physicalFatigue = 100.0;
+                    npc.character.needs.mentalFatigue = 100.0;
+                    npc.spouseId = "green_river_merchant";
+                    socialId = npc.persistentId;
+                    break;
+                }
+            }
+            check(!socialId.empty(), "memory test npc found");
+            memorySession.state().npcFavor[socialId] = 50;
+            const auto* socialNpc = memorySession.findNpc(socialId);
+            const auto warm = mindEngine.evaluate(memorySession.state(), *socialNpc,
+                memorySession.state().world.day, 10);
+            memorySession.state().npcFavor[socialId] = -50;
+            const auto* socialNpcCold = memorySession.findNpc(socialId);
+            const auto cold = mindEngine.evaluate(memorySession.state(), *socialNpcCold,
+                memorySession.state().world.day, 10);
+            check(warm.intent == "socialize" && cold.intent != "socialize",
+                "gratitude draws npc socializing; grudges suppress it");
+            // Gift refusal under grudge.
+            check(addItemToCharacter(memorySession.character(), "travel_ration", 1),
+                "grudge gift ration packed");
+            std::string refusedMessage;
+            check(!memorySession.giftToNpc(socialId, "travel_ration", refusedMessage) &&
+                    refusedMessage.find("refuses") != std::string::npos,
+                "grudging npc refuses gifts");
+            memorySession.state().npcFavor[socialId] = 0;
+            check(memorySession.talkToNpc(socialId, "upto").find("Driven by") !=
+                    std::string::npos,
+                "upto topic reports drive and intent");
+            // Hire pricing by drive.
+            std::string wealthId;
+            std::string cultivationId;
+            for (const auto& npc : memorySession.state().world.npcs) {
+                if (npc.drive == "wealth" && wealthId.empty()) wealthId = npc.persistentId;
+                if (npc.drive == "cultivation" && cultivationId.empty())
+                    cultivationId = npc.persistentId;
+            }
+            // NOTE: drives were derived at generation; the social test npc was
+            // forced to family, others keep assigned drives.
+            if (!wealthId.empty()) {
+                memorySession.character().goldCoins = 1000;
+                memorySession.character().needs.physicalFatigue = 50.0;
+                terra::core::Command hire;
+                hire.type = terra::core::CommandType::HireNpc;
+                hire.targetId = wealthId;
+                hire.amount = static_cast<double>(memorySession.hirePrice(wealthId));
+                const int price = memorySession.hirePrice(wealthId);
+                check(memorySession.execute(hire).success &&
+                        memorySession.character().goldCoins == 1000 - price &&
+                        memorySession.character().needs.physicalFatigue > 50.0,
+                    "hiring a wealth-driven npc costs their price and helps");
+            }
+            if (!cultivationId.empty()) {
+                const int goldBefore = memorySession.character().goldCoins;
+                terra::core::Command cheapHire;
+                cheapHire.type = terra::core::CommandType::HireNpc;
+                cheapHire.targetId = cultivationId;
+                cheapHire.amount = 30.0;
+                const auto cheapResult = memorySession.execute(cheapHire);
+                check(!cheapResult.success &&
+                        memorySession.character().goldCoins == goldBefore,
+                    "cultivation-driven npc refuses a cheap hire");
+            }
+            // Asking a favor spends favor and can move a held token.
+            std::string tokenHolderId;
+            for (auto& npc : memorySession.state().world.npcs) {
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    addItemToCharacter(npc.character, "teleport_token_azure_cloud_city", 1);
+                    tokenHolderId = npc.persistentId;
+                    break;
+                }
+            }
+            memorySession.state().npcFavor[tokenHolderId] = 25;
+            terra::core::Command ask;
+            ask.type = terra::core::CommandType::AskFavor;
+            ask.targetId = tokenHolderId;
+            check(memorySession.execute(ask).success &&
+                    memorySession.character().inventory.stackFor(
+                        "teleport_token_azure_cloud_city") != nullptr &&
+                    memorySession.state().npcFavor[tokenHolderId] == 5,
+                "spent favor moves a held teleport token");
+            // Kill memory: kin of a slain npc grudge the killer.
+            terra::app::GameSession grudgeSession(data, fixture.items, fixture.balance);
+            grudgeSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 26002));
+            grudgeSession.character().cultivation.realmId = data.realms().back().id;
+            grudgeSession.character().cultivation.currentQi = 100000.0;
+            grudgeSession.character().cultivation.maximumQi = 100000.0;
+            for (auto& [attrId, attr] : grudgeSession.character().attributes) {
+                (void)attrId;
+                attr.value *= 4.0;
+            }
+            check(addItemToCharacter(grudgeSession.character(), "nascent_star_blade", 1),
+                "grudge killer carries a star blade");
+            {
+                std::string bladeInstance;
+                for (const auto& stack : grudgeSession.character().inventory.stacks)
+                    if (stack.itemId == "nascent_star_blade") bladeInstance = stack.instanceId;
+                std::string equipError;
+                grudgeSession.character().inventory.equipmentSlots.erase("main_hand");
+                check(grudgeSession.equipment().equip(grudgeSession.character(),
+                        "main_hand", bladeInstance, equipError),
+                    "grudge killer equips blade: " + equipError);
+            }
+            std::vector<std::string> couple;
+            for (auto& npc : grudgeSession.state().world.npcs)
+                if (npc.alive && npc.settlementId == "green_river_town") {
+                    couple.push_back(npc.persistentId);
+                    if (couple.size() == 2) break;
+                }
+            if (couple.size() == 2) {
+                for (auto& npc : grudgeSession.state().world.npcs) {
+                    if (npc.persistentId == couple[0]) npc.spouseId = couple[1];
+                    if (npc.persistentId == couple[1]) npc.spouseId = couple[0];
+                }
+                terra::core::Command murder;
+                murder.type = terra::core::CommandType::AttackNpc;
+                murder.targetId = couple[0];
+                check(grudgeSession.execute(murder).success, "spouse slain");
+            }
+            check(couple.size() == 2 &&
+                    grudgeSession.state().npcFavor[couple[1]] <= -20,
+                "the widow(er) nurses a grudge");
+        }
+
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
         // darkness, butchery bonus yields.
         {

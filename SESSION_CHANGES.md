@@ -1193,3 +1193,9 @@ This file records the changes made during the current implementation session so 
 - NPCs gained a stable personality `drive` (cultivation/wealth/family/duty/survival), derived at town generation from occupation/realm/workplace with a `towns.json` override field; children inherit a parent's drive with mutation chance. The people panel shows drive + current intent.
 - New `NpcMindEngine` utility-scores actions hourly for detailed NPCs (current town + named) from drive weights (balance `mind.drives`) and needs pressures, with seeded per-NPC jitter for determinism. Actions execute through existing systems: buy/eat rations from real stock at quoted prices, sleep intent overriding schedule kind, clinic treatment, socialize/family visits.
 - Distant towns get a daily summarized pass (abstract eating/resting). NPC exhaustion uses relaxed rules vs. the player: 6 strikes to die, clears at hunger <70 and below the debt threshold. Save schema v35.
+
+## 143. NPC memory, hire/favor levers, intent visibility (plan workstream M2)
+
+- Mind decisions read favor: gratitude (≥20) boosts socialize, grudges (≤−20) suppress it and boost work. Killing an NPC writes grudges into kin (favor −20 + hostile relationship record); grudging NPCs refuse gifts.
+- New `HireNpc` (drive-priced: cultivation 200 / wealth 30 / family 80 / duty 50 / survival 40 gold; heal effects, trainer drills, or chore-cover fatigue relief; +5 favor) and `AskFavor` (spend 20 favor: held teleport token transfer, healing, pointers, or a shared ration) commands, with people-panel buttons showing the hire price.
+- New Talk topic "What are you up to?" reporting current intent and drive.

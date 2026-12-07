@@ -738,6 +738,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
                 weights.work = values.value("work", weights.work);
                 weights.cultivate = values.value("cultivate", weights.cultivate);
                 weights.social = values.value("social", weights.social);
+                weights.hirePrice = static_cast<int>(values.value("hirePrice",
+                    static_cast<double>(weights.hirePrice)));
                 mind.drives[driveId] = weights;
             }
         }

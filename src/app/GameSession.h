@@ -121,6 +121,7 @@ public:
     // NPC interaction (Phase N): dialogue topics, gifting, and queries.
     std::string talkToNpc(const std::string& npcId, const std::string& topic) const;
     bool giftToNpc(const std::string& npcId, const std::string& itemId, std::string& message);
+    int hirePrice(const std::string& npcId) const;
     // NPC mind evaluation (Phase M): detailed hourly decisions + actions.
     void applyNpcMinds();
     void summarizeDistantNpcs();

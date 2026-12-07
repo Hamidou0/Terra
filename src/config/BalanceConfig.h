@@ -226,6 +226,7 @@ struct MindBalance {
         double work{1.0};
         double cultivate{1.0};
         double social{1.0};
+        int hirePrice{50}; // gold a player must offer to hire this drive
     };
     std::unordered_map<std::string, DriveWeights> drives{
         {"cultivation", {70.0, 0.7, 0.8, 0.8, 0.5, 2.0, 0.3}},

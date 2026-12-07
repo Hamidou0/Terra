@@ -1185,7 +1185,7 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
         // purchase, and lethal violence with full-inventory loot.
         {
             static const char* talkTopics[] = {"greeting", "rumors", "directions",
-                "person", "token"};
+                "person", "token", "upto"};
             static int talkIndex = 0;
             ImGui::SetNextItemWidth(105.0f);
             ImGui::Combo("##talk-topic", &talkIndex, talkTopics, IM_ARRAYSIZE(talkTopics));
@@ -1226,6 +1226,24 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
             if (ImGui::SmallButton("Attack##npc")) {
                 core::Command command;
                 command.type = core::CommandType::AttackNpc;
+                command.targetId = npc.persistentId;
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(("Hire (" +
+                    std::to_string(session.hirePrice(npc.persistentId)) + "g)##npc").c_str())) {
+                core::Command command;
+                command.type = core::CommandType::HireNpc;
+                command.targetId = npc.persistentId;
+                command.amount = static_cast<double>(session.hirePrice(npc.persistentId));
+                const auto result = session.execute(command);
+                session.setStatus(result.message);
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Ask favor##npc")) {
+                core::Command command;
+                command.type = core::CommandType::AskFavor;
                 command.targetId = npc.persistentId;
                 const auto result = session.execute(command);
                 session.setStatus(result.message);

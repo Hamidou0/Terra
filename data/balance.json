@@ -507,7 +507,8 @@
                                                     "treat":  0.8,
                                                     "work":  0.5,
                                                     "cultivate":  2,
-                                                    "social":  0.3
+                                                    "social":  0.3,
+                                                    "hirePrice":  200
                                                 },
                                 "wealth":  {
                                                "eatThreshold":  55,
@@ -516,7 +517,8 @@
                                                "treat":  0.6,
                                                "work":  2,
                                                "cultivate":  0.4,
-                                               "social":  0.5
+                                               "social":  0.5,
+                                               "hirePrice":  30
                                            },
                                 "family":  {
                                                "eatThreshold":  45,
@@ -525,7 +527,8 @@
                                                "treat":  1.2,
                                                "work":  1.2,
                                                "cultivate":  0.3,
-                                               "social":  2
+                                               "social":  2,
+                                               "hirePrice":  80
                                            },
                                 "duty":  {
                                              "eatThreshold":  50,
@@ -534,7 +537,8 @@
                                              "treat":  0.7,
                                              "work":  1.5,
                                              "cultivate":  0.6,
-                                             "social":  0.6
+                                             "social":  0.6,
+                                             "hirePrice":  50
                                          },
                                 "survival":  {
                                                  "eatThreshold":  35,
@@ -543,7 +547,8 @@
                                                  "treat":  1.4,
                                                  "work":  0.8,
                                                  "cultivate":  0.3,
-                                                 "social":  0.4
+                                                 "social":  0.4,
+                                                 "hirePrice":  40
                                              }
                             }
              }

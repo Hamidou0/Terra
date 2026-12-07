@@ -103,6 +103,19 @@ MindDecision NpcMindEngine::evaluate(const core::GameState& state, const core::N
         (hasFamily ? 0.4 : 0.15) * weights.social * jitter("socialize")});
     options.push_back({"rest", 0.3});
 
+    // Memory of the player (Phase M2): gratitude draws NPCs out socially;
+    // grudges make them keep to work and avoid company.
+    const auto favorIt = state.npcFavor.find(npc.persistentId);
+    const int favor = favorIt == state.npcFavor.end() ? 0 : favorIt->second;
+    if (favor >= 20 || favor <= -20) {
+        for (auto& option : options) {
+            if (option.intent == "socialize")
+                option.score *= favor >= 20 ? 1.5 : 0.3;
+            if (favor <= -20 && (option.intent == workIntent))
+                option.score *= 1.2;
+        }
+    }
+
     MindDecision best{"rest", 0.3};
     for (const auto& option : options) {
         if (option.score > best.score) best = {option.intent, option.score};

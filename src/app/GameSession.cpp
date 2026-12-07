@@ -1622,6 +1622,21 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const bool won = runAutoBout(opponent, rounds);
             if (won) {
                 npcIt->alive = false;
+                // Kin remember (Phase M2): grudges form around the killing.
+                {
+                    const std::string kinIds[] = {npcIt->spouseId, npcIt->fatherId,
+                        npcIt->motherId};
+                    for (const auto& kinId : kinIds) {
+                        if (kinId.empty() || kinId == "player") continue;
+                        for (auto& kin : state_.world.npcs) {
+                            if (kin.persistentId != kinId || !kin.alive) continue;
+                            state_.npcFavor[kinId] -= 20;
+                            systems::SocietyEngine::recordRelationshipEvent(
+                                kin.character.society, "player", "hostile",
+                                victimName + " was killed by you");
+                        }
+                    }
+                }
                 if (npcIt->spouseId == "player") character().spouseId.clear();
                 else if (!npcIt->spouseId.empty()) {
                     for (auto& other : state_.world.npcs)
@@ -1711,6 +1726,142 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             result.message = "You do not belong to that organization.";
+            return result;
+        }
+        case core::CommandType::HireNpc: {
+            auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.targetId;
+                });
+            if (npcIt == state_.world.npcs.end() || !npcIt->alive) {
+                result.message = "That person cannot be hired.";
+                return result;
+            }
+            if (npcIt->settlementId != state_.currentTownId) {
+                result.message = npcIt->character.name + " is in another town.";
+                return result;
+            }
+            const int price = hirePrice(command.targetId);
+            const int offered = static_cast<int>(command.amount);
+            if (offered < price) {
+                result.message = npcIt->character.name +
+                    " wants " + std::to_string(price) + " gold to help.";
+                return result;
+            }
+            if (!core::pay(character(), {offered, core::Currency::Gold})) {
+                result.message = "You cannot afford the hire fee.";
+                return result;
+            }
+            state_.npcFavor[command.targetId] += 5;
+            const auto healPlayer = [this]() {
+                for (auto it = character().ailments.begin();
+                     it != character().ailments.end(); ++it) {
+                    if (it->kind == "curse") continue;
+                    if (it->kind == "soul") {
+                        it->hoursRemaining *= 0.5;
+                        if (it->hoursRemaining <= 0.0) character().ailments.erase(it);
+                    } else {
+                        character().ailments.erase(it);
+                    }
+                    return true;
+                }
+                if (!character().injuries.empty()) {
+                    auto& injury = character().injuries.front();
+                    injury.treated = true;
+                    injury.requiresTreatment = false;
+                    injury.healingHoursRemaining = std::max(0.0,
+                        injury.healingHoursRemaining * 0.5);
+                    return true;
+                }
+                return false;
+            };
+            const std::string& occ = npcIt->occupation;
+            result.success = true;
+            if (occ.find("Healer") != std::string::npos ||
+                occ.find("Physician") != std::string::npos) {
+                result.message = healPlayer()
+                    ? npcIt->character.name + " tends your ailment."
+                    : npcIt->character.name + " finds nothing to treat.";
+            } else if (!npcIt->combatStyleLevels.empty()) {
+                std::string bestStyle;
+                int bestLevel = -1;
+                for (const auto& [styleId, level] : npcIt->combatStyleLevels)
+                    if (level > bestLevel) { bestLevel = level; bestStyle = styleId; }
+                combatStyleEngine_.train(character(), bestStyle, 1.0, bestLevel);
+                result.message = npcIt->character.name + " drills you in " + bestStyle + ".";
+            } else {
+                character().needs.physicalFatigue =
+                    std::min(100.0, character().needs.physicalFatigue + 20.0);
+                result.message = npcIt->character.name +
+                    " covers your chores while you rest.";
+            }
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::AskFavor: {
+            const int favor = state_.npcFavor[command.targetId];
+            if (favor < 20) {
+                result.message = "That favor needs 20 standing (yours: " +
+                    std::to_string(favor) + ").";
+                return result;
+            }
+            auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&command](const core::Npc& entry) {
+                    return entry.persistentId == command.targetId;
+                });
+            if (npcIt == state_.world.npcs.end() || !npcIt->alive) {
+                result.message = "They cannot be found.";
+                return result;
+            }
+            state_.npcFavor[command.targetId] -= 20;
+            result.success = true;
+            std::string tokenId;
+            for (const auto& stack : npcIt->character.inventory.stacks)
+                if (stack.itemId.rfind("teleport_token", 0) == 0 && stack.quantity > 0)
+                    tokenId = stack.itemId;
+            if (!tokenId.empty()) {
+                const auto defIt = items_.items().find(tokenId);
+                if (defIt != items_.items().end() &&
+                    npcIt->character.inventory.remove(tokenId, 1, defIt->second.weight) &&
+                    character().inventory.add(defIt->second, 1)) {
+                    result.message = npcIt->character.name +
+                        " presses a formation token into your hand.";
+                    recordEvent(core::DomainEventType::Item, result.message);
+                    return result;
+                }
+            }
+            const std::string& occ = npcIt->occupation;
+            if (occ.find("Healer") != std::string::npos ||
+                occ.find("Physician") != std::string::npos) {
+                bool tended = false;
+                for (auto it = character().ailments.begin();
+                     it != character().ailments.end(); ++it) {
+                    if (it->kind == "curse") continue;
+                    character().ailments.erase(it);
+                    tended = true;
+                    break;
+                }
+                result.message = tended
+                    ? npcIt->character.name + " quietly treats your ailment."
+                    : npcIt->character.name + " finds nothing to treat.";
+            } else if (!npcIt->combatStyleLevels.empty()) {
+                std::string bestStyle;
+                int bestLevel = -1;
+                for (const auto& [styleId, level] : npcIt->combatStyleLevels)
+                    if (level > bestLevel) { bestLevel = level; bestStyle = styleId; }
+                combatStyleEngine_.train(character(), bestStyle, 0.5, bestLevel);
+                result.message = npcIt->character.name + " shares a few pointers.";
+            } else {
+                const auto rationIt = items_.items().find("travel_ration");
+                if (rationIt != items_.items().end() &&
+                    character().inventory.add(rationIt->second, 1)) {
+                    result.message = npcIt->character.name +
+                        " shares a travel ration with you.";
+                } else {
+                    result.message = npcIt->character.name + " nods warmly.";
+                }
+            }
+            recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::BuyLivestock: {
@@ -5952,6 +6103,21 @@ std::string GameSession::talkToNpc(const std::string& npcId, const std::string& 
         text += ".";
         return text;
     }
+    if (topic == "upto") {
+        std::string text = npc->character.name + " is ";
+        if (npc->goal.empty()) text += "going about their day";
+        else if (npc->goal == "eat") text += "looking for food";
+        else if (npc->goal == "sleep") text += "off to rest";
+        else if (npc->goal == "treat") text += "seeking treatment";
+        else if (npc->goal == "cultivate") text += "cultivating";
+        else if (npc->goal == "socialize") text += "visiting family";
+        else if (npc->goal == "teach") text += "teaching";
+        else if (npc->goal == "guard") text += "keeping watch";
+        else if (npc->goal == "serve") text += "tending customers";
+        else text += "working";
+        text += ". Driven by " + (npc->drive.empty() ? "survival" : npc->drive) + ".";
+        return text;
+    }
     if (topic == "token") {
         for (const auto& stack : npc->character.inventory.stacks) {
             if (stack.itemId.rfind("teleport_token", 0) == 0 && stack.quantity > 0) {
@@ -5968,12 +6134,23 @@ std::string GameSession::talkToNpc(const std::string& npcId, const std::string& 
     return npc->character.name + " nods politely.";
 }
 
+int GameSession::hirePrice(const std::string& npcId) const {
+    const core::Npc* npc = findNpc(npcId);
+    if (npc == nullptr) return 0;
+    const auto found = balance_.mind.drives.find(npc->drive);
+    return found == balance_.mind.drives.end() ? 50 : found->second.hirePrice;
+}
+
 bool GameSession::giftToNpc(const std::string& npcId, const std::string& itemId,
                             std::string& message) {
     const core::Npc* npc = findNpc(npcId);
     if (npc == nullptr || !npc->alive) { message = "They cannot be found."; return false; }
     if (npc->settlementId != state_.currentTownId) {
         message = npc->character.name + " is in another town.";
+        return false;
+    }
+    if (state_.npcFavor[npcId] <= -20) {
+        message = npc->character.name + " refuses your gift.";
         return false;
     }
     const auto defIt = items_.items().find(itemId);

@@ -56,6 +56,8 @@ enum class CommandType {
     TurnBackTransit,
     CampTransit,
     ForageTransit,
+    HireNpc,
+    AskFavor,
     Eat,
     BuyItem,
     SellItem,
