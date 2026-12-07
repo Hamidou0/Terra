@@ -806,6 +806,29 @@ terra::core::CultivationResult CultivationEngine::advanceBreakthroughEncounter(
     const double chance = std::clamp(
         0.55 + (attribute(character, attributeId) - 5.0) * 0.05 + modifier, 0.05, 0.95);
     if (!std::bernoulli_distribution(chance)(rngRef())) {
+        // Failing the heart-demon trial invites a curse that only rare
+        // Heavenly Medicine can cleanse.
+        if (state.breakthroughEncounterPhase == 3) {
+            const bool alreadyCursed = std::any_of(character.ailments.begin(),
+                character.ailments.end(), [](const core::Ailment& ailment) {
+                    return ailment.kind == "curse" &&
+                        ailment.source == "heart_demon";
+                });
+            if (!alreadyCursed) {
+                core::Ailment curse;
+                curse.id = "ailment_curse_" +
+                    std::to_string(character.ailments.size() + 1);
+                curse.kind = "curse";
+                curse.severity = core::InjurySeverity::Severe;
+                curse.hoursRemaining = -1.0;
+                curse.totalHours = -1.0;
+                curse.source = "heart_demon";
+                curse.cureTag = "heavenly_medicine";
+                curse.description =
+                    "A heart-demon curse gnaws at the Dantian; only Heavenly Medicine can cleanse it.";
+                character.ailments.push_back(std::move(curse));
+            }
+        }
         state.maximumQi = std::max(1.0, state.maximumQi -
             cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction);
         state.currentQi = std::min(state.currentQi, state.maximumQi);
@@ -819,6 +842,11 @@ terra::core::CultivationResult CultivationEngine::advanceBreakthroughEncounter(
             " overwhelms you; the breakthrough fails and maximum Qi is damaged.";
         if (checkRealmRegression(character))
             result.message += " Your realm regresses.";
+        if (std::any_of(character.ailments.begin(), character.ailments.end(),
+                [](const core::Ailment& ailment) {
+                    return ailment.kind == "curse" && ailment.source == "heart_demon";
+                }))
+            result.message += " A curse settles over your heart.";
         return result;
     }
     ++state.breakthroughEncounterPhase;

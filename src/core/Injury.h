@@ -18,6 +18,21 @@ struct Injury {
     std::string description;
 };
 
+// Non-physical afflictions: soul injuries, sickness, toxins/venom, and
+// curses. Kinds: "soul", "sickness", "toxin", "curse". hoursRemaining < 0
+// means permanent until cured (curses). cureTag matches item/clinic cures:
+// "soul_elixir", "detox", "heavenly_medicine", "clinic".
+struct Ailment {
+    std::string id;
+    std::string kind;
+    InjurySeverity severity{InjurySeverity::Minor};
+    double hoursRemaining{0.0};
+    double totalHours{0.0};
+    std::string source;
+    std::string cureTag;
+    std::string description;
+};
+
 inline const char* injurySeverityId(InjurySeverity severity) {
     switch (severity) {
     case InjurySeverity::Minor: return "minor";

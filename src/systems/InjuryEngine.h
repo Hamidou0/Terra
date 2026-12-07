@@ -20,6 +20,13 @@ public:
     // Returns the number of injuries that finished healing.
     int advanceHours(core::Character& character, double hours) const;
     bool treat(core::Character& character, const std::string& injuryId) const;
+    // Inflicts an ailment (soul/sickness/toxin/curse) unless the same
+    // kind+source is already active. Returns true when newly inflicted.
+    bool inflictAilment(core::Character& character, const std::string& kind,
+                        core::InjurySeverity severity, const std::string& source,
+                        const std::string& description) const;
+    // Cures the first ailment carrying the given cure tag (item/clinic use).
+    bool cureAilment(core::Character& character, const std::string& cureTag) const;
 
 private:
     const registry::GameDataRegistry& data_;

@@ -111,6 +111,19 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
             break;
         }
     }
+    for (const auto& ailment : character.ailments) {
+        switch (ailment.severity) {
+        case core::InjurySeverity::Critical:
+            injuryPenalty = std::max(injuryPenalty, balance.injury.criticalStatPenalty);
+            break;
+        case core::InjurySeverity::Severe:
+            injuryPenalty = std::max(injuryPenalty, balance.injury.severeStatPenalty);
+            break;
+        case core::InjurySeverity::Minor:
+            injuryPenalty = std::max(injuryPenalty, balance.injury.minorStatPenalty);
+            break;
+        }
+    }
     const double injuryMultiplier = std::clamp(1.0 - injuryPenalty, 0.05, 1.0);
     stats.bodyDefense *= injuryMultiplier;
     stats.soulDefense *= injuryMultiplier;

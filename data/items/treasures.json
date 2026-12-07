@@ -108,6 +108,20 @@
                                     "qi_recovery":  3
                                 },
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "heavenly_medicine",
+                      "name":  "Heavenly Medicine",
+                      "category":  "treasure",
+                      "description":  "Saint-grade cleansing medicine; the only cure for curses.",
+                      "stackLimit":  3,
+                      "weight":  0.1,
+                      "value":  8000,
+                      "tier":  3,
+                      "rarity":  "rare",
+                      "hungerReduction":  1,
+                      "ailmentCureTag":  "heavenly_medicine",
+                      "currency":  "spirit_stones"
                   }
               ]
 }

@@ -144,6 +144,15 @@ void NeedsEngine::advanceHours(core::Character& character, double hours,
                 std::clamp(sleepRecoveryMultiplier, 0.05, 2.0);
         else if (kind == core::ActivityKind::Meditation)
             dsRate *= balance_.perception.divineSenseMeditationRecoveryMultiplier;
+        // Soul injuries and curses blunt Divine Sense recovery.
+        for (const auto& ailment : character.ailments)
+            if (ailment.kind == "soul" || ailment.kind == "curse") dsRate *= 0.5;
+        // Toxins and sickness sap the body hour by hour.
+        for (const auto& ailment : character.ailments) {
+            if (ailment.kind != "toxin" && ailment.kind != "sickness") continue;
+            needs.physicalFatigue -= balance_.injury.ailmentFatiguePerHour * hours;
+            needs.mentalFatigue -= balance_.injury.ailmentFatiguePerHour * hours;
+        }
         character.divineSense.maximum = divineSenseMaximum(character);
         character.divineSense.current = std::clamp(
             character.divineSense.current + dsRate * hours,

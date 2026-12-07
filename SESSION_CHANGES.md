@@ -1091,3 +1091,10 @@ This file records the changes made during the current implementation session so 
 - In combat, movement arts appear as Move actions: they add effective speed for initiative and spend Divine Sense from the shooter's pool through the shared `sharedDivineSense` combatant pointer (canAfford/spendSkillCost and attack-vs-defense paths). Sparring and the debug sandbox (sandbox-local pools) include them; auto-bouts add the best movement bonus to initiative speed.
 - Out of combat, the best usable learned movement art (mastery-scaled, leg-injury gated) multiplies travel minutes alongside mount/weather/rope factors at both location and inter-city travel, draining Divine Sense per hour of sustained use (falling back to base speed when the pool is dry). Traveling with an art trains it.
 - Availability grey-outs movement arts on injured legs or an exhausted Divine Sense pool.
+
+## 127. Ailments: soul injuries, toxins, sickness, curses (remaining-tracker run phase C)
+
+- Added `Ailment` state (soul/sickness/toxin/curse) ticked by `InjuryEngine` on the shared clock: timed kinds expire, curses are permanent until cured and drain maximum Qi daily; toxin/sickness sap fatigue, soul/curse ailments halve Divine Sense regeneration, and all ailments apply the shared severity stat penalty.
+- Sources: deep soul-node combat damage (syncFromCombat), viper bites in auto-bouts, epidemic town-event days, and failing the heart-demon tribulation phase (curse). Duplicate kind+source inflictions do not stack.
+- Cures: Detoxification Pill (tagged onto the existing pill, now gold-stocked at mortal general stores), Soul-Nourish Elixir and Soul-Nourishing Pill (soul_elixir), Heavenly Medicine treasure (curses only, Azure spirit market), and clinic treatment via the existing town clinics/healers (new `TreatAilment` command; sickness/toxin cured, soul eased, curses refused). The Character Sheet Anatomy tab lists ailments with clinic treatment.
+- Save schema v27 persists ailments.

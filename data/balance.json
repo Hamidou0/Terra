@@ -332,7 +332,14 @@
                    "minimumLimbCondition":  0.10,
                    "minorStatPenalty":  0.01,
                    "severeStatPenalty":  0.04,
-                   "criticalStatPenalty":  0.10
+                   "criticalStatPenalty":  0.10,
+                   "soulAilmentHours":  120,
+                   "sicknessHours":  48,
+                   "toxinHours":  24,
+                   "ailmentFatiguePerHour":  0.2,
+                   "curseMaxQiDrainPerDay":  0.002,
+                   "clinicTreatmentFee":  50,
+                   "clinicSoulRecoveryFraction":  0.5
                },
     "activity":  {
                      "interruptionChancePerHour":  0.0,

@@ -819,6 +819,35 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::PopID();
                 }
             }
+            ImGui::Separator();
+            ImGui::Text("Ailments");
+            if (character.ailments.empty()) {
+                ImGui::TextDisabled("No active ailments.");
+            } else {
+                for (const auto& ailment : character.ailments) {
+                    ImGui::PushID(ailment.id.c_str());
+                    ImGui::Text("%s (%s, %s)", ailment.description.c_str(),
+                        ailment.kind.c_str(), core::injurySeverityId(ailment.severity));
+                    if (ailment.hoursRemaining < 0.0)
+                        ImGui::TextDisabled("Permanent until cured (%s).", ailment.cureTag.c_str());
+                    else
+                        ImGui::TextDisabled("%.1f / %.1f h remaining.", ailment.hoursRemaining,
+                            ailment.totalHours);
+                    if (ailment.kind != "curse") {
+                        if (ImGui::Button("Treat at clinic"))
+                        {
+                            core::Command command;
+                            command.type = core::CommandType::TreatAilment;
+                            command.targetId = ailment.id;
+                            const auto result = session.execute(command);
+                            session.setStatus(result.message);
+                        }
+                    } else {
+                        ImGui::TextDisabled("Only Heavenly Medicine can cleanse this curse.");
+                    }
+                    ImGui::PopID();
+                }
+            }
             endScrollableContent();
             ImGui::EndTabItem();
         }

@@ -295,6 +295,15 @@ struct InjuryBalance {
     double minorStatPenalty{0.01};
     double severeStatPenalty{0.04};
     double criticalStatPenalty{0.10};
+    // Ailments (soul injuries, sickness, toxins, curses).
+    double soulAilmentHours{120.0};
+    double sicknessHours{48.0};
+    double toxinHours{24.0};
+    double ailmentFatiguePerHour{0.2};
+    double curseMaxQiDrainPerDay{0.002};
+    double clinicTreatmentFee{50.0};
+    // Fraction of a soul ailment's remaining hours removed by clinic care.
+    double clinicSoulRecoveryFraction{0.5};
 };
 
 struct ActivityBalance {

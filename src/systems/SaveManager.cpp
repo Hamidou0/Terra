@@ -456,6 +456,12 @@ void migrateV24ToV25(json& root) {
         root["placedTraps"] = json::array();
 }
 
+void migrateV26ToV27(json& root) {
+    // Version 27 adds per-character ailment lists. Parsing defaults an
+    // absent list to empty for older saves.
+    (void)root;
+}
+
 void migrateV25ToV26(json& root) {
     // Version 26 adds the Qi Recovery profile, cached realm rank, the Divine
     // Sense pool, and persistent physical stamina. Parsing supplies
@@ -492,6 +498,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 23: migrateV23ToV24(root); break;
             case 24: migrateV24ToV25(root); break;
             case 25: migrateV25ToV26(root); break;
+            case 26: migrateV26ToV27(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -546,6 +553,28 @@ json toJson(const core::Injury& injury) {
             {"totalHealingHours", injury.totalHealingHours},
             {"requiresTreatment", injury.requiresTreatment}, {"treated", injury.treated},
             {"description", injury.description}};
+}
+
+json toJson(const core::Ailment& ailment) {
+    return {{"id", ailment.id}, {"kind", ailment.kind},
+            {"severity", core::injurySeverityId(ailment.severity)},
+            {"hoursRemaining", ailment.hoursRemaining},
+            {"totalHours", ailment.totalHours}, {"source", ailment.source},
+            {"cureTag", ailment.cureTag}, {"description", ailment.description}};
+}
+
+core::Ailment ailmentFromJson(const json& source) {
+    core::Ailment ailment;
+    ailment.id = source.value("id", std::string{});
+    ailment.kind = source.value("kind", std::string{"sickness"});
+    ailment.severity =
+        core::injurySeverityFromId(source.value("severity", std::string{"minor"}));
+    ailment.hoursRemaining = source.value("hoursRemaining", 0.0);
+    ailment.totalHours = source.value("totalHours", 0.0);
+    ailment.source = source.value("source", std::string{});
+    ailment.cureTag = source.value("cureTag", std::string{});
+    ailment.description = source.value("description", std::string{});
+    return ailment;
 }
 
 core::Injury injuryFromJson(const json& source) {
@@ -1150,6 +1179,8 @@ json toJson(const core::Character& character) {
     }
     json injuries = json::array();
     for (const auto& injury : character.injuries) injuries.push_back(toJson(injury));
+    json ailments = json::array();
+    for (const auto& ailment : character.ailments) ailments.push_back(toJson(ailment));
     json customTechniques = json::array();
     for (const auto& technique : character.customTechniques)
         customTechniques.push_back(toJson(technique));
@@ -1196,6 +1227,7 @@ json toJson(const core::Character& character) {
         {"currentPhysicalStamina", character.currentPhysicalStamina},
         {"combatStyles", combatStyles},
         {"injuries", injuries},
+        {"ailments", ailments},
         {"cultivation", {{"realmId", character.cultivation.realmId},
             {"realmStage", character.cultivation.realmStage},
             {"realmRank", character.cultivation.realmRank},
@@ -1365,6 +1397,10 @@ core::Character characterFromJson(const json& source) {
     if (source.contains("injuries")) {
         for (const auto& injuryJson : source.at("injuries"))
             character.injuries.push_back(injuryFromJson(injuryJson));
+    }
+    if (source.contains("ailments")) {
+        for (const auto& ailmentJson : source.at("ailments"))
+            character.ailments.push_back(ailmentFromJson(ailmentJson));
     }
     if (source.contains("rememberedKnowledge"))
         character.rememberedKnowledge = source.at("rememberedKnowledge").get<std::vector<std::string>>();

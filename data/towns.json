@@ -62,7 +62,8 @@
                                                                  "backpack_daypack",
                                                                  "saddle",
                                                                  "horseshoe_set",
-                                                                 "climbing_rope"
+                                                                 "climbing_rope",
+                                                                 "detox_pill"
                                                              ]
                                         },
                                         {
@@ -397,7 +398,8 @@
                                                                  "smith_hammer",
                                                                  "iron_ore",
                                                                  "copper_ore",
-                                                                 "beast_hide"
+                                                                 "beast_hide",
+                                                                 "detox_pill"
                                                              ]
                                         },
                                         {
@@ -849,13 +851,13 @@
                                                                  "healing_pill",
                                                                  "qi_pill",
                                                                  "focus_pill",
-                                                                 "detox_pill",
                                                                  "soul_nourish_pill",
                                                                  "breakthrough_pill",
                                                                  "spirit_condensation_pill",
                                                                  "star_cauldron",
                                                                  "heavenly_cauldron",
-                                                                 "jade_cauldron"
+                                                                 "jade_cauldron",
+                                                                 "soul_nourish_elixir"
                                                              ]
                                         },
                                         {
@@ -896,7 +898,8 @@
                                                                  "nascent_soul_lotus",
                                                                  "star_chart_map",
                                                                  "backpack_spirit",
-                                                                 "sturdy_snare"
+                                                                 "sturdy_snare",
+                                                                 "heavenly_medicine"
                                                              ]
                                         },
                                         {

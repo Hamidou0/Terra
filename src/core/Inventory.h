@@ -48,6 +48,8 @@ struct ItemDefinition {
     double hungerReduction{0.0};
     // Typed breakthrough aid: reduces the next breakthrough's difficulty.
     double breakthroughDifficultyReduction{0.0};
+    // Ailment cure tag consumed by Eat: soul_elixir, detox, heavenly_medicine.
+    std::string ailmentCureTag;
     std::string grantedSkillId;
     // Method manual teaching this cultivation method, at this source quality.
     std::string grantedMethodId;

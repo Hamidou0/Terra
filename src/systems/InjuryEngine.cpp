@@ -47,7 +47,12 @@ void InjuryEngine::syncFromCombat(core::Character& character,
         }
         injury.type = std::string("combat_") + core::injurySeverityId(injury.severity) + "_wound";
         injury.totalHealingHours = injury.healingHoursRemaining;
+        const core::InjurySeverity severity = injury.severity;
         character.injuries.push_back(std::move(injury));
+        // Deep soul-node damage also wounds the soul itself.
+        if (node.soulNode)
+            inflictAilment(character, "soul", severity, "combat:" + id,
+                "Soul injury from damage to " + node.name + ".");
     }
 }
 
@@ -65,7 +70,65 @@ int InjuryEngine::advanceHours(core::Character& character, double hours) const {
     character.injuries.erase(std::remove_if(character.injuries.begin(), character.injuries.end(),
         [](const auto& injury) { return injury.healingHoursRemaining <= 0.0 &&
             (!injury.requiresTreatment || injury.treated); }), character.injuries.end());
+    // Ailments tick on the same clock; curses (hoursRemaining < 0) persist
+    // until cured and slowly drain maximum Qi.
+    for (auto& ailment : character.ailments) {
+        if (ailment.hoursRemaining < 0.0) {
+            character.cultivation.maximumQi = std::max(1.0,
+                character.cultivation.maximumQi *
+                    (1.0 - balance_.injury.curseMaxQiDrainPerDay * (hours / 24.0)));
+            character.cultivation.currentQi = std::min(character.cultivation.currentQi,
+                character.cultivation.maximumQi);
+            continue;
+        }
+        ailment.hoursRemaining = std::max(0.0, ailment.hoursRemaining - hours);
+    }
+    character.ailments.erase(std::remove_if(character.ailments.begin(), character.ailments.end(),
+        [](const core::Ailment& ailment) { return ailment.hoursRemaining == 0.0; }),
+        character.ailments.end());
     return healed;
+}
+
+bool InjuryEngine::inflictAilment(core::Character& character, const std::string& kind,
+                                  core::InjurySeverity severity, const std::string& source,
+                                  const std::string& description) const {
+    const bool duplicate = std::any_of(character.ailments.begin(), character.ailments.end(),
+        [&](const core::Ailment& ailment) {
+            return ailment.kind == kind && ailment.source == source;
+        });
+    if (duplicate) return false;
+    core::Ailment ailment;
+    ailment.kind = kind;
+    ailment.severity = severity;
+    ailment.source = source;
+    ailment.description = description;
+    ailment.id = "ailment_" + kind + "_" + std::to_string(character.ailments.size() + 1);
+    if (kind == "curse") {
+        ailment.hoursRemaining = -1.0; // permanent until cured
+        ailment.totalHours = -1.0;
+        ailment.cureTag = "heavenly_medicine";
+    } else if (kind == "soul") {
+        ailment.hoursRemaining = ailment.totalHours = balance_.injury.soulAilmentHours;
+        ailment.cureTag = "soul_elixir";
+    } else if (kind == "toxin") {
+        ailment.hoursRemaining = ailment.totalHours = balance_.injury.toxinHours;
+        ailment.cureTag = "detox";
+    } else {
+        ailment.kind = "sickness";
+        ailment.hoursRemaining = ailment.totalHours = balance_.injury.sicknessHours;
+        ailment.cureTag = "clinic";
+    }
+    character.ailments.push_back(std::move(ailment));
+    return true;
+}
+
+bool InjuryEngine::cureAilment(core::Character& character, const std::string& cureTag) const {
+    for (auto it = character.ailments.begin(); it != character.ailments.end(); ++it) {
+        if (it->cureTag != cureTag) continue;
+        character.ailments.erase(it);
+        return true;
+    }
+    return false;
 }
 
 bool InjuryEngine::treat(core::Character& character, const std::string& injuryId) const {

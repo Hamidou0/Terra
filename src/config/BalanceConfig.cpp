@@ -469,6 +469,13 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         injury.severeStatPenalty = read(injuryJson, "severeStatPenalty", injury.severeStatPenalty);
         injury.criticalStatPenalty = read(injuryJson, "criticalStatPenalty",
             injury.criticalStatPenalty);
+        injury.soulAilmentHours = read(injuryJson, "soulAilmentHours", injury.soulAilmentHours);
+        injury.sicknessHours = read(injuryJson, "sicknessHours", injury.sicknessHours);
+        injury.toxinHours = read(injuryJson, "toxinHours", injury.toxinHours);
+        injury.ailmentFatiguePerHour = read(injuryJson, "ailmentFatiguePerHour", injury.ailmentFatiguePerHour);
+        injury.curseMaxQiDrainPerDay = read(injuryJson, "curseMaxQiDrainPerDay", injury.curseMaxQiDrainPerDay);
+        injury.clinicTreatmentFee = read(injuryJson, "clinicTreatmentFee", injury.clinicTreatmentFee);
+        injury.clinicSoulRecoveryFraction = read(injuryJson, "clinicSoulRecoveryFraction", injury.clinicSoulRecoveryFraction);
         if (injury.injuryThresholdFraction <= 0.0 || injury.injuryThresholdFraction > 1.0 ||
             injury.criticalThresholdFraction < 0.0 ||
             injury.severeThresholdFraction < 0.0 ||

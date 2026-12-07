@@ -46,6 +46,7 @@ enum class CommandType {
     AdvanceActivity,
     StopActivity,
     TreatInjury,
+    TreatAilment,
     Eat,
     BuyItem,
     SellItem,

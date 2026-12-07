@@ -1471,6 +1471,60 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::TreatAilment: {
+            auto ailmentIt = std::find_if(character().ailments.begin(),
+                character().ailments.end(), [&command](const core::Ailment& ailment) {
+                    return ailment.id == command.targetId;
+                });
+            if (ailmentIt == character().ailments.end()) {
+                result.message = "That ailment could not be found.";
+                return result;
+            }
+            if (ailmentIt->kind == "curse") {
+                result.message =
+                    "Ordinary medicine cannot cleanse a curse; only Heavenly Medicine can.";
+                return result;
+            }
+            // Clinic care: a clinic building here with its healer on duty.
+            const registry::TownDefinition* town = townEngine_.town(state_.currentTownId);
+            const registry::TownBuildingDefinition* clinic = nullptr;
+            if (town)
+                for (const auto& building : town->buildings)
+                    if (building.serviceType == "clinic") clinic = &building;
+            std::string clinicReason;
+            if (!town || !clinic ||
+                !townEngine_.serviceAvailable(state_, *town, clinic->id, clinicReason)) {
+                result.message = clinicReason.empty()
+                    ? "No healer is on duty at a clinic here right now."
+                    : clinicReason;
+                return result;
+            }
+            const int fee = static_cast<int>(
+                std::ceil(balance_.injury.clinicTreatmentFee));
+            if (!core::pay(character(), {fee, core::Currency::Gold})) {
+                result.message = "Clinic treatment costs " + std::to_string(fee) + " gold.";
+                return result;
+            }
+            result.success = true;
+            if (ailmentIt->kind == "soul") {
+                ailmentIt->hoursRemaining *= (1.0 -
+                    std::clamp(balance_.injury.clinicSoulRecoveryFraction, 0.0, 1.0));
+                if (ailmentIt->hoursRemaining <= 0.0) {
+                    character().ailments.erase(ailmentIt);
+                    result.message = "The healer knits your soul wound closed.";
+                } else {
+                    result.message = "The healer eases the soul injury; it still needs time.";
+                }
+            } else {
+                const std::string kind = ailmentIt->kind;
+                character().ailments.erase(ailmentIt);
+                result.message = kind == "toxin"
+                    ? "The healer purges the toxin from your blood."
+                    : "The healer's care breaks the sickness.";
+            }
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::BuyLivestock: {
             const auto* animal = data_.animal(command.targetId);
             const auto ownedIt = state_.ownedProperties.find(command.actorId);
@@ -1761,6 +1815,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Ate " + item->second.name + "; hunger reduced by " +
                 std::to_string(item->second.hungerReduction) + ".";
+            if (!item->second.ailmentCureTag.empty()) {
+                if (injuryEngine_.cureAilment(character(), item->second.ailmentCureTag))
+                    result.message += " The ailment breaks and fades.";
+            }
             for (const auto& recipe : data_.cookingRecipes()) {
                 if (recipe.outputItemId != command.targetId || recipe.buffId.empty())
                     continue;
@@ -4458,6 +4516,15 @@ void GameSession::advanceDay() {
     }
     for (const auto& message : townPulseEngine_.advanceDay(state_))
         recordEvent(core::DomainEventType::World, message);
+    // Epidemic days can sicken the player where they stand.
+    if (const auto pulseIt = state_.townPulse.find(state_.currentTownId);
+        pulseIt != state_.townPulse.end() && pulseIt->second.activeEventKind == "epidemic" &&
+        rng_.chance(0.15) &&
+        injuryEngine_.inflictAilment(character(), "sickness",
+            core::InjurySeverity::Minor, "epidemic",
+            "Fever from the epidemic takes hold."))
+        recordEvent(core::DomainEventType::World,
+            "You catch the sickness going around town.");
     if (townEngine_.restockIfDue(state_))
         recordEvent(core::DomainEventType::World, "Town merchants restocked their shelves.");
     townPulseEngine_.applyEventStockEffects(state_);
@@ -4827,6 +4894,10 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         combat_.restoreStaminaAfterRound(playerCombatant, false);
         combat_.restoreStaminaAfterRound(opponentCombatant, false);
     }
+    // Viper bites envenom: a survived fight can still leave poison behind.
+    if (opponentCharacter.name == "Viper" && rounds > 0 && rng_.chance(0.35))
+        injuryEngine_.inflictAilment(character(), "toxin", core::InjurySeverity::Severe,
+            "viper_bite", "Viper venom burns through your blood.");
     // Persist the player's remaining stamina; it regenerates with world time.
     character().currentPhysicalStamina = playerCombatant.physicalStamina;
     return !defeated(playerCombatant) && defeated(opponentCombatant);

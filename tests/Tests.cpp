@@ -4068,8 +4068,8 @@ int main() {
             check(!dulled.success &&
                     dulled.message.find("Divine Sense exhausted") != std::string::npos,
                 "discovery fails on an exhausted divine sense pool");
-            check(terra::systems::SaveManager::SchemaVersion == 26,
-                "save schema advanced to 26 for recovery pools");
+            check(terra::systems::SaveManager::SchemaVersion >= 26,
+                "save schema covers recovery pools");
         }
 
         // Movement skills (phase M): travel factor, leg gating, DS costs,
@@ -4114,6 +4114,90 @@ int main() {
                     data.technique("phantom_trail") != nullptr &&
                     data.technique("phantom_trail")->divineSenseCost == 3.0,
                 "gale rush and phantom trail registered with pool costs");
+        }
+
+        // Ailments (phase C): soul injuries, toxins, sickness, curses, cures.
+        {
+            terra::systems::InjuryEngine ailmentEngine(data, fixture.balance);
+            auto afflicted = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 12001);
+            check(ailmentEngine.inflictAilment(afflicted, "toxin",
+                    terra::core::InjurySeverity::Severe, "viper_bite",
+                    "Viper venom burns."),
+                "venom inflicts a toxin ailment");
+            check(!ailmentEngine.inflictAilment(afflicted, "toxin",
+                    terra::core::InjurySeverity::Severe, "viper_bite", "Again."),
+                "duplicate ailment sources do not stack");
+            afflicted.cultivation.maximumQi = 100.0;
+            afflicted.cultivation.currentQi = 100.0;
+            const double maxQiBeforeCurse = afflicted.cultivation.maximumQi;
+            check(ailmentEngine.inflictAilment(afflicted, "curse",
+                    terra::core::InjurySeverity::Severe, "heart_demon",
+                    "A heart-demon curse."),
+                "heart-demon failure can inflict a curse");
+            ailmentEngine.advanceHours(afflicted, 48.0);
+            check(std::none_of(afflicted.ailments.begin(), afflicted.ailments.end(),
+                    [](const terra::core::Ailment& a) { return a.kind == "toxin"; }) &&
+                    std::any_of(afflicted.ailments.begin(), afflicted.ailments.end(),
+                        [](const terra::core::Ailment& a) { return a.kind == "curse"; }),
+                "toxins expire on the clock while curses persist");
+            check(afflicted.cultivation.maximumQi < maxQiBeforeCurse,
+                "curses drain maximum qi over time");
+            check(ailmentEngine.cureAilment(afflicted, "heavenly_medicine") &&
+                    afflicted.ailments.empty(),
+                "heavenly medicine cleanses a curse");
+            // Soul damage in combat writes back a soul ailment.
+            terra::systems::DerivedStatsEngine ailmentDerived(data, fixture.balance);
+            auto soulVictim = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 12002);
+            std::string soulNodeId;
+            for (const auto& [id, node] : soulVictim.anatomy.nodes)
+                if (node.soulNode) { soulNodeId = id; break; }
+            check(!soulNodeId.empty(), "generated anatomy has a soul node");
+            auto soulCombatant = ailmentDerived.makeCombatant(soulVictim, "victim");
+            soulCombatant.anatomyHealth[soulNodeId] =
+                soulCombatant.anatomyMaximumHealth[soulNodeId] * 0.2;
+            ailmentEngine.syncFromCombat(soulVictim, soulCombatant);
+            check(std::any_of(soulVictim.ailments.begin(), soulVictim.ailments.end(),
+                    [](const terra::core::Ailment& a) { return a.kind == "soul"; }),
+                "deep soul-node damage inflicts a soul ailment");
+            // Detox pill cures toxins through Eat; clinic cures sickness.
+            terra::app::GameSession ailmentSession(data, fixture.items, fixture.balance);
+            ailmentSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 12003));
+            ailmentEngine.inflictAilment(ailmentSession.character(), "toxin",
+                terra::core::InjurySeverity::Minor, "test_toxin", "Test toxin.");
+            check(addItemToCharacter(ailmentSession.character(), "detox_pill", 1),
+                "detox pill packed");
+            terra::core::Command eatDetox;
+            eatDetox.type = terra::core::CommandType::Eat;
+            eatDetox.targetId = "detox_pill";
+            check(ailmentSession.execute(eatDetox).success &&
+                    ailmentSession.character().ailments.empty(),
+                "detox pill purges toxin ailment when eaten");
+            ailmentEngine.inflictAilment(ailmentSession.character(), "sickness",
+                terra::core::InjurySeverity::Minor, "test_sickness", "Test fever.");
+            ailmentSession.character().goldCoins = 1000;
+            ailmentSession.state().hoursIntoDay = 10.0;
+            const std::string sicknessId =
+                ailmentSession.character().ailments.front().id;
+            terra::core::Command clinicTreat;
+            clinicTreat.type = terra::core::CommandType::TreatAilment;
+            clinicTreat.targetId = sicknessId;
+            check(ailmentSession.execute(clinicTreat).success &&
+                    ailmentSession.character().ailments.empty(),
+                "clinic healer cures sickness for a fee");
+            ailmentEngine.inflictAilment(ailmentSession.character(), "curse",
+                terra::core::InjurySeverity::Severe, "test_curse", "Test curse.");
+            terra::core::Command curseTreat;
+            curseTreat.type = terra::core::CommandType::TreatAilment;
+            curseTreat.targetId = ailmentSession.character().ailments.front().id;
+            const auto curseResult = ailmentSession.execute(curseTreat);
+            check(!curseResult.success &&
+                    curseResult.message.find("Heavenly Medicine") != std::string::npos,
+                "clinics refuse curses");
+            check(terra::systems::SaveManager::SchemaVersion == 27,
+                "save schema advanced to 27 for ailments");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
