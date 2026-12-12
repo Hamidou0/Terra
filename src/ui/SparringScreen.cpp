@@ -1039,8 +1039,11 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::TextDisabled("Insight %d | Divine Sense %d%s", perception.insight, perception.divineSense,
         perception.outclassed ? " | opponent obscured by a vast power gap" : "");
 
-    ImGui::Separator();
-    ImGui::Text("Round %d — %s", round_,
+    const float arenaHeight = std::max(320.0f, ImGui::GetContentRegionAvail().y - 2.0f);
+    beginSplitPane(combatSplit_, arenaHeight, 480.0f, 320.0f);
+    beginSplitPaneFirst(combatSplit_, "sparring-actions");
+    sectionHeader("Actions");
+    ImGui::Text("Round %d - %s", round_,
         phase_ == Phase::Phase1 ? "Phase 1" : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit");
 
     if (phase_ == Phase::Phase1) {
@@ -1172,8 +1175,10 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
 
 
-    ImGui::Separator();
-    beginPanel("sparring-log-live", "Combat log", ImVec2(0.0f, 200.0f), true);
+    endSplitPaneFirst();
+    splitPaneDivider(combatSplit_, "##sparring-splitter");
+    beginSplitPaneSecond(combatSplit_, "sparring-log-live");
+    sectionHeader("Combat log");
     ImGui::TextDisabled("(action result | player damage | opponent damage; cleared every two rounds)");
     for (const auto& line : log_) {
         if (line.header) ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
@@ -1184,7 +1189,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::SetScrollHereY(1.0f);
         scrollLog_ = false;
     }
-    endPanel();
+    endSplitPaneSecond();
     ImGui::End();
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/GameSession.h"
+#include "components/SplitPane.h"
 #include "core/Combat.h"
 #include "registry/Definitions.h"
 
@@ -130,6 +131,7 @@ private:
     bool showRawDamage_{false};
     std::vector<LogLine> log_;
     bool scrollLog_{true};
+    SplitPaneState combatSplit_;
 };
 
 } // namespace terra::ui

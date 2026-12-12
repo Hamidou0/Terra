@@ -36,7 +36,8 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     // ---------------------------------------------------------------
     // Realm summary
     // ---------------------------------------------------------------
-    beginPanel("cultivation-summary", nullptr, ImVec2(0.0f, 108.0f));
+    beginPanel("cultivation-summary", nullptr,
+        ImVec2(0.0f, std::max(108.0f, ImGui::GetTextLineHeightWithSpacing() * 3.5f)));
     ImGui::TextColored(tokens::Gold500, "%s",
         realm ? realm->name.c_str() : character.cultivation.realmId.c_str());
     ImGui::SameLine();

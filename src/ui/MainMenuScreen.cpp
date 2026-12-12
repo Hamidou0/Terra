@@ -47,7 +47,8 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
         ImVec2(viewport->WorkPos.x + viewport->WorkSize.x,
                viewport->WorkPos.y + viewport->WorkSize.y));
 
-    const float summaryWidth = 400.0f;
+    const float scale = uiScale();
+    const float summaryWidth = 400.0f * scale;
     if (ImGui::BeginTable("##menu-columns", 2, ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("brand", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("actions", ImGuiTableColumnFlags_WidthFixed, summaryWidth);
@@ -65,7 +66,7 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
             ImGui::TextColored(tokens::Gold500, "T E R R A");
             ImGui::PopFont();
             ImGui::Dummy(ImVec2(0.0f, 6.0f));
-            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 520.0f);
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 520.0f * scale);
             ImGui::TextColored(tokens::Paper300,
                 "A xianxia-inspired sandbox of cultivation, combat, crafting, and mortal life.");
             ImGui::PopTextWrapPos();

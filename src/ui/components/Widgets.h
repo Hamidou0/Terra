@@ -45,6 +45,9 @@ void sectionHeader(const char* text);
 // Screen title block: large serif title, optional subtitle, and a thin rule.
 void pageHeader(const char* title, const char* subtitle = nullptr);
 
+// Effective text scale (1.0 at the base font size), for scaling fixed widths.
+float uiScale();
+
 void statBar(const char* label, double current, double maximum,
              const char* text = nullptr, const ImVec4& color = tokens::Jade500);
 

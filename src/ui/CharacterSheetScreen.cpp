@@ -47,7 +47,8 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     }
     ImGui::Separator();
 
-    if (beginPanel("sheet-identity", nullptr, ImVec2(0.0f, 108.0f))) {
+    if (beginPanel("sheet-identity", nullptr,
+            ImVec2(0.0f, std::max(108.0f, ImGui::GetTextLineHeightWithSpacing() * 3.5f)))) {
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         ImDrawList* identity = ImGui::GetWindowDrawList();
         identity->AddCircle(ImVec2(origin.x + 28.0f, origin.y + 28.0f), 24.0f,

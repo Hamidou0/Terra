@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/GameSession.h"
+#include "components/SplitPane.h"
 #include "core/Combat.h"
 #include "registry/Definitions.h"
 
@@ -139,6 +140,7 @@ private:
     double maxQiA_{10.0};
     double qiB_{10.0};
     double maxQiB_{10.0};
+    SplitPaneState combatSplit_;
 };
 
 } // namespace terra::ui

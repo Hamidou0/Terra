@@ -500,7 +500,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     }
     if (regenerateRequested) regenerate(session, false);
     if (step_ == 1) {
-        ImGui::SetNextItemWidth(320.0f);
+        ImGui::SetNextItemWidth(320.0f * uiScale());
         ImGui::InputText("Name", name_, sizeof(name_));
         ImGui::TextDisabled("Origin: %s | %s | Background: %s",
             draft_.raceName.c_str(), draft_.subraceName.c_str(), draft_.backgroundName.c_str());

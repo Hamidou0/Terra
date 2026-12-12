@@ -900,8 +900,23 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
     ImGui::SameLine();
     ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
-    const float actionHeight = std::max(280.0f, ImGui::GetContentRegionAvail().y * 0.66f);
-    beginPanel("debug-combat-actions", "Actions", ImVec2(0.0f, actionHeight), true);
+
+    if (ImGui::BeginTable("fighter-panels", 2,
+            ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchSame)) {
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        drawFighterPanel(session, "Fighter A", fighterA_, intentA_, attackIndexA_, defenseIndexA_, aiA_,
+            aiTierA_, nameA_, targetA_, qiA_, maxQiA_, phase_ != Phase::Phase1);
+        ImGui::TableNextColumn();
+        drawFighterPanel(session, "Fighter B", fighterB_, intentB_, attackIndexB_, defenseIndexB_, aiB_,
+            aiTierB_, nameB_, targetB_, qiB_, maxQiB_, phase_ != Phase::Phase1);
+        ImGui::EndTable();
+    }
+
+    const float arenaHeight = std::max(320.0f, ImGui::GetContentRegionAvail().y - 2.0f);
+    beginSplitPane(combatSplit_, arenaHeight, 420.0f, 320.0f);
+    beginSplitPaneFirst(combatSplit_, "debug-combat-actions");
+    beginPanel("debug-combat-action-body", "Actions", ImVec2(0.0f, 0.0f), true);
 
     ImGui::TextWrapped("Phase 1 locks in Attack, Defend, or Flee, with separate attack and defense technique "
                        "picks. If both attack, the faster strike is pending and the slower fighter gets a Phase 2 "
@@ -926,17 +941,6 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         if (ImGui::Combo("Fighter B target", &targetIndexB_, namesB.data(),
             static_cast<int>(namesB.size())))
             fighterB_.targetAnatomy = targetIdsB_[static_cast<std::size_t>(targetIndexB_)];
-    }
-
-    if (ImGui::BeginTable("fighter-panels", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        drawFighterPanel(session, "Fighter A", fighterA_, intentA_, attackIndexA_, defenseIndexA_, aiA_,
-            aiTierA_, nameA_, targetA_, qiA_, maxQiA_, phase_ != Phase::Phase1);
-        ImGui::TableNextColumn();
-        drawFighterPanel(session, "Fighter B", fighterB_, intentB_, attackIndexB_, defenseIndexB_, aiB_,
-            aiTierB_, nameB_, targetB_, qiB_, maxQiB_, phase_ != Phase::Phase1);
-        ImGui::EndTable();
     }
 
     ImGui::Separator();
@@ -976,7 +980,10 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     drawFleePanel(session);
 
     endPanel();
-    beginPanel("debug-combat-log-panel", "Combat log", ImVec2(0.0f, 0.0f), true);
+    endSplitPaneFirst();
+    splitPaneDivider(combatSplit_, "##combat-splitter");
+    beginSplitPaneSecond(combatSplit_, "debug-combat-log-panel");
+    beginPanel("debug-combat-log-body", "Combat log", ImVec2(0.0f, 0.0f), true);
     ImGui::SameLine();
     ImGui::TextDisabled("(action result | fighter 1 damage | fighter 2 damage; cleared every two rounds)");
     for (const auto& line : logLines_) {
@@ -992,6 +999,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         scrollLog_ = false;
     }
     endPanel();
+    endSplitPaneSecond();
     ImGui::End();
 }
 

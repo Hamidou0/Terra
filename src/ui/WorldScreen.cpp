@@ -2,6 +2,7 @@
 
 #include "ItemFilter.h"
 #include "Theme.h"
+#include "components/Modal.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
 #include "theme/Tokens.h"
@@ -819,10 +820,7 @@ void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDe
 
 void WorldScreen::drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
                                    float width, float height) {
-    ImGui::BeginChild("world-town-buildings", ImVec2(width, height), ImGuiChildFlags_Borders,
-        ImGuiWindowFlags_AlwaysVerticalScrollbar);
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Buildings");
-    ImGui::Separator();
+    beginPanel("world-town-buildings", "Buildings", ImVec2(width, height), true);
     for (const auto& building : town.buildings) {
         std::string availability;
         const bool open = session.towns().serviceAvailable(session.state(), town, building.id,
@@ -846,19 +844,18 @@ void WorldScreen::drawBuildingList(app::GameSession& session, const registry::To
         ImGui::TextDisabled("  %s%s", building.serviceType.c_str(),
             activities.empty() ? "" : " | activities");
     }
-    ImGui::EndChild();
+    endPanel();
 }
 
 void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& screen,
                                      const registry::TownDefinition& town, float width,
                                      float height) {
-    ImGui::BeginChild("world-town-detail", ImVec2(width, height), ImGuiChildFlags_Borders,
-        ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    beginPanel("world-town-detail", "Service", ImVec2(width, height), true);
     const auto& state = session.state();
     const auto* building = findTownBuilding(town, selectedBuildingId_);
     if (!building) {
         ImGui::TextDisabled("Select a building to inspect its services.");
-        ImGui::EndChild();
+        endPanel();
         return;
     }
     const auto* definition = findBuildingDefinition(session.data(), building->buildingId);
@@ -962,7 +959,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     }
 
     if (building->serviceType == "town_hall") {
-        ImGui::EndChild();
+        endPanel();
         return;
     }
     const auto activityIds = session.towns().activityIdsForBuilding(town, building->id);
@@ -977,7 +974,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         ImGui::Separator();
         ImGui::TextDisabled("No activities are offered here.");
     }
-    ImGui::EndChild();
+    endPanel();
 }
 
 void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& screen,
@@ -1189,10 +1186,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
 
 void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::TownDefinition& town,
                                   float height) {
-    ImGui::BeginChild("world-town-people", ImVec2(0.0f, height), ImGuiChildFlags_Borders,
-        ImGuiWindowFlags_AlwaysVerticalScrollbar);
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "People here");
-    ImGui::Separator();
+    beginPanel("world-town-people", "People here", ImVec2(0.0f, height), true);
     const auto& state = session.state();
     for (const auto& npc : state.world.npcs) {
         if (npc.settlementId != town.id || !npc.alive) continue;
@@ -1397,7 +1391,7 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
         ImGui::Separator();
         ImGui::PopID();
     }
-    ImGui::EndChild();
+    endPanel();
     drawGiftPicker(session);
 }
 
@@ -1408,9 +1402,7 @@ void WorldScreen::drawGiftPicker(app::GameSession& session) {
         giftPickerOpen_ = false;
         return;
     }
-    if (!ImGui::IsPopupOpen("Gift##modal")) ImGui::OpenPopup("Gift##modal");
-    ImGui::SetNextWindowSize(ImVec2(720.0f, 480.0f), ImGuiCond_Appearing);
-    if (!ImGui::BeginPopupModal("Gift##modal", &giftPickerOpen_)) return;
+    if (!beginModal("Gift##modal", giftPickerOpen_, ImVec2(720.0f, 480.0f))) return;
     ImGui::Text("Gift to %s", npc->character.name.c_str());
     ImGui::Separator();
     drawItemFilterBar(giftFilter_, session.items().items(), "gift");
@@ -1483,7 +1475,7 @@ void WorldScreen::drawGiftPicker(app::GameSession& session) {
         giftPickerOpen_ = false;
         ImGui::CloseCurrentPopup();
     }
-    ImGui::EndPopup();
+    endModal();
 }
 
 void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string& activityId,
@@ -2111,7 +2103,8 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
     };
 
     if (travelMapExpanded_) {
-        const float overlayWidth = std::clamp(viewportExtent.x * 0.36f, 260.0f, 380.0f);
+        const float overlayWidth = std::min(viewportExtent.x - 40.0f,
+            std::clamp(viewportExtent.x * 0.36f, 260.0f, 380.0f * uiScale()));
         ImGui::SetCursorScreenPos(ImVec2(
             viewportPosition.x + viewportExtent.x - overlayWidth - 10.0f,
             viewportPosition.y + 10.0f));

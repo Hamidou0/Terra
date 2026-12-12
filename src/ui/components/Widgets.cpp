@@ -170,6 +170,11 @@ void ornamentCorners(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum, ImU32 col
     corner(ImVec2(minimum.x, maximum.y), 1.0f, -1.0f);
 }
 
+float uiScale() {
+    const float base = ImGui::GetStyle().FontSizeBase;
+    return base > 0.0f ? ImGui::GetFontSize() / base : 1.0f;
+}
+
 void pageHeader(const char* title, const char* subtitle) {
     if (title == nullptr) return;
     ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.55f);

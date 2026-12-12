@@ -39,7 +39,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     std::string toRemove;
 
     if (ImGui::BeginTable("inventory-layout", 2, ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("Equipment", ImGuiTableColumnFlags_WidthFixed, 282.0f);
+        ImGui::TableSetupColumn("Equipment", ImGuiTableColumnFlags_WidthFixed, 282.0f * uiScale());
         ImGui::TableSetupColumn("Pack", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
@@ -146,7 +146,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::TableSetupColumn("Weight", ImGuiTableColumnFlags_WidthFixed, 62.0f);
             ImGui::TableSetupColumn("Durability", ImGuiTableColumnFlags_WidthFixed, 90.0f);
             ImGui::TableHeadersRow();
-            for (const auto* stackPtr : sortedStacks) {
+            ImGuiListClipper clipper;
+            clipper.Begin(static_cast<int>(sortedStacks.size()));
+            while (clipper.Step()) {
+            for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                const auto* stackPtr = sortedStacks[static_cast<std::size_t>(row)];
                 const auto& stack = *stackPtr;
                 const auto found = catalog.find(stack.itemId);
                 if (found == catalog.end()) continue;
@@ -222,6 +226,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 else
                     ImGui::TextDisabled("-");
                 ImGui::PopID();
+            }
             }
             ImGui::EndTable();
         }
