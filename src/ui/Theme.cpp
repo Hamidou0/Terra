@@ -1,20 +1,38 @@
 #include "Theme.h"
 
-#include "app/GameSession.h"
+#include "theme/Tokens.h"
 
 #include <imgui.h>
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 namespace terra::ui {
+namespace {
+
+float gInsetLeft = 0.0f;
+float gInsetTop = 0.0f;
+
+} // namespace
+
+void setContentInset(float left, float top) {
+    gInsetLeft = std::max(0.0f, left);
+    gInsetTop = std::max(0.0f, top);
+}
+
+float contentInsetLeft() { return gInsetLeft; }
+float contentInsetTop() { return gInsetTop; }
 
 void beginMainScreen(const char* name) {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x,
-        viewport->WorkPos.y + GlobalHudHeight), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x,
-        std::max(1.0f, viewport->WorkSize.y - GlobalHudHeight)), ImGuiCond_Always);
-    ImGui::Begin(name, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + gInsetLeft,
+        viewport->WorkPos.y + gInsetTop), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(std::max(1.0f, viewport->WorkSize.x - gInsetLeft),
+        std::max(1.0f, viewport->WorkSize.y - gInsetTop)), ImGuiCond_Always);
+    ImGui::Begin(name, nullptr,
+        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings |
+        ImGuiWindowFlags_NoBringToFrontOnFocus);
 }
 
 void beginScrollableContent(const char* childId, float height) {
@@ -27,40 +45,21 @@ void endScrollableContent() {
 }
 
 void drawScreenNav(app::AppScreen& screen, app::AppScreen current) {
-    struct NavItem {
-        const char* label;
-        app::AppScreen target;
-    };
-    const NavItem items[] = {
-        {"Character", app::AppScreen::CharacterSheet},
-        {"Inventory", app::AppScreen::Inventory},
-        {"Crafting", app::AppScreen::Crafting},
-        {"Cultivation", app::AppScreen::Cultivation},
-        {"World", app::AppScreen::World},
-        {"Main Menu", app::AppScreen::MainMenu},
-    };
-    bool first = true;
-    for (const auto& item : items) {
-        if (!first) ImGui::SameLine();
-        first = false;
-        const bool isCurrent = item.target == current;
-        if (isCurrent) {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.31f, 0.13f, 1.0f));
-            ImGui::BeginDisabled(true);
-        }
-        if (ImGui::Button(item.label)) screen = item.target;
-        if (isCurrent) {
-            ImGui::EndDisabled();
-            ImGui::PopStyleColor();
-        }
-    }
-    ImGui::Separator();
+    (void)screen;
+    (void)current;
 }
 
 void sectionHeading(const char* text) {
+    using namespace tokens;
     ImGui::Spacing();
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", text);
-    ImGui::Separator();
+    ImGui::TextColored(Gold500, "%s", text);
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddLine(start, ImVec2(start.x + width * 0.32f, start.y), toU32(Jade500), 1.0f);
+    draw->AddLine(ImVec2(start.x + width * 0.32f, start.y),
+        ImVec2(start.x + width * 0.32f + 6.0f, start.y), toU32(Gold500), 1.0f);
+    ImGui::Dummy(ImVec2(0.0f, 2.0f));
 }
 
 std::string formatDuration(double hours) {
@@ -83,60 +82,71 @@ RarityColors rarityColor(const char* rarity) {
 }
 
 void applyTerraTheme() {
+    using namespace tokens;
     ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowRounding = 6.0f;
-    style.ChildRounding = 5.0f;
-    style.FrameRounding = 5.0f;
-    style.GrabRounding = 5.0f;
-    style.PopupRounding = 6.0f;
-    style.ScrollbarRounding = 6.0f;
-    style.TabRounding = 5.0f;
+    style.WindowRounding = RadiusWindow;
+    style.ChildRounding = RadiusPanel;
+    style.FrameRounding = RadiusSmall;
+    style.GrabRounding = RadiusSmall;
+    style.PopupRounding = RadiusPanel;
+    style.ScrollbarRounding = RadiusPanel;
+    style.TabRounding = RadiusSmall;
     style.WindowBorderSize = 1.0f;
     style.FrameBorderSize = 1.0f;
     style.ScrollbarSize = 13.0f;
-    style.WindowPadding = ImVec2(14.0f, 12.0f);
+    style.WindowPadding = ImVec2(Space4, Space3);
     style.FramePadding = ImVec2(9.0f, 5.0f);
     style.ItemSpacing = ImVec2(9.0f, 7.0f);
     style.ItemInnerSpacing = ImVec2(6.0f, 4.0f);
     style.CellPadding = ImVec2(7.0f, 4.0f);
+    style.SeparatorTextBorderSize = 1.0f;
 
     auto& colors = style.Colors;
-    colors[ImGuiCol_WindowBg] = ImVec4(0.045f, 0.048f, 0.068f, 1.00f);
-    colors[ImGuiCol_ChildBg] = ImVec4(0.065f, 0.070f, 0.092f, 1.00f);
-    colors[ImGuiCol_PopupBg] = ImVec4(0.075f, 0.078f, 0.100f, 0.98f);
-    colors[ImGuiCol_Border] = ImVec4(0.35f, 0.42f, 0.30f, 1.00f);
-    colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-    colors[ImGuiCol_TitleBg] = ImVec4(0.07f, 0.07f, 0.09f, 1.00f);
-    colors[ImGuiCol_TitleBgActive] = ImVec4(0.38f, 0.27f, 0.10f, 1.00f);
-    colors[ImGuiCol_MenuBarBg] = ImVec4(0.07f, 0.07f, 0.09f, 1.00f);
-    colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.12f, 0.16f, 1.00f);
-    colors[ImGuiCol_FrameBgHovered] = ImVec4(0.15f, 0.24f, 0.22f, 1.00f);
-    colors[ImGuiCol_FrameBgActive] = ImVec4(0.17f, 0.32f, 0.28f, 1.00f);
-    colors[ImGuiCol_Button] = ImVec4(0.14f, 0.23f, 0.20f, 1.00f);
-    colors[ImGuiCol_ButtonHovered] = ImVec4(0.20f, 0.36f, 0.30f, 1.00f);
-    colors[ImGuiCol_ButtonActive] = ImVec4(0.42f, 0.31f, 0.13f, 1.00f);
-    colors[ImGuiCol_Header] = ImVec4(0.16f, 0.27f, 0.24f, 1.00f);
-    colors[ImGuiCol_HeaderHovered] = ImVec4(0.22f, 0.40f, 0.34f, 1.00f);
-    colors[ImGuiCol_HeaderActive] = ImVec4(0.38f, 0.30f, 0.14f, 1.00f);
-    colors[ImGuiCol_Tab] = ImVec4(0.075f, 0.085f, 0.105f, 1.00f);
-    colors[ImGuiCol_TabHovered] = ImVec4(0.24f, 0.42f, 0.35f, 1.00f);
-    colors[ImGuiCol_TabSelected] = ImVec4(0.30f, 0.24f, 0.10f, 1.00f);
-    colors[ImGuiCol_TabSelectedOverline] = ImVec4(0.82f, 0.65f, 0.29f, 1.00f);
-    colors[ImGuiCol_ScrollbarBg] = ImVec4(0.05f, 0.055f, 0.07f, 0.60f);
-    colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.25f, 0.30f, 0.26f, 1.00f);
-    colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.35f, 0.44f, 0.36f, 1.00f);
-    colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.55f, 0.42f, 0.20f, 1.00f);
-    colors[ImGuiCol_TableHeaderBg] = ImVec4(0.14f, 0.18f, 0.17f, 1.00f);
-    colors[ImGuiCol_TableBorderStrong] = ImVec4(0.18f, 0.38f, 0.31f, 1.00f);
-    colors[ImGuiCol_TableBorderLight] = ImVec4(0.12f, 0.24f, 0.20f, 1.00f);
-    colors[ImGuiCol_TableRowBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-    colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.10f, 0.11f, 0.13f, 0.45f);
-    colors[ImGuiCol_Text] = ImVec4(0.91f, 0.89f, 0.84f, 1.00f);
-    colors[ImGuiCol_TextDisabled] = ImVec4(0.52f, 0.51f, 0.48f, 1.00f);
-    colors[ImGuiCol_Separator] = ImVec4(0.28f, 0.30f, 0.26f, 1.00f);
-    colors[ImGuiCol_CheckMark] = ImVec4(0.82f, 0.65f, 0.29f, 1.00f);
-    colors[ImGuiCol_SliderGrab] = ImVec4(0.72f, 0.57f, 0.26f, 1.00f);
-    colors[ImGuiCol_SliderGrabActive] = ImVec4(0.90f, 0.72f, 0.34f, 1.00f);
+    colors[ImGuiCol_WindowBg] = Ink900;
+    colors[ImGuiCol_ChildBg] = Ink800;
+    colors[ImGuiCol_PopupBg] = withAlpha(Ink800, 0.98f);
+    colors[ImGuiCol_Border] = withAlpha(Jade500, 0.75f);
+    colors[ImGuiCol_BorderShadow] = Transparent;
+    colors[ImGuiCol_TitleBg] = Ink800;
+    colors[ImGuiCol_TitleBgActive] = Gold700;
+    colors[ImGuiCol_MenuBarBg] = Ink800;
+    colors[ImGuiCol_FrameBg] = Ink700;
+    colors[ImGuiCol_FrameBgHovered] = withAlpha(Jade500, 0.55f);
+    colors[ImGuiCol_FrameBgActive] = withAlpha(Jade500, 0.80f);
+    colors[ImGuiCol_Button] = Ink700;
+    colors[ImGuiCol_ButtonHovered] = withAlpha(Jade500, 0.85f);
+    colors[ImGuiCol_ButtonActive] = Gold700;
+    colors[ImGuiCol_Header] = withAlpha(Jade500, 0.55f);
+    colors[ImGuiCol_HeaderHovered] = withAlpha(Jade500, 0.80f);
+    colors[ImGuiCol_HeaderActive] = Gold700;
+    colors[ImGuiCol_Tab] = Ink800;
+    colors[ImGuiCol_TabHovered] = withAlpha(Jade500, 0.75f);
+    colors[ImGuiCol_TabSelected] = withAlpha(Gold700, 0.90f);
+    colors[ImGuiCol_TabSelectedOverline] = Gold500;
+    colors[ImGuiCol_TabDimmed] = Ink800;
+    colors[ImGuiCol_TabDimmedSelected] = withAlpha(Gold700, 0.55f);
+    colors[ImGuiCol_ScrollbarBg] = withAlpha(Ink900, 0.60f);
+    colors[ImGuiCol_ScrollbarGrab] = withAlpha(Jade500, 0.75f);
+    colors[ImGuiCol_ScrollbarGrabHovered] = Jade500;
+    colors[ImGuiCol_ScrollbarGrabActive] = Gold500;
+    colors[ImGuiCol_TableHeaderBg] = Ink700;
+    colors[ImGuiCol_TableBorderStrong] = withAlpha(Jade500, 0.65f);
+    colors[ImGuiCol_TableBorderLight] = withAlpha(Jade500, 0.30f);
+    colors[ImGuiCol_TableRowBg] = Transparent;
+    colors[ImGuiCol_TableRowBgAlt] = ImVec4(1.0f, 1.0f, 1.0f, 0.025f);
+    colors[ImGuiCol_Text] = Paper100;
+    colors[ImGuiCol_TextDisabled] = Paper500;
+    colors[ImGuiCol_Separator] = withAlpha(Jade500, 0.55f);
+    colors[ImGuiCol_SeparatorHovered] = Jade300;
+    colors[ImGuiCol_SeparatorActive] = Gold500;
+    colors[ImGuiCol_CheckMark] = Gold500;
+    colors[ImGuiCol_SliderGrab] = Gold700;
+    colors[ImGuiCol_SliderGrabActive] = Gold300;
+    colors[ImGuiCol_PlotHistogram] = Jade500;
+    colors[ImGuiCol_PlotHistogramHovered] = Jade300;
+    colors[ImGuiCol_TextSelectedBg] = withAlpha(Jade500, 0.45f);
+    colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.02f, 0.025f, 0.03f, 0.72f);
+    colors[ImGuiCol_NavHighlight] = Gold500;
 }
 
 } // namespace terra::ui

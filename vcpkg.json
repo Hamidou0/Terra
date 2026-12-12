@@ -4,6 +4,7 @@
   "builtin-baseline": "1353b119a56cddfb19785e92c349caab65bfa466",
   "dependencies": [
     "sdl3",
+    "sdl3-image",
     "nlohmann-json",
     {
       "name": "imgui",

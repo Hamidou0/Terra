@@ -10,6 +10,10 @@
 #include "ui/SparringScreen.h"
 #include "ui/Theme.h"
 #include "ui/WorldScreen.h"
+#include "ui/shell/AppShell.h"
+#include "ui/shell/UiState.h"
+#include "ui/theme/Assets.h"
+#include "ui/theme/Fonts.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -27,6 +31,8 @@ namespace {
 struct PersistedSettings {
     int textScaleIndex{1};
     double clockSpeed{0.5};
+    bool railCollapsed{false};
+    bool travelMapExpanded{false};
 };
 
 std::string settingsPath() {
@@ -46,6 +52,8 @@ PersistedSettings loadSettings() {
         input >> root;
         settings.textScaleIndex = std::clamp(root.value("textScaleIndex", 1), 0, 4);
         settings.clockSpeed = std::clamp(root.value("clockSpeed", 0.5), 0.1, 4.0);
+        settings.railCollapsed = root.value("railCollapsed", false);
+        settings.travelMapExpanded = root.value("travelMapExpanded", false);
     } catch (...) {
         return PersistedSettings{};
     }
@@ -56,7 +64,9 @@ void saveSettings(const PersistedSettings& settings) {
     std::ofstream output(settingsPath());
     if (!output) return;
     output << nlohmann::json{{"textScaleIndex", settings.textScaleIndex},
-        {"clockSpeed", settings.clockSpeed}}.dump(2);
+        {"clockSpeed", settings.clockSpeed},
+        {"railCollapsed", settings.railCollapsed},
+        {"travelMapExpanded", settings.travelMapExpanded}}.dump(2);
 }
 
 } // namespace
@@ -80,6 +90,24 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     app::GameSession session(data, items, balance);
     PersistedSettings settings = loadSettings();
     session.setWorldClockSpeedMultiplier(settings.clockSpeed);
+
+    terra::ui::UiState uiState;
+    uiState.textScaleIndex = settings.textScaleIndex;
+    uiState.appliedTextScaleIndex = settings.textScaleIndex;
+    uiState.railCollapsed = settings.railCollapsed;
+    uiState.travelMapExpanded = settings.travelMapExpanded;
+    const float textScaleValues[] = {0.85f, 1.0f, 1.15f, 1.30f, 1.50f};
+
+    terra::ui::fonts::FontSet fontSet;
+    bool customFonts = terra::ui::fonts::load(fontSet,
+        textScaleValues[uiState.textScaleIndex]);
+    const ImGuiStyle baseStyle = ImGui::GetStyle();
+    ImGui::GetStyle().ScaleAllSizes(textScaleValues[uiState.textScaleIndex]);
+
+    terra::ui::Assets assets;
+    assets.load(renderer);
+    terra::ui::AppShell shell;
+
     app::AppScreen screen = app::AppScreen::MainMenu;
     ui::MainMenuScreen mainMenu;
     ui::CharacterCreationScreen characterCreation;
@@ -94,9 +122,6 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     bool running = true;
     Uint64 lastTicks = SDL_GetTicks();
     double worldClockAccumulator = 0.0;
-    const float textScaleValues[] = {0.85f, 1.0f, 1.15f, 1.30f, 1.50f};
-    const char* textScaleLabels[] = {"0.85x", "1.0x", "1.15x", "1.30x", "1.50x"};
-    int textScaleIndex = settings.textScaleIndex;
     while (running) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -107,10 +132,22 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         const double elapsedSeconds = std::min(5.0,
             static_cast<double>(nowTicks - lastTicks) / 1000.0);
         lastTicks = nowTicks;
+        if (uiState.textScaleIndex != uiState.appliedTextScaleIndex) {
+            uiState.appliedTextScaleIndex = uiState.textScaleIndex;
+            ImGui::GetStyle() = baseStyle;
+            ImGui::GetStyle().ScaleAllSizes(textScaleValues[uiState.textScaleIndex]);
+            if (customFonts) {
+                terra::ui::fonts::unload();
+                fontSet = {};
+                customFonts = terra::ui::fonts::load(fontSet,
+                    textScaleValues[uiState.textScaleIndex]);
+            }
+        }
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
-        ImGui::GetIO().FontGlobalScale = textScaleValues[textScaleIndex];
+        ImGui::GetIO().FontGlobalScale = customFonts
+            ? 1.0f : textScaleValues[uiState.textScaleIndex];
 
         if (session.hasCharacter() && screen != app::AppScreen::MainMenu &&
             screen != app::AppScreen::CharacterCreation &&
@@ -146,113 +183,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             }
         }
 
-        if (session.hasCharacter() && screen != app::AppScreen::MainMenu &&
-            screen != app::AppScreen::CharacterCreation) {
-            const auto& state = session.state();
-            double hourValue = std::fmod(state.hoursIntoDay, 24.0);
-            if (hourValue < 0.0) hourValue += 24.0;
-            const int hour = static_cast<int>(std::floor(hourValue));
-            const int minute = static_cast<int>((hourValue - hour) * 60.0);
-            const char* phase = hour < 5 ? "Night" : hour < 8 ? "Dawn" :
-                hour < 17 ? "Day" : hour < 20 ? "Dusk" : "Night";
-            const ImGuiViewport* viewport = ImGui::GetMainViewport();
-            ImGui::SetNextWindowPos(viewport->WorkPos, ImGuiCond_Always);
-            ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, ui::GlobalHudHeight),
-                ImGuiCond_Always);
-            ImGui::Begin("##global-hud", nullptr,
-                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
-                ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
-                ImGuiWindowFlags_NoNav);
-            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
-                "Day %lld   %02d:%02d   %s", state.world.day, hour, minute, phase);
-            ImGui::SameLine(0.0f, 24.0f);
-            ImGui::TextUnformatted("Time speed");
-            const double speeds[] = {0.25, 0.5, 1.0, 2.0, 4.0};
-            const char* speedLabels[] = {"0.25x", "0.5x", "1x", "2x", "4x"};
-            for (int index = 0; index < 5; ++index) {
-                ImGui::SameLine();
-                const bool selected =
-                    std::abs(session.worldClockSpeedMultiplier() - speeds[index]) < 1.0e-6;
-                if (ImGui::RadioButton((std::string(speedLabels[index]) + "##clock").c_str(),
-                        selected)) {
-                    session.setWorldClockSpeedMultiplier(speeds[index]);
-                    settings.clockSpeed = speeds[index];
-                    saveSettings(settings);
-                }
-            }
-            ImGui::SameLine(0.0f, 24.0f);
-            ImGui::TextUnformatted("Text scale");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(90.0f);
-            if (ImGui::Combo("##text-scale", &textScaleIndex, textScaleLabels,
-                    IM_ARRAYSIZE(textScaleLabels))) {
-                settings.textScaleIndex = textScaleIndex;
-                saveSettings(settings);
-            }
-            if (state.activity.active) {
-                ImGui::SameLine(0.0f, 24.0f);
-                ImGui::TextDisabled("%s %d/%d h", core::activityKindId(state.activity.kind),
-                    state.activity.completedHours, state.activity.totalHours);
-            } else if (state.activity.kind != core::ActivityKind::None &&
-                       state.activity.kind != core::ActivityKind::MaterialStudy &&
-                       state.activity.totalHours > 0) {
-                ImGui::SameLine(0.0f, 24.0f);
-                if (ImGui::SmallButton("Repeat last activity")) {
-                    core::Command repeat;
-                    repeat.type = core::CommandType::BeginActivity;
-                    repeat.activityKind = state.activity.kind;
-                    repeat.targetId = state.activity.targetId;
-                    repeat.locationId = state.activity.locationId;
-                    repeat.buildingId = state.activity.buildingId;
-                    repeat.actorId = state.activity.actorId;
-                    repeat.amount = static_cast<double>(state.activity.totalHours);
-                    const auto result = session.execute(repeat);
-                    session.setStatus(result.message);
-                }
-            }
-            {
-                const auto& character = session.character();
-                const auto* townDef = session.towns().town(state.currentTownId);
-                const auto* here = session.playerLocation();
-                const double limiting = character.needs.limitingFatigue();
-                const char* condition = limiting > 70.0 ? "Fresh" :
-                    limiting > 40.0 ? "Tired" : limiting > 15.0 ? "Exhausted" : "Collapse risk";
-                const char* hungerWord = character.needs.hunger < 25.0 ? "Full" :
-                    character.needs.hunger < 60.0 ? "Peckish" :
-                    character.needs.hunger < 85.0 ? "Hungry" : "Starving";
-                std::string weather;
-                if (const auto pulseIt = state.townPulse.find(state.currentTownId);
-                    pulseIt != state.townPulse.end() && !pulseIt->second.weatherKind.empty() &&
-                    pulseIt->second.weatherKind != "clear")
-                    weather = " | Weather: " + pulseIt->second.weatherKind;
-                if (viewport->WorkSize.x >= 900.0f) {
-                    ImGui::TextDisabled("%s%s | Gold %d | Stones %d | Pack %.1f/%.1f | %s, %s%s | Sense %.0f/%.0f",
-                        townDef ? townDef->name.c_str() : state.currentTownId.c_str(),
-                        here ? (" — " + here->name).c_str() : "",
-                        character.goldCoins, character.spiritStones,
-                        character.inventory.carriedWeight, character.inventory.maximumWeight,
-                        condition, hungerWord, weather.c_str(),
-                        character.divineSense.current, character.divineSense.maximum);
-                } else {
-                    ImGui::TextDisabled("%s | Gold %d | Stones %d",
-                        townDef ? townDef->name.c_str() : state.currentTownId.c_str(),
-                        character.goldCoins, character.spiritStones);
-                }
-                ImGui::SameLine();
-                if (state.pendingLoot.active)
-                    ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.35f, 1.0f), "Loot waiting!");
-                if (state.masterMode) {
-                    ImGui::SameLine();
-                    ImGui::TextColored(ImVec4(0.80f, 0.55f, 0.95f, 1.0f), "[Master Mode]");
-                }
-                if (state.hardcoreMode) {
-                    ImGui::SameLine();
-                    ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.40f, 1.0f), "[Hardcore]");
-                }
-            }
-            ImGui::End();
-        }
+        shell.begin(session, screen, uiState, assets);
 
         switch (screen) {
             case app::AppScreen::MainMenu:
@@ -284,6 +215,24 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 break;
         }
 
+        shell.end(session, uiState);
+
+        if (uiState.clockSpeedChanged) {
+            settings.clockSpeed = session.worldClockSpeedMultiplier();
+            saveSettings(settings);
+            uiState.clockSpeedChanged = false;
+        }
+        if (settings.textScaleIndex != uiState.textScaleIndex) {
+            settings.textScaleIndex = uiState.textScaleIndex;
+            saveSettings(settings);
+        }
+        if (settings.railCollapsed != uiState.railCollapsed ||
+            settings.travelMapExpanded != uiState.travelMapExpanded) {
+            settings.railCollapsed = uiState.railCollapsed;
+            settings.travelMapExpanded = uiState.travelMapExpanded;
+            saveSettings(settings);
+        }
+
         ImGui::Render();
         SDL_SetRenderDrawColor(renderer, 15, 15, 20, 255);
         SDL_RenderClear(renderer);
@@ -291,6 +240,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         SDL_RenderPresent(renderer);
     }
 
+    assets.shutdown();
     ImGui_ImplSDLRenderer3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();

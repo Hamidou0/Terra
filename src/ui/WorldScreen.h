@@ -56,6 +56,9 @@ private:
     int sellAmount_{1};
     bool giftPickerOpen_{false};
     bool travelMapCentered_{false};
+    bool travelMapExpanded_{false};
+    float travelMapZoom_{1.0f};
+    std::string selectedTravelNodeId_;
     std::string pendingGiftNpcId_;
     ItemFilterState giftFilter_;
     bool giftSortAsc_{true};

@@ -1,6 +1,9 @@
 #include "CharacterSheetScreen.h"
 
 #include "Theme.h"
+#include "components/Panel.h"
+#include "components/Widgets.h"
+#include "theme/Tokens.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/DerivedStatsEngine.h"
 
@@ -10,23 +13,6 @@
 #include <vector>
 
 namespace terra::ui {
-namespace {
-void navigation(app::GameSession& session, app::AppScreen& screen) {
-    drawScreenNav(screen, app::AppScreen::CharacterSheet);
-    if (ImGui::Button("Save")) {
-        std::string message;
-        session.save(message);
-        session.setStatus(message);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Load")) {
-        std::string message;
-        session.load(message);
-        session.setStatus(message);
-    }
-    if (!session.status().empty()) ImGui::TextWrapped("%s", session.status().c_str());
-}
-}
 
 void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     if (!session.hasCharacter()) {
@@ -40,7 +26,6 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     const auto* realm = session.cultivation().currentRealm(character.cultivation);
 
     beginMainScreen("Character Sheet");
-    navigation(session, screen);
     if (session.state().deathPending) {
         sectionHeading("An heir is named");
         const std::string heirName = session.pendingHeirName();
@@ -61,21 +46,39 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     }
     ImGui::Separator();
 
-    ImGui::Text("%s", character.name.c_str());
-    ImGui::SameLine();
-    ImGui::TextDisabled("| %s / %s | %s | Age %d / %d | %s",
-        character.raceName.c_str(), character.subraceName.c_str(), character.backgroundName.c_str(),
-        character.age, character.maximumLifespan, character.lifeStage.c_str());
-    ImGui::Text("Realm: %s — %s", realm ? realm->name.c_str() : character.cultivation.realmId.c_str(),
-        stage ? stage->name.c_str() : "Unknown stage");
-    if (realm) {
+    if (beginPanel("sheet-identity", nullptr, ImVec2(0.0f, 108.0f))) {
+        const ImVec2 origin = ImGui::GetCursorScreenPos();
+        ImDrawList* identity = ImGui::GetWindowDrawList();
+        identity->AddCircle(ImVec2(origin.x + 28.0f, origin.y + 28.0f), 24.0f,
+            tokens::toU32(tokens::withAlpha(tokens::Gold500, 0.80f)), 32, 1.5f);
+        drawIcon(identity, Icon::Cultivation, ImVec2(origin.x + 28.0f, origin.y + 28.0f), 20.0f,
+            tokens::toU32(tokens::Gold300));
+
+        ImGui::SetCursorPos(ImVec2(64.0f, 6.0f));
+        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.45f);
+        ImGui::TextColored(tokens::Gold500, "%s", character.name.c_str());
+        ImGui::PopFont();
         ImGui::SameLine();
-        ImGui::TextDisabled("(%s)", realm->realmGroup.c_str());
-    } else {
+        ImGui::TextDisabled("%s / %s · %s · Age %d / %d · %s",
+            character.raceName.c_str(), character.subraceName.c_str(),
+            character.backgroundName.c_str(), character.age, character.maximumLifespan,
+            character.lifeStage.c_str());
+
+        ImGui::SetCursorPosX(64.0f);
+        ImGui::Text("Realm: %s — %s",
+            realm ? realm->name.c_str() : character.cultivation.realmId.c_str(),
+            stage ? stage->name.c_str() : "Unknown stage");
         ImGui::SameLine();
+        if (realm) ImGui::TextDisabled("(%s)", realm->realmGroup.c_str());
+
+        ImGui::SetCursorPosX(64.0f);
+        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x);
+        statBar("Qi", character.cultivation.currentQi, character.cultivation.maximumQi,
+            nullptr, tokens::Jade500);
+        ImGui::PopItemWidth();
+        ImGui::TextDisabled("Recovery %.3f/day", character.cultivation.qiRecoveryPerDay);
     }
-    ImGui::TextDisabled("| Qi %.2f / %.2f | Recovery %.3f/day", character.cultivation.currentQi,
-        character.cultivation.maximumQi, character.cultivation.qiRecoveryPerDay);
+    endPanel();
 
     if (ImGui::BeginTabBar("sheet-tabs")) {
         if (ImGui::BeginTabItem("Overview")) {

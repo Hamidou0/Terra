@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 enable_testing()
 
 find_package(SDL3 CONFIG REQUIRED)
+find_package(SDL3_image CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 
@@ -60,6 +61,11 @@ add_executable(TerraRPG
     src/main.cpp
     src/app/GameSession.cpp
     src/ui/Theme.cpp
+    src/ui/theme/Fonts.cpp
+    src/ui/theme/Assets.cpp
+    src/ui/shell/AppShell.cpp
+    src/ui/components/Panel.cpp
+    src/ui/components/Widgets.cpp
     src/ui/MainMenuScreen.cpp
     src/ui/CharacterCreationScreen.cpp
     src/ui/CharacterSheetScreen.cpp
@@ -75,10 +81,13 @@ add_executable(TerraRPG
 target_link_libraries(TerraRPG PRIVATE
     TerraDomain
     SDL3::SDL3
+    $<IF:$<TARGET_EXISTS:SDL3_image::SDL3_image-shared>,SDL3_image::SDL3_image-shared,SDL3_image::SDL3_image-static>
     imgui::imgui
 )
+target_include_directories(TerraRPG PRIVATE src/ui)
 target_compile_definitions(TerraRPG PRIVATE
     TERRA_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    TERRA_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
 )
 
 add_executable(TerraTests
@@ -108,3 +117,11 @@ add_custom_command(TARGET TerraRPG POST_BUILD
         "${CMAKE_CURRENT_SOURCE_DIR}/data"
         "$<TARGET_FILE_DIR:TerraRPG>/data"
 )
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+    add_custom_command(TARGET TerraRPG POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+            "$<TARGET_FILE_DIR:TerraRPG>/assets"
+    )
+endif()

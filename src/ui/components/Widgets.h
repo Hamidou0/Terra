@@ -1,0 +1,53 @@
+#pragma once
+
+#include "theme/Tokens.h"
+
+#include <imgui.h>
+
+namespace terra::ui {
+
+enum class Icon {
+    Character,
+    Inventory,
+    Cultivation,
+    Crafting,
+    World,
+    Settings,
+    Save,
+    Menu,
+    Clock,
+    Gold,
+    Stone,
+    Weight,
+    Heart,
+    Compass,
+    Map,
+};
+
+enum class ActionVariant {
+    Primary,
+    Secondary,
+    Danger,
+};
+
+// Vector icon drawn on an ImDrawList. Keeps the rail and stat pills readable
+// without requiring an icon font asset.
+void drawIcon(ImDrawList* draw, Icon icon, ImVec2 center, float size, ImU32 color);
+
+// Soft ink-wash backdrop with a faint moon and mountain silhouettes.
+void inkBackdrop(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum);
+
+void sectionHeader(const char* text);
+
+void statBar(const char* label, double current, double maximum,
+             const char* text = nullptr, const ImVec4& color = tokens::Jade500);
+
+bool actionButton(const char* label, ActionVariant variant = ActionVariant::Secondary,
+                  ImVec2 size = ImVec2(0.0f, 0.0f), bool enabled = true,
+                  const char* disabledReason = nullptr);
+
+void sealBadge(const char* text);
+void emptyState(const char* message);
+void muted(const char* text);
+
+} // namespace terra::ui
