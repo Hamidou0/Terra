@@ -66,15 +66,30 @@ struct PenAnimalState {
     long long nextBreedDay{0};
 };
 
+struct OwnedFacilityState {
+    std::string facilityId;
+    long long readyDay{0};
+};
+
 struct OwnedPropertyState {
     std::string propertyId;
-    std::string facilityId;
+    std::vector<OwnedFacilityState> facilities;
     long long purchaseDay{0};
-    long long facilityReadyDay{0};
     bool rented{false};
     long long rentExpiryDay{0};
     int rentPaid{0};
     std::vector<PenAnimalState> animals;
+
+    bool hasFacility(const std::string& id) const {
+        for (const auto& facility : facilities)
+            if (facility.facilityId == id) return true;
+        return false;
+    }
+    bool hasReadyFacility(const std::string& id, long long day) const {
+        for (const auto& facility : facilities)
+            if (facility.facilityId == id && day >= facility.readyDay) return true;
+        return false;
+    }
 };
 
 // One takeable line in a pending loot pile. Currency entries carry no itemId.

@@ -794,7 +794,9 @@ json toJson(const core::Inventory& inventory) {
         if (stack.customTechnique) entry["customTechnique"] = toJson(*stack.customTechnique);
         stacks.push_back(std::move(entry));
     }
-    return {{"maximumWeight", inventory.maximumWeight}, {"carriedWeight", inventory.carriedWeight},
+    return {{"maximumWeight", inventory.maximumWeight},
+            {"strengthCarryBonus", inventory.strengthCarryBonus},
+            {"carriedWeight", inventory.carriedWeight},
             {"stacks", stacks}, {"equipmentSlots", inventory.equipmentSlots},
             {"nextInstanceSerial", inventory.nextInstanceSerial}};
 }
@@ -802,6 +804,7 @@ json toJson(const core::Inventory& inventory) {
 core::Inventory inventoryFromJson(const json& source) {
     core::Inventory inventory;
     inventory.maximumWeight = source.value("maximumWeight", 100.0);
+    inventory.strengthCarryBonus = source.value("strengthCarryBonus", 0.0);
     inventory.carriedWeight = source.value("carriedWeight", 0.0);
     if (source.contains("stacks")) {
         for (const auto& stackJson : source.at("stacks")) {
@@ -1705,6 +1708,11 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"ownedProperties", [&state] {
                 json owned = json::object();
                 for (const auto& [key, ownedState] : state.ownedProperties) {
+                    json facilities = json::array();
+                    for (const auto& facility : ownedState.facilities) {
+                        facilities.push_back({{"facilityId", facility.facilityId},
+                            {"readyDay", facility.readyDay}});
+                    }
                     json animals = json::array();
                     for (const auto& animal : ownedState.animals) {
                         animals.push_back({{"speciesId", animal.speciesId},
@@ -1715,9 +1723,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                             {"nextBreedDay", animal.nextBreedDay}});
                     }
                     owned[key] = {{"propertyId", ownedState.propertyId},
-                        {"facilityId", ownedState.facilityId},
+                        {"facilities", facilities},
                         {"purchaseDay", ownedState.purchaseDay},
-                        {"facilityReadyDay", ownedState.facilityReadyDay},
                         {"rented", ownedState.rented},
                         {"rentExpiryDay", ownedState.rentExpiryDay},
                         {"rentPaid", ownedState.rentPaid},
@@ -1994,9 +2001,21 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             for (const auto& [key, ownedJson] : root.at("ownedProperties").items()) {
                 core::OwnedPropertyState owned;
                 owned.propertyId = ownedJson.value("propertyId", key);
-                owned.facilityId = ownedJson.value("facilityId", std::string{});
                 owned.purchaseDay = ownedJson.value("purchaseDay", 0LL);
-                owned.facilityReadyDay = ownedJson.value("facilityReadyDay", 0LL);
+                if (ownedJson.contains("facilities")) {
+                    for (const auto& facilityJson : ownedJson.at("facilities")) {
+                        core::OwnedFacilityState facility;
+                        facility.facilityId = facilityJson.value("facilityId", std::string{});
+                        facility.readyDay = facilityJson.value("readyDay", 0LL);
+                        if (!facility.facilityId.empty())
+                            owned.facilities.push_back(std::move(facility));
+                    }
+                } else {
+                    const std::string legacyId = ownedJson.value("facilityId", std::string{});
+                    if (!legacyId.empty())
+                        owned.facilities.push_back({legacyId,
+                            ownedJson.value("facilityReadyDay", 0LL)});
+                }
                 owned.rented = ownedJson.value("rented", false);
                 owned.rentExpiryDay = ownedJson.value("rentExpiryDay", 0LL);
                 owned.rentPaid = ownedJson.value("rentPaid", 0);

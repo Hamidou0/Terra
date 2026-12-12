@@ -123,6 +123,9 @@ struct InventoryStack {
 
 struct Inventory {
     double maximumWeight{100.0};
+    // Portion of maximumWeight currently granted by effective Strength, kept
+    // so the bonus can be re-applied when Strength changes.
+    double strengthCarryBonus{0.0};
     double carriedWeight{0.0};
     std::vector<InventoryStack> stacks;
     std::unordered_map<std::string, std::string> equipmentSlots;

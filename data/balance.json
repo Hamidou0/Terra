@@ -1,6 +1,12 @@
 ﻿{
     "schemaVersion":  1,
     "character":  {
+                      "carryWeightPerStrength":  5.0,
+                      "speedDexterityWeight":  0.5,
+                      "speedStrengthWeight":  0.3,
+                      "speedConstitutionWeight":  0.2,
+                      "speedMinimumFactor":  0.25,
+                      "speedMaximumFactor":  1.5,
                       "smallOutlierChance":  0.0001,
                       "bigOutlierChance":  0.000001,
                       "heavenlyOutlierChance":  0.000000001,

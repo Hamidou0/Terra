@@ -403,6 +403,74 @@
                       "currency":  "spirit_stones"
                   },
                   {
+                      "id":  "storage_pouch_mortal",
+                      "name":  "Storage Pouch (Mortal)",
+                      "category":  "tool",
+                      "description":  "A palm-sized pouch stitched with a minor space array. Its interior is larger than the cloth suggests.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  120,
+                      "tier":  0,
+                      "equipmentSlots":  [
+                                             "back"
+                                         ],
+                      "stats":  {
+                                    "carryCapacity":  400
+                                },
+                      "currency":  "gold"
+                  },
+                  {
+                      "id":  "storage_satchel_earth",
+                      "name":  "Storage Satchel (Earth)",
+                      "category":  "tool",
+                      "description":  "Earth-grade folded space, stable enough to carry a merchant's whole stall.",
+                      "stackLimit":  1,
+                      "weight":  0.3,
+                      "value":  800,
+                      "tier":  1,
+                      "equipmentSlots":  [
+                                             "back"
+                                         ],
+                      "stats":  {
+                                    "carryCapacity":  2500
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "storage_ring_profound",
+                      "name":  "Storage Ring (Profound)",
+                      "category":  "tool",
+                      "description":  "A profound-grade ring whose sealed interior can hold a small warehouse.",
+                      "stackLimit":  1,
+                      "weight":  0.1,
+                      "value":  5000,
+                      "tier":  2,
+                      "equipmentSlots":  [
+                                             "back"
+                                         ],
+                      "stats":  {
+                                    "carryCapacity":  15000
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "storage_seal_heaven",
+                      "name":  "Storage Seal (Heaven)",
+                      "category":  "tool",
+                      "description":  "A heaven-grade space seal. Mountains of ore fit in the palm of your hand.",
+                      "stackLimit":  1,
+                      "weight":  0.1,
+                      "value":  30000,
+                      "tier":  3,
+                      "equipmentSlots":  [
+                                             "back"
+                                         ],
+                      "stats":  {
+                                    "carryCapacity":  100000
+                                },
+                      "currency":  "spirit_stones"
+                  },
+                  {
                       "id":  "saddle",
                       "name":  "Saddle",
                       "category":  "treasure",

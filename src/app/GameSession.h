@@ -213,6 +213,9 @@ public:
     // Advances the in-game clock by whole hours, rolling complete days through
     // the normal day-advance path.
     void advanceHours(double hours, bool allowSleepDeprivationNap = true);
+    // Re-applies the Strength-based carry-weight bonus after attributes or
+    // equipment change.
+    void refreshCarryCapacity();
     // Queues an interruption for the active timed activity. The next activity
     // hour stops before applying, so completed hours are never replayed.
     void interruptActivity(const std::string& reason);

@@ -26,6 +26,7 @@ add_library(TerraDomain STATIC
     src/systems/AffinityProgressionEngine.cpp
     src/systems/AncestryEngine.cpp
     src/systems/AttributeProgressionEngine.cpp
+    src/systems/BodySpeed.cpp
     src/systems/CharacterGenerator.cpp
     src/systems/CombatAIEngine.cpp
     src/systems/CombatEngine.cpp

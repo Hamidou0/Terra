@@ -216,7 +216,7 @@ void CharacterCreationScreen::applyMaxedBuild(app::GameSession& session) {
     };
     for (const char* id : {"padded_hood", "nascent_void_robe", "starfall_blade",
              "spyglass", "moonvein_pendant", "heavenly_cauldron", "smith_hammer",
-             "whetstone", "sewing_kit", "backpack_spirit"})
+             "whetstone", "sewing_kit", "storage_seal_heaven"})
         grant(id);
     for (const char* id : {"healing_pill", "qi_pill", "breakthrough_pill",
              "spirit_condensation_pill", "heavenly_breakthrough_talisman"})

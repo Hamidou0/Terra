@@ -536,10 +536,10 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
     if (!minigameChallengeText_.empty())
         ImGui::TextDisabled("%s", minigameChallengeText_.c_str());
 
-    ImGui::BeginChild("craft-minigame", ImVec2(0.0f, 150.0f), ImGuiChildFlags_Borders,
+    ImGui::BeginChild("craft-minigame", ImVec2(0.0f, 210.0f), ImGuiChildFlags_Borders,
         ImGuiWindowFlags_AlwaysVerticalScrollbar);
     const ImVec2 canvasPosition = ImGui::GetCursorScreenPos();
-    const ImVec2 canvasSize(std::max(200.0f, ImGui::GetContentRegionAvail().x), 110.0f);
+    const ImVec2 canvasSize(std::max(200.0f, ImGui::GetContentRegionAvail().x), 155.0f);
     ImGui::InvisibleButton("minigame-canvas", canvasSize);
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->AddRectFilled(canvasPosition,
@@ -891,9 +891,9 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::Separator();
     const ImVec2 availableSize = ImGui::GetContentRegionAvail();
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
-    const float topHeight = std::clamp(availableSize.y * 0.30f,
-        150.0f * uiScale(), 280.0f * uiScale());
-    const float leftWidth = std::max(220.0f, (availableSize.x - spacing) * 0.46f);
+    const float topHeight = std::clamp(availableSize.y * 0.24f,
+        130.0f * uiScale(), 220.0f * uiScale());
+    const float leftWidth = std::max(220.0f, (availableSize.x - spacing) * 0.50f);
     const float rightWidth = std::max(220.0f, availableSize.x - spacing - leftWidth);
 
     beginPanel("crafting-materials-panel", "Materials", ImVec2(leftWidth, topHeight), true);

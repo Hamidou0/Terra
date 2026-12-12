@@ -381,6 +381,10 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
     drawItemFilterBar(lootFilter_, catalog, "lootpile");
     ImGui::TextDisabled("Pack filter:");
     drawItemFilterBar(packFilter_, catalog, "lootpack");
+    const float lootHeight = std::max(180.0f,
+        std::min(420.0f, ImGui::GetContentRegionAvail().y - 90.0f));
+    ImGui::BeginChild("loot-scroll", ImVec2(0.0f, lootHeight), ImGuiChildFlags_Borders,
+        ImGuiWindowFlags_AlwaysVerticalScrollbar);
     if (ImGui::BeginTable("loot-table", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("Loot pile");
         ImGui::TableSetupColumn("Your pack");
@@ -457,6 +461,7 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
         }
         ImGui::EndTable();
     }
+    ImGui::EndChild();
     if (ImGui::Button("Take all loot")) {
         core::Command command;
         command.type = core::CommandType::TakeAllLoot;
@@ -649,11 +654,11 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             ImGui::SameLine();
             ImGui::TextDisabled("until day %lld", owned.rentExpiryDay);
         }
-        if (!owned.facilityId.empty()) {
-            const auto* facility = session.data().facility(owned.facilityId);
+        for (const auto& built : owned.facilities) {
+            const auto* facility = session.data().facility(built.facilityId);
             ImGui::TextDisabled("Facility: %s | %s",
-                facility ? facility->name.c_str() : owned.facilityId.c_str(),
-                state.world.day >= owned.facilityReadyDay ? "ready" : "under construction");
+                facility ? facility->name.c_str() : built.facilityId.c_str(),
+                state.world.day >= built.readyDay ? "ready" : "under construction");
         }
 
         if (ImGui::BeginTabBar("##property-tabs")) {
@@ -662,16 +667,13 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                 for (const auto& facility : session.data().facilities()) {
                     if (facility.requiredKind != "any" && facility.requiredKind != property->kind)
                         continue;
-                    if (owned.facilityId == facility.id) {
+                    if (owned.hasFacility(facility.id)) {
                         ImGui::TextDisabled("%s (built)", facility.name.c_str());
                         continue;
                     }
                     ImGui::PushID(facility.id.c_str());
                     if (actionButton(("Build " + facility.name).c_str(),
-                            ActionVariant::Secondary, ImVec2(0.0f, 0.0f),
-                            owned.facilityId.empty(),
-                            owned.facilityId.empty() ? nullptr
-                                                    : "A facility is already built here.")) {
+                            ActionVariant::Secondary, ImVec2(0.0f, 0.0f))) {
                         core::Command command;
                         command.type = core::CommandType::BuildFacility;
                         command.targetId = facility.id;
@@ -701,7 +703,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                     }
                 }
 
-                if (owned.facilityId == "animal_pen") {
+                if (owned.hasFacility("animal_pen")) {
                     sectionHeader("Animal pen");
                     int usedUnits = 0;
                     std::string cullTarget;

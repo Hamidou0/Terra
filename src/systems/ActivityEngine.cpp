@@ -1,5 +1,7 @@
 #include "ActivityEngine.h"
 
+#include "BodySpeed.h"
+
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -213,7 +215,8 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         completedActivity = &*found;
         double workHours = 1.0;
         if (state.workBased) {
-            const double efficiency = jobEfficiency(character, *found);
+            const double efficiency = jobEfficiency(character, *found) *
+                bodySpeedFactor(character, balance_);
             state.lastWorkEfficiency = efficiency;
             const double remainingWork = std::max(0.0,
                 state.requiredWork - state.completedWork);

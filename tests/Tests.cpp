@@ -6,6 +6,7 @@
 #include "systems/ActivityEngine.h"
 #include "systems/AffinityProgressionEngine.h"
 #include "systems/AttributeProgressionEngine.h"
+#include "systems/BodySpeed.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
 #include "systems/CombatStyleEngine.h"
@@ -3023,13 +3024,15 @@ int main() {
                 roadSession.state().townPulse["green_river_town"].weatherKind;
             const double multRoad = wRoad == "storm" ? 1.5 :
                 (wRoad == "rain" || wRoad == "snow") ? 1.25 : 1.0;
+            const double bodyRoad = terra::systems::bodySpeedFactor(
+                roadSession.character(), fixture.balance);
             terra::core::Command toRoad;
             toRoad.type = terra::core::CommandType::TravelToLocation;
             toRoad.targetId = "green_river_road";
             const double beforeRoad = roadSession.state().hoursIntoDay;
             check(roadSession.execute(toRoad).success, "travel to the road succeeds");
             checkNear(roadSession.state().hoursIntoDay - beforeRoad,
-                std::ceil(15 * multRoad) / 60.0, 1.0e-9,
+                std::ceil(15 * multRoad * bodyRoad) / 60.0, 1.0e-9,
                 "the road is 15 minutes from town");
             bool ambushed = false;
             for (long long day = 200; day < 260 && !ambushed; ++day) {
@@ -3230,13 +3233,15 @@ int main() {
                 segSession.state().townPulse["green_river_town"].weatherKind;
             const double multSeg = wSeg == "storm" ? 1.5 :
                 (wSeg == "rain" || wSeg == "snow") ? 1.25 : 1.0;
+            const double bodySeg = terra::systems::bodySpeedFactor(
+                segSession.character(), fixture.balance);
             terra::core::Command toWaystation;
             toWaystation.type = terra::core::CommandType::TravelToLocation;
             toWaystation.targetId = "midway_waystation";
             const double beforeLeg1 = segSession.state().hoursIntoDay;
             check(segSession.execute(toWaystation).success, "travel to waystation succeeds");
             checkNear(segSession.state().hoursIntoDay - beforeLeg1,
-                std::ceil(120 * multSeg) / 60.0, 1.0e-9,
+                std::ceil(120 * multSeg * bodySeg) / 60.0, 1.0e-9,
                 "first segment takes the waystation's minutes");
             check(segSession.state().roadSegmentToTown == "cloudstep_market" &&
                     segSession.state().roadSegmentTraveledMinutes == 120,
@@ -3432,8 +3437,7 @@ int main() {
                 "herb packed");
             terra::core::OwnedPropertyState kitchenPlot;
             kitchenPlot.propertyId = "green_river_plot";
-            kitchenPlot.facilityId = "kitchen";
-            kitchenPlot.facilityReadyDay = 0;
+            kitchenPlot.facilities.push_back({"kitchen", 0});
             cookSession.state().ownedProperties["green_river_plot"] = kitchenPlot;
             terra::core::Command cookHotpot;
             cookHotpot.type = terra::core::CommandType::CookRecipe;
@@ -3480,8 +3484,7 @@ int main() {
                 "pen feed packed");
             terra::core::OwnedPropertyState plot;
             plot.propertyId = "green_river_plot";
-            plot.facilityId = "animal_pen";
-            plot.facilityReadyDay = 0;
+            plot.facilities.push_back({"animal_pen", 0});
             penSession.state().ownedProperties["green_river_plot"] = plot;
             terra::core::Command buyChicken;
             buyChicken.type = terra::core::CommandType::BuyLivestock;
@@ -3705,18 +3708,21 @@ int main() {
                     stableSession.character().goldCoins == 495 &&
                     stableSession.character().inventory.stackFor("travel_ration") != nullptr,
                 "waystation sells rations for gold");
-            check(!stableSession.hasMount() && stableSession.mountTravelFactor() == 1.0,
-                "no mount means the plain travel factor");
+            const double bodyStable = terra::systems::bodySpeedFactor(
+                stableSession.character(), fixture.balance);
+            check(!stableSession.hasMount() &&
+                    std::abs(stableSession.mountTravelFactor() - bodyStable) < 1.0e-9,
+                "no mount means only the body-speed factor");
             check(addItemToCharacter(stableSession.character(), "riding_horse", 1),
                 "horse acquired");
-            check(stableSession.mountTravelFactor() == 0.6,
+            check(std::abs(stableSession.mountTravelFactor() - 0.6 * bodyStable) < 1.0e-9,
                 "unfed horse still beats walking");
             terra::core::Command stable;
             stable.type = terra::core::CommandType::StableMount;
             const int goldBeforeStable = stableSession.character().goldCoins;
             check(stableSession.execute(stable).success &&
                     stableSession.character().goldCoins == goldBeforeStable - 8 &&
-                    std::abs(stableSession.mountTravelFactor() - 0.51) < 1.0e-9,
+                    std::abs(stableSession.mountTravelFactor() - 0.51 * bodyStable) < 1.0e-9,
                 "stabling feeds the horse and speeds travel");
         }
 
@@ -3901,12 +3907,15 @@ int main() {
                 "saddle packed");
             check(addItemToCharacter(gearSession.character(), "horseshoe_set", 1),
                 "horseshoes packed");
-            checkNear(gearSession.mountTravelFactor(), 0.6 * 0.92 * 0.92, 1.0e-9,
+            const double bodyGear = terra::systems::bodySpeedFactor(
+                gearSession.character(), fixture.balance);
+            checkNear(gearSession.mountTravelFactor(), 0.6 * 0.92 * 0.92 * bodyGear, 1.0e-9,
                 "saddle and shoes stack onto the mount factor");
             terra::core::Command stable;
             stable.type = terra::core::CommandType::StableMount;
             check(gearSession.execute(stable).success &&
-                    std::abs(gearSession.mountTravelFactor() - 0.6 * 0.92 * 0.92 * 0.85) < 1.0e-9,
+                    std::abs(gearSession.mountTravelFactor() -
+                        0.6 * 0.92 * 0.92 * 0.85 * bodyGear) < 1.0e-9,
                 "feeding the horse stacks onto the factor");
         }
 
@@ -5660,8 +5669,7 @@ int main() {
                         stack.instanceId;
             terra::core::OwnedPropertyState penPlot;
             penPlot.propertyId = "green_river_plot";
-            penPlot.facilityId = "animal_pen";
-            penPlot.facilityReadyDay = 0;
+            penPlot.facilities.push_back({"animal_pen", 0});
             darkSession.state().ownedProperties["green_river_plot"] = penPlot;
             bool bonusYield = false;
             for (int attempt = 0; attempt < 12 && !bonusYield; ++attempt) {
@@ -5967,8 +5975,7 @@ int main() {
         economySession.character().spiritStones = 0;
         terra::core::OwnedPropertyState workshop;
         workshop.propertyId = "azure_land";
-        workshop.facilityId = "forge_workshop";
-        workshop.facilityReadyDay = economySession.state().world.day;
+        workshop.facilities.push_back({"forge_workshop", economySession.state().world.day});
         economySession.state().ownedProperties["azure_land"] = workshop;
         terra::core::Command passIncome;
         passIncome.type = terra::core::CommandType::AdvanceDay;

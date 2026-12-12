@@ -1,5 +1,6 @@
 ﻿#include "GameSession.h"
 
+#include "systems/BodySpeed.h"
 #include "systems/LootEngine.h"
 #include "systems/NpcSimulationEngine.h"
 #include "systems/SocietyEngine.h"
@@ -109,6 +110,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     updateNpcLocations();
     needsEngine_.refreshCondition(state_.character);
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
+    refreshCarryCapacity();
     state_.checkpoint = {true, state_.character, state_.crafting};
     recordEncounteredMaterials();
     recordEvent(core::DomainEventType::CharacterCreated,
@@ -1886,8 +1888,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             if (ownedIt == state_.ownedProperties.end() ||
-                ownedIt->second.facilityId != "animal_pen" ||
-                state_.world.day < ownedIt->second.facilityReadyDay) {
+                !ownedIt->second.hasReadyFacility("animal_pen", state_.world.day)) {
                 result.message = "Build an Animal Pen at a property first.";
                 return result;
             }
@@ -1916,7 +1917,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         case core::CommandType::TendPen: {
             const auto ownedIt = state_.ownedProperties.find(command.targetId);
             if (ownedIt == state_.ownedProperties.end() ||
-                ownedIt->second.facilityId != "animal_pen") {
+                !ownedIt->second.hasFacility("animal_pen")) {
                 result.message = "There is no animal pen there.";
                 return result;
             }
@@ -2094,8 +2095,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             for (const auto& [propertyId, owned] : state_.ownedProperties) {
                 const auto* property = data_.property(propertyId);
                 if (property && property->townId == state_.currentTownId &&
-                    owned.facilityId == "kitchen" &&
-                    state_.world.day >= owned.facilityReadyDay)
+                    owned.hasReadyFacility("kitchen", state_.world.day))
                     kitchenOk = true;
             }
             const bool stationOk = recipe->station == "kitchen" ? kitchenOk :
@@ -4126,7 +4126,6 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             core::OwnedPropertyState owned;
             owned.propertyId = definition->id;
             owned.purchaseDay = state_.world.day;
-            owned.facilityReadyDay = state_.world.day;
             int priceDue = definition->price;
             const auto existingIt = state_.ownedProperties.find(definition->id);
             if (existingIt != state_.ownedProperties.end()) {
@@ -4136,8 +4135,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 // Buying a rented place credits half the rent already paid.
                 priceDue = std::max(0, definition->price - existingIt->second.rentPaid / 2);
-                owned.facilityId = existingIt->second.facilityId;
-                owned.facilityReadyDay = existingIt->second.facilityReadyDay;
+                owned.facilities = existingIt->second.facilities;
                 owned.purchaseDay = existingIt->second.purchaseDay;
             }
             if (!core::pay(character(), {priceDue, definition->currency})) {
@@ -4179,7 +4177,6 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             owned.propertyId = definition->id;
             owned.rented = true;
             owned.purchaseDay = state_.world.day;
-            owned.facilityReadyDay = state_.world.day;
             owned.rentExpiryDay = state_.world.day + definition->rentDays;
             owned.rentPaid = definition->rentPrice;
             state_.ownedProperties[definition->id] = owned;
@@ -4237,15 +4234,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     facility->requiredKind + " property.";
                 return result;
             }
+            if (ownedIt->second.hasFacility(facility->id)) {
+                result.message = facility->name + " is already built here.";
+                return result;
+            }
             if (!core::pay(character(), {facility->price, facility->currency})) {
                 result.message = "You cannot afford that construction.";
                 return result;
             }
-            ownedIt->second.facilityId = facility->id;
-            ownedIt->second.facilityReadyDay = state_.world.day + facility->buildDays;
+            const long long readyDay = state_.world.day + facility->buildDays;
+            ownedIt->second.facilities.push_back({facility->id, readyDay});
             result.success = true;
             result.message = "Construction started: " + facility->name + " ready on day " +
-                std::to_string(ownedIt->second.facilityReadyDay) + ".";
+                std::to_string(readyDay) + ".";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -4818,6 +4819,16 @@ void GameSession::advanceHours(double hours, bool allowSleepDeprivationNap) {
         advanceHoursStep(step, allowSleepDeprivationNap);
         remaining -= step;
     }
+    refreshCarryCapacity();
+}
+
+void GameSession::refreshCarryCapacity() {
+    if (!hasCharacter()) return;
+    auto& inventory = character().inventory;
+    const double target = core::effectiveAttributeValue(character(), "strength") *
+        balance_.character.carryWeightPerStrength;
+    inventory.maximumWeight += target - inventory.strengthCarryBonus;
+    inventory.strengthCarryBonus = target;
 }
 
 void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) {
@@ -5404,23 +5415,25 @@ void GameSession::advanceDay() {
         }
     }
     for (const auto& [propertyId, owned] : state_.ownedProperties) {
-        if (owned.facilityId.empty() || state_.world.day < owned.facilityReadyDay) continue;
-        const auto* facility = data_.facility(owned.facilityId);
-        const auto* property = data_.property(propertyId);
-        if (!facility || !property) continue;
-        if (facility->id != "forge_workshop" && facility->id != "alchemy_lab" &&
-            facility->id != "guest_rooms")
-            continue;
-        const int income = std::max(1, static_cast<int>(std::ceil(facility->price * 0.02 *
-            (1.0 + ambientForTown(property->townId)))));
-        core::credit(character(), {income, facility->currency});
-        recordEvent(core::DomainEventType::World,
-            facility->name + " at " + property->name + " earned " +
-            core::formatCurrency({income, facility->currency}) + ".");
+        for (const auto& built : owned.facilities) {
+            if (state_.world.day < built.readyDay) continue;
+            const auto* facility = data_.facility(built.facilityId);
+            const auto* property = data_.property(propertyId);
+            if (!facility || !property) continue;
+            if (facility->id != "forge_workshop" && facility->id != "alchemy_lab" &&
+                facility->id != "guest_rooms")
+                continue;
+            const int income = std::max(1, static_cast<int>(std::ceil(facility->price * 0.02 *
+                (1.0 + ambientForTown(property->townId)))));
+            core::credit(character(), {income, facility->currency});
+            recordEvent(core::DomainEventType::World,
+                facility->name + " at " + property->name + " earned " +
+                core::formatCurrency({income, facility->currency}) + ".");
+        }
     }
     // Livestock: fed animals grow; adult pairs breed up to pen capacity.
     for (auto& [propertyId, owned] : state_.ownedProperties) {
-        if (owned.facilityId != "animal_pen") continue;
+        if (!owned.hasFacility("animal_pen")) continue;
         for (auto& animal : owned.animals) {
             const auto* def = data_.animal(animal.speciesId);
             if (def && animal.fedThroughDay >= state_.world.day - 1 &&
@@ -5800,12 +5813,10 @@ GameSession::CraftStation GameSession::resolveCraftStation(const std::string& do
         if (!definition || definition->townId != state_.currentTownId) continue;
         consider(alchemy ? definition->cauldronTier : definition->forgeTier,
             definition->name);
-        if (state_.world.day >= owned.facilityReadyDay) {
-            if (alchemy && owned.facilityId == "alchemy_lab")
-                consider(2, definition->name + " alchemy laboratory");
-            if (!alchemy && owned.facilityId == "forge_workshop")
-                consider(2, definition->name + " forge workshop");
-        }
+        if (alchemy && owned.hasReadyFacility("alchemy_lab", state_.world.day))
+            consider(2, definition->name + " alchemy laboratory");
+        if (!alchemy && owned.hasReadyFacility("forge_workshop", state_.world.day))
+            consider(2, definition->name + " forge workshop");
     }
     // Public town stations.
     if (const auto* town = townEngine_.town(state_.currentTownId)) {
@@ -6696,13 +6707,18 @@ int GameSession::bountyAmount(const std::string& townId, const std::string& kind
 }
 
 double GameSession::mountTravelFactor() const {
-    if (!hasMount()) return 1.0;
-    double factor = 0.6;
-    for (const auto& buff : character().activeBuffs)
-        if (buff.id == "horse_fed") factor *= 0.85;
-    if (character().inventory.stackFor("saddle") != nullptr) factor *= 0.92;
-    if (character().inventory.stackFor("horseshoe_set") != nullptr) factor *= 0.92;
-    return std::max(0.4, factor);
+    if (!hasCharacter()) return 1.0;
+    double factor = 1.0;
+    if (hasMount()) {
+        factor = 0.6;
+        for (const auto& buff : character().activeBuffs)
+            if (buff.id == "horse_fed") factor *= 0.85;
+        if (character().inventory.stackFor("saddle") != nullptr) factor *= 0.92;
+        if (character().inventory.stackFor("horseshoe_set") != nullptr) factor *= 0.92;
+        factor = std::max(0.4, factor);
+    }
+    // Hidden body-speed attribute: stronger, faster characters travel faster.
+    return factor * systems::bodySpeedFactor(character(), balance_);
 }
 
 double GameSession::movementTravelFactor() const {
@@ -7235,6 +7251,7 @@ bool GameSession::load(std::string& message) {
     updateNpcLocations();
     needsEngine_.refreshCondition(state_.character);
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
+    refreshCarryCapacity();
     recordEncounteredMaterials();
     events_.clear();
     message = "Game loaded from " + savePath_ + ".";

@@ -35,6 +35,12 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             throw std::runtime_error("Unsupported balance config schemaVersion");
 
         const auto& characterJson = section(root, "character");
+        character.carryWeightPerStrength = read(characterJson, "carryWeightPerStrength", character.carryWeightPerStrength);
+        character.speedDexterityWeight = read(characterJson, "speedDexterityWeight", character.speedDexterityWeight);
+        character.speedStrengthWeight = read(characterJson, "speedStrengthWeight", character.speedStrengthWeight);
+        character.speedConstitutionWeight = read(characterJson, "speedConstitutionWeight", character.speedConstitutionWeight);
+        character.speedMinimumFactor = read(characterJson, "speedMinimumFactor", character.speedMinimumFactor);
+        character.speedMaximumFactor = read(characterJson, "speedMaximumFactor", character.speedMaximumFactor);
         character.smallOutlierChance = read(characterJson, "smallOutlierChance", character.smallOutlierChance);
         character.bigOutlierChance = read(characterJson, "bigOutlierChance", character.bigOutlierChance);
         character.heavenlyOutlierChance = read(characterJson, "heavenlyOutlierChance", character.heavenlyOutlierChance);

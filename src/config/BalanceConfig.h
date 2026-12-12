@@ -10,6 +10,14 @@ namespace terra::config {
 // Every tunable coefficient used by the rules engines lives here and in
 // data/balance.json. Implementation code must not grow new balance constants.
 struct CharacterBalance {
+    // Carry weight granted per point of effective Strength.
+    double carryWeightPerStrength{5.0};
+    // Hidden body-speed factor weights (Dexterity, Strength, Constitution).
+    double speedDexterityWeight{0.5};
+    double speedStrengthWeight{0.3};
+    double speedConstitutionWeight{0.2};
+    double speedMinimumFactor{0.25};
+    double speedMaximumFactor{1.5};
     double smallOutlierChance{1.0 / 10000.0};
     double bigOutlierChance{1.0 / 1000000.0};
     double heavenlyOutlierChance{1.0 / 1000000000.0};
