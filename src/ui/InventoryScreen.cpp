@@ -5,6 +5,7 @@
 #include "components/Panel.h"
 #include "components/SplitPane.h"
 #include "components/Widgets.h"
+#include "theme/Fonts.h"
 #include "theme/Tokens.h"
 
 #include <imgui.h>
@@ -275,7 +276,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             const std::string& rarityName = selectedCrafted
                 ? selectedCrafted->rarity : selectedItem->rarity;
             const auto rc = rarityColor(rarityName.c_str());
-            ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.30f);
+            ImGui::PushFont(fonts::loaded().heading, ImGui::GetStyle().FontSizeBase * 1.30f);
             ImGui::TextColored(ImVec4(rc.r, rc.g, rc.b, 1.0f), "%s", selectedName.c_str());
             ImGui::PopFont();
             ImGui::SameLine();

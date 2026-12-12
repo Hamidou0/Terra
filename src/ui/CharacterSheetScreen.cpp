@@ -3,6 +3,7 @@
 #include "Theme.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
+#include "theme/Fonts.h"
 #include "theme/Tokens.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/DerivedStatsEngine.h"
@@ -57,7 +58,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             tokens::toU32(tokens::Gold300));
 
         ImGui::SetCursorPos(ImVec2(64.0f, 6.0f));
-        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.45f);
+        ImGui::PushFont(fonts::loaded().heading, ImGui::GetStyle().FontSizeBase * 1.45f);
         ImGui::TextColored(tokens::Gold500, "%s", character.name.c_str());
         ImGui::PopFont();
         ImGui::SameLine();
@@ -252,31 +253,31 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             ImGui::Text("Sleep need: %.1f / 100", character.needs.sleepNeed);
             ImGui::Text("Physical fatigue: %.1f / 100 remaining", character.needs.physicalFatigue);
             ImGui::Text("Mental fatigue: %.1f / 100 remaining", character.needs.mentalFatigue);
-            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+            ImGui::TextColored(tokens::Gold500,
                 "Limiting fatigue: %.1f / 100", character.needs.limitingFatigue());
             ImGui::Text("Endurance: ~%.0f h of exertion (sleep-deprivation drain x%.1f)",
                 session.needs().enduranceHours(character),
                 session.needs().sleepDebtFatigueMultiplier(character));
             if (session.state().exhaustionStrikes > 0)
-                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
+                ImGui::TextColored(tokens::Cinnabar,
                     "Exhaustion strikes: %d / 3 — eat and sleep properly, or die.",
                     session.state().exhaustionStrikes);
-            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+            ImGui::TextColored(tokens::Gold500,
                 "Attribute condition: %.2fx (hunger -%.0f%%, fatigue -%.0f%%, sleep debt -%.0f%%)",
                 conditionMultiplier, (1.0 - hungerMultiplier) * 100.0,
                 (1.0 - fatigueMultiplier) * 100.0, (1.0 - sleepMultiplier) * 100.0);
             if (hungerMultiplier < 1.0 && character.needs.hunger < 80.0)
-                ImGui::TextColored(ImVec4(1.0f, 0.70f, 0.35f, 1.0f),
+                ImGui::TextColored(tokens::Warning,
                     "Hunger is weakening core attributes, job speed, and combat.");
             if (character.needs.hunger >= 80.0)
-                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
+                ImGui::TextColored(tokens::Cinnabar,
                     "Severe hunger. Eat soon to avoid collapse.");
             if (fatigueMultiplier < 1.0)
-                ImGui::TextColored(ImVec4(1.0f, 0.70f, 0.35f, 1.0f),
+                ImGui::TextColored(tokens::Warning,
                     "Fatigue is weakening core attributes, job speed, and combat.");
             if (character.needs.hoursAwake > sleepThreshold &&
                 sleepThreshold < 1.0e6)
-                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f),
+                ImGui::TextColored(tokens::Cinnabar,
                     "Sleep deprivation is weakening core attributes.");
 
             if (ImGui::Button("Eat Travel Ration")) {
@@ -289,7 +290,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             ImGui::Separator();
             auto& rest = session.state().activity;
             if (rest.active && rest.kind == core::ActivityKind::Sleep) {
-                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                ImGui::TextColored(tokens::Gold500,
                     "Sleeping (%d / %d h, %s)", rest.completedHours, rest.totalHours,
                     rest.sleepRecoveryMultiplier < 0.999 ? "outside" : "sheltered");
                 const int remaining = std::max(0, rest.totalHours - rest.completedHours);
@@ -480,7 +481,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
 
                 if (activeTraining) {
-                    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                    ImGui::TextColored(tokens::Gold500,
                         "Training in progress: %s (%d / %d h)", activeTraining->name.c_str(),
                         activity.completedHours, activity.totalHours);
                     ImGui::Text("Rates: %s", systems::techniqueXpRatesText(data, *activeTraining).c_str());
@@ -748,7 +749,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             } else if (affinityActivity.active &&
                        affinityActivity.kind == core::ActivityKind::AffinityStudy) {
                 const auto* element = data.element(affinityActivity.targetId);
-                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                ImGui::TextColored(tokens::Gold500,
                     "Studying %s (%d / %d h)", element ? element->name.c_str() : affinityActivity.targetId.c_str(),
                     affinityActivity.completedHours, affinityActivity.totalHours);
                 const int remaining = std::max(0,

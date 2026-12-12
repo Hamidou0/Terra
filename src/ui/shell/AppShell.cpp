@@ -133,7 +133,8 @@ void AppShell::begin(app::GameSession& session, app::AppScreen& screen, UiState&
     assets_ = &assets;
     combat_ = isCombatScreen(screen);
     chrome_ = session.hasCharacter() && screen != app::AppScreen::MainMenu &&
-        screen != app::AppScreen::CharacterCreation;
+        screen != app::AppScreen::CharacterCreation &&
+        screen != app::AppScreen::UiGallery;
     if (combat_) state.railCollapsed = true;
     railWidth_ = chrome_ ? (state.railCollapsed ? RailWidthCollapsed : RailWidthExpanded) : 0.0f;
     setContentInset(railWidth_, chrome_ ? TopBarHeight : 0.0f);

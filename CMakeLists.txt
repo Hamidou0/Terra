@@ -68,6 +68,7 @@ add_executable(TerraRPG
     src/ui/components/Widgets.cpp
     src/ui/components/SplitPane.cpp
     src/ui/components/Modal.cpp
+    src/ui/components/CombatWidgets.cpp
     src/ui/MainMenuScreen.cpp
     src/ui/CharacterCreationScreen.cpp
     src/ui/CharacterSheetScreen.cpp
@@ -78,6 +79,7 @@ add_executable(TerraRPG
     src/ui/SparringScreen.cpp
     src/ui/WorldScreen.cpp
     src/ui/DebugCombatScreen.cpp
+    src/ui/UiGalleryScreen.cpp
     src/render/ImGuiSDLApp.cpp
 )
 target_link_libraries(TerraRPG PRIVATE

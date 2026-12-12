@@ -168,7 +168,7 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
     const auto& inventory = session.character().inventory;
     auto& activity = session.state().activity;
     if (activity.active && activity.kind == core::ActivityKind::MaterialStudy) {
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Studying knowledge");
+        ImGui::TextColored(tokens::Gold500, "Studying knowledge");
         ImGui::SameLine();
         ImGui::TextDisabled("%d / %d h", activity.completedHours, activity.totalHours);
         const float progress = activity.totalHours > 0
@@ -350,7 +350,7 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
             const bool requiredByRecipe = selectedSchematic &&
                 selectedSchematic->targetOperationAmounts.contains(process.id);
             if (requiredByRecipe)
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.46f, 0.36f, 0.12f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_Button, tokens::Gold700);
             const std::string label = process.name + (requiredByRecipe ? " *" : "") +
                 "##add-" + process.id;
             if (ImGui::Button(label.c_str())) {
@@ -365,7 +365,7 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
                 ImGui::Text("Amount %.0f..%.0f, default %.0f", process.minimumAmount,
                     process.maximumAmount, process.defaultAmount);
                 if (requiredByRecipe)
-                    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                    ImGui::TextColored(tokens::Gold500,
                         "Required by the selected recipe.");
                 ImGui::EndTooltip();
             }
@@ -381,7 +381,7 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
             const bool requiredOperation = selectedSchematic && process &&
                 selectedSchematic->targetOperationAmounts.contains(process->id);
             if (requiredOperation)
-                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%zu. %s *",
+                ImGui::TextColored(tokens::Gold500, "%zu. %s *",
                     index + 1, process->name.c_str());
             else
                 ImGui::Text("%zu. %s", index + 1,
@@ -403,7 +403,7 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
                 if (selectedSchematic && revealTargets) {
                     const auto target = selectedSchematic->targetOperationAmounts.find(process->id);
                     if (target != selectedSchematic->targetOperationAmounts.end())
-                        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                        ImGui::TextColored(tokens::Gold500,
                             "target %.0f..%.0f", target->second.minimum, target->second.maximum);
                 }
             }
@@ -527,7 +527,7 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
         return;
     }
     if (minigameReady_) {
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", minigameMessage_.c_str());
+        ImGui::TextColored(tokens::Gold500, "%s", minigameMessage_.c_str());
         if (!minigameChallengeText_.empty())
             ImGui::TextDisabled("%s", minigameChallengeText_.c_str());
         if (ImGui::Button("Run minigame again")) resetMinigame();
@@ -737,14 +737,14 @@ void CraftingScreen::drawResult(app::GameSession& session) {
         return;
     }
     if (!result.valid) {
-        ImGui::TextColored(ImVec4(0.9f, 0.45f, 0.35f, 1.0f), "Invalid: %s", result.error.c_str());
+        ImGui::TextColored(tokens::Cinnabar, "Invalid: %s", result.error.c_str());
         return;
     }
     ImGui::Text("Family: %s | Outcome: %s | Fit %.2f | Amount fit %.2f",
         result.family.c_str(), result.outcome.c_str(), result.fit, result.amountFit);
     ImGui::Text("Output: %s (%s)", result.item.name.c_str(), result.item.qualityGrade.c_str());
     if (result.unknown)
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+        ImGui::TextColored(tokens::Gold500,
             "Unidentified result. Appraise it in the inventory to reveal its name.");
     if (!result.feedback.empty()) {
         ImGui::Separator();
@@ -752,7 +752,7 @@ void CraftingScreen::drawResult(app::GameSession& session) {
         for (const auto& line : result.feedback) ImGui::BulletText("%s", line.c_str());
     }
     if (!result.failureReason.empty())
-        ImGui::TextColored(ImVec4(0.9f, 0.65f, 0.35f, 1.0f), "%s", result.failureReason.c_str());
+        ImGui::TextColored(tokens::Warning, "%s", result.failureReason.c_str());
     if (!result.defects.empty()) {
         std::string defects;
         for (const auto& defect : result.defects) {
@@ -847,11 +847,11 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         {
             const int stationTier = session.craftStationTier(domain);
             if (stationTier >= 0 && selected->tier > stationTier)
-                ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.40f, 1.0f),
+                ImGui::TextColored(tokens::Cinnabar,
                     "Station tier too low: this schematic needs tier %d (you have tier %d).",
                     selected->tier, stationTier);
             else if (stationTier < 0)
-                ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.40f, 1.0f),
+                ImGui::TextColored(tokens::Cinnabar,
                     "No %s station available.", domain.c_str());
         }
         const auto scaledRequirements = scaledRecipeRequirements(session, selected);
@@ -866,7 +866,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
     }
     if (freeCraft_) {
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+        ImGui::TextColored(tokens::Gold500,
             "Free Craft: you choose the materials and process. A close match becomes a known "
             "item type, but it may be an Unknown item until appraised.");
     }

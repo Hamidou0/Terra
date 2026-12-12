@@ -1,6 +1,7 @@
 #include "SparringScreen.h"
 
 #include "Theme.h"
+#include "components/CombatWidgets.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
 #include "theme/Tokens.h"
@@ -832,7 +833,7 @@ void SparringScreen::drawPhase2Panel(app::GameSession& session) {
     const auto& slower = pendingSlower_ == 0 ? player_ : opponent_;
     const auto& faster = pendingFaster_ == 0 ? player_ : opponent_;
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+    ImGui::TextColored(tokens::Gold500,
         "Phase 2 — %s must react to %s's pending strike.", slower.name.c_str(), faster.name.c_str());
     std::vector<const char*> labels;
     for (const auto& option : phase2Options_) labels.push_back(option.label.c_str());
@@ -858,7 +859,7 @@ void SparringScreen::drawFleePanel(app::GameSession& session) {
     auto& runner = pendingRunner_ == 0 ? player_ : opponent_;
     auto& pursuer = pendingRunner_ == 0 ? opponent_ : player_;
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+    ImGui::TextColored(tokens::Gold500,
         "Flee — %s has broken away. %s may pursue.", runner.name.c_str(), pursuer.name.c_str());
     const bool canCatch = session.combat().canCatchFleeing(runner, pursuer);
     if (canCatch) {
@@ -904,7 +905,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
     const auto* style = session.data().combatStyle(setup.styleId);
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s — %s",
+    ImGui::TextColored(tokens::Gold500, "%s — %s",
         setup.fightingGroup.c_str(), setup.trainerName.c_str());
     ImGui::SameLine();
     ImGui::TextDisabled("| %s | trainer rank %d", style ? style->name.c_str() : setup.styleId.c_str(),
@@ -974,7 +975,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         for (const auto& layer : player_.armorLayers)
             ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
                 layer.maximumDurability);
-        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.82f, 0.65f, 0.29f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, tokens::Gold500);
         if (ImGui::BeginTable("player-anatomy-health", 3, ImGuiTableFlags_SizingStretchSame)) {
             int partIndex = 0;
             for (const auto& [id, health] : player_.anatomyHealth) {
@@ -1039,12 +1040,17 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::TextDisabled("Insight %d | Divine Sense %d%s", perception.insight, perception.divineSense,
         perception.outclassed ? " | opponent obscured by a vast power gap" : "");
 
+    const char* phaseLabel = phase_ == Phase::Phase1 ? "Phase 1"
+        : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit";
+    initiativeBar("##sparring-initiative", round_, phaseLabel, pendingFaster_,
+        {player_.name.c_str(), player_.speed, player_.momentum},
+        {opponent_.name.c_str(), opponent_.speed, opponent_.momentum});
+
     const float arenaHeight = std::max(320.0f, ImGui::GetContentRegionAvail().y - 2.0f);
     beginSplitPane(combatSplit_, arenaHeight, 480.0f, 320.0f);
     beginSplitPaneFirst(combatSplit_, "sparring-actions");
     sectionHeader("Actions");
-    ImGui::Text("Round %d - %s", round_,
-        phase_ == Phase::Phase1 ? "Phase 1" : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit");
+    ImGui::Text("Round %d - %s", round_, phaseLabel);
 
     if (phase_ == Phase::Phase1) {
         ImGui::Text("Choose your Phase 1 intent and techniques");
@@ -1070,7 +1076,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             }
             const auto& technique = *option.technique;
             if (option.unavailable)
-                ImGui::TextColored(ImVec4(0.90f, 0.45f, 0.35f, 1.0f), "Unavailable: %s",
+                ImGui::TextColored(tokens::Cinnabar, "Unavailable: %s",
                     option.unavailableReason.c_str());
             ImGui::TextWrapped("%s", technique.description.c_str());
             if (!perception.seeTechniqueDetails) {
@@ -1100,7 +1106,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
                     skill.soulDefense);
             if (!skill.anatomyUsable)
-                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s",
+                ImGui::TextColored(tokens::Cinnabar, "%s",
                     skill.anatomyBlockReason.c_str());
             const auto rates = systems::techniqueXpRatesText(session.data(), technique);
             if (!rates.empty())
@@ -1178,6 +1184,29 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     endSplitPaneFirst();
     splitPaneDivider(combatSplit_, "##sparring-splitter");
     beginSplitPaneSecond(combatSplit_, "sparring-log-live");
+    {
+        CombatForecast forecast;
+        forecast.leftName = player_.name.c_str();
+        forecast.rightName = opponent_.name.c_str();
+        forecast.leftSpeed = player_.speed;
+        forecast.rightSpeed = opponent_.speed;
+        forecast.leftMomentum = player_.momentum;
+        forecast.rightMomentum = opponent_.momentum;
+        forecast.fasterIndex = pendingFaster_;
+        forecast.round = round_;
+        forecast.phase = phaseLabel;
+        if (session.combat().validAnatomyTarget(opponent_, player_.targetAnatomy)) {
+            forecast.hasTarget = true;
+            const auto node = opponent_.anatomyNames.find(player_.targetAnatomy);
+            forecast.targetName = node == opponent_.anatomyNames.end()
+                ? player_.targetAnatomy.c_str() : node->second.c_str();
+            forecast.hitChance = session.combat().targetedHitChance(
+                player_, opponent_, player_.targetAnatomy);
+            forecast.targetSpeedMultiplier = session.combat().targetingSpeedMultiplier(
+                opponent_, player_.targetAnatomy);
+        }
+        combatForecastPanel("sparring-forecast", forecast);
+    }
     sectionHeader("Combat log");
     ImGui::TextDisabled("(action result | player damage | opponent damage; cleared every two rounds)");
     for (const auto& line : log_) {

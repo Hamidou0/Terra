@@ -1,5 +1,7 @@
 #include "Widgets.h"
 
+#include "theme/Fonts.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -177,7 +179,7 @@ float uiScale() {
 
 void pageHeader(const char* title, const char* subtitle) {
     if (title == nullptr) return;
-    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.55f);
+    ImGui::PushFont(fonts::loaded().title, ImGui::GetStyle().FontSizeBase * 1.55f);
     ImGui::TextColored(tokens::Gold500, "%s", title);
     ImGui::PopFont();
     if (subtitle != nullptr && subtitle[0] != '\0') {
@@ -195,7 +197,9 @@ void sectionHeader(const char* text) {
     if (text == nullptr) return;
     const float width = ImGui::GetContentRegionAvail().x;
     const ImVec2 start = ImGui::GetCursorScreenPos();
+    ImGui::PushFont(fonts::loaded().heading, 0.0f);
     ImGui::TextColored(tokens::Gold500, "%s", text);
+    ImGui::PopFont();
     const ImVec2 textSize = ImGui::CalcTextSize(text);
     const float y = start.y + textSize.y * 0.5f;
     ImDrawList* draw = ImGui::GetWindowDrawList();

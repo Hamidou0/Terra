@@ -3,6 +3,7 @@
 #include "CharacterCreationScreen.h"
 #include "Theme.h"
 #include "components/Widgets.h"
+#include "theme/Fonts.h"
 #include "theme/Tokens.h"
 
 #include <imgui.h>
@@ -62,7 +63,7 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
             ImGui::Dummy(ImVec2(0.0f, ImGui::GetContentRegionAvail().y * 0.16f));
             sealBadge("ORIGINAL XIANXIA SETTING");
             ImGui::Dummy(ImVec2(0.0f, 18.0f));
-            ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 3.4f);
+            ImGui::PushFont(fonts::loaded().title, ImGui::GetStyle().FontSizeBase * 3.4f);
             ImGui::TextColored(tokens::Gold500, "T E R R A");
             ImGui::PopFont();
             ImGui::Dummy(ImVec2(0.0f, 6.0f));
@@ -184,6 +185,9 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
                     screen = app::AppScreen::CharacterCreation;
                 }
                 ImGui::TextDisabled("New game setup with editable attributes, characteristics, items, and methods.");
+                if (actionButton("UI Gallery", ActionVariant::Secondary, ImVec2(-1.0f, 0.0f)))
+                    screen = app::AppScreen::UiGallery;
+                ImGui::TextDisabled("Design-system reference for tokens, components, and layouts.");
             }
 
             ImGui::Dummy(ImVec2(0.0f, 10.0f));

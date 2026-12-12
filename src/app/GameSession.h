@@ -45,7 +45,8 @@ enum class AppScreen {
     Cultivation,
     Sparring,
     World,
-    DebugCombat
+    DebugCombat,
+    UiGallery
 };
 
 struct SparringSetup {

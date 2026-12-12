@@ -59,6 +59,7 @@ private:
     bool travelMapExpanded_{false};
     float travelMapZoom_{1.0f};
     std::string selectedTravelNodeId_;
+    std::string selectedOrganizationId_;
     std::string pendingGiftNpcId_;
     ItemFilterState giftFilter_;
     bool giftSortAsc_{true};

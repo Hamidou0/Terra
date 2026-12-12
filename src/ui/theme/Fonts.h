@@ -19,4 +19,7 @@ bool load(FontSet& fonts, float scale);
 // Clears the atlas so load() can rebuild it after a text-scale change.
 void unload();
 
+// The most recently loaded set (empty when no font assets are present).
+const FontSet& loaded();
+
 } // namespace terra::ui::fonts

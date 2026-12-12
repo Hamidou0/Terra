@@ -10,6 +10,7 @@
 #include "ui/SparringScreen.h"
 #include "ui/Theme.h"
 #include "ui/WorldScreen.h"
+#include "ui/UiGalleryScreen.h"
 #include "ui/shell/AppShell.h"
 #include "ui/shell/UiState.h"
 #include "ui/theme/Assets.h"
@@ -118,6 +119,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     ui::SparringScreen sparring;
     ui::WorldScreen world;
     ui::DebugCombatScreen debugCombat;
+    ui::UiGalleryScreen uiGallery;
 
     bool running = true;
     Uint64 lastTicks = SDL_GetTicks();
@@ -212,6 +214,9 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 break;
             case app::AppScreen::DebugCombat:
                 debugCombat.draw(session, screen);
+                break;
+            case app::AppScreen::UiGallery:
+                uiGallery.draw(session, screen);
                 break;
         }
 

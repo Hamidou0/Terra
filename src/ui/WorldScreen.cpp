@@ -5,6 +5,7 @@
 #include "components/Modal.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
+#include "theme/Fonts.h"
 #include "theme/Tokens.h"
 #include <imgui.h>
 #include <algorithm>
@@ -238,7 +239,7 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
     const int clockHour = static_cast<int>(std::floor(clockHourValue));
     const int clockMinute = static_cast<int>((clockHourValue - clockHour) * 60.0);
     if (town) {
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", town->name.c_str());
+        ImGui::TextColored(tokens::Gold500, "%s", town->name.c_str());
         ImGui::SameLine();
         const auto* tier = session.data().townTier(town->tierId);
         if (tier) ImGui::TextDisabled("| %s | spirit stones: %s",
@@ -277,8 +278,8 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
             const long long daysLeft = pulse.eventExpiresDay - state.world.day + 1;
             const bool harsh = pulse.activeEventKind == "merchant" ||
                 pulse.activeEventKind == "festival";
-            const ImVec4 color = harsh ? ImVec4(0.55f, 0.85f, 0.60f, 1.0f)
-                                       : ImVec4(0.92f, 0.68f, 0.32f, 1.0f);
+            const ImVec4 color = harsh ? tokens::Success
+                                       : tokens::Warning;
             ImGui::TextColored(color, "Town conditions: %s (severity %d, %lld day%s left) - %s",
                 pulse.activeEventMessage.c_str(), pulse.eventSeverity, daysLeft,
                 daysLeft == 1 ? "" : "s", townEventEffectSummary(pulse.activeEventKind));
@@ -319,11 +320,11 @@ void WorldScreen::drawActiveActivity(app::GameSession& session) {
         : std::clamp(static_cast<float>(activity.completedHours) /
             static_cast<float>(std::max(1, activity.totalHours)), 0.0f, 1.0f);
     if (activity.workBased) {
-        ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
+        ImGui::TextColored(tokens::Success,
             "Activity: %s  work %.1f / %.1f (%.0f%%)", activityLabel(session, activity).c_str(),
             activity.completedWork, activity.requiredWork, fraction * 100.0f);
     } else {
-        ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
+        ImGui::TextColored(tokens::Success,
             "Activity: %s  %d / %d h", activityLabel(session, activity).c_str(),
             activity.completedHours, activity.totalHours);
     }
@@ -371,7 +372,7 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
     const auto& character = session.character();
     const auto& catalog = session.items().items();
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.35f, 1.0f), "Loot — from %s",
+    ImGui::TextColored(tokens::Gold300, "Loot — from %s",
         pile.sourceName.empty() ? "the ground" : pile.sourceName.c_str());
     ImGui::SameLine();
     ImGui::TextDisabled("Take what you can carry; drop pack items here to make room. Leaving discards the rest.");
@@ -506,7 +507,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         return;
     }
     const auto* tier = session.data().townTier(town->tierId);
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s - Town Hall", town->name.c_str());
+    ImGui::TextColored(tokens::Gold500, "%s - Town Hall", town->name.c_str());
     if (tier) {
         ImGui::TextDisabled("%s | population %d | spirit stones: %s", tier->name.c_str(),
             town->population, tier->spiritStoneAccess.c_str());
@@ -516,7 +517,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         pulseIt == state.townPulse.end() ? nullptr : &pulseIt->second;
     if (pulse && !pulse->activeEventKind.empty() &&
         state.world.day <= pulse->eventExpiresDay) {
-        ImGui::TextColored(ImVec4(0.90f, 0.70f, 0.35f, 1.0f), "%s",
+        ImGui::TextColored(tokens::Warning, "%s",
             pulse->activeEventMessage.c_str());
         ImGui::TextDisabled("This lasts until day %lld.", pulse->eventExpiresDay);
         ImGui::Separator();
@@ -568,7 +569,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                 ImGui::TextDisabled("%s begins in %lld day(s).", window.name,
                     window.start - dayOfYear);
             else if (dayOfYear <= window.end)
-                ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s is on!", window.name);
+                ImGui::TextColored(tokens::Success, "%s is on!", window.name);
         }
     }
     ImGui::Separator();
@@ -747,6 +748,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
 
 void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDefinition& town,
                                const registry::TownBuildingDefinition& building, bool available) {
+    (void)building;
     const auto& balance = session.balance();
     const auto* tier = session.data().townTier(town.tierId);
     if (!tier || !tier->exchange.enabled) {
@@ -754,46 +756,70 @@ void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDe
         return;
     }
     session.towns().ensureExchange(session.state());
+    auto& character = session.character();
     const auto& exchange = session.state().townExchange[town.id];
     const auto buy = session.towns().exchangeBuyPrice(session.state(), town.id);
     const auto sell = session.towns().exchangeSellPrice(session.state(), town.id);
-    ImGui::TextDisabled("Baseline: 1 spirit stone = %d gold",
-        balance.exchange.goldPerSpiritStone);
-    ImGui::Text("Buy: %s / stone | Sell: %s / stone",
-        core::formatPrice(buy).c_str(), core::formatPrice(sell).c_str());
-    ImGui::Text("Stones available: %d | Gold reserve: %d", exchange.spiritStonesAvailable,
-        exchange.goldReserve);
+
+    sectionHeader("Rates");
+    if (ImGui::BeginTable("##exchange-rates", 2,
+            ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+        const struct RateRow { const char* label; std::string value; } rows[] = {
+            {"Baseline", std::to_string(balance.exchange.goldPerSpiritStone) + " gold / stone"},
+            {"Buy price", core::formatPrice(buy) + " / stone"},
+            {"Sell price", core::formatPrice(sell) + " / stone"},
+            {"Stones in reserve", std::to_string(exchange.spiritStonesAvailable)},
+            {"Gold in reserve", std::to_string(exchange.goldReserve)},
+        };
+        for (const auto& row : rows) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextDisabled("%s", row.label);
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(row.value.c_str());
+        }
+        ImGui::EndTable();
+    }
+
+    sectionHeader("Trade");
     ImGui::SetNextItemWidth(140.0f);
     ImGui::InputInt("Spirit stones", &exchangeStones_);
     exchangeStones_ = std::clamp(exchangeStones_, 1,
         std::max(1, balance.exchange.maximumStonesPerTransaction));
     ImGui::Text("Buy cost: %d gold | Sell payout: %d gold",
         buy.amount * exchangeStones_, sell.amount * exchangeStones_);
-    ImGui::BeginDisabled(!available || exchange.spiritStonesAvailable < exchangeStones_ ||
-        session.character().goldCoins < buy.amount * exchangeStones_);
-    if (ImGui::Button(("Buy stones##" + building.id).c_str())) {
+
+    const bool canBuy = available && exchange.spiritStonesAvailable >= exchangeStones_ &&
+        character.goldCoins >= buy.amount * exchangeStones_;
+    const char* buyReason = !available ? "The exchange is closed right now."
+        : exchange.spiritStonesAvailable < exchangeStones_
+            ? "The town does not have that many spirit stones."
+        : character.goldCoins < buy.amount * exchangeStones_ ? "Not enough gold." : nullptr;
+    if (actionButton("Buy stones", ActionVariant::Primary, ImVec2(150.0f, 0.0f), canBuy,
+            buyReason)) {
         core::Command command;
         command.type = core::CommandType::ExchangeGoldForSpiritStones;
         command.locationId = town.id;
         command.amount = static_cast<double>(exchangeStones_);
-        const auto result = session.execute(command);
-        session.setStatus(result.message);
+        session.setStatus(session.execute(command).message);
     }
-    ImGui::EndDisabled();
     ImGui::SameLine();
-    ImGui::BeginDisabled(!available || session.character().spiritStones < exchangeStones_ ||
-        exchange.goldReserve < sell.amount * exchangeStones_);
-    if (ImGui::Button(("Sell stones##" + building.id).c_str())) {
+    const bool canSell = available && character.spiritStones >= exchangeStones_ &&
+        exchange.goldReserve >= sell.amount * exchangeStones_;
+    const char* sellReason = !available ? "The exchange is closed right now."
+        : character.spiritStones < exchangeStones_ ? "Not enough spirit stones."
+        : exchange.goldReserve < sell.amount * exchangeStones_
+            ? "The town does not have enough gold in reserve." : nullptr;
+    if (actionButton("Sell stones", ActionVariant::Secondary, ImVec2(150.0f, 0.0f), canSell,
+            sellReason)) {
         core::Command command;
         command.type = core::CommandType::ExchangeSpiritStonesForGold;
         command.locationId = town.id;
         command.amount = static_cast<double>(exchangeStones_);
-        const auto result = session.execute(command);
-        session.setStatus(result.message);
+        session.setStatus(session.execute(command).message);
     }
-    ImGui::EndDisabled();
-    ImGui::Separator();
-    ImGui::Text("Denominations");
+
+    sectionHeader("Denominations");
     struct Conversion { const char* from; const char* to; int count; const char* label; };
     static const Conversion conversions[] = {
         {"spirit_stone_mid", "spirit_stone_low", 1, "Break 1 Mid"},
@@ -802,20 +828,37 @@ void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDe
         {"spirit_stone_mid", "spirit_stone_high", 10, "Make 1 High"},
         {"spirit_stone_supreme", "spirit_stone_high", 1, "Break 1 Supreme"},
         {"spirit_stone_high", "spirit_stone_supreme", 10, "Make 1 Supreme"}};
-    for (const auto& conversion : conversions) {
-        if (ImGui::SmallButton(conversion.label)) {
-            core::Command command;
-            command.type = core::CommandType::ConvertStones;
-            command.targetId = conversion.from;
-            command.specElementId = conversion.to;
-            command.amount = static_cast<double>(conversion.count);
-            command.locationId = town.id;
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
+    if (ImGui::BeginTable("##stone-conversions", 3,
+            ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("Conversion");
+        ImGui::TableSetupColumn("Carried", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 100.0f);
+        ImGui::TableHeadersRow();
+        for (const auto& conversion : conversions) {
+            ImGui::PushID(conversion.label);
+            const auto* stack = character.inventory.stackFor(conversion.from);
+            const int have = stack ? stack->quantity : 0;
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(conversion.label);
+            ImGui::TableNextColumn();
+            ImGui::TextDisabled("%d / %d", have, conversion.count);
+            ImGui::TableNextColumn();
+            const bool enough = have >= conversion.count;
+            if (actionButton("Convert", ActionVariant::Secondary, ImVec2(-1.0f, 0.0f), enough,
+                    enough ? nullptr : "Not enough stones of that denomination.")) {
+                core::Command command;
+                command.type = core::CommandType::ConvertStones;
+                command.targetId = conversion.from;
+                command.specElementId = conversion.to;
+                command.amount = static_cast<double>(conversion.count);
+                command.locationId = town.id;
+                session.setStatus(session.execute(command).message);
+            }
+            ImGui::PopID();
         }
-        ImGui::SameLine();
+        ImGui::EndTable();
     }
-    ImGui::NewLine();
 }
 
 void WorldScreen::drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
@@ -862,10 +905,10 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     std::string availability;
     const bool available = session.towns().serviceAvailable(session.state(), town, building->id,
         availability);
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", building->name.c_str());
+    ImGui::TextColored(tokens::Gold500, "%s", building->name.c_str());
     ImGui::TextDisabled("%s", building->serviceType.c_str());
     if (definition) ImGui::TextWrapped("%s", definition->description.c_str());
-    if (!available) ImGui::TextColored(ImVec4(0.90f, 0.55f, 0.35f, 1.0f), "%s", availability.c_str());
+    if (!available) ImGui::TextColored(tokens::Warning, "%s", availability.c_str());
 
     const core::Npc* keeper = findNpc(session.state(), building->npcId);
     if (keeper) {
@@ -965,7 +1008,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     const auto activityIds = session.towns().activityIdsForBuilding(town, building->id);
     if (!activityIds.empty()) {
         ImGui::Separator();
-        ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "Activities here");
+        ImGui::TextColored(tokens::Success, "Activities here");
         for (const auto& activityId : activityIds) {
             drawActivityOffer(session, activityId, building->id, "", available,
                 available ? "" : availability, false);
@@ -982,7 +1025,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
                                     const registry::TownBuildingDefinition& building,
                                     const core::Npc* trainer, bool available) {
     (void)town;
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Fighting group: %s",
+    ImGui::TextColored(tokens::Gold500, "Fighting group: %s",
         building.fightingGroup.empty()
             ? (trainer && !trainer->fightingGroup.empty() ? trainer->fightingGroup.c_str() : "Independent")
             : building.fightingGroup.c_str());
@@ -1146,7 +1189,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
             character.learnedCombatSkills.end();
         ImGui::PushID((style->id + unlock.techniqueId).c_str());
         if (known) {
-            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s - learned",
+            ImGui::TextColored(tokens::Success, "%s - learned",
                 technique->name.c_str());
         } else {
             int lessonCost = offer ? offer->baseLessonCost : unlock.learnCost;
@@ -1601,6 +1644,7 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         }
     }
     if (!candidateStockIds.empty()) {
+        sectionHeader("Stock");
         drawItemFilterBar(stockFilter_, session.items().items(), "stock");
         ImGui::SameLine();
         const char* sortModes[] = {"Name", "Price", "Stock"};
@@ -1637,7 +1681,8 @@ void WorldScreen::drawShopServices(app::GameSession& session,
             return nameA < nameB;
         });
         if (ImGui::BeginTable(("stock-" + building.id).c_str(), 4,
-            ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+            ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                ImGuiTableFlags_SizingStretchProp)) {
             ImGui::TableSetupColumn("Stock");
             ImGui::TableSetupColumn("Price");
             ImGui::TableSetupColumn("Remaining");
@@ -1687,25 +1732,25 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 ImGui::TableNextColumn();
                 ImGui::Text("%d", remaining);
                 ImGui::TableNextColumn();
-                ImGui::BeginDisabled(!available || remaining <= 0);
-                if (ImGui::Button(("Buy##" + building.id + itemId).c_str())) {
+                const bool canBuy = available && remaining > 0;
+                const char* buyReason = !available ? "The keeper is unavailable right now."
+                    : remaining <= 0 ? "Sold out." : nullptr;
+                if (actionButton(("Buy##" + building.id + itemId).c_str(),
+                        ActionVariant::Primary, ImVec2(0.0f, 0.0f), canBuy, buyReason)) {
                     core::Command command;
                     command.type = core::CommandType::BuyItem;
                     command.locationId = town.id;
                     command.buildingId = building.id;
                     command.targetId = itemId;
-                    const auto result = session.execute(command);
-                    session.setStatus(result.message);
+                    session.setStatus(session.execute(command).message);
                 }
-                ImGui::EndDisabled();
             }
             ImGui::EndTable();
         }
     }
 
     if (!isTradeBuilding(building)) return;
-    ImGui::Separator();
-    ImGui::Text("Sell to %s", building.name.c_str());
+    sectionHeader("Sell");
     if (character.inventory.stacks.empty()) {
         ImGui::TextDisabled("Nothing to sell.");
         return;
@@ -1767,22 +1812,23 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         const bool accepted = currencyOk &&
             session.towns().buysCategory(building, item->second, &refusal);
         if (!currencyOk) refusal = "not traded here";
-        ImGui::Text("%s x%d — %s each%s", sellName.empty() ? item->second.name.c_str()
-                                                           : sellName.c_str(),
+        ImGui::Text("%s x%d - %s each%s", sellName.empty() ? item->second.name.c_str()
+                                                          : sellName.c_str(),
             availableQuantity, core::formatPrice(sellPrice).c_str(),
             accepted ? "" : (" (" + refusal + ")").c_str());
         ImGui::SameLine();
-        ImGui::BeginDisabled(!available || !accepted);
-        if (ImGui::Button("Sell")) {
+        const bool canSell = available && accepted;
+        const char* sellReason = !available ? "The keeper is unavailable right now."
+            : !accepted ? refusal.c_str() : nullptr;
+        if (actionButton(("Sell##" + identifier).c_str(), ActionVariant::Secondary,
+                ImVec2(0.0f, 0.0f), canSell, sellReason)) {
             core::Command command;
             command.type = core::CommandType::SellItem;
             command.buildingId = building.id;
             command.targetId = identifier;
             command.amount = static_cast<double>(std::min(sellAmount_, availableQuantity));
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
+            session.setStatus(session.execute(command).message);
         }
-        ImGui::EndDisabled();
         ImGui::PopID();
     }
 }
@@ -2150,7 +2196,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         const float fraction = transit.totalMinutes > 0
             ? static_cast<float>(transit.traveledMinutes) /
                 static_cast<float>(transit.totalMinutes) : 0.0f;
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+        ImGui::TextColored(tokens::Gold500,
             "Wilderness — heading to %s", destinationName.c_str());
         ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f),
             ImVec2(-1.0f, 0.0f), "journey progress");
@@ -2195,7 +2241,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
     if (ImGui::CollapsingHeader("Distant Cities", ImGuiTreeNodeFlags_DefaultOpen)) {
     for (const auto& town : data.towns()) {
         ImGui::TextColored(town.id == state.currentTownId
-                ? ImVec4(0.55f, 0.85f, 0.60f, 1.0f) : ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+                ? tokens::Success : tokens::Gold500,
             "%s", town.name.c_str());
         if (town.id == state.currentTownId) {
             ImGui::SameLine();
@@ -2607,15 +2653,15 @@ void WorldScreen::drawJournalTab(app::GameSession& session) {
     beginPanel("world-journal-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& state = session.state();
     const auto& data = session.data();
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Journal");
-    ImGui::Separator();
-    ImGui::Text("Active");
+
+    sectionHeader("Active");
     bool anyActive = false;
     for (const auto& definition : data.quests()) {
         const auto found = state.quests.find(definition.id);
         if (found == state.quests.end() || found->second.stage != 1) continue;
         anyActive = true;
-        ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f), "%s", definition.name.c_str());
+        ImGui::PushID(definition.id.c_str());
+        ImGui::TextColored(tokens::Success, "%s", definition.name.c_str());
         ImGui::TextWrapped("%s", definition.description.c_str());
         for (std::size_t i = 0; i < definition.objectives.size(); ++i) {
             const auto& objective = definition.objectives[i];
@@ -2644,22 +2690,27 @@ void WorldScreen::drawJournalTab(app::GameSession& session) {
                 const auto p = found->second.progress.find(static_cast<int>(i));
                 have = p == found->second.progress.end() ? 0 : p->second;
             }
-            ImGui::BulletText("%s (%d/%d)", label.c_str(), have, objective.count);
+            ImGui::Text("%s (%d/%d)", label.c_str(), have, objective.count);
+            const float progress = objective.count > 0
+                ? std::clamp(static_cast<float>(have) / static_cast<float>(objective.count),
+                    0.0f, 1.0f)
+                : 0.0f;
+            ImGui::ProgressBar(progress, ImVec2(-1.0f, 6.0f), "");
         }
         const bool ready = session.quests().objectivesMet(state, definition);
-        ImGui::BeginDisabled(!ready);
-        if (ImGui::Button(("Turn in##" + definition.id).c_str())) {
+        if (actionButton("Turn in", ActionVariant::Primary, ImVec2(140.0f, 0.0f), ready,
+                ready ? nullptr : "Objectives are not complete.")) {
             core::Command command;
             command.type = core::CommandType::TurnInQuest;
             command.targetId = definition.id;
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
+            session.setStatus(session.execute(command).message);
         }
-        ImGui::EndDisabled();
         ImGui::Separator();
+        ImGui::PopID();
     }
     if (!anyActive) ImGui::TextDisabled("No active quests. Givers in this town are listed below.");
-    ImGui::Text("Available here");
+
+    sectionHeader("Available here");
     bool anyAvailable = false;
     for (const auto& definition : data.quests()) {
         if (state.quests.contains(definition.id)) continue;
@@ -2672,22 +2723,23 @@ void WorldScreen::drawJournalTab(app::GameSession& session) {
         anyAvailable = true;
         std::string reason;
         const bool open = session.quests().prerequisitesMet(state, definition, reason);
-        ImGui::Text("%s", definition.name.c_str());
+        ImGui::PushID(("available-" + definition.id).c_str());
+        ImGui::TextColored(tokens::Gold500, "%s", definition.name.c_str());
         ImGui::TextWrapped("%s", definition.description.c_str());
-        ImGui::BeginDisabled(!open);
-        if (ImGui::Button(("Accept##" + definition.id).c_str())) {
+        if (actionButton("Accept", ActionVariant::Primary, ImVec2(120.0f, 0.0f), open,
+                open ? nullptr : reason.c_str())) {
             core::Command command;
             command.type = core::CommandType::AcceptQuest;
             command.targetId = definition.id;
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
+            session.setStatus(session.execute(command).message);
         }
-        ImGui::EndDisabled();
         if (!open) ImGui::TextDisabled("%s", reason.c_str());
         ImGui::Separator();
+        ImGui::PopID();
     }
     if (!anyAvailable) ImGui::TextDisabled("No quest givers are in this town right now.");
-    ImGui::Text("Completed");
+
+    sectionHeader("Completed");
     bool anyCompleted = false;
     for (const auto& [questId, questState] : state.quests) {
         if (questState.stage != 2) continue;
@@ -2704,85 +2756,176 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
     const auto& state = session.state();
     const auto& data = session.data();
     const auto& character = session.character();
-    for (const auto& organization : data.organizations()) {
-        if (!ImGui::CollapsingHeader(organization.name.c_str())) continue;
-        ImGui::TextWrapped("%s", organization.description.c_str());
-        if (!organization.ranks.empty()) {
-            ImGui::Text("Ranks:");
-            for (const auto& rank : organization.ranks)
-                ImGui::BulletText("%s (contribution %.0f)", rank.name.c_str(),
-                    rank.minimumContribution);
+    const auto& organizations = data.organizations();
+    if (organizations.empty()) {
+        emptyState("No organizations are defined.");
+        endPanel();
+        return;
+    }
+    if (selectedOrganizationId_.empty())
+        selectedOrganizationId_ = organizations.front().id;
+
+    const float paneHeight = std::max(240.0f, ImGui::GetContentRegionAvail().y);
+    if (ImGui::BeginTable("##org-layout", 2, ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("Organizations", ImGuiTableColumnFlags_WidthFixed,
+            260.0f * uiScale());
+        ImGui::TableSetupColumn("Detail", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+
+        ImGui::BeginChild("##org-list", ImVec2(0.0f, paneHeight), ImGuiChildFlags_Borders,
+            ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        for (const auto& organization : organizations) {
+            const bool member = std::any_of(character.society.memberships.begin(),
+                character.society.memberships.end(), [&organization](const auto& entry) {
+                    return entry.organizationId == organization.id;
+                });
+            if (member) ImGui::PushStyleColor(ImGuiCol_Text, tokens::Gold300);
+            if (ImGui::Selectable(organization.name.c_str(),
+                    organization.id == selectedOrganizationId_))
+                selectedOrganizationId_ = organization.id;
+            if (member) ImGui::PopStyleColor();
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s", organization.description.c_str());
         }
-        if (!organization.tasks.empty()) {
-            ImGui::Text("Tasks:");
-            const auto postings = state.organizationTaskPostings.find(organization.id);
-            for (const auto& task : organization.tasks) {
-                const bool postedToday = postings != state.organizationTaskPostings.end() &&
-                    std::find(postings->second.begin(), postings->second.end(), task.id) !=
-                        postings->second.end();
-                if (postedToday) {
-                    ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.60f, 1.0f),
-                        "* Today: %s - service %.1f, reputation %.1f, contribution %.1f",
-                        task.name.c_str(), task.service, task.reputation, task.contribution);
-                } else {
-                    ImGui::BulletText("%s - service %.1f, reputation %.1f, contribution %.1f",
-                        task.name.c_str(), task.service, task.reputation, task.contribution);
+        ImGui::EndChild();
+
+        ImGui::TableNextColumn();
+        ImGui::BeginChild("##org-detail", ImVec2(0.0f, paneHeight), ImGuiChildFlags_Borders,
+            ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        const auto selected = std::find_if(organizations.begin(), organizations.end(),
+            [this](const auto& organization) {
+                return organization.id == selectedOrganizationId_;
+            });
+        if (selected == organizations.end()) {
+            emptyState("Select an organization.");
+        } else {
+            const auto& organization = *selected;
+            ImGui::PushFont(fonts::loaded().heading, ImGui::GetStyle().FontSizeBase * 1.40f);
+            ImGui::TextColored(tokens::Gold500, "%s", organization.name.c_str());
+            ImGui::PopFont();
+            ImGui::TextWrapped("%s", organization.description.c_str());
+
+            sectionHeader("Ranks");
+            if (organization.ranks.empty()) {
+                ImGui::TextDisabled("No ranks defined.");
+            } else if (ImGui::BeginTable("##org-ranks", 2,
+                    ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                        ImGuiTableFlags_SizingStretchProp)) {
+                ImGui::TableSetupColumn("Rank");
+                ImGui::TableSetupColumn("Minimum contribution",
+                    ImGuiTableColumnFlags_WidthFixed, 160.0f);
+                ImGui::TableHeadersRow();
+                for (const auto& rank : organization.ranks) {
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(rank.name.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%.0f", rank.minimumContribution);
                 }
-                if (!task.description.empty()) ImGui::TextDisabled("  %s", task.description.c_str());
+                ImGui::EndTable();
             }
-        }
-        const auto membership = std::find_if(character.society.memberships.begin(),
-            character.society.memberships.end(),
-            [&organization](const auto& entry) { return entry.organizationId == organization.id; });
-        if (membership != character.society.memberships.end()) {
-            ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.6f, 1.0f), "Member, rank %s",
-                membership->rankId.c_str());
-            ImGui::TextDisabled("Service %.1f | Reputation %.1f | Contribution %.1f | Loyalty %.1f%s",
-                membership->service, membership->reputation,
-                membership->contribution, membership->loyalty,
-                membership->affiliationConcealed ? " | concealed" : "");
-            ImGui::PushID(organization.id.c_str());
-            if (ImGui::SmallButton(membership->affiliationConcealed
-                    ? "Acknowledge openly" : "Conceal affiliation")) {
-                core::Command command;
-                command.type = core::CommandType::ToggleAffiliationConcealment;
-                command.targetId = organization.id;
-                const auto result = session.execute(command);
-                session.setStatus(result.message);
+
+            sectionHeader("Tasks");
+            if (organization.tasks.empty()) {
+                ImGui::TextDisabled("No tasks are posted.");
+            } else if (ImGui::BeginTable("##org-tasks", 4,
+                    ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                        ImGuiTableFlags_SizingStretchProp)) {
+                ImGui::TableSetupColumn("Task");
+                ImGui::TableSetupColumn("Service", ImGuiTableColumnFlags_WidthFixed, 72.0f);
+                ImGui::TableSetupColumn("Reputation", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+                ImGui::TableSetupColumn("Contribution", ImGuiTableColumnFlags_WidthFixed, 88.0f);
+                ImGui::TableHeadersRow();
+                const auto postings = state.organizationTaskPostings.find(organization.id);
+                for (const auto& task : organization.tasks) {
+                    const bool postedToday = postings != state.organizationTaskPostings.end() &&
+                        std::find(postings->second.begin(), postings->second.end(), task.id) !=
+                            postings->second.end();
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    if (postedToday)
+                        ImGui::TextColored(tokens::Gold500, "%s (today)", task.name.c_str());
+                    else
+                        ImGui::TextUnformatted(task.name.c_str());
+                    if (!task.description.empty())
+                        ImGui::TextDisabled("%s", task.description.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%.1f", task.service);
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%.1f", task.reputation);
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%.1f", task.contribution);
+                }
+                ImGui::EndTable();
             }
-            ImGui::PopID();
-        }
-        else
-            ImGui::TextDisabled("Not a member.");
-        if (const auto relIt = state.organizationRelations.find(organization.id);
-            relIt != state.organizationRelations.end()) {
-            for (const auto& other : data.organizations()) {
-                if (other.id == organization.id) continue;
-                const auto scoreIt = relIt->second.find(other.id);
-                if (scoreIt == relIt->second.end()) continue;
-                ImGui::TextDisabled("Relations with %s: %d (%s)", other.name.c_str(),
-                    scoreIt->second,
-                    scoreIt->second <= -30 ? "rival" :
-                    scoreIt->second < 0 ? "strained" :
-                    scoreIt->second < 30 ? "neutral" : "allied");
+
+            sectionHeader("Membership");
+            const auto membership = std::find_if(character.society.memberships.begin(),
+                character.society.memberships.end(),
+                [&organization](const auto& entry) {
+                    return entry.organizationId == organization.id;
+                });
+            if (membership != character.society.memberships.end()) {
+                ImGui::TextColored(tokens::Success, "Member | rank %s",
+                    membership->rankId.c_str());
+                ImGui::TextDisabled("Service %.1f | Reputation %.1f | Contribution %.1f | "
+                    "Loyalty %.1f%s",
+                    membership->service, membership->reputation,
+                    membership->contribution, membership->loyalty,
+                    membership->affiliationConcealed ? " | concealed" : "");
+                ImGui::PushID(organization.id.c_str());
+                if (actionButton(membership->affiliationConcealed
+                        ? "Acknowledge openly" : "Conceal affiliation")) {
+                    core::Command command;
+                    command.type = core::CommandType::ToggleAffiliationConcealment;
+                    command.targetId = organization.id;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::PopID();
+            } else {
+                ImGui::TextDisabled("Not a member.");
             }
+
+            sectionHeader("Relations");
+            bool anyRelation = false;
+            if (const auto relationIt = state.organizationRelations.find(organization.id);
+                relationIt != state.organizationRelations.end()) {
+                for (const auto& other : organizations) {
+                    if (other.id == organization.id) continue;
+                    const auto scoreIt = relationIt->second.find(other.id);
+                    if (scoreIt == relationIt->second.end()) continue;
+                    anyRelation = true;
+                    const int score = scoreIt->second;
+                    const char* standing = score <= -30 ? "rival" :
+                        score < 0 ? "strained" : score < 30 ? "neutral" : "allied";
+                    const ImVec4 color = score <= -30 ? tokens::Cinnabar :
+                        score < 0 ? tokens::Warning :
+                        score < 30 ? tokens::Paper300 : tokens::Success;
+                    ImGui::TextDisabled("%s", other.name.c_str());
+                    ImGui::SameLine();
+                    ImGui::TextColored(color, "%d (%s)", score, standing);
+                }
+            }
+            if (!anyRelation) ImGui::TextDisabled("No recorded relations.");
         }
+        ImGui::EndChild();
+        ImGui::EndTable();
     }
     endPanel();
 }
-
 void WorldScreen::drawEventsTab(app::GameSession& session) {
     beginPanel("world-events-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& events = session.events();
     const auto drawSection = [&events](const char* heading, bool worldSection) {
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", heading);
+        ImGui::TextColored(tokens::Gold500, "%s", heading);
         bool any = false;
         for (auto iterator = events.rbegin(); iterator != events.rend(); ++iterator) {
             const bool isWorld = iterator->type == core::DomainEventType::World;
             if (isWorld != worldSection) continue;
             any = true;
             if (worldSection)
-                ImGui::TextColored(ImVec4(0.92f, 0.68f, 0.32f, 1.0f), "* Day %lld - %s",
+                ImGui::TextColored(tokens::Warning, "* Day %lld - %s",
                     iterator->day, iterator->message.c_str());
             else
                 ImGui::BulletText("Day %lld - %s", iterator->day, iterator->message.c_str());

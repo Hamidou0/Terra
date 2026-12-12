@@ -1,14 +1,13 @@
 # UI fonts
 
-Drop the following OFL font files here. Missing files fall back to ImGui's
-default font, so the game still runs without them.
+Present in this directory:
 
-| File | Role | License |
-|---|---|---|
-| `CormorantGaramond-SemiBold.ttf` | page titles, section headers | SIL OFL |
-| `SourceSans3-Regular.ttf` | body, tables, controls | SIL OFL |
-| `SourceSans3-Semibold.ttf` | emphasis, buttons | SIL OFL |
-| `fa-solid-900.ttf` | icons merged into the body atlas | Font under SIL OFL; icon designs CC BY 4.0 |
+| File | Role | Source | License |
+|---|---|---|---|
+| `CormorantGaramond-SemiBold.ttf` | page titles, section headers | Google Fonts (variable `[wght]` file) | SIL OFL — see `CormorantGaramond-OFL.txt` |
+| `SourceSans3-Regular.ttf` | body, tables, controls | Adobe Source Sans | SIL OFL — see `SourceSans-LICENSE.md` |
+| `SourceSans3-Semibold.ttf` | emphasis, buttons | Adobe Source Sans | SIL OFL — see `SourceSans-LICENSE.md` |
+| `fa-solid-900.ttf` | icon glyphs merged into the body atlas | Font Awesome 6 Free | Font under SIL OFL; icon designs CC BY 4.0 — see `FontAwesome-LICENSE.txt` |
 
-Keep each font's license text beside it (for example
-`CormorantGaramond-OFL.txt`). Loaded by `src/ui/theme/Fonts.cpp`.
+Loaded by `src/ui/theme/Fonts.cpp`. Missing files fall back to ImGui's default
+font, so the game still runs without them.

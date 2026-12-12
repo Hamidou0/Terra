@@ -164,7 +164,7 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
     draft_.inventory.maximumWeight = std::max(draft_.inventory.maximumWeight, catalogWeight + 100.0);
 
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Master Mode");
+    ImGui::TextColored(tokens::Gold500, "Master Mode");
     ImGui::TextDisabled("Edit the draft before beginning. Changing race, background, or lineage rerolls and "
                         "overwrites these edits.");
 
@@ -400,7 +400,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
         "Roll an origin, review your traits, and begin the journey");
     beginPanel("character-creation-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     if (masterMode_) {
-        ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+        ImGui::TextColored(tokens::Gold500,
             "Master Mode: roll or choose an origin, then freely edit attributes, characteristics, items, "
             "techniques, and methods before beginning.");
     } else {
@@ -487,9 +487,9 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
         const auto& motherRace = races[static_cast<std::size_t>(motherRaceIndex_)];
         const auto& fatherRace = races[static_cast<std::size_t>(fatherRaceIndex_)];
         if (ancestry.canPair(motherRace.id, fatherRace.id))
-            ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.55f, 1.0f), "Compatible lineage");
+            ImGui::TextColored(tokens::Success, "Compatible lineage");
         else
-            ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "Incompatible lineage");
+            ImGui::TextColored(tokens::Cinnabar, "Incompatible lineage");
     }
 
     std::vector<const char*> backgroundNames;
@@ -540,7 +540,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
                 ImGui::TableNextColumn(); ImGui::Text("%.1f", core::effectiveAttributeValue(draft_, definition.id));
                 ImGui::TableNextColumn();
                 ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(
-                    ImGui::GetColorU32(ImVec4(0.8f, 0.8f, 0.8f, 1.0f))), "%s", state.potentialGrade.c_str());
+                    ImGui::GetColorU32(tokens::Paper100)), "%s", state.potentialGrade.c_str());
                 ImGui::TableNextColumn(); ImGui::Text("%.1f", state.experience);
                 ImGui::TableNextColumn();
                 const auto bonus = backgrounds[static_cast<std::size_t>(backgroundIndex_)].attributeBonuses.find(definition.id);
@@ -561,7 +561,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
                 if (const auto* element = data.element(elementId)) {
                     ImGui::SameLine();
                     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(
-                        ImGui::GetColorU32(ImVec4(0.72f, 0.70f, 0.62f, 1.0f))), "%s", element->name.c_str());
+                        ImGui::GetColorU32(tokens::Paper300)), "%s", element->name.c_str());
                 }
             }
         }

@@ -9,6 +9,10 @@
 namespace terra::ui::fonts {
 namespace {
 
+FontSet gLoaded;
+
+
+
 std::string pathString(const std::filesystem::path& path) {
     return path.lexically_normal().string();
 }
@@ -47,11 +51,13 @@ bool load(FontSet& fonts, float scale) {
         ImFontConfig config;
         config.MergeMode = true;
         config.PixelSnapH = true;
+        static const ImWchar iconRanges[] = {0xf000, 0xf8ff, 0};
         fonts.icons = io.Fonts->AddFontFromFileTTF(pathString(iconPath).c_str(),
-            tokens::FontIcon * clampedScale, &config);
+            tokens::FontIcon * clampedScale, &config, iconRanges);
     }
 
     io.FontDefault = fonts.body;
+    gLoaded = fonts;
     return true;
 }
 
@@ -59,6 +65,11 @@ void unload() {
     ImGuiIO& io = ImGui::GetIO();
     io.Fonts->ClearFonts();
     io.FontDefault = nullptr;
+    gLoaded = FontSet{};
+}
+
+const FontSet& loaded() {
+    return gLoaded;
 }
 
 } // namespace terra::ui::fonts

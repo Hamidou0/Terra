@@ -1,6 +1,7 @@
 #include "DebugCombatScreen.h"
 
 #include "Theme.h"
+#include "components/CombatWidgets.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
 #include "systems/AttributeProgressionEngine.h"
@@ -277,7 +278,7 @@ void DebugCombatScreen::drawActionDetails(const app::GameSession& session, const
         ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
             skill.soulDefense);
     if (!skill.anatomyUsable)
-        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s",
+        ImGui::TextColored(tokens::Cinnabar, "%s",
             skill.anatomyBlockReason.c_str());
     const auto rates = systems::techniqueXpRatesText(session.data(), technique);
     if (!rates.empty())
@@ -291,7 +292,7 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
                                          int& aiTier, char* nameBuffer, char* targetBuffer,
                                          double& qi, double& maximumQi, bool actionsLocked) {
     ImGui::PushID(id);
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", id);
+    ImGui::TextColored(tokens::Gold500, "%s", id);
     if (ImGui::InputText("Name", nameBuffer, 64)) {
         fighter.name = nameBuffer[0] == '\0' ? id : nameBuffer;
     }
@@ -398,7 +399,7 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
     for (const auto& layer : fighter.armorLayers)
         ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
             layer.maximumDurability);
-    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.82f, 0.65f, 0.29f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, tokens::Gold500);
     for (const auto& [nodeId, health] : fighter.anatomyHealth) {
         const double maximum = fighter.anatomyMaximumHealth.contains(nodeId)
             ? std::max(0.001, fighter.anatomyMaximumHealth.at(nodeId)) : 100.0;
@@ -434,7 +435,7 @@ void DebugCombatScreen::drawPhase2Panel(app::GameSession& session) {
     const auto& slower = pendingSlower_ == 0 ? fighterA_ : fighterB_;
     const auto& faster = pendingFaster_ == 0 ? fighterA_ : fighterB_;
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+    ImGui::TextColored(tokens::Gold500,
         "Phase 2 — %s must react to %s's pending strike.", slower.name.c_str(), faster.name.c_str());
     std::vector<const char*> labels;
     for (const auto& option : phase2Options_) labels.push_back(option.label.c_str());
@@ -461,7 +462,7 @@ void DebugCombatScreen::drawFleePanel(app::GameSession& session) {
     auto& runner = pendingRunner_ == 0 ? fighterA_ : fighterB_;
     auto& pursuer = pendingRunner_ == 0 ? fighterB_ : fighterA_;
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f),
+    ImGui::TextColored(tokens::Gold500,
         "Flee — %s has broken away. %s may pursue.", runner.name.c_str(), pursuer.name.c_str());
     const bool canCatch = session.combat().canCatchFleeing(runner, pursuer);
     if (canCatch) {
@@ -913,6 +914,12 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         ImGui::EndTable();
     }
 
+    const char* phaseLabel = phase_ == Phase::Phase1 ? "Phase 1"
+        : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit";
+    initiativeBar("##debug-initiative", round_, phaseLabel, pendingFaster_,
+        {nameA_, fighterA_.speed, fighterA_.momentum},
+        {nameB_, fighterB_.speed, fighterB_.momentum});
+
     const float arenaHeight = std::max(320.0f, ImGui::GetContentRegionAvail().y - 2.0f);
     beginSplitPane(combatSplit_, arenaHeight, 420.0f, 320.0f);
     beginSplitPaneFirst(combatSplit_, "debug-combat-actions");
@@ -922,8 +929,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
                        "picks. If both attack, the faster strike is pending and the slower fighter gets a Phase 2 "
                        "reaction prompt. Reactions never counterattack; Attack Through takes the hit and then "
                        "attempts the Phase 1 attack with stagger scaling.");
-    ImGui::Text("Round %d — %s", round_,
-        phase_ == Phase::Phase1 ? "Phase 1" : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit");
+    ImGui::Text("Round %d - %s", round_, phaseLabel);
 
     if (!targetIdsA_.empty() && !targetIdsB_.empty()) {
         std::vector<const char*> namesA;
@@ -973,7 +979,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::TextDisabled("Phase 2 prompt belongs to the slower fighter when both sides attack.");
     if (encounterOver_) {
         ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "Encounter over — restore or reset to continue.");
+        ImGui::TextColored(tokens::Cinnabar, "Encounter over — restore or reset to continue.");
     }
 
     drawPhase2Panel(session);
@@ -983,14 +989,37 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     endSplitPaneFirst();
     splitPaneDivider(combatSplit_, "##combat-splitter");
     beginSplitPaneSecond(combatSplit_, "debug-combat-log-panel");
+    {
+        CombatForecast forecast;
+        forecast.leftName = nameA_;
+        forecast.rightName = nameB_;
+        forecast.leftSpeed = fighterA_.speed;
+        forecast.rightSpeed = fighterB_.speed;
+        forecast.leftMomentum = fighterA_.momentum;
+        forecast.rightMomentum = fighterB_.momentum;
+        forecast.fasterIndex = pendingFaster_;
+        forecast.round = round_;
+        forecast.phase = phaseLabel;
+        if (session.combat().validAnatomyTarget(fighterB_, fighterA_.targetAnatomy)) {
+            forecast.hasTarget = true;
+            const auto node = fighterB_.anatomyNames.find(fighterA_.targetAnatomy);
+            forecast.targetName = node == fighterB_.anatomyNames.end()
+                ? fighterA_.targetAnatomy.c_str() : node->second.c_str();
+            forecast.hitChance = session.combat().targetedHitChance(
+                fighterA_, fighterB_, fighterA_.targetAnatomy);
+            forecast.targetSpeedMultiplier = session.combat().targetingSpeedMultiplier(
+                fighterB_, fighterA_.targetAnatomy);
+        }
+        combatForecastPanel("debug-combat-forecast", forecast);
+    }
     beginPanel("debug-combat-log-body", "Combat log", ImVec2(0.0f, 0.0f), true);
     ImGui::SameLine();
     ImGui::TextDisabled("(action result | fighter 1 damage | fighter 2 damage; cleared every two rounds)");
     for (const auto& line : logLines_) {
         if (line.header)
-            ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", line.text.c_str());
+            ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
         else if (line.failure)
-            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", line.text.c_str());
+            ImGui::TextColored(tokens::Cinnabar, "%s", line.text.c_str());
         else
             ImGui::TextWrapped("%s", line.text.c_str());
     }
