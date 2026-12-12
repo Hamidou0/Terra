@@ -118,7 +118,6 @@ core::CraftRequest CraftingScreen::buildRequest(const app::GameSession& session)
     core::CraftRequest request;
     const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
     request.domain = domain;
-    const auto& knowledge = session.state().crafting.knowledge;
     std::vector<const core::SchematicDefinition*> filtered;
     for (const auto& schematic : session.data().crafting().schematics())
         if (schematic.requiredSkill == domain && recipeKnown(session, schematic.id))
@@ -324,7 +323,6 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
 
 void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTargets) {
     const std::string domain = domainIndex_ == 0 ? "alchemy" : "forging";
-    const auto& knowledge = session.state().crafting.knowledge;
     const core::SchematicDefinition* selectedSchematic = nullptr;
     {
         std::vector<const core::SchematicDefinition*> filtered;

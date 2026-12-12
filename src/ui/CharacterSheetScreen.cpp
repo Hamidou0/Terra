@@ -84,81 +84,96 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     if (ImGui::BeginTabBar("sheet-tabs")) {
         if (ImGui::BeginTabItem("Overview")) {
             beginPanel("sheet-overview-panel", nullptr, ImVec2(0.0f, 0.0f), true);
-            sectionHeading("Story so far");
-            if (ImGui::BeginChild("overview-history", ImVec2(0.0f, 84.0f),
-                    ImGuiChildFlags_Borders, ImGuiWindowFlags_None)) {
-                ImGui::TextWrapped("%s", character.history.c_str());
-            }
-            ImGui::EndChild();
-            ImGui::Spacing();
+            const float line = ImGui::GetTextLineHeightWithSpacing();
+            if (ImGui::BeginTable("overview-grid", 2, ImGuiTableFlags_SizingStretchSame)) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
 
-            sectionHeading("Combat statistics");
-            if (ImGui::BeginTable("overview-combat", 4,
-                    ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
+                beginPanel("overview-vitals", "Vitals", ImVec2(0.0f, line * 9.0f), true);
+                statBar("Physical HP", derived.maximumPhysicalHp, derived.maximumPhysicalHp,
+                    nullptr, tokens::Jade500);
+                statBar("Soul HP", derived.maximumSoulHp, derived.maximumSoulHp,
+                    nullptr, tokens::Jade300);
+                statBar("Stamina", derived.physicalStamina, derived.physicalStamina,
+                    nullptr, tokens::Warning);
+                ImGui::Spacing();
+                if (ImGui::BeginTable("overview-combat", 4,
                         ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Vitality");
-                ImGui::TableSetupColumn("Value");
-                ImGui::TableSetupColumn("Combat");
-                ImGui::TableSetupColumn("Value");
-                struct Row {
-                    const char* leftLabel;
-                    double leftValue;
-                    const char* leftFormat;
-                    const char* rightLabel;
-                    double rightValue;
-                    const char* rightFormat;
-                };
-                const Row rows[] = {
-                    {"Physical HP", derived.maximumPhysicalHp, "%.0f",
-                     "Attack Speed", derived.attackSpeed, "%.2f"},
-                    {"Soul HP", derived.maximumSoulHp, "%.0f",
-                     "Movement", derived.movementSpeed, "%.2f"},
-                    {"Body Defense", derived.bodyDefense, "%.1f",
-                     "Qi Power", derived.qiPower, "%.1f"},
-                    {"Soul Defense", derived.soulDefense, "%.1f",
-                     "Soul Power", derived.soulPower, "%.1f"},
-                    {"Physical Stamina", derived.physicalStamina, "%.0f",
-                     "Qi Recovery / round", derived.qiRecoveryPerRound, "%.3f"},
-                    {"Fame", character.fame, "%.0f",
-                     "Notoriety", character.notoriety, "%.0f"},
-                    {"", 0.0, "", "Anatomy efficiency", derived.anatomyEfficiency, "%.2f"},
-                };
-                for (const auto& row : rows) {
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    ImGui::TextDisabled("%s", row.leftLabel);
-                    ImGui::TableNextColumn();
-                    if (row.leftLabel[0] != '\0') ImGui::Text(row.leftFormat, row.leftValue);
-                    ImGui::TableNextColumn();
-                    ImGui::TextDisabled("%s", row.rightLabel);
-                    ImGui::TableNextColumn();
-                    ImGui::Text(row.rightFormat, row.rightValue);
+                    ImGui::TableSetupColumn("Left");
+                    ImGui::TableSetupColumn("Value");
+                    ImGui::TableSetupColumn("Right");
+                    ImGui::TableSetupColumn("Value");
+                    struct Row {
+                        const char* leftLabel;
+                        double leftValue;
+                        const char* leftFormat;
+                        const char* rightLabel;
+                        double rightValue;
+                        const char* rightFormat;
+                    };
+                    const Row rows[] = {
+                        {"Body Defense", derived.bodyDefense, "%.1f",
+                         "Attack Speed", derived.attackSpeed, "%.2f"},
+                        {"Soul Defense", derived.soulDefense, "%.1f",
+                         "Movement", derived.movementSpeed, "%.2f"},
+                        {"Qi Power", derived.qiPower, "%.1f",
+                         "Soul Power", derived.soulPower, "%.1f"},
+                        {"Qi Recovery / round", derived.qiRecoveryPerRound, "%.3f",
+                         "Anatomy efficiency", derived.anatomyEfficiency, "%.2f"},
+                    };
+                    for (const auto& row : rows) {
+                        ImGui::TableNextRow();
+                        ImGui::TableNextColumn();
+                        ImGui::TextDisabled("%s", row.leftLabel);
+                        ImGui::TableNextColumn();
+                        ImGui::Text(row.leftFormat, row.leftValue);
+                        ImGui::TableNextColumn();
+                        ImGui::TextDisabled("%s", row.rightLabel);
+                        ImGui::TableNextColumn();
+                        ImGui::Text(row.rightFormat, row.rightValue);
+                    }
+                    ImGui::EndTable();
                 }
-                ImGui::EndTable();
-            }
-            ImGui::Spacing();
+                endPanel();
 
-            sectionHeading("Condition at a glance");
-            char hungerOverlay[32];
-            std::snprintf(hungerOverlay, sizeof(hungerOverlay), "Hunger %.0f",
-                character.needs.hunger);
-            ImGui::TextDisabled("Hunger");
-            ImGui::ProgressBar(
-                static_cast<float>(std::clamp(character.needs.hunger / 100.0, 0.0, 1.0)),
-                ImVec2(-1.0f, 0.0f), hungerOverlay);
-            char fatigueOverlay[48];
-            std::snprintf(fatigueOverlay, sizeof(fatigueOverlay), "Limiting fatigue %.0f",
-                character.needs.limitingFatigue());
-            ImGui::TextDisabled("Limiting fatigue");
-            ImGui::ProgressBar(static_cast<float>(
-                    std::clamp(character.needs.limitingFatigue() / 100.0, 0.0, 1.0)),
-                ImVec2(-1.0f, 0.0f), fatigueOverlay);
-            ImGui::Text("Injuries: %d", static_cast<int>(character.injuries.size()));
-            ImGui::Spacing();
+                beginPanel("overview-condition", "Condition", ImVec2(0.0f, line * 8.0f), true);
+                char hungerOverlay[32];
+                std::snprintf(hungerOverlay, sizeof(hungerOverlay), "Hunger %.0f",
+                    character.needs.hunger);
+                ImGui::TextDisabled("Hunger");
+                ImGui::ProgressBar(static_cast<float>(
+                        std::clamp(character.needs.hunger / 100.0, 0.0, 1.0)),
+                    ImVec2(-1.0f, 9.0f), hungerOverlay);
+                char fatigueOverlay[48];
+                std::snprintf(fatigueOverlay, sizeof(fatigueOverlay), "Limiting fatigue %.0f",
+                    character.needs.limitingFatigue());
+                ImGui::TextDisabled("Limiting fatigue");
+                ImGui::ProgressBar(static_cast<float>(std::clamp(
+                        character.needs.limitingFatigue() / 100.0, 0.0, 1.0)),
+                    ImVec2(-1.0f, 9.0f), fatigueOverlay);
+                ImGui::Text("Injuries: %d", static_cast<int>(character.injuries.size()));
+                ImGui::SameLine();
+                ImGui::TextDisabled("| Fame %.0f | Notoriety %.0f",
+                    static_cast<double>(character.fame),
+                    static_cast<double>(character.notoriety));
+                endPanel();
 
-            sectionHeading("Ancestry");
-            if (ImGui::BeginChild("overview-ancestry", ImVec2(0.0f, 104.0f),
-                    ImGuiChildFlags_Borders, ImGuiWindowFlags_None)) {
+                ImGui::TableNextColumn();
+
+                beginPanel("overview-cultivation", "Cultivation", ImVec2(0.0f, line * 8.5f), true);
+                ImGui::TextColored(tokens::Gold500, "%s",
+                    realm ? realm->name.c_str() : character.cultivation.realmId.c_str());
+                ImGui::SameLine();
+                ImGui::TextDisabled("- %s", stage ? stage->name.c_str() : "Unknown stage");
+                if (realm) ImGui::TextDisabled("%s", realm->realmGroup.c_str());
+                statBar("Qi", character.cultivation.currentQi,
+                    character.cultivation.maximumQi, nullptr, tokens::Jade500);
+                ImGui::TextDisabled("Recovery %.3f/day | growth %.2fx",
+                    character.cultivation.qiRecoveryPerDay,
+                    session.cultivation().currentQiGrowthMultiplier(character.cultivation));
+                endPanel();
+
+                beginPanel("overview-ancestry", "Ancestry", ImVec2(0.0f, line * 7.0f), true);
                 if (character.ancestry.summary.empty()) {
                     ImGui::TextDisabled("No recorded ancestry.");
                 } else {
@@ -166,17 +181,27 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
                 if (character.ancestry.parentRoll) {
                     ImGui::Separator();
-                    ImGui::TextDisabled("Mother: %s (%s) | Father: %s (%s)",
+                    ImGui::TextDisabled("Mother: %s (%s)",
                         character.ancestry.mother.name.c_str(),
-                        character.ancestry.mother.subraceName.c_str(),
+                        character.ancestry.mother.subraceName.c_str());
+                    ImGui::TextDisabled("Father: %s (%s)",
                         character.ancestry.father.name.c_str(),
                         character.ancestry.father.subraceName.c_str());
                     ImGui::TextDisabled("Outlier: %s | Mixed ancestry: %s",
                         core::outlierTierName(character.ancestry.outlierTier),
                         character.ancestry.mixedAncestry ? "yes" : "no");
                 }
+                endPanel();
+
+                beginPanel("overview-story", "Story so far", ImVec2(0.0f, line * 7.0f), true);
+                if (character.history.empty())
+                    ImGui::TextDisabled("No history recorded yet.");
+                else
+                    ImGui::TextWrapped("%s", character.history.c_str());
+                endPanel();
+
+                ImGui::EndTable();
             }
-            ImGui::EndChild();
             endPanel();
             ImGui::EndTabItem();
         }

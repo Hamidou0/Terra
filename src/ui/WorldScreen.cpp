@@ -1799,6 +1799,10 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
     const auto& state = session.state();
     const auto nodes = session.travelMapNodes();
 
+    if (travelMapExpanded_ && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+        ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        travelMapExpanded_ = false;
+
     if (ImGui::Button(travelMapExpanded_ ? "Collapse map" : "Expand map"))
         travelMapExpanded_ = !travelMapExpanded_;
     ImGui::SameLine();
@@ -2039,6 +2043,8 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
         }
     }
 
+    const ImVec2 viewportPosition = ImGui::GetWindowPos();
+    const ImVec2 viewportExtent = ImGui::GetWindowSize();
     ImGui::EndChild();
 
     // Inspector: the only place travel can be started.
@@ -2050,22 +2056,22 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
         }
     }
 
-    ImGui::Separator();
-    if (selected == nullptr) {
-        ImGui::TextDisabled("Select a place on the map to inspect it.");
-        return;
-    }
+    const auto drawInspector = [&]() {
+        if (selected == nullptr) {
+            ImGui::TextDisabled("Select a place on the map to inspect it.");
+            return;
+        }
+        const char* kindLabel = selected->kind == "town" ? "settlement"
+            : selected->kind == "waystation" ? "waystation"
+            : selected->kind == "site" ? "hidden site" : "nearby ground";
+        ImGui::TextColored(tokens::Gold500, "%s", selected->label.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("| %s", kindLabel);
 
-    const char* kindLabel = selected->kind == "town" ? "settlement"
-        : selected->kind == "waystation" ? "waystation"
-        : selected->kind == "site" ? "hidden site" : "nearby ground";
-    ImGui::TextColored(tokens::Gold500, "%s", selected->label.c_str());
-    ImGui::SameLine();
-    ImGui::TextDisabled("| %s", kindLabel);
-
-    if (selected->current) {
-        ImGui::TextDisabled("You are here.");
-    } else {
+        if (selected->current) {
+            ImGui::TextDisabled("You are here.");
+            return;
+        }
         if (selected->kind == "town") {
             int roadHours = 4;
             for (const auto& town : session.data().towns()) {
@@ -2079,7 +2085,7 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
         const bool sameTown = selected->townId == state.currentTownId;
         const bool validKind = selected->kind == "town" || selected->kind == "location" ||
             selected->kind == "waystation" || selected->kind == "site";
-        bool enabled = !state.activity.active && validKind;
+        const bool enabled = !state.activity.active && validKind;
         const char* reason = nullptr;
         if (state.activity.active) reason = "Stop the current activity first.";
         else if (!validKind) reason = "This place cannot be entered from here.";
@@ -2102,6 +2108,29 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
         }
         ImGui::SameLine();
         if (ImGui::SmallButton("Clear selection")) selectedTravelNodeId_.clear();
+    };
+
+    if (travelMapExpanded_) {
+        const float overlayWidth = std::clamp(viewportExtent.x * 0.36f, 260.0f, 380.0f);
+        ImGui::SetCursorScreenPos(ImVec2(
+            viewportPosition.x + viewportExtent.x - overlayWidth - 10.0f,
+            viewportPosition.y + 10.0f));
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, tokens::withAlpha(tokens::Ink900, 0.94f));
+        ImGui::BeginChild("travel-map-inspector-overlay",
+            ImVec2(overlayWidth, viewportExtent.y - 20.0f), ImGuiChildFlags_Borders,
+            ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        ImGui::TextUnformatted("Inspector");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Map only")) travelMapExpanded_ = false;
+        ImGui::Separator();
+        drawInspector();
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
+        ImGui::SetCursorScreenPos(ImVec2(viewportPosition.x,
+            viewportPosition.y + viewportExtent.y + ImGui::GetStyle().ItemSpacing.y));
+    } else {
+        ImGui::Separator();
+        drawInspector();
     }
 }
 void WorldScreen::drawTravelTab(app::GameSession& session) {

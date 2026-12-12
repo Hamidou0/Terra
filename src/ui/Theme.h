@@ -20,8 +20,6 @@ float contentInsetLeft();
 float contentInsetTop();
 
 void beginMainScreen(const char* name);
-void beginScrollableContent(const char* childId, float height = 0.0f);
-void endScrollableContent();
 // Gold section heading with separator, used across screens for hierarchy.
 void sectionHeading(const char* text);
 // Legacy navigation row. The shell's left rail owns navigation now, so this

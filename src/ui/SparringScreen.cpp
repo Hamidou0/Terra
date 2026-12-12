@@ -955,8 +955,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
 
-    //const float actionHeight = std::max(260.0f, ImGui::GetContentRegionAvail().y * 0.62f);
-    //beginScrollableContent("sparring-actions", actionHeight);
+
     const auto perception = session.perception().evaluate(session.character(),
         player_.powerRating, opponent_);
     auto bar = [](const char* label, double current, double maximum) {
@@ -1172,8 +1171,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         drawFleePanel(session);
     }
 
-    //endScrollableContent();
-    //beginScrollableContent("sparring-log-panel", 200.0f);
+
     ImGui::Separator();
     beginPanel("sparring-log-live", "Combat log", ImVec2(0.0f, 200.0f), true);
     ImGui::TextDisabled("(action result | player damage | opponent damage; cleared every two rounds)");

@@ -62,6 +62,7 @@ void learnMethod(core::Character& character, const registry::MethodDefinition& m
 void CharacterCreationScreen::startFresh(bool masterMode) {
     initialized_ = false;
     masterMode_ = masterMode;
+    step_ = 0;
     hardcore_ = false;
     useParents_ = false;
     raceIndex_ = 0;
@@ -406,9 +407,27 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
         ImGui::TextWrapped("Choose an origin and background. Numeric attributes and potential grades are rolled separately; "
                            "lineage can pass grades, ranges, anatomy, senses, and rare outliers.");
     }
+
+    {
+        const char* steps[] = {"Origin", "Identity", "Traits", "Master"};
+        const int stepCount = masterMode_ ? 4 : 3;
+        step_ = std::clamp(step_, 0, stepCount - 1);
+        for (int index = 0; index < stepCount; ++index) {
+            if (index > 0) ImGui::SameLine();
+            const bool active = step_ == index;
+            if (active) {
+                ImGui::PushStyleColor(ImGuiCol_Button, tokens::Gold700);
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, tokens::Gold500);
+            }
+            const std::string label = std::to_string(index + 1) + " " + steps[index];
+            if (ImGui::Button(label.c_str())) step_ = index;
+            if (active) ImGui::PopStyleColor(2);
+        }
+    }
     ImGui::Separator();
 
     bool regenerateRequested = false;
+    if (step_ == 0) {
     if (!templates.empty()) {
         std::vector<const char*> templateNames;
         for (const auto& worldTemplate : templates) templateNames.push_back(worldTemplate.name.c_str());
@@ -478,12 +497,20 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     backgroundIndex_ = std::clamp(backgroundIndex_, 0, static_cast<int>(backgroundNames.size()) - 1);
     if (ImGui::Combo("Background", &backgroundIndex_, backgroundNames.data(),
                      static_cast<int>(backgroundNames.size()))) regenerateRequested = true;
-    ImGui::InputText("Name", name_, sizeof(name_));
+    }
     if (regenerateRequested) regenerate(session, false);
-    draft_.name = name_;
+    if (step_ == 1) {
+        ImGui::SetNextItemWidth(320.0f);
+        ImGui::InputText("Name", name_, sizeof(name_));
+        ImGui::TextDisabled("Origin: %s | %s | Background: %s",
+            draft_.raceName.c_str(), draft_.subraceName.c_str(), draft_.backgroundName.c_str());
+        ImGui::TextDisabled("Attributes and potential grades were rolled for this origin. "
+            "Use Traits to review them.");
+        draft_.name = name_;
+    }
 
     ImGui::Separator();
-    if (!draft_.attributes.empty()) {
+    if (step_ >= 2 && !draft_.attributes.empty()) {
         const auto derived = session.derived().compute(draft_);
         ImGui::Text("%s — %s", draft_.raceName.c_str(), draft_.subraceName.c_str());
         ImGui::SameLine();
@@ -578,7 +605,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
         }
     }
 
-    if (masterMode_) drawMasterEditor(session);
+    if (masterMode_ && step_ == 3) drawMasterEditor(session);
 
     ImGui::Separator();
     if (!message_.empty()) ImGui::TextWrapped("%s", message_.c_str());
@@ -591,6 +618,14 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
     if (!masterMode_)
         ImGui::Checkbox("Hardcore (permadeath, no manual saves)", &hardcore_);
     ImGui::SameLine();
+    if (step_ > 0) {
+        if (ImGui::Button("Back")) --step_;
+        ImGui::SameLine();
+    }
+    if (step_ < (masterMode_ ? 3 : 2)) {
+        if (ImGui::Button("Next")) ++step_;
+        ImGui::SameLine();
+    }
     ImGui::BeginDisabled(draft_.attributes.empty());
     if (ImGui::Button(masterMode_ ? "Begin Journey (Master Mode)" : "Begin Journey")) {
         const std::string templateId = templates.empty()

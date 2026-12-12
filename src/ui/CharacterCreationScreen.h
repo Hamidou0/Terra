@@ -23,6 +23,7 @@ private:
 
     bool initialized_{false};
     bool masterMode_{false};
+    int step_{0};
     bool hardcore_{false};
     core::Character draft_;
     core::ParentProfile mother_;

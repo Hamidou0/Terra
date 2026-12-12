@@ -36,15 +36,6 @@ void beginMainScreen(const char* name) {
         ImGuiWindowFlags_NoBringToFrontOnFocus);
 }
 
-void beginScrollableContent(const char* childId, float height) {
-    ImGui::BeginChild(childId, ImVec2(0.0f, height), ImGuiChildFlags_None,
-        ImGuiWindowFlags_AlwaysVerticalScrollbar);
-}
-
-void endScrollableContent() {
-    ImGui::EndChild();
-}
-
 void drawScreenNav(app::AppScreen& screen, app::AppScreen current) {
     (void)screen;
     (void)current;
