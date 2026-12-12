@@ -153,6 +153,86 @@ void CharacterCreationScreen::regenerate(app::GameSession& session, bool consume
     }
 }
 
+void CharacterCreationScreen::applyMaxedBuild(app::GameSession& session) {
+    const auto& data = session.data();
+    const auto& catalog = session.items().items();
+
+    std::string topGrade = "S";
+    bool hasS = false;
+    for (const auto& grade : data.grades())
+        if (grade.id == "S") hasS = true;
+    if (!hasS && !data.grades().empty()) topGrade = data.grades().back().id;
+
+    for (const auto& definition : data.attributes()) {
+        const auto found = draft_.attributes.find(definition.id);
+        if (found == draft_.attributes.end()) continue;
+        found->second.value = definition.maximum;
+        found->second.potentialGrade = topGrade;
+        found->second.experience = 0.0;
+    }
+    for (const auto& element : data.elements()) {
+        const auto found = draft_.affinities.find(element.id);
+        if (found == draft_.affinities.end()) continue;
+        found->second.grade = topGrade;
+        found->second.currentValue = std::max(found->second.currentValue, 100.0);
+        found->second.learningSpeed = std::max(found->second.learningSpeed, 5.0);
+        found->second.resistance = std::max(found->second.resistance, 5.0);
+        found->second.comprehension = std::max(found->second.comprehension, 5.0);
+    }
+    draft_.spiritualRoot.grade = topGrade;
+    draft_.spiritualRoot.currentValue = std::max(draft_.spiritualRoot.currentValue, 100.0);
+    draft_.cultivation.qiRecoveryGrade = topGrade;
+    draft_.cultivation.qiRecoveryValue = std::max(draft_.cultivation.qiRecoveryValue, 100.0);
+    draft_.age = 20;
+    draft_.maximumLifespan = std::max(draft_.maximumLifespan, 1000000);
+    draft_.goldCoins = 100000000;
+    draft_.spiritStones = 100000000;
+
+    // The realm registry's final entry is Dao Ancestor (law mastery), the
+    // closest configured realm to "dao integration".
+    if (!data.realms().empty()) {
+        const auto& realm = data.realms().back();
+        draft_.cultivation.realmId = realm.id;
+        draft_.cultivation.realmStage = static_cast<int>(realm.stages.size()) - 1;
+        draft_.cultivation.realmRank = static_cast<int>(data.realms().size()) - 1;
+        if (!realm.stages.empty()) {
+            const auto& finalStage = realm.stages.back();
+            draft_.cultivation.maximumQi = std::max(draft_.cultivation.maximumQi,
+                finalStage.qiThreshold * 1.5);
+            draft_.cultivation.currentQi = draft_.cultivation.maximumQi;
+            draft_.cultivation.lastBreakthroughQiCost = finalStage.breakthroughQiCost;
+        }
+    }
+
+    const auto grant = [&catalog, this](const char* id, int quantity = 1) {
+        const auto found = catalog.find(id);
+        if (found != catalog.end()) draft_.inventory.add(found->second, quantity);
+    };
+    for (const char* id : {"padded_hood", "nascent_void_robe", "starfall_blade",
+             "spyglass", "moonvein_pendant", "heavenly_cauldron", "smith_hammer",
+             "whetstone", "sewing_kit", "backpack_spirit"})
+        grant(id);
+    for (const char* id : {"healing_pill", "qi_pill", "breakthrough_pill",
+             "spirit_condensation_pill", "heavenly_breakthrough_talisman"})
+        grant(id, 20);
+    grant("starforged_ore", 20);
+    grant("ember_herb", 20);
+
+    for (const auto& method : data.methods()) learnMethod(draft_, method, session.balance());
+    for (const auto& technique : data.techniques()) learnTechnique(draft_, technique);
+
+    for (auto& method : draft_.cultivation.methods) method.activelyCultivated = false;
+    if (!draft_.cultivation.methods.empty()) {
+        auto best = draft_.cultivation.methods.begin();
+        for (auto it = draft_.cultivation.methods.begin();
+             it != draft_.cultivation.methods.end(); ++it) {
+            if (it->talentMultiplier > best->talentMultiplier) best = it;
+        }
+        best->activelyCultivated = true;
+    }
+    draft_.name = name_;
+}
+
 void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
     const auto& data = session.data();
     // Master Mode ignores encumbrance so any item can be granted before play.
@@ -167,6 +247,18 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
     ImGui::TextColored(tokens::Gold500, "Master Mode");
     ImGui::TextDisabled("Edit the draft before beginning. Changing race, background, or lineage rerolls and "
                         "overwrites these edits.");
+    ImGui::Spacing();
+    if (actionButton("Create fully realized cultivator", ActionVariant::Primary,
+            ImVec2(0.0f, 0.0f))) {
+        applyMaxedBuild(session);
+        message_ = "Created a fully realized cultivator: S-grade attributes, Dao Ancestor realm, "
+            "100,000,000 gold and spirit stones, armor, sword, cauldron, forge tools, and every "
+            "method and technique.";
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("S-grade everything, Dao Ancestor cultivation, wealth, equipment, and all "
+                        "methods/techniques.");
+    ImGui::Spacing();
 
     std::vector<const char*> gradeNames;
     for (const auto& grade : data.grades()) gradeNames.push_back(grade.id.c_str());

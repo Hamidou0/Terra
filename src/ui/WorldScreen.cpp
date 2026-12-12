@@ -487,7 +487,8 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
         selectedBuildingId_ = town->buildings.empty() ? "" : town->buildings.front().id;
 
     const ImVec2 available = ImGui::GetContentRegionAvail();
-    const float height = std::max(120.0f, available.y);
+    const float height = std::max(120.0f,
+        available.y - ImGui::GetTextLineHeightWithSpacing() - 10.0f);
     const float listWidth = std::max(190.0f, available.x * 0.24f);
     const float detailWidth = std::max(320.0f, available.x * 0.46f);
 
@@ -922,6 +923,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         if (!keeper->dialogue.empty()) ImGui::TextDisabled("\"%s\"", keeper->dialogue.c_str());
     }
     ImGui::Separator();
+    sectionHeader("Services");
 
     if (building->serviceType == "tavern") {
         ImGui::TextDisabled("Meal: %.0f %s, hunger -%.0f | Lodging: %.0f %s / %d h",
@@ -1004,8 +1006,10 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         }
     } else if (building->serviceType == "town_hall") {
         ImGui::TextDisabled("The civic office (records, contracts, property) is in the Civic Office tab. Jobs are taken at their source buildings and locations.");
-    } else if (!building->stockItemIds.empty()) {
+    } else if (isTradeBuilding(*building) || !building->stockItemIds.empty()) {
         drawShopServices(session, town, *building, available);
+    } else {
+        ImGui::TextDisabled("This building offers no trade or services.");
     }
 
     if (building->serviceType == "town_hall") {
@@ -1658,7 +1662,9 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 candidateStockIds.push_back(id);
         }
     }
-    if (!candidateStockIds.empty()) {
+    if (candidateStockIds.empty()) {
+        emptyState("The shelves are empty; the keeper restocks over time.");
+    } else {
         sectionHeader("Stock");
         drawItemFilterBar(stockFilter_, session.items().items(), "stock");
         ImGui::SameLine();

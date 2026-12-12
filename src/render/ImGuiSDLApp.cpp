@@ -17,6 +17,7 @@
 #include "ui/theme/Fonts.h"
 
 #include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
@@ -287,6 +288,15 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         SDL_SetRenderDrawColor(renderer, 15, 15, 20, 255);
         SDL_RenderClear(renderer);
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
+        if (smokeMode && smokeFrames == 11) {
+            if (SDL_Surface* shot = SDL_RenderReadPixels(renderer, nullptr)) {
+                char path[160];
+                std::snprintf(path, sizeof(path), "build/smoke_%02d_screen%d_scale%d.png",
+                    smokeStage, static_cast<int>(screen), uiState.textScaleIndex);
+                IMG_SavePNG(shot, path);
+                SDL_DestroySurface(shot);
+            }
+        }
         SDL_RenderPresent(renderer);
     }
 

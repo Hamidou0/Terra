@@ -536,9 +536,10 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
     if (!minigameChallengeText_.empty())
         ImGui::TextDisabled("%s", minigameChallengeText_.c_str());
 
-    ImGui::BeginChild("craft-minigame", ImVec2(0.0f, 220.0f), ImGuiChildFlags_Borders);
+    ImGui::BeginChild("craft-minigame", ImVec2(0.0f, 150.0f), ImGuiChildFlags_Borders,
+        ImGuiWindowFlags_AlwaysVerticalScrollbar);
     const ImVec2 canvasPosition = ImGui::GetCursorScreenPos();
-    const ImVec2 canvasSize(std::max(200.0f, ImGui::GetContentRegionAvail().x), 180.0f);
+    const ImVec2 canvasSize(std::max(200.0f, ImGui::GetContentRegionAvail().x), 110.0f);
     ImGui::InvisibleButton("minigame-canvas", canvasSize);
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->AddRectFilled(canvasPosition,
@@ -550,7 +551,8 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
     if (alchemy) {
         const double duration = 6.0;
         const double scale = std::max(0.1, minigameChallenge_.difficultyScale);
-        const float radius = std::clamp(58.0f / static_cast<float>(scale), 18.0f, 110.0f);
+        const float radius = std::clamp(58.0f / static_cast<float>(scale), 18.0f,
+            std::min(110.0f, canvasSize.y * 0.34f));
         const ImVec2 center(canvasPosition.x + canvasSize.x * 0.5f +
             static_cast<float>(std::sin(minigameTime_ * 1.7 * scale) * canvasSize.x * 0.28),
             canvasPosition.y + canvasSize.y * 0.5f +
@@ -889,7 +891,8 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::Separator();
     const ImVec2 availableSize = ImGui::GetContentRegionAvail();
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
-    const float topHeight = std::max(170.0f, availableSize.y * 0.48f);
+    const float topHeight = std::clamp(availableSize.y * 0.30f,
+        150.0f * uiScale(), 280.0f * uiScale());
     const float leftWidth = std::max(220.0f, (availableSize.x - spacing) * 0.46f);
     const float rightWidth = std::max(220.0f, availableSize.x - spacing - leftWidth);
 
@@ -901,8 +904,6 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     drawProcessPlanner(session, revealTargets);
     endPanel();
     beginPanel("crafting-work-panel", "Workbench", ImVec2(0.0f, 0.0f), true);
-    drawMinigame(session);
-    ImGui::Separator();
     const bool canCraft = minigameReady_ && !minigameActive_ && !minigameFailed_;
     ImGui::BeginDisabled(!canCraft);
     if (ImGui::Button("Craft")) {
@@ -966,6 +967,8 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
     ImGui::SameLine();
     ImGui::TextDisabled("%s", session.status().c_str());
+    ImGui::Separator();
+    drawMinigame(session);
     ImGui::Separator();
     drawResult(session);
     ImGui::Separator();

@@ -18,6 +18,7 @@ private:
     void ensureInitialized(app::GameSession& session);
     void regenerate(app::GameSession& session, bool consumeReroll);
     void rollParents(app::GameSession& session);
+    void applyMaxedBuild(app::GameSession& session);
     void drawMasterEditor(app::GameSession& session);
     int rerollsRemaining() const;
 
