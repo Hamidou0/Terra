@@ -166,7 +166,7 @@ void CharacterCreationScreen::applyMaxedBuild(app::GameSession& session) {
     for (const auto& definition : data.attributes()) {
         const auto found = draft_.attributes.find(definition.id);
         if (found == draft_.attributes.end()) continue;
-        found->second.value = definition.maximum;
+        found->second.value = std::max(definition.maximum, 10000.0);
         found->second.potentialGrade = topGrade;
         found->second.experience = 0.0;
     }
@@ -183,6 +183,12 @@ void CharacterCreationScreen::applyMaxedBuild(app::GameSession& session) {
     draft_.spiritualRoot.currentValue = std::max(draft_.spiritualRoot.currentValue, 100.0);
     draft_.cultivation.qiRecoveryGrade = topGrade;
     draft_.cultivation.qiRecoveryValue = std::max(draft_.cultivation.qiRecoveryValue, 100.0);
+    draft_.divineSense.maximum = std::max(draft_.divineSense.maximum, 100000.0);
+    draft_.divineSense.current = draft_.divineSense.maximum;
+    for (auto& [nodeId, node] : draft_.anatomy.nodes) {
+        (void)nodeId;
+        node.integrity = node.maximumIntegrity;
+    }
     draft_.age = 20;
     draft_.maximumLifespan = std::max(draft_.maximumLifespan, 1000000);
     draft_.goldCoins = 100000000;
