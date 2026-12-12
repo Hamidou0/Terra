@@ -37,7 +37,13 @@ void drawIcon(ImDrawList* draw, Icon icon, ImVec2 center, float size, ImU32 colo
 // Soft ink-wash backdrop with a faint moon and mountain silhouettes.
 void inkBackdrop(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum);
 
+// Restrained corner scrollwork for panel frames.
+void ornamentCorners(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum, ImU32 color);
+
 void sectionHeader(const char* text);
+
+// Screen title block: large serif title, optional subtitle, and a thin rule.
+void pageHeader(const char* title, const char* subtitle = nullptr);
 
 void statBar(const char* label, double current, double maximum,
              const char* text = nullptr, const ImVec4& color = tokens::Jade500);

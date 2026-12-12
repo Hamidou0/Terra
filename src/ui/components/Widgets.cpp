@@ -154,6 +154,38 @@ void inkBackdrop(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum) {
     }
 }
 
+void ornamentCorners(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum, ImU32 color) {
+    if (draw == nullptr) return;
+    const float inset = 4.0f;
+    const float length = 14.0f;
+    const auto corner = [&](ImVec2 point, float sx, float sy) {
+        const ImVec2 anchor(point.x + sx * inset, point.y + sy * inset);
+        draw->AddLine(anchor, ImVec2(anchor.x + sx * length, anchor.y), color, 1.0f);
+        draw->AddLine(anchor, ImVec2(anchor.x, anchor.y + sy * length), color, 1.0f);
+        draw->AddCircleFilled(anchor, 1.4f, color);
+    };
+    corner(minimum, 1.0f, 1.0f);
+    corner(ImVec2(maximum.x, minimum.y), -1.0f, 1.0f);
+    corner(maximum, -1.0f, -1.0f);
+    corner(ImVec2(minimum.x, maximum.y), 1.0f, -1.0f);
+}
+
+void pageHeader(const char* title, const char* subtitle) {
+    if (title == nullptr) return;
+    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.55f);
+    ImGui::TextColored(tokens::Gold500, "%s", title);
+    ImGui::PopFont();
+    if (subtitle != nullptr && subtitle[0] != '\0') {
+        ImGui::TextDisabled("%s", subtitle);
+    }
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy(ImVec2(0.0f, 4.0f));
+    ImGui::GetWindowDrawList()->AddLine(start, ImVec2(start.x + width, start.y),
+        tokens::toU32(tokens::withAlpha(tokens::Jade500, 0.45f)), 1.0f);
+    ImGui::Dummy(ImVec2(0.0f, 2.0f));
+}
+
 void sectionHeader(const char* text) {
     if (text == nullptr) return;
     const float width = ImGui::GetContentRegionAvail().x;

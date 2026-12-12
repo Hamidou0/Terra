@@ -1,5 +1,6 @@
 #include "Theme.h"
 
+#include "components/Widgets.h"
 #include "theme/Tokens.h"
 
 #include <imgui.h>
@@ -50,16 +51,7 @@ void drawScreenNav(app::AppScreen& screen, app::AppScreen current) {
 }
 
 void sectionHeading(const char* text) {
-    using namespace tokens;
-    ImGui::Spacing();
-    ImGui::TextColored(Gold500, "%s", text);
-    const ImVec2 start = ImGui::GetCursorScreenPos();
-    const float width = ImGui::GetContentRegionAvail().x;
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    draw->AddLine(start, ImVec2(start.x + width * 0.32f, start.y), toU32(Jade500), 1.0f);
-    draw->AddLine(ImVec2(start.x + width * 0.32f, start.y),
-        ImVec2(start.x + width * 0.32f + 6.0f, start.y), toU32(Gold500), 1.0f);
-    ImGui::Dummy(ImVec2(0.0f, 2.0f));
+    sectionHeader(text);
 }
 
 std::string formatDuration(double hours) {

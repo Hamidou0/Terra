@@ -26,6 +26,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
     const auto* realm = session.cultivation().currentRealm(character.cultivation);
 
     beginMainScreen("Character Sheet");
+    pageHeader("Character", "Identity, cultivation, techniques, condition, and society");
     if (session.state().deathPending) {
         sectionHeading("An heir is named");
         const std::string heirName = session.pendingHeirName();
@@ -59,7 +60,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         ImGui::TextColored(tokens::Gold500, "%s", character.name.c_str());
         ImGui::PopFont();
         ImGui::SameLine();
-        ImGui::TextDisabled("%s / %s · %s · Age %d / %d · %s",
+        ImGui::TextDisabled("%s / %s | %s | Age %d / %d | %s",
             character.raceName.c_str(), character.subraceName.c_str(),
             character.backgroundName.c_str(), character.age, character.maximumLifespan,
             character.lifeStage.c_str());
@@ -82,12 +83,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
 
     if (ImGui::BeginTabBar("sheet-tabs")) {
         if (ImGui::BeginTabItem("Overview")) {
-            beginScrollableContent("sheet-overview");
-            const auto sectionHeading = [](const char* text) {
-                ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", text);
-                ImGui::Separator();
-            };
-
+            beginPanel("sheet-overview-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             sectionHeading("Story so far");
             if (ImGui::BeginChild("overview-history", ImVec2(0.0f, 84.0f),
                     ImGuiChildFlags_Borders, ImGuiWindowFlags_None)) {
@@ -181,11 +177,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
             }
             ImGui::EndChild();
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Attributes")) {
-            beginScrollableContent("sheet-attributes");
+            beginPanel("sheet-attributes-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             ImGui::TextDisabled("Values show effective (base): condition penalties apply to the effective number. Potential grades are birth-fixed.");
             ImGui::Text("Divine Sense pool: %.0f / %.0f | Qi Recovery profile: grade %s, value %.1f",
                 character.divineSense.current, character.divineSense.maximum,
@@ -211,11 +207,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
                 ImGui::EndTable();
             }
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Condition")) {
-            beginScrollableContent("sheet-condition");
+            beginPanel("sheet-condition-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             const double sleepThreshold =
                 session.needs().sleepDebtThresholdHours(character);
             const double hungerMultiplier =
@@ -308,11 +304,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 const auto result = session.execute(command);
                 session.setStatus(result.message);
             }
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Techniques")) {
-            beginScrollableContent("sheet-techniques");
+            beginPanel("sheet-techniques-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             std::vector<registry::TechniqueDefinition> knownStorage;
             for (const auto& skillId : character.learnedCombatSkills) {
                 if (const auto resolved = session.techniques().resolveTechnique(character, skillId))
@@ -548,7 +544,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 double totalCreationXp = 0.0;
                 for (const auto& [id, xp] : character.attributeCreationXp) { (void)id; totalCreationXp += xp; }
                 for (const auto& [id, xp] : character.affinityCreationXp) { (void)id; totalCreationXp += xp; }
-                ImGui::TextDisabled("Creation level %d · stat budget %.0f",
+                ImGui::TextDisabled("Creation level %d | stat budget %.0f",
                     session.techniques().creationLevel(totalCreationXp),
                     session.techniques().creationBudget(character));
                 ImGui::SetNextItemWidth(260.0f);
@@ -595,11 +591,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 ImGui::SameLine();
                 ImGui::TextDisabled("Write manuals from the Inventory after creating.");
             }
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Styles")) {
-            beginScrollableContent("sheet-styles");
+            beginPanel("sheet-styles-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             if (data.combatStyles().empty()) {
                 ImGui::TextDisabled("No combat styles are configured.");
             } else {
@@ -645,11 +641,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     }
                 }
             }
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Spiritual Root")) {
-            beginScrollableContent("sheet-spiritual-root");
+            beginPanel("sheet-spiritual-root-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             ImGui::Text("Grade: %s | Value %.2f | %s (birth-fixed; rare elixirs may mutate it)",
                 character.spiritualRoot.grade.c_str(),
                 character.spiritualRoot.currentValue,
@@ -802,11 +798,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     session.setStatus(result.message);
                 }
             }
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Anatomy")) {
-            beginScrollableContent("sheet-anatomy");
+            beginPanel("sheet-anatomy-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             if (ImGui::BeginTable("character-anatomy", 5,
                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::TableSetupColumn("Node");
@@ -893,11 +889,11 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::PopID();
                 }
             }
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Society")) {
-            beginScrollableContent("sheet-society");
+            beginPanel("sheet-society-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             if (character.society.memberships.empty()) ImGui::TextDisabled("No organizational membership.");
             for (const auto& membership : character.society.memberships) {
                 const auto found = std::find_if(data.organizations().begin(), data.organizations().end(),
@@ -948,7 +944,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 const auto* technique = data.technique(skillId);
                 ImGui::BulletText("%s", technique ? technique->name.c_str() : skillId.c_str());
             }
-            endScrollableContent();
+            endPanel();
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();

@@ -66,6 +66,8 @@ add_executable(TerraRPG
     src/ui/shell/AppShell.cpp
     src/ui/components/Panel.cpp
     src/ui/components/Widgets.cpp
+    src/ui/components/SplitPane.cpp
+    src/ui/components/Modal.cpp
     src/ui/MainMenuScreen.cpp
     src/ui/CharacterCreationScreen.cpp
     src/ui/CharacterSheetScreen.cpp

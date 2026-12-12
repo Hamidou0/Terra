@@ -1,6 +1,8 @@
 #include "DebugCombatScreen.h"
 
 #include "Theme.h"
+#include "components/Panel.h"
+#include "components/Widgets.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 
@@ -867,7 +869,8 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
 
 void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ensureInitialized(session);
-    beginMainScreen("Combat Sandbox — Debug");
+    beginMainScreen("Combat Sandbox - Debug");
+    pageHeader("Combat Sandbox", "Edit both fighters, choose actions, or let the AI run the bout");
     if (ImGui::Button("Back to Main Menu")) screen = app::AppScreen::MainMenu;
     ImGui::SameLine();
     if (ImGui::Button("Reset fighters")) resetFighters(session);
@@ -898,7 +901,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::SameLine();
     ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
     const float actionHeight = std::max(280.0f, ImGui::GetContentRegionAvail().y * 0.66f);
-    beginScrollableContent("debug-combat-actions", actionHeight);
+    beginPanel("debug-combat-actions", "Actions", ImVec2(0.0f, actionHeight), true);
 
     ImGui::TextWrapped("Phase 1 locks in Attack, Defend, or Flee, with separate attack and defense technique "
                        "picks. If both attack, the faster strike is pending and the slower fighter gets a Phase 2 "
@@ -972,10 +975,8 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     drawPhase2Panel(session);
     drawFleePanel(session);
 
-    endScrollableContent();
-    beginScrollableContent("debug-combat-log-panel", 0.0f);
-    ImGui::Separator();
-    ImGui::TextUnformatted("Combat log");
+    endPanel();
+    beginPanel("debug-combat-log-panel", "Combat log", ImVec2(0.0f, 0.0f), true);
     ImGui::SameLine();
     ImGui::TextDisabled("(action result | fighter 1 damage | fighter 2 damage; cleared every two rounds)");
     for (const auto& line : logLines_) {
@@ -990,7 +991,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         ImGui::SetScrollHereY(1.0f);
         scrollLog_ = false;
     }
-    endScrollableContent();
+    endPanel();
     ImGui::End();
 }
 

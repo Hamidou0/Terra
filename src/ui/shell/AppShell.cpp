@@ -170,7 +170,7 @@ void AppShell::drawRail(app::GameSession& session, app::AppScreen& screen, UiSta
         draw->AddText(ImVec2(crest.x + 48.0f, crest.y + 8.0f), u32(Paper100),
             ellipsize(character.name, 16).c_str());
         std::string realmLine = realm ? realm->name : character.cultivation.realmId;
-        if (stage != nullptr) realmLine += " · " + stage->name;
+        if (stage != nullptr) realmLine += " | " + stage->name;
         draw->AddText(ImVec2(crest.x + 48.0f, crest.y + 26.0f), u32(Paper500),
             ellipsize(realmLine, 22).c_str());
         const float barWidth = railWidth_ - 44.0f;

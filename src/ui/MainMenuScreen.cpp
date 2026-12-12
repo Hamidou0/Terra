@@ -128,7 +128,7 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
                 if (selected) ImGui::PopStyleColor(2);
                 ImGui::PopID();
             }
-            ImGui::TextDisabled("Slot %d · %s", session.saveSlot(),
+            ImGui::TextDisabled("Slot %d | %s", session.saveSlot(),
                 hasSave ? "occupied" : "empty");
 
             ImGui::Dummy(ImVec2(0.0f, 8.0f));
@@ -188,7 +188,7 @@ void MainMenuScreen::draw(app::GameSession& session, app::AppScreen& screen, boo
             ImGui::Dummy(ImVec2(0.0f, 10.0f));
             ImGui::Separator();
             ImGui::TextDisabled("%s", session.savePath().c_str());
-            ImGui::TextDisabled("Data-driven prototype · SDL3 + Dear ImGui presentation");
+            ImGui::TextDisabled("Data-driven prototype | SDL3 + Dear ImGui presentation");
             ImGui::EndChild();
         }
 

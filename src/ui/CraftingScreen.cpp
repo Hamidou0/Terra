@@ -2,6 +2,8 @@
 
 #include "ItemFilter.h"
 #include "Theme.h"
+#include "components/Panel.h"
+#include "components/Widgets.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cctype>
@@ -792,6 +794,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
     beginMainScreen("Crafting");
+    pageHeader("Crafting", "Materials, process planning, and the workbench");
     drawScreenNav(screen, app::AppScreen::Crafting);
 
     ImGui::Text("Domain");
@@ -892,17 +895,14 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const float leftWidth = std::max(220.0f, (availableSize.x - spacing) * 0.46f);
     const float rightWidth = std::max(220.0f, availableSize.x - spacing - leftWidth);
 
-    ImGui::BeginChild("crafting-materials-panel", ImVec2(leftWidth, topHeight),
-        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    beginPanel("crafting-materials-panel", "Materials", ImVec2(leftWidth, topHeight), true);
     drawMaterialPicker(session);
-    ImGui::EndChild();
+    endPanel();
     ImGui::SameLine();
-    ImGui::BeginChild("crafting-process-panel", ImVec2(rightWidth, topHeight),
-        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    beginPanel("crafting-process-panel", "Process plan", ImVec2(rightWidth, topHeight), true);
     drawProcessPlanner(session, revealTargets);
-    ImGui::EndChild();
-    ImGui::BeginChild("crafting-work-panel", ImVec2(0.0f, 0.0f),
-        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    endPanel();
+    beginPanel("crafting-work-panel", "Workbench", ImVec2(0.0f, 0.0f), true);
     drawMinigame(session);
     ImGui::Separator();
     const bool canCraft = minigameReady_ && !minigameActive_ && !minigameFailed_;
@@ -982,7 +982,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TextDisabled("Batch mode %s: %.2f focus, +%.0f%% efficiency",
             schematicId.c_str(), progress.averageFocus, progress.efficiency * 100.0);
     }
-    ImGui::EndChild();
+    endPanel();
     ImGui::End();
 }
 

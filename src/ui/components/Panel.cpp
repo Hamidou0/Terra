@@ -11,7 +11,15 @@ bool beginPanel(const char* id, const char* title, ImVec2 size, bool scroll) {
     }
     const ImGuiWindowFlags flags = scroll ? ImGuiWindowFlags_AlwaysVerticalScrollbar
                                          : ImGuiWindowFlags_None;
-    return ImGui::BeginChild("##panel", size, ImGuiChildFlags_Borders, flags);
+    const bool open = ImGui::BeginChild("##panel", size, ImGuiChildFlags_Borders, flags);
+    if (open) {
+        const ImVec2 position = ImGui::GetWindowPos();
+        const ImVec2 extent = ImGui::GetWindowSize();
+        ornamentCorners(ImGui::GetWindowDrawList(), position,
+            ImVec2(position.x + extent.x, position.y + extent.y),
+            tokens::toU32(tokens::withAlpha(tokens::Gold500, 0.30f)));
+    }
+    return open;
 }
 
 void endPanel() {

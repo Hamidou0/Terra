@@ -2,6 +2,7 @@
 
 #include "ItemFilter.h"
 #include "Theme.h"
+#include "components/Panel.h"
 #include "components/Widgets.h"
 #include "theme/Tokens.h"
 #include <imgui.h>
@@ -188,6 +189,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
 
     beginMainScreen("The World");
+    pageHeader("World", "Towns, travel, people, and the wider realm");
     drawHeader(session, screen);
     drawLootPanel(session);
 
@@ -494,12 +496,12 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
 }
 
 void WorldScreen::drawTownHallTab(app::GameSession& session) {
-    beginScrollableContent("world-town-hall");
+    beginPanel("world-town-hall-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& state = session.state();
     const auto* town = session.towns().town(state.currentTownId);
     if (!town) {
         ImGui::TextDisabled("No town hall is available here.");
-        endScrollableContent();
+        endPanel();
         return;
     }
     const auto* tier = session.data().townTier(town->tierId);
@@ -586,13 +588,13 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         ImGui::Text("%s (%s) — buy %d %s", property.name.c_str(), property.kind.c_str(),
             property.price, core::currencyName(property.currency));
         if (property.rentPrice > 0)
-            ImGui::TextDisabled("rent %d %s / %d days · bed x%.1f%s%s%s%s",
+            ImGui::TextDisabled("rent %d %s / %d days | bed x%.1f%s%s%s%s",
                 property.rentPrice, core::currencyName(property.currency),
                 property.rentDays, property.bedQuality,
-                property.storageCapacity > 0 ? " · storage" : "",
-                property.cauldronTier >= 0 ? " · cauldron" : "",
-                property.forgeTier >= 0 ? " · forge" : "",
-                property.garden ? " · garden" : "");
+                property.storageCapacity > 0 ? " | storage" : "",
+                property.cauldronTier >= 0 ? " | cauldron" : "",
+                property.forgeTier >= 0 ? " | forge" : "",
+                property.garden ? " | garden" : "");
         ImGui::BeginDisabled(owned);
         if (ImGui::Button(("Buy##" + property.id).c_str())) {
             core::Command command;
@@ -739,7 +741,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             }
         }
     }
-    endScrollableContent();
+    endPanel();
 }
 
 void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDefinition& town,
@@ -1201,7 +1203,7 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
         ImGui::TextDisabled("%s", working ? "(working)" : "(away)");
         if (!npc.drive.empty())
             ImGui::TextDisabled("Drive: %s%s%s", npc.drive.c_str(),
-                npc.goal.empty() ? "" : " · now: ", npc.goal.c_str());
+                npc.goal.empty() ? "" : " | now: ", npc.goal.c_str());
         if (!npc.fightingGroup.empty())
             ImGui::TextDisabled("%s | %s", npc.fightingGroup.c_str(),
                 npc.combatStyleLevels.empty() ? "fighter" : "trainer");
@@ -2103,7 +2105,7 @@ void WorldScreen::drawTravelMap(app::GameSession& session) {
     }
 }
 void WorldScreen::drawTravelTab(app::GameSession& session) {
-    beginScrollableContent("world-travel");
+    beginPanel("world-travel-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& data = session.data();
     const auto& state = session.state();
     const auto templateEntry = std::find_if(data.worldTemplates().begin(), data.worldTemplates().end(),
@@ -2158,7 +2160,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
         ImGui::Separator();
     }
     if (travelMapExpanded_) {
-        endScrollableContent();
+        endPanel();
         return;
     }
     const float travelAvailWidth = ImGui::GetContentRegionAvail().x;
@@ -2459,7 +2461,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
     }
     ImGui::EndChild();
     drawHiddenSites(session);
-    endScrollableContent();
+    endPanel();
 }
 
 void WorldScreen::drawHiddenSites(app::GameSession& session) {
@@ -2580,7 +2582,7 @@ void WorldScreen::drawHiddenSites(app::GameSession& session) {
 }
 
 void WorldScreen::drawJournalTab(app::GameSession& session) {
-    beginScrollableContent("world-journal");
+    beginPanel("world-journal-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& state = session.state();
     const auto& data = session.data();
     ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "Journal");
@@ -2672,11 +2674,11 @@ void WorldScreen::drawJournalTab(app::GameSession& session) {
         ImGui::BulletText("%s", definition ? definition->name.c_str() : questId.c_str());
     }
     if (!anyCompleted) ImGui::TextDisabled("Nothing completed yet.");
-    endScrollableContent();
+    endPanel();
 }
 
 void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
-    beginScrollableContent("world-organizations");
+    beginPanel("world-organizations-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& state = session.state();
     const auto& data = session.data();
     const auto& character = session.character();
@@ -2744,11 +2746,11 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
             }
         }
     }
-    endScrollableContent();
+    endPanel();
 }
 
 void WorldScreen::drawEventsTab(app::GameSession& session) {
-    beginScrollableContent("world-events");
+    beginPanel("world-events-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& events = session.events();
     const auto drawSection = [&events](const char* heading, bool worldSection) {
         ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", heading);
@@ -2769,7 +2771,7 @@ void WorldScreen::drawEventsTab(app::GameSession& session) {
     drawSection("World events", true);
     drawSection("Your actions", false);
     session.markWorldEventsRead();
-    endScrollableContent();
+    endPanel();
 }
 
 } // namespace terra::ui

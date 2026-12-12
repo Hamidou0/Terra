@@ -2,6 +2,7 @@
 
 #include "ItemFilter.h"
 #include "app/GameSession.h"
+#include "components/SplitPane.h"
 
 #include <string>
 
@@ -17,6 +18,9 @@ private:
     ItemFilterState filter_;
     std::string renameInstance_;
     char renameBuffer_[64]{};
+    std::string selectedStackId_;
+    int inspectorTab_{0};
+    SplitPaneState split_;
 };
 
 } // namespace terra::ui

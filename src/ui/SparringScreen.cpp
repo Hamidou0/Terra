@@ -1,6 +1,9 @@
 #include "SparringScreen.h"
 
 #include "Theme.h"
+#include "components/Panel.h"
+#include "components/Widgets.h"
+#include "theme/Tokens.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 
@@ -103,7 +106,7 @@ void SparringScreen::buildActions(app::GameSession& session) {
         std::string displayName = technique.name;
         if (const auto innateIt = innateWeapons.find(technique.id);
             innateIt != innateWeapons.end())
-            displayName += " (innate · " + innateIt->second + ")";
+            displayName += " (innate | " + innateIt->second + ")";
         if (technique.role == "offense") {
             attackActions_.push_back({"Attack: " + displayName, ActionKind::OffensiveTechnique,
                 core::CombatAction::Attack, &technique, !availability.usable,
@@ -880,6 +883,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
 
     const auto& setup = session.sparringSetup();
     beginMainScreen("Sparring Grounds");
+    pageHeader("Sparring", "Read the opponent, choose your intent, and resolve the exchange");
     if (ImGui::Button("Return to World")) {
         session.clearSparringSetup();
         screen = app::AppScreen::World;
@@ -940,14 +944,13 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::Separator();
         ImGui::TextDisabled("The bout is over. Restart to spar again.");
         ImGui::Separator();
-        ImGui::TextUnformatted("Combat log");
-        ImGui::BeginChild("sparring-log", ImVec2(0.0f, 170.0f), ImGuiChildFlags_Borders);
+        beginPanel("sparring-log", "Combat log", ImVec2(0.0f, 170.0f), true);
         for (const auto& line : log_) {
-            if (line.header) ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", line.text.c_str());
-            else if (line.failure) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", line.text.c_str());
+            if (line.header) ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
+            else if (line.failure) ImGui::TextColored(tokens::Cinnabar, "%s", line.text.c_str());
             else ImGui::TextWrapped("%s", line.text.c_str());
         }
-        ImGui::EndChild();
+        endPanel();
         ImGui::End();
         return;
     }
@@ -1172,19 +1175,18 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     //endScrollableContent();
     //beginScrollableContent("sparring-log-panel", 200.0f);
     ImGui::Separator();
-    ImGui::TextUnformatted("Combat log");
-    ImGui::SameLine();
+    beginPanel("sparring-log-live", "Combat log", ImVec2(0.0f, 200.0f), true);
     ImGui::TextDisabled("(action result | player damage | opponent damage; cleared every two rounds)");
     for (const auto& line : log_) {
-        if (line.header) ImGui::TextColored(ImVec4(0.82f, 0.65f, 0.29f, 1.0f), "%s", line.text.c_str());
-        else if (line.failure) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", line.text.c_str());
+        if (line.header) ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
+        else if (line.failure) ImGui::TextColored(tokens::Cinnabar, "%s", line.text.c_str());
         else ImGui::TextWrapped("%s", line.text.c_str());
     }
     if (scrollLog_) {
         ImGui::SetScrollHereY(1.0f);
         scrollLog_ = false;
     }
-    //endScrollableContent();
+    endPanel();
     ImGui::End();
 }
 
