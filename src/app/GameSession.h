@@ -51,6 +51,9 @@ enum class AppScreen {
 
 struct SparringSetup {
     bool valid{false};
+    // True when the bout is a real encounter handed over from the world
+    // instead of arena practice.
+    bool duel{false};
     std::string townId;
     std::string arenaBuildingId;
     std::string trainerId;
@@ -59,6 +62,29 @@ struct SparringSetup {
     std::string styleId;
     int trainerStyleLevel{0};
     core::CombatAITier aiTier{core::CombatAITier::Trained};
+};
+
+// A fight waiting on the player's choice between playing it out and letting
+// it auto-resolve. Lives only in memory; the encounter is resolved before the
+// game can be saved.
+struct PendingBattle {
+    bool active{false};
+    core::Character opponent;
+    std::string opponentName;
+    // bandit, beast, deer, traveler, merchant, patrol, npc
+    std::string kind;
+    std::string profileId;
+    std::string townId;
+    std::string npcId;
+    int severity{1};
+    // Extra context for stateful encounters.
+    std::string siteId;
+    int roomIndex{0};
+    bool darkPenalty{false};
+    bool highTier{false};
+    // Pack hunts chain one duel per animal.
+    int packRemaining{0};
+    std::string enemyProfileId;
 };
 
 class GameSession {
@@ -106,6 +132,9 @@ public:
     int craftStationTier(const std::string& domain);
     // Current per-head bounty (gold, 0 = suspended) for display and claims.
     int bountyAmount(const std::string& townId, const std::string& kind) const;
+    // Property customization: ready facilities improve the base property.
+    double propertyBedQuality(const std::string& propertyId) const;
+    int propertyStorageCapacity(const std::string& propertyId) const;
     bool hasMount() const;
     double mountTravelFactor() const;
     // Best learned movement technique's travel factor (mastery-scaled,
@@ -120,9 +149,48 @@ public:
     bool inTransit() const { return state_.transit.active; }
     bool hasLight() const;
     // NPC interaction (Phase N): dialogue topics, gifting, and queries.
-    std::string talkToNpc(const std::string& npcId, const std::string& topic) const;
+    std::string talkToNpc(const std::string& npcId, const std::string& topic,
+                          const std::string& subjectId = "") const;
     bool giftToNpc(const std::string& npcId, const std::string& itemId, std::string& message);
     int hirePrice(const std::string& npcId) const;
+    // Living Towns: persisted world chronicle and the town-life digest.
+    void recordChronicle(const std::string& category, const std::string& text,
+                         int importance = 1, const std::string& townId = "");
+    std::vector<std::string> townDigest(const std::string& townId, int limit = 6) const;
+    // Human-readable where/about/feeling lines for the people panel.
+    std::string npcPresence(const core::Npc& npc) const;
+    std::string npcMood(const core::Npc& npc) const;
+    std::string npcMoodReason(const core::Npc& npc) const;
+    // Favor tier: 0 stranger, 1 acquaintance, 2 friendly, 3 trusted, 4 kin.
+    int favorTier(const std::string& npcId) const;
+    std::string favorTierName(int tier) const;
+    // [startHour, endHour) blocks for the NPC's day; end may be 24.
+    std::vector<std::pair<int, int>> npcScheduleBlocks(const core::Npc& npc) const;
+    std::vector<std::string> availableTalkTopics(const std::string& npcId) const;
+    // Records that a technique was seen in combat or taught, so it can be
+    // studied in the Technique Workshop's observation tab.
+    void noteEncounteredTechnique(const std::string& techniqueId, const std::string& source);
+    // Appends a day-stamped memory to an NPC (bounded), shown in their panel.
+    void rememberNpcEvent(const std::string& npcId, const std::string& text);
+    // Insight read of an NPC's mood, and a once-per-day Charm attempt.
+    bool readNpcMood(const std::string& npcId, std::string& message);
+    bool charmNpc(const std::string& npcId, std::string& message);
+    // Spends an hour courting an NPC (once per day, raises courtship and favor).
+    bool courtNpc(const std::string& npcId, std::string& message);
+    // Witnesses around the player and the pursuit that follows a killing.
+    int witnessCount() const;
+    bool pursueWitnesses(std::string& message);
+    bool abandonWitnesses(std::string& message);
+    bool payBounty(std::string& message);
+    // Correspondence: send a topic letter to any living NPC; replies arrive
+    // the next day.
+    bool sendLetter(const std::string& npcId, const std::string& topic,
+                    std::string& message);
+    // Rolls a daily errand for named NPCs and resolves accept/decline.
+    void rollNpcRequests();
+    bool acceptNpcRequest(const std::string& npcId, std::string& message);
+    bool declineNpcRequest(const std::string& npcId, std::string& message);
+    bool fulfillNpcRequest(const std::string& npcId, std::string& message);
     // NPC mind evaluation (Phase M): detailed hourly decisions + actions.
     void applyNpcMinds();
     void summarizeDistantNpcs();
@@ -194,6 +262,15 @@ public:
                        std::string& message);
     const SparringSetup& sparringSetup() const { return sparringSetup_; }
     void clearSparringSetup() { sparringSetup_ = SparringSetup{}; }
+    // Combat choice: an encounter pauses until the player picks manual or auto.
+    const PendingBattle& pendingBattle() const { return pendingBattle_; }
+    bool hasPendingBattle() const { return pendingBattle_.active; }
+    core::Character* pendingBattleOpponent() { return &pendingBattle_.opponent; }
+    void queuePendingBattle(core::Character opponent, const std::string& kind,
+                            const std::string& profileId, const std::string& npcId = "");
+    void beginPendingBattleDuel();
+    void autoResolvePendingBattle();
+    void resolvePendingBattle(bool won, int rounds = 0);
     // Training cap for a trainer/style pair. Returns 0 when the trainer does
     // not teach the style.
     int trainerStyleLevel(const std::string& trainerId, const std::string& styleId) const;
@@ -250,6 +327,9 @@ public:
 
 private:
     void advanceDay();
+    void deliverLetters();
+    // Daily customer traffic at the player's market stall.
+    void runPlayerShop();
     double ambientForTown(const std::string& townId) const;
     double currentAmbientDensity() const;
     double currentElementalFactor() const;
@@ -266,6 +346,12 @@ private:
                                      int tier, unsigned seed);
     void awardLootPile(const std::string& tableId, const std::string& sourceName,
                        const std::string& sourceKind);
+    // Adds a gathering/farming yield to the pending loot pile instead of the
+    // pack, so huge realm-scaled hauls can be inspected and taken selectively.
+    void addGatheredLoot(const std::string& itemId, int quantity,
+                         const std::string& sourceName);
+    // Shared post-fight consequences for attacking a townsperson.
+    std::string applyNpcAttackOutcome(const std::string& npcId, bool won);
     // Wilderness transit (Phase U3): arrival resolution shared by instant
     // short legs and in-progress journeys.
     void arriveFromTransit();
@@ -342,6 +428,8 @@ private:
     int lastStarvationEventDay_{-1};
     int lastNpcLocationHour_{-1};
     int lootSaltCounter_{0};
+    PendingBattle pendingBattle_;
+    int duelSerial_{0};
     double sleepDeprivationCheckHours_{0.0};
     double worldClockSpeedMultiplier_{0.5};
     std::string savePath_;

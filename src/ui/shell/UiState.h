@@ -9,6 +9,8 @@ namespace terra::ui {
 struct UiState {
     bool railCollapsed{false};
     bool settingsOpen{false};
+    // Autosave once per world day when a character is active.
+    bool autosaveEnabled{true};
     bool toastLogOpen{false};
 
     int textScaleIndex{1};

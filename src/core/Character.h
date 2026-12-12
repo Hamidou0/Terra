@@ -141,6 +141,9 @@ struct Character {
     std::vector<std::string> rememberedKnowledge;
     std::vector<BuffState> activeBuffs;
     double cookingExperience{0.0};
+    // Completed ascension cycles (post-Dao-Ancestor prestige). Each grants a
+    // permanent cultivation bonus that survives the realm reset.
+    int legacyCount{0};
 };
 
 inline double effectiveAttributeValue(const Character& character, const std::string& attributeId) {

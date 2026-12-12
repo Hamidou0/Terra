@@ -79,6 +79,7 @@
                         "methodIncompatibleMultiplier":  0.50,
                         "methodStrainingMultiplier":  0.85,
                         "methodCompatibleMultiplier":  1.05,
+                        "methodCombinationMultiplier":  1.10,
                         "passiveMaxQiFractionPerDay":  0.001,
                         "ambientElementalBonusPerLean":  0.15,
                         "breakthroughThresholdRootGradeScale":  0.02,
@@ -87,6 +88,7 @@
                         "lawComprehensionDivisor":  20.0,
                         "lifespanGainMinorStage":  2.0,
                         "lifespanGainMajorRealm":  25.0,
+                        "legacyCultivationBonusPerAscension":  0.10,
                         "sourceQualities":  {
                                                 "Poor":  {
                                                              "learningMultiplier":  0.6,
@@ -416,6 +418,8 @@
                       "rankStatMultiplier":  1.20,
                       "maxRankFromUse":  2,
                       "maxRankFromManual":  5,
+                      "maxRankFromRefinement":  3,
+                      "refinementSpiritStoneCostPerRank":  40,
                       "creationXpBasePerLevel":  20.0,
                       "creationXpLevelScale":  10.0,
                       "creationBudgetPerLevel":  10.0
@@ -478,7 +482,19 @@
                    "momentumFlipBonusPerStreak":  0.05,
                    "momentumFlipMaxStreak":  5,
                    "consecutiveDefenseBonusPerTurn":  0.5,
-                   "consecutiveDefenseMaxTurns":  5
+                   "consecutiveDefenseMaxTurns":  5,
+                   "intentInsightWeight":  0.35,
+                   "intentDivineSenseWeight":  0.20,
+                   "intentDexterityWeight":  0.20,
+                   "intentQiControlWeight":  0.15,
+                   "intentEssenceWeight":  0.10,
+                   "intentTargetDexterityWeight":  0.45,
+                   "intentTargetSpeedWeight":  0.25,
+                   "intentTargetPowerWeight":  0.30,
+                   "intentInjuredConcealScale":  0.70,
+                   "intentFleeingConcealScale":  0.50,
+                   "intentDarkReadScale":  0.50,
+                   "intentTierThresholds":  [0.55, 0.90, 1.30, 1.80]
                },
     "derived":  {
                     "physicalHpBase":  50.0,
@@ -558,5 +574,18 @@
                                              }
                             },
                  "maxDailyPurchases":  2
-             }
+             },
+    "social":  {
+                   "chronicleCap":  150,
+                   "favorTiers":  [10, 30, 60, 100],
+                   "giftValueDivisor":  25,
+                   "giftPreferenceBonus":  0.5,
+                   "charmBaseGain":  2,
+                   "charmCooldownDays":  1,
+                   "moodReadInsightThreshold":  5,
+                   "requestChancePerNamedNpcPerDay":  0.15,
+                   "requestDurationDays":  3,
+                   "requestRewardFavor":  6,
+                   "requestRewardGoldBase":  8
+               }
 }

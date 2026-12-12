@@ -108,6 +108,8 @@ struct CultivationBalance {
     double methodIncompatibleMultiplier{0.50};
     double methodStrainingMultiplier{0.85};
     double methodCompatibleMultiplier{1.05};
+    // Bonus per learned complementary method while the active one is cultivated.
+    double methodCombinationMultiplier{1.10};
     // Passive cultivation: fraction of maximum Qi gained per full day.
     double passiveMaxQiFractionPerDay{0.001};
     // Meditation bonus per matching elemental lean at a location.
@@ -125,6 +127,8 @@ struct CultivationBalance {
     double harmonizationMinimumAffinity{3.0};
     double lifespanGainMinorStage{2.0};
     double lifespanGainMajorRealm{25.0};
+    // Permanent cultivation-gain bonus per completed ascension cycle.
+    double legacyCultivationBonusPerAscension{0.10};
 
     struct SourceQualityBalance {
         double learningMultiplier{1.0};
@@ -246,6 +250,26 @@ struct MindBalance {
     int deathStrikes{6};
     double strikeClearHunger{70.0};
     int maxDailyPurchases{2};
+};
+
+// Living Towns: chronicle size, favor tiers, conversation gains, and NPC
+// errand tuning.
+struct SocialBalance {
+    int chronicleCap{150};
+    // Favor needed for tiers 1..4 (tier 0 sits below the first threshold).
+    std::vector<int> favorTiers{10, 30, 60, 100};
+    // Gift favor = item value / this, plus a preference bonus by drive.
+    double giftValueDivisor{25.0};
+    double giftPreferenceBonus{0.5};
+    int charmBaseGain{2};
+    int charmCooldownDays{1};
+    // Insight needed to read an NPC's mood reason clearly.
+    double moodReadInsightThreshold{5.0};
+    // Daily chance a named NPC posts an errand, how long it lasts, and pay.
+    double requestChancePerNamedNpcPerDay{0.15};
+    int requestDurationDays{3};
+    int requestRewardFavor{6};
+    int requestRewardGoldBase{8};
 };
 
 struct WorldBalance {
@@ -422,6 +446,9 @@ struct TechniqueBalance {
     // manual or authored content and are intentionally not automatic.
     int maxRankFromUse{2};
     int maxRankFromManual{5};
+    // At maximum mastery, spirit stones can refine a form further.
+    int maxRankFromRefinement{3};
+    int refinementSpiritStoneCostPerRank{40};
     // Technique creation meters: cost of the next creation level.
     double creationXpBasePerLevel{20.0};
     double creationXpLevelScale{10.0};
@@ -503,6 +530,21 @@ struct CombatBalance {
     int momentumFlipMaxStreak{5};
     double consecutiveDefenseBonusPerTurn{0.5};
     int consecutiveDefenseMaxTurns{5};
+    // Intent reading: the observer's relevant attributes are weighted against
+    // the target's ability to conceal their next move.
+    double intentInsightWeight{0.35};
+    double intentDivineSenseWeight{0.20};
+    double intentDexterityWeight{0.20};
+    double intentQiControlWeight{0.15};
+    double intentEssenceWeight{0.10};
+    double intentTargetDexterityWeight{0.45};
+    double intentTargetSpeedWeight{0.25};
+    double intentTargetPowerWeight{0.30};
+    double intentInjuredConcealScale{0.70};
+    double intentFleeingConcealScale{0.50};
+    double intentDarkReadScale{0.50};
+    // Ratio thresholds for hint tiers 1..4 (hidden below the first).
+    std::vector<double> intentTierThresholds{0.55, 0.90, 1.30, 1.80};
 };
 
 struct DerivedStatBalance {
@@ -545,6 +587,7 @@ struct BalanceConfig {
     CombatBalance combat;
     DerivedStatBalance derived;
     MindBalance mind;
+    SocialBalance social;
 
     bool load(const std::string& path, std::string& error);
 };

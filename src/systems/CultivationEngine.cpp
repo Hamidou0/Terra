@@ -488,6 +488,29 @@ terra::core::CultivationResult CultivationEngine::estimateMeditation(
     const double capacityMultiplier = activeMethodMultiplier(balance_, state, "qi_capacity") * talentMultiplier;
     const double recoveryMultiplier = activeMethodMultiplier(balance_, state, "qi_recovery") * talentMultiplier;
     const double realmGrowthMultiplier = currentQiGrowthMultiplier(state);
+    const double legacyMultiplier = 1.0 + character.legacyCount *
+        balance_.cultivation.legacyCultivationBonusPerAscension;
+    // Method combination: cultivating a method while its complementary method
+    // is also learned harmonizes the cycle.
+    double combinationMultiplier = 1.0;
+    {
+        const auto& methods = character.cultivation.methods;
+        const auto active = std::find_if(methods.begin(), methods.end(),
+            [](const core::CultivationMethodState& entry) {
+                return entry.activelyCultivated;
+            });
+        if (active != methods.end()) {
+            if (const auto* definition = data_.method(active->id)) {
+                for (const auto& other : methods) {
+                    if (other.id == active->id) continue;
+                    if (std::find(definition->complementaryMethodIds.begin(),
+                            definition->complementaryMethodIds.end(), other.id) ==
+                        definition->complementaryMethodIds.end()) continue;
+                    combinationMultiplier *= balance_.cultivation.methodCombinationMultiplier;
+                }
+            }
+        }
+    }
 
     // Cultivation capacity grows from root quality, spiritual essence, body
     // foundation, comprehension, and the active method. Capacity is applied
@@ -497,12 +520,14 @@ terra::core::CultivationResult CultivationEngine::estimateMeditation(
     result.maximumQiGained = std::max(0.0, hours *
         balance_.cultivation.maximumQiGrowthBasePerHour * gradeMultiplier *
         rootMultiplier * essenceMultiplier * constitutionMultiplier *
-        insightMultiplier * capacityMultiplier * realmGrowthMultiplier) * elemental;
+        insightMultiplier * capacityMultiplier * realmGrowthMultiplier *
+        combinationMultiplier * legacyMultiplier) * elemental;
 
     result.qiPotential = hours *
         (balance_.cultivation.meditationBaseRate + ambientQiDensity * balance_.cultivation.meditationAmbientScale) *
         gradeMultiplier * rootMultiplier * controlMultiplier * essenceMultiplier *
-        divineSenseMultiplier * recoveryMultiplier * realmGrowthMultiplier * elemental;
+        divineSenseMultiplier * recoveryMultiplier * realmGrowthMultiplier *
+        combinationMultiplier * legacyMultiplier * elemental;
     const double newMaximumQi = state.maximumQi + result.maximumQiGained;
     const double capacityRoom = std::max(0.0, newMaximumQi - state.currentQi);
     result.qiGained = std::min(capacityRoom, result.qiPotential);

@@ -2,6 +2,7 @@
 
 #include "config/BalanceConfig.h"
 #include "core/Character.h"
+#include "registry/GameDataRegistry.h"
 
 #include <algorithm>
 #include <cmath>
@@ -23,6 +24,23 @@ double bodySpeedFactor(const core::Character& character,
     const double factor = 1.0 / std::sqrt(std::max(1.0, score));
     return std::clamp(factor, balance.character.speedMinimumFactor,
         balance.character.speedMaximumFactor);
+}
+
+double realmSpeedMultiplier(const core::Character& character,
+                            const registry::GameDataRegistry& data) {
+    const auto& realms = data.realms();
+    std::size_t index = realms.size();
+    for (std::size_t i = 0; i < realms.size(); ++i) {
+        if (realms[i].id == character.cultivation.realmId) {
+            index = i;
+            break;
+        }
+    }
+    if (index == realms.size()) return 1.0;
+    double multiplier = 1.0;
+    for (std::size_t i = 0; i <= index; ++i)
+        multiplier *= std::max(0.0, realms[i].coreAttributeMultiplier);
+    return multiplier > 0.0 ? multiplier : 1.0;
 }
 
 } // namespace terra::systems

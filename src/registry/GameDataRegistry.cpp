@@ -654,6 +654,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             activity.baseHours = optionalDouble(item, "baseHours", 1.0);
             activity.governingAttribute = item.value("governingAttribute", std::string{});
             activity.jobBoard = item.value("jobBoard", false);
+            activity.gathering = item.value("gathering", false);
             activity.jobClass = item.value("jobClass", std::string{"mortal"});
             activity.personalOnly = item.value("personalOnly", false);
             activity.employer = item.value("employer", std::string{});

@@ -7,6 +7,7 @@
 #include "systems/AffinityProgressionEngine.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/BodySpeed.h"
+#include "systems/IntentReadEngine.h"
 #include "systems/CharacterGenerator.h"
 #include "systems/CombatEngine.h"
 #include "systems/CombatStyleEngine.h"
@@ -1821,9 +1822,11 @@ int main() {
         advanceGather.type = terra::core::CommandType::AdvanceActivity;
         advanceGather.amount = 2.0;
         gatherSession.execute(advanceGather);
-        const auto timber = gatherSession.character().inventory.stackFor("timber");
-        check(timber != nullptr && timber->quantity >= 1,
-            "gathering yields timber into the pack");
+        bool timberLooted = false;
+        for (const auto& entry : gatherSession.state().pendingLoot.entries)
+            if (entry.itemId == "timber" && entry.quantity >= 1) timberLooted = true;
+        check(gatherSession.state().pendingLoot.active && timberLooted,
+            "gathering yields timber into the loot pile");
 
         terra::systems::ActivityEngine gatherEngine(data, fixture.items, fixture.balance);
         terra::core::ActivityState thinState;
@@ -1845,6 +1848,76 @@ int main() {
             "hive level rises when tended");
         check(!gatherSession.execute(tend).success,
             "hive cannot be tended twice in one day");
+
+        // Realm speed follows the cumulative core-attribute curve and drives
+        // travel, gathering work, and gather output, but not time-consuming jobs.
+        // Reuse an existing character so this block does not shift the shared
+        // generator's random sequence for later checks.
+        {
+            auto speedster = gatherSession.character();
+            checkNear(terra::systems::realmSpeedMultiplier(speedster, data), 1.0, 1.0e-9,
+                "mortal realm carries no speed bonus");
+            speedster.cultivation.realmId = "foundation_establishment";
+            checkNear(terra::systems::realmSpeedMultiplier(speedster, data), 9.0, 1.0e-9,
+                "foundation realm is 9x on the core-attribute curve");
+            speedster.cultivation.realmId = "core_formation";
+            checkNear(terra::systems::realmSpeedMultiplier(speedster, data), 27.0, 1.0e-9,
+                "golden core realm is 27x on the core-attribute curve");
+            speedster.cultivation.realmId = "dao_ancestor";
+            checkNear(terra::systems::realmSpeedMultiplier(speedster, data),
+                729000000.0, 1.0, "dao ancestor realm is 729,000,000x uncapped");
+
+            const std::string mortalRealm = gatherSession.character().cultivation.realmId;
+            const double mortalPace = gatherSession.mountTravelFactor();
+            gatherSession.character().cultivation.realmId = "foundation_establishment";
+            checkNear(gatherSession.mountTravelFactor(), mortalPace / 9.0, 1.0e-9,
+                "realm speed divides travel time");
+            gatherSession.character().cultivation.realmId = mortalRealm;
+
+            terra::systems::ActivityEngine realmJobs(data, fixture.items, fixture.balance);
+            auto laborer = gatherSession.character();
+            auto immortalLaborer = laborer;
+            immortalLaborer.cultivation.realmId = "dao_ancestor";
+            std::string jobError;
+            terra::core::ActivityState mortalFarm;
+            check(realmJobs.start(mortalFarm, laborer, terra::core::ActivityKind::Activity,
+                    "farming", 0, jobError), "farmhand job starts: " + jobError);
+            terra::core::ActivityState realmFarm;
+            check(realmJobs.start(realmFarm, immortalLaborer,
+                    terra::core::ActivityKind::Activity, "farming", 0, jobError),
+                "high-realm farmhand job starts: " + jobError);
+            check(realmFarm.totalHours == 1 && mortalFarm.totalHours > 1,
+                "realm speed compresses a gathering shift to its one-hour floor");
+            terra::core::ActivityState mortalGuard;
+            check(realmJobs.start(mortalGuard, laborer, terra::core::ActivityKind::Activity,
+                    "guarding", 0, jobError), "guard job starts: " + jobError);
+            terra::core::ActivityState realmGuard;
+            check(realmJobs.start(realmGuard, immortalLaborer,
+                    terra::core::ActivityKind::Activity, "guarding", 0, jobError),
+                "high-realm guard job starts: " + jobError);
+            check(realmGuard.totalHours == mortalGuard.totalHours,
+                "time-consuming jobs ignore realm speed");
+
+            long long mortalHaul = 0;
+            long long realmHaul = 0;
+            terra::core::ActivityState mortalGather;
+            check(realmJobs.start(mortalGather, laborer, terra::core::ActivityKind::Gather,
+                    "green_river_forest|timber", 8, jobError), "timber gathering starts");
+            for (int hour = 0; hour < 8; ++hour) {
+                const auto step = realmJobs.advanceHour(laborer, mortalGather, 1.0);
+                for (const auto& yield : step.gathered) mortalHaul += yield.quantity;
+            }
+            terra::core::ActivityState realmGather;
+            check(realmJobs.start(realmGather, immortalLaborer,
+                    terra::core::ActivityKind::Gather, "green_river_forest|timber", 8,
+                    jobError), "high-realm timber gathering starts");
+            for (int hour = 0; hour < 8; ++hour) {
+                const auto step = realmJobs.advanceHour(immortalLaborer, realmGather, 1.0);
+                for (const auto& yield : step.gathered) realmHaul += yield.quantity;
+            }
+            check(mortalHaul > 0 && realmHaul >= mortalHaul * 5,
+                "realm speed multiplies gather output instead of shortening the hour");
+        }
 
         terra::systems::TownEngine shopTowns(data, fixture.items, fixture.balance);
         terra::core::GameState shopState;
@@ -1890,6 +1963,7 @@ int main() {
         terra::app::GameSession tournamentSession(data, fixture.items, fixture.balance);
         tournamentSession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 7319));
+        tournamentSession.state().autoResolveFights = true;
         tournamentSession.character().goldCoins = 1000;
         terra::core::Command enter;
         enter.type = terra::core::CommandType::EnterTournament;
@@ -1936,8 +2010,10 @@ int main() {
         harvest.type = terra::core::CommandType::HarvestPlot;
         harvest.buildingId = "green_river_farm";
         check(farmSession.execute(harvest).success, "ripe crop harvests");
-        const auto wheat = farmSession.character().inventory.stackFor("wheat_grain");
-        check(wheat != nullptr && wheat->quantity >= 2, "harvest yields wheat into the pack");
+        int wheatHarvest = 0;
+        for (const auto& entry : farmSession.state().pendingLoot.entries)
+            if (entry.itemId == "wheat_grain") wheatHarvest += entry.quantity;
+        check(wheatHarvest >= 2, "harvest yields wheat into the loot pile");
         check(!farmSession.state().farmPlots.contains("green_river_farm"),
             "plot clears after harvest");
 
@@ -2129,6 +2205,9 @@ int main() {
                 observe.type = terra::core::CommandType::ObserveTechnique;
                 observe.targetId = observedTarget->id;
                 observe.amount = 2.0;
+                check(!observeSession.execute(observe).success,
+                    "unseen techniques cannot be observed");
+                observeSession.noteEncounteredTechnique(observedTarget->id, "test sighting");
                 check(observeSession.execute(observe).success,
                     "first observation recognizes the form");
                 check(std::find(observeSession.character().learnedCombatSkills.begin(),
@@ -2460,6 +2539,7 @@ int main() {
             terra::app::GameSession runSession(data, fixture.items, fixture.balance);
             runSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 9331));
+            runSession.state().autoResolveFights = true;
             for (auto& [attrId, attr] : runSession.character().attributes) {
                 (void)attrId;
                 attr.value *= 4.0;
@@ -2705,6 +2785,7 @@ int main() {
             terra::app::GameSession questSession(data, fixture.items, fixture.balance);
             questSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 9503));
+            questSession.state().autoResolveFights = true;
             for (auto& [attrId, attr] : questSession.character().attributes) {
                 (void)attrId;
                 attr.value *= 4.0;
@@ -2916,6 +2997,7 @@ int main() {
             terra::app::GameSession huntSession(data, fixture.items, fixture.balance);
             huntSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 9801));
+            huntSession.state().autoResolveFights = true;
             terra::core::Command lookDeer;
             lookDeer.type = terra::core::CommandType::LookForTarget;
             lookDeer.targetId = "deer";
@@ -2982,6 +3064,7 @@ int main() {
             terra::app::GameSession roadSession(data, fixture.items, fixture.balance);
             roadSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 9901));
+            roadSession.state().autoResolveFights = true;
             roadSession.character().cultivation.realmId = data.realms().back().id;
             roadSession.character().cultivation.currentQi = 100000.0;
             roadSession.character().cultivation.maximumQi = 100000.0;
@@ -3026,13 +3109,15 @@ int main() {
                 (wRoad == "rain" || wRoad == "snow") ? 1.25 : 1.0;
             const double bodyRoad = terra::systems::bodySpeedFactor(
                 roadSession.character(), fixture.balance);
+            const double realmRoad = terra::systems::realmSpeedMultiplier(
+                roadSession.character(), data);
             terra::core::Command toRoad;
             toRoad.type = terra::core::CommandType::TravelToLocation;
             toRoad.targetId = "green_river_road";
             const double beforeRoad = roadSession.state().hoursIntoDay;
             check(roadSession.execute(toRoad).success, "travel to the road succeeds");
             checkNear(roadSession.state().hoursIntoDay - beforeRoad,
-                std::ceil(15 * multRoad * bodyRoad) / 60.0, 1.0e-9,
+                std::ceil(15 * multRoad * bodyRoad / realmRoad) / 60.0, 1.0e-9,
                 "the road is 15 minutes from town");
             bool ambushed = false;
             for (long long day = 200; day < 260 && !ambushed; ++day) {
@@ -3075,6 +3160,18 @@ int main() {
             check(roadSession.execute(leaveRoad).success &&
                     roadSession.state().currentLocationId.empty(),
                 "leaving returns to town");
+            // Manual combat: encounters pause for the player's choice.
+            roadSession.state().autoResolveFights = false;
+            roadSession.queuePendingBattle(roadSession.character(), "bandit", "");
+            check(roadSession.hasPendingBattle(),
+                "wild encounters wait for the player's fight choice");
+            const int manualFame = roadSession.character().fame;
+            roadSession.resolvePendingBattle(true);
+            check(!roadSession.hasPendingBattle() &&
+                    roadSession.character().fame == manualFame + 2,
+                "resolving a pending bandit fight applies its rewards");
+            roadSession.state().autoResolveFights = true;
+
             // Suppression persistence.
             roadSession.state().townPulse["green_river_town"].banditSuppressedUntilDay = 9999;
             TempDir roadDir("terra_roads");
@@ -3235,13 +3332,15 @@ int main() {
                 (wSeg == "rain" || wSeg == "snow") ? 1.25 : 1.0;
             const double bodySeg = terra::systems::bodySpeedFactor(
                 segSession.character(), fixture.balance);
+            const double realmSeg = terra::systems::realmSpeedMultiplier(
+                segSession.character(), data);
             terra::core::Command toWaystation;
             toWaystation.type = terra::core::CommandType::TravelToLocation;
             toWaystation.targetId = "midway_waystation";
             const double beforeLeg1 = segSession.state().hoursIntoDay;
             check(segSession.execute(toWaystation).success, "travel to waystation succeeds");
             checkNear(segSession.state().hoursIntoDay - beforeLeg1,
-                std::ceil(120 * multSeg * bodySeg) / 60.0, 1.0e-9,
+                std::ceil(120 * multSeg * bodySeg / realmSeg) / 60.0, 1.0e-9,
                 "first segment takes the waystation's minutes");
             check(segSession.state().roadSegmentToTown == "cloudstep_market" &&
                     segSession.state().roadSegmentTraveledMinutes == 120,
@@ -3324,6 +3423,7 @@ int main() {
             terra::app::GameSession animalSession(data, fixture.items, fixture.balance);
             animalSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 9981));
+            animalSession.state().autoResolveFights = true;
             animalSession.state().currentLocationId = "green_river_forest";
             terra::core::Command huntStag;
             huntStag.type = terra::core::CommandType::LookForTarget;
@@ -3733,6 +3833,7 @@ int main() {
             terra::app::GameSession ecoSession(data, fixture.items, fixture.balance);
             ecoSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 10021));
+            ecoSession.state().autoResolveFights = true;
             ecoSession.character().cultivation.realmId = data.realms().back().id;
             ecoSession.character().cultivation.currentQi = 100000.0;
             ecoSession.character().cultivation.maximumQi = 100000.0;
@@ -3924,6 +4025,7 @@ int main() {
             terra::app::GameSession partSession(data, fixture.items, fixture.balance);
             partSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 10051));
+            partSession.state().autoResolveFights = true;
             partSession.character().cultivation.realmId = data.realms().back().id;
             partSession.character().cultivation.currentQi = 100000.0;
             partSession.character().cultivation.maximumQi = 100000.0;
@@ -3969,11 +4071,13 @@ int main() {
                         partSession.character(), terra::core::ActivityKind::Gather,
                         "azure_spirit_spring|spirit_pearl", 2, error))
                     break;
-                for (int hour = 0; hour < 2; ++hour)
-                    partSession.activities().advanceHour(partSession.character(),
-                        partSession.state().activity, 3.0, 1.0);
-                pearlFound =
-                    partSession.character().inventory.stackFor("spirit_pearl") != nullptr;
+                for (int hour = 0; hour < 2; ++hour) {
+                    const auto step = partSession.activities().advanceHour(
+                        partSession.character(), partSession.state().activity, 3.0, 1.0);
+                    for (const auto& yield : step.gathered)
+                        if (yield.itemId == "spirit_pearl" && yield.quantity > 0)
+                            pearlFound = true;
+                }
                 partSession.state().activity = {};
             }
             check(pearlFound, "spirit pearls can be dug at the spring");
@@ -4052,11 +4156,12 @@ int main() {
                         preserveSession.character(), terra::core::ActivityKind::Gather,
                         "green_river_forest|mushroom", 24, error)) {
                     for (int hour = 0; hour < 24 && !mushroomFound; ++hour) {
-                        preserveSession.activities().advanceHour(
+                        const auto step = preserveSession.activities().advanceHour(
                             preserveSession.character(), preserveSession.state().activity,
                             0.35, 1.0);
-                        mushroomFound = preserveSession.character().inventory
-                            .stackFor("mushroom") != nullptr;
+                        for (const auto& yield : step.gathered)
+                            if (yield.itemId == "mushroom" && yield.quantity > 0)
+                                mushroomFound = true;
                     }
                 }
                 preserveSession.state().activity = {};
@@ -4431,6 +4536,11 @@ int main() {
             terra::core::Command marry;
             marry.type = terra::core::CommandType::MarryNpc;
             marry.targetId = spouseCandidate;
+            check(!familySession.execute(marry).success,
+                "marriage requires courtship and favor first");
+            familySession.state().npcFavor[spouseCandidate] = 30;
+            for (auto& npc : familySession.state().world.npcs)
+                if (npc.persistentId == spouseCandidate) npc.courtship = 3;
             check(familySession.execute(marry).success &&
                     familySession.character().spouseId == spouseCandidate &&
                     !familySession.character().familyId.empty(),
@@ -4521,6 +4631,7 @@ int main() {
             terra::app::GameSession npcInteraction(data, fixture.items, fixture.balance);
             npcInteraction.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 16001));
+            npcInteraction.state().autoResolveFights = true;
             std::string merchantId;
             for (const auto& npc : npcInteraction.state().world.npcs)
                 if (npc.settlementId == "green_river_town" && npc.alive) {
@@ -4583,6 +4694,22 @@ int main() {
             }
             check(sawPills && sawGold,
                 "named npc drops their full inventory including coin");
+            check(npcInteraction.state().witnessPursuit.active,
+                "a witnessed killing starts a witness pursuit");
+            {
+                std::string pursuitMessage;
+                check(npcInteraction.abandonWitnesses(pursuitMessage),
+                    "witnesses can be let go: " + pursuitMessage);
+                check(npcInteraction.state().townPulse["green_river_town"].playerBounty > 0,
+                    "escaped witnesses post a capture order");
+                const int bounty =
+                    npcInteraction.state().townPulse["green_river_town"].playerBounty;
+                npcInteraction.character().goldCoins += bounty;
+                std::string payMessage;
+                check(npcInteraction.payBounty(payMessage) &&
+                        npcInteraction.state().townPulse["green_river_town"].playerBounty == 0,
+                    "a capture order can be paid off: " + payMessage);
+            }
             // Background npc: standard deterministic traveler loot.
             terra::core::Npc backgroundNpc;
             backgroundNpc.persistentId = "born_test_bg";
@@ -4786,8 +4913,9 @@ int main() {
             terra::core::Command hopStop;
             hopStop.type = terra::core::CommandType::TravelToLocation;
             hopStop.targetId = "way_green_river_town_cloudstep_market_1";
-            check(geoSession.execute(hopStop).success &&
-                    geoSession.state().transit.active,
+            // At this realm the leg is fast enough to resolve instantly, so the
+            // journey may already be over rather than in transit.
+            check(geoSession.execute(hopStop).success,
                 "travelers set out between waystation stops");
             finishTransit(geoSession);
             check(geoSession.state().currentLocationId ==
@@ -4895,6 +5023,7 @@ int main() {
             terra::app::GameSession lockSession(data, fixture.items, fixture.balance);
             lockSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 20003));
+            lockSession.state().autoResolveFights = true;
             lockSession.character().cultivation.realmId = data.realms().back().id;
             lockSession.character().cultivation.currentQi = 100000.0;
             lockSession.character().cultivation.maximumQi = 100000.0;
@@ -5121,6 +5250,7 @@ int main() {
             terra::app::GameSession roadSession(data, fixture.items, fixture.balance);
             roadSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 23003));
+            roadSession.state().autoResolveFights = true;
             roadSession.character().cultivation.realmId = data.realms().back().id;
             roadSession.character().cultivation.currentQi = 100000.0;
             roadSession.character().cultivation.maximumQi = 100000.0;
@@ -5381,6 +5511,7 @@ int main() {
             terra::app::GameSession grudgeSession(data, fixture.items, fixture.balance);
             grudgeSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 26002));
+            grudgeSession.state().autoResolveFights = true;
             grudgeSession.character().cultivation.realmId = data.realms().back().id;
             grudgeSession.character().cultivation.currentQi = 100000.0;
             grudgeSession.character().cultivation.maximumQi = 100000.0;
@@ -5598,8 +5729,8 @@ int main() {
                 check(grinding.intent == "work" && satiated.intent != "work",
                     "wealth satiation shifts rich merchants off grinding");
             }
-            check(terra::systems::SaveManager::SchemaVersion == 37,
-                "save schema advanced to 37 for purchase counters");
+            check(terra::systems::SaveManager::SchemaVersion >= 37,
+                "save schema covers purchase counters");
         }
 
         // Field tools: generated rods/lanterns/knives, fishing penalty, lantern
@@ -5616,13 +5747,7 @@ int main() {
                     fixture.items.items().contains("gen_lantern_t2_spirit_1") &&
                     fixture.items.items().contains("gen_butchery_knife_t1_field_1"),
                 "fishing rods, lanterns and butchery knives generated");
-            const auto fishCount = [](terra::app::GameSession& session) {
-                int total = 0;
-                for (const auto& stack : session.character().inventory.stacks)
-                    if (stack.itemId == "fresh_fish") total += stack.quantity;
-                return total;
-            };
-            const auto runFishing = [&data, &fixture, &generator, &fishCount,
+            const auto runFishing = [&data, &fixture, &generator,
                                      &addItemToCharacter](
                     bool withRod) {
                 terra::app::GameSession session(data, fixture.items, fixture.balance);
@@ -5641,10 +5766,14 @@ int main() {
                     session.character(), terra::core::ActivityKind::Gather,
                     "green_river_riverbank|fresh_fish", 6, error),
                     "fishing activity starts: " + error);
-                for (int hour = 0; hour < 6; ++hour)
-                    session.activities().advanceHour(session.character(),
-                        session.state().activity, 0.2, 1.0);
-                return fishCount(session);
+                int caught = 0;
+                for (int hour = 0; hour < 6; ++hour) {
+                    const auto step = session.activities().advanceHour(
+                        session.character(), session.state().activity, 0.2, 1.0);
+                    for (const auto& yield : step.gathered)
+                        if (yield.itemId == "fresh_fish") caught += yield.quantity;
+                }
+                return caught;
             };
             check(runFishing(true) > runFishing(false),
                 "a proper rod outfishes bare hands");
@@ -6185,11 +6314,14 @@ int main() {
 
         // Posted pay multipliers flow into job payouts.
         terra::systems::ActivityEngine pulseJobs(data, fixture.items, fixture.balance);
-        const auto runHaulingHour = [&pulseJobs, &generator, &data](
+        // One worker template, copied per run, so the pay comparison is not
+        // at the mercy of the shared generator sequence.
+        auto haulingWorker = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7204);
+        haulingWorker.attributes["strength"].value = 5.0;
+        const auto runHaulingHour = [&pulseJobs, &haulingWorker](
                 double payMultiplier) {
-            auto worker = generator.generate("human", "common_human",
-                data.backgrounds().front().id, 7204);
-            worker.attributes["strength"].value = 5.0;
+            auto worker = haulingWorker;
             terra::core::ActivityState job;
             std::string error;
             if (!pulseJobs.start(job, worker, terra::core::ActivityKind::Activity,
@@ -10407,6 +10539,228 @@ int main() {
         const auto crafted = crafting.evaluate(craftRequest);
         check(crafted.valid && crafted.item.currency == terra::core::Currency::SpiritStones,
             "crafted output inherits its schematic currency");
+
+        // Living Towns: chronicle cap/persistence, favor tiers, errands.
+        {
+            terra::app::GameSession livingSession(data, fixture.items, fixture.balance);
+            livingSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 31001));
+            for (int i = 0; i < 200; ++i)
+                livingSession.recordChronicle("test", "entry " + std::to_string(i));
+            check(livingSession.state().chronicle.size() ==
+                    static_cast<std::size_t>(fixture.balance.social.chronicleCap),
+                "chronicle stays bounded");
+            check(livingSession.favorTier("nobody") == 0,
+                "unknown people are strangers");
+            check(!livingSession.state().world.npcs.empty(), "townsfolk exist");
+            const std::string npcId =
+                livingSession.state().world.npcs.front().persistentId;
+            livingSession.state().npcFavor[npcId] =
+                fixture.balance.social.favorTiers.front();
+            check(livingSession.favorTier(npcId) == 1,
+                "favor crosses into the first tier");
+
+            auto& npc = livingSession.state().world.npcs.front();
+            npc.request.active = true;
+            npc.request.kind = "errand";
+            npc.request.text = "Help me for an hour.";
+            npc.request.rewardFavor = 5;
+            npc.request.rewardGold = 7;
+            std::string requestMessage;
+            check(livingSession.acceptNpcRequest(npcId, requestMessage),
+                "an errand can be accepted: " + requestMessage);
+            const int favorBefore = livingSession.state().npcFavor[npcId];
+            const int goldBefore = livingSession.character().goldCoins;
+            check(livingSession.fulfillNpcRequest(npcId, requestMessage),
+                "an accepted errand can be completed: " + requestMessage);
+            check(!livingSession.state().world.npcs.front().request.active &&
+                    livingSession.state().npcFavor[npcId] == favorBefore + 5 &&
+                    livingSession.character().goldCoins == goldBefore + 7,
+                "errand pays favor and coin");
+
+            {
+                const std::string letterTo =
+                    livingSession.state().world.npcs.front().persistentId;
+                std::string letterMessage;
+                check(livingSession.sendLetter(letterTo, "news", letterMessage),
+                    "a letter can be sent: " + letterMessage);
+                livingSession.state().world.day =
+                    livingSession.state().letters.front().deliverDay;
+                terra::core::Command passDay;
+                passDay.type = terra::core::CommandType::AdvanceDay;
+                livingSession.execute(passDay);
+                check(livingSession.state().letters.front().delivered &&
+                        !livingSession.state().letters.front().reply.empty(),
+                    "a letter is answered on the next day");
+            }
+
+            {
+                const std::string refineId = livingSession.character().learnedCombatSkills.empty()
+                    ? std::string{}
+                    : livingSession.character().learnedCombatSkills.front();
+                if (!refineId.empty()) {
+                    const auto resolvedRefine = livingSession.techniques()
+                        .resolveTechnique(livingSession.character(), refineId);
+                    auto& mastery = livingSession.character().techniqueMastery[refineId];
+                    mastery.techniqueId = refineId;
+                    mastery.masteryLevel = resolvedRefine ? resolvedRefine->maxLevel : 10;
+                    mastery.rank = 2;
+                    livingSession.character().spiritStones += 500;
+                    terra::core::Command refine;
+                    refine.type = terra::core::CommandType::RefineTechnique;
+                    refine.targetId = refineId;
+                    const auto refineResult = livingSession.execute(refine);
+                    check(refineResult.success &&
+                            livingSession.character().techniqueMastery[refineId].rank == 3,
+                        "a mastered technique can be refined past rank 2: " +
+                            refineResult.message);
+                }
+            }
+            {
+                auto& festivalPulse = livingSession.state().townPulse["green_river_town"];
+                festivalPulse.activeEventKind = "festival";
+                festivalPulse.eventExpiresDay = livingSession.state().world.day + 1;
+                const std::string festivalKey = "festival:green_river_town@" +
+                    std::to_string(livingSession.state().world.day);
+                terra::core::Command festival;
+                festival.type = terra::core::CommandType::JoinFestival;
+                const auto festivalResult = livingSession.execute(festival);
+                check(festivalResult.success &&
+                        livingSession.state().nodeHarvests[festivalKey] >= 1,
+                    "a festival contest can be played once a day: " +
+                        festivalResult.message);
+            }
+
+            {
+                livingSession.state().currentTownId = "green_river_town";
+                livingSession.character().goldCoins += 10;
+                terra::core::Command openStall;
+                openStall.type = terra::core::CommandType::OpenShop;
+                check(livingSession.execute(openStall).success,
+                    "a market stall can be opened");
+                check(addItemToCharacter(livingSession.character(), "travel_ration", 5),
+                    "rations packed for the stall");
+                terra::core::Command stockStall;
+                stockStall.type = terra::core::CommandType::StockShop;
+                stockStall.targetId = "travel_ration";
+                stockStall.amount = 5.0;
+                check(livingSession.execute(stockStall).success &&
+                        livingSession.state().shop.stock["travel_ration"] == 5,
+                    "goods can be stocked at the stall");
+                terra::core::Command priceStall;
+                priceStall.type = terra::core::CommandType::SetShopPrice;
+                priceStall.targetId = "travel_ration";
+                priceStall.amount = 1.0;
+                check(livingSession.execute(priceStall).success,
+                    "a stall price can be set");
+                const int goldBeforeShop = livingSession.character().goldCoins;
+                for (int day = 0; day < 90 &&
+                        livingSession.character().goldCoins == goldBeforeShop; ++day) {
+                    terra::core::Command passDay;
+                    passDay.type = terra::core::CommandType::AdvanceDay;
+                    livingSession.execute(passDay);
+                }
+                check(livingSession.character().goldCoins > goldBeforeShop,
+                    "the stall eventually sells goods");
+            }
+            {
+                auto& owned = livingSession.state().ownedProperties["green_river_cottage"];
+                owned.propertyId = "green_river_cottage";
+                const int baseCapacity =
+                    livingSession.propertyStorageCapacity("green_river_cottage");
+                const double baseBed =
+                    livingSession.propertyBedQuality("green_river_cottage");
+                owned.facilities.push_back({"storage_warehouse", 0});
+                owned.facilities.push_back({"guest_rooms", 0});
+                check(livingSession.propertyStorageCapacity("green_river_cottage") ==
+                        baseCapacity + 120 &&
+                        livingSession.propertyBedQuality("green_river_cottage") > baseBed,
+                    "ready property facilities improve storage and rest");
+            }
+
+            {
+                livingSession.character().cultivation.realmId = data.realms().back().id;
+                const int legacyBefore = livingSession.character().legacyCount;
+                terra::core::Command ascend;
+                ascend.type = terra::core::CommandType::Ascend;
+                const auto ascendResult = livingSession.execute(ascend);
+                check(ascendResult.success &&
+                        livingSession.character().legacyCount == legacyBefore + 1 &&
+                        livingSession.character().cultivation.realmId ==
+                            data.realms().front().id,
+                    "ascending begins a new cycle with a legacy: " + ascendResult.message);
+            }
+
+            // Chronicle and errand state round-trip.
+            livingSession.state().world.npcs.front().request.active = true;
+            livingSession.state().world.npcs.front().request.text = "A saved errand.";
+            TempDir livingDir("terra_living");
+            livingSession.setSavePath((livingDir.path / "save.json").string());
+            std::string livingSave;
+            check(livingSession.save(livingSave), "living state saves: " + livingSave);
+            terra::app::GameSession livingLoaded(data, fixture.items, fixture.balance);
+            livingLoaded.setSavePath((livingDir.path / "save.json").string());
+            std::string livingLoad;
+            check(livingLoaded.load(livingLoad) &&
+                    livingLoaded.state().chronicle.size() ==
+                        livingSession.state().chronicle.size() &&
+                    livingLoaded.state().world.npcs.front().request.active &&
+                    livingLoaded.state().world.npcs.front().request.text ==
+                        "A saved errand.",
+                "chronicle and errands persist through save/load");
+        }
+
+        // Intent reading: attribute-driven tiers, concealment, context, and
+        // truthful hint text.
+        {
+            terra::core::Character observer;
+            for (const char* id : {"insight", "divine_sense", "dexterity",
+                     "qi_control", "spiritual_essence"})
+                observer.attributes[id].value = 5.0;
+            terra::core::Combatant target;
+            target.dexterity = 5.0;
+            target.speed = 5.0;
+            target.powerRating = 5.0;
+            target.physicalHp = target.maximumPhysicalHp = 100.0;
+            terra::systems::IntentAction action;
+            action.techniqueName = "Basic Punch";
+            action.speed = 1.0;
+            action.qiCost = 2.0;
+            const terra::systems::IntentReadEngine reader(fixture.balance);
+            const auto equalRead = reader.read(observer, target, action);
+            check(equalRead.tier == 2, "an even match reads as a category hint");
+            const auto baseRead = equalRead;
+            for (const char* id : {"insight", "divine_sense", "dexterity",
+                     "qi_control", "spiritual_essence"}) {
+                auto sharpened = observer;
+                sharpened.attributes[id].value = 25.0;
+                check(reader.read(sharpened, target, action).tier >= baseRead.tier,
+                    std::string("raising ") + id + " never lowers the read tier");
+            }
+            auto master = observer;
+            master.attributes["insight"].value = 200.0;
+            check(reader.read(master, target, action).tier == 4,
+                "a vastly sharper observer reads the exact move");
+            terra::core::Combatant hidden = target;
+            hidden.powerRating = 500.0;
+            check(reader.read(observer, hidden, action).tier == 0,
+                "a vastly stronger opponent conceals their intent");
+            terra::core::Combatant wounded = target;
+            wounded.physicalHp = 40.0;
+            check(reader.read(observer, wounded, action).tier >= baseRead.tier,
+                "a wounded opponent is easier to read");
+            check(reader.read(observer, target, action, true, false).tier <=
+                    reader.read(observer, target, action, true, true).tier,
+                "darkness without a light makes intent harder to read");
+            auto fleeingAction = action;
+            fleeingAction.fleeing = true;
+            check(reader.read(observer, target, fleeingAction).tier >= baseRead.tier,
+                "a fleeing opponent is easier to read");
+            const std::string exact = reader.describe(
+                reader.read(master, target, action), action);
+            check(exact.find("Basic Punch") != std::string::npos,
+                "a full read names the technique");
+        }
     }
 
     if (failures == 0) {

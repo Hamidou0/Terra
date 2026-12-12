@@ -366,6 +366,7 @@ void AppShell::drawSettings(app::GameSession& session, UiState& state) {
     ImGui::SetNextItemWidth(160.0f);
     ImGui::Combo("Text scale", &state.textScaleIndex, scales, IM_ARRAYSIZE(scales));
     ImGui::Checkbox("Collapse left rail", &state.railCollapsed);
+    ImGui::Checkbox("Autosave each day", &state.autosaveEnabled);
 
     ImGui::Spacing();
     ImGui::TextUnformatted("Time speed");
@@ -439,7 +440,20 @@ void AppShell::drawToasts(app::GameSession& session) {
 }
 
 void AppShell::end(app::GameSession& session, UiState& state) {
-    (void)state;
+    // Autosave once per world day. A new run resets by going back in time.
+    if (session.hasCharacter() && session.state().world.day < lastAutosaveDay_)
+        lastAutosaveDay_ = -1;
+    if (state.autosaveEnabled && session.hasCharacter() &&
+        !session.state().hardcoreMode && !session.savePath().empty() &&
+        !session.hasPendingBattle() && lastAutosaveDay_ >= 0 &&
+        session.state().world.day != lastAutosaveDay_) {
+        lastAutosaveDay_ = session.state().world.day;
+        std::string message;
+        session.save(message);
+    } else if (lastAutosaveDay_ < 0 && session.hasCharacter()) {
+        // Adopt the current day without writing on load or first entry.
+        lastAutosaveDay_ = session.state().world.day;
+    }
     drawToasts(session);
 }
 

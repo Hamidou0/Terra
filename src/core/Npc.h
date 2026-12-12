@@ -7,6 +7,25 @@
 
 namespace terra::core {
 
+// A small errand an NPC asks of the player. Only named/persistent NPCs carry
+// these. Fulfilment is checked when the player turns it in from the people
+// panel (deliver items, spend an hour helping, spar, or escort).
+struct NpcRequestState {
+    bool active{false};
+    bool accepted{false};
+    std::string id;
+    // deliver, errand, spar, escort
+    std::string kind;
+    std::string itemId;
+    int quantity{0};
+    std::string text;
+    long long offeredDay{0};
+    long long expiresDay{0};
+    int rewardFavor{0};
+    int rewardGold{0};
+    std::string targetNpcId;
+};
+
 struct Npc {
     std::string persistentId;
     Character character;
@@ -45,6 +64,13 @@ struct Npc {
     long long purchasesDay{-1};
     int elapsedDaysInYear{0};
     std::vector<std::string> rememberedEvents;
+    // A pending errand this NPC has asked of the player (Phase 4).
+    NpcRequestState request;
+    // Day of the last successful Charm attempt (one per day).
+    long long lastCharmDay{-1};
+    // Courtship progress toward marriage (0-5) and the last day spent courting.
+    int courtship{0};
+    long long lastCourtDay{-1};
     bool detailedSimulation{false};
     bool alive{true};
 };

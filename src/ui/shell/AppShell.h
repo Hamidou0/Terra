@@ -38,6 +38,7 @@ private:
     UiState* state_{nullptr};
     std::string lastStatus_;
     double statusShownAt_{0.0};
+    long long lastAutosaveDay_{-1};
 };
 
 } // namespace terra::ui

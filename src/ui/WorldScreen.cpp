@@ -257,6 +257,15 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
         ImGui::TextDisabled("Day %lld %02d:%02d (%s) | Age %d | %d townsfolk",
             state.world.day, clockHour, clockMinute, seasonNames[dayOfYear / 90],
             character.age, static_cast<int>(state.world.npcs.size()));
+        const char* phaseName = clockHour < 5 ? "Night" : clockHour < 7 ? "Dawn"
+            : clockHour < 17 ? "Day" : clockHour < 20 ? "Dusk" : "Night";
+        const ImVec4 phaseColor = clockHour < 5 || clockHour >= 20 ? tokens::Gold700
+            : clockHour < 7 || clockHour >= 17 ? tokens::Gold500 : tokens::Success;
+        ImGui::TextColored(phaseColor, "%s", phaseName);
+        ImGui::SameLine();
+        ImGui::TextDisabled("| %s", clockHour >= 22 || clockHour < 6
+            ? "most shops are shuttered"
+            : clockHour < 20 ? "shops keep their hours" : "the streets thin out");
     }
     if (town) ImGui::TextWrapped("%s", town->description.c_str());
     {
@@ -306,6 +315,43 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
         else
             ImGui::TextDisabled("Effect: %s", buff.name.c_str());
     }
+    if (session.hasPendingBattle()) {
+        ImGui::Separator();
+        ImGui::TextColored(tokens::Warning, "A fight is upon you: %s",
+            session.pendingBattle().opponentName.c_str());
+        if (ImGui::Button("Fight yourself")) {
+            session.beginPendingBattleDuel();
+            screen = app::AppScreen::Sparring;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Auto-fight")) session.autoResolvePendingBattle();
+        ImGui::SameLine();
+        bool autoResolve = session.state().autoResolveFights;
+        if (ImGui::Checkbox("Auto-resolve all fights", &autoResolve))
+            session.state().autoResolveFights = autoResolve;
+        ImGui::Separator();
+    }
+    if (session.state().witnessPursuit.active) {
+        ImGui::Separator();
+        ImGui::TextColored(tokens::Cinnabar, "Witnesses are scattering (%d)!",
+            static_cast<int>(session.state().witnessPursuit.fleeingNpcIds.size()));
+        if (ImGui::Button("Pursue witnesses")) {
+            std::string message;
+            session.pursueWitnesses(message);
+            session.setStatus(message);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Let them go")) {
+            std::string message;
+            session.abandonWitnesses(message);
+            session.setStatus(message);
+        }
+        ImGui::Separator();
+    }
+    if (const auto pulseIt = session.state().townPulse.find(session.state().currentTownId);
+        pulseIt != session.state().townPulse.end() && pulseIt->second.playerBounty > 0)
+        ImGui::TextColored(tokens::Cinnabar,
+            "Wanted here: a %d gold order for your capture.", pulseIt->second.playerBounty);
     if (!session.status().empty()) ImGui::TextWrapped("%s", session.status().c_str());
     drawActiveActivity(session);
     ImGui::Separator();
@@ -491,6 +537,11 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     if (selectedBuildingId_.empty() || !findTownBuilding(*town, selectedBuildingId_))
         selectedBuildingId_ = town->buildings.empty() ? "" : town->buildings.front().id;
 
+    ImGui::TextColored(tokens::Gold500, "Today in %s", town->name.c_str());
+    for (const auto& line : session.townDigest(town->id, 4))
+        ImGui::BulletText("%s", line.c_str());
+    ImGui::Separator();
+
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const float height = std::max(120.0f,
         available.y - ImGui::GetTextLineHeightWithSpacing() - 10.0f);
@@ -571,6 +622,96 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         ImGui::EndDisabled();
         disabledTooltip("No beast bounty is available.");
     }
+    if (pulse && pulse->playerBounty > 0) {
+        ImGui::Separator();
+        sectionHeading("Order for your capture");
+        ImGui::TextColored(tokens::Cinnabar,
+            "A %d gold order is posted for you here (until day %lld).",
+            pulse->playerBounty, pulse->bountyUntilDay);
+        if (ImGui::Button("Pay the order")) {
+            std::string message;
+            session.payBounty(message);
+            session.setStatus(message);
+        }
+    }
+    ImGui::Separator();
+    sectionHeading("Your market stall");
+    {
+        auto& shop = session.state().shop;
+        if (!shop.open || shop.townId != town->id) {
+            if (ImGui::Button("Open a stall here (10 gold)")) {
+                core::Command command;
+                command.type = core::CommandType::OpenShop;
+                session.setStatus(session.execute(command).message);
+            }
+            if (shop.open)
+                ImGui::TextDisabled("Your stall is open in %s.", shop.townId.c_str());
+        } else {
+            ImGui::TextDisabled("Open at %s. Lifetime sales: %d gold.",
+                shop.buildingId.c_str(), shop.goldEarned);
+            std::vector<std::string> itemIds;
+            for (const auto& stack : session.character().inventory.stacks) {
+                if (stack.quantity <= 0) continue;
+                if (std::find(itemIds.begin(), itemIds.end(), stack.itemId) == itemIds.end())
+                    itemIds.push_back(stack.itemId);
+            }
+            static int stockIndex = 0;
+            static int stockAmount = 1;
+            if (!itemIds.empty()) {
+                stockIndex = std::clamp(stockIndex, 0,
+                    static_cast<int>(itemIds.size()) - 1);
+                std::vector<std::string> nameStorage;
+                for (const auto& id : itemIds) {
+                    const auto it = session.items().items().find(id);
+                    nameStorage.push_back(it == session.items().items().end()
+                        ? id : it->second.name);
+                }
+                std::vector<const char*> names;
+                for (const auto& name : nameStorage) names.push_back(name.c_str());
+                ImGui::SetNextItemWidth(220.0f);
+                ImGui::Combo("##stall-item", &stockIndex, names.data(),
+                    static_cast<int>(names.size()));
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(70.0f);
+                ImGui::InputInt("##stall-qty", &stockAmount);
+                ImGui::SameLine();
+                if (ImGui::Button("Stock")) {
+                    core::Command command;
+                    command.type = core::CommandType::StockShop;
+                    command.targetId = itemIds[static_cast<std::size_t>(stockIndex)];
+                    command.amount = static_cast<double>(stockAmount);
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Take back")) {
+                    core::Command command;
+                    command.type = core::CommandType::StockShop;
+                    command.targetId = itemIds[static_cast<std::size_t>(stockIndex)];
+                    command.amount = -static_cast<double>(std::abs(stockAmount));
+                    session.setStatus(session.execute(command).message);
+                }
+            } else {
+                ImGui::TextDisabled("You have nothing in your pack to stock.");
+            }
+            for (auto& [itemId, quantity] : shop.stock) {
+                if (quantity <= 0) continue;
+                const auto it = session.items().items().find(itemId);
+                ImGui::Text("%s x%d", it == session.items().items().end()
+                    ? itemId.c_str() : it->second.name.c_str(), quantity);
+                ImGui::SameLine();
+                int price = shop.prices.contains(itemId) ? shop.prices[itemId]
+                    : (it == session.items().items().end() ? 1 : it->second.value);
+                ImGui::SetNextItemWidth(90.0f);
+                if (ImGui::InputInt(("price##" + itemId).c_str(), &price)) {
+                    core::Command command;
+                    command.type = core::CommandType::SetShopPrice;
+                    command.targetId = itemId;
+                    command.amount = static_cast<double>(price);
+                    session.execute(command);
+                }
+            }
+        }
+    }
     ImGui::Separator();
     ImGui::Text("Town notices");
     {
@@ -589,6 +730,14 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                     window.start - dayOfYear);
             else if (dayOfYear <= window.end)
                 ImGui::TextColored(tokens::Success, "%s is on!", window.name);
+        }
+        if (pulse && pulse->activeEventKind == "festival" &&
+            state.world.day <= pulse->eventExpiresDay) {
+            if (ImGui::Button("Join the festival contest (5 gold)")) {
+                core::Command command;
+                command.type = core::CommandType::JoinFestival;
+                session.setStatus(session.execute(command).message);
+            }
         }
     }
     ImGui::Separator();
@@ -1349,217 +1498,264 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
     }
 }
 
+namespace {
+const char* topicLabel(const std::string& id) {
+    if (id == "greeting") return "Greet";
+    if (id == "rumors") return "Rumors";
+    if (id == "news") return "Town news";
+    if (id == "directions") return "Directions";
+    if (id == "person") return "About them";
+    if (id == "about_you") return "About you";
+    if (id == "upto") return "What are you doing?";
+    if (id == "work") return "Work";
+    if (id == "family") return "Family";
+    if (id == "token") return "Teleport token";
+    if (id == "advice") return "Advice";
+    if (id == "factions") return "Factions";
+    return id.c_str();
+}
+} // namespace
+
 void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::TownDefinition& town,
                                   float height) {
     beginPanel("world-town-people", "People here", ImVec2(0.0f, height), true);
     const auto& state = session.state();
+    int shown = 0;
     for (const auto& npc : state.world.npcs) {
         if (npc.settlementId != town.id || !npc.alive) continue;
-        const bool working = npc.currentLocationId == npc.workplaceId;
+        ++shown;
         ImGui::PushID(npc.persistentId.c_str());
-        ImGui::Text("%s - %s", npc.character.name.c_str(), npc.occupation.c_str());
+        ImGui::Text("%s", npc.character.name.c_str());
         ImGui::SameLine();
-        ImGui::TextDisabled("%s", working ? "(working)" : "(away)");
-        if (!npc.drive.empty())
-            ImGui::TextDisabled("Drive: %s%s%s", npc.drive.c_str(),
-                npc.goal.empty() ? "" : " | now: ", npc.goal.c_str());
-        if (!npc.fightingGroup.empty())
-            ImGui::TextDisabled("%s | %s", npc.fightingGroup.c_str(),
-                npc.combatStyleLevels.empty() ? "fighter" : "trainer");
-        if (!npc.dialogue.empty()) ImGui::TextDisabled("\"%s\"", npc.dialogue.c_str());
-
-        if (working && !npc.combatStyleLevels.empty()) {
-            std::vector<std::string> styleNames;
-            for (const auto& [styleId, level] : npc.combatStyleLevels) {
-                const auto* style = session.data().combatStyle(styleId);
-                styleNames.push_back((style ? style->name : styleId) + " " +
-                    std::to_string(level));
+        ImGui::TextDisabled("- %s", npc.occupation.c_str());
+        ImGui::TextDisabled("%s | %s | %s", session.npcPresence(npc).c_str(),
+            session.npcMood(npc).c_str(),
+            session.favorTierName(session.favorTier(npc.persistentId)).c_str());
+        if (!npc.goal.empty()) ImGui::TextDisabled("Now: %s", npc.goal.c_str());
+        if (npc.request.active)
+            ImGui::TextColored(tokens::Gold500, "%s", npc.request.accepted
+                ? "You are helping them with an errand."
+                : "They have an errand to ask of you.");
+        if (ImGui::SmallButton("Speak##open")) {
+            selectedNpcId_ = npc.persistentId;
+            npcDetailOpen_ = true;
+            confirmAttack_ = false;
+            if (conversationNpcId_ != npc.persistentId) {
+                conversationNpcId_ = npc.persistentId;
+                conversationLog_.clear();
             }
-            std::sort(styleNames.begin(), styleNames.end());
-            std::string joined;
-            for (const auto& name : styleNames) {
-                if (!joined.empty()) joined += " / ";
-                joined += name;
-            }
-            ImGui::TextDisabled("Styles: %s", joined.c_str());
-            if (!npc.workplaceId.empty() &&
-                findTownBuilding(town, npc.workplaceId)) {
-                if (ImGui::SmallButton("Open training hall")) {
-                    selectedBuildingId_ = npc.workplaceId;
-                    selectedArenaStyleId_ = npc.combatStyleLevels.begin()->first;
-                }
-            }
-        }
-
-        if (working && !npc.teachingKnowledgeLists.empty()) {
-            for (const auto& listId : npc.teachingKnowledgeLists) {
-                const bool learned = std::find(
-                    state.crafting.knowledge.learnedKnowledgeLists.begin(),
-                    state.crafting.knowledge.learnedKnowledgeLists.end(), listId) !=
-                    state.crafting.knowledge.learnedKnowledgeLists.end();
-                if (learned) continue;
-                const auto* list = session.data().crafting().knowledgeList(listId);
-                if (!list) continue;
-                if (ImGui::SmallButton(("Study " + list->name + "##teach").c_str())) {
-                    std::string message;
-                    session.beginKnowledgeStudy(listId, "", npc.persistentId, message);
-                    session.setStatus(message);
-                }
-            }
-        }
-
-        if (ImGui::SmallButton(("Discover##npc" + npc.persistentId).c_str())) {
-            core::Command command;
-            command.type = core::CommandType::Discover;
-            command.discoverTargetKind = "npc";
-            command.targetId = npc.persistentId;
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
         }
         ImGui::SameLine();
-        ImGui::BeginDisabled(!working);
-        if (ImGui::SmallButton(("Appraise (paid)##npc" + npc.persistentId).c_str())) {
-            core::Command command;
-            command.type = core::CommandType::AppraiseTarget;
-            command.discoverTargetKind = "npc";
-            command.targetId = npc.persistentId;
-            command.actorId = npc.persistentId;
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
-        }
-        ImGui::EndDisabled();
-        disabledTooltip("The keeper is away from their post.");
-
-        // NPC interaction (Phase N): talk topics, gifts, marriage, token
-        // purchase, and lethal violence with full-inventory loot.
-        {
-            static const char* talkTopics[] = {"greeting", "rumors", "directions",
-                "person", "token", "upto"};
-            static int talkIndex = 0;
-            ImGui::SetNextItemWidth(105.0f);
-            ImGui::Combo("##talk-topic", &talkIndex, talkTopics, IM_ARRAYSIZE(talkTopics));
-            ImGui::SameLine();
-            if (ImGui::SmallButton("Talk##npc"))
-                session.setStatus(session.talkToNpc(npc.persistentId, talkTopics[talkIndex]));
-            ImGui::SameLine();
-            if (ImGui::SmallButton("Gift##npc")) {
-                pendingGiftNpcId_ = npc.persistentId;
-                giftPickerOpen_ = true;
-            }
-            if (npc.spouseId.empty() && session.character().spouseId.empty() &&
-                npc.character.age >= 16 && session.character().age >= 16) {
-                ImGui::SameLine();
-                if (ImGui::SmallButton("Marry##npc")) {
-                    core::Command command;
-                    command.type = core::CommandType::MarryNpc;
-                    command.targetId = npc.persistentId;
-                    const auto result = session.execute(command);
-                    session.setStatus(result.message);
-                }
-            }
-            for (const auto& stack : npc.character.inventory.stacks) {
-                if (stack.itemId.rfind("teleport_token", 0) == 0 && stack.quantity > 0) {
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton("Buy token##npc")) {
-                        core::Command command;
-                        command.type = core::CommandType::BuyNpcItem;
-                        command.actorId = npc.persistentId;
-                        command.targetId = stack.itemId;
-                        const auto result = session.execute(command);
-                        session.setStatus(result.message);
-                    }
-                    break;
-                }
-            }
-            ImGui::SameLine();
-            if (ImGui::SmallButton("Attack##npc")) {
-                core::Command command;
-                command.type = core::CommandType::AttackNpc;
-                command.targetId = npc.persistentId;
-                const auto result = session.execute(command);
-                session.setStatus(result.message);
-            }
-            ImGui::SameLine();
-            if (ImGui::SmallButton(("Hire (" +
-                    std::to_string(session.hirePrice(npc.persistentId)) + "g)##npc").c_str())) {
-                core::Command command;
-                command.type = core::CommandType::HireNpc;
-                command.targetId = npc.persistentId;
-                command.amount = static_cast<double>(session.hirePrice(npc.persistentId));
-                const auto result = session.execute(command);
-                session.setStatus(result.message);
-            }
-            ImGui::SameLine();
-            if (ImGui::SmallButton("Ask favor##npc")) {
-                core::Command command;
-                command.type = core::CommandType::AskFavor;
-                command.targetId = npc.persistentId;
-                const auto result = session.execute(command);
-                session.setStatus(result.message);
-            }
-        }
-
-        if (working && !npc.offeredActivityIds.empty()) {
-            for (const auto& activityId : npc.offeredActivityIds) {
-                const auto* activity = findActivity(session.data(), activityId);
-                if (!activity) continue;
-                if (ImGui::SmallButton(("Work: " + activity->name + "##npc").c_str())) {
-                    core::Command command;
-                    command.type = core::CommandType::BeginActivity;
-                    command.activityKind = core::ActivityKind::Activity;
-                    command.targetId = activityId;
-                    command.actorId = npc.persistentId;
-                    command.locationId = town.id;
-                    command.amount = static_cast<double>(activityHours_);
-                    const auto result = session.execute(command);
-                    session.setStatus(result.message);
-                }
-            }
-        }
-        {
-            const auto definition = std::find_if(town.npcs.begin(), town.npcs.end(),
-                [&npc](const registry::TownNpcDefinition& entry) {
-                    return entry.id == npc.persistentId;
-                });
-            if (definition != town.npcs.end()) {
-                const auto favorIt = state.npcFavor.find(npc.persistentId);
-                const int favor = favorIt == state.npcFavor.end() ? 0 : favorIt->second;
-                for (const auto& offer : definition->methodOffers) {
-                    const auto* method = session.data().method(offer.methodId);
-                    if (!method) continue;
-                    const bool known = std::any_of(session.character().cultivation.methods.begin(),
-                        session.character().cultivation.methods.end(),
-                        [&offer](const core::CultivationMethodState& knownMethod) {
-                            return knownMethod.id == offer.methodId;
-                        });
-                    const bool affordable = core::purse(session.character(), offer.currency) >=
-                        offer.price;
-                    const bool unlocked = favor >= offer.minimumFavor;
-                    ImGui::TextDisabled("Teaches: %s (%s, %d %s, favor %d/%d)",
-                        method->name.c_str(), offer.quality.c_str(), offer.price,
-                        core::currencyName(offer.currency), favor, offer.minimumFavor);
-                    ImGui::BeginDisabled(!working || known || !unlocked || !affordable);
-                    if (ImGui::SmallButton(("Learn##offer" + offer.methodId).c_str())) {
-                        core::Command command;
-                        command.type = core::CommandType::LearnMethod;
-                        command.targetId = offer.methodId;
-                        command.actorId = npc.persistentId;
-                        command.locationId = town.id;
-                        const auto result = session.execute(command);
-                        session.setStatus(result.message);
-                    }
-                    ImGui::EndDisabled();
-                    disabledTooltip("Already known, locked, or unaffordable, or the teacher is away.");
-                    if (!unlocked)
-                        ImGui::TextDisabled("Needs more favor with %s.", npc.character.name.c_str());
-                }
-            }
+        if (ImGui::SmallButton("Gift##open")) {
+            pendingGiftNpcId_ = npc.persistentId;
+            giftPickerOpen_ = true;
         }
         ImGui::Separator();
         ImGui::PopID();
     }
+    if (shown == 0) ImGui::TextDisabled("No one is about.");
     endPanel();
     drawGiftPicker(session);
+    drawNpcDetail(session);
+}
+
+void WorldScreen::appendConversation(app::GameSession& session, const std::string& topic,
+                                     const std::string& subjectId) {
+    if (conversationNpcId_.empty()) return;
+    const core::Npc* npc = session.findNpc(conversationNpcId_);
+    const std::string name = npc ? npc->character.name : "Them";
+    conversationLog_.push_back("You: " + std::string(topicLabel(topic)));
+    conversationLog_.push_back(name + ": " + session.talkToNpc(
+        conversationNpcId_, topic, subjectId));
+    if (conversationLog_.size() > 60)
+        conversationLog_.erase(conversationLog_.begin(),
+            conversationLog_.begin() + 20);
+}
+
+void WorldScreen::drawNpcDetail(app::GameSession& session) {
+    if (!npcDetailOpen_) return;
+    const core::Npc* npc = session.findNpc(selectedNpcId_);
+    if (npc == nullptr || !npc->alive) {
+        npcDetailOpen_ = false;
+        return;
+    }
+    if (!beginModal("Conversation##npc-detail", npcDetailOpen_, ImVec2(860.0f, 640.0f)))
+        return;
+    const std::string npcId = npc->persistentId;
+    const int favor = [&session, &npcId] {
+        const auto it = session.state().npcFavor.find(npcId);
+        return it == session.state().npcFavor.end() ? 0 : it->second;
+    }();
+    const int tier = session.favorTier(npcId);
+    ImGui::TextColored(tokens::Gold500, "%s", npc->character.name.c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("- %s | %s | %s", npc->occupation.c_str(),
+        session.npcPresence(*npc).c_str(), session.npcMood(*npc).c_str());
+    ImGui::TextDisabled("Drive: %s | Favor: %d (%s)", npc->drive.c_str(), favor,
+        session.favorTierName(tier).c_str());
+    ImGui::ProgressBar(std::clamp(static_cast<float>(favor) / 100.0f, 0.0f, 1.0f),
+        ImVec2(-1.0f, 6.0f));
+    ImGui::TextDisabled("Courtship: %d / 5", npc->courtship);
+    {
+        std::string schedule = "Day:";
+        for (const auto& [start, end] : session.npcScheduleBlocks(*npc)) {
+            const bool work = end > start && start == npc->workStartHour &&
+                end == npc->workEndHour;
+            schedule += " " + std::to_string(start) + "-" + std::to_string(end) +
+                (work ? " work" : " rest");
+        }
+        ImGui::TextDisabled("%s", schedule.c_str());
+    }
+    for (const auto& rel : npc->character.society.relationships) {
+        if (rel.otherCharacterId != "player") continue;
+        ImGui::TextDisabled("They know you as: %s", rel.namedState.c_str());
+        for (const auto& event : rel.rememberedEvents)
+            ImGui::BulletText("%s", event.c_str());
+        break;
+    }
+    if (!npc->rememberedEvents.empty()) {
+        ImGui::TextDisabled("Their memories of you:");
+        for (auto it = npc->rememberedEvents.rbegin(); it != npc->rememberedEvents.rend(); ++it)
+            ImGui::BulletText("%s", it->c_str());
+    }
+    if (npc->request.active) {
+        ImGui::Separator();
+        ImGui::TextColored(tokens::Gold500, "Errand");
+        ImGui::TextWrapped("%s", npc->request.text.c_str());
+        if (!npc->request.accepted) {
+            if (ImGui::Button("Accept")) {
+                std::string message;
+                session.acceptNpcRequest(npcId, message);
+                session.setStatus(message);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Decline")) {
+                std::string message;
+                session.declineNpcRequest(npcId, message);
+                session.setStatus(message);
+            }
+        } else if (ImGui::Button(npc->request.kind == "deliver"
+                       ? "Turn in items" : "Spend an hour helping")) {
+            std::string message;
+            session.fulfillNpcRequest(npcId, message);
+            session.setStatus(message);
+        }
+    }
+    ImGui::Separator();
+    if (ImGui::Button("Gift")) {
+        pendingGiftNpcId_ = npcId;
+        giftPickerOpen_ = true;
+        // Close the detail so the gift modal is not stacked inside it.
+        npcDetailOpen_ = false;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Read mood")) {
+        std::string message;
+        session.readNpcMood(npcId, message);
+        session.setStatus(message);
+        conversationLog_.push_back("You: Read mood");
+        conversationLog_.push_back(npc->character.name + ": " + message);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Charm")) {
+        std::string message;
+        session.charmNpc(npcId, message);
+        session.setStatus(message);
+        conversationLog_.push_back("You: Charm");
+        conversationLog_.push_back(npc->character.name + ": " + message);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Hire")) {
+        core::Command command;
+        command.type = core::CommandType::HireNpc;
+        command.targetId = npcId;
+        command.amount = static_cast<double>(session.hirePrice(npcId));
+        session.setStatus(session.execute(command).message);
+    }
+    if (npc->spouseId.empty() && session.character().spouseId.empty() &&
+        npc->character.age >= 16 && session.character().age >= 16) {
+        ImGui::SameLine();
+        if (ImGui::Button("Court (1h)")) {
+            std::string message;
+            session.courtNpc(npcId, message);
+            session.setStatus(message);
+        }
+        ImGui::SameLine();
+        const bool marriageReady = tier >= 2 && npc->courtship >= 3;
+        ImGui::BeginDisabled(!marriageReady);
+        if (ImGui::Button("Marry")) {
+            core::Command command;
+            command.type = core::CommandType::MarryNpc;
+            command.targetId = npcId;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+        disabledTooltip("Needs Friendly favor and courtship 3.");
+    }
+    for (const auto& stack : npc->character.inventory.stacks) {
+        if (stack.itemId.rfind("teleport_token", 0) != 0 || stack.quantity <= 0) continue;
+        ImGui::SameLine();
+        if (ImGui::Button("Buy token")) {
+            core::Command command;
+            command.type = core::CommandType::BuyNpcItem;
+            command.actorId = npcId;
+            command.targetId = stack.itemId;
+            session.setStatus(session.execute(command).message);
+        }
+        break;
+    }
+    ImGui::SameLine();
+    if (!confirmAttack_) {
+        if (ImGui::Button("Attack...")) confirmAttack_ = true;
+    } else {
+        ImGui::TextColored(tokens::Cinnabar,
+            "Attack %s? This may kill them, raise notoriety, and turn their kin hostile.",
+            npc->character.name.c_str());
+        ImGui::TextDisabled("%d other people are in town and may witness this.",
+            std::max(0, session.witnessCount() - 1));
+        if (ImGui::Button("Confirm attack")) {
+            core::Command command;
+            command.type = core::CommandType::AttackNpc;
+            command.targetId = npcId;
+            session.setStatus(session.execute(command).message);
+            confirmAttack_ = false;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) confirmAttack_ = false;
+    }
+    ImGui::Separator();
+    ImGui::Text("Conversation");
+    for (const auto& topic : session.availableTalkTopics(npcId)) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton(topicLabel(topic))) appendConversation(session, topic);
+    }
+    {
+        std::vector<const core::Npc*> others;
+        for (const auto& other : session.state().world.npcs)
+            if (other.alive && other.persistentId != npcId &&
+                other.settlementId == session.state().currentTownId)
+                others.push_back(&other);
+        if (!others.empty()) {
+            aboutPersonIndex_ = std::clamp(aboutPersonIndex_, 0,
+                static_cast<int>(others.size()) - 1);
+            std::vector<const char*> names;
+            for (const auto* other : others) names.push_back(other->character.name.c_str());
+            ImGui::SetNextItemWidth(240.0f);
+            ImGui::Combo("##about-person", &aboutPersonIndex_, names.data(),
+                static_cast<int>(names.size()));
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Ask about them"))
+                appendConversation(session, "about_someone",
+                    others[static_cast<std::size_t>(aboutPersonIndex_)]->persistentId);
+        }
+    }
+    ImGui::BeginChild("npc-transcript", ImVec2(0.0f, 180.0f), ImGuiChildFlags_Borders,
+        ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    if (conversationLog_.empty())
+        ImGui::TextDisabled("Say something to %s.", npc->character.name.c_str());
+    for (const auto& line : conversationLog_) ImGui::TextWrapped("%s", line.c_str());
+    ImGui::EndChild();
+    endModal();
 }
 
 void WorldScreen::drawGiftPicker(app::GameSession& session) {
@@ -2713,6 +2909,8 @@ void WorldScreen::drawHiddenSites(app::GameSession& session) {
             else if (room.kind == "chest") roomText = "A chest waits here.";
             else if (room.kind == "shrine") roomText = "A quiet shrine hums faintly.";
             else if (room.kind == "lore") roomText = "Inscriptions cover the walls.";
+            else if (room.kind == "trap") roomText = "The floor looks too even here.";
+            else if (room.kind == "puzzle") roomText = "A sealed cache bears shifting marks.";
             ImGui::TextWrapped("%s%s", roomText, room.cleared ? " (dealt with)" : "");
             const auto siteAction = [&session](const char* action, const char* label) {
                 if (ImGui::Button(label)) {
@@ -2743,6 +2941,10 @@ void WorldScreen::drawHiddenSites(app::GameSession& session) {
                     siteAction("read", "Read inscriptions");
                 else if (room.kind == "shrine")
                     siteAction("rest", "Rest at shrine (2h)");
+                else if (room.kind == "trap")
+                    siteAction("open", "Disarm the trap");
+                else if (room.kind == "puzzle")
+                    siteAction("open", "Study the seal");
             } else if (state.activeRoomIndex < static_cast<int>(site->rooms.size()) - 1) {
                 ImGui::SameLine();
                 if (ImGui::Button("Go deeper")) {
@@ -2881,6 +3083,59 @@ void WorldScreen::drawJournalTab(app::GameSession& session) {
         ImGui::BulletText("%s", definition ? definition->name.c_str() : questId.c_str());
     }
     if (!anyCompleted) ImGui::TextDisabled("Nothing completed yet.");
+
+    sectionHeader("Letters");
+    {
+        static int letterNpcIndex = 0;
+        static int letterTopicIndex = 0;
+        static const char* letterTopics[] = {"greeting", "news", "favor", "business"};
+        std::vector<const core::Npc*> correspondents;
+        for (const auto& npc : state.world.npcs)
+            if (npc.alive) correspondents.push_back(&npc);
+        if (correspondents.empty()) {
+            ImGui::TextDisabled("There is no one to write to.");
+        } else {
+            letterNpcIndex = std::clamp(letterNpcIndex, 0,
+                static_cast<int>(correspondents.size()) - 1);
+            std::vector<const char*> names;
+            for (const auto* npc : correspondents) names.push_back(npc->character.name.c_str());
+            ImGui::SetNextItemWidth(220.0f);
+            ImGui::Combo("##letter-npc", &letterNpcIndex, names.data(),
+                static_cast<int>(names.size()));
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(130.0f);
+            ImGui::Combo("##letter-topic", &letterTopicIndex, letterTopics,
+                IM_ARRAYSIZE(letterTopics));
+            ImGui::SameLine();
+            if (ImGui::Button("Send letter")) {
+                std::string message;
+                session.sendLetter(
+                    correspondents[static_cast<std::size_t>(letterNpcIndex)]->persistentId,
+                    letterTopics[letterTopicIndex], message);
+                session.setStatus(message);
+            }
+        }
+        int unread = 0;
+        for (std::size_t index = 0; index < state.letters.size(); ++index) {
+            const auto& letter = state.letters[index];
+            if (!letter.delivered) {
+                ImGui::TextDisabled("To %s: awaiting reply (day %lld).",
+                    letter.npcName.c_str(), letter.deliverDay);
+                continue;
+            }
+            if (!letter.read) ++unread;
+            ImGui::PushID(letter.id.c_str());
+            if (ImGui::CollapsingHeader(("Reply from " + letter.npcName).c_str())) {
+                session.state().letters[index].read = true;
+                ImGui::TextWrapped("%s", letter.reply.c_str());
+            }
+            ImGui::PopID();
+        }
+        if (state.letters.empty())
+            ImGui::TextDisabled("No letters yet.");
+        else if (unread > 0)
+            ImGui::TextColored(tokens::Gold500, "%d unread repl(ies).", unread);
+    }
     endPanel();
 }
 

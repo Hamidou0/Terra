@@ -119,7 +119,12 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
 
 void GameSession::recordEvent(core::DomainEventType type, const std::string& message) {
     events_.push_back({state_.world.day, type, message});
-    if (type == core::DomainEventType::World) ++unreadWorldEvents_;
+    if (type == core::DomainEventType::World) {
+        ++unreadWorldEvents_;
+        // Mirror world happenings into the persisted chronicle so the town
+        // digest survives the transient event log.
+        recordChronicle("world", message, 1);
+    }
     if (events_.size() > 200) events_.erase(events_.begin(), events_.begin() + 50);
 }
 
@@ -1287,11 +1292,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (command.activityKind == core::ActivityKind::Sleep) {
                 state_.activity.sleepRecoveryMultiplier =
                     balance_.needs.outdoorSleepRecoveryMultiplier;
-                if (state_.ownedProperties.contains(command.buildingId)) {
-                    const auto* property = data_.property(command.buildingId);
+                if (state_.ownedProperties.contains(command.buildingId))
                     state_.activity.sleepRecoveryMultiplier =
-                        property ? property->bedQuality : 1.0;
-                }
+                        propertyBedQuality(command.buildingId);
             }
             if (command.activityKind == core::ActivityKind::Activity)
                 state_.activity.payMultiplier = townPulseEngine_.jobPayMultiplier(
@@ -1380,8 +1383,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 if (state_.activity.kind != core::ActivityKind::Sleep &&
                     maybeBeginSleepDeprivationNap(1.0)) {
                     advanceHours(quantum, false);
-                    activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity(),
-                        currentElementalFactor());
+                    const auto napStep = activityEngine_.advanceHour(character(),
+                        state_.activity, currentAmbientDensity(), currentElementalFactor());
+                    for (const auto& yield : napStep.gathered)
+                        addGatheredLoot(yield.itemId, yield.quantity, "Gathered resources");
                     lastMessage = "Sleep deprivation forced a one-hour nap.";
                     ++advanced;
                     state_.activity.lastMessage = lastMessage;
@@ -1408,6 +1413,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     state_.activity.active = false;
                     return result;
                 }
+                for (const auto& yield : step.gathered)
+                    addGatheredLoot(yield.itemId, yield.quantity, "Gathered resources");
                 lastMessage = step.message;
                 ++advanced;
                 if (activityKind == core::ActivityKind::Gather)
@@ -1574,6 +1581,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "One of you is already married.";
                 return result;
             }
+            if (favorTier(npcIt->persistentId) < 2 || npcIt->courtship < 3) {
+                result.message = "You and " + npcIt->character.name +
+                    " are not close enough to marry. Court them first (favor " +
+                    favorTierName(favorTier(npcIt->persistentId)) + ", courtship " +
+                    std::to_string(npcIt->courtship) + "/3).";
+                return result;
+            }
             character().spouseId = npcIt->persistentId;
             npcIt->spouseId = "player";
             if (character().familyId.empty())
@@ -1632,54 +1646,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const std::string victimName = npcIt->character.name;
-            const bool named = npcIt->persistentId.rfind("born_", 0) != 0;
             core::Character opponent = npcIt->character;
+            if (!state_.autoResolveFights) {
+                queuePendingBattle(opponent, "npc", "", command.targetId);
+                result.success = true;
+                result.message = "You square up against " + victimName +
+                    ". Choose to fight yourself or auto-resolve.";
+                return result;
+            }
             int rounds = 0;
             const bool won = runAutoBout(opponent, rounds);
-            if (won) {
-                npcIt->alive = false;
-                // Kin remember (Phase M2): grudges form around the killing.
-                {
-                    const std::string kinIds[] = {npcIt->spouseId, npcIt->fatherId,
-                        npcIt->motherId};
-                    for (const auto& kinId : kinIds) {
-                        if (kinId.empty() || kinId == "player") continue;
-                        for (auto& kin : state_.world.npcs) {
-                            if (kin.persistentId != kinId || !kin.alive) continue;
-                            state_.npcFavor[kinId] -= 20;
-                            systems::SocietyEngine::recordRelationshipEvent(
-                                kin.character.society, "player", "hostile",
-                                victimName + " was killed by you");
-                        }
-                    }
-                }
-                if (npcIt->spouseId == "player") character().spouseId.clear();
-                else if (!npcIt->spouseId.empty()) {
-                    for (auto& other : state_.world.npcs)
-                        if (other.persistentId == npcIt->spouseId) other.spouseId.clear();
-                }
-                if (named) awardNpcInventoryPile(*npcIt);
-                else awardBackgroundLootPile(*npcIt);
-                character().notoriety += named ? 40 : 15;
-                result.success = true;
-                result.message = victimName + " is dead. Notoriety rises; their "
-                    "possessions await in a loot pile.";
-            } else {
-                core::Injury injury;
-                injury.id = "npc_fight_injury_" + std::to_string(state_.world.day) +
-                    "_" + std::to_string(character().injuries.size() + 1);
-                injury.type = "beaten";
-                injury.anatomyNode = "torso";
-                injury.severity = core::InjurySeverity::Minor;
-                injury.healingHoursRemaining = balance_.injury.minorHealingHours;
-                injury.totalHealingHours = balance_.injury.minorHealingHours;
-                injury.description = "Beaten by " + victimName + ".";
-                character().injuries.push_back(std::move(injury));
-                const int goldLoss = std::max(0, character().goldCoins / 10);
-                if (goldLoss > 0) core::pay(character(), {goldLoss, core::Currency::Gold});
-                result.message = victimName + " beats you down and takes " +
-                    std::to_string(goldLoss) + " gold.";
-            }
+            result.success = won;
+            result.message = applyNpcAttackOutcome(command.targetId, won);
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -1987,6 +1965,203 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Culled a " + speciesName + "; took " +
                 meatIt->second.name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::JoinFestival: {
+            const auto pulseIt = state_.townPulse.find(state_.currentTownId);
+            if (pulseIt == state_.townPulse.end() ||
+                pulseIt->second.activeEventKind != "festival" ||
+                state_.world.day > pulseIt->second.eventExpiresDay) {
+                result.message = "No festival is being held here.";
+                return result;
+            }
+            const std::string key = "festival:" + state_.currentTownId + "@" +
+                std::to_string(state_.world.day);
+            if (state_.nodeHarvests[key] >= 1) {
+                result.message = "You have had your fill of the festival today.";
+                return result;
+            }
+            const core::CurrencyAmount fee{5, core::Currency::Gold};
+            if (!core::pay(character(), fee)) {
+                result.message = "The festival games cost " +
+                    core::formatCurrency(fee) + ".";
+                return result;
+            }
+            state_.nodeHarvests[key] = 1;
+            const double skill = std::max({effectiveAttribute(character(), "dexterity"),
+                effectiveAttribute(character(), "strength"),
+                effectiveAttribute(character(), "insight")});
+            const double difficulty = 6.0 + static_cast<double>(state_.world.day % 5);
+            advanceHours(2.0);
+            if (skill + rng_.nextDouble() * 3.0 >= difficulty) {
+                character().goldCoins += 40;
+                character().fame += 1;
+                result.success = true;
+                result.message =
+                    "You win the festival contest! Prize: 40 gold and local fame.";
+            } else {
+                character().goldCoins += 5;
+                result.success = true;
+                result.message =
+                    "You lose the contest but enjoy the stalls (5 gold consolation).";
+            }
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::RefineTechnique: {
+            const auto resolved = techniqueProgression_.resolveTechnique(character(),
+                command.targetId);
+            if (!resolved) {
+                result.message = "There is no such technique to refine.";
+                return result;
+            }
+            auto masteryIt = character().techniqueMastery.find(resolved->id);
+            if (masteryIt == character().techniqueMastery.end()) {
+                result.message = "You have not learned " + resolved->name + ".";
+                return result;
+            }
+            auto& mastery = masteryIt->second;
+            if (mastery.masteryLevel < resolved->maxLevel) {
+                result.message = "Reach maximum mastery of " + resolved->name +
+                    " before refining it.";
+                return result;
+            }
+            if (mastery.rank >= balance_.technique.maxRankFromRefinement) {
+                result.message = resolved->name + " is already at its refined limit (rank " +
+                    std::to_string(mastery.rank) + ").";
+                return result;
+            }
+            const int cost = balance_.technique.refinementSpiritStoneCostPerRank *
+                std::max(1, mastery.rank);
+            if (character().spiritStones < cost) {
+                result.message = "Refinement costs " + std::to_string(cost) +
+                    " spirit stones.";
+                return result;
+            }
+            character().spiritStones -= cost;
+            ++mastery.rank;
+            result.success = true;
+            result.message = resolved->name + " refined to rank " +
+                std::to_string(mastery.rank) + " (-" + std::to_string(cost) +
+                " spirit stones).";
+            recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
+        case core::CommandType::OpenShop: {
+            const auto* town = townEngine_.town(state_.currentTownId);
+            const registry::TownBuildingDefinition* market = nullptr;
+            if (town) {
+                for (const auto& building : town->buildings) {
+                    if (building.serviceType != "market" &&
+                        building.serviceType != "general_store" &&
+                        building.serviceType != "spirit_market") continue;
+                    market = &building;
+                    break;
+                }
+            }
+            if (!market) {
+                result.message = "You need a market town to keep a stall.";
+                return result;
+            }
+            auto& shop = state_.shop;
+            if (shop.open && shop.townId != state_.currentTownId) {
+                result.message = "Your stall is already open in " + shop.townId + ".";
+                return result;
+            }
+            if (!shop.open) {
+                if (!core::pay(character(), {10, core::Currency::Gold})) {
+                    result.message = "A stall license costs 10 gold.";
+                    return result;
+                }
+                shop.open = true;
+                shop.townId = state_.currentTownId;
+                shop.buildingId = market->id;
+            }
+            result.success = true;
+            result.message = "Your stall is open at " + market->name + ".";
+            return result;
+        }
+        case core::CommandType::StockShop: {
+            auto& shop = state_.shop;
+            if (!shop.open || shop.townId != state_.currentTownId) {
+                result.message = "Open your stall here first.";
+                return result;
+            }
+            const int amount = static_cast<int>(std::lround(command.amount));
+            const auto itemIt = items_.items().find(command.targetId);
+            if (itemIt == items_.items().end() || amount == 0) {
+                result.message = "Choose an item and amount.";
+                return result;
+            }
+            if (amount > 0) {
+                if (!character().inventory.remove(command.targetId, amount,
+                        itemIt->second.weight)) {
+                    result.message = "You do not have that many.";
+                    return result;
+                }
+                shop.stock[command.targetId] += amount;
+                if (!shop.prices.contains(command.targetId))
+                    shop.prices[command.targetId] = itemIt->second.value;
+                result.message = "Stocked " + std::to_string(amount) + "x " +
+                    itemIt->second.name + ".";
+            } else {
+                const int wanted = std::min(-amount, shop.stock[command.targetId]);
+                if (wanted <= 0) {
+                    result.message = "None of that is in the stall.";
+                    return result;
+                }
+                if (!character().inventory.add(itemIt->second, wanted)) {
+                    result.message = "Your pack cannot hold them.";
+                    return result;
+                }
+                shop.stock[command.targetId] -= wanted;
+                result.message = "Took back " + std::to_string(wanted) + "x " +
+                    itemIt->second.name + ".";
+            }
+            result.success = true;
+            return result;
+        }
+        case core::CommandType::SetShopPrice: {
+            auto& shop = state_.shop;
+            if (!shop.stock.contains(command.targetId) || shop.stock[command.targetId] <= 0) {
+                result.message = "Stock that item first.";
+                return result;
+            }
+            const int price = std::max(1, static_cast<int>(std::lround(command.amount)));
+            shop.prices[command.targetId] = price;
+            result.success = true;
+            result.message = "Price set to " + std::to_string(price) + ".";
+            return result;
+        }
+        case core::CommandType::Ascend: {
+            const auto& realms = data_.realms();
+            if (realms.empty() ||
+                character().cultivation.realmId != realms.back().id) {
+                result.message = "Only a cultivator at the final realm can ascend.";
+                return result;
+            }
+            ++character().legacyCount;
+            auto& cultivation = character().cultivation;
+            cultivation.realmId = realms.front().id;
+            cultivation.realmStage = 0;
+            cultivation.realmRank = 0;
+            cultivation.currentQi =
+                std::max(1.0, balance_.character.startingMaximumQiMinimum);
+            cultivation.maximumQi =
+                std::max(1.0, balance_.character.startingMaximumQiMinimum);
+            cultivation.qiExperience = 0.0;
+            cultivation.breakthroughProgress = 0.0;
+            cultivation.lastBreakthroughQiCost =
+                balance_.cultivation.startingBreakthroughQiCost;
+            cultivation.breakthroughDifficulty = 0.0;
+            for (auto& method : cultivation.methods) method.activelyCultivated = false;
+            character().spiritStones += 100 * character().legacyCount;
+            result.success = true;
+            result.message =
+                "You step beyond the mortal ladder and begin again, carrying " +
+                std::to_string(character().legacyCount) +
+                " ascension(s). Your cultivation gains quicken. The cycle begins anew.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -2350,6 +2525,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                                 static_cast<unsigned>(systems::LootEngine::seedFor(
                                     "roadwait|patrol", state_.world.day,
                                     static_cast<unsigned>(hour)) & 0xffffffffull));
+                            if (!state_.autoResolveFights) {
+                                queuePendingBattle(patrol, "patrol",
+                                    patrolProfile->lootTableId);
+                                result.success = true;
+                                result.message = message +
+                                    " A patrol confronts you. Choose to fight yourself or auto-resolve.";
+                                return result;
+                            }
                             int patrolRounds = 0;
                             const bool patrolWon = runAutoBout(patrol, patrolRounds);
                             if (patrolWon) {
@@ -2384,11 +2567,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     if (std::uniform_real_distribution<double>(0.0, 1.0)(ambientRng) < 0.08) {
                         const double what =
                             std::uniform_real_distribution<double>(0.0, 1.0)(ambientRng);
-                        if (what < 0.4) {
+                        if (what < 0.3) {
                             character().needs.hunger =
                                 std::max(0.0, character().needs.hunger - 10.0);
                             message += " A passing traveler shares food and road news.";
-                        } else if (what < 0.7) {
+                        } else if (what < 0.55) {
                             if (const auto* tmpl = pickSiteTemplate("",
                                     townTierIndex(state_.currentTownId), false,
                                     static_cast<unsigned>(ambientRng() & 0xffffffffull))) {
@@ -2398,9 +2581,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                                     message += " A traveler describes a hidden place nearby: " +
                                         tmpl->name + ".";
                             }
-                        } else {
+                        } else if (what < 0.75) {
                             message += " A farmer's cart gives you a lift partway along the road.";
                             advanceHours(0.5);
+                        } else if (what < 0.9) {
+                            const auto rationIt = items_.items().find("travel_ration");
+                            if (rationIt != items_.items().end() &&
+                                character().inventory.add(rationIt->second, 1))
+                                message += " A peddler presses a travel ration into your hands.";
+                            else
+                                message += " A peddler passes by, hawking dry goods.";
+                        } else {
+                            character().needs.physicalFatigue =
+                                std::min(100.0, character().needs.physicalFatigue + 8.0);
+                            message += " You rest a while at a roadside shrine.";
                         }
                         continue;
                     }
@@ -2429,6 +2623,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     static_cast<unsigned>(systems::LootEngine::seedFor(
                         "roadwait|fight", state_.world.day,
                         static_cast<unsigned>(hour)) & 0xffffffffull));
+                if (!state_.autoResolveFights) {
+                    queuePendingBattle(opponent, beast ? "beast" : "bandit",
+                        profile->lootTableId);
+                    result.success = true;
+                    result.message = "A fight begins with " + opponent.name +
+                        ". Choose to fight yourself or auto-resolve.";
+                    return result;
+                }
                 int rounds = 0;
                 const bool won = runAutoBout(opponent, rounds);
                 if (won) {
@@ -2523,6 +2725,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     "ambush|fight|" + target, state_.world.day,
                     static_cast<unsigned>(static_cast<long long>(state_.hoursIntoDay)) &
                         0xffffffffull)));
+            if (!state_.autoResolveFights) {
+                queuePendingBattle(opponent, target, profile->lootTableId);
+                result.success = true;
+                result.message = "You close in on " + opponent.name +
+                    ". Choose to fight yourself or auto-resolve.";
+                return result;
+            }
             int rounds = 0;
             const bool won = runAutoBout(opponent, rounds);
             if (won) {
@@ -2707,6 +2916,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         (void)attrId;
                         attr.value *= aggressionScale;
                     }
+                    if (!state_.autoResolveFights) {
+                        queuePendingBattle(opponent, "pack", profile->lootTableId);
+                        pendingBattle_.packRemaining = packSize - i;
+                        pendingBattle_.enemyProfileId = profile->id;
+                        pendingBattle_.severity = tierWanted;
+                        result.success = true;
+                        result.message = "A pack of " + animal->name +
+                            " closes in. Choose to fight yourself or auto-resolve.";
+                        recordEvent(core::DomainEventType::World, result.message);
+                        return result;
+                    }
                     int rounds = 0;
                     if (!runAutoBout(opponent, rounds)) {
                         lost = true;
@@ -2849,6 +3069,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 static_cast<unsigned>(systems::LootEngine::seedFor(
                     "lookfor|" + location->id + "|" + kind, state_.world.day,
                     static_cast<unsigned>(attempts + 7)) & 0xffffffffull));
+            if (!state_.autoResolveFights) {
+                queuePendingBattle(opponent, kind, profile->lootTableId);
+                result.success = true;
+                result.message = "A fight begins with " + opponent.name +
+                    ". Choose to fight yourself or auto-resolve.";
+                return result;
+            }
             int rounds = 0;
             const bool won = runAutoBout(opponent, rounds);
             if (won) {
@@ -3057,6 +3284,52 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 recordEvent(core::DomainEventType::World, result.message);
                 return result;
             }
+            if (room.kind == "trap" && command.targetId == "open") {
+                const double score = core::effectiveAttributeValue(character(), "dexterity") +
+                    utilityEngine_.level(character(), "stealth") * 2.0;
+                const double difficulty = 4.0 + (state_.activeRoomIndex + 1) * 3.0;
+                room.cleared = true;
+                advanceHours(1.0);
+                if (score >= difficulty) {
+                    utilityEngine_.award(character(), "stealth", 2.0);
+                    result.success = true;
+                    result.message = "You spot the tripwire and disarm the trap.";
+                } else {
+                    core::Injury injury;
+                    injury.id = "site_trap";
+                    injury.type = "site_trap";
+                    injury.anatomyNode = "torso";
+                    injury.severity = core::InjurySeverity::Minor;
+                    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+                    injury.totalHealingHours = balance_.injury.minorHealingHours;
+                    injury.description = "Caught by a hidden mechanism.";
+                    character().injuries.push_back(std::move(injury));
+                    result.success = true;
+                    result.message =
+                        "A hidden mechanism bites you as you cross. You stagger through, hurt.";
+                }
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (room.kind == "puzzle" && command.targetId == "open") {
+                const double score = core::effectiveAttributeValue(character(), "insight") +
+                    core::effectiveAttributeValue(character(), "divine_sense");
+                const double difficulty = 8.0 + (state_.activeRoomIndex + 1) * 3.0;
+                if (score < difficulty) {
+                    result.message =
+                        "The marks shift when you look away. More Insight is needed.";
+                    return result;
+                }
+                room.cleared = true;
+                advanceHours(1.0);
+                awardLootPile(room.lootTableId, "Sealed cache", "chest");
+                result.success = true;
+                result.message = state_.pendingLoot.active
+                    ? "You trace the pattern and the seal opens. Loot awaits."
+                    : "You trace the pattern and the seal opens on an empty cache.";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
             // Locked chests (Phase H doors): force, blast, or slip silently.
             bool doorBlastSinged = false;
             bool doorOpened = false;
@@ -3148,6 +3421,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     (void)attrId;
                     attr.value *= 1.25;
                 }
+            }
+            if (!state_.autoResolveFights) {
+                queuePendingBattle(opponent, "site", profile->lootTableId);
+                pendingBattle_.siteId = site->instanceId;
+                pendingBattle_.roomIndex = state_.activeRoomIndex;
+                pendingBattle_.darkPenalty = darkPenalty;
+                result.success = true;
+                result.message = "A guardian bars the way. Choose to fight yourself or auto-resolve.";
+                return result;
             }
             int rounds = 0;
             const bool won = runAutoBout(opponent, rounds);
@@ -3461,9 +3743,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     season == 2 ? 1.0 : 1.5;
                 plot.soilQuality = std::clamp(0.8 + currentAmbientDensity() * 0.15 +
                     rng_.nextDouble() * 0.3, 0.5, 1.5);
+                // Realm speed shortens growth, floored at one day.
                 const long long growth = std::max(1LL,
                     static_cast<long long>(std::ceil(
-                        rule->days * seasonFactor / plot.soilQuality)));
+                        rule->days * seasonFactor / plot.soilQuality /
+                        systems::realmSpeedMultiplier(character(), data_))));
                 plot.cropItemId = rule->crop;
                 plot.seedItemId = rule->seed;
                 plot.plantedDay = state_.world.day;
@@ -3499,17 +3783,23 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const double ambient = currentAmbientDensity();
-            const int yield = 2 + plot.tendCount / 2 + (ambient >= 2.0 ? 2 : ambient >= 1.0 ? 1 : 0);
+            const int baseYield = std::max(1,
+                2 + plot.tendCount / 2 + (ambient >= 2.0 ? 2 : ambient >= 1.0 ? 1 : 0));
             const auto cropIt = items_.items().find(plot.cropItemId);
-            if (cropIt == items_.items().end() ||
-                !character().inventory.add(cropIt->second, std::max(1, yield))) {
-                result.message = "The pack cannot hold the harvest.";
+            if (cropIt == items_.items().end()) {
+                result.message = "The crop is unknown.";
                 return result;
             }
-            result.success = true;
-            result.message = "Harvested " + std::to_string(std::max(1, yield)) + "x " +
-                cropIt->second.name + ".";
+            // Realm speed multiplies the harvest, clamped int-safe.
+            constexpr int kMaximumNaturalYield = 1'000'000'000;
+            const int yield = std::max(1, static_cast<int>(std::min(
+                std::floor(baseYield * systems::realmSpeedMultiplier(character(), data_)),
+                static_cast<double>(kMaximumNaturalYield))));
             state_.farmPlots.erase(command.buildingId);
+            addGatheredLoot(cropIt->first, yield, "Farm harvest");
+            result.success = true;
+            result.message = "Harvested " + std::to_string(yield) + "x " +
+                cropIt->second.name + "; the haul awaits in your loot pile.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -4049,6 +4339,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 opponentCharacter = generator().generate("human", "common_human",
                     data_.backgrounds().front().id,
                     static_cast<unsigned>(state_.world.day + 77));
+            if (!state_.autoResolveFights) {
+                queuePendingBattle(opponentCharacter, "tournament", "");
+                pendingBattle_.npcId = arena->npcId;
+                pendingBattle_.highTier = cultivatorTier;
+                result.success = true;
+                result.message = "The tournament bout with " + opponentCharacter.name +
+                    " is set. Choose to fight yourself or auto-resolve.";
+                return result;
+            }
             int rounds = 0;
             const bool won = runAutoBout(opponentCharacter, rounds);
             advanceHours(2.0);
@@ -4205,15 +4504,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const auto herbIt = items_.items().find("ember_herb");
-            if (herbIt == items_.items().end() ||
-                !character().inventory.add(herbIt->second, 2)) {
-                result.message = "The pack cannot hold the harvest.";
+            if (herbIt == items_.items().end()) {
+                result.message = "The garden has nothing to give.";
                 return result;
             }
+            constexpr int kMaximumNaturalYield = 1'000'000'000;
+            const int yield = std::max(1, static_cast<int>(std::min(
+                std::floor(2.0 * systems::realmSpeedMultiplier(character(), data_)),
+                static_cast<double>(kMaximumNaturalYield))));
             state_.nodeHarvests[key] = 1;
             advanceHours(1.0);
+            addGatheredLoot(herbIt->first, yield, "Garden harvest");
             result.success = true;
-            result.message = "Gathered 2x Ember Herb from the garden.";
+            result.message = "Gathered " + std::to_string(yield) +
+                "x Ember Herb from the garden; the haul awaits in your loot pile.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -4267,15 +4571,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Unknown item.";
                 return result;
             }
-            if (const auto* propertyDef = data_.property(command.actorId);
-                propertyDef && propertyDef->storageCapacity > 0) {
+            if (const int capacity = propertyStorageCapacity(command.actorId); capacity > 0) {
                 int storedUnits = 0;
                 if (const auto storageIt = state_.propertyStorage.find(command.actorId);
                     storageIt != state_.propertyStorage.end())
                     for (const auto& entry : storageIt->second) storedUnits += entry.quantity;
-                if (storedUnits >= propertyDef->storageCapacity) {
-                    result.message = "Storage is full (" +
-                        std::to_string(propertyDef->storageCapacity) + ").";
+                if (storedUnits >= capacity) {
+                    result.message = "Storage is full (" + std::to_string(capacity) + ").";
                     return result;
                 }
             }
@@ -4408,6 +4710,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const bool seen = std::find(state_.observedTechniques.begin(),
                 state_.observedTechniques.end(), resolved->id) !=
                 state_.observedTechniques.end();
+            if (!seen && !state_.encounteredTechniques.contains(resolved->id)) {
+                result.message = "You have never seen " + resolved->name +
+                    " used or taught. Watch it in combat or find a teacher first.";
+                return result;
+            }
+            noteEncounteredTechnique(resolved->id, "observed");
             advanceHours(2.0);
             if (!seen) {
                 state_.observedTechniques.push_back(resolved->id);
@@ -5372,6 +5680,33 @@ void GameSession::advanceDay() {
     }
     for (const auto& message : townPulseEngine_.advanceDay(state_))
         recordEvent(core::DomainEventType::World, message);
+    for (auto& [townId, pulse] : state_.townPulse) {
+        (void)townId;
+        if (pulse.playerBounty > 0 && state_.world.day > pulse.bountyUntilDay) {
+            pulse.playerBounty = 0;
+            pulse.bountyUntilDay = 0;
+        }
+    }
+    rollNpcRequests();
+    deliverLetters();
+    runPlayerShop();
+    // A small deterministic slice of town life each day, kept as flavour.
+    {
+        static const char* vignettes[] = {
+            "Children race past the well, shrieking.",
+            "A merchant argues prices with a farmer.",
+            "Crows gather over the east fields.",
+            "Someone practices a blade behind the tavern.",
+            "A drunk is helped home by two friends.",
+            "Laundry snaps in the wind between houses.",
+            "A dog follows the guard patrol, uninvited.",
+            "Two elders trade news on a shaded bench."
+        };
+        const unsigned seed = static_cast<unsigned>(systems::LootEngine::seedFor(
+            "vignette|" + state_.currentTownId, state_.world.day, 0));
+        recordChronicle("life",
+            vignettes[seed % (sizeof(vignettes) / sizeof(vignettes[0]))], 0);
+    }
     // Epidemic days can sicken the player where they stand.
     if (const auto pulseIt = state_.townPulse.find(state_.currentTownId);
         pulseIt != state_.townPulse.end() && pulseIt->second.activeEventKind == "epidemic" &&
@@ -5700,7 +6035,299 @@ bool GameSession::handleLethalDeath(const std::string& cause) {
     return false;
 }
 
+std::string GameSession::applyNpcAttackOutcome(const std::string& npcId, bool won) {
+    auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+    if (npcIt == state_.world.npcs.end()) return "They are gone.";
+    const std::string victimName = npcIt->character.name;
+    const bool named = npcIt->persistentId.rfind("born_", 0) != 0;
+    if (won) {
+        npcIt->alive = false;
+        {
+            const std::string kinIds[] = {npcIt->spouseId, npcIt->fatherId,
+                npcIt->motherId};
+            for (const auto& kinId : kinIds) {
+                if (kinId.empty() || kinId == "player") continue;
+                for (auto& kin : state_.world.npcs) {
+                    if (kin.persistentId != kinId || !kin.alive) continue;
+                    state_.npcFavor[kinId] -= 20;
+                    systems::SocietyEngine::recordRelationshipEvent(
+                        kin.character.society, "player", "hostile",
+                        victimName + " was killed by you");
+                }
+            }
+        }
+        if (npcIt->spouseId == "player") character().spouseId.clear();
+        else if (!npcIt->spouseId.empty()) {
+            for (auto& other : state_.world.npcs)
+                if (other.persistentId == npcIt->spouseId) other.spouseId.clear();
+        }
+        if (named) awardNpcInventoryPile(*npcIt);
+        else awardBackgroundLootPile(*npcIt);
+        character().notoriety += named ? 40 : 15;
+        // Witnesses: a public killing turns the town against you, and those
+        // who saw it scatter. Pursuit decides whether the alarm is raised.
+        int witnesses = 0;
+        state_.witnessPursuit = {};
+        for (auto& witness : state_.world.npcs) {
+            if (!witness.alive || witness.persistentId == npcId) continue;
+            if (witness.settlementId != state_.currentTownId) continue;
+            ++witnesses;
+            state_.npcFavor[witness.persistentId] -= 10;
+            systems::SocietyEngine::recordRelationshipEvent(witness.character.society,
+                "player", "witnessed", "Saw you kill " + victimName);
+            rememberNpcEvent(witness.persistentId, "saw you kill " + victimName);
+            state_.witnessPursuit.fleeingNpcIds.push_back(witness.persistentId);
+        }
+        if (witnesses > 0) {
+            state_.witnessPursuit.active = true;
+            state_.witnessPursuit.townId = state_.currentTownId;
+            state_.witnessPursuit.day = state_.world.day;
+            character().notoriety += std::min(30, witnesses * 3);
+            recordChronicle("danger", std::to_string(witnesses) +
+                " witness(es) saw the killing in town and scatter.", 2);
+            return victimName + " is dead. " + std::to_string(witnesses) +
+                " witness(es) scatter - pursue them before they raise the alarm.";
+        }
+        return victimName + " is dead. Notoriety rises; their possessions await "
+            "in a loot pile.";
+    }
+    core::Injury injury;
+    injury.id = "npc_fight_injury_" + std::to_string(state_.world.day) + "_" +
+        std::to_string(character().injuries.size() + 1);
+    injury.type = "beaten";
+    injury.anatomyNode = "torso";
+    injury.severity = core::InjurySeverity::Minor;
+    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+    injury.totalHealingHours = balance_.injury.minorHealingHours;
+    injury.description = "Beaten by " + victimName + ".";
+    character().injuries.push_back(std::move(injury));
+    const int goldLoss = std::max(0, character().goldCoins / 10);
+    if (goldLoss > 0) core::pay(character(), {goldLoss, core::Currency::Gold});
+    return victimName + " beats you down and takes " + std::to_string(goldLoss) + " gold.";
+}
+
+void GameSession::queuePendingBattle(core::Character opponent, const std::string& kind,
+                                     const std::string& profileId,
+                                     const std::string& npcId) {
+    pendingBattle_ = {};
+    pendingBattle_.active = true;
+    pendingBattle_.opponentName = opponent.name;
+    pendingBattle_.opponent = std::move(opponent);
+    pendingBattle_.kind = kind;
+    pendingBattle_.profileId = profileId;
+    pendingBattle_.townId = state_.currentTownId;
+    pendingBattle_.npcId = npcId;
+    if (const auto pulseIt = state_.townPulse.find(state_.currentTownId);
+        pulseIt != state_.townPulse.end())
+        pendingBattle_.severity = std::max(1, pulseIt->second.eventSeverity);
+}
+
+void GameSession::beginPendingBattleDuel() {
+    if (!pendingBattle_.active) return;
+    sparringSetup_ = {};
+    sparringSetup_.valid = true;
+    sparringSetup_.duel = true;
+    // Unique signature so the sparring screen re-initializes for each duel.
+    sparringSetup_.trainerId = "duel_" + std::to_string(++duelSerial_);
+    sparringSetup_.trainerName = pendingBattle_.opponentName;
+    sparringSetup_.aiTier = core::CombatAITier::Trained;
+}
+
+void GameSession::autoResolvePendingBattle() {
+    if (!pendingBattle_.active) return;
+    core::Character opponent = pendingBattle_.opponent;
+    int rounds = 0;
+    const bool won = runAutoBout(opponent, rounds);
+    resolvePendingBattle(won, rounds);
+}
+
+void GameSession::resolvePendingBattle(bool won, int rounds) {
+    (void)rounds;
+    if (!pendingBattle_.active) return;
+    const std::string kind = pendingBattle_.kind;
+    const std::string profileId = pendingBattle_.profileId;
+    const std::string opponentName = pendingBattle_.opponentName;
+    const std::string townId = pendingBattle_.townId.empty()
+        ? state_.currentTownId : pendingBattle_.townId;
+    const std::string npcId = pendingBattle_.npcId;
+    const std::string siteId = pendingBattle_.siteId;
+    const int roomIndex = pendingBattle_.roomIndex;
+    const bool darkPenalty = pendingBattle_.darkPenalty;
+    const bool highTier = pendingBattle_.highTier;
+    const int packRemaining = pendingBattle_.packRemaining;
+    const std::string enemyProfileId = pendingBattle_.enemyProfileId;
+    const int severity = pendingBattle_.severity;
+    pendingBattle_ = {};
+    if (kind == "npc") {
+        recordEvent(core::DomainEventType::World,
+            applyNpcAttackOutcome(npcId, won));
+        return;
+    }
+    if (kind == "pack") {
+        if (won) {
+            awardLootPile(profileId, opponentName, "beast");
+            const int remaining = packRemaining - 1;
+            const auto* enemyProfile = data_.enemy(enemyProfileId);
+            if (remaining > 0 && enemyProfile != nullptr) {
+                auto next = makeProfileEnemy(*enemyProfile, severity,
+                    static_cast<unsigned>(systems::LootEngine::seedFor(
+                        "pack|" + enemyProfileId, state_.world.day, remaining) &
+                        0xffffffffull));
+                queuePendingBattle(next, "pack", profileId);
+                pendingBattle_.packRemaining = remaining;
+                pendingBattle_.enemyProfileId = enemyProfileId;
+                pendingBattle_.severity = severity;
+                recordEvent(core::DomainEventType::World,
+                    "Another of the pack closes in - " + std::to_string(remaining) +
+                    " left.");
+                return;
+            }
+            recordEvent(core::DomainEventType::World, "The pack is driven off.");
+            return;
+        }
+        core::Injury injury;
+        injury.id = "hunt_injury";
+        injury.type = "hunt_injury";
+        injury.anatomyNode = "torso";
+        injury.severity = core::InjurySeverity::Minor;
+        injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+        injury.totalHealingHours = balance_.injury.minorHealingHours;
+        injury.description = "Hurt hunting " + opponentName + ".";
+        character().injuries.push_back(std::move(injury));
+        recordEvent(core::DomainEventType::World,
+            "The " + opponentName + " drives you off, wounded.");
+        return;
+    }
+    if (kind == "site") {
+        advanceHours(1.0);
+        auto siteIt = std::find_if(state_.discoveredSites.begin(),
+            state_.discoveredSites.end(),
+            [&siteId](const core::DiscoveredSiteState& entry) {
+                return entry.instanceId == siteId;
+            });
+        if (siteIt == state_.discoveredSites.end() ||
+            roomIndex < 0 || roomIndex >= static_cast<int>(siteIt->rooms.size()))
+            return;
+        auto& room = siteIt->rooms[static_cast<std::size_t>(roomIndex)];
+        if (won) {
+            room.cleared = true;
+            const std::string lootTable =
+                room.kind == "guardian" && !room.lootTableId.empty()
+                    ? room.lootTableId : profileId;
+            awardLootPile(lootTable, opponentName, "guardian");
+            std::string message = "You clear the chamber of " + opponentName + ".";
+            if (room.kind == "guardian") {
+                character().fame += 2;
+                siteIt->clearedDay = state_.world.day;
+                questEngine_.recordSiteClear(state_, siteIt->templateId);
+                message += " The site is cleared.";
+            }
+            if (darkPenalty) message += " Fighting blind in the dark made it harder.";
+            recordEvent(core::DomainEventType::World, message);
+        } else {
+            core::Injury injury;
+            injury.id = "site_bout";
+            injury.type = "site_bout";
+            injury.anatomyNode = "torso";
+            injury.severity = core::InjurySeverity::Minor;
+            injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+            injury.totalHealingHours = balance_.injury.minorHealingHours;
+            injury.description = "Hurt clearing a hidden site.";
+            character().injuries.push_back(std::move(injury));
+            state_.activeSiteId.clear();
+            recordEvent(core::DomainEventType::World,
+                "Driven back by " + opponentName + ". You retreat, wounded.");
+        }
+        return;
+    }
+    if (kind == "tournament") {
+        advanceHours(2.0);
+        if (won) {
+            const core::CurrencyAmount prize = highTier
+                ? core::CurrencyAmount{25, core::Currency::SpiritStones}
+                : core::CurrencyAmount{200, core::Currency::Gold};
+            core::credit(character(), prize);
+            if (!npcId.empty())
+                state_.npcFavor[npcId] += balance_.town.favorPerLesson * 5;
+            for (auto& [styleId, style] : character().combatStyles) {
+                (void)styleId;
+                style.experience += 15.0;
+            }
+            character().fame += 3;
+            questEngine_.recordTournamentWin(state_);
+            recordEvent(core::DomainEventType::Training,
+                "Tournament victory against " + opponentName + "! Prize: " +
+                    core::formatCurrency(prize) + ".");
+        } else {
+            core::Injury injury;
+            injury.id = "tournament_bout";
+            injury.type = "tournament_bout";
+            injury.anatomyNode = "torso";
+            injury.severity = core::InjurySeverity::Minor;
+            injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+            injury.totalHealingHours = balance_.injury.minorHealingHours;
+            injury.description = "Bruised in the tournament bout.";
+            character().injuries.push_back(std::move(injury));
+            recordEvent(core::DomainEventType::Training,
+                "Tournament defeat against " + opponentName + ". Entry fee lost.");
+        }
+        return;
+    }
+    const bool beast = kind == "beast";
+    const bool deer = kind == "deer";
+    if (won) {
+        if (kind == "bandit") {
+            character().fame += 2;
+            applyBanditSuppression(townId);
+        } else if (beast) {
+            character().fame += 1;
+            state_.townPulse[townId].pendingBeastBounties += 1;
+        } else if (deer) {
+            state_.townPulse[townId].deerSuppressedUntilDay =
+                state_.world.day + std::max(1, balance_.town.banditSuppressionDays);
+        } else if (kind == "patrol") {
+            character().notoriety += 3;
+            character().fame = std::max(0, character().fame - 2);
+            auto& pulse = state_.townPulse[townId];
+            pulse.activeEventKind = "bandits";
+            pulse.eventSeverity = std::min(3, std::max(1, pulse.eventSeverity) + 1);
+            pulse.eventExpiresDay = std::max(pulse.eventExpiresDay, state_.world.day + 3);
+        } else {
+            character().notoriety += 2;
+            character().fame = std::max(0, character().fame - 2);
+        }
+        if (!profileId.empty())
+            awardLootPile(profileId, opponentName, beast || deer ? "beast" : kind);
+        recordEvent(core::DomainEventType::World,
+            "You win the fight against " + opponentName + ".");
+        return;
+    }
+    core::Injury injury;
+    injury.id = "encounter_injury_" + std::to_string(state_.world.day) + "_" +
+        std::to_string(character().injuries.size() + 1);
+    injury.type = "encounter_injury";
+    injury.anatomyNode = "torso";
+    injury.severity = core::InjurySeverity::Minor;
+    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+    injury.totalHealingHours = balance_.injury.minorHealingHours;
+    injury.description = "Hurt fighting " + opponentName + ".";
+    character().injuries.push_back(std::move(injury));
+    if (!beast && !deer) {
+        const int goldLoss = std::max(0, character().goldCoins / 10);
+        if (goldLoss > 0) core::pay(character(), {goldLoss, core::Currency::Gold});
+        character().notoriety += 1;
+        recordEvent(core::DomainEventType::World,
+            opponentName + " beats you and takes " + std::to_string(goldLoss) + " gold.");
+    } else {
+        recordEvent(core::DomainEventType::World,
+            opponentName + " mauls you before you scramble away.");
+    }
+}
+
 bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
+    for (const auto& skillId : opponentCharacter.learnedCombatSkills)
+        noteEncounteredTechnique(skillId, "seen in combat");
     core::Character playerCopy = character();
     auto playerCombatant = derived_.makeCombatant(playerCopy, playerCopy.name);
     auto opponentCombatant = derived_.makeCombatant(opponentCharacter, opponentCharacter.name);
@@ -5935,6 +6562,24 @@ core::Character GameSession::makeProfileEnemy(
         }
     }
     return enemy;
+}
+
+void GameSession::addGatheredLoot(const std::string& itemId, int quantity,
+                                  const std::string& sourceName) {
+    if (quantity <= 0 || itemId.empty()) return;
+    if (!state_.pendingLoot.active) {
+        state_.pendingLoot.active = true;
+        state_.pendingLoot.sourceName = sourceName;
+        state_.pendingLoot.sourceKind = "gathered";
+        state_.pendingLoot.townId = state_.currentTownId;
+    }
+    state_.pendingLoot.expiresDay = std::max(state_.pendingLoot.expiresDay,
+        state_.world.day + 2);
+    core::LootEntry entry;
+    entry.entryId = "gather" + std::to_string(lootSaltCounter_++);
+    entry.itemId = itemId;
+    entry.quantity = quantity;
+    state_.pendingLoot.entries.push_back(std::move(entry));
 }
 
 void GameSession::awardLootPile(const std::string& tableId, const std::string& sourceName,
@@ -6174,7 +6819,579 @@ const core::Npc* GameSession::findNpc(const std::string& npcId) const {
     return nullptr;
 }
 
-std::string GameSession::talkToNpc(const std::string& npcId, const std::string& topic) const {
+void GameSession::recordChronicle(const std::string& category, const std::string& text,
+                                  int importance, const std::string& townId) {
+    if (text.empty()) return;
+    core::ChronicleEntry entry;
+    entry.day = state_.world.day;
+    entry.hour = static_cast<int>(state_.hoursIntoDay);
+    entry.townId = townId.empty() ? state_.currentTownId : townId;
+    entry.category = category;
+    entry.text = text;
+    entry.importance = importance;
+    state_.chronicle.push_back(std::move(entry));
+    const int cap = std::max(1, balance_.social.chronicleCap);
+    if (static_cast<int>(state_.chronicle.size()) > cap)
+        state_.chronicle.erase(state_.chronicle.begin(),
+            state_.chronicle.begin() +
+                (state_.chronicle.size() - static_cast<std::size_t>(cap)));
+}
+
+std::vector<std::string> GameSession::townDigest(const std::string& townId, int limit) const {
+    std::vector<std::string> lines;
+    const auto* town = townEngine_.town(townId);
+    const std::string townName = town ? town->name : townId;
+    if (const auto pulseIt = state_.townPulse.find(townId);
+        pulseIt != state_.townPulse.end()) {
+        const auto& pulse = pulseIt->second;
+        if (!pulse.activeEventMessage.empty() && pulse.eventExpiresDay >= state_.world.day)
+            lines.push_back(pulse.activeEventMessage);
+        if (!pulse.weatherKind.empty())
+            lines.push_back("Weather: " + pulse.weatherKind +
+                (pulse.banditSuppressedUntilDay >= state_.world.day
+                    ? ", roads quiet" : "") + ".");
+    }
+    for (auto it = state_.chronicle.rbegin();
+         it != state_.chronicle.rend() && static_cast<int>(lines.size()) < limit; ++it) {
+        if (!it->townId.empty() && it->townId != townId) continue;
+        lines.push_back("Day " + std::to_string(it->day) + ": " + it->text);
+    }
+    if (lines.empty()) lines.push_back(townName + " is quiet today.");
+    return lines;
+}
+
+std::string GameSession::npcPresence(const core::Npc& npc) const {
+    if (!npc.alive) return "deceased";
+    if (npc.settlementId != state_.currentTownId)
+        return "away in " + npc.settlementId;
+    const std::string& spot = npc.currentLocationId;
+    if (spot.empty()) return "in town";
+    if (spot == npc.workplaceId) return "at work";
+    if (spot == npc.homeId) return "at home";
+    if (const auto* town = townEngine_.town(npc.settlementId)) {
+        for (const auto& building : town->buildings)
+            if (building.id == spot) return "at " + building.name;
+    }
+    if (const auto* location = data_.location(spot)) return "at " + location->name;
+    return "in town";
+}
+
+std::string GameSession::npcMood(const core::Npc& npc) const {
+    if (!npc.alive) return "Gone";
+    const auto& c = npc.character;
+    if (c.needs.hunger >= 80.0) return "Starving";
+    if (c.needs.hoursAwake > 30.0 || c.needs.physicalFatigue < 15.0) return "Exhausted";
+    if (!c.injuries.empty()) return "Hurt";
+    const auto favorIt = state_.npcFavor.find(npc.persistentId);
+    const int favor = favorIt == state_.npcFavor.end() ? 0 : favorIt->second;
+    if (favor <= -20) return "Hostile";
+    if (favor >= 20) return "Warm";
+    if (npc.goal == "socialize") return "Content";
+    if (npc.goal == "eat") return "Hungry";
+    return "Calm";
+}
+
+std::string GameSession::npcMoodReason(const core::Npc& npc) const {
+    const auto& c = npc.character;
+    if (!npc.alive) return "They are dead.";
+    if (c.needs.hunger >= 80.0) return "Hunger gnaws at them.";
+    if (c.needs.hoursAwake > 30.0 || c.needs.physicalFatigue < 15.0)
+        return "They look worn to the bone.";
+    if (!c.injuries.empty()) return "They favour an old wound.";
+    const auto favorIt = state_.npcFavor.find(npc.persistentId);
+    const int favor = favorIt == state_.npcFavor.end() ? 0 : favorIt->second;
+    if (favor <= -20) return "They plainly distrust you.";
+    if (favor >= 20) return "They are glad to see you.";
+    if (npc.goal == "eat") return "They are looking for a meal.";
+    if (npc.goal == "socialize") return "They are enjoying company.";
+    return "Nothing weighs on them just now.";
+}
+
+int GameSession::favorTier(const std::string& npcId) const {
+    const auto found = state_.npcFavor.find(npcId);
+    const int favor = found == state_.npcFavor.end() ? 0 : found->second;
+    int tier = 0;
+    for (std::size_t i = 0; i < balance_.social.favorTiers.size(); ++i)
+        if (favor >= balance_.social.favorTiers[i]) tier = static_cast<int>(i) + 1;
+    return tier;
+}
+
+std::string GameSession::favorTierName(int tier) const {
+    switch (tier) {
+    case 4: return "Kin";
+    case 3: return "Trusted";
+    case 2: return "Friendly";
+    case 1: return "Acquaintance";
+    default: return "Stranger";
+    }
+}
+
+std::vector<std::pair<int, int>> GameSession::npcScheduleBlocks(const core::Npc& npc) const {
+    std::vector<std::pair<int, int>> blocks;
+    const int start = std::clamp(npc.workStartHour, 0, 24);
+    const int end = std::clamp(npc.workEndHour, 0, 24);
+    if (end > start) {
+        if (start > 0) blocks.push_back({0, start});
+        blocks.push_back({start, end});
+        if (end < 24) blocks.push_back({end, 24});
+    } else {
+        blocks.push_back({0, 24});
+    }
+    return blocks;
+}
+
+int GameSession::witnessCount() const {
+    int count = 0;
+    for (const auto& npc : state_.world.npcs) {
+        if (!npc.alive) continue;
+        if (npc.settlementId != state_.currentTownId) continue;
+        ++count;
+    }
+    return count;
+}
+
+bool GameSession::pursueWitnesses(std::string& message) {
+    if (!state_.witnessPursuit.active) {
+        message = "No witnesses are fleeing.";
+        return false;
+    }
+    auto& pursuit = state_.witnessPursuit;
+    const auto playerCombatant = derived_.makeCombatant(character(), character().name);
+    const double playerSpeed = std::max(1.0, playerCombatant.speed);
+    int caught = 0;
+    int escaped = 0;
+    for (const auto& npcId : pursuit.fleeingNpcIds) {
+        auto witnessIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+        if (witnessIt == state_.world.npcs.end() || !witnessIt->alive) continue;
+        const auto witnessCombatant =
+            derived_.makeCombatant(witnessIt->character, witnessIt->character.name);
+        const double witnessSpeed = std::max(1.0, witnessCombatant.speed);
+        const double chance = std::clamp(
+            0.15 + (playerSpeed - witnessSpeed) / std::max(1.0, witnessSpeed),
+            0.05, 0.95);
+        if (rng_.chance(chance)) {
+            ++caught;
+            state_.npcFavor[npcId] -= 20;
+            systems::SocietyEngine::recordRelationshipEvent(witnessIt->character.society,
+                "player", "terrified", "Caught by you after witnessing a killing");
+        } else {
+            ++escaped;
+            systems::SocietyEngine::recordRelationshipEvent(witnessIt->character.society,
+                "player", "hostile", "You tried to silence them after a killing");
+        }
+    }
+    const std::string townId = pursuit.townId;
+    pursuit = {};
+    if (escaped > 0) {
+        auto& pulse = state_.townPulse[townId];
+        pulse.playerBounty += 50 * escaped;
+        pulse.bountyUntilDay = state_.world.day + 30;
+        character().notoriety += 10 * escaped;
+        recordChronicle("danger", std::to_string(escaped) +
+            " witness(es) escaped and raised the alarm. A " +
+            std::to_string(pulse.playerBounty) + " gold order for your capture is posted.",
+            2);
+        message = "You caught " + std::to_string(caught) + " but " +
+            std::to_string(escaped) + " escaped. A city-wide order for your capture is "
+            "posted (" + std::to_string(pulse.playerBounty) + " gold).";
+    } else {
+        message = "You catch every witness (" + std::to_string(caught) +
+            "). No alarm is raised - for now.";
+        recordChronicle("danger", "A killing went unseen by the wider town.", 1);
+    }
+    return true;
+}
+
+bool GameSession::abandonWitnesses(std::string& message) {
+    if (!state_.witnessPursuit.active) {
+        message = "No witnesses are fleeing.";
+        return false;
+    }
+    const std::string townId = state_.witnessPursuit.townId;
+    const int escaped = std::max(1,
+        static_cast<int>(state_.witnessPursuit.fleeingNpcIds.size()));
+    state_.witnessPursuit = {};
+    auto& pulse = state_.townPulse[townId];
+    pulse.playerBounty += 50 * escaped;
+    pulse.bountyUntilDay = state_.world.day + 30;
+    character().notoriety += 10 * escaped;
+    recordChronicle("danger", std::to_string(escaped) +
+        " witness(es) reach the authorities. A " + std::to_string(pulse.playerBounty) +
+        " gold order for your capture is posted.", 2);
+    message = "The witnesses get away. A city-wide order for your capture is posted (" +
+        std::to_string(pulse.playerBounty) + " gold).";
+    return true;
+}
+
+bool GameSession::payBounty(std::string& message) {
+    auto& pulse = state_.townPulse[state_.currentTownId];
+    if (pulse.playerBounty <= 0) {
+        message = "No order for your capture is posted here.";
+        return false;
+    }
+    const int amount = pulse.playerBounty;
+    if (!core::pay(character(), {amount, core::Currency::Gold})) {
+        message = "You cannot pay the " + std::to_string(amount) + " gold order.";
+        return false;
+    }
+    pulse.playerBounty = 0;
+    pulse.bountyUntilDay = 0;
+    character().notoriety = std::max(0, character().notoriety - 20);
+    message = "You pay " + std::to_string(amount) + " gold and the order is withdrawn.";
+    recordChronicle("market", "A capture order was settled in " +
+        state_.currentTownId + ".", 1);
+    return true;
+}
+
+void GameSession::rememberNpcEvent(const std::string& npcId, const std::string& text) {
+    for (auto& npc : state_.world.npcs) {
+        if (npc.persistentId != npcId) continue;
+        npc.rememberedEvents.push_back("Day " + std::to_string(state_.world.day) +
+            ": " + text);
+        constexpr std::size_t kMemoryCap = 12;
+        if (npc.rememberedEvents.size() > kMemoryCap)
+            npc.rememberedEvents.erase(npc.rememberedEvents.begin(),
+                npc.rememberedEvents.begin() +
+                    (npc.rememberedEvents.size() - kMemoryCap));
+        return;
+    }
+}
+
+void GameSession::noteEncounteredTechnique(const std::string& techniqueId,
+                                           const std::string& source) {
+    if (techniqueId.empty()) return;
+    auto [it, inserted] = state_.encounteredTechniques.emplace(techniqueId, source);
+    if (!inserted && !source.empty() && it->second.find(source) == std::string::npos)
+        it->second += it->second.empty() ? source : ", " + source;
+}
+
+std::vector<std::string> GameSession::availableTalkTopics(const std::string& npcId) const {
+    std::vector<std::string> topics{"greeting", "rumors", "news", "directions",
+        "person", "about_you", "upto"};
+    const core::Npc* npc = findNpc(npcId);
+    if (!npc) return topics;
+    if (!npc->occupation.empty()) topics.push_back("work");
+    if (!npc->spouseId.empty() || !npc->fatherId.empty() || !npc->motherId.empty())
+        topics.push_back("family");
+    for (const auto& stack : npc->character.inventory.stacks)
+        if (stack.itemId.rfind("teleport_token", 0) == 0 && stack.quantity > 0) {
+            topics.push_back("token");
+            break;
+        }
+    if (favorTier(npcId) >= 2) topics.push_back("advice");
+    if (!character().society.memberships.empty()) topics.push_back("factions");
+    return topics;
+}
+
+bool GameSession::readNpcMood(const std::string& npcId, std::string& message) {
+    const core::Npc* npc = findNpc(npcId);
+    if (npc == nullptr || !npc->alive) { message = "They cannot be found."; return false; }
+    const double insight = core::effectiveAttributeValue(character(), "insight");
+    message = npc->character.name + " seems " + npcMood(*npc) + ".";
+    if (insight >= balance_.social.moodReadInsightThreshold)
+        message += " " + npcMoodReason(*npc);
+    else
+        message += " (More Insight would let you read them clearly.)";
+    return true;
+}
+
+bool GameSession::charmNpc(const std::string& npcId, std::string& message) {
+    auto it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+    if (it == state_.world.npcs.end() || !it->alive) {
+        message = "They cannot be found.";
+        return false;
+    }
+    if (it->settlementId != state_.currentTownId) {
+        message = it->character.name + " is in another town.";
+        return false;
+    }
+    if (it->lastCharmDay == state_.world.day) {
+        message = "You already made an impression on " + it->character.name + " today.";
+        return false;
+    }
+    it->lastCharmDay = state_.world.day;
+    const int level = utilityEngine_.level(character(), "charm");
+    const double chance = std::clamp(0.35 + level * 0.05, 0.1, 0.9);
+    utilityEngine_.award(character(), "charm", 2.0);
+    if (rng_.chance(chance)) {
+        const int gain = balance_.social.charmBaseGain + level;
+        state_.npcFavor[npcId] += gain;
+        message = "Your words land well with " + it->character.name + " (+" +
+            std::to_string(gain) + " favor).";
+        return true;
+    }
+    message = it->character.name + " is not won over today.";
+    return true;
+}
+
+bool GameSession::courtNpc(const std::string& npcId, std::string& message) {
+    auto it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+    if (it == state_.world.npcs.end() || !it->alive) {
+        message = "They cannot be found.";
+        return false;
+    }
+    if (it->settlementId != state_.currentTownId) {
+        message = it->character.name + " is in another town.";
+        return false;
+    }
+    if (!character().spouseId.empty() || !it->spouseId.empty()) {
+        message = "One of you is already married.";
+        return false;
+    }
+    if (character().age < balance_.character.marriageAge ||
+        it->character.age < balance_.character.marriageAge) {
+        message = "Courtship waits until you are both of marriageable age.";
+        return false;
+    }
+    if (it->lastCourtDay == state_.world.day) {
+        message = "You already spent the day with " + it->character.name + ".";
+        return false;
+    }
+    it->lastCourtDay = state_.world.day;
+    it->courtship = std::min(5, it->courtship + 1);
+    state_.npcFavor[npcId] += 3;
+    rememberNpcEvent(npcId, "you spent an hour courting them");
+    const std::string name = it->character.name;
+    advanceHours(1.0);
+    message = "You spend an hour with " + name + " (courtship " +
+        std::to_string(std::min(5, it->courtship)) + "/5, favor " +
+        favorTierName(favorTier(npcId)) + ").";
+    return true;
+}
+
+bool GameSession::sendLetter(const std::string& npcId, const std::string& topic,
+                             std::string& message) {
+    const core::Npc* npc = findNpc(npcId);
+    if (npc == nullptr || !npc->alive) {
+        message = "They cannot be found.";
+        return false;
+    }
+    core::LetterState letter;
+    letter.id = "letter_" + std::to_string(state_.world.day) + "_" +
+        std::to_string(static_cast<long long>(state_.letters.size()));
+    letter.npcId = npcId;
+    letter.npcName = npc->character.name;
+    letter.topic = topic;
+    letter.sentDay = state_.world.day;
+    letter.deliverDay = state_.world.day + 1;
+    state_.letters.push_back(std::move(letter));
+    message = "Your letter to " + npc->character.name +
+        " is sent; a reply should arrive tomorrow.";
+    return true;
+}
+
+void GameSession::deliverLetters() {
+    for (auto& letter : state_.letters) {
+        if (letter.delivered || state_.world.day < letter.deliverDay) continue;
+        letter.delivered = true;
+        letter.read = false;
+        const core::Npc* npc = findNpc(letter.npcId);
+        const std::string name = npc ? npc->character.name : letter.npcName;
+        const auto favorIt = state_.npcFavor.find(letter.npcId);
+        const int favor = favorIt == state_.npcFavor.end() ? 0 : favorIt->second;
+        const std::string tone = favor >= 30 ? "warmly"
+            : favor <= -20 ? "coldly" : "politely";
+        if (letter.topic == "news") {
+            std::string digest;
+            for (const auto& line : townDigest(
+                     npc ? npc->settlementId : state_.currentTownId, 2)) {
+                if (!digest.empty()) digest += " ";
+                digest += line;
+            }
+            letter.reply = name + " writes " + tone + ": \"" + digest + "\"";
+        } else if (letter.topic == "favor") {
+            letter.reply = name + " writes " + tone + ": \"" +
+                (favor >= 20 ? "You have done right by me. Name what you need."
+                             : "We hardly know each other. Come see me in person.") + "\"";
+        } else if (letter.topic == "business") {
+            letter.reply = name + " writes " + tone +
+                ": \"Prices move with the roads. If you have goods, bring them to " +
+                (npc ? npc->settlementId : std::string("town")) + ".\"";
+        } else {
+            letter.reply = name + " writes " + tone + ": \"Your words reached me. "
+                "The days are " + (npc ? npcMood(*npc) : std::string("quiet")) +
+                " here.\"";
+        }
+    }
+}
+
+void GameSession::runPlayerShop() {
+    auto& shop = state_.shop;
+    if (!shop.open) return;
+    const auto* town = townEngine_.town(shop.townId);
+    if (!town) return;
+    std::vector<std::pair<std::string, int>> sales;
+    for (auto& [itemId, quantity] : shop.stock) {
+        if (quantity <= 0) continue;
+        const auto defIt = items_.items().find(itemId);
+        if (defIt == items_.items().end()) continue;
+        const int price = shop.prices.contains(itemId) ? shop.prices[itemId]
+                                                      : defIt->second.value;
+        const double valueRatio = static_cast<double>(defIt->second.value) /
+            std::max(1, price);
+        const double chance = std::clamp(0.01 + town->population / 4000.0, 0.0, 0.5) *
+            std::clamp(valueRatio, 0.1, 2.0);
+        if (!rng_.chance(chance)) continue;
+        const int sold = std::min(quantity, valueRatio >= 1.5 ? 2 : 1);
+        quantity -= sold;
+        character().goldCoins += price * sold;
+        shop.goldEarned += price * sold;
+        sales.push_back({defIt->second.name, sold});
+    }
+    for (const auto& [name, sold] : sales)
+        recordChronicle("market", "A customer bought " + std::to_string(sold) + "x " +
+            name + " at your stall.", 1, shop.townId);
+}
+
+void GameSession::rollNpcRequests() {
+    if (!state_.hasCharacter) return;
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.persistentId.rfind("born_", 0) == 0) continue;
+        if (npc.settlementId != state_.currentTownId) continue;
+        if (npc.request.active) {
+            if (state_.world.day > npc.request.expiresDay) npc.request = {};
+            continue;
+        }
+        if (!rng_.chance(balance_.social.requestChancePerNamedNpcPerDay)) continue;
+        core::NpcRequestState request;
+        request.active = true;
+        request.offeredDay = state_.world.day;
+        request.expiresDay = state_.world.day +
+            std::max(1, balance_.social.requestDurationDays);
+        request.rewardFavor = balance_.social.requestRewardFavor;
+        request.rewardGold = balance_.social.requestRewardGoldBase + npc.realmTier * 4;
+        if (npc.drive == "survival" || npc.character.needs.hunger >= 50.0) {
+            request.kind = "deliver";
+            request.itemId = "travel_ration";
+            request.quantity = 2;
+            request.text = "I am hungry. Bring me 2 travel rations and I will not forget it.";
+        } else if ((npc.drive == "wealth" || npc.drive == "cultivation") &&
+                   rng_.chance(0.35) &&
+                   !data_.crafting().balance().starterSchematicIds.empty()) {
+            const auto& starters = data_.crafting().balance().starterSchematicIds;
+            const std::string& schematicId = starters[static_cast<std::size_t>(
+                rng_.rangeInt(0, static_cast<int>(starters.size()) - 1))];
+            const auto* schematic = data_.crafting().schematic(schematicId);
+            request.kind = "commission";
+            request.itemId = schematicId;
+            request.quantity = 1;
+            request.rewardGold += 25;
+            request.text = "Commission: craft me a " +
+                (schematic ? schematic->name : schematicId) + " and I will pay well.";
+        } else if (npc.drive == "wealth") {
+            request.kind = "deliver";
+            request.itemId = "ember_herb";
+            request.quantity = 2;
+            request.text = "Bring me 2 ember herbs; I have buyers waiting.";
+        } else if (npc.drive == "duty" || npc.drive == "cultivation") {
+            request.kind = "errand";
+            request.text =
+                "Give me an hour of your time - drills, stories, or an extra pair of hands.";
+        } else {
+            request.kind = "errand";
+            request.text = "Would you help me for an hour? Family matters weigh on me.";
+        }
+        request.id = "req_" + npc.persistentId + "_" + std::to_string(state_.world.day);
+        npc.request = std::move(request);
+        recordChronicle("life", npc.character.name + " has an errand to ask of you.", 1);
+    }
+}
+
+bool GameSession::acceptNpcRequest(const std::string& npcId, std::string& message) {
+    auto it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+    if (it == state_.world.npcs.end() || !it->alive) {
+        message = "They cannot be found.";
+        return false;
+    }
+    if (!it->request.active) { message = "They have nothing to ask."; return false; }
+    if (it->request.accepted) { message = "You already agreed to help."; return false; }
+    it->request.accepted = true;
+    message = "You agree to help " + it->character.name + ".";
+    return true;
+}
+
+bool GameSession::declineNpcRequest(const std::string& npcId, std::string& message) {
+    auto it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+    if (it == state_.world.npcs.end() || !it->request.active) {
+        message = "They have nothing to ask.";
+        return false;
+    }
+    state_.npcFavor[npcId] -= 1;
+    message = "You decline. " + it->character.name + " hides their disappointment.";
+    it->request = {};
+    return true;
+}
+
+bool GameSession::fulfillNpcRequest(const std::string& npcId, std::string& message) {
+    auto it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+    if (it == state_.world.npcs.end() || !it->request.active) {
+        message = "They have nothing to ask.";
+        return false;
+    }
+    if (!it->request.accepted) { message = "Accept their errand first."; return false; }
+    const core::NpcRequestState request = it->request;
+    if (request.kind == "commission") {
+        const auto* stack = [&]() -> core::InventoryStack* {
+            for (const auto& crafted : state_.crafting.craftedItems) {
+                if (crafted.matchedSchematicId != request.itemId) continue;
+                if (auto* found = character().inventory.stackFor(crafted.instanceId))
+                    return found;
+            }
+            return nullptr;
+        }();
+        if (stack == nullptr) {
+            const auto* schematic = data_.crafting().schematic(request.itemId);
+            message = "You have not crafted a " +
+                std::string(schematic ? schematic->name : request.itemId) +
+                " yet.";
+            return false;
+        }
+        const auto defIt = items_.items().find(stack->itemId);
+        const double weight = defIt == items_.items().end() ? 0.0 : defIt->second.weight;
+        const std::string handedOverInstance = stack->instanceId;
+        if (!character().inventory.removeInstance(handedOverInstance, stack->itemId, weight)) {
+            message = "Could not hand over the commission item.";
+            return false;
+        }
+        state_.crafting.craftedItems.erase(std::remove_if(
+            state_.crafting.craftedItems.begin(), state_.crafting.craftedItems.end(),
+            [&handedOverInstance](const core::CraftedItemInstance& crafted) {
+                return crafted.instanceId == handedOverInstance;
+            }), state_.crafting.craftedItems.end());
+    } else if (request.kind == "deliver") {
+        const auto itemIt = items_.items().find(request.itemId);
+        if (itemIt == items_.items().end() ||
+            !character().inventory.remove(request.itemId, request.quantity,
+                itemIt->second.weight)) {
+            message = "You still need " + std::to_string(request.quantity) + "x " +
+                (itemIt == items_.items().end() ? request.itemId : itemIt->second.name) + ".";
+            return false;
+        }
+    } else {
+        advanceHours(1.0);
+        it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+        if (it == state_.world.npcs.end()) { message = "They are gone."; return false; }
+    }
+    state_.npcFavor[npcId] += request.rewardFavor;
+    character().goldCoins += request.rewardGold;
+    it->request = {};
+    rememberNpcEvent(npcId, "you completed their errand");
+    message = it->character.name + " thanks you. Favor +" +
+        std::to_string(request.rewardFavor) + ", gold +" +
+        std::to_string(request.rewardGold) + ".";
+    recordEvent(core::DomainEventType::World, message);
+    return true;
+}
+
+std::string GameSession::talkToNpc(const std::string& npcId, const std::string& topic,
+                                   const std::string& subjectId) const {
     const core::Npc* npc = findNpc(npcId);
     if (npc == nullptr || !npc->alive) return "They cannot be found.";
     if (npc->settlementId != state_.currentTownId)
@@ -6183,7 +7400,125 @@ std::string GameSession::talkToNpc(const std::string& npcId, const std::string& 
         if (const auto pulseIt = state_.townPulse.find(state_.currentTownId);
             pulseIt != state_.townPulse.end() && !pulseIt->second.activeEventMessage.empty())
             return pulseIt->second.activeEventMessage;
+        for (auto it = state_.chronicle.rbegin(); it != state_.chronicle.rend(); ++it) {
+            if (it->townId != state_.currentTownId || it->importance <= 0) continue;
+            return npc->character.name + " lowers their voice: \"" + it->text + "\"";
+        }
         return "Quiet days. Stock moves, the weather turns, and little else.";
+    }
+    if (topic == "news") {
+        const auto digest = townDigest(state_.currentTownId, 3);
+        std::string text = npc->character.name + " shares the town's talk: ";
+        for (std::size_t i = 0; i < digest.size(); ++i) {
+            if (i > 0) text += " ";
+            text += digest[i];
+        }
+        return text;
+    }
+    if (topic == "greeting") {
+        if (!npc->dialogue.empty()) return npc->dialogue;
+        return npc->character.name + " greets you with a " +
+            (favorTier(npcId) >= 2 ? "warm smile" : "polite nod") + ".";
+    }
+    if (topic == "about_you") {
+        std::string text = npc->character.name + " considers you. ";
+        if (character().notoriety >= 150)
+            text += "Your name is spoken carefully; the wanted boards carry it.";
+        else if (character().fame >= 20)
+            text += "They have heard of your deeds.";
+        else if (character().fame > 0)
+            text += "They recognize you, perhaps from the arena.";
+        else
+            text += "You are a stranger to them, for now.";
+        text += " To them you are " + favorTierName(favorTier(npcId)) + ".";
+        if (!npc->rememberedEvents.empty())
+            text += " They remember: " + npc->rememberedEvents.back() + ".";
+        return text;
+    }
+    if (topic == "factions") {
+        if (character().society.memberships.empty())
+            return npc->character.name + " asks whether you belong to anyone. You do not.";
+        std::string text = npc->character.name + " weighs your affiliations: ";
+        bool first = true;
+        for (const auto& membership : character().society.memberships) {
+            std::string orgName = membership.organizationId;
+            for (const auto& organization : data_.organizations())
+                if (organization.id == membership.organizationId) {
+                    orgName = organization.name;
+                    break;
+                }
+            if (!first) text += "; ";
+            first = false;
+            text += orgName + " (" + membership.rankId + ", reputation " +
+                std::to_string(static_cast<int>(membership.reputation)) + ")";
+            if (membership.affiliationConcealed) text += " - kept quiet";
+        }
+        for (const auto& [orgId, relations] : state_.organizationRelations) {
+            (void)orgId;
+            for (const auto& [targetId, relation] : relations) {
+                if (relation <= -50) text += ". There is bad blood with " + targetId;
+                else if (relation >= 50) text += ". Your people are close with " + targetId;
+            }
+        }
+        return text + ".";
+    }
+    if (topic == "work") {
+        std::string text = npc->character.name + " works as " + npc->occupation + ".";
+        if (const auto* town = townEngine_.town(npc->settlementId)) {
+            for (const auto& building : town->buildings)
+                if (building.id == npc->workplaceId)
+                    text += " Their post is " + building.name + ".";
+        }
+        return text + " " + npcPresence(*npc) + ".";
+    }
+    if (topic == "family") {
+        std::string text = npc->character.name;
+        if (!npc->spouseId.empty()) {
+            if (npc->spouseId == "player") text += " is married to you";
+            else if (const core::Npc* spouse = findNpc(npc->spouseId))
+                text += " is married to " + spouse->character.name;
+            else text += " has a spouse elsewhere";
+            text += ".";
+        } else {
+            text += " is unmarried.";
+        }
+        int children = 0;
+        for (const auto& other : state_.world.npcs)
+            if (other.fatherId == npcId || other.motherId == npcId) ++children;
+        if (children > 0) text += " They have " + std::to_string(children) + " child(ren).";
+        return text;
+    }
+    if (topic == "advice") {
+        if (npc->drive == "wealth")
+            return npc->character.name + " says: \"Coin hides in things people need before they know it.\"";
+        if (npc->drive == "duty")
+            return npc->character.name + " says: \"A town sleeps easy because someone stays awake.\"";
+        if (npc->drive == "cultivation")
+            return npc->character.name + " says: \"The realm tests the patient, not the strong.\"";
+        if (npc->drive == "family")
+            return npc->character.name + " says: \"Blood answers blood. Keep yours close.\"";
+        return npc->character.name + " says: \"Eat when you can, sleep when you must, and keep your blade dry.\"";
+    }
+    if (topic == "about_someone" && !subjectId.empty()) {
+        const core::Npc* subject = findNpc(subjectId);
+        if (subject == nullptr) return "You know no such person.";
+        std::string relation;
+        if (npc->spouseId == subjectId) relation = "my spouse";
+        else if (npc->fatherId == subjectId) relation = "my father";
+        else if (npc->motherId == subjectId) relation = "my mother";
+        else if (subject->spouseId == npcId) relation = "married to me";
+        else if (subject->settlementId != npc->settlementId) relation = "from another town";
+        else relation = "a neighbour";
+        std::string text = npc->character.name + " speaks of " + subject->character.name +
+            " (" + relation + ").";
+        for (const auto& rel : npc->character.society.relationships) {
+            if (rel.otherCharacterId != subjectId) continue;
+            text += " Their feeling runs " + rel.namedState + ".";
+            if (!rel.rememberedEvents.empty())
+                text += " They remember: " + rel.rememberedEvents.back() + ".";
+            break;
+        }
+        return text;
     }
     if (topic == "directions") {
         std::string best;
@@ -6288,11 +7623,32 @@ bool GameSession::giftToNpc(const std::string& npcId, const std::string& itemId,
         message = "That gift is not in your inventory.";
         return false;
     }
-    const int gained = std::max(1, static_cast<int>(defIt->second.value) / 25);
+    double value = static_cast<double>(defIt->second.value) /
+        std::max(1.0, balance_.social.giftValueDivisor);
+    const std::string& category = defIt->second.category;
+    const bool matchesDrive =
+        (npc->drive == "cultivation" &&
+            (category == "pill" || category == "manual" || category == "weapon")) ||
+        (npc->drive == "survival" && category == "food") ||
+        (npc->drive == "wealth" &&
+            (category == "material" || category == "treasure")) ||
+        (npc->drive == "duty" &&
+            (category == "weapon" || category == "armor")) ||
+        (npc->drive == "family" && category == "food");
+    if (matchesDrive) value *= 1.0 + balance_.social.giftPreferenceBonus;
+    const int gained = std::max(1, static_cast<int>(std::lround(value)));
     state_.npcFavor[npcId] += gained;
     utilityEngine_.award(character(), "charm", 2.0);
     message = "You give the " + defIt->second.name + " to " + npc->character.name +
-        " (+" + std::to_string(gained) + " favor).";
+        " (+" + std::to_string(gained) + " favor)." +
+        (matchesDrive ? " They clearly treasure it." : "");
+    for (auto& entry : state_.world.npcs) {
+        if (entry.persistentId != npcId) continue;
+        systems::SocietyEngine::recordRelationshipEvent(entry.character.society,
+            "player", "gifted", "Received " + defIt->second.name);
+        break;
+    }
+    rememberNpcEvent(npcId, "received " + defIt->second.name + " from you");
     recordEvent(core::DomainEventType::Item, message);
     return true;
 }
@@ -6664,6 +8020,27 @@ double GameSession::guardStaffingFactor(const std::string& townId) const {
     return std::clamp(1.0 - it->second.completedGuardShifts * 0.1, 0.3, 1.0);
 }
 
+double GameSession::propertyBedQuality(const std::string& propertyId) const {
+    const auto* definition = data_.property(propertyId);
+    double quality = definition ? definition->bedQuality : 1.0;
+    const auto ownedIt = state_.ownedProperties.find(propertyId);
+    if (ownedIt != state_.ownedProperties.end() &&
+        ownedIt->second.hasReadyFacility("guest_rooms", state_.world.day))
+        quality += 0.3;
+    return quality;
+}
+
+int GameSession::propertyStorageCapacity(const std::string& propertyId) const {
+    const auto* definition = data_.property(propertyId);
+    if (!definition) return 0;
+    int capacity = definition->storageCapacity;
+    const auto ownedIt = state_.ownedProperties.find(propertyId);
+    if (ownedIt != state_.ownedProperties.end() &&
+        ownedIt->second.hasReadyFacility("storage_warehouse", state_.world.day))
+        capacity += 120;
+    return capacity;
+}
+
 int GameSession::penUsedUnits(const core::OwnedPropertyState& owned) const {
     int used = 0;
     for (const auto& animal : owned.animals) {
@@ -6718,7 +8095,12 @@ double GameSession::mountTravelFactor() const {
         factor = std::max(0.4, factor);
     }
     // Hidden body-speed attribute: stronger, faster characters travel faster.
-    return factor * systems::bodySpeedFactor(character(), balance_);
+    // Realm speed divides the travel time along the game's core-attribute
+    // power curve, so high realms cross cities in minutes while long
+    // interplanetary roads still take real time.
+    factor *= systems::bodySpeedFactor(character(), balance_);
+    const double realmSpeed = systems::realmSpeedMultiplier(character(), data_);
+    return realmSpeed > 0.0 ? factor / realmSpeed : factor;
 }
 
 double GameSession::movementTravelFactor() const {
@@ -6828,15 +8210,20 @@ void GameSession::generateSiteRooms(core::DiscoveredSiteState& site,
             room.lootTableId = tmpl.lootTableId;
         } else {
             const double roll = std::uniform_real_distribution<double>(0.0, 1.0)(rng);
-            if (roll < 0.45) {
+            if (roll < 0.35) {
                 room.kind = "enemy";
                 room.enemyProfileId = enemyProfile;
-            } else if (roll < 0.75) {
+            } else if (roll < 0.60) {
                 room.kind = "chest";
                 room.lootTableId = tmpl.chestTableId;
                 room.lockLevel = i >= 2 ? 2 : 1;
-            } else if (roll < 0.85) {
+            } else if (roll < 0.70) {
                 room.kind = "shrine";
+            } else if (roll < 0.82) {
+                room.kind = "trap";
+            } else if (roll < 0.92) {
+                room.kind = "puzzle";
+                room.lootTableId = tmpl.chestTableId;
             } else {
                 room.kind = "empty";
                 room.cleared = true;
@@ -7052,6 +8439,12 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
             static_cast<unsigned>(state_.world.day * 31 + pulse.eventSeverity * 7 + townId.size()));
         opponent.name = beast ? "Wild Beast" : "Road Bandit";
     }
+    if (!state_.autoResolveFights) {
+        queuePendingBattle(opponent, beast ? "beast" : "bandit",
+            profile ? profile->lootTableId : std::string{});
+        return "A fight begins with " + opponent.name +
+            ". Choose to fight yourself or auto-resolve.";
+    }
     int rounds = 0;
     const bool won = runAutoBout(opponent, rounds);
     if (won) {
@@ -7144,6 +8537,10 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
 bool GameSession::save(std::string& message) {
     if (state_.hardcoreMode) {
         message = "Hardcore mode: manual saves are disabled.";
+        return false;
+    }
+    if (pendingBattle_.active) {
+        message = "Finish the fight first: choose to fight or auto-resolve.";
         return false;
     }
     state_.rngState = rng_.state;

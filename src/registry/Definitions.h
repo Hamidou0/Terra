@@ -311,6 +311,9 @@ struct ActivityDefinition {
     std::string governingAttribute;
     // Jobs and civic work.
     bool jobBoard{false};
+    // Gathering jobs benefit from the realm speed curve; time-consuming
+    // jobs (guarding, hauling, clerking...) do not.
+    bool gathering{false};
     std::string jobClass{"mortal"};
     bool personalOnly{false};
     std::string employer;

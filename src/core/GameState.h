@@ -37,6 +37,18 @@ struct TownPulseState {
     int pendingBeastBounties{0};
     long long deerSuppressedUntilDay{0};
     std::unordered_map<std::string, long long> preySuppressedUntilDay;
+    // City-wide order for the player's capture after a witnessed killing.
+    int playerBounty{0};
+    long long bountyUntilDay{0};
+};
+
+// Witnesses scattering from a killing, awaiting pursuit. Caught witnesses can
+// be intimidated into silence; escapees raise the bounty.
+struct WitnessPursuitState {
+    bool active{false};
+    std::string townId;
+    long long day{0};
+    std::vector<std::string> fleeingNpcIds;
 };
 
 struct FarmPlotState {
@@ -165,6 +177,41 @@ struct CheckpointState {
     CraftingState crafting;
 };
 
+// One persisted line of the world chronicle: what happened, where, and when.
+// Importance 0 is ambient flavour, 1 is notable, 2 is major.
+struct ChronicleEntry {
+    long long day{0};
+    int hour{0};
+    std::string townId;
+    std::string category;
+    std::string text;
+    int importance{0};
+};
+
+// A player-run market stall: stock, asking prices, and lifetime sales.
+struct PlayerShopState {
+    bool open{false};
+    std::string townId;
+    std::string buildingId;
+    std::unordered_map<std::string, int> stock;
+    std::unordered_map<std::string, int> prices;
+    int goldEarned{0};
+};
+
+// A letter to or from an NPC. Outgoing letters carry the player's topic until
+// they are delivered; the reply is generated from relationship and mood.
+struct LetterState {
+    std::string id;
+    std::string npcId;
+    std::string npcName;
+    std::string topic;
+    std::string reply;
+    long long sentDay{0};
+    long long deliverDay{0};
+    bool delivered{false};
+    bool read{false};
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -172,6 +219,13 @@ struct GameState {
     bool masterMode{false};
     bool hardcoreMode{false};
     bool verboseCombatLog{false};
+    // When false (the default), encounters hand the player a choice between
+    // fighting manually or letting the bout auto-resolve.
+    bool autoResolveFights{false};
+    // Combat intent hints (can be turned off for a purer read).
+    bool showIntentHints{true};
+    // Bounded world chronicle (newest last). Trimmed to the configured cap.
+    std::vector<ChronicleEntry> chronicle;
     std::string worldTemplateId{"frontier"};
     // Whole-hour clock progress inside the current world day. Training and
     // other timed activities advance this accumulator and roll over into
@@ -216,10 +270,17 @@ struct GameState {
     std::vector<std::string> techniqueDeck;
     // Techniques seen closely enough to study into learned form.
     std::vector<std::string> observedTechniques;
+    // Technique id -> where/how it was seen. Observation is only possible for
+    // techniques the character has actually encountered.
+    std::unordered_map<std::string, std::string> encounteredTechniques;
     std::unordered_map<std::string, QuestState> quests;
     std::unordered_map<std::string, OwnedPropertyState> ownedProperties;
     std::unordered_map<std::string, std::vector<InventoryStack>> propertyStorage;
     PendingLoot pendingLoot;
+    WitnessPursuitState witnessPursuit;
+    // Correspondence with NPCs, delivered on the next day.
+    std::vector<LetterState> letters;
+    PlayerShopState shop;
     std::vector<DiscoveredSiteState> discoveredSites;
     std::string activeSiteId;
     int activeRoomIndex{0};

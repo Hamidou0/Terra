@@ -1212,3 +1212,228 @@ This file records the changes made during the current implementation session so 
 - Purchase caps persisted per NPC (`purchasesToday`/`purchasesDay`, save v37, `mind.maxDailyPurchases` default 2) stop shelf-clearing spirals; wealth satiation de-weights work for drive-wealth NPCs holding 500+ gold; background (unnamed) mind evaluations are staggered to every other hour by identity hash as an evaluation budget.
 - Town pulse keeper production doubles its chance when a stocked shelf is empty, refilling towns faster.
 - Fixed a lost 10-minute quantum when an activity interruption (or similar early exit) ended an AdvanceDay hour early: the interrupted quantum now elapses, and AdvanceDay guarantees a full 24 hours of clock time.
+
+## 146. UI overhaul: ink-wash shell and redesigned screens
+
+- Reworked the whole presentation layer toward an illustrated ink-wash xianxia look: warm paper background, ink clouds, seal-red and gold accents, and a left rail navigation with a top bar, settings modal, and toast notifications.
+- Added shared design tokens (spacing, rounding, type scale, palette) and a vector icon set so screens use one visual language instead of ad-hoc colors and glyphs.
+- Added the SDL3_image asset pipeline and generated `paper_grain.png` and `ink_clouds.png` for the paper and cloud textures.
+- Bundled OFL-licensed fonts: Cormorant Garamond for display text, Source Sans 3 for body text, and Font Awesome 6 Free for icons.
+- Migrated the Main Menu, Character Sheet (Overview, Attributes, Condition, Society), Inventory (three-pane), and Cultivation dashboard to the new shell.
+- Rebuilt the Travel map as an illustrated map with an inspector overlay, Ctrl+wheel zoom, middle-drag pan, and an expanded mode.
+- Rebuilt Character Creation as a step flow and added a Master Mode quick build. Latin seal labels are used for ornament, and no quick-travel shortcut was added.
+
+## 147. Multi-facility properties, body speed, carry weight, storage, and layout fixes
+
+- Properties can hold multiple facilities: `OwnedPropertyState::facilities` is a list of `{facilityId, readyDay}` with `hasFacility`/`hasReadyFacility`. Build, income, kitchen, alchemy/forge bench, and animal-pen checks use the list, and old single-facility saves are migrated on load.
+- Added a hidden body-speed factor (`BodySpeed`) weighted from Dexterity 0.5, Strength 0.3, and Constitution 0.2, with diminishing returns and configurable floor/ceiling in `data/balance.json`. It scales travel time and work-based task completion.
+- Carry weight now scales with Strength (`character.carryWeightPerStrength`, default 5 per point). The Strength bonus is tracked as `Inventory::strengthCarryBonus`, re-applied when attributes change, and persisted so it is not double-counted on load.
+- Added four graded back-slot storage items: Storage Pouch (Mortal, 400), Storage Satchel (Earth, 2,500), Storage Ring (Profound, 15,000), and Storage Seal (Heaven, 100,000). The Master quick build grants the Heaven seal.
+- Rebalanced the Crafting layout so materials and the process plan sit side by side and the minigame has room, and made the loot/pack table scrollable so Take all / Leave stay visible.
+
+## 148. Realm-based speed for travel, gathering jobs, and farming
+
+- Added `realmSpeedMultiplier`, which is the cumulative product of `coreAttributeMultiplier` up to the character's current realm (3x for standard realms, 10x from Body Integration onward). It is deliberately uncapped: 9x at Foundation, 27x at Golden Core, 7,290x at Body Integration, and 729,000,000x at Dao Ancestor.
+- Travel time divides by realm speed alongside weather, mount, movement, and body speed. Whole-minute rounding keeps a minimum one-minute leg, so city travel becomes negligible at high realms while long interplanetary roads still take real time.
+- `ActivityDefinition` gained a `gathering` flag. Gathering jobs - farming, plant tending, woodcutting, mining, herb gathering, fishing, beast culling, and spirit-beast material retrieval - multiply their work speed by realm speed. Time-consuming jobs (guarding, hauling, clerking, and so on) keep their ordinary duration and only keep the existing body-speed effect.
+- Gathering shifts are floored at one hour: when the effective work is below an hour the hour still passes and the full workload is completed, so rewards are paid once for the job rather than multiplied.
+- Node gathering multiplies the hourly haul by realm speed instead of shortening the hour. The per-hour yield is clamped to an int-safe maximum (1,000,000,000).
+- Gathering, garden, and farm harvests are delivered to the pending loot pile instead of straight into the pack, so huge hauls can be taken selectively through the existing loot screen and nothing overflows or is silently lost.
+- Farming reduces growth time (floored at one day) and multiplies harvest yield, clamped int-safe. Garden yields and hive honey gathering follow the same gather rules; hive tending itself is unchanged.
+- No save-schema change: realm speed is derived from the persisted realm id.
+
+## 149. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, 2,836 checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 150. Crafting panel: strict 1x2 top row
+
+- Materials and the process plan now sit in a two-column table (one row, two equal columns) so their headers and panels align side by side at every window width. The previous `SameLine` approach could leave the process panel below the materials panel because each panel draws its header before its child.
+- The Workbench panel spans the full width below both columns.
+- Debug build succeeds and the UI smoke run exits 0.
+
+## 151. Living Towns: NPC interaction and a world that shows its life
+
+- The people panel is now a compact roster (name, occupation, presence, mood, favor tier, active errand) with Speak and Gift buttons. The old wall of inline micro-buttons is gone.
+- Speaking opens a conversation window with identity, presence, mood, drive, favor bar and tier, 24-hour schedule blocks, relationship memory, and grouped actions: Gift, Read mood, Charm, Hire, Marry, Buy token, and Attack behind a confirmation popup.
+- Conversation is a transcript with topic buttons (Greet, Rumors, Town news, Directions, About them, About you, What are you doing?, Work, Family, Teleport token, Advice) plus "Ask about them" for another townsfolk.
+- Dialogue is state-driven: rumors fall back to the chronicle, town news uses the digest, about-you reacts to fame/notoriety/favor, family reports spouse and children, and asking about someone reflects their relationship and remembered events.
+- Added a persisted world chronicle (`ChronicleEntry`: day, hour, town, category, text, importance), mirrored from world events and seeded with a deterministic daily town vignette. It is bounded by `social.chronicleCap` (150).
+- The Town tab now opens with a "Today in town" digest drawn from the active event, weather, and recent chronicle lines.
+- Added derived NPC presence ("at the forge", "walking home", "away in Cloudstep") and mood ("Starving", "Exhausted", "Hurt", "Hostile", "Warm", "Calm") with a reason.
+- Favor now has data-driven tiers (Stranger/Acquaintance/Friendly/Trusted/Kin) in `balance.json`. Gifts earn extra favor when they match the NPC's drive, record a relationship memory, and say so. Charm is a once-per-day check that trains the Charm utility skill; Insight reads mood clearly above a threshold.
+- Named NPCs can post small errands (deliver rations or herbs, or spend an hour helping), rolled daily. They can be accepted, declined (small favor cost), or turned in for favor and coin.
+- Save schema v38 persists the chronicle, NPC errand state, last Charm day, and the fight preference, with a v37->v38 migration.
+
+## 152. Combat choice: fights are manual by default
+
+- Encounters no longer auto-resolve by default. `GameState::autoResolveFights` defaults to false; when an encounter happens, the World header shows "A fight is upon you" with **Fight yourself** and **Auto-fight** buttons, plus a checkbox to auto-resolve all fights.
+- Fight yourself hands the encounter to the Sparring screen as a duel: the real opponent's stats, Qi, armor, and techniques are used (no trainer normalization), and the bout's outcome is returned to the world when it ends.
+- Added a pending-battle handoff (`queuePendingBattle`, `beginPendingBattleDuel`, `autoResolvePendingBattle`, `resolvePendingBattle`) with shared post-fight consequences, and blocked saving while a fight is pending so an encounter cannot be lost.
+- Wired to road waiting (bandits, beasts, patrols), look-for hunting (bandits, beasts, deer), road ambushes, travel encounters, and attacks on townsfolk. Arena sparring was already manual. Specialized scripted bouts (hidden-site rooms, animal pack hunts, tournaments) still auto-resolve in this pass.
+- Added tests for the pending-battle handoff and reward application, and opted existing auto-outcome tests into auto mode.
+
+## 153. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 154. Combat intent reading
+
+- Added `IntentReadEngine`: the observer's Insight, Divine Sense, Dexterity, Qi Control, and Spiritual Essence are weighted against the target's Dexterity, speed, and power rating to produce a hint tier 0-4 (hidden, stance, category, shape, exact).
+- Context matters: wounded opponents are easier to read, fleeing ones much easier, and darkness without a light halves the read.
+- Weights, context scales, and tier thresholds live in the `combat` section of `data/balance.json`.
+- Sparring shows a "Read:" line for the opponent before the player commits, using the same AI helper that will resolve the enemy's action (cached once per round). A checkbox toggles intent hints, persisted as `GameState::showIntentHints`.
+- Added tests for the even-match tier, attribute monotonicity, exact reads at high Insight, power-gap concealment, wounded/fleeing/dark modifiers, and hint text.
+
+## 155. Technique Workshop
+
+- The Character Sheet Techniques tab is now a workshop with sub-tabs: Grimoire, Observation, Training, and Creation, so deck, manual, training, and creation controls are no longer mixed into one wall of text.
+- Observation no longer offers the whole technique registry. Only techniques the character has encountered appear, with the source recorded (seen in sparring, seen in combat, or observed).
+- `GameState::encounteredTechniques` stores technique id -> provenance and is saved with the character's other technique state. Sparring opponents and auto-bout enemies mark their learned techniques as encountered.
+- Observation keeps the two-step flow (recognize, then reconstruct at a rank penalty), now shown as a per-technique progress bar with requirements and provenance.
+- Creation shows a live budget bar for the allocated physical/soul/defense points, warns above 75% of budget (raised flaw chance) and blocks over-budget or unnamed creations.
+- Added tests that unseen techniques cannot be observed while encountered ones can.
+
+## 156. Manual-fight handoff for hidden sites and tournaments
+
+- Hidden-site room fights and tournament bouts now honor the fight choice: with auto-resolve off they queue a pending battle with their context (site/room/darkness or prize tier) and resolve after the manual duel, applying the cleared room, guardian loot and quest hook, or the tournament prize/injury.
+- Existing tests for these contexts opt into auto mode.
+
+## 157. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 158. Witnesses, faction talk, method combinations, item comparison, codex
+
+- Killing a townsperson now turns every living witness in town against you: each loses 10 favor and records a "witnessed" relationship memory, and the killing adds extra notoriety (capped at +30) plus a chronicle line.
+- Added a Factions conversation topic: it lists your memberships, ranks, reputation, and concealment, then calls out organizations with strong alliances or bad blood.
+- Method combination: meditating with an active method while a learned complementary method is also known applies a configurable meditation multiplier (default 1.10) to both Qi intake and capacity growth, in the cultivation section of `data/balance.json`.
+- Inventory tooltips now compare the hovered item against the item equipped in the same slot, showing weapon physical/soul changes, value, and weight.
+- Added a Codex tab to the Character Sheet: in-game reference for attributes, realms, combat and intent reading, crafting, society and favor, and time and travel.
+
+## 159. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 160. Witness pursuit and capture orders
+
+- A witnessed killing now records every witness in `WitnessPursuitState` instead of resolving instantly. The World header shows how many witnesses are scattering with **Pursue witnesses** and **Let them go**.
+- Pursuit compares the player's derived combat speed with each witness's speed to set a catch chance (clamped 5-95%). Caught witnesses are intimidated into silence (favor loss, "terrified" memory); escapees become hostile and raise the alarm.
+- Escaped witnesses post a **city-wide capture order** (`TownPulseState::playerBounty`, 50 gold each, 30 days) and add notoriety. Letting them go does the same. The order can be paid off at the Civic Office, and it lapses when it expires.
+- The attack confirmation now reports how many people are in town and may witness the act, and the World header warns when an order is posted against you.
+- Witness pursuit, bounty amount, and expiry day are saved (schema v38 fields).
+
+## 161. Courtship, marriage gate, and letters
+
+- NPCs track courtship (0-5) and the last courtship day. Courting spends an hour, once per day, raises courtship and favor.
+- Marriage now requires Friendly favor and courtship 3, with the exact shortfall reported. The NPC panel shows courtship progress and disables Marry with a reason.
+- Added a letters system: write to any living NPC (greeting, news, favor, or business) from the Journal. Replies arrive the next day and are generated from the NPC's relationship, favor tone, and current town digest.
+- Letter state is persisted in save v38.
+
+## 162. Autosave and day-phase presentation
+
+- Added an optional once-per-day autosave in the app shell, enabled by default and toggled in Settings. It skips hardcore saves, pending fights, and unwritable paths, and never writes immediately on load.
+- The World header now shows the current phase (Night/Dawn/Day/Dusk) with a line about shop hours and street activity.
+
+## 163. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 164. Playable festival contests
+
+- Added the `JoinFestival` command. During a town festival (and only then) the Civic Office offers a contest for a 5 gold entry once per festival day.
+- The contest uses the best of Dexterity, Strength, and Insight against a day-seeded difficulty; a win pays 40 gold and local fame, a loss returns a 5 gold consolation.
+- The daily participation key is kept in `nodeHarvests` (no new save field), and the outcome is recorded in the event log and chronicle.
+- Added a test that a festival contest can be played once per day.
+
+## 165. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 166. Technique refinement past rank 2
+
+- Added the `RefineTechnique` command: at maximum mastery a form can be refined one rank further for spirit stones (cost scales with the current rank), capped by `maxRankFromRefinement` (default 3) in the technique balance data.
+- The Grimoire shows a Refine button when a technique is eligible, alongside Derive.
+- Added a test that a mastered rank-2 technique refines to rank 3 and pays the cost.
+
+## 167. Pack-hunt manual handoff
+
+- Animal pack hunts now honor the fight choice. With auto-resolve off, the first pack member becomes a pending battle; after a won duel the next member is queued (with its remaining count), and a loss leaves the usual injury.
+- Pack context (remaining animals and enemy profile) rides on the pending battle; existing pack tests opt into auto mode.
+
+## 168. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 169. Property customization effects
+
+- Ready facilities now improve the property they sit on: a storage warehouse adds 120 units of storage, and guest rooms add 0.3 bed quality for home sleep.
+- Both are centralized in `propertyStorageCapacity` and `propertyBedQuality`, used by item deposit and sleep recovery, so the effects apply everywhere the base values did.
+- Added a test that ready facilities raise storage and rest quality above the base property.
+
+## 170. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 171. More road life events
+
+- Road waiting ambient events now also include a wandering peddler who hands over a travel ration (or just passes by when the pack is full) and a roadside shrine that restores some physical fatigue, alongside the existing food sharing, hidden-site rumor, and cart lift.
+
+## 172. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 173. Dungeon variety: trap and puzzle chambers
+
+- Hidden-site room generation now includes trapped chambers and sealed caches alongside enemies, chests, shrines, and lore rooms.
+- A trap is disarmed with a Dexterity + stealth check; failure still clears the room but leaves a minor injury. A puzzle opens only with enough combined Insight and Divine Sense, rewarding a cache from the site's chest table.
+- Both have room descriptions and action buttons in the Travel tab.
+
+## 174. Deeper NPC memory
+
+- Added a bounded, day-stamped memory list per NPC (`rememberedEvents`, 12 entries) recorded on gifts, courtship, completed errands, and witnessed killings.
+- The conversation panel shows these memories newest-first, and the "About you" topic quotes the most recent one.
+
+## 175. Crafting commissions
+
+- NPC errands can now be commissions: a wealth- or cultivation-driven NPC may ask for a crafted item from a starter schematic, paying extra gold.
+- Turning in a commission finds the matching crafted instance in the pack (by matched schematic), removes that exact instance, prunes the crafted-item record, and pays the reward. Missing items are reported clearly.
+
+## 176. Player-run market stall
+
+- Added a persisted `PlayerShopState` with stock, asking prices, and lifetime sales.
+- New commands `OpenShop` (10 gold license at a market town), `StockShop` (move goods in, or take them back with a negative amount), and `SetShopPrice`.
+- Daily customer traffic runs on day advance: sale chance scales with town population and how fair the price is, selling one or two units and paying gold into the purse and the stall ledger, with a chronicle line per sale.
+- The Civic Office has stall controls: open, stock/take back, price editing, and sales total. The stall state is saved.
+- Added a test that a stall opens, stocks, prices, and eventually sells.
+
+## 177. Ascension legacy cycle
+
+- Added the `Ascend` command at the final realm: it increments the character's permanent `legacyCount`, resets cultivation to the first realm and stage, clears active methods and breakthrough progress, and grants spirit stones.
+- Each completed ascension adds a permanent cultivation-gain multiplier (`legacyCultivationBonusPerAscension`, default 10%) that survives the reset, applied to meditation Qi intake and capacity growth.
+- The Cultivation screen shows "The summit" section with the Ascend action when at the final realm.
+- `legacyCount` is saved with the character. Added a test that ascending increments the legacy and returns the character to the first realm.
+
+## 178. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.

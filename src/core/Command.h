@@ -100,6 +100,12 @@ enum class CommandType {
     BuyLivestock,
     TendPen,
     CullAnimal,
+    JoinFestival,
+    RefineTechnique,
+    OpenShop,
+    StockShop,
+    SetShopPrice,
+    Ascend,
     Save,
     Load
 };

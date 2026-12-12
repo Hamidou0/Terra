@@ -134,6 +134,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             "methodStrainingMultiplier", cultivation.methodStrainingMultiplier);
         cultivation.methodCompatibleMultiplier = read(cultivationJson,
             "methodCompatibleMultiplier", cultivation.methodCompatibleMultiplier);
+        cultivation.methodCombinationMultiplier = read(cultivationJson,
+            "methodCombinationMultiplier", cultivation.methodCombinationMultiplier);
         cultivation.passiveMaxQiFractionPerDay = read(cultivationJson,
             "passiveMaxQiFractionPerDay", cultivation.passiveMaxQiFractionPerDay);
         cultivation.ambientElementalBonusPerLean = read(cultivationJson,
@@ -157,6 +159,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             cultivation.lifespanGainMinorStage);
         cultivation.lifespanGainMajorRealm = read(cultivationJson, "lifespanGainMajorRealm",
             cultivation.lifespanGainMajorRealm);
+        cultivation.legacyCultivationBonusPerAscension = read(cultivationJson,
+            "legacyCultivationBonusPerAscension",
+            cultivation.legacyCultivationBonusPerAscension);
         if (cultivationJson.contains("sourceQualities")) {
             cultivation.sourceQualities.clear();
             for (const auto& [quality, values] : cultivationJson.at("sourceQualities").items()) {
@@ -612,6 +617,10 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         technique.maxRankFromUse = readInt(techniqueJson, "maxRankFromUse", technique.maxRankFromUse);
         technique.maxRankFromManual = readInt(techniqueJson, "maxRankFromManual",
             technique.maxRankFromManual);
+        technique.maxRankFromRefinement = readInt(techniqueJson, "maxRankFromRefinement",
+            technique.maxRankFromRefinement);
+        technique.refinementSpiritStoneCostPerRank = readInt(techniqueJson,
+            "refinementSpiritStoneCostPerRank", technique.refinementSpiritStoneCostPerRank);
         technique.creationXpBasePerLevel = read(techniqueJson, "creationXpBasePerLevel",
             technique.creationXpBasePerLevel);
         technique.creationXpLevelScale = read(techniqueJson, "creationXpLevelScale",
@@ -707,6 +716,31 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.torsoSpilloverMaxFraction);
         combat.torsoSpilloverChanceScale = read(combatJson, "torsoSpilloverChanceScale",
             combat.torsoSpilloverChanceScale);
+        combat.intentInsightWeight = read(combatJson, "intentInsightWeight",
+            combat.intentInsightWeight);
+        combat.intentDivineSenseWeight = read(combatJson, "intentDivineSenseWeight",
+            combat.intentDivineSenseWeight);
+        combat.intentDexterityWeight = read(combatJson, "intentDexterityWeight",
+            combat.intentDexterityWeight);
+        combat.intentQiControlWeight = read(combatJson, "intentQiControlWeight",
+            combat.intentQiControlWeight);
+        combat.intentEssenceWeight = read(combatJson, "intentEssenceWeight",
+            combat.intentEssenceWeight);
+        combat.intentTargetDexterityWeight = read(combatJson, "intentTargetDexterityWeight",
+            combat.intentTargetDexterityWeight);
+        combat.intentTargetSpeedWeight = read(combatJson, "intentTargetSpeedWeight",
+            combat.intentTargetSpeedWeight);
+        combat.intentTargetPowerWeight = read(combatJson, "intentTargetPowerWeight",
+            combat.intentTargetPowerWeight);
+        combat.intentInjuredConcealScale = read(combatJson, "intentInjuredConcealScale",
+            combat.intentInjuredConcealScale);
+        combat.intentFleeingConcealScale = read(combatJson, "intentFleeingConcealScale",
+            combat.intentFleeingConcealScale);
+        combat.intentDarkReadScale = read(combatJson, "intentDarkReadScale",
+            combat.intentDarkReadScale);
+        if (combatJson.contains("intentTierThresholds"))
+            combat.intentTierThresholds =
+                combatJson.at("intentTierThresholds").get<std::vector<double>>();
 
         const auto& derivedJson = section(root, "derived");
         derived.physicalHpBase = read(derivedJson, "physicalHpBase", derived.physicalHpBase);
@@ -750,6 +784,25 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
                 mind.drives[driveId] = weights;
             }
         }
+
+        const auto& socialJson = section(root, "social");
+        social.chronicleCap = readInt(socialJson, "chronicleCap", social.chronicleCap);
+        if (socialJson.contains("favorTiers"))
+            social.favorTiers = socialJson.at("favorTiers").get<std::vector<int>>();
+        social.giftValueDivisor = read(socialJson, "giftValueDivisor", social.giftValueDivisor);
+        social.giftPreferenceBonus = read(socialJson, "giftPreferenceBonus", social.giftPreferenceBonus);
+        social.charmBaseGain = readInt(socialJson, "charmBaseGain", social.charmBaseGain);
+        social.charmCooldownDays = readInt(socialJson, "charmCooldownDays", social.charmCooldownDays);
+        social.moodReadInsightThreshold = read(socialJson, "moodReadInsightThreshold",
+            social.moodReadInsightThreshold);
+        social.requestChancePerNamedNpcPerDay = read(socialJson, "requestChancePerNamedNpcPerDay",
+            social.requestChancePerNamedNpcPerDay);
+        social.requestDurationDays = readInt(socialJson, "requestDurationDays",
+            social.requestDurationDays);
+        social.requestRewardFavor = readInt(socialJson, "requestRewardFavor",
+            social.requestRewardFavor);
+        social.requestRewardGoldBase = readInt(socialJson, "requestRewardGoldBase",
+            social.requestRewardGoldBase);
 
         if (character.startingMaximumQiMinimum <= 0.0 ||
             character.startingMaximumQiMaximum < character.startingMaximumQiMinimum)

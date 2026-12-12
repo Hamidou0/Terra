@@ -4,6 +4,7 @@
 #include "app/GameSession.h"
 
 #include <string>
+#include <vector>
 
 namespace terra::ui {
 
@@ -24,6 +25,10 @@ private:
     void drawPeoplePanel(app::GameSession& session, const registry::TownDefinition& town,
                          float height);
     void drawGiftPicker(app::GameSession& session);
+    // Living Towns: the conversation/detail window for one NPC.
+    void drawNpcDetail(app::GameSession& session);
+    void appendConversation(app::GameSession& session, const std::string& topic,
+                            const std::string& subjectId = "");
     void drawActivityOffer(app::GameSession& session, const std::string& activityId,
                            const std::string& buildingId, const std::string& actorId,
                            bool enabled, const std::string& disabledReason, bool compact);
@@ -63,6 +68,12 @@ private:
     std::string pendingGiftNpcId_;
     ItemFilterState giftFilter_;
     bool giftSortAsc_{true};
+    std::string selectedNpcId_;
+    bool npcDetailOpen_{false};
+    std::string conversationNpcId_;
+    std::vector<std::string> conversationLog_;
+    int aboutPersonIndex_{0};
+    bool confirmAttack_{false};
 };
 
 } // namespace terra::ui

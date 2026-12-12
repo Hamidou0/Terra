@@ -105,8 +105,12 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
         state.workBased = true;
         state.requiredWork = std::max(1.0, selectedActivity->baseHours);
         state.lastWorkEfficiency = jobEfficiency(character, *selectedActivity);
-        const double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
+        double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
             state.lastWorkEfficiency);
+        // Realm speed shortens gathering shifts only; time-consuming jobs keep
+        // their ordinary duration.
+        if (selectedActivity->gathering)
+            efficiency *= realmSpeedMultiplier(character, data_);
         state.totalHours = std::max(1, static_cast<int>(std::ceil(
             state.requiredWork / efficiency)));
     } else {
@@ -136,8 +140,9 @@ int ActivityEngine::remainingHours(const core::Character& character,
     if (found == data_.activities().end()) return 0;
     const double remainingWork = std::max(0.0, state.requiredWork - state.completedWork);
     if (remainingWork <= 0.0) return 0;
-    const double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
+    double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
         jobEfficiency(character, *found));
+    if (found->gathering) efficiency *= realmSpeedMultiplier(character, data_);
     return std::max(1, static_cast<int>(std::ceil(remainingWork / efficiency)));
 }
 
@@ -215,8 +220,11 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         completedActivity = &*found;
         double workHours = 1.0;
         if (state.workBased) {
-            const double efficiency = jobEfficiency(character, *found) *
+            double efficiency = jobEfficiency(character, *found) *
                 bodySpeedFactor(character, balance_);
+            // Only gathering work follows the realm curve.
+            if (found->gathering)
+                efficiency *= realmSpeedMultiplier(character, data_);
             state.lastWorkEfficiency = efficiency;
             const double remainingWork = std::max(0.0,
                 state.requiredWork - state.completedWork);
@@ -329,14 +337,25 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         }
         if (resource->toolCategory == "fishing" && !hasGatherTool) toolMultiplier *= 0.4;
         const double hiveFactor = resource->hive ? std::max(1, state.hiveLevel) : 1.0;
+        // Realm speed multiplies the haul, not the clock: the hour always
+        // passes, so a task that would finish in a minute instead yields the
+        // equivalent of an hour at that realm.
+        const double realmSpeed = realmSpeedMultiplier(character, data_);
         state.gatherAccumulator += resource->abundance * efficiency * toolMultiplier *
             std::max(0.0, state.gatherDepletionFactor) * hiveFactor *
-            std::max(0.0, state.gatherYieldMultiplier);
-        const int whole = static_cast<int>(std::floor(state.gatherAccumulator + 1.0e-9));
-        state.gatherAccumulator -= whole;
-        if (whole > 0 && character.inventory.add(itemIt->second, whole)) {
+            std::max(0.0, state.gatherYieldMultiplier) * realmSpeed;
+        // Clamp the per-hour yield to an int-safe maximum; the loot pile caps
+        // what can actually be carried when it is taken.
+        constexpr int kMaximumGatherYield = 1'000'000'000;
+        const double rawWhole = std::floor(state.gatherAccumulator + 1.0e-9);
+        const int whole = static_cast<int>(std::min(rawWhole,
+            static_cast<double>(kMaximumGatherYield)));
+        state.gatherAccumulator = std::max(0.0, state.gatherAccumulator - whole);
+        if (whole > 0) {
+            // Delivered through the loot pile so nothing overflows or is lost.
+            result.gathered.push_back({itemId, whole});
             result.message = "Gathered " + std::to_string(whole) + "x " +
-                itemIt->second.name + ".";
+                itemIt->second.name + "; the haul awaits in your loot pile.";
         } else {
             result.message = "Gathered for 1 h (no whole yield yet).";
         }

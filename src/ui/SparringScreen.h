@@ -83,6 +83,12 @@ private:
     bool initialized_{false};
     bool active_{false};
     bool encounterOver_{false};
+    // A real world encounter handed over from the pending-battle choice.
+    bool duelActive_{false};
+    bool duelFinished_{false};
+    // Cached per round so the intent hint is stable and matches the AI's plan.
+    ActionOption intentHintAction_;
+    int intentHintRound_{-1};
     core::Combatant player_;
     core::Combatant opponent_;
     const core::Character* playerCharacter_{nullptr};

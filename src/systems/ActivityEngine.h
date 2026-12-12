@@ -12,12 +12,22 @@
 #include "systems/CultivationEngine.h"
 
 #include <string>
+#include <vector>
 
 namespace terra::systems {
+
+// One item yield produced by a gather hour. Gathering never writes straight
+// into the pack: GameSession routes these into the pending loot pile so large
+// realm-scaled hauls can be taken (or left) through the loot screen.
+struct GatheredYield {
+    std::string itemId;
+    int quantity{0};
+};
 
 struct ActivityStepResult {
     bool success{false};
     std::string message;
+    std::vector<GatheredYield> gathered;
 };
 
 // Shared one-hour activity step used by the game clock. Every timed activity

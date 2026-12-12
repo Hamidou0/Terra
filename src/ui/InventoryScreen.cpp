@@ -209,6 +209,32 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                             session.equipment().effectiveWeaponPhysical(character, item),
                             session.equipment().effectiveWeaponSoul(character, item));
                     }
+                    if (!item.equipmentSlots.empty()) {
+                        for (const auto& slot : item.equipmentSlots) {
+                            const auto equippedIt = character.inventory.equipmentSlots.find(slot);
+                            if (equippedIt == character.inventory.equipmentSlots.end()) continue;
+                            const auto* equippedStack =
+                                character.inventory.stackFor(equippedIt->second);
+                            if (equippedStack == nullptr || equippedStack->itemId == item.id)
+                                continue;
+                            const auto equippedDef =
+                                session.items().items().find(equippedStack->itemId);
+                            if (equippedDef == session.items().items().end()) continue;
+                            const auto& old = equippedDef->second;
+                            ImGui::Separator();
+                            ImGui::TextDisabled("Equipped %s (%s)", old.name.c_str(),
+                                slot.c_str());
+                            if (item.category == "weapon" || old.category == "weapon")
+                                ImGui::Text("Weapon: %+.2f physical, %+.2f soul",
+                                    session.equipment().effectiveWeaponPhysical(character, item) -
+                                        session.equipment().effectiveWeaponPhysical(character, old),
+                                    session.equipment().effectiveWeaponSoul(character, item) -
+                                        session.equipment().effectiveWeaponSoul(character, old));
+                            ImGui::Text("Value %+d | Weight %+.2f",
+                                item.value - old.value, item.weight - old.weight);
+                            break;
+                        }
+                    }
                     if (!item.attachedSkillId.empty()) {
                         const auto* technique = data.technique(item.attachedSkillId);
                         ImGui::TextDisabled("Attached skill: %s",

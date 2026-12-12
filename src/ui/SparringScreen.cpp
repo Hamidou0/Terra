@@ -7,6 +7,7 @@
 #include "theme/Tokens.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
+#include "systems/IntentReadEngine.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -166,8 +167,10 @@ void SparringScreen::buildOpponentActions(app::GameSession& session) {
         }
     };
     for (const auto& skillId : opponentCharacter_->learnedCombatSkills) {
-        if (const auto* technique = session.data().technique(skillId))
+        if (const auto* technique = session.data().technique(skillId)) {
             addTechnique(*technique);
+            session.noteEncounteredTechnique(skillId, "seen in sparring");
+        }
     }
     {
         const auto basics = session.weaponBasicTechniques(*opponentCharacter_);
@@ -204,6 +207,8 @@ void SparringScreen::buildOpponentActions(app::GameSession& session) {
 
 void SparringScreen::reset(app::GameSession& session) {
     const auto& setup = session.sparringSetup();
+    duelActive_ = setup.duel;
+    duelFinished_ = false;
     activeStyleId_ = setup.styleId;
     trainerStyleLevel_ = setup.trainerStyleLevel;
     styleUses_ = 0;
@@ -220,7 +225,17 @@ void SparringScreen::reset(app::GameSession& session) {
             break;
         }
     }
-    if (trainer) {
+    if (duelActive_) {
+        core::Character* duelOpponent = session.pendingBattleOpponent();
+        opponentCharacter_ = duelOpponent;
+        if (duelOpponent != nullptr) {
+            opponent_ = session.derived().makeCombatant(*duelOpponent,
+                setup.trainerName.empty() ? duelOpponent->name : setup.trainerName);
+            opponent_.aiTier = setup.aiTier;
+        } else {
+            opponent_ = session.derived().makeCombatant(session.character(), "Opponent");
+        }
+    } else if (trainer) {
         opponentCharacter_ = &trainer->character;
         opponent_ = session.derived().makeCombatant(trainer->character,
             trainer->character.name.empty() ? setup.trainerName : trainer->character.name);
@@ -233,17 +248,20 @@ void SparringScreen::reset(app::GameSession& session) {
     if (opponentCharacter_) session.equipment().applyArmor(*opponentCharacter_, opponent_);
     // Trainers are normalized against the player's current combat scale so the
     // bout teaches the style rather than depending on randomized NPC stats.
-    opponent_.maximumPhysicalHp = std::max({20.0, opponent_.maximumPhysicalHp,
-        player_.maximumPhysicalHp * 0.9});
-    opponent_.physicalHp = opponent_.maximumPhysicalHp;
-    opponent_.maximumSoulHp = std::max({20.0, opponent_.maximumSoulHp,
-        player_.maximumSoulHp * 0.9});
-    opponent_.soulHp = opponent_.maximumSoulHp;
-    opponent_.strength = std::max(1.0, std::max(opponent_.strength, player_.strength * 0.9));
-    opponent_.dexterity = std::max(1.0, std::max(opponent_.dexterity, player_.dexterity * 0.9));
-    opponent_.speed = std::max(1.0, std::max(opponent_.speed, player_.speed * 0.9));
-    opponent_.bodyDefense = std::max(1.0, std::max(opponent_.bodyDefense, player_.bodyDefense * 0.9));
-    opponent_.soulDefense = std::max(1.0, std::max(opponent_.soulDefense, player_.soulDefense * 0.9));
+    // Real encounters keep their own strength.
+    if (!duelActive_) {
+        opponent_.maximumPhysicalHp = std::max({20.0, opponent_.maximumPhysicalHp,
+            player_.maximumPhysicalHp * 0.9});
+        opponent_.physicalHp = opponent_.maximumPhysicalHp;
+        opponent_.maximumSoulHp = std::max({20.0, opponent_.maximumSoulHp,
+            player_.maximumSoulHp * 0.9});
+        opponent_.soulHp = opponent_.maximumSoulHp;
+        opponent_.strength = std::max(1.0, std::max(opponent_.strength, player_.strength * 0.9));
+        opponent_.dexterity = std::max(1.0, std::max(opponent_.dexterity, player_.dexterity * 0.9));
+        opponent_.speed = std::max(1.0, std::max(opponent_.speed, player_.speed * 0.9));
+        opponent_.bodyDefense = std::max(1.0, std::max(opponent_.bodyDefense, player_.bodyDefense * 0.9));
+        opponent_.soulDefense = std::max(1.0, std::max(opponent_.soulDefense, player_.soulDefense * 0.9));
+    }
     opponent_.momentum = 0.0;
     player_.momentum = 0.0;
     if (opponentCharacter_)
@@ -288,6 +306,7 @@ void SparringScreen::reset(app::GameSession& session) {
     encounterOver_ = false;
     phase_ = Phase::Phase1;
     pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;
+    intentHintRound_ = -1;
     ++round_;
     log("=== Round 1 ===", false, true);
     log("Phase 1: choose Attack, Defend, or Flee, with separate attack and defense techniques. If both "
@@ -612,7 +631,11 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
             ActionKind::Reaction, core::CombatAction::Endure, nullptr};
         log("Realm regression locks your actions this turn.", true);
     }
-    roundActionOpponent_ = aiAction(session, opponent_);
+    // Reuse the action shown by the intent hint so the read is always truthful
+    // and the AI is not rolled twice.
+    roundActionOpponent_ = (intentHintRound_ == round_ &&
+            session.state().showIntentHints)
+        ? intentHintAction_ : aiAction(session, opponent_);
 
     exchangeHpPlayer_ = player_.physicalHp;
     exchangeSoulPlayer_ = player_.soulHp;
@@ -818,6 +841,10 @@ void SparringScreen::finishExchange(app::GameSession& session) {
     encounterOver_ = encounterOver_ || !player_.alive || !opponent_.alive;
     if (checkBoutEnd()) {
         awardStyleXp(session);
+        if (duelActive_) {
+            duelFinished_ = true;
+            session.resolvePendingBattle(!opponent_.alive, round_);
+        }
         return;
     }
     restoreAfterRound(session);
@@ -934,14 +961,24 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         setupSignature_ = signature;
         reset(session);
     }
-    if (ImGui::Button("Restart bout")) reset(session);
-    ImGui::SameLine();
+    if (!duelActive_) {
+        if (ImGui::Button("Restart bout")) reset(session);
+        ImGui::SameLine();
+    }
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Intent hints", &session.state().showIntentHints);
     if (session.state().masterMode) {
         ImGui::SameLine();
         ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
     }
 
+    if (duelActive_ && duelFinished_) {
+        session.clearSparringSetup();
+        screen = app::AppScreen::World;
+        ImGui::End();
+        return;
+    }
     if (!active_) {
         ImGui::Separator();
         ImGui::TextDisabled("The bout is over. Restart to spar again.");
@@ -1040,6 +1077,32 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
     ImGui::TextDisabled("Insight %d | Divine Sense %d%s", perception.insight, perception.divineSense,
         perception.outclassed ? " | opponent obscured by a vast power gap" : "");
+    if (session.state().showIntentHints && active_ && phase_ == Phase::Phase1) {
+        if (intentHintRound_ != round_) {
+            intentHintRound_ = round_;
+            intentHintAction_ = aiAction(session, opponent_);
+        }
+        systems::IntentAction predicted;
+        predicted.fleeing = intentHintAction_.kind == ActionKind::Flee;
+        predicted.defending = intentHintAction_.kind == ActionKind::DefensiveTechnique ||
+            intentHintAction_.reaction == core::CombatAction::Defend;
+        predicted.attacking = !predicted.defending && !predicted.fleeing;
+        if (intentHintAction_.technique != nullptr) {
+            predicted.techniqueName = intentHintAction_.technique->name;
+            const core::Character& owner =
+                opponentCharacter_ ? *opponentCharacter_ : session.character();
+            const auto skill = session.combatSkill(owner, *intentHintAction_.technique);
+            predicted.qiCost = skill.qiCost;
+            predicted.speed = skill.speed;
+        }
+        const systems::IntentReadEngine reader(session.balance());
+        const auto hint = reader.read(session.character(), opponent_, predicted);
+        const std::string text = reader.describe(hint, predicted);
+        if (hint.tier >= 3)
+            ImGui::TextColored(tokens::Gold500, "Read: %s", text.c_str());
+        else
+            ImGui::TextDisabled("Read: %s", text.c_str());
+    }
 
     const char* phaseLabel = phase_ == Phase::Phase1 ? "Phase 1"
         : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit";

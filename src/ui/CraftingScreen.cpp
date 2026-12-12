@@ -890,19 +890,22 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
     ImGui::Separator();
     const ImVec2 availableSize = ImGui::GetContentRegionAvail();
-    const float spacing = ImGui::GetStyle().ItemSpacing.x;
     const float topHeight = std::clamp(availableSize.y * 0.24f,
         130.0f * uiScale(), 220.0f * uiScale());
-    const float leftWidth = std::max(220.0f, (availableSize.x - spacing) * 0.50f);
-    const float rightWidth = std::max(220.0f, availableSize.x - spacing - leftWidth);
-
-    beginPanel("crafting-materials-panel", "Materials", ImVec2(leftWidth, topHeight), true);
-    drawMaterialPicker(session);
-    endPanel();
-    ImGui::SameLine();
-    beginPanel("crafting-process-panel", "Process plan", ImVec2(rightWidth, topHeight), true);
-    drawProcessPlanner(session, revealTargets);
-    endPanel();
+    // Strict 1x2 top row: materials and process plan share one row, then the
+    // workbench spans the full width beneath both.
+    if (ImGui::BeginTable("crafting-top", 2, ImGuiTableFlags_SizingStretchSame)) {
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        beginPanel("crafting-materials-panel", "Materials", ImVec2(0.0f, topHeight), true);
+        drawMaterialPicker(session);
+        endPanel();
+        ImGui::TableNextColumn();
+        beginPanel("crafting-process-panel", "Process plan", ImVec2(0.0f, topHeight), true);
+        drawProcessPlanner(session, revealTargets);
+        endPanel();
+        ImGui::EndTable();
+    }
     beginPanel("crafting-work-panel", "Workbench", ImVec2(0.0f, 0.0f), true);
     const bool canCraft = minigameReady_ && !minigameActive_ && !minigameFailed_;
     ImGui::BeginDisabled(!canCraft);

@@ -38,6 +38,7 @@ add_library(TerraDomain STATIC
     src/systems/DerivedStatsEngine.cpp
     src/systems/EquipmentEngine.cpp
     src/systems/InjuryEngine.cpp
+    src/systems/IntentReadEngine.cpp
     src/systems/NeedsEngine.cpp
     src/systems/NpcSimulationEngine.cpp
     src/systems/PerceptionEngine.cpp

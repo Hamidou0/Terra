@@ -6,6 +6,9 @@ struct Character;
 namespace terra::config {
 struct BalanceConfig;
 }
+namespace terra::registry {
+class GameDataRegistry;
+}
 
 namespace terra::systems {
 
@@ -14,5 +17,13 @@ namespace terra::systems {
 // travel time and work-based task completion.
 double bodySpeedFactor(const core::Character& character,
                        const config::BalanceConfig& balance);
+
+// Cumulative core-attribute multiplier for the character's current realm.
+// This is the game's permanent power curve (3x for standard realms, 10x from
+// Body Integration onward), so it doubles as the realm speed multiplier:
+// higher realms travel, gather, and farm proportionally faster. Values are
+// 1.0 or greater; there is deliberately no hard cap.
+double realmSpeedMultiplier(const core::Character& character,
+                            const registry::GameDataRegistry& data);
 
 } // namespace terra::systems

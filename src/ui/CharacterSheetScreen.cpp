@@ -358,6 +358,8 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             }
             std::vector<const registry::TechniqueDefinition*> known;
             for (const auto& technique : knownStorage) known.push_back(&technique);
+            ImGui::BeginTabBar("technique-workshop");
+            if (ImGui::BeginTabItem("Grimoire")) {
             if (known.empty()) {
                 ImGui::TextDisabled("No techniques are known.");
             } else {
@@ -428,6 +430,16 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         const auto result = session.execute(command);
                         session.setStatus(result.message);
                     }
+                    if (mastery.masteryLevel >= technique->maxLevel &&
+                        mastery.rank < session.balance().technique.maxRankFromRefinement) {
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton(("Refine##" + technique->id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::RefineTechnique;
+                            command.targetId = technique->id;
+                            session.setStatus(session.execute(command).message);
+                        }
+                    }
                     if (mastery.masteryLevel >= technique->maxLevel && mastery.rank >= 2) {
                         ImGui::SameLine();
                         if (ImGui::SmallButton(("Derive##" + technique->id).c_str())) {
@@ -451,33 +463,49 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
             }
 
-            ImGui::Separator();
-            ImGui::Text("Observe a technique");
-            ImGui::TextDisabled("Watch twice: first to recognize the form, then to piece it together at a penalty.");
-            {
-                static int observeIndex = 0;
-                std::vector<const char*> observeNames;
-                for (const auto& technique : data.techniques()) observeNames.push_back(technique.name.c_str());
-                if (!observeNames.empty()) {
-                    observeIndex = std::clamp(observeIndex, 0,
-                        static_cast<int>(observeNames.size()) - 1);
-                    ImGui::SetNextItemWidth(260.0f);
-                    ImGui::Combo("Technique to observe", &observeIndex, observeNames.data(),
-                        static_cast<int>(observeNames.size()));
-                    ImGui::SameLine();
-                    if (ImGui::Button("Observe (2h)")) {
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Observation")) {
+            ImGui::Text("Observation");
+            ImGui::TextDisabled("Only techniques you have seen in combat or been shown can be "
+                "observed. The first watch recognizes the form; the second learns it at a rank penalty.");
+            int observable = 0;
+            for (const auto& [techniqueId, source] : session.state().encounteredTechniques) {
+                const auto* technique = data.technique(techniqueId);
+                if (!technique) continue;
+                const bool learned = std::find(character.learnedCombatSkills.begin(),
+                    character.learnedCombatSkills.end(), techniqueId) !=
+                    character.learnedCombatSkills.end();
+                if (learned) continue;
+                ++observable;
+                const bool recognized = std::find(session.state().observedTechniques.begin(),
+                    session.state().observedTechniques.end(), techniqueId) !=
+                    session.state().observedTechniques.end();
+                ImGui::PushID(techniqueId.c_str());
+                if (ImGui::CollapsingHeader(technique->name.c_str())) {
+                    ImGui::TextDisabled("Source: %s", source.c_str());
+                    ImGui::TextDisabled("Role: %s | Base rank %d | Speed %.2f",
+                        technique->role.c_str(), technique->rank, technique->speed);
+                    ImGui::Text("Progress: %s", recognized
+                        ? "recognized - one more watch reconstructs it"
+                        : "unrecognized - the first watch");
+                    ImGui::ProgressBar(recognized ? 0.5f : 0.0f, ImVec2(240.0f, 0.0f));
+                    if (ImGui::Button(recognized ? "Reconstruct (2h)" : "Recognize (2h)")) {
                         core::Command command;
                         command.type = core::CommandType::ObserveTechnique;
-                        command.targetId =
-                            data.techniques()[static_cast<std::size_t>(observeIndex)].id;
+                        command.targetId = techniqueId;
                         command.amount = 2.0;
-                        const auto result = session.execute(command);
-                        session.setStatus(result.message);
+                        session.setStatus(session.execute(command).message);
                     }
                 }
+                ImGui::PopID();
             }
+            if (observable == 0)
+                ImGui::TextDisabled("Nothing new to observe. Fight or train beside technique users to see more.");
 
-            ImGui::Separator();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Training")) {
             ImGui::Text("Deliberate training");
             std::vector<const registry::TechniqueDefinition*> training;
             for (const auto* technique : known) {
@@ -582,7 +610,9 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
             }
 
-            ImGui::Separator();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Creation")) {
             ImGui::Text("Create technique");
             {
                 double totalCreationXp = 0.0;
@@ -614,6 +644,24 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 ImGui::DragFloat("Speed", &creationSpeed_, 0.05f, 0.1f, 5.0f);
                 ImGui::DragFloat("Qi cost", &creationQiCost_, 0.1f, 0.0f, 100.0f);
                 ImGui::DragFloat("Stamina cost", &creationStaminaCost_, 0.1f, 0.0f, 100.0f);
+                const double allocation = static_cast<double>(creationPhysical_ +
+                    creationSoul_ + creationDefenseP_ + creationDefenseS_);
+                const double budget = session.techniques().creationBudget(character);
+                ImGui::ProgressBar(budget > 0.0
+                        ? static_cast<float>(std::clamp(allocation / budget, 0.0, 1.0))
+                        : 0.0f,
+                    ImVec2(260.0f, 0.0f), "");
+                ImGui::SameLine();
+                ImGui::TextDisabled("%.0f / %.0f allocated", allocation, budget);
+                if (allocation > budget + 1.0e-9)
+                    ImGui::TextColored(tokens::Cinnabar,
+                        "Over budget: the formation will reject this allocation.");
+                else if (allocation > budget * 0.75)
+                    ImGui::TextColored(tokens::Warning,
+                        "Above 75%% of budget: a flawed form is much more likely.");
+                const bool canCreate = allocation > 0.0 && allocation <= budget + 1.0e-9 &&
+                    creationName_[0] != '\0';
+                ImGui::BeginDisabled(!canCreate);
                 if (ImGui::Button("Create technique")) {
                     core::Command command;
                     command.type = core::CommandType::CreateTechnique;
@@ -632,9 +680,13 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     const auto result = session.execute(command);
                     session.setStatus(result.message);
                 }
+                ImGui::EndDisabled();
                 ImGui::SameLine();
                 ImGui::TextDisabled("Write manuals from the Inventory after creating.");
             }
+                ImGui::EndTabItem();
+            }
+            ImGui::EndTabBar();
             endPanel();
             ImGui::EndTabItem();
         }
@@ -685,6 +737,45 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     }
                 }
             }
+            endPanel();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Codex")) {
+            beginPanel("sheet-codex-panel", nullptr, ImVec2(0.0f, 0.0f), true);
+            if (ImGui::CollapsingHeader("Attributes"))
+                ImGui::TextWrapped("Nine core attributes: Strength, Dexterity, Constitution, "
+                    "Spiritual Essence, Divine Sense, Qi Control, Physical Stamina, Qi Stamina, "
+                    "and Insight. Grades D-S set growth. Insight speeds learning and sharpens "
+                    "perception; Divine Sense fuels discovery and soul arts; Dexterity and "
+                    "Strength shape speed, parry, and carrying capacity.");
+            if (ImGui::CollapsingHeader("Realms"))
+                ImGui::TextWrapped("Realms run from Mortal/Body Tempering through Qi Condensation, "
+                    "Foundation Establishment, Golden Core, Nascent Soul, Deity Transformation, "
+                    "Spatial Tempering, Body Integration, Grand Ascension, and the Immortal "
+                    "realms up to Dao Ancestor. Each major realm multiplies core attributes "
+                    "(3x, then 10x from Body Integration on), which also speeds travel and "
+                    "gathering. Breakthroughs cost Qi scaled from the last success and can fail.");
+            if (ImGui::CollapsingHeader("Combat"))
+                ImGui::TextWrapped("Each round you choose an intent (attack, defend, flee) and a "
+                    "technique. If both attack, the slower fighter reacts in Phase 2. Intent "
+                    "hints are a read check: your Insight, Divine Sense, Dexterity, Qi Control, "
+                    "and Spiritual Essence against the enemy's concealment. Fights are manual by "
+                    "default; you can auto-resolve them from the World header or settings.");
+            if (ImGui::CollapsingHeader("Crafting"))
+                ImGui::TextWrapped("Alchemy and forging need a station, materials, and an ordered "
+                    "process plan. Amounts matter as much as the plan. The minigame sets your "
+                    "control, and recipes improve with practice. Materials are hidden until you "
+                    "learn the matching knowledge list.");
+            if (ImGui::CollapsingHeader("Society and favor"))
+                ImGui::TextWrapped("Talking, gifts, errands, and shared work raise favor: "
+                    "Stranger, Acquaintance, Friendly, Trusted, then Kin. Favor unlocks topics, "
+                    "teachers, and services. Organization membership carries rank, reputation, "
+                    "and relations with other organizations.");
+            if (ImGui::CollapsingHeader("Time and travel"))
+                ImGui::TextWrapped("The world clock advances in 10-minute ticks during timed "
+                    "activities and travel. Roads are measured in minutes and days; weather, "
+                    "mounts, movement arts, body speed, and realm speed all change the pace. "
+                    "Camping and waystations keep long journeys sustainable.");
             endPanel();
             ImGui::EndTabItem();
         }

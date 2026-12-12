@@ -325,6 +325,19 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
                 ImGui::TextDisabled("This breakthrough costs more than your current maximum Qi; "
                     "meditate to deepen your Dantian first.");
             }
+            if (!session.data().realms().empty() &&
+                character.cultivation.realmId == session.data().realms().back().id) {
+                ImGui::Separator();
+                ImGui::TextColored(tokens::Gold500, "The summit");
+                ImGui::TextDisabled("You stand at the final realm. Ascending begins a new "
+                    "cycle with a permanent cultivation bonus (legacy %d).",
+                    character.legacyCount);
+                if (ImGui::Button("Ascend (begin a new cycle)")) {
+                    core::Command command;
+                    command.type = core::CommandType::Ascend;
+                    session.setStatus(session.execute(command).message);
+                }
+            }
             if (character.cultivation.breakthroughEncounterPhase > 0) {
                 sectionHeader("Major breakthrough tribulation");
                 const char* phaseName = character.cultivation.breakthroughEncounterPhase == 1
