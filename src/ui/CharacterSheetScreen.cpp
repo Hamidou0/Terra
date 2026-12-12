@@ -210,30 +210,39 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         if (ImGui::BeginTabItem("Attributes")) {
             beginPanel("sheet-attributes-panel", nullptr, ImVec2(0.0f, 0.0f), true);
             ImGui::TextDisabled("Values show effective (base): condition penalties apply to the effective number. Potential grades are birth-fixed.");
-            ImGui::Text("Divine Sense pool: %.0f / %.0f | Qi Recovery profile: grade %s, value %.1f",
-                character.divineSense.current, character.divineSense.maximum,
-                character.cultivation.qiRecoveryGrade.c_str(),
-                character.cultivation.qiRecoveryValue);
+            sectionHeader("Core attributes");
             if (ImGui::BeginTable("character-attributes", 4,
-                ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+                ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                    ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::TableSetupColumn("Attribute");
                 ImGui::TableSetupColumn("Value");
-                ImGui::TableSetupColumn("Potential");
-                ImGui::TableSetupColumn("Experience");
+                ImGui::TableSetupColumn("Potential", ImGuiTableColumnFlags_WidthFixed, 90.0f);
+                ImGui::TableSetupColumn("Experience", ImGuiTableColumnFlags_WidthFixed, 110.0f);
                 ImGui::TableHeadersRow();
                 for (const auto& definition : data.attributes()) {
                     const auto found = character.attributes.find(definition.id);
                     if (found == character.attributes.end()) continue;
                     ImGui::TableNextRow();
-                    ImGui::TableNextColumn(); ImGui::TextUnformatted(definition.name.c_str());
-                    ImGui::TableNextColumn(); ImGui::Text("%.1f (%.1f)",
-                        core::effectiveAttributeValue(character, definition.id),
-                        found->second.value);
-                    ImGui::TableNextColumn(); ImGui::TextUnformatted(found->second.potentialGrade.c_str());
-                    ImGui::TableNextColumn(); ImGui::Text("%.1f", found->second.experience);
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(definition.name.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%.1f", core::effectiveAttributeValue(character, definition.id));
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("(%.1f)", found->second.value);
+                    ImGui::TableNextColumn();
+                    ImGui::TextColored(gradeColor(found->second.potentialGrade.c_str()), "%s",
+                        found->second.potentialGrade.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%.1f", found->second.experience);
                 }
                 ImGui::EndTable();
             }
+            sectionHeader("Cultivation resources");
+            ImGui::Text("Divine Sense pool: %.0f / %.0f", character.divineSense.current,
+                character.divineSense.maximum);
+            ImGui::Text("Qi Recovery profile: grade %s, value %.1f",
+                character.cultivation.qiRecoveryGrade.c_str(),
+                character.cultivation.qiRecoveryValue);
             endPanel();
             ImGui::EndTabItem();
         }
@@ -249,19 +258,23 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 session.needs().sleepAttributeMultiplier(character);
             const double conditionMultiplier =
                 session.needs().attributeMultiplier(character);
-            ImGui::Text("Hunger: %.1f / 100", character.needs.hunger);
-            ImGui::Text("Sleep need: %.1f / 100", character.needs.sleepNeed);
-            ImGui::Text("Physical fatigue: %.1f / 100 remaining", character.needs.physicalFatigue);
-            ImGui::Text("Mental fatigue: %.1f / 100 remaining", character.needs.mentalFatigue);
-            ImGui::TextColored(tokens::Gold500,
-                "Limiting fatigue: %.1f / 100", character.needs.limitingFatigue());
+            sectionHeader("Needs");
+            statBar("Hunger", character.needs.hunger, 100.0, nullptr, tokens::Warning);
+            statBar("Sleep need", character.needs.sleepNeed, 100.0, nullptr, tokens::Jade300);
+            statBar("Physical fatigue", character.needs.physicalFatigue, 100.0, nullptr,
+                tokens::Jade500);
+            statBar("Mental fatigue", character.needs.mentalFatigue, 100.0, nullptr,
+                tokens::Jade500);
+            statBar("Limiting fatigue", character.needs.limitingFatigue(), 100.0, nullptr,
+                tokens::Gold500);
             ImGui::Text("Endurance: ~%.0f h of exertion (sleep-deprivation drain x%.1f)",
                 session.needs().enduranceHours(character),
                 session.needs().sleepDebtFatigueMultiplier(character));
             if (session.state().exhaustionStrikes > 0)
                 ImGui::TextColored(tokens::Cinnabar,
-                    "Exhaustion strikes: %d / 3 — eat and sleep properly, or die.",
+                    "Exhaustion strikes: %d / 3 - eat and sleep properly, or die.",
                     session.state().exhaustionStrikes);
+            sectionHeader("Condition penalties");
             ImGui::TextColored(tokens::Gold500,
                 "Attribute condition: %.2fx (hunger -%.0f%%, fatigue -%.0f%%, sleep debt -%.0f%%)",
                 conditionMultiplier, (1.0 - hungerMultiplier) * 100.0,
@@ -287,7 +300,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 const auto result = session.execute(command);
                 session.setStatus(result.message);
             }
-            ImGui::Separator();
+            sectionHeader("Rest and recovery");
             auto& rest = session.state().activity;
             if (rest.active && rest.kind == core::ActivityKind::Sleep) {
                 ImGui::TextColored(tokens::Gold500,
@@ -303,6 +316,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     session.setStatus(result.message);
                 }
                 ImGui::EndDisabled();
+                disabledTooltip("Nothing remains to advance.");
                 ImGui::SameLine();
                 ImGui::BeginDisabled(remaining <= 0);
                 if (ImGui::Button("Finish sleep")) {
@@ -313,6 +327,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     session.setStatus(result.message);
                 }
                 ImGui::EndDisabled();
+                disabledTooltip("Nothing remains to advance.");
                 ImGui::SameLine();
                 if (ImGui::Button("Wake up")) {
                     core::Command command;
@@ -502,6 +517,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         session.setStatus(result.message);
                     }
                     ImGui::EndDisabled();
+                    disabledTooltip("Nothing remains to advance.");
                     ImGui::SameLine();
                     ImGui::BeginDisabled(remaining <= 0);
                     if (ImGui::Button("Advance remaining")) {
@@ -512,6 +528,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         session.setStatus(result.message);
                     }
                     ImGui::EndDisabled();
+                    disabledTooltip("Nothing remains to advance.");
                     ImGui::SameLine();
                     if (ImGui::Button("Stop training")) {
                         core::Command command;
@@ -673,8 +690,12 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         }
         if (ImGui::BeginTabItem("Spiritual Root")) {
             beginPanel("sheet-spiritual-root-panel", nullptr, ImVec2(0.0f, 0.0f), true);
-            ImGui::Text("Grade: %s | Value %.2f | %s (birth-fixed; rare elixirs may mutate it)",
-                character.spiritualRoot.grade.c_str(),
+            ImGui::TextUnformatted("Spiritual Root:");
+            ImGui::SameLine();
+            ImGui::TextColored(gradeColor(character.spiritualRoot.grade.c_str()), "%s grade",
+                character.spiritualRoot.grade.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("| value %.2f | %s (birth-fixed; rare elixirs may mutate it)",
                 character.spiritualRoot.currentValue,
                 character.spiritualRoot.neutral ? "Neutral" : "Elementally aligned");
             ImGui::Text("Qi Recovery profile: grade %s | value %.1f (grows with passive recovery)",
@@ -722,7 +743,9 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     if (found == character.affinities.end()) continue;
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(element.name.c_str());
-                    ImGui::TableNextColumn(); ImGui::TextUnformatted(found->second.grade.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::TextColored(gradeColor(found->second.grade.c_str()), "%s",
+                        found->second.grade.c_str());
                     ImGui::TableNextColumn(); ImGui::Text("%.1f", found->second.currentValue);
                     ImGui::TableNextColumn();
                     const double nextValue = session.affinities().experienceToNextValue(found->second);
@@ -769,6 +792,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     session.setStatus(result.message);
                 }
                 ImGui::EndDisabled();
+                disabledTooltip("Nothing remains to advance.");
                 ImGui::SameLine();
                 ImGui::BeginDisabled(remaining <= 0);
                 if (ImGui::Button("Advance remaining")) {
@@ -779,6 +803,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     session.setStatus(result.message);
                 }
                 ImGui::EndDisabled();
+                disabledTooltip("Nothing remains to advance.");
                 ImGui::SameLine();
                 if (ImGui::Button("Stop study")) {
                     core::Command command;
@@ -883,6 +908,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                             session.setStatus(result.message);
                         }
                         ImGui::EndDisabled();
+                        disabledTooltip("You have no Minor Healing Pill.");
                     }
                     ImGui::PopID();
                 }
@@ -921,18 +947,38 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         }
         if (ImGui::BeginTabItem("Society")) {
             beginPanel("sheet-society-panel", nullptr, ImVec2(0.0f, 0.0f), true);
-            if (character.society.memberships.empty()) ImGui::TextDisabled("No organizational membership.");
-            for (const auto& membership : character.society.memberships) {
-                const auto found = std::find_if(data.organizations().begin(), data.organizations().end(),
-                    [&membership](const auto& organization) { return organization.id == membership.organizationId; });
-                const std::string name = found == data.organizations().end()
-                    ? membership.organizationId : found->name;
-                ImGui::Text("%s — rank %s", name.c_str(), membership.rankId.c_str());
-                ImGui::TextDisabled("Service %.1f | Reputation %.1f | Contribution %.1f | Loyalty %.1f",
-                    membership.service, membership.reputation, membership.contribution, membership.loyalty);
+            sectionHeader("Organizations");
+            if (character.society.memberships.empty()) {
+                emptyState("No organizational membership.");
+            } else if (ImGui::BeginTable("society-memberships", 6,
+                    ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                        ImGuiTableFlags_SizingStretchProp)) {
+                ImGui::TableSetupColumn("Organization");
+                ImGui::TableSetupColumn("Rank");
+                ImGui::TableSetupColumn("Service");
+                ImGui::TableSetupColumn("Reputation");
+                ImGui::TableSetupColumn("Contribution");
+                ImGui::TableSetupColumn("Loyalty");
+                ImGui::TableHeadersRow();
+                for (const auto& membership : character.society.memberships) {
+                    const auto found = std::find_if(data.organizations().begin(),
+                        data.organizations().end(), [&membership](const auto& organization) {
+                            return organization.id == membership.organizationId;
+                        });
+                    const std::string name = found == data.organizations().end()
+                        ? membership.organizationId : found->name;
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(name.c_str());
+                    ImGui::TableNextColumn(); ImGui::TextUnformatted(membership.rankId.c_str());
+                    ImGui::TableNextColumn(); ImGui::Text("%.1f", membership.service);
+                    ImGui::TableNextColumn(); ImGui::Text("%.1f", membership.reputation);
+                    ImGui::TableNextColumn(); ImGui::Text("%.1f", membership.contribution);
+                    ImGui::TableNextColumn(); ImGui::Text("%.1f", membership.loyalty);
+                }
+                ImGui::EndTable();
             }
-            ImGui::Separator();
-            ImGui::Text("Family");
+            sectionHeader("Family");
             {
                 const auto npcName = [&session](const std::string& persistentId) {
                     for (const auto& npc : session.state().world.npcs)
@@ -965,8 +1011,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     }
                 }
             }
-            ImGui::Separator();
-            ImGui::Text("Known techniques");
+            sectionHeader("Known techniques");
             for (const auto& skillId : character.learnedCombatSkills) {
                 const auto* technique = data.technique(skillId);
                 ImGui::BulletText("%s", technique ? technique->name.c_str() : skillId.c_str());

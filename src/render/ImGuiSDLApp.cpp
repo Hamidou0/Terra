@@ -23,6 +23,8 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 
@@ -110,6 +112,17 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     terra::ui::AppShell shell;
 
     app::AppScreen screen = app::AppScreen::MainMenu;
+    const bool smokeMode = SDL_getenv("TERRA_UI_SMOKE") != nullptr;
+    if (smokeMode) {
+        session.setSaveSlot(1);
+        std::string message;
+        if (session.load(message)) {
+            std::printf("UI smoke: loaded slot 1 (%s)\n", message.c_str());
+            screen = app::AppScreen::CharacterSheet;
+        } else {
+            std::printf("UI smoke: could not load slot 1 (%s)\n", message.c_str());
+        }
+    }
     ui::MainMenuScreen mainMenu;
     ui::CharacterCreationScreen characterCreation;
     ui::CharacterSheetScreen characterSheet;
@@ -124,7 +137,39 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
     bool running = true;
     Uint64 lastTicks = SDL_GetTicks();
     double worldClockAccumulator = 0.0;
+    int smokeStage = 0;
+    int smokeFrames = 0;
+    static const app::AppScreen smokeScreens[] = {
+        app::AppScreen::CharacterSheet,
+        app::AppScreen::Inventory,
+        app::AppScreen::Cultivation,
+        app::AppScreen::World,
+        app::AppScreen::Crafting,
+        app::AppScreen::Sparring,
+        app::AppScreen::DebugCombat,
+        app::AppScreen::UiGallery,
+        app::AppScreen::CharacterCreation,
+        app::AppScreen::MainMenu,
+    };
+    constexpr int smokeScreenCount = static_cast<int>(sizeof(smokeScreens) / sizeof(smokeScreens[0]));
     while (running) {
+        if (smokeMode) {
+            if (smokeFrames == 0) {
+                if (smokeStage >= smokeScreenCount) {
+                    running = false;
+                    continue;
+                }
+                screen = smokeScreens[smokeStage];
+                uiState.textScaleIndex = smokeStage % 5;
+                std::printf("UI smoke: %d/%d screen=%d textScale=%d\n", smokeStage + 1,
+                    smokeScreenCount, static_cast<int>(screen), uiState.textScaleIndex);
+            }
+            ++smokeFrames;
+            if (smokeFrames >= 12) {
+                smokeFrames = 0;
+                ++smokeStage;
+            }
+        }
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);

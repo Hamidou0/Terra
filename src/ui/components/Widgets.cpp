@@ -283,4 +283,22 @@ void muted(const char* text) {
     ImGui::TextDisabled("%s", text == nullptr ? "" : text);
 }
 
+void disabledTooltip(const char* reason) {
+    if (reason == nullptr || reason[0] == '\0') return;
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("%s", reason);
+}
+
+ImVec4 gradeColor(const char* grade) {
+    if (grade == nullptr || grade[0] == '\0') return tokens::GradeD;
+    switch (grade[0]) {
+        case 'S': return tokens::GradeS;
+        case 'A': return tokens::GradeA;
+        case 'B': return tokens::GradeB;
+        case 'C': return tokens::GradeC;
+        case 'D': return tokens::GradeD;
+        default: return tokens::Paper300;
+    }
+}
+
 } // namespace terra::ui

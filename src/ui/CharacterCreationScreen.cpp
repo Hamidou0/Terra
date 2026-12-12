@@ -640,6 +640,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
         screen = app::AppScreen::CharacterSheet;
     }
     ImGui::EndDisabled();
+    disabledTooltip("Roll an origin before beginning the journey.");
     ImGui::SameLine();
     if (ImGui::Button("Back to Main Menu")) screen = app::AppScreen::MainMenu;
     endPanel();

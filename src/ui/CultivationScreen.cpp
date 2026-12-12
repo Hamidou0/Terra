@@ -151,6 +151,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
                     session.setStatus(result.message);
                 }
                 ImGui::EndDisabled();
+                disabledTooltip("This method is already active.");
             }
             ImGui::EndTable();
         }

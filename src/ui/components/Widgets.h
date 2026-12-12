@@ -59,4 +59,11 @@ void sealBadge(const char* text);
 void emptyState(const char* message);
 void muted(const char* text);
 
+// Call immediately after EndDisabled(): shows the reason when the disabled
+// item is hovered.
+void disabledTooltip(const char* reason);
+
+// Shared D-S potential grade color.
+ImVec4 gradeColor(const char* grade);
+
 } // namespace terra::ui

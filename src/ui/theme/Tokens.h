@@ -28,6 +28,13 @@ inline const ImVec4 Cinnabar{0.710f, 0.282f, 0.239f, 1.00f};
 inline const ImVec4 Success{0.435f, 0.663f, 0.490f, 1.00f};
 inline const ImVec4 Warning{0.820f, 0.604f, 0.290f, 1.00f};
 
+// Potential-grade ramp (D to S).
+inline const ImVec4 GradeD{0.725f, 0.698f, 0.631f, 1.00f};
+inline const ImVec4 GradeC{0.435f, 0.663f, 0.490f, 1.00f};
+inline const ImVec4 GradeB{0.450f, 0.700f, 0.950f, 1.00f};
+inline const ImVec4 GradeA{0.780f, 0.550f, 0.950f, 1.00f};
+inline const ImVec4 GradeS{0.890f, 0.761f, 0.494f, 1.00f};
+
 inline const ImVec4 Transparent{0.0f, 0.0f, 0.0f, 0.0f};
 
 // Spacing scale.

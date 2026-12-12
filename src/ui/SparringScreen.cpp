@@ -872,6 +872,7 @@ void SparringScreen::drawFleePanel(app::GameSession& session) {
     ImGui::BeginDisabled(!canCatch);
     if (ImGui::Button("Pursue", ImVec2(140.0f, 0.0f))) resolveFleePrompt(session, true);
     ImGui::EndDisabled();
+    disabledTooltip("You are not fast enough to catch the runner.");
     ImGui::SameLine();
     if (ImGui::Button("Let escape", ImVec2(140.0f, 0.0f))) resolveFleePrompt(session, false);
 }

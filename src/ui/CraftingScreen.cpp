@@ -917,6 +917,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             : lastResult_.error);
     }
     ImGui::EndDisabled();
+    disabledTooltip("Finish the minigame before crafting.");
     ImGui::SameLine();
     ImGui::BeginDisabled(minigameActive_ || !minigameReady_ || minigameFailed_);
     if (ImGui::Button("Preview")) {
@@ -926,6 +927,7 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         hasResult_ = false;
     }
     ImGui::EndDisabled();
+    disabledTooltip("The minigame is running, unfinished, or failed.");
     if (!freeCraft_ && selected) {
         const bool batchUnlocked = session.craftingKnowledge().autoCraftUnlocked(knowledge,
             selected->id) && minigameReady_ && !minigameFailed_;

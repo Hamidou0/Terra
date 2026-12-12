@@ -386,6 +386,7 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
             drawActionDetails(session, {"Flee", ActionKind::Flee, core::CombatAction::Flee, nullptr});
         }
         ImGui::EndDisabled();
+        disabledTooltip("Actions are locked until the current phase resolves.");
     }
 
     ImGui::Separator();
@@ -475,6 +476,7 @@ void DebugCombatScreen::drawFleePanel(app::GameSession& session) {
     ImGui::BeginDisabled(!canCatch);
     if (ImGui::Button("Pursue", ImVec2(140.0f, 0.0f))) resolveFleePrompt(session, true);
     ImGui::EndDisabled();
+    disabledTooltip("You are not fast enough to catch the runner.");
     ImGui::SameLine();
     if (ImGui::Button("Let escape", ImVec2(140.0f, 0.0f))) resolveFleePrompt(session, false);
 }

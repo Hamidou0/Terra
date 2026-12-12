@@ -648,6 +648,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                             session.setStatus(result.message);
                         }
                         ImGui::EndDisabled();
+                        disabledTooltip("The study has no hours remaining.");
                     }
                     ImGui::EndTabItem();
                 }

@@ -357,6 +357,7 @@ void WorldScreen::drawActiveActivity(app::GameSession& session) {
         session.setStatus(result.message);
     }
     ImGui::EndDisabled();
+    disabledTooltip("The activity has no hours remaining.");
     ImGui::SameLine();
     if (ImGui::Button("Stop activity")) {
         core::Command command;
@@ -540,6 +541,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             session.setStatus(session.execute(command).message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("No bandit bounty is available.");
         const int beastAmount = session.bountyAmount(town->id, "beast");
         ImGui::Text("Beasts: %d unclaimed at %d gold each",
             pulse->pendingBeastBounties, beastAmount);
@@ -551,6 +553,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             session.setStatus(session.execute(command).message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("No beast bounty is available.");
     }
     ImGui::Separator();
     ImGui::Text("Town notices");
@@ -606,6 +609,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             session.setStatus(result.message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("You already own this property.");
         if (!owned && property.rentPrice > 0) {
             ImGui::SameLine();
             if (ImGui::Button(("Rent##" + property.id).c_str())) {
@@ -945,6 +949,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
             session.setStatus(result.message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("This service is unavailable right now.");
     } else if (building->serviceType == "training_arena") {
         drawTrainingArena(session, screen, town, *building, keeper, available);
     } else if (building->serviceType == "exchange") {
@@ -977,6 +982,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
                 session.setStatus(result.message);
             }
             ImGui::EndDisabled();
+            disabledTooltip("Stop the current activity first.");
         }
         if (plotIt == state.farmPlots.end() || plotIt->second.cropItemId.empty()) {
             const char* crops[] = {"wheat_grain", "rice_grain", "spirit_rice"};
@@ -993,6 +999,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
                     session.setStatus(result.message);
                 }
                 ImGui::EndDisabled();
+                disabledTooltip("Stop the current activity first.");
             }
         }
     } else if (building->serviceType == "town_hall") {
@@ -1048,6 +1055,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
         session.setStatus(result.message);
     }
     ImGui::EndDisabled();
+    disabledTooltip("The trainer is unavailable or away, or you are busy.");
     ImGui::SameLine();
     ImGui::TextDisabled("Once a month; winner takes the purse.");
 
@@ -1161,6 +1169,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
         session.setStatus(result.message);
     }
     ImGui::EndDisabled();
+    disabledTooltip("You cannot train this style right now.");
     if (level >= trainerCap)
         ImGui::TextDisabled("This instructor cannot take you beyond rank %d.", trainerCap);
     else if (!working)
@@ -1178,6 +1187,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
         }
     }
     ImGui::EndDisabled();
+    disabledTooltip("The trainer is unavailable or away, or you are busy.");
 
     ImGui::Separator();
     ImGui::Text("Techniques");
@@ -1215,6 +1225,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
                 session.setStatus(result.message);
             }
             ImGui::EndDisabled();
+            disabledTooltip("This technique is locked, not taught here, or the trainer is unavailable.");
             if (!unlocked) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("requires %s rank %d", style->name.c_str(), unlock.level);
@@ -1306,6 +1317,7 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
             session.setStatus(result.message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("The keeper is away from their post.");
 
         // NPC interaction (Phase N): talk topics, gifts, marriage, token
         // purchase, and lethal violence with full-inventory loot.
@@ -1426,6 +1438,7 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
                         session.setStatus(result.message);
                     }
                     ImGui::EndDisabled();
+                    disabledTooltip("Already known, locked, or unaffordable, or the teacher is away.");
                     if (!unlocked)
                         ImGui::TextDisabled("Needs more favor with %s.", npc.character.name.c_str());
                 }
@@ -1547,6 +1560,7 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
             session.setStatus(result.message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("Unavailable here, or you are busy with another activity.");
         ImGui::PopID();
         return;
     }
@@ -1614,6 +1628,7 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
         session.setStatus(result.message);
     }
     ImGui::EndDisabled();
+    disabledTooltip("Unavailable here, or you are busy with another activity.");
     if (alreadyActive) {
         ImGui::SameLine();
         ImGui::TextDisabled("in progress");
@@ -2219,6 +2234,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             session.setStatus(session.execute(command).message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("Stop the current activity first.");
         ImGui::SameLine();
         if (ImGui::SmallButton("Turn back")) {
             core::Command command;
@@ -2289,6 +2305,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 }
             }
             ImGui::EndDisabled();
+            disabledTooltip("Stop the current activity first.");
             {
                 const double roadHours = travelHours * townWeatherMult *
                     session.mountTravelFactor();
@@ -2347,6 +2364,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 session.setStatus(result.message);
             }
             ImGui::EndDisabled();
+            disabledTooltip("You are already here or busy with another activity.");
             if (isHere) {
                 for (const auto& resource : location.resources) {
                     const auto itemIt = session.items().items().find(resource.itemId);
@@ -2365,6 +2383,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                         session.setStatus(result.message);
                     }
                     ImGui::EndDisabled();
+                    disabledTooltip("Stop the current activity first.");
                     if (resource.hive) {
                         ImGui::SameLine();
                         if (ImGui::Button(("Tend bees##" + location.id).c_str())) {
@@ -2644,6 +2663,7 @@ void WorldScreen::drawHiddenSites(app::GameSession& session) {
             session.setStatus(session.execute(command).message);
         }
         ImGui::EndDisabled();
+        disabledTooltip("The site is cleared or you are busy with another activity.");
         ImGui::PopID();
         ImGui::Separator();
     }
