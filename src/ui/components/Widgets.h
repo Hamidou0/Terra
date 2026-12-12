@@ -67,3 +67,14 @@ void disabledTooltip(const char* reason);
 ImVec4 gradeColor(const char* grade);
 
 } // namespace terra::ui
+
+// Global button wrapping: a button that would spill past the panel edge moves
+// to the next line instead. The macros route every existing ImGui::Button and
+// ImGui::SmallButton call site through the wrapping helpers, so all buttons
+// share the behaviour without touching each call.
+namespace ImGui {
+bool TerraWrappedButton(const char* label, const ImVec2& size = ImVec2(0.0f, 0.0f));
+bool TerraWrappedSmallButton(const char* label);
+} // namespace ImGui
+#define Button(...) TerraWrappedButton(__VA_ARGS__)
+#define SmallButton(...) TerraWrappedSmallButton(__VA_ARGS__)

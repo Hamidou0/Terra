@@ -26,6 +26,40 @@ struct NpcRequestState {
     std::string targetNpcId;
 };
 
+// One step of an NPC's persisted multi-hour plan.
+struct NpcPlanStep {
+    // eat, treat, socialize, work, cultivate, rest, sleep
+    std::string action;
+    std::string targetId;
+    long long dueDay{0};
+    int dueHour{0};
+};
+
+// An NPC's current intention chain, kept across hours and save/load so an
+// agent resumes what it was doing instead of re-rolling every tick.
+struct NpcPlanState {
+    std::string goal;
+    std::vector<NpcPlanStep> steps;
+    std::size_t current{0};
+    long long createdDay{0};
+    std::string reason;
+    bool active() const { return current < steps.size(); }
+};
+
+// Something an NPC has heard and can pass on. Facts spread along
+// relationships, decay in confidence, and are bounded per NPC.
+struct KnownFact {
+    std::string id;
+    // "player", an NPC persistent id, or a town id.
+    std::string subjectId;
+    std::string text;
+    long long learnedDay{0};
+    double confidence{1.0};
+    // -2..2 (bad news .. good news).
+    int sentiment{0};
+    std::vector<std::string> sourceIds;
+};
+
 struct Npc {
     std::string persistentId;
     Character character;
@@ -73,6 +107,11 @@ struct Npc {
     long long lastCourtDay{-1};
     bool detailedSimulation{false};
     bool alive{true};
+    // Autonomous-society state: a persisted plan and what this NPC knows.
+    NpcPlanState plan;
+    std::vector<KnownFact> knownFacts;
+    // Household food supply bought with wages; eaten before shop shelves.
+    int larder{0};
 };
 
 } // namespace terra::core

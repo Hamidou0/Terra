@@ -15,6 +15,10 @@ public:
 private:
     void drawHeader(app::GameSession& session, app::AppScreen& screen);
     void drawTownTab(app::GameSession& session, app::AppScreen& screen);
+    void drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
+                     float width, float height);
+    void drawInteriorView(app::GameSession& session, const registry::TownDefinition& town,
+                          float width, float height);
     void drawTownHallTab(app::GameSession& session);
     void drawExchange(app::GameSession& session, const registry::TownDefinition& town,
                       const registry::TownBuildingDefinition& building, bool available);
@@ -50,6 +54,7 @@ private:
     int activityHours_{8};
     int exchangeStones_{1};
     std::string selectedBuildingId_;
+    bool townMapView_{true};
     std::string selectedTownId_;
     std::string selectedArenaStyleId_;
     int stockSort_{0};

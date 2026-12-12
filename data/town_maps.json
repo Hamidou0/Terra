@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "maps": [
+    {
+      "townId": "green_river_town",
+      "width": 22,
+      "height": 15,
+      "cells": [
+        { "x": 20, "y": 0, "kind": "water" },
+        { "x": 21, "y": 0, "kind": "water" },
+        { "x": 21, "y": 1, "kind": "water" },
+        { "x": 1, "y": 12, "kind": "garden" },
+        { "x": 2, "y": 12, "kind": "garden" },
+        { "x": 11, "y": 7, "kind": "plaza" }
+      ],
+      "buildings": [
+        { "id": "green_river_general", "x": 3, "y": 2, "w": 3, "h": 2, "exteriorKind": "shop", "openHour": 7, "closeHour": 20 },
+        { "id": "green_river_town_hall", "x": 9, "y": 2, "w": 5, "h": 3, "exteriorKind": "hall", "openHour": 8, "closeHour": 18 },
+        { "id": "green_river_library", "x": 17, "y": 2, "w": 3, "h": 2, "exteriorKind": "library", "openHour": 8, "closeHour": 18 },
+        { "id": "green_river_farm", "x": 3, "y": 6, "w": 4, "h": 2, "exteriorKind": "farm", "openHour": 5, "closeHour": 19 },
+        { "id": "green_river_tavern", "x": 17, "y": 6, "w": 3, "h": 2, "exteriorKind": "tavern", "openHour": 10, "closeHour": 24 },
+        { "id": "green_river_armory", "x": 3, "y": 10, "w": 3, "h": 2, "exteriorKind": "shop", "openHour": 8, "closeHour": 19 },
+        { "id": "green_river_clinic", "x": 17, "y": 10, "w": 3, "h": 2, "exteriorKind": "clinic", "openHour": 7, "closeHour": 21 },
+        { "id": "green_river_forge", "x": 9, "y": 9, "w": 3, "h": 2, "exteriorKind": "shop", "openHour": 7, "closeHour": 19 },
+        { "id": "green_river_arena", "x": 9, "y": 12, "w": 5, "h": 3, "exteriorKind": "arena", "openHour": 6, "closeHour": 22 }
+      ]
+    }
+  ]
+}

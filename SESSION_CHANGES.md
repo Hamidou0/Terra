@@ -1437,3 +1437,103 @@ This file records the changes made during the current implementation session so 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
 - `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 179. Conversation topic buttons wrap inside the panel
+
+- The conversation topic row now measures each button and only calls `SameLine` while the next button fits the panel's available width, so topics wrap onto additional lines instead of spilling out of the window.
+
+## 180. Property prices reflect years of mortal wages
+
+- An average mortal job pays 2 gold/hour; full time at 8h/day over 360-day years is 5,760 gold/year, so five years is about 28,800.
+- Riverside Cottage is now 30,000 gold (rent 3,000); the Riverside Land Plot is 24,000 (rent 2,400); the Cloudstep city properties scale to 60,000 and 48,000 (rent 6,000 / 4,800). Azure's spirit-stone properties are unchanged because they price in a separate cultivator economy.
+- Property-rent and purchase tests were given realistic purses, and the rent-credit assertion now reads the price from the registry instead of hard-coded numbers.
+
+## 181. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 182. Global button wrapping and documentation refresh
+
+- Button wrapping is now global: `Widgets.h` routes every `ImGui::Button` / `ImGui::SmallButton` call through `TerraWrappedButton` / `TerraWrappedSmallButton`, which move the button to the next line when it would overflow the current panel. `actionButton` uses the same path. No call sites had to change.
+- Updated the architecture specification with an implementation update covering entries 146-181, corrected the stale 13x10 grid references to 25x19, and noted that the v32 schema addendum is historical (now v38).
+- Updated the master functionality tracker with a v38 status section and checkbox ledger for the milestone, corrected the grid size, and restated the deferred items.
+- Reported doc conflicts: grid size (13x10 vs the implemented 25x19) and save schema (v32 text vs v38 now); both were stale statements, not design disagreements.
+
+## 183. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 184. Physical towns: schematic map, interiors, doors, and infiltration
+
+Part 1 of the Physical Towns + Autonomous Society plan (save v39).
+
+- Town data now carries a schematic in-town grid. `TownDefinition` gains `mapWidth`, `mapHeight`, and `mapCells`; `TownBuildingDefinition` gains a grid footprint, exterior kind, access hours, an interior id, and a list of `TownDoorDefinition`s. New registry types: `TownMapCellDefinition`, `TownDoorDefinition`, `InteriorRoomDefinition`, `InteriorContainerDefinition`, and `TownInteriorDefinition`.
+- `data/town_maps.json` authors Green River's layout (22x15, building placements, a pond, gardens, plaza, gates). Towns without an authored map are laid out deterministically from their building list and validated the same way.
+- `data/town_interiors.json` provides templated interiors by service type (shop, tavern, clinic, arena, mission hall, town hall, farmhouse, archive, cultivation chamber, forge) with rooms, doors, NPC slots, and containers. Interiors are loaded into `GameDataRegistry::townInteriors()`.
+- `TownMapEngine` (domain) answers cell/building queries, BFS walking time over open streets, door approach cells, and per-town space state. Walking costs one in-game minute per cell.
+- `InfiltrationEngine` (domain) owns door/container state keys, public-hours access, trespass checks, door opening by key/force/blast/silent/knock, and concealment vs. observer perception.
+- New commands: `WalkInTown`, `EnterBuilding`, `LeaveBuilding`, `MoveToRoom`, `OpenDoor`, `PickContainer`, `HideInRoom`, `SurrenderToGuards`. `GameSession` runs them through the existing command switch, advancing the clock and updating detection.
+- Infiltration uses the existing world state: entering restricted space sets trespass, NPC observers raise suspicion through unaware/suspicious/investigating/confronted, loud methods raise the town alarm and post a capture bounty, and surrendering pays a fine or jails the player (`jailedUntilDay`) when they cannot pay. Alarm decays over days.
+- UI: the Town tab gains a Map/List toggle with a drawn town map (streets, buildings, gates, water, player and NPC markers, building selection, walk/enter) and an interior view (room grid, containers, doors, hide/leave/surrender). The existing list view is unchanged.
+- Save schema v39: per-town `townSpace` (door and container state, discovered rooms, alarm, trespass, player grid position, current building/room, awareness, suspicion, hidden) plus `jailedUntilDay` and `jailTownId`, with a v38->v39 migration.
+- `townSpace` balance data (walking minutes, door requirements, detection thresholds, concealment/perception weights, fines, and jail days) is parsed from `data/balance.json`.
+- Tests: registry town-map validation (complete unique grids, building street access, interiors exist, gate-to-gate walkability), and save round-trip coverage for town space and jail state.
+
+## 185. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 186. Autonomous NPC society: plans, agent-to-agent actions, and information spread
+
+Part 2 of the Physical Towns + Autonomous Society plan (save v40).
+
+- `core::Npc` gains a persisted `NpcPlanState` (goal, steps with due day/hour, current step, created day, reason) and a bounded `knownFacts` list of `KnownFact` (subject, text, learned day, confidence, sentiment, sources).
+- `NpcMindEngine` now builds 2-5 step plans from an intent and advances them hour by hour (`buildPlan`, `nextPlanAction`). Survival intents (eat/treat/sleep) override a stale or unrelated plan, and exhaustion clears it so the NPC re-plans.
+- NPC-to-NPC socializing picks a partner (spouse first, otherwise another living adult in the same settlement), records symmetric relationship events in both characters' Society profiles, restores mental fatigue, and gossips a fact.
+- New `InformationEngine` (domain) creates facts, learns or merges them without duplication, bounds each NPC's list by dropping the weakest/oldest, decays confidence, prunes expired facts, and picks the most shareable one.
+- `GameSession::spreadInformation` runs daily: facts travel along spouse/relationship edges with deterministic RNG. Towns the player is in spread daily; distant towns aggregate weekly, so news travels the whole jurisdiction. Notable chronicle entries seed facts into up to six detailed locals so crimes and events become gossip.
+- `data/balance.json` gains a `society` section (plan length, fact cap, spread chance, decay, minimum confidence, detailed budget, social evaluations) parsed into `SocietyBalance`.
+- Save schema v40 stores each NPC's plan and known facts; the v39->v40 migration seeds empty plans and fact lists.
+- UI: the conversation window shows the NPC's current plan and the top facts they have heard.
+- Tests: known facts are bounded, re-learning does not duplicate, decay prunes; plans are bounded and stamp due times; relationship events are recorded; and the save round-trip covers NPC plans and facts.
+
+## 187. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 188. Society economy, organization agency, stolen goods, and a performance budget
+
+Completes the remaining Part 2 items of the Physical Towns + Autonomous Society plan (save v40).
+
+- `SocietyEngine::advanceEconomy` runs daily: each town has a treasury (`GameState::townTreasury`) backed from its population; employed NPCs draw a daily wage from it, living costs flow back, and workers probabilistically restock their workplace shelves from the building's stock list (capped). Purses are clamped so NPC gold never goes negative. Wages also fill a household larder (`Npc::larder`), which NPCs eat from before touching shop shelves, so townsfolk no longer clear the player's stock.
+- `SocietyEngine::advanceOrganizations` runs weekly: unaffiliated adults may join an organization (preferring one whose id shares the town's name root), members accrue contribution/reputation and can be promoted through `refreshRanks`, and inter-organization relations drift within -100..100.
+- Stolen goods are now tracked: `InventoryStack`, `LootEntry`, and `PendingLoot` carry a `stolen` flag (persisted). Loot from a trespassed or locked container is marked stolen when taken, merchants refuse to buy it, and market fences still will.
+- `data/balance.json` society section gains wages, living costs, treasury backing, production chance/cap, and organization recruit/drift rates, validated in `BalanceConfig`.
+- A society performance benchmark in `tests/Tests.cpp` runs 30 simulated days over 60 agents (facts, plans, economy, weekly organizations) and asserts it finishes inside a 5-second Debug budget, that plans are created, and that purses never go negative.
+
+## 189. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 190. Stolen-goods heat and society LOD budgets
+
+- Stolen marks now carry the world day they were applied (`InventoryStack::stolenDay`, persisted). A daily pass clears the mark after `stolenDecayDays` for ordinary goods; items at or above `stolenHighValueThreshold` value or `stolenHighValueTier` keep it.
+- Society LOD budgets are now enforced: detailed NPC evaluation is capped by `detailedNpcBudget`, NPC-to-NPC social evaluations per hour by `socialEvaluationsPerHour`, and daily gossip spreads by `factSpreadsPerDay`.
+- `data/balance.json` gained `stolenDecayDays`, `stolenHighValueThreshold`, `stolenHighValueTier`, and `factSpreadsPerDay`.
+- Tests: low-value stolen marks fade while high-value marks persist, and stolen inventory marks round-trip through save/load.
+
+## 191. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.

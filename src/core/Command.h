@@ -106,6 +106,14 @@ enum class CommandType {
     StockShop,
     SetShopPrice,
     Ascend,
+    WalkInTown,
+    EnterBuilding,
+    LeaveBuilding,
+    MoveToRoom,
+    OpenDoor,
+    PickContainer,
+    HideInRoom,
+    SurrenderToGuards,
     Save,
     Load
 };
@@ -117,6 +125,9 @@ struct Command {
     std::string actorId;
     std::string locationId;
     std::string buildingId;
+    // Town-map destination cell (WalkInTown).
+    int gridX{-1};
+    int gridY{-1};
     double amount{1.0};
     ActivityKind activityKind{ActivityKind::None};
     // Crafting command payload.

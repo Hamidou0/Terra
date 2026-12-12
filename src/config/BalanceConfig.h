@@ -272,6 +272,67 @@ struct SocialBalance {
     int requestRewardGoldBase{8};
 };
 
+struct TownSpaceBalance {
+    // Walking inside town.
+    int minutesPerCell{1};
+    // Door opening.
+    double doorForceBase{4.0};
+    double doorForcePerLock{4.0};
+    double blastQiPerLock{15.0};
+    double silentDivineSensePerLock{2.0};
+    int openDoorMinutes{5};
+    int pickContainerMinutes{10};
+    // Detection and soft consequences.
+    int detectionIntervalMinutes{10};
+    int alarmDecayDays{3};
+    int suspicionSuspicious{3};
+    int suspicionInvestigating{6};
+    int suspicionConfronted{9};
+    double concealmentDexterityWeight{0.5};
+    double concealmentStealthWeight{2.0};
+    double concealmentHiddenBonus{6.0};
+    double concealmentDarkBonus{3.0};
+    double observerBasePerception{4.0};
+    double observerInsightWeight{0.5};
+    double observerDivineSenseWeight{0.5};
+    double noisePerceptionBonus{6.0};
+    int trespassFineBase{20};
+    int trespassFinePerAlarm{40};
+    int jailDaysBase{3};
+    int jailDaysPerAlarm{2};
+};
+
+struct SocietyBalance {
+    int maxPlanSteps{5};
+    int maxKnownFactsPerNpc{12};
+    double factSpreadChance{0.25};
+    double factConfidenceDecay{0.05};
+    double factMinimumConfidence{0.10};
+    int detailedNpcBudget{40};
+    int socialEvaluationsPerHour{20};
+    // Economic agency: daily wages, living costs, treasury backing, and the
+    // production workers add to their workplace shelves.
+    int npcDailyWage{16};
+    int npcDailyLivingCost{6};
+    int townTreasuryPerCitizen{20};
+    // Household larder: rations bought per day and the cap they are topped to.
+    int npcRationPrice{2};
+    int npcLarderCap{4};
+    double productionChancePerWorker{0.5};
+    int productionStockCap{12};
+    // Organization agency: chance an unaffiliated adult joins per week and
+    // how often inter-organization relations drift.
+    double organizationRecruitChance{0.02};
+    double organizationRelationDriftChance{0.10};
+    // Stolen-goods heat: low-value items shed the mark after this many days;
+    // items at or above the value threshold (or tier) keep it.
+    int stolenDecayDays{7};
+    int stolenHighValueThreshold{100};
+    int stolenHighValueTier{3};
+    // Daily cap on gossip spreads across the whole world.
+    int factSpreadsPerDay{40};
+};
+
 struct WorldBalance {
     // Real seconds required to advance one in-game hour while the world runs.
     double realSecondsPerGameHour{60.0};
@@ -588,6 +649,8 @@ struct BalanceConfig {
     DerivedStatBalance derived;
     MindBalance mind;
     SocialBalance social;
+    TownSpaceBalance townSpace;
+    SocietyBalance society;
 
     bool load(const std::string& path, std::string& error);
 };

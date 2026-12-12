@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "interiors": [
+    {
+      "id": "shop_interior",
+      "name": "Shop",
+      "rooms": [
+        {
+          "id": "shopfront", "name": "Shopfront", "kind": "shopfront",
+          "x": 0, "y": 0, "w": 6, "h": 3, "doorIds": ["front"], "npcSlots": ["keeper"],
+          "containers": [
+            { "id": "counter_strongbox", "name": "Counter strongbox", "lockLevel": 1, "gold": 30 }
+          ]
+        },
+        {
+          "id": "storage", "name": "Stockroom", "kind": "storage",
+          "x": 7, "y": 0, "w": 3, "h": 3, "doorIds": ["back"],
+          "containers": [
+            { "id": "stock_chest", "name": "Stock chest", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+          ]
+        },
+        {
+          "id": "office", "name": "Office", "kind": "office",
+          "x": 0, "y": 4, "w": 6, "h": 2, "doorIds": ["back"],
+          "containers": [
+            { "id": "ledger_drawer", "name": "Ledger drawer", "lockLevel": 1, "gold": 15 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tavern_interior",
+      "name": "Tavern",
+      "rooms": [
+        {
+          "id": "common_room", "name": "Common room", "kind": "shopfront",
+          "x": 0, "y": 0, "w": 8, "h": 3, "doorIds": ["front"], "npcSlots": ["keeper"]
+        },
+        {
+          "id": "kitchen", "name": "Kitchen", "kind": "storage",
+          "x": 0, "y": 4, "w": 4, "h": 2, "doorIds": ["back"]
+        },
+        {
+          "id": "cellar", "name": "Cellar", "kind": "vault",
+          "x": 5, "y": 4, "w": 4, "h": 2, "doorIds": ["back"],
+          "containers": [
+            { "id": "wine_crate", "name": "Wine crate", "lockLevel": 1, "gold": 20 },
+            { "id": "cellar_strongbox", "name": "Cellar strongbox", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clinic_interior",
+      "name": "Clinic",
+      "rooms": [
+        {
+          "id": "waiting", "name": "Waiting room", "kind": "shopfront",
+          "x": 0, "y": 0, "w": 6, "h": 3, "doorIds": ["front"], "npcSlots": ["keeper"]
+        },
+        {
+          "id": "treatment", "name": "Treatment room", "kind": "living",
+          "x": 7, "y": 0, "w": 3, "h": 3, "doorIds": ["back"]
+        },
+        {
+          "id": "dispensary", "name": "Dispensary", "kind": "storage",
+          "x": 0, "y": 4, "w": 4, "h": 2, "doorIds": ["back"],
+          "containers": [
+            { "id": "medicine_cabinet", "name": "Medicine cabinet", "lockLevel": 1, "gold": 18 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arena_interior",
+      "name": "Martial Hall",
+      "rooms": [
+        {
+          "id": "yard", "name": "Training yard", "kind": "yard",
+          "x": 0, "y": 0, "w": 10, "h": 3, "doorIds": ["front"], "npcSlots": ["trainer"]
+        },
+        {
+          "id": "hall", "name": "Hall", "kind": "office",
+          "x": 0, "y": 4, "w": 6, "h": 2, "doorIds": ["back"]
+        },
+        {
+          "id": "armory", "name": "Weapon racks", "kind": "storage",
+          "x": 7, "y": 4, "w": 3, "h": 2, "doorIds": ["back"],
+          "containers": [
+            { "id": "weapon_rack", "name": "Weapon rack", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mission_hall_interior",
+      "name": "Mission Hall",
+      "rooms": [
+        {
+          "id": "lobby", "name": "Lobby", "kind": "shopfront",
+          "x": 0, "y": 0, "w": 7, "h": 3, "doorIds": ["front"], "npcSlots": ["clerk"]
+        },
+        {
+          "id": "office", "name": "Dispatcher's office", "kind": "office",
+          "x": 0, "y": 4, "w": 5, "h": 2, "doorIds": ["back"]
+        },
+        {
+          "id": "records", "name": "Records", "kind": "vault",
+          "x": 6, "y": 4, "w": 4, "h": 2, "doorIds": ["back"],
+          "containers": [
+            { "id": "records_chest", "name": "Records chest", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_hall_interior",
+      "name": "Town Hall",
+      "rooms": [
+        {
+          "id": "lobby", "name": "Public hall", "kind": "shopfront",
+          "x": 0, "y": 0, "w": 8, "h": 3, "doorIds": ["front"], "npcSlots": ["clerk"]
+        },
+        {
+          "id": "records", "name": "Records room", "kind": "office",
+          "x": 0, "y": 4, "w": 4, "h": 2, "doorIds": ["back"]
+        },
+        {
+          "id": "office", "name": "Magistrate's office", "kind": "vault",
+          "x": 5, "y": 4, "w": 5, "h": 2, "doorIds": ["back"],
+          "containers": [
+            { "id": "tax_strongbox", "name": "Tax strongbox", "lockLevel": 3, "lootTableId": "cave_chest_low" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "farmhouse_interior",
+      "name": "Farmhouse",
+      "rooms": [
+        {
+          "id": "yard", "name": "Yard", "kind": "yard",
+          "x": 0, "y": 0, "w": 6, "h": 2, "doorIds": ["front"], "npcSlots": ["farmer"]
+        },
+        {
+          "id": "living", "name": "Living room", "kind": "living",
+          "x": 0, "y": 3, "w": 5, "h": 3, "doorIds": ["back"]
+        },
+        {
+          "id": "barn", "name": "Barn", "kind": "storage",
+          "x": 6, "y": 0, "w": 4, "h": 4, "doorIds": ["back"],
+          "containers": [
+            { "id": "grain_bin", "name": "Grain bin", "lockLevel": 1, "gold": 12 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "library_interior",
+      "name": "Archive",
+      "rooms": [
+        {
+          "id": "reading_room", "name": "Reading room", "kind": "shopfront",
+          "x": 0, "y": 0, "w": 7, "h": 3, "doorIds": ["front"], "npcSlots": ["keeper"]
+        },
+        {
+          "id": "archive", "name": "Restricted archive", "kind": "vault",
+          "x": 0, "y": 4, "w": 5, "h": 2, "doorIds": ["back"],
+          "containers": [
+            { "id": "rare_books", "name": "Rare books", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cultivation_chamber_interior",
+      "name": "Cultivation Chamber",
+      "rooms": [
+        {
+          "id": "chamber", "name": "Meditation chamber", "kind": "living",
+          "x": 0, "y": 0, "w": 8, "h": 5, "doorIds": ["front", "back"],
+          "containers": [
+            { "id": "spirit_jars", "name": "Spirit jars", "lockLevel": 2, "gold": 40 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forge_interior",
+      "name": "Forge",
+      "rooms": [
+        {
+          "id": "workshop", "name": "Workshop", "kind": "shopfront",
+          "x": 0, "y": 0, "w": 6, "h": 3, "doorIds": ["front"], "npcSlots": ["smith"]
+        },
+        {
+          "id": "back_room", "name": "Back room", "kind": "storage",
+          "x": 7, "y": 0, "w": 3, "h": 3, "doorIds": ["back"],
+          "containers": [
+            { "id": "tool_chest", "name": "Tool chest", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -113,6 +113,8 @@ struct LootEntry {
     int durability{0};
     Currency currency{Currency::Gold};
     bool isCurrency{false};
+    // Taken from a locked or trespassed container: merchants may refuse it.
+    bool stolen{false};
 };
 
 struct PendingLoot {
@@ -121,6 +123,8 @@ struct PendingLoot {
     std::string sourceKind;
     std::string townId;
     long long expiresDay{0};
+    // The whole pile came from theft.
+    bool stolen{false};
     std::vector<LootEntry> entries;
 };
 
@@ -212,6 +216,43 @@ struct LetterState {
     bool read{false};
 };
 
+// Physical-town layer: persisted door, container, alarm, and trespass state
+// for one town. Keyed by town id in GameState::townSpace.
+struct TownDoorState {
+    bool open{false};
+    bool broken{false};
+    bool barred{false};
+    bool alarmTriggered{false};
+};
+
+struct TownContainerState {
+    bool looted{false};
+    bool opened{false};
+    int lockLevel{0};
+};
+
+struct TownSpaceState {
+    // "buildingId:doorId" -> door state.
+    std::unordered_map<std::string, TownDoorState> doors;
+    // "buildingId:containerId" -> container state.
+    std::unordered_map<std::string, TownContainerState> containers;
+    // "buildingId:roomId" for rooms the player has seen.
+    std::vector<std::string> discoveredRoomIds;
+    int alarmLevel{0};
+    long long alarmUntilDay{0};
+    bool trespass{false};
+    std::string trespassBuildingId;
+    int playerGridX{1};
+    int playerGridY{1};
+    std::string currentBuildingId;
+    std::string currentRoomId;
+    // Detection escalation: unaware, suspicious, investigating, confronted,
+    // hostile.
+    std::string awareness{"unaware"};
+    int suspicion{0};
+    bool hidden{false};
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -280,6 +321,13 @@ struct GameState {
     WitnessPursuitState witnessPursuit;
     // Correspondence with NPCs, delivered on the next day.
     std::vector<LetterState> letters;
+    // Physical-town state per town (doors, containers, alarm, trespass).
+    std::unordered_map<std::string, TownSpaceState> townSpace;
+    // Per-town economic reserve that pays wages and receives living costs.
+    std::unordered_map<std::string, long long> townTreasury;
+    // Soft-consequence jail: world day the sentence ends (0 = free).
+    long long jailedUntilDay{0};
+    std::string jailTownId;
     PlayerShopState shop;
     std::vector<DiscoveredSiteState> discoveredSites;
     std::string activeSiteId;

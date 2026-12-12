@@ -214,7 +214,7 @@ Status update (2026-12-06, save schema v32): the remaining-tracker run (phases A
 [~] Combat styles are data-driven specializations: Bare Fist, Sword, Spear, Dagger, Fire, Water, and Lightning. Characters train multiple styles at fighting-group trainers, gain modest matching-weapon/element bonuses, unlock style-gated techniques, and are capped by trainer rank. Style training is a timed activity; arena sparring awards style XP and uses the trainer's character and style techniques. The Styles tab shows rank, XP, passives, and unlocks.
 [ ] Implement learnable scheduling skill.
 [?] Finalize whether UI/menu pausing freezes the simulation; â€œeverything keeps movingâ€ supersedes old strict stationary/menu pause rule.
-[~] Implement isometric overworld map, km distance, speed km/h, pathfinding, auto-travel. (Implemented substitute: schematic travel map on a 13x10 grid with unique node cells, orthogonal roads, danger/suppression tints, and click-to-travel; intercity travel is segmented via waystations. The full isometric map remains deferred by decision.)
+[~] Implement isometric overworld map, km distance, speed km/h, pathfinding, auto-travel. (Implemented substitute: schematic travel map on a 25x19 grid with unique node cells, orthogonal roads, danger/suppression tints, and click-to-travel; intercity travel is segmented via waystations. The full isometric map remains deferred by decision.)
 [ ] Ground movement from Strength/Dexterity/leg efficiency; elemental movement from Qi Power, affinity, technique; Qi/hour drain and walking fallback.
 [~] Implement fog of war, Divine Sense detection radius, party detection/chase/flee, relative-speed interception. (First-visit location fog implemented and persisted in save v22, with discovered hidden sites pinned only after discovery; detection radii and party chase/flee remain pending.)
 [~] Implement roaming bandits, sect patrols, beasts, caravans, NPC travel. (Implemented via road waits/ambushes of travelers, caravans, and patrols, look-for hunts, travel/gather/site encounters, caravan escort offers, and townsfolk migration rather than free-roaming map parties.)
@@ -343,7 +343,7 @@ Each milestone should implement the relevant cross-system checklist items rather
 [x] Hybrid item catalog: authored split files plus template-generated tiers 0-4 regenerated at load (catalogVersion 3), shared item filters (inventory/shop/loot/crafting/Master Mode), and merchant buy-category relevance with sell-to-restock.
 [x] Hidden caves/ruins/bandit camps discovered by treasure maps, searches, or travel/gather luck; seeded room runs with guardians/chests/shrines, rare empty ancient sites, retreat, and respawns.
 [x] Roads and waystations: segmented intercity travel, inn rest, waiting, traveler/caravan/patrol ambushes, escorts, bounties, hunting contracts, wanted/shop refusals, guard staffing, bandit suppression, and ambient road events.
-[x] Schematic grid travel map (13x10, unique node cells, orthogonal roads) with first-visit fog (save v22), danger/suppression tints, and click-to-travel; split Distant Cities / Nearby Ground panels.
+[x] Schematic grid travel map (25x19, unique node cells, orthogonal roads) with first-visit fog (save v22), danger/suppression tints, and click-to-travel; split Distant Cities / Nearby Ground panels.
 [x] Animal roster (18 species) with habitat/Qi-tier look-for hunting, flee/aggression/packs, seasonal abundance, and per-species prey suppression; clam pearl nodes and riverbank species (turtle/viper/duck).
 [x] Cooking (18 recipes) at campfires (tinderbox required) or property kitchens, with cooking skill and timed buffs (v20); preserves, spiced dishes, mushroom foraging, and farm-produce dishes.
 [x] Farm husbandry: Animal Pen livestock buy/feed/grow/produce/breed/cull (v21).
@@ -351,5 +351,74 @@ Each milestone should implement the relevant cross-system checklist items rather
 [x] Beast-part chain: turtle shells, venom glands, pearls, feathers, spirit meats, and beast cores as tiered materials feeding Antidote Pill, Pearl Qi Pill, Shellplate Vest, Spirit Vitality Pill, and Storm Core Elixir schematics.
 [x] Bench-required crafting: no portable forge or field alchemy; carried cauldrons set quality/tier only at a bench (R1).
 [~] Deferred by decision: full predictive/counter combat AI (predictive-lite last-technique reading shipped in Phase J); full isometric overworld with walkable towns; sibling-relationship consequences beyond will allocation; full autonomous NPC society simulation (hybrid bounded goals shipped in Phase F).
+
+STATUS UPDATE (2026-12-12, save schema v38)
+===========================================
+The Living Towns milestone (SESSION_CHANGES.md entries 146-181) is implemented. The domain suite passes (ctest 1/1). Highlights below.
+
+UI AND PRESENTATION
+[x] Ink-wash shell: left rail, top bar, settings modal, toasts, design tokens, vector icons, OFL fonts, SDL3_image textures.
+[x] Main Menu, Character Sheet, Inventory, Cultivation, Travel map, and Character Creation migrated to the shell.
+[x] Global button wrapping: every ImGui::Button/SmallButton call site routes through a helper that moves the button to the next line when it would overflow its panel.
+[x] Crafting top row is a strict 1x2 table (materials | process) with the workbench below.
+[x] Inventory tooltips compare against the equipped item.
+
+REALM SPEED
+[x] realmSpeedMultiplier = cumulative coreAttributeMultiplier (uncapped), applied to travel time.
+[x] Gathering-flagged jobs scale work speed; time-consuming jobs do not.
+[x] One-hour gathering floor with full workload; node haul multiplied and int-safe clamped.
+[x] Gather/garden/farm harvests delivered to the loot pile; farming reduces growth (min 1 day) and multiplies yield.
+
+COMBAT
+[x] Manual fights by default with a pending-battle choice (Fight yourself / Auto-fight / auto toggle); real opponent in the Sparring screen.
+[x] Manual handoff wired for road waits, look-fors, ambushes, travel encounters, NPC attacks, hidden-site rooms, tournaments, and pack hunts.
+[x] IntentReadEngine attribute-based intent hints with truthful per-round prediction and an option toggle.
+
+TECHNIQUES
+[x] Technique Workshop sub-tabs (Grimoire / Observation / Training / Creation).
+[x] Encounter-gated observation with provenance and per-technique progress.
+[x] Creation budget bar, flaw-risk warning, and validation.
+[x] Rank refinement past 2 at maximum mastery for spirit stones.
+
+LIVING WORLD
+[x] Persisted bounded world chronicle plus "Today in town" digest and daily ambient vignettes.
+[x] NPC presence, derived mood with reason, and 24-hour schedule display.
+[x] Conversation window with topic cards, transcript, follow-ups, and ask-about-someone.
+[x] Favor tiers, drive-matched gifts, daily Charm, Insight mood reading, and NPC memory.
+[x] Witnesses, speed-based pursuit, and city-wide capture orders that can be paid off.
+[x] Courtship before marriage (Friendly favor + courtship 3).
+[x] Letters to any living NPC, answered the next day.
+[x] Factions dialogue topic with memberships, reputation, concealment, and relations.
+[x] NPC errands including crafting commissions.
+
+ECONOMY AND PROGRESSION
+[x] Property prices set to roughly five years of full-time mortal wages; ready facilities improve storage and rest.
+[x] Player-run market stall with persisted stock, prices, daily sales, and Civic Office controls.
+[x] Festival contests during active festivals.
+[x] Method-combination meditation multiplier for complementary methods.
+[x] Ascension legacy cycle at the final realm with a permanent per-cycle cultivation bonus.
+[x] Optional once-per-day autosave.
+[x] Hidden-site trap and puzzle chambers.
+[x] More road ambient events and day-phase narration.
+
+[~] Still deferred by decision: audio, controller navigation, full isometric walkable towns, full predictive/counter combat AI, sibling-relationship consequences, and full autonomous NPC society.
+[?] Realm-specific trial content beyond the existing tribulation phases and per-realm law requirements could be expanded.
+
+STATUS UPDATE (2026-12-12, save schema v40)
+===========================================
+Physical towns and autonomous society (SESSION_CHANGES.md entries 184-186).
+
+[x] Schematic in-town map with buildings, gates, water, player/NPC markers, Map/List toggle, and click-to-walk.
+[x] Templated interiors by service type with room grids, containers, and per-building overrides.
+[x] Doors with public hours and key/force/blast/silent/knock opening, with persisted state.
+[x] Trespass, suspicion escalation, town alarm, capture bounty, fines, and jail.
+[x] Interior UI: room movement, container search, hiding, leaving, and surrender.
+[x] Save v39 for town space, jail, and in-town position.
+[x] Persisted NPC plans advanced by NpcMindEngine.
+[x] NPC-to-NPC social actions with symmetric relationships and gossip.
+[x] Bounded, decaying known facts spread across the whole jurisdiction.
+[x] Save v40 for NPC plans and known facts.
+
+[~] Still deferred: isometric town rendering, deeper NPC economic agency (rents and NPC-to-NPC trade), organization-level politics, audio, controller navigation, predictive/counter combat AI, and sibling-relationship consequences.
 
 END OF MASTER TRACKER

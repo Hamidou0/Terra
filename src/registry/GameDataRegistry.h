@@ -37,6 +37,8 @@ public:
     const std::vector<WorldTemplateDefinition>& worldTemplates() const { return worldTemplates_; }
     const std::vector<TownDefinition>& towns() const { return towns_; }
     const std::vector<TownTierDefinition>& townTiers() const { return townTiers_; }
+    const std::vector<TownInteriorDefinition>& townInteriors() const { return townInteriors_; }
+    const TownInteriorDefinition* interior(const std::string& id) const;
     const std::vector<LocationDefinition>& locations() const { return locations_; }
     const LocationDefinition* location(const std::string& id) const;
     const std::vector<QuestDefinition>& quests() const { return quests_; }
@@ -89,6 +91,7 @@ private:
     std::vector<WorldTemplateDefinition> worldTemplates_;
     std::vector<TownTierDefinition> townTiers_;
     std::vector<TownDefinition> towns_;
+    std::vector<TownInteriorDefinition> townInteriors_;
     std::vector<LocationDefinition> locations_;
     std::vector<QuestDefinition> quests_;
     std::vector<PropertyDefinition> properties_;

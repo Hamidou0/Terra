@@ -38,6 +38,7 @@ add_library(TerraDomain STATIC
     src/systems/DerivedStatsEngine.cpp
     src/systems/EquipmentEngine.cpp
     src/systems/InjuryEngine.cpp
+    src/systems/InformationEngine.cpp
     src/systems/IntentReadEngine.cpp
     src/systems/NeedsEngine.cpp
     src/systems/NpcSimulationEngine.cpp
@@ -46,6 +47,8 @@ add_library(TerraDomain STATIC
     src/systems/SocietyEngine.cpp
     src/systems/TechniqueProgressionEngine.cpp
     src/systems/TownEngine.cpp
+    src/systems/TownMapEngine.cpp
+    src/systems/InfiltrationEngine.cpp
    src/systems/TownPulseEngine.cpp
     src/systems/UtilitySkillEngine.cpp
     src/systems/NpcMindEngine.cpp

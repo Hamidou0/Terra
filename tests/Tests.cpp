@@ -17,9 +17,11 @@
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
 #include "systems/InjuryEngine.h"
+#include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
 #include "systems/CombatAIEngine.h"
 #include "systems/NeedsEngine.h"
+#include "systems/NpcMindEngine.h"
 #include "systems/PerceptionEngine.h"
 #include "systems/SaveManager.h"
 #include "systems/SocietyEngine.h"
@@ -294,6 +296,77 @@ int main() {
     check(data.grades().back().id == "S", "grade order ends at S");
     check(data.gradeRank("C") == 1, "C grade rank is 1");
     check(data.anatomyNodes().size() >= 10, "expanded anatomy registry");
+
+    {
+        // Physical-town layer: every town has a complete, consistent grid and
+        // every building sits on it with a reachable door.
+        check(!data.townInteriors().empty(), "town interior templates are loaded");
+        for (const auto& town : data.towns()) {
+            const std::string label = town.id;
+            check(!town.mapCells.empty(), "town has a map: " + label);
+            check(static_cast<int>(town.mapCells.size()) == town.mapWidth * town.mapHeight,
+                "town map is complete: " + label);
+            std::set<std::pair<int, int>> seen;
+            for (const auto& cell : town.mapCells) {
+                check(cell.gridX >= 0 && cell.gridY >= 0 && cell.gridX < town.mapWidth &&
+                        cell.gridY < town.mapHeight, "town cell in bounds: " + label);
+                check(seen.insert({cell.gridX, cell.gridY}).second,
+                    "town cell is unique: " + label);
+            }
+            for (const auto& building : town.buildings) {
+                check(!building.doors.empty(), "building has doors: " + building.id);
+                check(!building.interiorId.empty() &&
+                        data.interior(building.interiorId) != nullptr,
+                    "building interior exists: " + building.id);
+                int approachX = -1;
+                int approachY = -1;
+                check(terra::systems::TownMapEngine::doorApproach(town, building,
+                        approachX, approachY),
+                    "building has street access: " + building.id);
+            }
+            const int across = terra::systems::TownMapEngine::walkingMinutes(town, 0,
+                town.mapHeight / 2, town.mapWidth - 1, town.mapHeight / 2);
+            check(across >= 0, "town gate to gate is walkable: " + label);
+        }
+    }
+
+    {
+        // Autonomous society: bounded knowledge, decay, and persisted plans.
+        terra::core::Npc npc;
+        npc.persistentId = "fact_npc";
+        const int cap = fixture.balance.society.maxKnownFactsPerNpc;
+        for (int i = 0; i < cap + 5; ++i)
+            terra::systems::InformationEngine::learn(npc,
+                terra::systems::InformationEngine::makeFact("fact_" + std::to_string(i),
+                    "player", "rumor " + std::to_string(i), i, 0), cap);
+        check(static_cast<int>(npc.knownFacts.size()) == cap, "known facts are bounded");
+        const std::size_t before = npc.knownFacts.size();
+        terra::systems::InformationEngine::learn(npc,
+            terra::systems::InformationEngine::makeFact("fact_9", "player", "rumor", 9, 0), cap);
+        check(npc.knownFacts.size() == before, "re-learning a fact does not duplicate it");
+        terra::systems::InformationEngine::decay(npc, 0.5, 0.9);
+        check(npc.knownFacts.size() < before, "facts decay and prune");
+
+        terra::core::Npc planner;
+        planner.persistentId = "planner";
+        planner.drive = "ambition";
+        const auto plan = terra::systems::NpcMindEngine::buildPlan(planner, "work", 5, 20,
+            fixture.balance.society.maxPlanSteps);
+        check(!plan.steps.empty() &&
+                static_cast<int>(plan.steps.size()) <=
+                    fixture.balance.society.maxPlanSteps,
+            "plan steps are bounded");
+        check(plan.steps.front().action == "work", "plan starts with its intent");
+        check(plan.steps.front().dueDay == 5 && plan.steps.front().dueHour == 20,
+            "plan records when each step is due");
+
+        terra::core::SocialProfile profile;
+        terra::systems::SocietyEngine::recordRelationshipEvent(profile, "npc_b",
+            "friend", "talked");
+        check(profile.relationships.size() == 1 &&
+                profile.relationships.front().otherCharacterId == "npc_b",
+            "relationship events are recorded");
+    }
 
     terra::systems::CharacterGenerator generator(data, fixture.items, fixture.balance);
     check(!data.races().empty(), "races are loaded");
@@ -2066,7 +2139,7 @@ int main() {
         terra::app::GameSession propertySession(data, fixture.items, fixture.balance);
         propertySession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 7326));
-        propertySession.character().goldCoins = 2000;
+        propertySession.character().goldCoins = 50000;
         terra::core::Command buyHouse;
         buyHouse.type = terra::core::CommandType::BuyProperty;
         buyHouse.targetId = "green_river_cottage";
@@ -2674,7 +2747,7 @@ int main() {
             terra::app::GameSession rentSession(data, fixture.items, fixture.balance);
             rentSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 9402));
-            rentSession.character().goldCoins = 5000;
+            rentSession.character().goldCoins = 100000;
             terra::core::Command rent;
             rent.type = terra::core::CommandType::RentProperty;
             rent.targetId = "green_river_cottage";
@@ -2690,8 +2763,9 @@ int main() {
             check(rentSession.execute(buyRented).success, "rented cottage can be bought");
             check(!rentSession.state().ownedProperties.at("green_river_cottage").rented,
                 "purchase converts rental to ownership");
-            check(rentSession.character().goldCoins ==
-                    goldBeforeBuy - (300 - 30 / 2),
+            const auto* cottage = data.property("green_river_cottage");
+            check(cottage != nullptr && rentSession.character().goldCoins ==
+                    goldBeforeBuy - (cottage->price - cottage->rentPrice / 2),
                 "buying credits half the rent paid");
 
             terra::app::GameSession gardenSession(data, fixture.items, fixture.balance);
@@ -7146,6 +7220,14 @@ int main() {
     savedNpc.workEndHour = 17;
     savedNpc.dialogue = "Round trip.";
     savedNpc.character.name = "Round Trip NPC";
+    savedNpc.plan.goal = "eat";
+    savedNpc.plan.steps.push_back({"eat", "", 42, 7});
+    savedNpc.plan.steps.push_back({"socialize", "", 42, 9});
+    savedNpc.plan.current = 1;
+    savedNpc.plan.createdDay = 42;
+    savedNpc.plan.reason = "test";
+    savedNpc.knownFacts.push_back({"fact_test", "player", "Round trip rumor", 41, 0.8, 1,
+        {"npc_source"}});
     state.world.npcs.push_back(savedNpc);
     terra::core::TownPulseState savedPulse;
     savedPulse.postedJobIds = {"hauling", "guarding"};
@@ -7158,6 +7240,38 @@ int main() {
     state.townPulse["green_river_town"] = savedPulse;
     state.organizationTaskPostings["test_org"] = {"patrol"};
     state.organizationTasksPostedDay = 6;
+    terra::core::TownSpaceState savedSpace;
+    savedSpace.doors["green_river_general:front"] = {true, false, false, false};
+    savedSpace.containers["green_river_general:stock_chest"] = {false, true, 0};
+    savedSpace.discoveredRoomIds = {"green_river_general:shopfront"};
+    savedSpace.alarmLevel = 2;
+    savedSpace.alarmUntilDay = 44;
+    savedSpace.trespass = true;
+    savedSpace.trespassBuildingId = "green_river_general";
+    savedSpace.playerGridX = 4;
+    savedSpace.playerGridY = 5;
+    savedSpace.currentBuildingId = "green_river_general";
+    savedSpace.currentRoomId = "shopfront";
+    savedSpace.awareness = "suspicious";
+    savedSpace.suspicion = 4;
+    savedSpace.hidden = true;
+    state.townSpace["green_river_town"] = savedSpace;
+    state.jailedUntilDay = 45;
+    state.jailTownId = "green_river_town";
+    state.townTreasury["green_river_town"] = 1234;
+    state.pendingLoot.active = true;
+    state.pendingLoot.sourceName = "Test stash";
+    state.pendingLoot.stolen = true;
+    terra::core::LootEntry stolenEntry;
+    stolenEntry.entryId = "entry_test";
+    stolenEntry.itemId = "travel_ration";
+    stolenEntry.quantity = 2;
+    stolenEntry.stolen = true;
+    state.pendingLoot.entries.push_back(stolenEntry);
+    if (!state.character.inventory.stacks.empty()) {
+        state.character.inventory.stacks.front().stolen = true;
+        state.character.inventory.stacks.front().stolenDay = 33;
+    }
     const auto savePath = (std::filesystem::temp_directory_path() / "terra_test_save.json").string();
     std::string saveError;
     check(terra::systems::SaveManager::save(state, savePath, saveError), "save succeeds: " + saveError);
@@ -7213,6 +7327,53 @@ int main() {
     check(loaded.organizationTaskPostings.contains("test_org") &&
             loaded.organizationTasksPostedDay == 6,
         "loaded organization task postings");
+    check(loaded.townSpace.contains("green_river_town"), "loaded town space");
+    if (loaded.townSpace.contains("green_river_town")) {
+        const auto& space = loaded.townSpace.at("green_river_town");
+        check(space.doors.contains("green_river_general:front") &&
+                space.doors.at("green_river_general:front").open,
+            "loaded town door state");
+        check(space.containers.contains("green_river_general:stock_chest") &&
+                space.containers.at("green_river_general:stock_chest").opened,
+            "loaded town container state");
+        check(space.alarmLevel == 2 && space.alarmUntilDay == 44,
+            "loaded town alarm");
+        check(space.trespass && space.trespassBuildingId == "green_river_general",
+            "loaded trespass state");
+        check(space.playerGridX == 4 && space.playerGridY == 5 &&
+                space.currentBuildingId == "green_river_general" &&
+                space.currentRoomId == "shopfront",
+            "loaded town position");
+        check(space.awareness == "suspicious" && space.suspicion == 4 && space.hidden,
+            "loaded detection state");
+    }
+    check(loaded.jailedUntilDay == 45 && loaded.jailTownId == "green_river_town",
+        "loaded jail state");
+    check(loaded.townTreasury.contains("green_river_town") &&
+            loaded.townTreasury.at("green_river_town") == 1234,
+        "loaded town treasury");
+    check(loaded.pendingLoot.stolen && loaded.pendingLoot.entries.size() == 1 &&
+            loaded.pendingLoot.entries.front().stolen,
+        "loaded stolen loot flags");
+    check(!loaded.character.inventory.stacks.empty() &&
+            loaded.character.inventory.stacks.front().stolen &&
+            loaded.character.inventory.stacks.front().stolenDay == 33,
+        "loaded stolen inventory mark");
+    {
+        const terra::core::Npc* loadedNpc = nullptr;
+        for (const auto& npc : loaded.world.npcs)
+            if (npc.persistentId == "round_trip_npc") loadedNpc = &npc;
+        check(loadedNpc != nullptr, "loaded NPC");
+        if (loadedNpc != nullptr) {
+            check(loadedNpc->plan.goal == "eat" && loadedNpc->plan.steps.size() == 2 &&
+                    loadedNpc->plan.current == 1 && loadedNpc->plan.createdDay == 42,
+                "loaded NPC plan");
+            check(loadedNpc->knownFacts.size() == 1 &&
+                    loadedNpc->knownFacts.front().id == "fact_test" &&
+                    loadedNpc->knownFacts.front().sentiment == 1,
+                "loaded NPC known facts");
+        }
+    }
     checkNear(loaded.character.needs.consecutiveSleepHours, 2.5, 1.0e-9,
         "loaded consecutive sleep streak");
     checkNear(loaded.character.needs.physicalFatigue, 55.0, 1.0e-9, "loaded physical fatigue");
@@ -10761,6 +10922,101 @@ int main() {
             check(exact.find("Basic Punch") != std::string::npos,
                 "a full read names the technique");
         }
+    }
+
+    {
+        // Stolen marks fade for cheap goods but stick to valuables.
+        terra::app::GameSession theftSession(data, fixture.items, fixture.balance);
+        theftSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 33001));
+        const long long stale = theftSession.state().world.day -
+            fixture.balance.society.stolenDecayDays - 1;
+        addItemToCharacter(theftSession.character(), "travel_ration", 1);
+        for (auto& stack : theftSession.character().inventory.stacks)
+            if (stack.itemId == "travel_ration") {
+                stack.stolen = true;
+                stack.stolenDay = stale;
+            }
+        std::string valuableId;
+        for (const auto& [id, definition] : fixture.items.items()) {
+            if (definition.value < fixture.balance.society.stolenHighValueThreshold &&
+                definition.tier < fixture.balance.society.stolenHighValueTier)
+                continue;
+            if (!addItemToCharacter(theftSession.character(), id, 1)) continue;
+            valuableId = id;
+            break;
+        }
+        if (!valuableId.empty()) {
+            for (auto& stack : theftSession.character().inventory.stacks)
+                if (stack.itemId == valuableId) {
+                    stack.stolen = true;
+                    stack.stolenDay = stale;
+                }
+        }
+        terra::core::Command advance;
+        advance.type = terra::core::CommandType::AdvanceDay;
+        theftSession.execute(advance);
+        bool cheapCleared = false;
+        for (const auto& stack : theftSession.character().inventory.stacks)
+            if (stack.itemId == "travel_ration") cheapCleared = !stack.stolen;
+        check(cheapCleared, "low-value stolen marks fade with time");
+        if (!valuableId.empty()) {
+            bool valuableKept = false;
+            for (const auto& stack : theftSession.character().inventory.stacks)
+                if (stack.itemId == valuableId) valuableKept = stack.stolen;
+            check(valuableKept, "high-value stolen marks persist");
+        }
+    }
+
+    {
+        // Society performance budget: 30 simulated days over 60 agents.
+        const auto start = std::chrono::steady_clock::now();
+        terra::core::GameState sim;
+        const auto& benchmarkTown = data.towns().front();
+        sim.currentTownId = benchmarkTown.id;
+        for (int i = 0; i < 60; ++i) {
+            terra::core::Npc npc;
+            npc.persistentId = "bench_" + std::to_string(i);
+            npc.settlementId = benchmarkTown.id;
+            npc.workplaceId = benchmarkTown.buildings[
+                static_cast<std::size_t>(i) % benchmarkTown.buildings.size()].id;
+            npc.lifeStage = "adult";
+            npc.character.name = npc.persistentId;
+            npc.character.goldCoins = 100;
+            npc.knownFacts.push_back(terra::systems::InformationEngine::makeFact(
+                "seed_" + std::to_string(i), "player", "seed rumor", 0, 0));
+            sim.world.npcs.push_back(std::move(npc));
+        }
+        terra::core::SeededRng rng(12345);
+        for (int day = 0; day < 30; ++day) {
+            sim.world.day = day;
+            for (auto& npc : sim.world.npcs) {
+                terra::systems::InformationEngine::decay(npc, 0.02, 0.1);
+                if (const auto* fact = terra::systems::InformationEngine::mostShareable(npc)) {
+                    for (auto& other : sim.world.npcs) {
+                        if (&other == &npc) continue;
+                        terra::systems::InformationEngine::learn(other, *fact, 12);
+                        break;
+                    }
+                }
+                terra::systems::NpcMindEngine::nextPlanAction(npc, "work", day, 9, 5);
+            }
+            terra::systems::SocietyEngine::advanceEconomy(sim, fixture.balance, data);
+            if (day % 7 == 0)
+                terra::systems::SocietyEngine::advanceOrganizations(sim, fixture.balance,
+                    data, rng);
+        }
+        const double seconds = std::chrono::duration<double>(
+            std::chrono::steady_clock::now() - start).count();
+        check(seconds < 5.0, "society 30-day pass stays within the performance budget");
+        bool anyPlan = false;
+        bool pursesSafe = true;
+        for (const auto& npc : sim.world.npcs) {
+            if (!npc.plan.steps.empty()) anyPlan = true;
+            if (npc.character.goldCoins < 0) pursesSafe = false;
+        }
+        check(anyPlan, "plans are created during the society benchmark");
+        check(pursesSafe, "NPC purses never go negative");
     }
 
     if (failures == 0) {

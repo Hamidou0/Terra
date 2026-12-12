@@ -542,6 +542,19 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
         ImGui::BulletText("%s", line.c_str());
     ImGui::Separator();
 
+    const auto& townSpace = session.townSpace();
+    if (!townSpace.currentBuildingId.empty()) {
+        const ImVec2 availableInterior = ImGui::GetContentRegionAvail();
+        drawInteriorView(session, *town, availableInterior.x,
+            std::max(200.0f, availableInterior.y - 8.0f));
+        return;
+    }
+    if (ImGui::Button("Map view")) townMapView_ = true;
+    ImGui::SameLine();
+    if (ImGui::Button("List view")) townMapView_ = false;
+    ImGui::SameLine();
+    ImGui::TextDisabled("| click a building to select it, or a street to walk");
+
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const float height = std::max(120.0f,
         available.y - ImGui::GetTextLineHeightWithSpacing() - 10.0f);
@@ -549,6 +562,10 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     const float detailWidth = std::max(320.0f, available.x * 0.46f);
 
     (void)detailWidth;
+    if (townMapView_) {
+        drawTownMap(session, *town, available.x, height);
+        return;
+    }
     if (ImGui::BeginTable("##town-columns", 3,
             ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerV)) {
         ImGui::TableSetupColumn("Buildings", ImGuiTableColumnFlags_WidthFixed, listWidth);
@@ -563,6 +580,298 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
         drawPeoplePanel(session, *town, height);
         ImGui::EndTable();
     }
+}
+
+void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
+                              float width, float height) {
+    beginPanel("world-town-map", "Town Map", ImVec2(width, height), true);
+    const auto& state = session.state();
+    const auto& space = session.townSpace();
+    const int hour = session.towns().currentHour(state);
+    ImGui::TextDisabled("Day %lld %02d:00  |  you are at (%d,%d)  |  %dx%d streets",
+        state.world.day, hour, space.playerGridX, space.playerGridY,
+        town.mapWidth, town.mapHeight);
+
+    const float maxCellWidth = (ImGui::GetContentRegionAvail().x - 12.0f) /
+        static_cast<float>(std::max(1, town.mapWidth));
+    const float maxCellHeight = (height - 120.0f) /
+        static_cast<float>(std::max(1, town.mapHeight));
+    const float cell = std::clamp(std::min(maxCellWidth, maxCellHeight), 6.0f, 26.0f);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const ImVec2 canvas(cell * town.mapWidth, cell * town.mapHeight);
+    ImGui::InvisibleButton("##town-map-canvas", canvas);
+    const bool hovered = ImGui::IsItemHovered();
+    const bool clicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    int hoverX = -1;
+    int hoverY = -1;
+    if (hovered && cell > 0.0f) {
+        hoverX = static_cast<int>((mouse.x - origin.x) / cell);
+        hoverY = static_cast<int>((mouse.y - origin.y) / cell);
+    }
+    auto* draw = ImGui::GetWindowDrawList();
+    for (const auto& mapCell : town.mapCells) {
+        const ImVec2 p0(origin.x + mapCell.gridX * cell, origin.y + mapCell.gridY * cell);
+        const ImVec2 p1(p0.x + cell - 1.0f, p0.y + cell - 1.0f);
+        ImVec4 color(0.16f, 0.17f, 0.19f, 1.0f);
+        if (mapCell.kind == "plaza") color = ImVec4(0.34f, 0.29f, 0.17f, 1.0f);
+        else if (mapCell.kind == "garden") color = ImVec4(0.16f, 0.30f, 0.18f, 1.0f);
+        else if (mapCell.kind == "water") color = ImVec4(0.14f, 0.24f, 0.38f, 1.0f);
+        else if (mapCell.kind == "gate") color = ImVec4(0.36f, 0.29f, 0.20f, 1.0f);
+        else if (mapCell.kind == "building") {
+            color = mapCell.buildingId == selectedBuildingId_
+                ? ImVec4(tokens::Gold500.x, tokens::Gold500.y, tokens::Gold500.z, 1.0f)
+                : ImVec4(0.34f, 0.23f, 0.20f, 1.0f);
+        }
+        if (hovered && mapCell.gridX == hoverX && mapCell.gridY == hoverY)
+            color = ImVec4(color.x + 0.10f, color.y + 0.10f, color.z + 0.10f, 1.0f);
+        draw->AddRectFilled(p0, p1, ImGui::GetColorU32(color));
+        draw->AddRect(p0, p1, ImGui::GetColorU32(ImVec4(0.10f, 0.10f, 0.11f, 1.0f)));
+    }
+    // NPC markers for people currently working in town.
+    for (const auto& npc : state.world.npcs) {
+        if (!npc.alive || npc.settlementId != town.id || npc.currentLocationId.empty())
+            continue;
+        for (const auto& building : town.buildings) {
+            if (building.id != npc.currentLocationId) continue;
+            const ImVec2 center(origin.x + (building.gridX + building.width * 0.5f) * cell,
+                origin.y + (building.gridY + building.height * 0.5f) * cell);
+            draw->AddCircleFilled(center, std::max(1.5f, cell * 0.16f),
+                ImGui::GetColorU32(ImVec4(0.65f, 0.78f, 0.92f, 1.0f)));
+        }
+    }
+    // Player marker.
+    const ImVec2 playerCenter(origin.x + (space.playerGridX + 0.5f) * cell,
+        origin.y + (space.playerGridY + 0.5f) * cell);
+    draw->AddCircleFilled(playerCenter, std::max(2.0f, cell * 0.26f),
+        ImGui::GetColorU32(tokens::Gold500));
+    draw->AddCircle(playerCenter, std::max(2.0f, cell * 0.26f),
+        ImGui::GetColorU32(ImVec4(0.05f, 0.05f, 0.05f, 1.0f)));
+
+    if (clicked && hoverX >= 0) {
+        const std::string buildingId = terra::systems::TownMapEngine::buildingAt(
+            town, hoverX, hoverY);
+        if (!buildingId.empty()) {
+            selectedBuildingId_ = buildingId;
+        } else {
+            core::Command command;
+            command.type = core::CommandType::WalkInTown;
+            command.gridX = hoverX;
+            command.gridY = hoverY;
+            session.setStatus(session.execute(command).message);
+        }
+    }
+    if (hovered && hoverX >= 0) {
+        const std::string buildingId = terra::systems::TownMapEngine::buildingAt(
+            town, hoverX, hoverY);
+        if (!buildingId.empty()) {
+            if (const auto* building = findTownBuilding(town, buildingId))
+                ImGui::SetTooltip("%s\n%s | hours %d-%d", building->name.c_str(),
+                    building->serviceType.c_str(), building->openHour,
+                    building->closeHour);
+        } else {
+            ImGui::SetTooltip("Street (%d,%d) - click to walk here", hoverX, hoverY);
+        }
+    }
+
+    ImGui::Separator();
+    if (const auto* selected = findTownBuilding(town, selectedBuildingId_)) {
+        ImGui::TextColored(tokens::Gold500, "%s", selected->name.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("| %s | open %d-%d", selected->serviceType.c_str(),
+            selected->openHour, selected->closeHour);
+        int approachX = -1;
+        int approachY = -1;
+        const bool canApproach = terra::systems::TownMapEngine::doorApproach(
+            town, *selected, approachX, approachY);
+        ImGui::BeginDisabled(!canApproach);
+        if (ImGui::Button("Walk to door")) {
+            core::Command command;
+            command.type = core::CommandType::WalkInTown;
+            command.gridX = approachX;
+            command.gridY = approachY;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Enter")) {
+            core::Command command;
+            command.type = core::CommandType::EnterBuilding;
+            command.targetId = selected->id;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+        if (!canApproach) ImGui::TextDisabled("No open street reaches this door.");
+        const std::string doorKey = selected->id + ":front";
+        bool frontOpen = false;
+        if (const auto found = space.doors.find(doorKey); found != space.doors.end())
+            frontOpen = found->second.open || found->second.broken;
+        for (const auto& door : selected->doors) {
+            if (door.id != "front") continue;
+            if (door.access == "public" && hour >= door.openHour && hour < door.closeHour)
+                frontOpen = true;
+        }
+        ImGui::TextDisabled("Front door: %s", frontOpen ? "open" : "locked");
+    } else {
+        ImGui::TextDisabled("Click a building on the map to inspect it.");
+    }
+    endPanel();
+}
+
+void WorldScreen::drawInteriorView(app::GameSession& session,
+                                   const registry::TownDefinition& town,
+                                   float width, float height) {
+    const auto* building = session.currentBuilding();
+    beginPanel("world-town-interior", building ? building->name.c_str() : "Interior",
+        ImVec2(width, height), true);
+    if (!building) {
+        ImGui::TextDisabled("You are not inside a building.");
+        endPanel();
+        return;
+    }
+    const auto& state = session.state();
+    const auto& space = session.townSpace();
+    const auto* interior = session.currentInterior();
+    const auto* room = session.currentRoom();
+    const int hour = session.towns().currentHour(state);
+
+    const auto send = [&session](core::CommandType type, const std::string& target,
+                                 const std::string& method) {
+        core::Command command;
+        command.type = type;
+        command.targetId = target;
+        command.customName = method;
+        session.setStatus(session.execute(command).message);
+    };
+
+    ImGui::TextDisabled("%s | alarm level %d | %s", building->serviceType.c_str(),
+        space.alarmLevel, space.trespass ? "TRESPASS" : "welcome");
+    if (space.trespass)
+        ImGui::TextColored(tokens::Warning, "You do not belong here. Awareness: %s (suspicion %d)",
+            space.awareness.c_str(), space.suspicion);
+    if (space.hidden) ImGui::TextColored(tokens::Success, "Hidden in the shadows.");
+
+    if (!interior) {
+        ImGui::TextDisabled("This building has no interior configured.");
+        if (ImGui::Button("Leave building")) send(core::CommandType::LeaveBuilding, "", "");
+        endPanel();
+        return;
+    }
+
+    // Room grid.
+    int maxX = 1;
+    int maxY = 1;
+    for (const auto& roomDef : interior->rooms) {
+        maxX = std::max(maxX, roomDef.gridX + roomDef.width);
+        maxY = std::max(maxY, roomDef.gridY + roomDef.height);
+    }
+    const float cell = std::clamp(std::min((ImGui::GetContentRegionAvail().x - 8.0f) /
+        static_cast<float>(maxX), 30.0f), 8.0f, 30.0f);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##interior-grid",
+        ImVec2(cell * maxX, cell * maxY));
+    const bool gridHovered = ImGui::IsItemHovered();
+    const bool gridClicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    int hoverX = -1;
+    int hoverY = -1;
+    if (gridHovered) {
+        hoverX = static_cast<int>((mouse.x - origin.x) / cell);
+        hoverY = static_cast<int>((mouse.y - origin.y) / cell);
+    }
+    const registry::InteriorRoomDefinition* hoveredRoom = nullptr;
+    auto* draw = ImGui::GetWindowDrawList();
+    for (const auto& roomDef : interior->rooms) {
+        const ImVec2 p0(origin.x + roomDef.gridX * cell, origin.y + roomDef.gridY * cell);
+        const ImVec2 p1(p0.x + roomDef.width * cell - 2.0f,
+            p0.y + roomDef.height * cell - 2.0f);
+        const bool current = roomDef.id == space.currentRoomId;
+        const ImVec4 color = current ? ImVec4(0.45f, 0.36f, 0.18f, 1.0f)
+                                     : ImVec4(0.22f, 0.22f, 0.24f, 1.0f);
+        draw->AddRectFilled(p0, p1, ImGui::GetColorU32(color));
+        draw->AddRect(p0, p1, ImGui::GetColorU32(current ? tokens::Gold500
+                                                        : ImVec4(0.12f, 0.12f, 0.13f, 1.0f)));
+        draw->AddText(ImVec2(p0.x + 4.0f, p0.y + 3.0f),
+            ImGui::GetColorU32(ImVec4(0.88f, 0.86f, 0.80f, 1.0f)), roomDef.name.c_str());
+        if (hoverX >= 0 && hoverX >= roomDef.gridX &&
+            hoverX < roomDef.gridX + roomDef.width && hoverY >= roomDef.gridY &&
+            hoverY < roomDef.gridY + roomDef.height)
+            hoveredRoom = &roomDef;
+    }
+    if (gridClicked && hoveredRoom && hoveredRoom->id != space.currentRoomId)
+        send(core::CommandType::MoveToRoom, hoveredRoom->id, "");
+    if (gridHovered && hoveredRoom)
+        ImGui::SetTooltip("%s - click to move here", hoveredRoom->name.c_str());
+
+    ImGui::Separator();
+    if (room) {
+        ImGui::TextColored(tokens::Gold500, "%s", room->name.c_str());
+        if (!room->containers.empty()) {
+            sectionHeading("Containers");
+            for (const auto& container : room->containers) {
+                const std::string key = building->id + ":" + container.id;
+                int lockLevel = container.lockLevel;
+                bool looted = false;
+                if (const auto found = space.containers.find(key); found != space.containers.end()) {
+                    lockLevel = found->second.lockLevel;
+                    looted = found->second.looted;
+                }
+                ImGui::Text("%s%s", container.name.c_str(),
+                    looted ? " (emptied)" : lockLevel > 0 ? " (locked)" : "");
+                if (looted) continue;
+                if (lockLevel <= 0) {
+                    if (ImGui::SmallButton(("Search##" + container.id).c_str()))
+                        send(core::CommandType::PickContainer, container.id, "");
+                } else {
+                    ImGui::TextDisabled("Lock level %d", lockLevel);
+                    if (ImGui::SmallButton(("Force##" + container.id).c_str()))
+                        send(core::CommandType::PickContainer, container.id, "force");
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(("Blast##" + container.id).c_str()))
+                        send(core::CommandType::PickContainer, container.id, "blast");
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(("Silent##" + container.id).c_str()))
+                        send(core::CommandType::PickContainer, container.id, "silent");
+                }
+            }
+        }
+    }
+
+    sectionHeading("Doors");
+    for (const auto& door : building->doors) {
+        const std::string key = building->id + ":" + door.id;
+        bool open = door.access == "public" && hour >= door.openHour &&
+            hour < door.closeHour;
+        if (const auto found = space.doors.find(key); found != space.doors.end())
+            open = open || found->second.open || found->second.broken;
+        ImGui::Text("%s door (%s): %s", door.id.c_str(), door.access.c_str(),
+            open ? "open" : "closed");
+        if (open || door.lockLevel <= 0) continue;
+        ImGui::SameLine();
+        if (ImGui::SmallButton(("Key##" + door.id).c_str()))
+            send(core::CommandType::OpenDoor, door.id, "key");
+        ImGui::SameLine();
+        if (ImGui::SmallButton(("Force##" + door.id).c_str()))
+            send(core::CommandType::OpenDoor, door.id, "force");
+        ImGui::SameLine();
+        if (ImGui::SmallButton(("Blast##" + door.id).c_str()))
+            send(core::CommandType::OpenDoor, door.id, "blast");
+        ImGui::SameLine();
+        if (ImGui::SmallButton(("Silent##" + door.id).c_str()))
+            send(core::CommandType::OpenDoor, door.id, "silent");
+    }
+
+    ImGui::Separator();
+    if (ImGui::Button(space.hidden ? "Step out of hiding" : "Hide"))
+        send(core::CommandType::HideInRoom, "", "");
+    ImGui::SameLine();
+    if (ImGui::Button("Leave building"))
+        send(core::CommandType::LeaveBuilding, "", "");
+    if (space.awareness == "confronted" || space.awareness == "hostile") {
+        ImGui::SameLine();
+        if (ImGui::Button("Surrender to guards"))
+            send(core::CommandType::SurrenderToGuards, "", "");
+    }
+    endPanel();
 }
 
 void WorldScreen::drawTownHallTab(app::GameSession& session) {
@@ -1606,6 +1915,19 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
         }
         ImGui::TextDisabled("%s", schedule.c_str());
     }
+    if (npc->plan.active()) {
+        const auto& step = npc->plan.steps[npc->plan.current];
+        ImGui::TextDisabled("Plan: %s - next %s (day %lld %02d:00, %s)",
+            npc->plan.goal.c_str(), step.action.c_str(), step.dueDay, step.dueHour,
+            npc->plan.reason.c_str());
+    }
+    if (!npc->knownFacts.empty()) {
+        ImGui::TextDisabled("They have heard:");
+        int shown = 0;
+        for (auto it = npc->knownFacts.rbegin();
+             it != npc->knownFacts.rend() && shown < 3; ++it, ++shown)
+            ImGui::BulletText("%s (%.0f%% sure)", it->text.c_str(), it->confidence * 100.0);
+    }
     for (const auto& rel : npc->character.society.relationships) {
         if (rel.otherCharacterId != "player") continue;
         ImGui::TextDisabled("They know you as: %s", rel.namedState.c_str());
@@ -1725,9 +2047,23 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
     }
     ImGui::Separator();
     ImGui::Text("Conversation");
-    for (const auto& topic : session.availableTalkTopics(npcId)) {
-        ImGui::SameLine();
-        if (ImGui::SmallButton(topicLabel(topic))) appendConversation(session, topic);
+    {
+        // Wrap topic buttons to the panel width instead of spilling out of it.
+        const float availableWidth = ImGui::GetContentRegionAvail().x;
+        const float spacing = ImGui::GetStyle().ItemSpacing.x;
+        const float framePadding = ImGui::GetStyle().FramePadding.x * 2.0f;
+        float used = 0.0f;
+        for (const auto& topic : session.availableTalkTopics(npcId)) {
+            const char* label = topicLabel(topic);
+            const float width = ImGui::CalcTextSize(label).x + framePadding;
+            if (used > 0.0f && used + spacing + width <= availableWidth) {
+                ImGui::SameLine();
+                used += spacing + width;
+            } else {
+                used = width;
+            }
+            if (ImGui::SmallButton(label)) appendConversation(session, topic);
+        }
     }
     {
         std::vector<const core::Npc*> others;

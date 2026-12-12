@@ -534,6 +534,28 @@ void migrateV37ToV38(json& root) {
     if (!root.contains("autoResolveFights")) root["autoResolveFights"] = false;
 }
 
+void migrateV38ToV39(json& root) {
+    // Physical towns: per-town door/container/alarm state, the player's
+    // in-town position, and soft-consequence jail state.
+    if (!root.contains("townSpace")) root["townSpace"] = json::object();
+    if (!root.contains("jailedUntilDay")) root["jailedUntilDay"] = 0;
+    if (!root.contains("jailTownId")) root["jailTownId"] = "";
+}
+
+void migrateV39ToV40(json& root) {
+    // Autonomous society: NPCs gain a persisted plan and known facts. Older
+    // saves simply start with empty ones.
+    if (root.contains("world") && root.at("world").contains("npcs") &&
+        root.at("world").at("npcs").is_array()) {
+        for (auto& npc : root["world"]["npcs"]) {
+            if (!npc.contains("plan")) npc["plan"] = json::object();
+            if (!npc.contains("knownFacts")) npc["knownFacts"] = json::array();
+            if (!npc.contains("larder")) npc["larder"] = 0;
+        }
+    }
+    if (!root.contains("townTreasury")) root["townTreasury"] = json::object();
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -574,6 +596,8 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 35: migrateV35ToV36(root); break;
             case 36: migrateV36ToV37(root); break;
             case 37: migrateV37ToV38(root); break;
+            case 38: migrateV38ToV39(root); break;
+            case 39: migrateV39ToV40(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -797,7 +821,8 @@ json toJson(const core::Inventory& inventory) {
         json entry = {{"itemId", stack.itemId}, {"quantity", stack.quantity},
             {"durability", stack.durability}, {"runes", stack.runes},
             {"instanceId", stack.instanceId},
-            {"customTechniqueId", stack.customTechniqueId}};
+            {"customTechniqueId", stack.customTechniqueId},
+            {"stolen", stack.stolen}, {"stolenDay", stack.stolenDay}};
         if (stack.customTechnique) entry["customTechnique"] = toJson(*stack.customTechnique);
         stacks.push_back(std::move(entry));
     }
@@ -821,6 +846,8 @@ core::Inventory inventoryFromJson(const json& source) {
             stack.durability = stackJson.value("durability", 100);
             stack.instanceId = stackJson.value("instanceId", std::string{});
             stack.customTechniqueId = stackJson.value("customTechniqueId", std::string{});
+            stack.stolen = stackJson.value("stolen", false);
+            stack.stolenDay = stackJson.value("stolenDay", 0LL);
             if (stackJson.contains("customTechnique"))
                 stack.customTechnique = customTechniqueFromJson(stackJson.at("customTechnique"));
             if (stackJson.contains("runes"))
@@ -1534,6 +1561,24 @@ json toJson(const core::Npc& npc) {
                 {"rewardFavor", npc.request.rewardFavor},
                 {"rewardGold", npc.request.rewardGold},
                 {"targetNpcId", npc.request.targetNpcId}}},
+            {"plan", {{"goal", npc.plan.goal}, {"steps", [&npc] {
+                json steps = json::array();
+                for (const auto& step : npc.plan.steps)
+                    steps.push_back({{"action", step.action}, {"targetId", step.targetId},
+                        {"dueDay", step.dueDay}, {"dueHour", step.dueHour}});
+                return steps;
+            }()}, {"current", npc.plan.current}, {"createdDay", npc.plan.createdDay},
+                {"reason", npc.plan.reason}}},
+            {"knownFacts", [&npc] {
+                json facts = json::array();
+                for (const auto& fact : npc.knownFacts)
+                    facts.push_back({{"id", fact.id}, {"subjectId", fact.subjectId},
+                        {"text", fact.text}, {"learnedDay", fact.learnedDay},
+                        {"confidence", fact.confidence}, {"sentiment", fact.sentiment},
+                        {"sourceIds", fact.sourceIds}});
+                return facts;
+            }()},
+            {"larder", npc.larder},
             {"character", toJson(npc.character)}};
 }
 
@@ -1595,6 +1640,40 @@ core::Npc npcFromJson(const json& source) {
         npc.request.rewardGold = requestJson.value("rewardGold", 0);
         npc.request.targetNpcId = requestJson.value("targetNpcId", std::string{});
     }
+    if (source.contains("plan")) {
+        const auto& planJson = source.at("plan");
+        npc.plan.goal = planJson.value("goal", std::string{});
+        if (planJson.contains("steps")) {
+            for (const auto& stepJson : planJson.at("steps")) {
+                core::NpcPlanStep step;
+                step.action = stepJson.value("action", std::string{});
+                step.targetId = stepJson.value("targetId", std::string{});
+                step.dueDay = stepJson.value("dueDay", 0LL);
+                step.dueHour = stepJson.value("dueHour", 0);
+                npc.plan.steps.push_back(std::move(step));
+            }
+        }
+        npc.plan.current = static_cast<std::size_t>(
+            std::max(0, planJson.value("current", 0)));
+        npc.plan.createdDay = planJson.value("createdDay", 0LL);
+        npc.plan.reason = planJson.value("reason", std::string{});
+    }
+    if (source.contains("knownFacts")) {
+        for (const auto& factJson : source.at("knownFacts")) {
+            core::KnownFact fact;
+            fact.id = factJson.value("id", std::string{});
+            fact.subjectId = factJson.value("subjectId", std::string{});
+            fact.text = factJson.value("text", std::string{});
+            fact.learnedDay = factJson.value("learnedDay", 0LL);
+            fact.confidence = std::clamp(factJson.value("confidence", 1.0), 0.0, 1.0);
+            fact.sentiment = factJson.value("sentiment", 0);
+            if (factJson.contains("sourceIds"))
+                fact.sourceIds = factJson.at("sourceIds")
+                    .get<std::vector<std::string>>();
+            npc.knownFacts.push_back(std::move(fact));
+        }
+    }
+    npc.larder = std::max(0, source.value("larder", 0));
     if (source.contains("character")) npc.character = characterFromJson(source.at("character"));
     return npc;
 }
@@ -1699,19 +1778,51 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"techniqueDeck", state.techniqueDeck},
             {"observedTechniques", state.observedTechniques},
             {"encounteredTechniques", state.encounteredTechniques},
+            {"townSpace", [&state] {
+                json spaces = json::object();
+                for (const auto& [townId, space] : state.townSpace) {
+                    json doors = json::object();
+                    for (const auto& [key, door] : space.doors)
+                        doors[key] = {{"open", door.open}, {"broken", door.broken},
+                            {"barred", door.barred}, {"alarmTriggered", door.alarmTriggered}};
+                    json containers = json::object();
+                    for (const auto& [key, container] : space.containers)
+                        containers[key] = {{"looted", container.looted},
+                            {"opened", container.opened},
+                            {"lockLevel", container.lockLevel}};
+                    spaces[townId] = {{"doors", doors}, {"containers", containers},
+                        {"discoveredRoomIds", space.discoveredRoomIds},
+                        {"alarmLevel", space.alarmLevel},
+                        {"alarmUntilDay", space.alarmUntilDay},
+                        {"trespass", space.trespass},
+                        {"trespassBuildingId", space.trespassBuildingId},
+                        {"playerGridX", space.playerGridX},
+                        {"playerGridY", space.playerGridY},
+                        {"currentBuildingId", space.currentBuildingId},
+                        {"currentRoomId", space.currentRoomId},
+                        {"awareness", space.awareness},
+                        {"suspicion", space.suspicion},
+                        {"hidden", space.hidden}};
+                }
+                return spaces;
+            }()},
+            {"jailedUntilDay", state.jailedUntilDay},
+            {"jailTownId", state.jailTownId},
             {"pendingLoot", [&state] {
                 json pile = {{"active", state.pendingLoot.active},
                     {"sourceName", state.pendingLoot.sourceName},
                     {"sourceKind", state.pendingLoot.sourceKind},
                     {"townId", state.pendingLoot.townId},
                     {"expiresDay", state.pendingLoot.expiresDay},
+                    {"stolen", state.pendingLoot.stolen},
                     {"entries", json::array()}};
                 for (const auto& entry : state.pendingLoot.entries) {
                     pile["entries"].push_back({{"entryId", entry.entryId},
                         {"itemId", entry.itemId}, {"quantity", entry.quantity},
                         {"instanceId", entry.instanceId}, {"durability", entry.durability},
                         {"currency", core::currencyId(entry.currency)},
-                        {"isCurrency", entry.isCurrency}});
+                        {"isCurrency", entry.isCurrency},
+                        {"stolen", entry.stolen}});
                 }
                 return pile;
             }()},
@@ -1751,6 +1862,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"townStock", townStock},
             {"townExchange", townExchange},
             {"townPulse", townPulse},
+            {"townTreasury", state.townTreasury},
             {"organizationTaskPostings", organizationTaskPostings},
             {"organizationTasksPostedDay", state.organizationTasksPostedDay},
             {"npcFavor", state.npcFavor},
@@ -1954,6 +2066,50 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (root.contains("encounteredTechniques"))
             loaded.encounteredTechniques = root.at("encounteredTechniques")
                 .get<std::unordered_map<std::string, std::string>>();
+        loaded.jailedUntilDay = root.value("jailedUntilDay", 0LL);
+        loaded.jailTownId = root.value("jailTownId", std::string{});
+        if (root.contains("townSpace") && root.at("townSpace").is_object()) {
+            for (const auto& [townId, spaceJson] : root.at("townSpace").items()) {
+                core::TownSpaceState space;
+                if (spaceJson.contains("doors")) {
+                    for (const auto& [key, doorJson] : spaceJson.at("doors").items()) {
+                        core::TownDoorState door;
+                        door.open = doorJson.value("open", false);
+                        door.broken = doorJson.value("broken", false);
+                        door.barred = doorJson.value("barred", false);
+                        door.alarmTriggered = doorJson.value("alarmTriggered", false);
+                        space.doors[key] = door;
+                    }
+                }
+                if (spaceJson.contains("containers")) {
+                    for (const auto& [key, containerJson] :
+                         spaceJson.at("containers").items()) {
+                        core::TownContainerState container;
+                        container.looted = containerJson.value("looted", false);
+                        container.opened = containerJson.value("opened", false);
+                        container.lockLevel = containerJson.value("lockLevel", 0);
+                        space.containers[key] = container;
+                    }
+                }
+                if (spaceJson.contains("discoveredRoomIds"))
+                    space.discoveredRoomIds = spaceJson.at("discoveredRoomIds")
+                        .get<std::vector<std::string>>();
+                space.alarmLevel = std::max(0, spaceJson.value("alarmLevel", 0));
+                space.alarmUntilDay = spaceJson.value("alarmUntilDay", 0LL);
+                space.trespass = spaceJson.value("trespass", false);
+                space.trespassBuildingId =
+                    spaceJson.value("trespassBuildingId", std::string{});
+                space.playerGridX = std::max(0, spaceJson.value("playerGridX", 1));
+                space.playerGridY = std::max(0, spaceJson.value("playerGridY", 1));
+                space.currentBuildingId =
+                    spaceJson.value("currentBuildingId", std::string{});
+                space.currentRoomId = spaceJson.value("currentRoomId", std::string{});
+                space.awareness = spaceJson.value("awareness", std::string{"unaware"});
+                space.suspicion = std::max(0, spaceJson.value("suspicion", 0));
+                space.hidden = spaceJson.value("hidden", false);
+                loaded.townSpace[townId] = std::move(space);
+            }
+        }
         if (root.contains("pendingLoot")) {
             const auto& pile = root.at("pendingLoot");
             loaded.pendingLoot.active = pile.value("active", false);
@@ -1961,6 +2117,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             loaded.pendingLoot.sourceKind = pile.value("sourceKind", std::string{});
             loaded.pendingLoot.townId = pile.value("townId", std::string{});
             loaded.pendingLoot.expiresDay = pile.value("expiresDay", 0LL);
+            loaded.pendingLoot.stolen = pile.value("stolen", false);
             if (pile.contains("entries")) {
                 for (const auto& entryJson : pile.at("entries")) {
                     core::LootEntry entry;
@@ -1972,6 +2129,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                     entry.currency = core::currencyFromId(
                         entryJson.value("currency", std::string{"gold"}));
                     entry.isCurrency = entryJson.value("isCurrency", false);
+                    entry.stolen = entryJson.value("stolen", false);
                     loaded.pendingLoot.entries.push_back(std::move(entry));
                 }
             }
@@ -2015,6 +2173,9 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));
         loaded.currentTownId = root.value("currentTownId", std::string{"green_river_town"});
         loaded.townLastRestockDay = root.value("townLastRestockDay", 0);
+        if (root.contains("townTreasury"))
+            loaded.townTreasury = root.at("townTreasury")
+                .get<std::unordered_map<std::string, long long>>();
         if (root.contains("townStock")) {
             for (const auto& [townId, stockJson] : root.at("townStock").items())
                 loaded.townStock[townId] =

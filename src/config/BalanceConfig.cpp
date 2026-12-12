@@ -804,6 +804,119 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         social.requestRewardGoldBase = readInt(socialJson, "requestRewardGoldBase",
             social.requestRewardGoldBase);
 
+        const auto& townSpaceJson = section(root, "townSpace");
+        townSpace.minutesPerCell = readInt(townSpaceJson, "minutesPerCell",
+            townSpace.minutesPerCell);
+        townSpace.doorForceBase = read(townSpaceJson, "doorForceBase",
+            townSpace.doorForceBase);
+        townSpace.doorForcePerLock = read(townSpaceJson, "doorForcePerLock",
+            townSpace.doorForcePerLock);
+        townSpace.blastQiPerLock = read(townSpaceJson, "blastQiPerLock",
+            townSpace.blastQiPerLock);
+        townSpace.silentDivineSensePerLock = read(townSpaceJson,
+            "silentDivineSensePerLock", townSpace.silentDivineSensePerLock);
+        townSpace.openDoorMinutes = readInt(townSpaceJson, "openDoorMinutes",
+            townSpace.openDoorMinutes);
+        townSpace.pickContainerMinutes = readInt(townSpaceJson, "pickContainerMinutes",
+            townSpace.pickContainerMinutes);
+        townSpace.detectionIntervalMinutes = readInt(townSpaceJson,
+            "detectionIntervalMinutes", townSpace.detectionIntervalMinutes);
+        townSpace.alarmDecayDays = readInt(townSpaceJson, "alarmDecayDays",
+            townSpace.alarmDecayDays);
+        townSpace.suspicionSuspicious = readInt(townSpaceJson, "suspicionSuspicious",
+            townSpace.suspicionSuspicious);
+        townSpace.suspicionInvestigating = readInt(townSpaceJson,
+            "suspicionInvestigating", townSpace.suspicionInvestigating);
+        townSpace.suspicionConfronted = readInt(townSpaceJson, "suspicionConfronted",
+            townSpace.suspicionConfronted);
+        townSpace.concealmentDexterityWeight = read(townSpaceJson,
+            "concealmentDexterityWeight", townSpace.concealmentDexterityWeight);
+        townSpace.concealmentStealthWeight = read(townSpaceJson,
+            "concealmentStealthWeight", townSpace.concealmentStealthWeight);
+        townSpace.concealmentHiddenBonus = read(townSpaceJson,
+            "concealmentHiddenBonus", townSpace.concealmentHiddenBonus);
+        townSpace.concealmentDarkBonus = read(townSpaceJson, "concealmentDarkBonus",
+            townSpace.concealmentDarkBonus);
+        townSpace.observerBasePerception = read(townSpaceJson,
+            "observerBasePerception", townSpace.observerBasePerception);
+        townSpace.observerInsightWeight = read(townSpaceJson,
+            "observerInsightWeight", townSpace.observerInsightWeight);
+        townSpace.observerDivineSenseWeight = read(townSpaceJson,
+            "observerDivineSenseWeight", townSpace.observerDivineSenseWeight);
+        townSpace.noisePerceptionBonus = read(townSpaceJson,
+            "noisePerceptionBonus", townSpace.noisePerceptionBonus);
+        townSpace.trespassFineBase = readInt(townSpaceJson, "trespassFineBase",
+            townSpace.trespassFineBase);
+        townSpace.trespassFinePerAlarm = readInt(townSpaceJson,
+            "trespassFinePerAlarm", townSpace.trespassFinePerAlarm);
+        townSpace.jailDaysBase = readInt(townSpaceJson, "jailDaysBase",
+            townSpace.jailDaysBase);
+        townSpace.jailDaysPerAlarm = readInt(townSpaceJson, "jailDaysPerAlarm",
+            townSpace.jailDaysPerAlarm);
+        if (townSpace.minutesPerCell <= 0 ||
+            townSpace.detectionIntervalMinutes <= 0 ||
+            townSpace.suspicionSuspicious <= 0 ||
+            townSpace.suspicionInvestigating <= townSpace.suspicionSuspicious ||
+            townSpace.suspicionConfronted <= townSpace.suspicionInvestigating)
+            throw std::runtime_error("Invalid town space settings");
+
+        const auto& societyJson = section(root, "society");
+        society.maxPlanSteps = readInt(societyJson, "maxPlanSteps", society.maxPlanSteps);
+        society.maxKnownFactsPerNpc = readInt(societyJson, "maxKnownFactsPerNpc",
+            society.maxKnownFactsPerNpc);
+        society.factSpreadChance = read(societyJson, "factSpreadChance",
+            society.factSpreadChance);
+        society.factConfidenceDecay = read(societyJson, "factConfidenceDecay",
+            society.factConfidenceDecay);
+        society.factMinimumConfidence = read(societyJson, "factMinimumConfidence",
+            society.factMinimumConfidence);
+        society.detailedNpcBudget = readInt(societyJson, "detailedNpcBudget",
+            society.detailedNpcBudget);
+        society.socialEvaluationsPerHour = readInt(societyJson,
+            "socialEvaluationsPerHour", society.socialEvaluationsPerHour);
+        society.npcDailyWage = readInt(societyJson, "npcDailyWage", society.npcDailyWage);
+        society.npcDailyLivingCost = readInt(societyJson, "npcDailyLivingCost",
+            society.npcDailyLivingCost);
+        society.townTreasuryPerCitizen = readInt(societyJson, "townTreasuryPerCitizen",
+            society.townTreasuryPerCitizen);
+        society.npcRationPrice = readInt(societyJson, "npcRationPrice",
+            society.npcRationPrice);
+        society.npcLarderCap = readInt(societyJson, "npcLarderCap", society.npcLarderCap);
+        society.productionChancePerWorker = read(societyJson, "productionChancePerWorker",
+            society.productionChancePerWorker);
+        society.productionStockCap = readInt(societyJson, "productionStockCap",
+            society.productionStockCap);
+        society.organizationRecruitChance = read(societyJson, "organizationRecruitChance",
+            society.organizationRecruitChance);
+        society.organizationRelationDriftChance = read(societyJson,
+            "organizationRelationDriftChance", society.organizationRelationDriftChance);
+        society.stolenDecayDays = readInt(societyJson, "stolenDecayDays",
+            society.stolenDecayDays);
+        society.stolenHighValueThreshold = readInt(societyJson, "stolenHighValueThreshold",
+            society.stolenHighValueThreshold);
+        society.stolenHighValueTier = readInt(societyJson, "stolenHighValueTier",
+            society.stolenHighValueTier);
+        society.factSpreadsPerDay = readInt(societyJson, "factSpreadsPerDay",
+            society.factSpreadsPerDay);
+        if (society.maxPlanSteps <= 0 || society.maxKnownFactsPerNpc <= 0 ||
+            society.factSpreadChance < 0.0 || society.factSpreadChance > 1.0 ||
+            society.factConfidenceDecay < 0.0 || society.factConfidenceDecay > 1.0 ||
+            society.factMinimumConfidence < 0.0 ||
+            society.factMinimumConfidence > 1.0 ||
+            society.npcDailyWage < 0 || society.npcDailyLivingCost < 0 ||
+            society.townTreasuryPerCitizen < 0 ||
+            society.npcRationPrice < 0 || society.npcLarderCap < 0 ||
+            society.productionChancePerWorker < 0.0 ||
+            society.productionChancePerWorker > 1.0 ||
+            society.productionStockCap < 0 ||
+            society.organizationRecruitChance < 0.0 ||
+            society.organizationRecruitChance > 1.0 ||
+            society.organizationRelationDriftChance < 0.0 ||
+            society.organizationRelationDriftChance > 1.0 ||
+            society.stolenDecayDays < 0 || society.stolenHighValueThreshold < 0 ||
+            society.stolenHighValueTier < 0 || society.factSpreadsPerDay < 0)
+            throw std::runtime_error("Invalid society settings");
+
         if (character.startingMaximumQiMinimum <= 0.0 ||
             character.startingMaximumQiMaximum < character.startingMaximumQiMinimum)
             throw std::runtime_error("Invalid starting maximum Qi range");

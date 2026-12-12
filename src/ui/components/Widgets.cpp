@@ -7,6 +7,42 @@
 #include <cstdio>
 #include <string>
 
+// The wrapping macros are for call sites; the implementations below need the
+// real ImGui functions.
+#undef Button
+#undef SmallButton
+
+namespace ImGui {
+namespace {
+// If the next button would not fit beside the previous item, drop to the next
+// line before drawing it.
+void terraWrapButtonIfNeeded(float width) {
+    const ImGuiStyle& style = GetStyle();
+    const float startX = GetWindowContentRegionMin().x;
+    const ImVec2 cursor = GetCursorPos();
+    if (cursor.x <= startX + 0.5f) return;
+    if (GetContentRegionAvail().x >= width + style.ItemSpacing.x) return;
+    const float nextY = GetItemRectMax().y - GetWindowPos().y + style.ItemSpacing.y;
+    SetCursorPos(ImVec2(startX, nextY));
+}
+} // namespace
+
+bool TerraWrappedButton(const char* label, const ImVec2& size) {
+    const ImGuiStyle& style = GetStyle();
+    const float width = size.x > 0.0f ? size.x
+        : CalcTextSize(label, nullptr, true).x + style.FramePadding.x * 2.0f;
+    terraWrapButtonIfNeeded(width);
+    return Button(label, size);
+}
+
+bool TerraWrappedSmallButton(const char* label) {
+    const ImGuiStyle& style = GetStyle();
+    terraWrapButtonIfNeeded(
+        CalcTextSize(label, nullptr, true).x + style.FramePadding.x * 2.0f);
+    return SmallButton(label);
+}
+} // namespace ImGui
+
 namespace terra::ui {
 namespace {
 
@@ -247,7 +283,7 @@ bool actionButton(const char* label, ActionVariant variant, ImVec2 size, bool en
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, hovered);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, active);
     if (!enabled) ImGui::BeginDisabled(true);
-    const bool pressed = ImGui::Button(label, size);
+    const bool pressed = ImGui::TerraWrappedButton(label, size);
     if (!enabled) {
         ImGui::EndDisabled();
         if (disabledReason != nullptr &&

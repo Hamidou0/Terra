@@ -29,6 +29,8 @@
 #include "systems/TownEngine.h"
 #include "systems/QuestEngine.h"
 #include "systems/TownPulseEngine.h"
+#include "systems/TownMapEngine.h"
+#include "systems/InfiltrationEngine.h"
 
 #include <algorithm>
 #include <string>
@@ -157,6 +159,12 @@ public:
     void recordChronicle(const std::string& category, const std::string& text,
                          int importance = 1, const std::string& townId = "");
     std::vector<std::string> townDigest(const std::string& townId, int limit = 6) const;
+    // Physical-town layer: map position, doors, interiors, and infiltration.
+    const core::TownSpaceState& townSpace() const;
+    const registry::TownBuildingDefinition* currentBuilding() const;
+    const registry::TownInteriorDefinition* currentInterior() const;
+    const registry::InteriorRoomDefinition* currentRoom() const;
+    bool townHasItem(const std::string& itemId) const;
     // Human-readable where/about/feeling lines for the people panel.
     std::string npcPresence(const core::Npc& npc) const;
     std::string npcMood(const core::Npc& npc) const;
@@ -328,6 +336,11 @@ public:
 private:
     void advanceDay();
     void deliverLetters();
+    // Daily agent-to-agent knowledge pass for the autonomous society.
+    void spreadInformation();
+    // Low-value stolen goods shed their mark after a few days; high-value
+    // items keep it.
+    void decayStolenGoods();
     // Daily customer traffic at the player's market stall.
     void runPlayerShop();
     double ambientForTown(const std::string& townId) const;
@@ -376,6 +389,11 @@ private:
     std::string weatherKindFor(const std::string& townId) const;
     double weatherTravelMultiplier(const std::string& townId) const;
     bool banditSuppressed(const std::string& townId) const;
+    // Physical-town helpers: escalate detection while intruding and raise the
+    // town alarm after loud or alarmed actions.
+    void updateTownDetection(const std::string& buildingId, bool noisy);
+    void raiseTownAlarm(const std::string& buildingId, const std::string& reason);
+    void clearTownIntrusion(const std::string& townId);
     int penUsedUnits(const core::OwnedPropertyState& owned) const;
     const core::Npc* findHeirNpc() const;
     void applyBanditSuppression(const std::string& townId);
@@ -412,6 +430,7 @@ private:
     systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
     systems::TownPulseEngine townPulseEngine_;
+    systems::InfiltrationEngine infiltrationEngine_;
     systems::UtilitySkillEngine utilityEngine_;
     systems::NpcMindEngine mindEngine_;
     systems::QuestEngine questEngine_;

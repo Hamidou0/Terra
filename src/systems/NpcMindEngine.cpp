@@ -37,6 +37,59 @@ NpcMindEngine::NpcMindEngine(const registry::GameDataRegistry& data,
                              const config::BalanceConfig& balance)
     : data_(data), items_(items), balance_(balance) {}
 
+core::NpcPlanState NpcMindEngine::buildPlan(const core::Npc& npc,
+                                            const std::string& intent, long long day,
+                                            int hour, int maxSteps) {
+    core::NpcPlanState plan;
+    plan.goal = intent;
+    plan.createdDay = day;
+    plan.reason = npc.drive.empty() ? "need" : "drive: " + npc.drive;
+    const int cap = std::max(1, maxSteps);
+    const auto add = [&plan, hour, day, cap](const std::string& action, int offsetHours) {
+        if (static_cast<int>(plan.steps.size()) >= cap) return;
+        core::NpcPlanStep step;
+        step.action = action;
+        step.dueHour = (hour + offsetHours) % 24;
+        step.dueDay = day + (hour + offsetHours) / 24;
+        plan.steps.push_back(std::move(step));
+    };
+    if (intent == "eat") {
+        add("eat", 0);
+        add("socialize", 2);
+    } else if (intent == "treat") {
+        add("treat", 0);
+        add("rest", 2);
+    } else if (intent == "socialize") {
+        add("socialize", 0);
+        add("socialize", 2);
+    } else if (intent == "work" || intent == "serve" || intent == "guard" ||
+               intent == "teach") {
+        add("work", 0);
+        add("eat", 4);
+    } else if (intent == "cultivate") {
+        add("cultivate", 0);
+        add("rest", 3);
+    } else {
+        add(intent, 0);
+        add("rest", 3);
+    }
+    return plan;
+}
+
+std::string NpcMindEngine::nextPlanAction(core::Npc& npc,
+                                          const std::string& fallbackIntent,
+                                          long long day, int hour, int maxSteps) {
+    const bool survival = fallbackIntent == "eat" || fallbackIntent == "treat" ||
+        fallbackIntent == "sleep";
+    const bool stale = !npc.plan.active() || day > npc.plan.createdDay + 1;
+    if (stale || (survival && npc.plan.goal != fallbackIntent))
+        npc.plan = buildPlan(npc, fallbackIntent, day, hour, maxSteps);
+    if (!npc.plan.active()) return fallbackIntent;
+    const std::string action = npc.plan.steps[npc.plan.current].action;
+    ++npc.plan.current;
+    return action;
+}
+
 std::string NpcMindEngine::deriveDrive(const std::string& occupation, int realmTier,
                                        const std::string& workplaceServiceType,
                                        bool hasFamily) {

@@ -357,6 +357,62 @@ struct BuildingDefinition {
     std::vector<std::string> serviceActivityIds;
 };
 
+// Physical-town layer: one door on a building or interior room. Access is
+// public (open with the business), restricted (staff only), or private.
+struct TownDoorDefinition {
+    std::string id;
+    // front, back, side, cellar, gate
+    std::string kind{"front"};
+    int lockLevel{0};
+    std::string keyItemId;
+    std::string access{"public"};
+    int openHour{8};
+    int closeHour{20};
+    bool alarm{false};
+};
+
+// One searchable container inside an interior room (chest, strongbox, shelf).
+struct InteriorContainerDefinition {
+    std::string id;
+    std::string name;
+    int lockLevel{0};
+    // Loot table rolled when opened; empty means no loot.
+    std::string lootTableId;
+    int gold{0};
+};
+
+// One room of a templated interior. Rooms are boxes on an interior grid and
+// connect through the doors listed here.
+struct InteriorRoomDefinition {
+    std::string id;
+    std::string name;
+    // shopfront, storage, living, vault, office, cell, yard
+    std::string kind{"shopfront"};
+    int gridX{0};
+    int gridY{0};
+    int width{1};
+    int height{1};
+    std::vector<std::string> doorIds;
+    std::vector<InteriorContainerDefinition> containers;
+    std::vector<std::string> npcSlots;
+};
+
+// A reusable interior layout referenced by buildings (templated by service).
+struct TownInteriorDefinition {
+    std::string id;
+    std::string name;
+    std::vector<InteriorRoomDefinition> rooms;
+};
+
+// One cell of a town's schematic street grid.
+struct TownMapCellDefinition {
+    int gridX{0};
+    int gridY{0};
+    // street, building, gate, garden, water, plaza
+    std::string kind{"street"};
+    std::string buildingId;
+};
+
 struct TownBuildingDefinition {
     std::string id;
     std::string buildingId;
@@ -384,6 +440,17 @@ struct TownBuildingDefinition {
     double mealHungerReduction{0.0};
     double lodgingPrice{0.0};
     int lodgingHours{8};
+    // Physical-town placement and access.
+    int gridX{0};
+    int gridY{0};
+    int width{1};
+    int height{1};
+    std::string exteriorKind;
+    std::string access{"public"};
+    int openHour{8};
+    int closeHour{20};
+    std::string interiorId;
+    std::vector<TownDoorDefinition> doors;
 };
 
 struct CombatStyleTrainingOffer {
@@ -480,6 +547,11 @@ struct TownDefinition {
     bool hasFormation{false};
     int mapGX{-1};
     int mapGY{-1};
+    // In-town schematic grid (physical towns). Cells default to street; the
+    // loader generates a layout when no explicit map is authored.
+    int mapWidth{20};
+    int mapHeight{14};
+    std::vector<TownMapCellDefinition> mapCells;
     std::vector<TownBuildingDefinition> buildings;
     std::vector<TownNpcDefinition> npcs;
 };

@@ -119,6 +119,10 @@ struct InventoryStack {
     std::string customTechniqueId;
     // Embedded definition snapshot so written manuals can be traded.
     std::optional<CustomTechniqueState> customTechnique;
+    // Taken from a locked or trespassed container.
+    bool stolen{false};
+    // World day the mark was applied; low-value goods lose it after a while.
+    long long stolenDay{0};
 };
 
 struct Inventory {

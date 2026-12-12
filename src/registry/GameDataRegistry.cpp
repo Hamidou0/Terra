@@ -3,6 +3,7 @@
 #include "ItemRegistry.h"
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
@@ -88,6 +89,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto hiddenSitesJson = readJson(dataDirectory + "/hidden_sites.json");
         const auto animalsJson = readJson(dataDirectory + "/animals.json");
         const auto cookingJson = readJson(dataDirectory + "/cooking.json");
+        const auto townMapsJson = readJson(dataDirectory + "/town_maps.json");
+        const auto townInteriorsJson = readJson(dataDirectory + "/town_interiors.json");
 
         requireSchema(attributesJson, "attributes.json");
         requireSchema(elementsJson, "elements.json");
@@ -115,6 +118,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(hiddenSitesJson, "hidden_sites.json");
         requireSchema(animalsJson, "animals.json");
         requireSchema(cookingJson, "cooking.json");
+        requireSchema(townMapsJson, "town_maps.json");
+        requireSchema(townInteriorsJson, "town_interiors.json");
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -1513,7 +1518,260 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
             }
         }
+        // Physical-town layer: interior templates and schematic in-town maps.
+        // Buildings gain doors, access hours, an interior, and a grid footprint;
+        // towns gain a complete cell grid (authored maps override, the rest are
+        // laid out deterministically from their building list).
+        std::vector<TownInteriorDefinition> townInteriors;
+        {
+            std::set<std::string> interiorIds;
+            for (const auto& item : townInteriorsJson.at("interiors")) {
+                TownInteriorDefinition interior;
+                interior.id = item.at("id").get<std::string>();
+                requireUnique(interiorIds, interior.id, "town interior");
+                interior.name = item.value("name", interior.id);
+                std::set<std::string> roomIds;
+                for (const auto& roomJson : item.at("rooms")) {
+                    InteriorRoomDefinition room;
+                    room.id = roomJson.at("id").get<std::string>();
+                    requireUnique(roomIds, room.id, "interior room");
+                    room.name = roomJson.value("name", room.id);
+                    room.kind = roomJson.value("kind", std::string{"shopfront"});
+                    room.gridX = roomJson.value("x", 0);
+                    room.gridY = roomJson.value("y", 0);
+                    room.width = std::max(1, roomJson.value("w", 1));
+                    room.height = std::max(1, roomJson.value("h", 1));
+                    room.doorIds = stringArray(roomJson, "doorIds");
+                    room.npcSlots = stringArray(roomJson, "npcSlots");
+                    if (roomJson.contains("containers")) {
+                        for (const auto& containerJson : roomJson.at("containers")) {
+                            InteriorContainerDefinition container;
+                            container.id = containerJson.at("id").get<std::string>();
+                            container.name = containerJson.value("name", container.id);
+                            container.lockLevel = std::max(0,
+                                containerJson.value("lockLevel", 0));
+                            container.lootTableId = containerJson.value("lootTableId",
+                                std::string{});
+                            container.gold = std::max(0, containerJson.value("gold", 0));
+                            room.containers.push_back(std::move(container));
+                        }
+                    }
+                    interior.rooms.push_back(std::move(room));
+                }
+                if (interior.rooms.empty())
+                    throw std::runtime_error("Town interior has no rooms: " + interior.id);
+                townInteriors.push_back(std::move(interior));
+            }
+        }
+        {
+            std::unordered_map<std::string, const json*> explicitMaps;
+            for (const auto& mapJson : townMapsJson.at("maps"))
+                explicitMaps[mapJson.at("townId").get<std::string>()] = &mapJson;
+
+            const auto interiorForService = [](const std::string& service) {
+                if (service == "tavern") return std::string{"tavern_interior"};
+                if (service == "clinic") return std::string{"clinic_interior"};
+                if (service == "training_arena") return std::string{"arena_interior"};
+                if (service == "mission_hall") return std::string{"mission_hall_interior"};
+                if (service == "town_hall") return std::string{"town_hall_interior"};
+                if (service == "farm") return std::string{"farmhouse_interior"};
+                if (service == "library") return std::string{"library_interior"};
+                if (service == "cultivation_chamber")
+                    return std::string{"cultivation_chamber_interior"};
+                if (service == "spirit_forge") return std::string{"forge_interior"};
+                return std::string{"shop_interior"};
+            };
+            const auto exteriorForService = [](const std::string& service) {
+                if (service == "tavern") return std::string{"tavern"};
+                if (service == "clinic") return std::string{"clinic"};
+                if (service == "training_arena") return std::string{"arena"};
+                if (service == "town_hall" || service == "mission_hall")
+                    return std::string{"hall"};
+                if (service == "farm") return std::string{"farm"};
+                if (service == "library") return std::string{"library"};
+                return std::string{"shop"};
+            };
+
+            for (auto& town : towns) {
+                for (auto& building : town.buildings) {
+                    if (building.exteriorKind.empty())
+                        building.exteriorKind = exteriorForService(building.serviceType);
+                    if (building.interiorId.empty())
+                        building.interiorId = interiorForService(building.serviceType);
+                    if (building.doors.empty()) {
+                        TownDoorDefinition front;
+                        front.id = "front";
+                        front.kind = "front";
+                        front.access = "public";
+                        front.openHour = building.openHour;
+                        front.closeHour = building.closeHour;
+                        building.doors.push_back(std::move(front));
+                        TownDoorDefinition back;
+                        back.id = "back";
+                        back.kind = "back";
+                        back.access = "restricted";
+                        back.lockLevel = 2;
+                        back.openHour = building.openHour;
+                        back.closeHour = building.closeHour;
+                        back.alarm = true;
+                        building.doors.push_back(std::move(back));
+                    }
+                }
+
+                const auto mapIt = explicitMaps.find(town.id);
+                bool authored = false;
+                if (mapIt != explicitMaps.end()) {
+                    const json& mapJson = *mapIt->second;
+                    town.mapWidth = std::max(6, mapJson.value("width", town.mapWidth));
+                    town.mapHeight = std::max(6, mapJson.value("height", town.mapHeight));
+                    authored = true;
+                    if (mapJson.contains("buildings")) {
+                        for (const auto& placement : mapJson.at("buildings")) {
+                            const std::string buildingId =
+                                placement.at("id").get<std::string>();
+                            for (auto& building : town.buildings) {
+                                if (building.id != buildingId) continue;
+                                building.gridX = placement.value("x", building.gridX);
+                                building.gridY = placement.value("y", building.gridY);
+                                building.width = std::max(1, placement.value("w", building.width));
+                                building.height = std::max(1,
+                                    placement.value("h", building.height));
+                                building.exteriorKind = placement.value("exteriorKind",
+                                    building.exteriorKind);
+                                building.access = placement.value("access", building.access);
+                                building.openHour = placement.value("openHour",
+                                    building.openHour);
+                                building.closeHour = placement.value("closeHour",
+                                    building.closeHour);
+                                building.interiorId = placement.value("interiorId",
+                                    building.interiorId);
+                                if (placement.contains("doors")) {
+                                    building.doors.clear();
+                                    for (const auto& doorJson : placement.at("doors")) {
+                                        TownDoorDefinition door;
+                                        door.id = doorJson.at("id").get<std::string>();
+                                        door.kind = doorJson.value("kind",
+                                            std::string{"front"});
+                                        door.lockLevel = std::max(0,
+                                            doorJson.value("lockLevel", 0));
+                                        door.keyItemId = doorJson.value("keyItemId",
+                                            std::string{});
+                                        door.access = doorJson.value("access",
+                                            std::string{"public"});
+                                        door.openHour = doorJson.value("openHour",
+                                            building.openHour);
+                                        door.closeHour = doorJson.value("closeHour",
+                                            building.closeHour);
+                                        door.alarm = doorJson.value("alarm", false);
+                                        building.doors.push_back(std::move(door));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // Start from open streets and overlay authored features.
+                    town.mapCells.clear();
+                    for (int y = 0; y < town.mapHeight; ++y)
+                        for (int x = 0; x < town.mapWidth; ++x)
+                            town.mapCells.push_back({x, y, "street", ""});
+                    if (mapJson.contains("cells")) {
+                        for (const auto& cellJson : mapJson.at("cells")) {
+                            const int x = cellJson.value("x", -1);
+                            const int y = cellJson.value("y", -1);
+                            if (x < 0 || y < 0 || x >= town.mapWidth || y >= town.mapHeight)
+                                throw std::runtime_error("Town map cell out of bounds: " +
+                                    town.id);
+                            for (auto& cell : town.mapCells)
+                                if (cell.gridX == x && cell.gridY == y) {
+                                    cell.kind = cellJson.value("kind", cell.kind);
+                                    break;
+                                }
+                        }
+                    }
+                } else {
+                    // Deterministic layout: a grid of building lots on open
+                    // streets, sized to the building count.
+                    const int count = static_cast<int>(town.buildings.size());
+                    const int columns = std::clamp(
+                        static_cast<int>(std::ceil(std::sqrt(std::max(1, count)))), 2, 4);
+                    const int rows = (count + columns - 1) / columns;
+                    town.mapWidth = std::max(18, 4 + columns * 4);
+                    town.mapHeight = std::max(12, 4 + rows * 3);
+                    town.mapCells.clear();
+                    for (int y = 0; y < town.mapHeight; ++y)
+                        for (int x = 0; x < town.mapWidth; ++x)
+                            town.mapCells.push_back({x, y, "street", ""});
+                    int index = 0;
+                    for (int row = 0; row < rows; ++row) {
+                        for (int column = 0; column < columns && index < count;
+                             ++column, ++index) {
+                            auto& building = town.buildings[static_cast<std::size_t>(index)];
+                            building.gridX = 2 + column * 4;
+                            building.gridY = 2 + row * 3;
+                            building.width = 2;
+                            building.height = 2;
+                        }
+                    }
+                }
+                // Gates on the east and west road, and a small plaza.
+                for (auto& cell : town.mapCells) {
+                    if ((cell.gridX == 0 || cell.gridX == town.mapWidth - 1) &&
+                        cell.gridY == town.mapHeight / 2)
+                        cell.kind = "gate";
+                    if (cell.gridX == town.mapWidth / 2 && cell.gridY == town.mapHeight / 2 &&
+                        cell.kind == "street")
+                        cell.kind = "plaza";
+                }
+                // Stamp building footprints last so placements always win.
+                for (const auto& building : town.buildings) {
+                    for (int y = building.gridY; y < building.gridY + building.height; ++y) {
+                        for (int x = building.gridX; x < building.gridX + building.width; ++x) {
+                            if (x < 0 || y < 0 || x >= town.mapWidth || y >= town.mapHeight)
+                                throw std::runtime_error(
+                                    "Town building outside the map: " + building.id);
+                            for (auto& cell : town.mapCells)
+                                if (cell.gridX == x && cell.gridY == y) {
+                                    if (cell.kind == "building" && cell.buildingId != building.id)
+                                        throw std::runtime_error(
+                                            "Town buildings overlap: " + building.id);
+                                    cell.kind = "building";
+                                    cell.buildingId = building.id;
+                                }
+                        }
+                    }
+                }
+                // Every building needs a walkable neighbour to reach its door.
+                for (auto& building : town.buildings) {
+                    for (auto& door : building.doors) {
+                        if (door.kind == "front") {
+                            door.openHour = building.openHour;
+                            door.closeHour = building.closeHour;
+                        }
+                    }
+                    bool reachable = false;
+                    for (int y = building.gridY - 1; y <= building.gridY + building.height && !reachable; ++y) {
+                        for (int x = building.gridX - 1; x <= building.gridX + building.width && !reachable; ++x) {
+                            const bool edge = x == building.gridX - 1 ||
+                                x == building.gridX + building.width ||
+                                y == building.gridY - 1 || y == building.gridY + building.height;
+                            if (!edge) continue;
+                            if (x < 0 || y < 0 || x >= town.mapWidth || y >= town.mapHeight)
+                                continue;
+                            for (const auto& cell : town.mapCells)
+                                if (cell.gridX == x && cell.gridY == y &&
+                                    cell.kind != "building" && cell.kind != "water")
+                                    reachable = true;
+                        }
+                    }
+                    if (!reachable)
+                        throw std::runtime_error("Town building has no street access: " +
+                            building.id);
+                }
+                (void)authored;
+            }
+        }
         towns_ = std::move(towns);
+        townInteriors_ = std::move(townInteriors);
         locations_ = std::move(locations);
         quests_ = std::move(quests);
         properties_ = std::move(properties);
@@ -1756,6 +2014,12 @@ const TownTierDefinition* GameDataRegistry::townTier(const std::string& id) cons
     const auto found = std::find_if(townTiers_.begin(), townTiers_.end(),
         [&id](const auto& tier) { return tier.id == id; });
     return found == townTiers_.end() ? nullptr : &*found;
+}
+
+const TownInteriorDefinition* GameDataRegistry::interior(const std::string& id) const {
+    const auto found = std::find_if(townInteriors_.begin(), townInteriors_.end(),
+        [&id](const auto& interior) { return interior.id == id; });
+    return found == townInteriors_.end() ? nullptr : &*found;
 }
 
 const GradeDefinition* GameDataRegistry::grade(const std::string& id) const {

@@ -25,6 +25,14 @@ public:
     MindDecision evaluate(const core::GameState& state, const core::Npc& npc,
                           long long day, int hour) const;
 
+    // Autonomous-society plans: build a short intention chain for an intent and
+    // return the action of the current step (advancing the plan). Survival
+    // intents override a stale or unrelated plan.
+    static core::NpcPlanState buildPlan(const core::Npc& npc, const std::string& intent,
+                                        long long day, int hour, int maxSteps);
+    static std::string nextPlanAction(core::Npc& npc, const std::string& fallbackIntent,
+                                      long long day, int hour, int maxSteps);
+
     // Stable personality assignment from role/realm/workplace (see header).
     static std::string deriveDrive(const std::string& occupation, int realmTier,
                                    const std::string& workplaceServiceType,

@@ -1,6 +1,7 @@
 ﻿#include "GameSession.h"
 
 #include "systems/BodySpeed.h"
+#include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
 #include "systems/NpcSimulationEngine.h"
 #include "systems/SocietyEngine.h"
@@ -53,6 +54,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
       townPulseEngine_(data, items, balance),
+      infiltrationEngine_(data, balance),
       utilityEngine_(data, balance),
       mindEngine_(data, items, balance),
       questEngine_(data, items, balance),
@@ -636,6 +638,28 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         command.type != core::CommandType::Save) {
         result.message = "No character is loaded.";
         return result;
+    }
+    if (state_.jailedUntilDay > 0 && state_.world.day >= state_.jailedUntilDay) {
+        state_.jailedUntilDay = 0;
+        state_.jailTownId.clear();
+    }
+    if (state_.jailedUntilDay > state_.world.day &&
+        command.type != core::CommandType::AdvanceDay &&
+        command.type != core::CommandType::Save &&
+        command.type != core::CommandType::Load) {
+        result.message = "You are held in the town jail until day " +
+            std::to_string(state_.jailedUntilDay) + ". Rest the days away.";
+        return result;
+    }
+    // Town alarms fade over days.
+    for (auto& [townId, space] : state_.townSpace) {
+        if (space.alarmLevel > 0 && space.alarmUntilDay > 0 &&
+            state_.world.day > space.alarmUntilDay) {
+            space.alarmLevel = std::max(0, space.alarmLevel - 1);
+            space.alarmUntilDay = space.alarmLevel > 0
+                ? state_.world.day + balance_.townSpace.alarmDecayDays : 0;
+            (void)townId;
+        }
     }
     if (state_.hasCharacter) needsEngine_.refreshCondition(state_.character);
     switch (command.type) {
@@ -3608,6 +3632,24 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         case core::CommandType::SellItem: {
             std::string message;
             const int quantity = std::max(1, static_cast<int>(command.amount));
+            bool stolen = false;
+            for (const auto& stack : character().inventory.stacks)
+                if (stack.itemId == command.targetId && stack.stolen) stolen = true;
+            if (stolen) {
+                bool fence = false;
+                if (!command.buildingId.empty()) {
+                    if (const auto* town = townEngine_.town(state_.currentTownId))
+                        for (const auto& building : town->buildings)
+                            if (building.id == command.buildingId)
+                                fence = building.serviceType == "market";
+                }
+                if (!fence) {
+                    result.message =
+                        "The merchant eyes the goods and refuses: these were stolen. "
+                        "A market fence may take them.";
+                    return result;
+                }
+            }
             if (!command.buildingId.empty()) {
                 result.success = townEngine_.sell(state_, state_.currentTownId,
                     command.buildingId, command.targetId, quantity, message);
@@ -4893,6 +4935,338 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Crafting knowledge restored from checkpoint.";
             return result;
+        case core::CommandType::WalkInTown: {
+            const auto* town = townEngine_.town(state_.currentTownId);
+            if (!town) {
+                result.message = "You are not in a town.";
+                return result;
+            }
+            auto& space = systems::TownMapEngine::space(state_, town->id);
+            std::string message;
+            const int cells = systems::TownMapEngine::walkTo(space, *town, command.gridX,
+                command.gridY, message);
+            if (cells <= 0) {
+                result.success = cells == 0;
+                result.message = message;
+                return result;
+            }
+            // Walking the streets leaves any building behind.
+            space.currentBuildingId.clear();
+            space.currentRoomId.clear();
+            space.trespass = false;
+            space.trespassBuildingId.clear();
+            space.hidden = false;
+            space.awareness = "unaware";
+            space.suspicion = 0;
+            advanceHours(cells * balance_.townSpace.minutesPerCell / 60.0);
+            result.success = true;
+            result.message = message;
+            return result;
+        }
+        case core::CommandType::EnterBuilding: {
+            const auto* town = townEngine_.town(state_.currentTownId);
+            if (!town) {
+                result.message = "You are not in a town.";
+                return result;
+            }
+            const auto* building = systems::TownMapEngine::building(*town, command.targetId);
+            if (!building) {
+                result.message = "No such building here.";
+                return result;
+            }
+            auto& space = systems::TownMapEngine::space(state_, town->id);
+            if (space.currentBuildingId == building->id) {
+                result.success = true;
+                result.message = "You are already inside " + building->name + ".";
+                return result;
+            }
+            bool adjacent = false;
+            for (int y = building->gridY - 1;
+                 y <= building->gridY + building->height && !adjacent; ++y) {
+                for (int x = building->gridX - 1;
+                     x <= building->gridX + building->width && !adjacent; ++x) {
+                    const bool edge = x == building->gridX - 1 ||
+                        x == building->gridX + building->width ||
+                        y == building->gridY - 1 || y == building->gridY + building->height;
+                    if (edge && x == space.playerGridX && y == space.playerGridY)
+                        adjacent = true;
+                }
+            }
+            if (!adjacent) {
+                result.message = "Walk up to " + building->name + " first.";
+                return result;
+            }
+            const std::string doorId = command.customName.empty() ? "front" : command.customName;
+            const registry::TownDoorDefinition* door = nullptr;
+            for (const auto& candidate : building->doors)
+                if (candidate.id == doorId) door = &candidate;
+            if (!door && !building->doors.empty()) door = &building->doors.front();
+            if (!door) {
+                result.message = "This building has no door.";
+                return result;
+            }
+            const int hour = townEngine_.currentHour(state_);
+            if (!infiltrationEngine_.isOpen(state_, town->id, *building, *door, hour)) {
+                result.message = "The door is locked. Open it first (key, force, blast, or silent).";
+                return result;
+            }
+            space.currentBuildingId = building->id;
+            const auto* interior = data_.interior(building->interiorId);
+            space.currentRoomId = interior && !interior->rooms.empty()
+                ? interior->rooms.front().id : std::string{};
+            space.trespass = infiltrationEngine_.isTrespass(
+                state_, town->id, *building, *door, hour);
+            space.trespassBuildingId = space.trespass ? building->id : std::string{};
+            space.hidden = false;
+            space.suspicion = 0;
+            space.awareness = "unaware";
+            if (interior && !space.currentRoomId.empty()) {
+                const std::string key = building->id + ":" + space.currentRoomId;
+                if (std::find(space.discoveredRoomIds.begin(), space.discoveredRoomIds.end(),
+                        key) == space.discoveredRoomIds.end())
+                    space.discoveredRoomIds.push_back(key);
+            }
+            advanceHours(1.0 / 60.0);
+            updateTownDetection(building->id, false);
+            result.success = true;
+            result.message = space.trespass
+                ? "You slip inside " + building->name + " - no business of yours at this hour."
+                : "You enter " + building->name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::LeaveBuilding: {
+            auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+            if (space.currentBuildingId.empty()) {
+                result.message = "You are already out on the street.";
+                return result;
+            }
+            const bool confronted =
+                space.awareness == "confronted" || space.awareness == "hostile";
+            if (confronted) {
+                space.alarmLevel += 1;
+                space.alarmUntilDay = std::max(space.alarmUntilDay,
+                    state_.world.day + balance_.townSpace.alarmDecayDays);
+                result.message = "You push back out the door; shouts follow you into the street.";
+            } else {
+                result.message = "You step back out into the street.";
+            }
+            space.currentBuildingId.clear();
+            space.currentRoomId.clear();
+            space.trespass = false;
+            space.trespassBuildingId.clear();
+            space.hidden = false;
+            space.awareness = "unaware";
+            space.suspicion = 0;
+            advanceHours(1.0 / 60.0);
+            result.success = true;
+            return result;
+        }
+        case core::CommandType::MoveToRoom: {
+            const auto* building = currentBuilding();
+            const auto* interior = currentInterior();
+            if (!building || !interior) {
+                result.message = "You are not inside a building.";
+                return result;
+            }
+            const auto* room = systems::TownMapEngine::room(*interior, command.targetId);
+            if (!room) {
+                result.message = "No such room here.";
+                return result;
+            }
+            const int hour = townEngine_.currentHour(state_);
+            bool allowed = room->doorIds.empty();
+            for (const auto& doorId : room->doorIds) {
+                for (const auto& door : building->doors)
+                    if (door.id == doorId &&
+                        infiltrationEngine_.isOpen(state_, state_.currentTownId, *building,
+                            door, hour))
+                        allowed = true;
+            }
+            if (!allowed) {
+                result.message = "A locked door blocks the way.";
+                return result;
+            }
+            auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+            space.currentRoomId = room->id;
+            const std::string key = building->id + ":" + room->id;
+            if (std::find(space.discoveredRoomIds.begin(), space.discoveredRoomIds.end(),
+                    key) == space.discoveredRoomIds.end())
+                space.discoveredRoomIds.push_back(key);
+            advanceHours(1.0 / 60.0);
+            updateTownDetection(building->id, false);
+            result.success = true;
+            result.message = "You move into " + room->name + ".";
+            return result;
+        }
+        case core::CommandType::OpenDoor: {
+            const auto* building = currentBuilding();
+            if (!building) {
+                result.message = "You must be inside a building to work its doors.";
+                return result;
+            }
+            const registry::TownDoorDefinition* door = nullptr;
+            for (const auto& candidate : building->doors)
+                if (candidate.id == command.targetId) door = &candidate;
+            if (!door) {
+                result.message = "No such door.";
+                return result;
+            }
+            const std::string method = command.customName.empty() ? "key" : command.customName;
+            const auto outcome = infiltrationEngine_.tryOpen(state_, state_.currentTownId,
+                *building, *door, method, character(), utilityEngine_, needsEngine_);
+            if (outcome.minutes > 0) advanceHours(outcome.minutes / 60.0);
+            result.success = outcome.opened;
+            result.message = outcome.message;
+            if (outcome.noisy || (outcome.opened && door->alarm))
+                raiseTownAlarm(building->id,
+                    outcome.noisy ? "a door forced open" : "a tripped door alarm");
+            if (outcome.opened) {
+                const auto* interior = currentInterior();
+                if (interior) {
+                    auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+                    for (const auto& room : interior->rooms) {
+                        if (std::find(room.doorIds.begin(), room.doorIds.end(), door->id) ==
+                            room.doorIds.end()) continue;
+                        const std::string key = building->id + ":" + room.id;
+                        if (std::find(space.discoveredRoomIds.begin(),
+                                space.discoveredRoomIds.end(), key) ==
+                            space.discoveredRoomIds.end())
+                            space.discoveredRoomIds.push_back(key);
+                    }
+                }
+                updateTownDetection(building->id, outcome.noisy);
+            }
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::PickContainer: {
+            const auto* building = currentBuilding();
+            const auto* room = currentRoom();
+            if (!building || !room) {
+                result.message = "You are not in a room with containers.";
+                return result;
+            }
+            const registry::InteriorContainerDefinition* definition = nullptr;
+            for (const auto& candidate : room->containers)
+                if (candidate.id == command.targetId) definition = &candidate;
+            if (!definition) {
+                result.message = "No such container here.";
+                return result;
+            }
+            auto& container = systems::InfiltrationEngine::containerState(state_,
+                state_.currentTownId, building->id, definition->id);
+            if (!container.opened && !container.looted)
+                container.lockLevel = definition->lockLevel;
+            if (container.looted) {
+                result.message = definition->name + " has already been emptied.";
+                return result;
+            }
+            const std::string method = command.customName;
+            bool noisy = false;
+            if (container.lockLevel > 0) {
+                if (method.empty()) {
+                    result.message = definition->name + " is locked (level " +
+                        std::to_string(container.lockLevel) +
+                        "). Force it, blast it, or pick it silently.";
+                    return result;
+                }
+                const double requirement = balance_.townSpace.doorForceBase +
+                    balance_.townSpace.doorForcePerLock * container.lockLevel;
+                bool opened = false;
+                if (method == "force") {
+                    opened = core::effectiveAttributeValue(character(), "strength") >=
+                        requirement;
+                    noisy = true;
+                    if (!opened) result.message = "The lock holds; stronger arms are needed.";
+                } else if (method == "blast") {
+                    const double qiCost = balance_.townSpace.blastQiPerLock *
+                        container.lockLevel;
+                    if (character().cultivation.currentQi >= qiCost) {
+                        character().cultivation.currentQi -= qiCost;
+                        opened = true;
+                        noisy = true;
+                    } else {
+                        result.message = "Not enough Qi to blast the lock.";
+                    }
+                } else if (method == "silent") {
+                    const double score = core::effectiveAttributeValue(character(),
+                        "dexterity") + utilityEngine_.level(character(), "lock_breaking") * 2.0 +
+                        utilityEngine_.level(character(), "stealth");
+                    const bool senses = needsEngine_.spendDivineSense(character(),
+                        balance_.townSpace.silentDivineSensePerLock * container.lockLevel);
+                    opened = senses && score >= requirement + 2.0;
+                    if (!senses) result.message = "Your senses are too dulled to feel the lock.";
+                    else if (!opened) result.message = "The lock defeats your fingers.";
+                    else utilityEngine_.award(character(), "lock_breaking", 3.0);
+                } else {
+                    result.message = "Choose force, blast, or silent.";
+                }
+                if (!opened) {
+                    if (noisy) raiseTownAlarm(building->id, "a forced strongbox");
+                    recordEvent(core::DomainEventType::World, result.message);
+                    return result;
+                }
+                container.lockLevel = 0;
+            }
+            container.opened = true;
+            advanceHours(balance_.townSpace.pickContainerMinutes / 60.0);
+            if (!definition->lootTableId.empty())
+                awardLootPile(definition->lootTableId, definition->name, "chest");
+            if (state_.pendingLoot.active &&
+                (townSpace().trespass || definition->lockLevel > 0))
+                state_.pendingLoot.stolen = true;
+            if (definition->gold > 0)
+                core::credit(character(), {definition->gold, core::Currency::Gold});
+            container.looted = true;
+            result.success = true;
+            result.message = "You empty " + definition->name + "." +
+                (definition->gold > 0
+                    ? " " + std::to_string(definition->gold) + " gold." : "");
+            if (noisy) raiseTownAlarm(building->id, "a smashed strongbox");
+            updateTownDetection(building->id, noisy);
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::HideInRoom: {
+            auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+            if (space.currentBuildingId.empty()) {
+                result.message = "There is nowhere to hide on the open street.";
+                return result;
+            }
+            space.hidden = !space.hidden;
+            advanceHours(1.0 / 60.0);
+            updateTownDetection(space.currentBuildingId, false);
+            result.success = true;
+            result.message = space.hidden ? "You tuck yourself out of sight."
+                                          : "You step back into the open.";
+            return result;
+        }
+        case core::CommandType::SurrenderToGuards: {
+            auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+            if (space.awareness != "confronted" && space.awareness != "hostile") {
+                result.message = "No one is confronting you.";
+                return result;
+            }
+            const int alarm = space.alarmLevel;
+            const int fine = balance_.townSpace.trespassFineBase +
+                balance_.townSpace.trespassFinePerAlarm * alarm;
+            if (core::pay(character(), {fine, core::Currency::Gold})) {
+                result.message = "You pay a " + std::to_string(fine) +
+                    " gold fine. The guards let you go.";
+            } else {
+                const int days = balance_.townSpace.jailDaysBase +
+                    balance_.townSpace.jailDaysPerAlarm * alarm;
+                state_.jailedUntilDay = state_.world.day + days;
+                state_.jailTownId = state_.currentTownId;
+                result.message = "You cannot pay the " + std::to_string(fine) +
+                    " gold fine. You are jailed for " + std::to_string(days) + " days.";
+            }
+            clearTownIntrusion(state_.currentTownId);
+            result.success = true;
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::Save:
             if (save(result.message)) { result.success = true; return result; }
             return result;
@@ -5689,6 +6063,23 @@ void GameSession::advanceDay() {
     }
     rollNpcRequests();
     deliverLetters();
+    spreadInformation();
+    decayStolenGoods();
+    {
+        const auto economy = systems::SocietyEngine::advanceEconomy(state_, balance_, data_);
+        if (economy.wages > 0 || economy.produced > 0)
+            recordChronicle("economy",
+                std::to_string(economy.wages) + " gold in wages circulate; " +
+                    std::to_string(economy.produced) + " goods reach the shelves.", 0);
+        if (state_.world.day % 7 == 0) {
+            const int organizationEvents = systems::SocietyEngine::advanceOrganizations(
+                state_, balance_, data_, rng_);
+            if (organizationEvents > 0)
+                recordChronicle("society",
+                    "Organizations stirred: " + std::to_string(organizationEvents) +
+                        " memberships changed.", 0);
+        }
+    }
     runPlayerShop();
     // A small deterministic slice of town life each day, kept as flavour.
     {
@@ -6631,8 +7022,14 @@ bool GameSession::updateNpcExhaustion(core::Npc& npc) {
 
 void GameSession::applyNpcMinds() {
     const int hour = static_cast<int>(std::floor(std::fmod(state_.hoursIntoDay, 24.0)));
+    int detailedEvaluated = 0;
+    int socialEvaluations = 0;
     for (auto& npc : state_.world.npcs) {
         if (!npc.alive) continue;
+        if (npc.detailedSimulation) {
+            if (detailedEvaluated >= balance_.society.detailedNpcBudget) continue;
+            ++detailedEvaluated;
+        }
         const bool named = npc.persistentId.rfind("born_", 0) != 0;
         if (npc.settlementId != state_.currentTownId && !named) continue;
         if (!named) {
@@ -6643,10 +7040,35 @@ void GameSession::applyNpcMinds() {
             if ((hash + static_cast<std::size_t>(hour)) % 2 == 1) continue;
         }
         const auto decision = mindEngine_.evaluate(state_, npc, state_.world.day, hour);
-        npc.goal = decision.intent;
-        if (updateNpcExhaustion(npc)) continue;
+        const std::string intent = systems::NpcMindEngine::nextPlanAction(npc, decision.intent,
+            state_.world.day, hour, balance_.society.maxPlanSteps);
+        npc.goal = intent;
+        if (updateNpcExhaustion(npc)) {
+            npc.plan = {};
+            continue;
+        }
         auto& character = npc.character;
-        if (decision.intent == "eat") {
+        if (intent == "eat") {
+            if (npc.purchasesDay != state_.world.day) {
+                npc.purchasesDay = state_.world.day;
+                npc.purchasesToday = 0;
+            }
+            if (npc.larder <= 0 && balance_.society.npcRationPrice > 0 &&
+                npc.character.goldCoins >= balance_.society.npcRationPrice &&
+                npc.purchasesToday < balance_.mind.maxDailyPurchases) {
+                npc.character.goldCoins -= balance_.society.npcRationPrice;
+                state_.townTreasury[npc.settlementId] += balance_.society.npcRationPrice;
+                npc.larder = std::max(1, balance_.society.npcLarderCap);
+                ++npc.purchasesToday;
+            }
+            if (npc.larder > 0) {
+                const auto larderIt = items_.items().find("travel_ration");
+                if (larderIt != items_.items().end()) {
+                    --npc.larder;
+                    needsEngine_.eat(character, larderIt->second.hungerReduction);
+                    continue;
+                }
+            }
             if (npc.purchasesDay != state_.world.day) {
                 npc.purchasesDay = state_.world.day;
                 npc.purchasesToday = 0;
@@ -6698,7 +7120,7 @@ void GameSession::applyNpcMinds() {
                     }
                 }
             }
-        } else if (decision.intent == "treat") {
+        } else if (intent == "treat") {
             const auto* town = townEngine_.town(npc.settlementId);
             const registry::TownBuildingDefinition* clinic = nullptr;
             if (town != nullptr)
@@ -6738,14 +7160,35 @@ void GameSession::applyNpcMinds() {
                             character.name + " visits the clinic.");
                 }
             }
-        } else if (decision.intent == "socialize") {
-            const core::Npc* kin = findNpc(npc.spouseId);
-            if (kin != nullptr && kin->alive &&
-                kin->settlementId == npc.settlementId) {
+        } else if (intent == "socialize") {
+            if (socialEvaluations >= balance_.society.socialEvaluationsPerHour) continue;
+            ++socialEvaluations;
+            core::Npc* partner = nullptr;
+            for (auto& other : state_.world.npcs) {
+                if (&other == &npc || !other.alive) continue;
+                if (other.settlementId != npc.settlementId) continue;
+                if (other.lifeStage == "child") continue;
+                if (!npc.spouseId.empty() && other.persistentId == npc.spouseId) {
+                    partner = &other;
+                    break;
+                }
+                if (partner == nullptr) partner = &other;
+            }
+            if (partner != nullptr) {
+                const std::string stateForPartner =
+                    partner->persistentId == npc.spouseId ? "family" : "friend";
                 systems::SocietyEngine::recordRelationshipEvent(character.society,
-                    kin->persistentId, "family", "shared time together");
+                    partner->persistentId, stateForPartner, "shared time together");
+                systems::SocietyEngine::recordRelationshipEvent(partner->character.society,
+                    npc.persistentId,
+                    npc.persistentId == partner->spouseId ? "family" : "friend",
+                    "shared time together");
                 character.needs.mentalFatigue =
                     std::min(100.0, character.needs.mentalFatigue + 5.0);
+                // Gossip carries one known fact to the partner.
+                if (const auto* fact = systems::InformationEngine::mostShareable(npc))
+                    systems::InformationEngine::learn(*partner, *fact,
+                        balance_.society.maxKnownFactsPerNpc);
             }
         }
     }
@@ -6813,6 +7256,54 @@ void GameSession::summarizeDistantNpcs() {
     }
 }
 
+void GameSession::spreadInformation() {
+    const int cap = balance_.society.maxKnownFactsPerNpc;
+    int spreads = 0;
+    for (std::size_t index = 0; index < state_.world.npcs.size(); ++index) {
+        if (spreads >= balance_.society.factSpreadsPerDay) break;
+        auto& npc = state_.world.npcs[index];
+        if (!npc.alive) continue;
+        systems::InformationEngine::decay(npc, balance_.society.factConfidenceDecay,
+            balance_.society.factMinimumConfidence);
+        if (npc.knownFacts.empty()) continue;
+        // Whole-jurisdiction spread: towns the player is in run daily; distant
+        // towns aggregate weekly on a deterministic tick.
+        if (npc.settlementId != state_.currentTownId && state_.world.day % 7 != 0)
+            continue;
+        if (!rng_.chance(balance_.society.factSpreadChance)) continue;
+        const auto* fact = systems::InformationEngine::mostShareable(npc);
+        if (fact == nullptr) continue;
+        std::string targetId = npc.spouseId;
+        if (targetId.empty() && !npc.character.society.relationships.empty()) {
+            const auto& relationships = npc.character.society.relationships;
+            targetId = relationships[
+                (index + static_cast<std::size_t>(state_.world.day)) %
+                    relationships.size()].otherCharacterId;
+        }
+        if (targetId.empty() || targetId == npc.persistentId) continue;
+        for (auto& other : state_.world.npcs) {
+            if (other.persistentId != targetId || !other.alive) continue;
+            systems::InformationEngine::learn(other, *fact, cap);
+            ++spreads;
+            break;
+        }
+    }
+}
+
+void GameSession::decayStolenGoods() {
+    if (!hasCharacter()) return;
+    for (auto& stack : character().inventory.stacks) {
+        if (!stack.stolen) continue;
+        if (state_.world.day - stack.stolenDay < balance_.society.stolenDecayDays)
+            continue;
+        const auto itemIt = items_.items().find(stack.itemId);
+        const bool highValue = itemIt != items_.items().end() &&
+            (itemIt->second.value >= balance_.society.stolenHighValueThreshold ||
+             itemIt->second.tier >= balance_.society.stolenHighValueTier);
+        if (!highValue) stack.stolen = false;
+    }
+}
+
 const core::Npc* GameSession::findNpc(const std::string& npcId) const {
     for (const auto& npc : state_.world.npcs)
         if (npc.persistentId == npcId) return &npc;
@@ -6835,6 +7326,24 @@ void GameSession::recordChronicle(const std::string& category, const std::string
         state_.chronicle.erase(state_.chronicle.begin(),
             state_.chronicle.begin() +
                 (state_.chronicle.size() - static_cast<std::size_t>(cap)));
+    // Notable news becomes a fact that named locals can carry and spread.
+    if (importance >= 1 && state_.hasCharacter) {
+        const auto& saved = state_.chronicle.back();
+        core::KnownFact fact = systems::InformationEngine::makeFact(
+            "chronicle:" + std::to_string(saved.day) + ":" +
+                std::to_string(state_.chronicle.size()) + ":" + saved.category,
+            saved.townId, saved.text, saved.day,
+            saved.category == "crime" ? -2
+                : (saved.category == "festival" || saved.category == "life" ? 1 : 0));
+        int seeded = 0;
+        for (auto& npc : state_.world.npcs) {
+            if (!npc.alive || npc.settlementId != saved.townId) continue;
+            if (!npc.detailedSimulation) continue;
+            systems::InformationEngine::learn(npc, fact,
+                balance_.society.maxKnownFactsPerNpc);
+            if (++seeded >= 6) break;
+        }
+    }
 }
 
 std::vector<std::string> GameSession::townDigest(const std::string& townId, int limit) const {
@@ -6858,6 +7367,114 @@ std::vector<std::string> GameSession::townDigest(const std::string& townId, int 
     }
     if (lines.empty()) lines.push_back(townName + " is quiet today.");
     return lines;
+}
+
+const core::TownSpaceState& GameSession::townSpace() const {
+    return systems::TownMapEngine::space(state_, state_.currentTownId);
+}
+
+const registry::TownBuildingDefinition* GameSession::currentBuilding() const {
+    const auto* town = townEngine_.town(state_.currentTownId);
+    const auto& space = townSpace();
+    if (!town || space.currentBuildingId.empty()) return nullptr;
+    return systems::TownMapEngine::building(*town, space.currentBuildingId);
+}
+
+const registry::TownInteriorDefinition* GameSession::currentInterior() const {
+    const auto* building = currentBuilding();
+    return building ? data_.interior(building->interiorId) : nullptr;
+}
+
+const registry::InteriorRoomDefinition* GameSession::currentRoom() const {
+    const auto* interior = currentInterior();
+    const auto& space = townSpace();
+    if (!interior || space.currentRoomId.empty()) return nullptr;
+    return systems::TownMapEngine::room(*interior, space.currentRoomId);
+}
+
+bool GameSession::townHasItem(const std::string& itemId) const {
+    if (itemId.empty()) return false;
+    for (const auto& stack : character().inventory.stacks)
+        if (stack.itemId == itemId && stack.quantity > 0) return true;
+    return false;
+}
+
+void GameSession::updateTownDetection(const std::string& buildingId, bool noisy) {
+    auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+    if (!space.trespass) {
+        space.suspicion = 0;
+        space.awareness = "unaware";
+        return;
+    }
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) return;
+    const int hour = townEngine_.currentHour(state_);
+    double best = 0.0;
+    for (const auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.settlementId != town->id) continue;
+        bool present = npc.currentLocationId == buildingId;
+        if (!present && npc.workplaceId == buildingId &&
+            hour >= npc.workStartHour && hour < npc.workEndHour)
+            present = true;
+        if (!present) continue;
+        best = std::max(best, infiltrationEngine_.observerPerception(npc, noisy));
+    }
+    if (best <= 0.0) return;
+    const double concealment =
+        infiltrationEngine_.concealment(state_, character(), utilityEngine_);
+    const double margin = best - concealment;
+    if (margin >= 0.0)
+        space.suspicion += std::max(1, static_cast<int>(std::ceil(margin)));
+    else
+        space.suspicion = std::max(0, space.suspicion - 1);
+    const auto& tuning = balance_.townSpace;
+    const std::string previous = space.awareness;
+    if (space.suspicion >= tuning.suspicionConfronted) space.awareness = "confronted";
+    else if (space.suspicion >= tuning.suspicionInvestigating) space.awareness = "investigating";
+    else if (space.suspicion >= tuning.suspicionSuspicious) space.awareness = "suspicious";
+    else space.awareness = "unaware";
+    if (previous == space.awareness) return;
+    if (space.awareness == "suspicious") {
+        recordEvent(core::DomainEventType::World, "Someone glances your way and frowns.");
+    } else if (space.awareness == "investigating") {
+        recordEvent(core::DomainEventType::World,
+            "Footsteps slow behind you; someone is looking for you.");
+    } else if (space.awareness == "confronted") {
+        recordEvent(core::DomainEventType::World,
+            "A voice rings out: \"You there - stop!\" Guards move to cut you off.");
+        recordChronicle("crime", "A trespasser was cornered in " +
+            (town->name) + ".", 2, town->id);
+    }
+}
+
+void GameSession::raiseTownAlarm(const std::string& buildingId, const std::string& reason) {
+    auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+    space.alarmLevel += 1;
+    space.alarmUntilDay = std::max(space.alarmUntilDay,
+        state_.world.day + balance_.townSpace.alarmDecayDays);
+    space.trespass = true;
+    space.trespassBuildingId = buildingId;
+    auto& pulse = state_.townPulse[state_.currentTownId];
+    pulse.playerBounty += space.alarmLevel * 10;
+    pulse.bountyUntilDay = std::max(pulse.bountyUntilDay, space.alarmUntilDay);
+    const auto* town = townEngine_.town(state_.currentTownId);
+    const std::string where = town ? town->name : state_.currentTownId;
+    recordEvent(core::DomainEventType::World, "An alarm is raised: " + reason + ".");
+    recordChronicle("crime", "An alarm was raised in " + where + " after " + reason +
+        ".", 2, state_.currentTownId);
+}
+
+void GameSession::clearTownIntrusion(const std::string& townId) {
+    auto& space = systems::TownMapEngine::space(state_, townId);
+    space.trespass = false;
+    space.trespassBuildingId.clear();
+    space.currentBuildingId.clear();
+    space.currentRoomId.clear();
+    space.hidden = false;
+    space.awareness = "unaware";
+    space.suspicion = 0;
+    space.alarmLevel = 0;
+    space.alarmUntilDay = 0;
 }
 
 std::string GameSession::npcPresence(const core::Npc& npc) const {
@@ -7779,6 +8396,12 @@ bool GameSession::takeLootEntry(const std::string& entryId, int quantity, std::s
                 message = "The pack cannot hold " + definition.name + " (too heavy).";
                 return false;
             }
+            if (pile.stolen) {
+                if (auto* stack = character().inventory.stackFor(instanceId)) {
+                    stack->stolen = true;
+                    stack->stolenDay = state_.world.day;
+                }
+            }
             message = "Took " + definition.name + ".";
             pile.entries.erase(it);
         } else {
@@ -7787,6 +8410,13 @@ bool GameSession::takeLootEntry(const std::string& entryId, int quantity, std::s
             if (!character().inventory.add(definition, amount)) {
                 message = "The pack cannot hold " + definition.name + " (too heavy).";
                 return false;
+            }
+            if (pile.stolen) {
+                for (auto& stack : character().inventory.stacks)
+                    if (stack.itemId == it->itemId) {
+                        stack.stolen = true;
+                        stack.stolenDay = state_.world.day;
+                    }
             }
             it->quantity -= amount;
             message = "Took " + std::to_string(amount) + "x " + definition.name + ".";
