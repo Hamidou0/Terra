@@ -6864,7 +6864,7 @@ double GameSession::methodEnvironmentFactor() const {
     const bool moonlight = outdoor && (hour >= 19 || hour < 5) && clearSky;
     if (definition->moonlightRequired) {
         if (!moonlight) {
-            factor *= 0.45;
+            factor *= 0.20;
         } else {
             const int phase = static_cast<int>(((state_.world.day % 8) + 8) % 8);
             factor *= 0.95 + 0.06 * phase;
