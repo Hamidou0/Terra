@@ -7,6 +7,13 @@ crafting, knowledge, and persistence implementation described in
 `EXECUTE_PLAN.txt`. It is a test plan, not a claim that these features are
 already implemented.
 
+Current repository status (2026-12-12, save schema v42): the Windows debug
+build succeeds, `ctest --test-dir build -C Debug` passes 1/1 with 5,522
+deterministic domain checks, and `TERRA_UI_SMOKE=1` exits 0. The crafting plan
+below remains the reference for crafting-specific coverage; later changelog
+and `SESSION_CHANGES.md` entries add farming, employment, wilds, atlas, loot,
+and inventory regression checks.
+
 The primary target is deterministic domain behavior in `TerraDomain`, without
 SDL, ImGui, rendering, real-time input, or filesystem dependencies except
 isolated temporary files for registry and save tests. UI interaction and

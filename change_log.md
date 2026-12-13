@@ -1,23 +1,45 @@
 # Terra — Latest Change Log
 
-_Last updated: 2026-12-06 (M4: distant summarized minds & anti-spiral guardrails — completes NPC mind engine M1–M4)_
-_BRANCH: `tinsel_alpha` · Save schema: **v37** · Tests: **2,827 deterministic checks passed, ctest 1/1, game launches**_
+_Last updated: 2026-12-12 (world scene host, farm grids, building jobs and shops, NPC employment)_
+_BRANCH: `Isometric-Implementation-v1` · Save schema: **v42** · Tests: **5,522 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
-## Distant NPCs live fuller lives, with spiral guardrails
+## World scene host and maps
 
-- **Summarized distant minds completed:** townsfolk in faraway towns now also buy rations abstractly in the daily summary (under the same daily purchase cap as detailed minds) and pay for clinic treatment of injuries — distant towns visibly eat and heal between visits instead of only sleeping/working.
-- **Daily purchase caps:** each NPC may buy at most `mind.maxDailyPurchases` (default 2) shelf items per day, applied in both detailed and summarized minds, so a hungry crowd can't clear a shop in a spiral. Counters are persisted (save v37).
-- **Wealth satiation:** drive-wealth NPCs holding 500+ gold de-weight grinding work (0.4×) in favor of cultivation/socializing (1.3×).
-- **Evaluation budget:** background (unnamed) NPC minds evaluate every other hour, staggered by identity hash; named NPCs and the current town still evaluate hourly.
-- **Keeper production boost:** shopkeepers are twice as likely to produce stock on days when a shelf is empty, so depleted towns refill faster.
-- **Clock fix:** an interrupted activity no longer swallows a 10-minute quantum, and AdvanceDay always passes a full 24 hours of clock time (this surfaced via the forge-workshop income check).
+- The World screen is now a scene host for the isometric realm atlas, the walkable town, walkable wilds, building interiors, and road transit. A compact HUD, scene toolbar, bottom dock, and right-side Ledger/Routes drawers keep Civic, Journal, Organizations, Events, Directory, loot, and active work reachable.
+- The realm atlas renders the 25x19 travel graph isometrically with terrain resolved from location kinds, roads, towns, waystations, unknown labels for unvisited ground, and hidden sites only after discovery. Town tooltips report townsfolk counts.
+- Wilds are deterministic walkable isometric scenes generated per location kind, with BFS pathing, resource props, hives, entrances, sites, and the existing gather/hive/return verbs. Active hidden-site rooms render under the wilds scene.
+- Town-map NPC markers now show names at readable zoom, hover tooltips with occupation/current place, and a People Here list.
+
+## Jobs, shops, and NPC employment
+
+- Jobs are taken inside their source building or wilds location. Entering a store exposes hauling, shopkeeping, and mill work; entering the town hall exposes civic work; entering a farm exposes farm work.
+- Daily labor is limited to one speed-scaled shift per job per day.
+- Contract positions use fixed shift hours and salaries, ignore the physical-labor speed multiplier, pay prorated on early leave, and dismiss the player after repeated missed shifts or low standing.
+- Some contract postings reserve a player slot; others can be filled by NPCs.
+- Jobless adult/youth NPCs apply deterministically for contract slots, earn job-specific wages from the town treasury, follow their workplace schedule, and can quit and be replaced.
+- Building interiors now expose their trade, tavern, and exchange services, including buy/sell lists. The town list view is a preview that directs the player to enter.
+- The Civic Office lists its own civic work plus a read-only who-is-hiring directory.
+
+## Farming and physical labor
+
+- Farm buildings own per-bed grids (6x4 for Green River/Cloudstep, 8x5 for Stonebridge) with plow/plant/water/fertilize/tend/harvest/clear actions, batch timing, seed and fertilizer pickers, and a floating farm overlay.
+- Crop growth is environment-driven (wheat 12 days, rice 18, spirit rice 30) and independent of realm/body speed; harvest yield is also independent of labor speed.
+- `physicalLaborSpeed = realmSpeedMultiplier / bodySpeedFactor` applies to manual/physical work and physical activities. Town walking uses the same stack capped at 2.0x and never below 1.0x.
+
+## Quality of life
+
+- Loot rows accept a quantity before taking, with Take all and Take 1 shortcuts retained.
+- Inventory rows use unique row keys; same-name items append an item or instance identifier, and the inspector shows item and instance IDs.
+- Save schema v42 persists player employment, daily-work markers, and NPC job fields. Older saves migrate with defaults; the v40 single farm plot migrates into bed (0,0).
 
 ## Verification
-- `cmake --build --preset windows-msvc-debug -- /m:1` — SUCCESS
-- `.\build\Debug\TerraTests.exe` — **All 2827 Terra domain checks passed** (twice, deterministic)
-- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed
-- `TerraRPG.exe` launch sanity — starts and runs
+
+- `cmake --build --preset windows-msvc-debug` — SUCCESS
+- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,522 checks)
+- `TERRA_UI_SMOKE=1` — all 10 screen passes, exit 0
+- Commit `a41698e` pushed to `origin/Isometric-Implementation-v1`.
 
 ## Notes
-- Save schema v37 persists per-NPC daily purchase counters; older saves default them.
-- With M4, the NPC mind workstream (M1–M4) and the travel/NPC plan sections are complete.
+
+- The full free-roam intercity overworld, seamless zoom, isometric interiors, and sprite/tile art remain deferred by decision. The atlas and wilds are the implemented substitutes.
+- `EXECUTE_PLAN.txt` and `EXECUTE_PLAN2.txt` changes in the working tree are pre-existing and were not part of this documentation/implementation commit.
