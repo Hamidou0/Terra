@@ -289,4 +289,42 @@ int NpcSocialEngine::assignMentors(core::GameState& state, long long day,
     return assigned;
 }
 
+int NpcSocialEngine::advancePublicBout(core::GameState& state, long long day,
+                                       core::SeededRng& rng) {
+    std::vector<core::Npc*> fighters;
+    for (auto& npc : state.world.npcs) {
+        if (!adult(npc) || npc.settlementId != state.currentTownId) continue;
+        if (npc.fightingGroup.empty() && npc.realmTier < 1 &&
+            npc.drive != "duty" && npc.drive != "cultivation")
+            continue;
+        fighters.push_back(&npc);
+    }
+    if (fighters.size() < 2) return 0;
+    const int firstIndex = rng.rangeInt(0, static_cast<int>(fighters.size()) - 1);
+    int secondIndex = rng.rangeInt(0, static_cast<int>(fighters.size()) - 2);
+    if (secondIndex >= firstIndex) ++secondIndex;
+    core::Npc* first = fighters[static_cast<std::size_t>(firstIndex)];
+    core::Npc* second = fighters[static_cast<std::size_t>(secondIndex)];
+    auto score = [&rng](const core::Npc& npc) {
+        return core::effectiveAttributeValue(npc.character, "strength") +
+            core::effectiveAttributeValue(npc.character, "speed") * 0.8 +
+            npc.realmTier * 12.0 + rng.rangeInt(0, 12);
+    };
+    const double firstScore = score(*first);
+    const double secondScore = score(*second);
+    core::Npc* winner = firstScore >= secondScore ? first : second;
+    core::Npc* loser = winner == first ? second : first;
+    winner->character.fame += 1;
+    SocietyEngine::adjustRelationship(winner->character.society,
+        loser->persistentId, 6.0, 5.0, day, "met in an exhibition bout", "rival");
+    SocietyEngine::adjustRelationship(loser->character.society,
+        winner->persistentId, 4.0, 5.0, day, "met in an exhibition bout", "rival");
+    state.chronicle.push_back({day,
+        static_cast<int>(std::floor(state.hoursIntoDay)),
+        state.currentTownId, "arena",
+        winner->character.name + " defeats " + loser->character.name +
+            " in an exhibition bout.", 1});
+    return 1;
+}
+
 } // namespace terra::systems

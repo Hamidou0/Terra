@@ -11787,11 +11787,33 @@ int main() {
             check(!socialSession.execute(stall).success,
                 "festival stall is once per day");
 
+            terra::core::SeededRng boutRng;
+            boutRng.state = 24680;
+            const int bouts = terra::systems::NpcSocialEngine::advancePublicBout(
+                socialSession.state(), socialSession.state().world.day, boutRng);
+            check(bouts >= 0, "public exhibition bout pass is safe");
+
             terra::core::Command lend;
             lend.type = terra::core::CommandType::LendCoin;
             lend.targetId = adults.size() > 1 ? adults[1]->persistentId : mealNpcId;
             lend.amount = 10.0;
             check(socialSession.execute(lend).success, "lending coin creates a debt");
+
+            socialSession.state().npcFavor[mealNpcId] = 50;
+            std::string letterMessage;
+            check(socialSession.sendLetter(mealNpcId, "favor", letterMessage),
+                "favor letter can be sent");
+            terra::core::Command advanceLetters;
+            advanceLetters.type = terra::core::CommandType::AdvanceDay;
+            socialSession.execute(advanceLetters);
+            std::string enclosureId;
+            for (const auto& letter : socialSession.state().letters)
+                if (!letter.attachmentItemId.empty() && !letter.attachmentClaimed)
+                    enclosureId = letter.id;
+            check(!enclosureId.empty(), "close correspondent encloses a gift");
+            if (!enclosureId.empty())
+                check(socialSession.claimLetterEnclosure(enclosureId, letterMessage),
+                    "letter enclosure can be claimed");
         }
     }
 

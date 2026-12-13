@@ -1644,3 +1644,9 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Sparring shows the last-hit anatomy node for a short window and resets it with the bout.
 - Organization role holders now contribute slightly more to weekly projects.
 - Tests cover tavern games, festival stalls, mediation, and written invitations. Current verification: 5,561 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 202. Public bouts and letter enclosures
+
+- Added weekly public exhibition bouts between capable NPCs in the current town. The winner gains a little fame, both sides form a rival/respect tie, and the bout enters the chronicle.
+- Extended letters with optional enclosures from close correspondents (favor/business topics at 30+ favor). The Letters panel shows the enclosed item and a Take enclosure action; enclosures are persisted and claimed once.
+- Tests cover the public bout pass and letter enclosure claim. Current verification: 5,565 domain checks, ctest 1/1, UI smoke exit 0.

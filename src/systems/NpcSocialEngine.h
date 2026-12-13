@@ -40,6 +40,9 @@ public:
     // Monthly mentorship assignment for younger/lower-realm NPCs.
     static int assignMentors(core::GameState& state, long long day,
                              core::SeededRng& rng);
+    // Weekly arena exhibition between two capable NPCs in the current town.
+    static int advancePublicBout(core::GameState& state, long long day,
+                                 core::SeededRng& rng);
 };
 
 } // namespace terra::systems

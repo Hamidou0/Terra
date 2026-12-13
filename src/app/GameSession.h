@@ -222,6 +222,7 @@ public:
     // the next day.
     bool sendLetter(const std::string& npcId, const std::string& topic,
                     std::string& message);
+    bool claimLetterEnclosure(const std::string& letterId, std::string& message);
     // Rolls a daily errand for named NPCs and resolves accept/decline.
     void rollNpcRequests();
     bool acceptNpcRequest(const std::string& npcId, std::string& message);

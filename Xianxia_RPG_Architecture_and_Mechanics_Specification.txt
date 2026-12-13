@@ -575,3 +575,11 @@ Society view, mediation, tavern games, festival stalls, and combat polish.
 - Organization role holders contribute slightly more to weekly projects.
 - Sparring now shows the last-hit anatomy node alongside floating damage/critical text and card flashes.
 - Verification: 5,561 domain checks, ctest 1/1, UI smoke exit 0.
+
+THIRD FOLLOW-UP UPDATE (2026-12-13, save schema v43)
+====================================================
+Public bouts and letter enclosures.
+
+- Weekly public exhibition bouts between capable NPCs are resolved from strength/speed/realm and a seeded roll. The winner gains local fame, both sides carry a rival/respect tie, and the chronicle records the result.
+- Favor/business letters from close correspondents (30+ favor) can enclose a small gift. The Letters panel shows the enclosure and supports a one-time Take enclosure action; attachments persist in the save.
+- Verification: 5,565 domain checks, ctest 1/1, UI smoke exit 0.

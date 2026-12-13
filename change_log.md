@@ -1,7 +1,7 @@
 ﻿# Terra — Latest Change Log
 
 _Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,561 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,565 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
 ## Organization progression and social web
 
@@ -24,6 +24,8 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,561 d
 - Tavern tables offer dice and arm-wrestling games with once-per-day limits. Festival stalls add riddle, strength, and dice booths alongside the contest.
 - NPCs can ask the player to mediate a feud; resolving it improves both sides' relationship. Invitation-only organizations now send written invitations once their contact trusts the player enough.
 - Sparring shows the last-hit anatomy node for a short window, in addition to floating damage/critical text and card flashes.
+- Weekly public exhibition bouts between capable NPCs now appear in the chronicle and leave rivalry/respect ties.
+- Close correspondents can enclose a small gift in favor/business letters; the Letters panel exposes a Take enclosure action.
 
 
 ## World scene host and maps
@@ -58,7 +60,7 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,561 d
 ## Verification
 
 - `cmake --build --preset windows-msvc-debug` — SUCCESS
-- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,561 checks)
+- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,565 checks)
 - `TERRA_UI_SMOKE=1` — all 10 screen passes, exit 0
 - Implementation commit `86b1d7d` on `origin/Isometric-Implementation-v1`.
 

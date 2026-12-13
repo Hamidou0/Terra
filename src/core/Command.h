@@ -61,6 +61,7 @@ enum class CommandType {
     LendCoin,
     TavernGame,
     FestivalStall,
+    ClaimLetterEnclosure,
     ListenRumors,
     UseTeleportFormation,
     TurnBackTransit,

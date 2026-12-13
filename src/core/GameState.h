@@ -290,6 +290,10 @@ struct LetterState {
     long long deliverDay{0};
     bool delivered{false};
     bool read{false};
+    // Optional small enclosure from a close correspondent.
+    std::string attachmentItemId;
+    int attachmentQuantity{0};
+    bool attachmentClaimed{false};
 };
 
 // Physical-town layer: persisted door, container, alarm, and trespass state

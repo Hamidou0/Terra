@@ -1998,7 +1998,10 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                         {"npcName", letter.npcName}, {"topic", letter.topic},
                         {"reply", letter.reply}, {"sentDay", letter.sentDay},
                         {"deliverDay", letter.deliverDay},
-                        {"delivered", letter.delivered}, {"read", letter.read}});
+                        {"delivered", letter.delivered}, {"read", letter.read},
+                        {"attachmentItemId", letter.attachmentItemId},
+                        {"attachmentQuantity", letter.attachmentQuantity},
+                        {"attachmentClaimed", letter.attachmentClaimed}});
                 return entries;
             }()},
             {"techniqueDeck", state.techniqueDeck},
@@ -2303,6 +2306,12 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 letter.deliverDay = letterJson.value("deliverDay", 0LL);
                 letter.delivered = letterJson.value("delivered", false);
                 letter.read = letterJson.value("read", false);
+                letter.attachmentItemId =
+                    letterJson.value("attachmentItemId", std::string{});
+                letter.attachmentQuantity =
+                    std::max(0, letterJson.value("attachmentQuantity", 0));
+                letter.attachmentClaimed =
+                    letterJson.value("attachmentClaimed", false);
                 loaded.letters.push_back(std::move(letter));
             }
         }

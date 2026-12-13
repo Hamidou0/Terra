@@ -1984,6 +1984,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = playFestivalStall(command.customName, result.message);
             return result;
         }
+        case core::CommandType::ClaimLetterEnclosure: {
+            result.success = claimLetterEnclosure(command.targetId, result.message);
+            return result;
+        }
         case core::CommandType::ListenRumors: {
             result.success = listenTavernRumors(command.amount > 0.0, result.message);
             return result;
@@ -6651,13 +6655,16 @@ void GameSession::advanceDay() {
                 state_, state_.world.day, rng_);
             const int mentors = systems::NpcSocialEngine::assignMentors(
                 state_, state_.world.day, rng_);
-            if (organizationEvents + projectEvents + marriages + mentors > 0)
+            const int bouts = systems::NpcSocialEngine::advancePublicBout(
+                state_, state_.world.day, rng_);
+            if (organizationEvents + projectEvents + marriages + mentors + bouts > 0)
                 recordChronicle("society",
                     "Organizations stirred: " +
                         std::to_string(organizationEvents + projectEvents) +
                         " memberships/projects changed, " +
                         std::to_string(marriages) + " courtships concluded, " +
-                        std::to_string(mentors) + " apprenticeships formed.", 0);
+                        std::to_string(mentors) + " apprenticeships formed, " +
+                        std::to_string(bouts) + " exhibition bouts held.", 0);
         }
     }
     runPlayerShop();
@@ -8467,6 +8474,17 @@ void GameSession::deliverLetters() {
             letter.reply = name + " writes " + tone + ": \"Your words reached me. "
                 "The days are " + (npc ? npcMood(*npc) : std::string("quiet")) +
                 " here.\"";
+        }
+        if ((letter.topic == "favor" || letter.topic == "business") &&
+            favor >= 30 && letter.attachmentItemId.empty()) {
+            std::size_t salt = 0;
+            for (unsigned char ch : letter.id) salt = salt * 131 + ch;
+            const char* enclosure = (salt % 2 == 0) ? "healing_pill" : "travel_ration";
+            if (items_.items().contains(enclosure)) {
+                letter.attachmentItemId = enclosure;
+                letter.attachmentQuantity = 1;
+                letter.reply += " They enclose a small gift.";
+            }
         }
     }
 }

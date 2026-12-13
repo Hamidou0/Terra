@@ -3991,6 +3991,21 @@ void WorldScreen::drawJournalTab(app::GameSession& session) {
             if (ImGui::CollapsingHeader(("Reply from " + letter.npcName).c_str())) {
                 session.state().letters[index].read = true;
                 ImGui::TextWrapped("%s", letter.reply.c_str());
+                if (!letter.attachmentItemId.empty() && !letter.attachmentClaimed) {
+                    const auto itemIt = session.items().items().find(
+                        letter.attachmentItemId);
+                    const std::string itemName = itemIt == session.items().items().end()
+                        ? letter.attachmentItemId : itemIt->second.name;
+                    ImGui::TextColored(tokens::Gold300, "Enclosed: %s x%d",
+                        itemName.c_str(), letter.attachmentQuantity);
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Take enclosure")) {
+                        core::Command command;
+                        command.type = core::CommandType::ClaimLetterEnclosure;
+                        command.targetId = letter.id;
+                        session.setStatus(session.execute(command).message);
+                    }
+                }
             }
             ImGui::PopID();
         }

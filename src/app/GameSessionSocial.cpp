@@ -264,6 +264,34 @@ bool GameSession::playFestivalStall(const std::string& kind, std::string& messag
 }
 
 
+bool GameSession::claimLetterEnclosure(const std::string& letterId,
+                                       std::string& message) {
+    for (auto& letter : state_.letters) {
+        if (letter.id != letterId) continue;
+        if (letter.attachmentItemId.empty() || letter.attachmentClaimed) {
+            message = "There is no enclosure to claim.";
+            return false;
+        }
+        const auto itemIt = items_.items().find(letter.attachmentItemId);
+        if (itemIt == items_.items().end()) {
+            message = "The enclosure is missing from the catalog.";
+            return false;
+        }
+        if (!character().inventory.add(itemIt->second, letter.attachmentQuantity)) {
+            message = "You have no room for the enclosure.";
+            return false;
+        }
+        letter.attachmentClaimed = true;
+        message = "You take " + itemIt->second.name + " from " +
+            letter.npcName + "'s letter.";
+        recordEvent(core::DomainEventType::Item, message);
+        return true;
+    }
+    message = "That letter cannot be found.";
+    return false;
+}
+
+
 bool GameSession::listenTavernRumors(bool buyRound, std::string& message) {
     if (!hasCharacter()) {
         message = "No character is active.";
