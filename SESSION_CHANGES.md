@@ -1537,3 +1537,15 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
 - `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 192. Town map usability fixes
+
+- The town map canvas now draws at a readable tile size inside a scrollable child window with a horizontal scrollbar, so every building is reachable even in larger towns.
+- The List view shows the walking time to each building's door (`N min`) and repeats it in the hover tooltip, using the existing BFS over the town grid.
+- The map shows every living townsperson as a marker at their current building's door cell (or the plaza for outdoor/unknown spots), fanned out deterministically when several share a cell. Named NPCs are blue, background residents grey, and the player is gold, with a legend.
+
+## 193. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.

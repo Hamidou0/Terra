@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -592,11 +593,12 @@ void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDef
         state.world.day, hour, space.playerGridX, space.playerGridY,
         town.mapWidth, town.mapHeight);
 
-    const float maxCellWidth = (ImGui::GetContentRegionAvail().x - 12.0f) /
-        static_cast<float>(std::max(1, town.mapWidth));
-    const float maxCellHeight = (height - 120.0f) /
-        static_cast<float>(std::max(1, town.mapHeight));
-    const float cell = std::clamp(std::min(maxCellWidth, maxCellHeight), 6.0f, 26.0f);
+    // Keep tiles readable and let the canvas scroll when the town outgrows
+    // the panel, so every building stays reachable.
+    const float cell = std::clamp((height - 200.0f) /
+        static_cast<float>(std::max(1, town.mapHeight)), 16.0f, 30.0f);
+    ImGui::BeginChild("##town-map-scroll", ImVec2(0.0f, std::max(140.0f, height - 175.0f)),
+        false, ImGuiWindowFlags_HorizontalScrollbar);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const ImVec2 canvas(cell * town.mapWidth, cell * town.mapHeight);
     ImGui::InvisibleButton("##town-map-canvas", canvas);
@@ -628,17 +630,39 @@ void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDef
         draw->AddRectFilled(p0, p1, ImGui::GetColorU32(color));
         draw->AddRect(p0, p1, ImGui::GetColorU32(ImVec4(0.10f, 0.10f, 0.11f, 1.0f)));
     }
-    // NPC markers for people currently working in town.
+    // NPC markers: one per living townsfolk, placed at their current
+    // building's door and fanned out when several share a spot.
+    std::map<std::pair<int, int>, int> occupancy;
     for (const auto& npc : state.world.npcs) {
-        if (!npc.alive || npc.settlementId != town.id || npc.currentLocationId.empty())
-            continue;
-        for (const auto& building : town.buildings) {
-            if (building.id != npc.currentLocationId) continue;
-            const ImVec2 center(origin.x + (building.gridX + building.width * 0.5f) * cell,
-                origin.y + (building.gridY + building.height * 0.5f) * cell);
-            draw->AddCircleFilled(center, std::max(1.5f, cell * 0.16f),
-                ImGui::GetColorU32(ImVec4(0.65f, 0.78f, 0.92f, 1.0f)));
+        if (!npc.alive || npc.settlementId != town.id) continue;
+        int markerX = -1;
+        int markerY = -1;
+        const registry::TownBuildingDefinition* spot =
+            findTownBuilding(town, npc.currentLocationId);
+        if (spot == nullptr && npc.currentLocationId.empty())
+            spot = findTownBuilding(town, npc.homeId);
+        if (spot != nullptr)
+            terra::systems::TownMapEngine::doorApproach(town, *spot, markerX, markerY);
+        if (markerX < 0) {
+            markerX = town.mapWidth / 2;
+            markerY = town.mapHeight / 2;
+            for (const auto& mapCell : town.mapCells)
+                if (mapCell.kind == "plaza") {
+                    markerX = mapCell.gridX;
+                    markerY = mapCell.gridY;
+                    break;
+                }
         }
+        const int slot = occupancy[{markerX, markerY}]++;
+        const float angle = static_cast<float>(slot) * 2.399963f;
+        const float radius = slot == 0 ? 0.0f : cell * 0.18f;
+        const ImVec2 center(
+            origin.x + (markerX + 0.5f) * cell + std::cos(angle) * radius,
+            origin.y + (markerY + 0.5f) * cell + std::sin(angle) * radius);
+        const bool named = npc.persistentId.rfind("born_", 0) != 0;
+        draw->AddCircleFilled(center, std::max(1.5f, cell * 0.15f),
+            ImGui::GetColorU32(named ? ImVec4(0.65f, 0.78f, 0.92f, 1.0f)
+                                    : ImVec4(0.48f, 0.58f, 0.68f, 1.0f)));
     }
     // Player marker.
     const ImVec2 playerCenter(origin.x + (space.playerGridX + 0.5f) * cell,
@@ -674,6 +698,8 @@ void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDef
         }
     }
 
+    ImGui::EndChild();
+    ImGui::TextDisabled("Gold: you   Blue: named townsfolk   Grey: residents");
     ImGui::Separator();
     if (const auto* selected = findTownBuilding(town, selectedBuildingId_)) {
         ImGui::TextColored(tokens::Gold500, "%s", selected->name.c_str());
@@ -1440,8 +1466,17 @@ void WorldScreen::drawBuildingList(app::GameSession& session, const registry::To
             availability);
         const auto activities = session.towns().activityIdsForBuilding(town, building.id);
         const bool arena = building.serviceType == "training_arena";
+        int approachX = -1;
+        int approachY = -1;
+        int walkMinutes = -1;
+        if (terra::systems::TownMapEngine::doorApproach(town, building, approachX, approachY)) {
+            const auto& space = session.townSpace();
+            walkMinutes = terra::systems::TownMapEngine::walkingMinutes(town,
+                space.playerGridX, space.playerGridY, approachX, approachY);
+        }
         std::string label = building.name;
         if (arena) label += "  [training]";
+        if (walkMinutes >= 0) label += "  (" + std::to_string(walkMinutes) + " min)";
         if (!open) label += "  (closed)";
         if (ImGui::Selectable(label.c_str(), building.id == selectedBuildingId_))
             selectedBuildingId_ = building.id;
@@ -1451,6 +1486,8 @@ void WorldScreen::drawBuildingList(app::GameSession& session, const registry::To
             if (definition && !definition->description.empty())
                 tooltip += "\n" + definition->description;
             if (!activities.empty()) tooltip += "\nActivities available";
+            if (walkMinutes >= 0)
+                tooltip += "\n" + std::to_string(walkMinutes) + " minutes on foot";
             if (!open && !availability.empty()) tooltip += "\n" + availability;
             ImGui::SetTooltip("%s", tooltip.c_str());
         }
