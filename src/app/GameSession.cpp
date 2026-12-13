@@ -5253,6 +5253,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are on the road; arrive or camp first.";
                 return result;
             }
+            if (const auto& space = systems::TownMapEngine::space(state_,
+                    state_.currentTownId); !space.currentBuildingId.empty()) {
+                result.message = "Leave the building before walking the region.";
+                return result;
+            }
             if (!state_.currentLocationId.empty() || state_.inLocalArea) {
                 result.message = "Return to the regional map first.";
                 return result;
@@ -5320,6 +5325,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::EnterWorldCell: {
+            if (const auto& space = systems::TownMapEngine::space(state_,
+                    state_.currentTownId); !space.currentBuildingId.empty()) {
+                result.message = "Leave the building before entering the wilds.";
+                return result;
+            }
             const auto& region = worldRegion();
             const auto* cell = region.cell(state_.worldGridX, state_.worldGridY);
             if (cell == nullptr || !cell->inRegion) {

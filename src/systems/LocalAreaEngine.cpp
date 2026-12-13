@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <deque>
+#include <functional>
 #include <limits>
 #include <random>
 
@@ -231,11 +232,24 @@ LocalArea LocalAreaEngine::generate(const registry::GameDataRegistry& data,
         [](const GridPoint& a, const GridPoint& b) {
             return a.y != b.y ? a.y < b.y : a.x < b.x;
         });
+    std::vector<char> propTaken(freeCells.size(), 0);
     std::size_t freeIndex = 0;
     if (biome != nullptr) {
+        int propOrdinal = 0;
         for (const auto& itemId : biome->resources) {
-            if (freeIndex >= freeCells.size()) break;
-            const GridPoint point = freeCells[freeIndex++];
+            if (freeCells.empty()) break;
+            std::size_t index = (mix(seed ^
+                static_cast<std::uint64_t>(std::hash<std::string>{}(itemId)) ^
+                static_cast<std::uint64_t>(propOrdinal) * 0x9E3779B9ull)) %
+                freeCells.size();
+            for (std::size_t probe = 0; probe < freeCells.size(); ++probe) {
+                if (!propTaken[index]) break;
+                index = (index + 1) % freeCells.size();
+            }
+            if (propTaken[index]) break;
+            propTaken[index] = 1;
+            ++propOrdinal;
+            const GridPoint point = freeCells[index];
             LocalProp prop;
             prop.itemId = itemId;
             prop.label = itemId;
