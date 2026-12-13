@@ -1606,3 +1606,17 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Inventory rows use unique row keys and append an item/instance identifier when display names collide; the inspector shows item and instance IDs.
 - Save schema v42 adds player employment, daily-work markers, and NPC job fields, preserving NPC jobs across load.
 - Tests cover contract shifts and fixed duration, one-shift daily limits, deterministic NPC hiring, wages, and v42 employment round-trips.
+
+## 199. Organization progression, social web, and tavern life (save v43)
+
+- Added `OrganizationSystem`: open/invitation-only applications, task validation and cooldowns, contribution/service/reputation/loyalty rewards, promotion thresholds and trial tasks, daily rank stipends, training discounts, rival scrutiny/exposure, weekly projects, town influence, public standing, functional roles, patrons, and internal rivals.
+- Extended `OrganizationDefinition`/`RankDefinition`/`OrganizationTaskDefinition` with headquarters, invite contact, rivals, promotion tasks, perks, task kinds/hours/cooldowns, and project catalogs. Data now defines rank perks and projects for the Azure Cloud Sect, Ember Forge Guild, and Green River Clan.
+- Added `OrganizationWorldState` to `GameState` for active projects, influence by town, roles, patron/rival, and standing. Save schema is now v43.
+- Added `NpcSocialEngine`: venue-aware off-duty leisure schedules, affinity/familiarity partner selection, structured social encounters, gossip-driven opinion changes, mentor/apprenticeship formation, and affinity-driven NPC courtship (with a small arranged-match fallback).
+- Replaced the old "first adult in town" socialize branch. Off-duty NPCs now visit taverns, markets, libraries, and training grounds; the map and People list show the resulting crowds.
+- Added relationship affinity/familiarity and separated last event text from tie state so gifts and quarrels no longer overwrite the relationship label.
+- Added tavern life: a deterministic daily rumor board with one free listen and a paid round, shared meals with present NPCs, and a town-crier digest. Interiors list current occupants with a Speak shortcut.
+- NPC detail now shows the three strongest ties, mentor/apprentice links, and organization social context.
+- Sparring layout is compact: thin physical/soul bars, one-line resource/armor summaries, collapsible anatomy grids, and a bordered scrollable combat log. Actions remain visible on smaller windows.
+- Tests cover open vs invitation-only application, task cooldowns, promotion trials, stipends, project completion, v43 save/load, affinity transitions, socializing, courtship, tavern rumors, and shared meals.
+- Current verification: 5,550 domain checks, ctest 1/1, UI smoke exit 0.

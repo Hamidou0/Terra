@@ -1,7 +1,22 @@
-# Terra — Latest Change Log
+﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-12 (world scene host, farm grids, building jobs and shops, NPC employment)_
-_BRANCH: `Isometric-Implementation-v1` · Save schema: **v42** · Tests: **5,522 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring)_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,550 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Organization progression and social web
+
+- Organizations now support open applications, invitation-only membership with a favor-gated contact, task cooldowns, promotion thresholds (service, reputation, loyalty, contribution), and promotion trial task chains.
+- Rank perks include daily stipends paid from the headquarters town treasury, rank-shop stock/discounts, and a training-cost discount. Rank changes and exposure become chronicle events.
+- Weekly organization projects (herb drives, patrols, trade routes, recruitment, fairs) are contributed to by NPC members and the player. Completion affects town stock, bandit pressure, festivals, public standing, and rival influence.
+- Each organization tracks town influence, public standing, assigned functional roles (elder, steward, treasurer, enforcer), a patron, and an internal promotion rival.
+- Visible service raises rival scrutiny; at maximum heat a concealed player is exposed and relations with rival organizations fall.
+- NPC relationships now carry affinity, familiarity, derived tie state, and a separate last-event line. Gossip changes the listener's opinion of the subject rather than only adding a fact.
+- NPC socializing is venue-aware: off-duty NPCs visit taverns, markets, libraries, or training grounds, and pair by affinity, shared organization, workplace, drive, and family. Affinity-driven courtship replaces purely random marriage; a small arranged-match fallback remains.
+- NPCs can form mentor/apprentice ties; the town pulse reports courtships, apprenticeships, and organization changes. NPC details show the three strongest ties.
+- Taverns now have a daily rumor board (one free listen, then a paid round), shared meals with present NPCs, and a town-crier digest.
+- Interiors list the people currently inside with a Speak shortcut.
+- Sparring uses compact physical/soul bars, one-line stamina/Qi/momentum and armor summaries, collapsible anatomy grids, and a bordered, scrollable combat log so actions stay visible.
+
 
 ## World scene host and maps
 
@@ -35,9 +50,9 @@ _BRANCH: `Isometric-Implementation-v1` · Save schema: **v42** · Tests: **5,522
 ## Verification
 
 - `cmake --build --preset windows-msvc-debug` — SUCCESS
-- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,522 checks)
+- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,550 checks)
 - `TERRA_UI_SMOKE=1` — all 10 screen passes, exit 0
-- Commit `a41698e` pushed to `origin/Isometric-Implementation-v1`.
+- Implementation commit `86b1d7d` on `origin/Isometric-Implementation-v1`.
 
 ## Notes
 

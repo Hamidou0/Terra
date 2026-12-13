@@ -526,3 +526,28 @@ REMAINING GAPS
 - NPC daily labor is not separately simulated; NPC employment covers contract slots.
 
 END OF SPECIFICATION
+
+IMPLEMENTATION UPDATE (2026-12-13, save schema v43)
+===================================================
+Organization progression, social web, tavern life, and compact sparring.
+
+ORGANIZATIONS
+- `OrganizationSystem` owns application, task validation/cooldowns, promotion thresholds and trial chains, daily stipends, training discounts, rival scrutiny/exposure, weekly projects, town influence, public standing, roles, patrons, and internal rivals.
+- Open organizations accept applications; invitation-only organizations require favor with their configured contact. Multiple memberships remain possible.
+- Ranks carry service/reputation/loyalty/contribution thresholds, promotion task ids, stipends, shop/training discounts, and rank-shop stock. Player promotions and exposure are chronicle events.
+- Weekly projects consume NPC member contribution and player task contribution. Completion affects town stock, bandit pressure, festivals, public standing, and rival influence.
+- Each organization tracks town influence, roles (elder/steward/treasurer/enforcer), a patron, and an internal promotion rival. Visible service raises rival heat; at maximum heat concealed affiliation is exposed and relations fall.
+
+SOCIAL WEB
+- `Relationship` carries affinity, familiarity, last interaction day, last event text, and a derived tie state. Event text no longer overwrites the tie state.
+- `NpcSocialEngine` assigns off-duty leisure venues, chooses partners by venue/affinity/shared organization/workplace/drive/family, resolves structured social encounters, applies gossip-driven opinion changes, forms mentorships, and runs affinity-driven courtship.
+- Gossip now adjusts the listener's opinion of the fact subject by sentiment and confidence, not just the known-fact list.
+- NPC details show the strongest ties and mentor/apprentice links. Interiors list current occupants with a Speak shortcut.
+
+TAVERN AND SPARRING
+- Taverns expose a deterministic daily rumor board with one free listen and a paid round, shared meals with present NPCs, and a town-crier digest built from the chronicle.
+- Sparring uses compact physical/soul bars, one-line resource/armor summaries, collapsible anatomy grids, and a bordered scrollable combat log. Actions remain visible on smaller windows.
+
+PERSISTENCE AND VERIFICATION
+- Save v43 persists relationship affinity/familiarity, NPC social/courtship fields, organization membership task/trial/stipend/heat state, organization project/influence/role state, and tavern rumor boards. Older saves migrate with defaults.
+- Verification: 5,550 domain checks, ctest 1/1, and `TERRA_UI_SMOKE=1` exit 0.
