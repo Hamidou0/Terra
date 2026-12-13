@@ -1614,6 +1614,7 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Added `OrganizationWorldState` to `GameState` for active projects, influence by town, roles, patron/rival, and standing. Save schema is now v43.
 - Added `NpcSocialEngine`: venue-aware off-duty leisure schedules, affinity/familiarity partner selection, structured social encounters, gossip-driven opinion changes, mentor/apprenticeship formation, and affinity-driven NPC courtship (with a small arranged-match fallback).
 - Replaced the old "first adult in town" socialize branch. Off-duty NPCs now visit taverns, markets, libraries, and training grounds; the map and People list show the resulting crowds.
+- Town-map NPC markers now tween between home, work, and leisure destinations when schedules change instead of teleporting.
 - Added relationship affinity/familiarity and separated last event text from tie state so gifts and quarrels no longer overwrite the relationship label.
 - Added tavern life: a deterministic daily rumor board with one free listen and a paid round, shared meals with present NPCs, and a town-crier digest. Interiors list current occupants with a Speak shortcut.
 - NPC detail now shows the three strongest ties, mentor/apprentice links, and organization social context.

@@ -5,6 +5,7 @@
 #include "systems/TownMapEngine.h"
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace terra::ui {
@@ -30,6 +31,14 @@ private:
     float lastCanvasWidth_{-1.0f};
     float lastCanvasHeight_{-1.0f};
     std::vector<systems::GridPoint> hoverPath_;
+    struct NpcTween {
+        float fromX{0.0f};
+        float fromY{0.0f};
+        float toX{0.0f};
+        float toY{0.0f};
+        double started{0.0};
+    };
+    std::unordered_map<std::string, NpcTween> npcTweens_;
     int pathFromX_{-1};
     int pathFromY_{-1};
     int pathToX_{-1};

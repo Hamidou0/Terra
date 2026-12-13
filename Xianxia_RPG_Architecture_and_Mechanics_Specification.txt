@@ -543,6 +543,7 @@ SOCIAL WEB
 - `NpcSocialEngine` assigns off-duty leisure venues, chooses partners by venue/affinity/shared organization/workplace/drive/family, resolves structured social encounters, applies gossip-driven opinion changes, forms mentorships, and runs affinity-driven courtship.
 - Gossip now adjusts the listener's opinion of the fact subject by sentiment and confidence, not just the known-fact list.
 - NPC details show the strongest ties and mentor/apprentice links. Interiors list current occupants with a Speak shortcut.
+- Town-map NPC markers tween between home, work, and leisure destinations when schedules change.
 
 TAVERN AND SPARRING
 - Taverns expose a deterministic daily rumor board with one free listen and a paid round, shared meals with present NPCs, and a town-crier digest built from the chronicle.

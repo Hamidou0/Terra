@@ -12,6 +12,7 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,550 d
 - Visible service raises rival scrutiny; at maximum heat a concealed player is exposed and relations with rival organizations fall.
 - NPC relationships now carry affinity, familiarity, derived tie state, and a separate last-event line. Gossip changes the listener's opinion of the subject rather than only adding a fact.
 - NPC socializing is venue-aware: off-duty NPCs visit taverns, markets, libraries, or training grounds, and pair by affinity, shared organization, workplace, drive, and family. Affinity-driven courtship replaces purely random marriage; a small arranged-match fallback remains.
+- Town-map NPC markers tween between home, work, and leisure destinations instead of teleporting when their schedule changes; hover details report the current place.
 - NPCs can form mentor/apprentice ties; the town pulse reports courtships, apprenticeships, and organization changes. NPC details show the three strongest ties.
 - Taverns now have a daily rumor board (one free listen, then a paid round), shared meals with present NPCs, and a town-crier digest.
 - Interiors list the people currently inside with a Speak shortcut.

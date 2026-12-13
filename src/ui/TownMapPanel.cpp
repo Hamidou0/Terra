@@ -137,6 +137,8 @@ struct NpcMarker {
     int cellY{0};
     int slot{0};
     float angle{0.0f};
+    float visualX{0.0f};
+    float visualY{0.0f};
 };
 
 struct DrawItem {
@@ -479,8 +481,33 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             }
         }
         const int slot = occupancy[{markerX, markerY}]++;
+        const double now = ImGui::GetTime();
+        auto& tween = npcTweens_[npc.persistentId];
+        if (tween.started <= 0.0) {
+            tween.fromX = static_cast<float>(markerX);
+            tween.fromY = static_cast<float>(markerY);
+            tween.toX = static_cast<float>(markerX);
+            tween.toY = static_cast<float>(markerY);
+            tween.started = now;
+        }
+        if (tween.toX != static_cast<float>(markerX) ||
+            tween.toY != static_cast<float>(markerY)) {
+            const float progress = tween.started <= 0.0 ? 1.0f
+                : static_cast<float>(std::clamp((now - tween.started) / 1.5, 0.0, 1.0));
+            const float eased = progress * progress * (3.0f - 2.0f * progress);
+            tween.fromX = tween.fromX + (tween.toX - tween.fromX) * eased;
+            tween.fromY = tween.fromY + (tween.toY - tween.fromY) * eased;
+            tween.toX = static_cast<float>(markerX);
+            tween.toY = static_cast<float>(markerY);
+            tween.started = now;
+        }
+        const float progress = tween.started <= 0.0 ? 1.0f
+            : static_cast<float>(std::clamp((now - tween.started) / 1.5, 0.0, 1.0));
+        const float eased = progress * progress * (3.0f - 2.0f * progress);
         npcMarkers.push_back({&npc, markerX, markerY, slot,
-            static_cast<float>(slot) * 2.399963f});
+            static_cast<float>(slot) * 2.399963f,
+            tween.fromX + (tween.toX - tween.fromX) * eased,
+            tween.fromY + (tween.toY - tween.fromY) * eased});
     }
 
     // Door markers belong to the floor layer; drawing them before the
@@ -528,13 +555,15 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     }
     for (const auto& marker : npcMarkers) {
         DrawItem item;
-        item.depth = static_cast<float>(marker.cellX + marker.cellY) + 0.25f;
+        item.depth = marker.visualX + marker.visualY + 0.25f;
         item.kind = 1;
         item.npc = marker.npc;
         item.cellX = marker.cellX;
         item.cellY = marker.cellY;
         item.slot = marker.slot;
         item.angle = marker.angle;
+        item.visualX = marker.visualX;
+        item.visualY = marker.visualY;
         items.push_back(item);
     }
 
@@ -642,7 +671,8 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 if (westEdge) roofEdge(3, 0, gold, 1.5f);
             }
         } else if (item.kind == 1 && item.npc != nullptr) {
-            const TownPoint center = projection.cellCenterScreen(item.cellX, item.cellY);
+            const TownPoint world = projection.cellCenterWorld(item.visualX, item.visualY);
+            const TownPoint center = projection.worldToScreen(world);
             const float radius = npcRadius * (item.slot == 0 ? 1.0f : 0.9f);
             const float fan = item.slot == 0 ? 0.0f
                 : radius * (1.5f + 0.9f * std::sqrt(static_cast<float>(item.slot)));
