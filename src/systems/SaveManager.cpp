@@ -76,6 +76,7 @@ json toJson(const core::ActivityState& activity) {
             {"actorId", activity.actorId}, {"trainingCap", activity.trainingCap},
             {"trainingCurrency", core::currencyId(activity.trainingCurrency)},
             {"trainingCostPerHour", activity.trainingCostPerHour},
+            {"trainingXpMultiplier", activity.trainingXpMultiplier},
             {"workBased", activity.workBased},
             {"requiredWork", activity.requiredWork},
             {"completedWork", activity.completedWork},
@@ -113,6 +114,8 @@ core::ActivityState activityFromJson(const json& source) {
     activity.trainingCurrency = core::currencyFromId(
         source.value("trainingCurrency", std::string{"gold"}));
     activity.trainingCostPerHour = std::max(0, source.value("trainingCostPerHour", 0));
+    activity.trainingXpMultiplier = std::clamp(
+        source.value("trainingXpMultiplier", 1.0), 0.0, 5.0);
     activity.workBased = source.value("workBased", false);
     activity.requiredWork = std::max(0.0, source.value("requiredWork", 0.0));
     activity.completedWork = std::max(0.0, source.value("completedWork", 0.0));
@@ -686,6 +689,26 @@ void migrateV42ToV43(json& root) {
     }
 }
 
+void migrateV43ToV44(json& root) {
+    // Version 44 adds facility grades (home gym) and the per-activity training
+    // XP multiplier. Older saves start every facility at grade 1.
+    if (root.contains("ownedProperties") && root.at("ownedProperties").is_object()) {
+        for (auto& [propertyId, owned] : root.at("ownedProperties").items()) {
+            (void)propertyId;
+            if (!owned.is_object() || !owned.contains("facilities")) continue;
+            for (auto& facility : owned.at("facilities")) {
+                if (!facility.is_object()) continue;
+                if (!facility.contains("grade")) facility["grade"] = 1;
+            }
+        }
+    }
+    if (root.contains("activity") && root.at("activity").is_object()) {
+        auto& activity = root.at("activity");
+        if (!activity.contains("trainingXpMultiplier"))
+            activity["trainingXpMultiplier"] = 1.0;
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -731,6 +754,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 40: migrateV40ToV41(root); break;
             case 41: break; // v42 adds employment fields with defaults.
             case 42: migrateV42ToV43(root); break;
+            case 43: migrateV43ToV44(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -2137,7 +2161,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                     json facilities = json::array();
                     for (const auto& facility : ownedState.facilities) {
                         facilities.push_back({{"facilityId", facility.facilityId},
-                            {"readyDay", facility.readyDay}});
+                            {"readyDay", facility.readyDay}, {"grade", facility.grade}});
                     }
                     json animals = json::array();
                     for (const auto& animal : ownedState.animals) {
@@ -2616,6 +2640,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                         core::OwnedFacilityState facility;
                         facility.facilityId = facilityJson.value("facilityId", std::string{});
                         facility.readyDay = facilityJson.value("readyDay", 0LL);
+                        facility.grade = std::max(1, facilityJson.value("grade", 1));
                         if (!facility.facilityId.empty())
                             owned.facilities.push_back(std::move(facility));
                     }

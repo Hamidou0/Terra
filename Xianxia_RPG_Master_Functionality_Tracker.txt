@@ -444,3 +444,17 @@ World scene host, farm grids, building employment, and quality-of-life pass
 [~] Still deferred: free-roam intercity wilderness, seamless zoom, isometric interiors, sprite/tile art, NPC daily-labor simulation, deeper NPC economic agency, organization-level politics, audio, controller navigation, predictive/counter combat AI, and sibling-relationship consequences.
 
 END OF MASTER TRACKER
+
+STATUS UPDATE (2026-12-13, save schema v44)
+===========================================
+Training facilities, home gym grades, location consistency, and interior services
+(SESSION_CHANGES.md entry 205).
+
+[x] Physical training is a paid facility service: town training halls charge 2 + town tier index gold/hour and grant x1.10 + 0.05*tier practice XP; wilderness training is free at x1.00.
+[x] Home Training Room facility (grade 1-3): +20% practice XP per grade, 1 gold/hour upkeep, upgrades at 90 gold times the current grade. Grades and the active multiplier persist.
+[x] Training venue, fee, and XP multiplier are shown before starting, and projected gains include the bonus.
+[x] Wilds locations offer Train body (2h) and Meditate (2h) next to camping; camping records the wilds location.
+[x] Town and wilds are exclusive: no building entry or street walking in the wilds, no wilds travel from inside a building, Town scene disabled in the wilds, and home actions require being in town.
+[x] Building interiors show a Services section covering the building description/keeper, trade/tavern/exchange/farm/clinic/civic services, arena style training/sparring/techniques, and the activity/work list.
+[x] Save v44 adds facility grade and the training XP multiplier; v43 saves migrate with grade 1 and multiplier 1.0.
+[x] Verification: Windows debug build succeeds; ctest 1/1 at 5,593 deterministic checks; UI smoke exits 0.

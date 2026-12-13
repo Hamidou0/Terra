@@ -1,7 +1,7 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring, layout fixes)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,566 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-13 (training facilities, home gym, location consistency, service lists)_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v44** - Tests: **5,593 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
 ## Organization progression and social web
 
@@ -36,6 +36,15 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,566 d
 - Sparring sizes the combat workspace to the remaining window height, gives the action panel and combat log their own scrollbars, pins the Resolve exchange button, and draws physical/soul bars inline on one row each to shorten the fighter cards. Large text scales fall back to page scrolling instead of hiding actions.
 
 
+## Training facilities and location consistency
+
+- Physical training now charges an hourly facility fee. Town training halls cost `2 + town tier index` gold per hour and grant `x1.10 + 0.05 * tier` practice XP. Wilderness practice is free at x1.00.
+- Homes can build a **Training Room** (grade 1-3). Each hour costs 1 gold in upkeep and grants `x(1 + 0.20 * grade)` practice XP; upgrades cost 90 gold times the current grade. Grades and the active training multiplier persist in save v44.
+- Town and owned-property training show their venue, fee, and XP multiplier before starting, and projected gains include the multiplier.
+- Training in the wilds is available from any outdoor location via **Train body (2h)** alongside **Meditate (2h)** and camping. Camping now records the wilds location instead of the town id.
+- Town and wilds are now mutually exclusive: entering a building or walking town streets is blocked while in the wilds, leaving for the wilds is blocked while inside a building, the Town scene tab is disabled in the wilds, and home training/sleep/dinner/garden actions require being back in town.
+- Building interiors now open with a **Services** section: building type/description, keeper, trade, tavern, exchange, farm, clinic/civic notes, the training hall's styles/sparring/techniques, and the activity/work list. Training arenas no longer lose their trainer services when entered.
+
 ## World scene host and maps
 
 - The World screen is now a scene host for the isometric realm atlas, the walkable town, walkable wilds, building interiors, and road transit. A compact HUD, scene toolbar, bottom dock, and right-side Ledger/Routes drawers keep Civic, Journal, Organizations, Events, Directory, loot, and active work reachable.
@@ -68,7 +77,7 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,566 d
 ## Verification
 
 - `cmake --build --preset windows-msvc-debug` — SUCCESS
-- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,566 checks)
+- `ctest --test-dir build -C Debug --output-on-failure` - 1/1 passed (5,593 checks)
 - `TERRA_UI_SMOKE=1` — all 10 screen passes, exit 0
 - Implementation commit `86b1d7d` on `origin/Isometric-Implementation-v1`.
 

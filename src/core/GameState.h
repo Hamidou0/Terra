@@ -157,6 +157,8 @@ struct PenAnimalState {
 struct OwnedFacilityState {
     std::string facilityId;
     long long readyDay{0};
+    // Upgraded facilities (home gym, etc.) raise this above 1.
+    int grade{1};
 };
 
 struct OwnedPropertyState {
@@ -177,6 +179,17 @@ struct OwnedPropertyState {
         for (const auto& facility : facilities)
             if (facility.facilityId == id && day >= facility.readyDay) return true;
         return false;
+    }
+    int facilityGrade(const std::string& id) const {
+        for (const auto& facility : facilities)
+            if (facility.facilityId == id) return facility.grade;
+        return 0;
+    }
+    int readyFacilityGrade(const std::string& id, long long day) const {
+        for (const auto& facility : facilities)
+            if (facility.facilityId == id && day >= facility.readyDay)
+                return facility.grade;
+        return 0;
     }
 };
 

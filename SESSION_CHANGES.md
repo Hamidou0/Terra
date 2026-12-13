@@ -1663,3 +1663,12 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - The World scene renders inside a scrolling body that reserves space for the bottom dock, so dock buttons stay visible. The town map footer reserves enough height for its hint lines, separator, selection line, action row, and door status.
 - Sparring now sizes its split workspace to the remaining window height, scrolls the action list and log internally, pins the Resolve exchange button for Phase 1, and inlines HP/soul bars. A page-level scroll fallback handles very short windows and large text scales.
 - Verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 205. Facility training fees, home gym grades, and town/wilds consistency
+
+- Physical training is now a paid facility service. Town training halls charge a town-tier-scaled hourly fee and grant a tier-scaled XP bonus; wilderness practice is free at baseline.
+- Added a gradeable home **Training Room** facility (grades 1-3). Grade raises practice XP, each hour charges upkeep, and upgrades cost 90 gold times the current grade. Grade and the active training multiplier persist in save v44.
+- Town training and home training display venue, fee, and XP multiplier, and projected gains include the bonus. The wilds location panel adds Train body (2h) and Meditate (2h); camping records the wilds location instead of the town id.
+- Enforced town/wilds exclusivity: no entering buildings or walking streets in the wilds, no leaving for the wilds from inside a building, the Town scene tab is disabled in the wilds, and home actions require being in town.
+- Building interiors now show a Services section with the description, keeper, trade/tavern/exchange/farm/clinic/civic services, the training hall's style training and sparring, and the activity/work list.
+- Save schema v44 migrates v43 files with facility grade 1 and training multiplier 1.0. Verification: 5,593 domain checks, ctest 1/1, UI smoke exit 0.

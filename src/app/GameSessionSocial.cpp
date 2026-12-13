@@ -79,6 +79,10 @@ bool GameSession::familyDinner(std::string& message) {
         message = "No character is active.";
         return false;
     }
+    if (!state_.currentLocationId.empty()) {
+        message = "Return to town for a family dinner.";
+        return false;
+    }
     const std::string key = "family:dinner";
     const auto lastDinner = state_.dailyJobLastWorked.find(key);
     if (lastDinner != state_.dailyJobLastWorked.end() &&

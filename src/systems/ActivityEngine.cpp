@@ -196,7 +196,10 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             result.message = "That combat style is no longer registered.";
             return result;
         }
-        const auto gain = combatStyles_.train(character, state.targetId, 1.0, state.trainingCap);
+        const double practiceHours =
+            std::clamp(state.trainingXpMultiplier, 0.0, 5.0);
+        const auto gain = combatStyles_.train(character, state.targetId, practiceHours,
+            state.trainingCap);
         if (!gain.success) {
             result.message = gain.message;
             return result;
@@ -204,12 +207,14 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         result.success = true;
         result.message = gain.message;
         if (!style->trainingXpPerHour.empty()) {
-            const auto training = progression_.trainRates(character, style->trainingXpPerHour, 1.0);
+            const auto training = progression_.trainRates(character,
+                style->trainingXpPerHour, practiceHours);
             if (training.success && !training.gains.empty())
                 result.message += " " + AttributeProgressionEngine::formatGains(training);
         }
         if (!style->elementId.empty() && style->affinityXpPerHour > 0.0) {
-            const auto affinity = affinities_.study(character, style->elementId, 1.0);
+            const auto affinity = affinities_.study(character, style->elementId,
+                practiceHours);
             if (affinity.success && affinity.valueGained > 0.0)
                 result.message += " " + affinity.elementName + " affinity +" +
                     std::to_string(affinity.valueGained) + ".";
@@ -234,7 +239,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             state.completedWork += workHours;
         }
         const auto training = progression_.trainRates(character, found->attributeXpPerHour,
-            std::max(0.0, workHours));
+            std::max(0.0, workHours * std::clamp(state.trainingXpMultiplier, 0.0, 5.0)));
         result.success = true;
         result.message = found->name + " for 1 h";
         if (training.success) result.message += ": " + AttributeProgressionEngine::formatGains(training);

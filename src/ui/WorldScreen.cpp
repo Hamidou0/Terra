@@ -331,7 +331,8 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
     };
     sceneButton("World##scene", WorldScene::Realm, true);
     ImGui::SameLine();
-    sceneButton("Town##scene", WorldScene::Town, true);
+    sceneButton("Town##scene", WorldScene::Town,
+        state.currentLocationId.empty() && !state.transit.active);
     ImGui::SameLine();
     sceneButton("Wilds##scene", WorldScene::Wilds, !state.currentLocationId.empty());
     ImGui::SameLine();
@@ -373,7 +374,7 @@ void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
     case WorldScene::Interior: {
         const auto* town = session.towns().town(session.state().currentTownId);
         if (town != nullptr)
-            drawInteriorView(session, *town, available.x, height);
+            drawInteriorView(session, screen, *town, available.x, height);
         else
             ImGui::TextDisabled("The current town is not configured.");
         break;
@@ -903,7 +904,7 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     const auto& townSpace = session.townSpace();
     if (!townSpace.currentBuildingId.empty()) {
         const ImVec2 availableInterior = ImGui::GetContentRegionAvail();
-        drawInteriorView(session, *town, availableInterior.x,
+        drawInteriorView(session, screen, *town, availableInterior.x,
             std::max(200.0f, availableInterior.y - 8.0f));
         return;
     }
@@ -971,7 +972,7 @@ void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDef
     townMapPanel_.draw(session, town, width, height, selectedBuildingId_);
 }
 
-void WorldScreen::drawInteriorView(app::GameSession& session,
+void WorldScreen::drawInteriorView(app::GameSession& session, app::AppScreen& screen,
                                    const registry::TownDefinition& town,
                                    float width, float height) {
     const auto* building = session.currentBuilding();
@@ -1004,7 +1005,7 @@ void WorldScreen::drawInteriorView(app::GameSession& session,
             space.awareness.c_str(), space.suspicion);
     if (space.hidden) ImGui::TextColored(tokens::Success, "Hidden in the shadows.");
 
-    drawBuildingServices(session, town, *building);
+    drawBuildingServices(session, screen, town, *building);
 
     {
         ImGui::Separator();
@@ -1275,32 +1276,79 @@ void WorldScreen::drawTavernLife(app::GameSession& session,
         ImGui::BulletText("%s", line.c_str());
 }
 
-void WorldScreen::drawBuildingServices(app::GameSession& session,
+void WorldScreen::drawBuildingServices(app::GameSession& session, app::AppScreen& screen,
                                        const registry::TownDefinition& town,
                                        const registry::TownBuildingDefinition& building) {
     std::string serviceAvailability;
     const bool serviceOpen = session.towns().serviceAvailable(session.state(), town,
         building.id, serviceAvailability);
-    if (isTradeBuilding(building) || !building.stockItemIds.empty()) {
+    const auto* definition = findBuildingDefinition(session.data(), building.buildingId);
+    const core::Npc* keeper = findNpc(session.state(), building.npcId);
+
+    sectionHeading("Services");
+    if (definition != nullptr && !definition->description.empty())
+        ImGui::TextWrapped("%s", definition->description.c_str());
+    ImGui::TextDisabled("Type: %s | %s", building.serviceType.c_str(),
+        serviceOpen ? "open" : "unavailable");
+    if (!serviceOpen && !serviceAvailability.empty())
+        ImGui::TextColored(tokens::Warning, "%s", serviceAvailability.c_str());
+    if (keeper != nullptr) {
+        const bool working = keeper->currentLocationId == keeper->workplaceId;
+        ImGui::Text("Keeper: %s - %s", keeper->character.name.c_str(),
+            working ? "working" : "away");
+        if (!keeper->dialogue.empty())
+            ImGui::TextDisabled("\"%s\"", keeper->dialogue.c_str());
+    }
+
+    if (building.serviceType == "tavern") {
+        sectionHeading("Meal and lodging");
+        drawTavernMealAndLodging(session, town, building, serviceOpen);
+        drawTavernLife(session, town, building);
+    } else if (building.serviceType == "training_arena") {
+        sectionHeading("Training hall");
+        drawTrainingArena(session, screen, town, building, keeper, serviceOpen);
+    } else if (building.serviceType == "exchange") {
+        sectionHeading("Exchange");
+        drawExchange(session, town, building, serviceOpen);
+    } else if (building.serviceType == "farm") {
+        sectionHeading("Farm");
+        const core::FarmState* farm = session.farm(building.id);
+        int ready = 0;
+        int growing = 0;
+        int empty = 0;
+        if (farm != nullptr) {
+            for (const auto& cell : farm->cells) {
+                if (cell.stage == core::FarmStage::Ready) ++ready;
+                else if (cell.cropItemId.empty()) ++empty;
+                else ++growing;
+            }
+        }
+        ImGui::Text("%d ready | %d growing | %d empty", ready, growing, empty);
+        if (ImGui::Button(("Open farm##" + building.id).c_str()))
+            farmPanel_.open(building.id);
+    } else if (building.serviceType == "town_hall") {
+        sectionHeading("Civic office");
+        ImGui::TextWrapped("Records, contracts, and the property registry live in the "
+            "Civic ledger. Jobs are taken at the building or location that offers them.");
+    } else if (building.serviceType == "clinic" ||
+               building.serviceType == "healing_clinic") {
+        sectionHeading("Treatment");
+        ImGui::TextWrapped("A healer treats injuries and ailments here. Speak to the "
+            "keeper or use the Character Sheet treatment actions while inside.");
+    } else if (isTradeBuilding(building) || !building.stockItemIds.empty()) {
         sectionHeading("Trade");
         if (!serviceOpen)
             ImGui::TextColored(tokens::Warning, "%s", serviceAvailability.c_str());
         if (ImGui::CollapsingHeader("Buy and sell", ImGuiTreeNodeFlags_DefaultOpen))
             drawShopServices(session, town, building, serviceOpen);
+    } else {
+        ImGui::TextDisabled("No public trade counter here.");
     }
-    if (building.serviceType == "exchange") {
-        sectionHeading("Exchange");
-        drawExchange(session, town, building, serviceOpen);
-    }
-    if (building.serviceType == "tavern") {
-        sectionHeading("Meal and lodging");
-        drawTavernMealAndLodging(session, town, building, serviceOpen);
-        drawTavernLife(session, town, building);
-    }
+
     const auto activityIds = session.towns().activityIdsForBuilding(town, building.id);
     if (!activityIds.empty()) {
-        sectionHeading("Work here");
-        ImGui::TextDisabled("Jobs are posted at their source building. Ask the keeper for work.");
+        sectionHeading("Activities and work");
+        ImGui::TextDisabled("Practice and jobs offered by this building.");
         for (const auto& activityId : activityIds) {
             drawActivityOffer(session, activityId, building.id,
                 building.npcId, serviceOpen,
@@ -1587,8 +1635,13 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
         }
         for (const auto& built : owned.facilities) {
             const auto* facility = session.data().facility(built.facilityId);
-            ImGui::TextDisabled("Facility: %s | %s",
+            const std::string gradeText = facility != nullptr && facility->maxGrade > 1
+                ? " | grade " + std::to_string(built.grade) + "/" +
+                    std::to_string(facility->maxGrade)
+                : "";
+            ImGui::TextDisabled("Facility: %s%s | %s",
                 facility ? facility->name.c_str() : built.facilityId.c_str(),
+                gradeText.c_str(),
                 state.world.day >= built.readyDay ? "ready" : "under construction");
         }
 
@@ -1599,7 +1652,34 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                     if (facility.requiredKind != "any" && facility.requiredKind != property->kind)
                         continue;
                     if (owned.hasFacility(facility.id)) {
-                        ImGui::TextDisabled("%s (built)", facility.name.c_str());
+                        const int grade = owned.facilityGrade(facility.id);
+                        ImGui::TextDisabled("%s (built%s)", facility.name.c_str(),
+                            facility.maxGrade > 1
+                                ? (", grade " + std::to_string(grade) + "/" +
+                                   std::to_string(facility.maxGrade)).c_str()
+                                : "");
+                        if (facility.maxGrade > 1 && grade < facility.maxGrade) {
+                            bool builtReady = false;
+                            for (const auto& entry : owned.facilities)
+                                if (entry.facilityId == facility.id &&
+                                    state.world.day >= entry.readyDay)
+                                    builtReady = true;
+                            ImGui::SameLine();
+                            ImGui::BeginDisabled(!builtReady);
+                            const int price = std::max(facility.upgradePrice,
+                                facility.upgradePrice * grade);
+                            if (ImGui::SmallButton(("Upgrade (" + std::to_string(price) +
+                                    " " + core::currencyName(facility.upgradeCurrency) +
+                                    ")##" + facility.id).c_str())) {
+                                core::Command command;
+                                command.type = core::CommandType::UpgradeFacility;
+                                command.targetId = facility.id;
+                                command.actorId = propertyId;
+                                session.setStatus(session.execute(command).message);
+                            }
+                            ImGui::EndDisabled();
+                            disabledTooltip("Finish construction before upgrading.");
+                        }
                         continue;
                     }
                     ImGui::PushID(facility.id.c_str());
@@ -1639,6 +1719,33 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                         command.targetId = propertyId;
                         session.setStatus(session.execute(command).message);
                     }
+                }
+
+                const int trainingGrade = owned.readyFacilityGrade("training_room",
+                    state.world.day);
+                if (trainingGrade > 0) {
+                    sectionHeader("Home training");
+                    const auto info = session.trainingFacilityInfo("physical_training",
+                        propertyId, town->id);
+                    ImGui::TextDisabled("Training Room grade %d | XP x%.2f | %d %s/hour",
+                        trainingGrade, info.xpMultiplier, info.costPerHour,
+                        core::currencyName(info.currency));
+                    const auto startHomeTraining = [&session, &propertyId, &town](
+                                                       double hours) {
+                        core::Command command;
+                        command.type = core::CommandType::BeginActivity;
+                        command.activityKind = core::ActivityKind::Activity;
+                        command.targetId = "physical_training";
+                        command.buildingId = propertyId;
+                        command.locationId = town->id;
+                        command.amount = hours;
+                        session.setStatus(session.execute(command).message);
+                    };
+                    if (ImGui::SmallButton("Train body (1 h)"))
+                        startHomeTraining(1.0);
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Train body (4 h)"))
+                        startHomeTraining(4.0);
                 }
 
                 if (owned.hasFacility("animal_pen")) {
@@ -2748,6 +2855,16 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
         ImGui::TextDisabled("Spirit stones: %.0f / hour", activity->spiritStoneRewardPerHour);
     if (!activity->toolCategory.empty())
         ImGui::TextDisabled("Tool: %s", activity->toolCategory.c_str());
+    const auto trainingInfo = session.trainingFacilityInfo(activityId, buildingId,
+        session.state().currentLocationId);
+    if (trainingInfo.training && !trainingInfo.name.empty()) {
+        ImGui::TextColored(tokens::Gold300, "Practice: %s | XP x%.2f%s",
+            trainingInfo.name.c_str(), trainingInfo.xpMultiplier,
+            trainingInfo.costPerHour > 0
+                ? (", " + std::to_string(trainingInfo.costPerHour) + " " +
+                   core::currencyName(trainingInfo.currency) + "/h").c_str()
+                : " (no fee)");
+    }
     int plannedHours = activityHours_;
     if (contract) {
         plannedHours = shiftHours;
@@ -2772,8 +2889,9 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
         plannedHours = activityHours_;
     }
     const auto projection = session.progression().estimateRates(character,
-        activity->attributeXpPerHour, static_cast<double>(job
-            ? (contract ? shiftHours : activity->baseHours) : plannedHours));
+        activity->attributeXpPerHour,
+        static_cast<double>(job ? (contract ? shiftHours : activity->baseHours)
+                                : plannedHours) * trainingInfo.xpMultiplier);
     if (projection.success)
         ImGui::Text("Projected: %s",
             systems::AttributeProgressionEngine::formatGains(projection).c_str());
@@ -3721,6 +3839,25 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                     }
                     ImGui::SameLine();
                 }
+                if (ImGui::Button(("Train body (2h)##" + location.id).c_str())) {
+                    core::Command command;
+                    command.type = core::CommandType::BeginActivity;
+                    command.activityKind = core::ActivityKind::Activity;
+                    command.targetId = "physical_training";
+                    command.locationId = location.id;
+                    command.amount = 2.0;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::SameLine();
+                if (ImGui::Button(("Meditate (2h)##" + location.id).c_str())) {
+                    core::Command command;
+                    command.type = core::CommandType::BeginActivity;
+                    command.activityKind = core::ActivityKind::Meditation;
+                    command.locationId = location.id;
+                    command.amount = 2.0;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::SameLine();
                 if (ImGui::Button(("Return to town##" + location.id).c_str())) {
                     core::Command command;
                     command.type = core::CommandType::LeaveLocation;
@@ -3731,7 +3868,7 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                     core::Command command;
                     command.type = core::CommandType::BeginActivity;
                     command.activityKind = core::ActivityKind::Sleep;
-                    command.locationId = state.currentTownId;
+                    command.locationId = location.id;
                     command.amount = 8.0;
                     const auto result = session.execute(command);
                     session.setStatus(result.message);

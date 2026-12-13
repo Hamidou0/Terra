@@ -714,6 +714,14 @@ struct FacilityDefinition {
     int buildDays{1};
     int price{0};
     core::Currency currency{core::Currency::Gold};
+    // Upgradeable home facilities. Grade 1 is the freshly built state.
+    int maxGrade{1};
+    int upgradePrice{0};
+    core::Currency upgradeCurrency{core::Currency::Gold};
+    // Multiplier added to practice gains per grade (home gym etc.).
+    double trainingBonusPerGrade{0.0};
+    // Small per-hour upkeep charged while practicing at the facility.
+    int trainingCostPerHour{0};
 };
 
 struct EnemyProfileDefinition {

@@ -600,3 +600,14 @@ Interface layout fixes.
 - The World scene body scrolls within a region that reserves room for the pinned bottom dock. Town-map footer height now accounts for the action row and door-status line so Walk to door / Enter cannot clip.
 - Sparring sizes its workspace to the available height, gives the action panel and log independent scrollbars, pins the Phase 1 Resolve exchange button, inlines HP/soul bars, and falls back to page scrolling on short windows.
 - Verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.
+
+SIXTH FOLLOW-UP UPDATE (2026-12-13, save schema v44)
+====================================================
+Facility training fees, home gym grades, town/wilds consistency, and service lists.
+
+- Physical training costs money in facilities: town halls charge 2 + town tier index gold per hour with a 1.10 + 0.05*tier XP bonus; wilderness training is free at x1.00.
+- Homes can build a gradeable Training Room. Each grade adds 20% practice XP, each hour costs 1 gold, and upgrades cost 90 gold times the current grade. Grade and the active multiplier are persisted.
+- Building interiors show a Services section, including training styles, sparring, and techniques for arenas.
+- Wilds locations add Train body (2h) and Meditate (2h); camping stores the wilds location.
+- Town and wilds are exclusive: EnterBuilding/WalkInTown are blocked in the wilds, TravelToLocation is blocked inside buildings, the Town scene tab is disabled in the wilds, and home training/sleep/dinner/garden require being in town.
+- Save v44 migrates v43 with facility grade 1 and training multiplier 1.0. Verification: 5,593 domain checks, ctest 1/1, UI smoke exit 0.

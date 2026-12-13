@@ -41,7 +41,8 @@ private:
     void drawTownTab(app::GameSession& session, app::AppScreen& screen);
     void drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
                      float width, float height);
-    void drawInteriorView(app::GameSession& session, const registry::TownDefinition& town,
+    void drawInteriorView(app::GameSession& session, app::AppScreen& screen,
+                          const registry::TownDefinition& town,
                           float width, float height);
     void drawTavernLife(app::GameSession& session, const registry::TownDefinition& town,
                         const registry::TownBuildingDefinition& building);
@@ -49,7 +50,7 @@ private:
                                   const registry::TownDefinition& town,
                                   const registry::TownBuildingDefinition& building,
                                   bool serviceOpen);
-    void drawBuildingServices(app::GameSession& session,
+    void drawBuildingServices(app::GameSession& session, app::AppScreen& screen,
                               const registry::TownDefinition& town,
                               const registry::TownBuildingDefinition& building);
     void drawTownHallTab(app::GameSession& session);

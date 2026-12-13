@@ -2530,6 +2530,146 @@ int main() {
         checkNear(propertySession.state().activity.sleepRecoveryMultiplier,
             data.property("green_river_cottage")->bedQuality, 1.0e-9,
             "home sleep uses the property bed quality");
+        terra::core::Command stopHomeSleep;
+        stopHomeSleep.type = terra::core::CommandType::StopActivity;
+        propertySession.execute(stopHomeSleep);
+
+        // Home training room: build, wait, train, upgrade, and persist grade.
+        terra::core::Command buildGym;
+        buildGym.type = terra::core::CommandType::BuildFacility;
+        buildGym.targetId = "training_room";
+        buildGym.actorId = "green_river_cottage";
+        check(propertySession.execute(buildGym).success,
+            "home training room construction starts");
+        propertySession.state().world.day += 3;
+        check(propertySession.state().ownedProperties["green_river_cottage"]
+                    .readyFacilityGrade("training_room",
+                        propertySession.state().world.day) == 1,
+            "home training room is ready at grade 1");
+        const auto homeInfo = propertySession.trainingFacilityInfo("physical_training",
+            "green_river_cottage", "green_river_town");
+        check(homeInfo.facility && homeInfo.costPerHour == 1 &&
+                homeInfo.xpMultiplier > 1.15,
+            "home gym charges upkeep and boosts training XP");
+        const int goldBeforeHomeTraining = propertySession.character().goldCoins;
+        terra::core::Command homeTraining;
+        homeTraining.type = terra::core::CommandType::BeginActivity;
+        homeTraining.activityKind = terra::core::ActivityKind::Activity;
+        homeTraining.targetId = "physical_training";
+        homeTraining.buildingId = "green_river_cottage";
+        homeTraining.locationId = "green_river_town";
+        homeTraining.amount = 1.0;
+        check(propertySession.execute(homeTraining).success, "home gym training starts");
+        check(propertySession.state().activity.trainingCostPerHour == 1,
+            "home gym training records its hourly fee");
+        check(propertySession.state().activity.trainingXpMultiplier > 1.15,
+            "home gym training records its XP multiplier");
+        terra::core::Command advanceHomeTraining;
+        advanceHomeTraining.type = terra::core::CommandType::AdvanceActivity;
+        advanceHomeTraining.amount = 1.0;
+        check(propertySession.execute(advanceHomeTraining).success,
+            "home gym training advances an hour");
+        check(propertySession.character().goldCoins == goldBeforeHomeTraining - 1,
+            "home gym fee is charged for the hour");
+        terra::core::Command upgradeGym;
+        upgradeGym.type = terra::core::CommandType::UpgradeFacility;
+        upgradeGym.targetId = "training_room";
+        upgradeGym.actorId = "green_river_cottage";
+        check(propertySession.execute(upgradeGym).success, "home training room upgrades");
+        check(propertySession.state().ownedProperties["green_river_cottage"]
+                    .facilityGrade("training_room") == 2,
+            "home training room grade rises");
+        const auto upgradedInfo = propertySession.trainingFacilityInfo("physical_training",
+            "green_river_cottage", "green_river_town");
+        check(upgradedInfo.xpMultiplier > homeInfo.xpMultiplier,
+            "a higher facility grade boosts training XP further");
+        {
+            TempDir gymDir("terra_gym");
+            propertySession.setSavePath((gymDir.path / "save.json").string());
+            std::string gymSaveMessage;
+            check(propertySession.save(gymSaveMessage), "home gym state saves");
+            terra::app::GameSession gymLoaded(data, fixture.items, fixture.balance);
+            gymLoaded.setSavePath((gymDir.path / "save.json").string());
+            std::string gymLoadMessage;
+            check(gymLoaded.load(gymLoadMessage) &&
+                    gymLoaded.state().ownedProperties["green_river_cottage"]
+                        .facilityGrade("training_room") == 2,
+                "home gym grade persists across save/load");
+        }
+
+        // Town training facilities charge by the hour and boost gains.
+        propertySession.state().hoursIntoDay = 9.0;
+        propertySession.state().serviceKeeperOverrides.erase(
+            "green_river_town:green_river_arena");
+        for (auto& npc : propertySession.state().world.npcs)
+            if (npc.persistentId == "green_river_trainer") {
+                npc.currentLocationId = npc.workplaceId;
+                npc.workStartHour = 6;
+                npc.workEndHour = 20;
+            }
+        terra::core::Command arenaTraining;
+        arenaTraining.type = terra::core::CommandType::BeginActivity;
+        arenaTraining.activityKind = terra::core::ActivityKind::Activity;
+        arenaTraining.targetId = "physical_training";
+        arenaTraining.buildingId = "green_river_arena";
+        arenaTraining.locationId = "green_river_town";
+        arenaTraining.amount = 1.0;
+        const auto arenaTrainingResult = propertySession.execute(arenaTraining);
+        check(arenaTrainingResult.success,
+            "arena physical training starts: " + arenaTrainingResult.message);
+        check(propertySession.state().activity.trainingCostPerHour >= 2,
+            "arena training charges an hourly fee");
+        check(propertySession.state().activity.trainingXpMultiplier > 1.0,
+            "arena training grants a facility XP bonus");
+        terra::core::Command stopArenaTraining;
+        stopArenaTraining.type = terra::core::CommandType::StopActivity;
+        propertySession.execute(stopArenaTraining);
+
+        // Wilds training and town/wilds location exclusivity.
+        terra::app::GameSession wildSession(data, fixture.items, fixture.balance);
+        wildSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 7331));
+        wildSession.state().currentLocationId = "green_river_forest";
+        terra::core::Command enterFromWilds;
+        enterFromWilds.type = terra::core::CommandType::EnterBuilding;
+        enterFromWilds.targetId = "green_river_arena";
+        check(!wildSession.execute(enterFromWilds).success,
+            "cannot enter a town building while in the wilds");
+        terra::core::Command walkFromWilds;
+        walkFromWilds.type = terra::core::CommandType::WalkInTown;
+        walkFromWilds.gridX = 2;
+        walkFromWilds.gridY = 2;
+        check(!wildSession.execute(walkFromWilds).success,
+            "cannot walk town streets while in the wilds");
+        terra::core::Command wildTraining;
+        wildTraining.type = terra::core::CommandType::BeginActivity;
+        wildTraining.activityKind = terra::core::ActivityKind::Activity;
+        wildTraining.targetId = "physical_training";
+        wildTraining.locationId = "green_river_forest";
+        wildTraining.amount = 2.0;
+        check(wildSession.execute(wildTraining).success, "wilds physical training starts");
+        check(wildSession.state().activity.trainingCostPerHour == 0 &&
+                wildTraining.amount == 2.0,
+            "wilds training is free");
+        terra::core::Command stopWildTraining;
+        stopWildTraining.type = terra::core::CommandType::StopActivity;
+        wildSession.execute(stopWildTraining);
+        wildSession.state().currentLocationId.clear();
+        auto& wildSpace = terra::systems::TownMapEngine::space(wildSession.state(),
+            "green_river_town");
+        wildSpace.currentBuildingId = "green_river_arena";
+        terra::core::Command leaveForWilds;
+        leaveForWilds.type = terra::core::CommandType::TravelToLocation;
+        leaveForWilds.targetId = "green_river_forest";
+        check(!wildSession.execute(leaveForWilds).success,
+            "cannot leave for the wilds while inside a building");
+        wildSpace.currentBuildingId.clear();
+        wildSpace.currentRoomId.clear();
+        check(wildSession.execute(leaveForWilds).success,
+            "travel to the wilds succeeds from the town streets");
+        check(wildSession.state().currentLocationId == "green_river_forest" &&
+                wildSpace.currentBuildingId.empty(),
+            "wilds travel leaves town interiors behind");
 
         // Checkpoints, hardcore death, save slots, and old-age death.
         terra::app::GameSession checkpointSession(data, fixture.items, fixture.balance);

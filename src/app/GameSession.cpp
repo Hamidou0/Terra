@@ -1214,6 +1214,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Stop the current activity before starting another.";
                 return result;
             }
+            if (!command.buildingId.empty() &&
+                state_.ownedProperties.contains(command.buildingId) &&
+                !state_.currentLocationId.empty()) {
+                result.message = "Return to town before using your property.";
+                return result;
+            }
             const int hours = static_cast<int>(std::floor(command.amount));
             std::string gatherLuckNote;
             if (command.activityKind == core::ActivityKind::Gather) {
@@ -1274,7 +1280,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         return result;
                     }
                 }
-                if (town && !command.buildingId.empty()) {
+                if (town && !command.buildingId.empty() &&
+                    !state_.ownedProperties.contains(command.buildingId)) {
                     std::string availability;
                     if (!townEngine_.serviceAvailable(state_, *town, command.buildingId,
                         availability)) {
@@ -1345,6 +1352,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 trainingCap = cap;
             }
+            TrainingFacilityInfo trainingInfo;
+            if (command.activityKind == core::ActivityKind::Activity) {
+                trainingInfo = trainingFacilityInfo(command.targetId, command.buildingId,
+                    command.locationId);
+                if (trainingInfo.training && trainingInfo.costPerHour > 0 &&
+                    core::purse(character(), trainingInfo.currency) <
+                        trainingInfo.costPerHour) {
+                    result.message = "You cannot afford the " +
+                        std::string(core::currencyName(trainingInfo.currency)) +
+                        " training fee at " + trainingInfo.name + ".";
+                    return result;
+                }
+            }
             std::string activityError;
             if (!activityEngine_.start(state_.activity, character(), command.activityKind,
                 command.targetId, hours, activityError)) {
@@ -1358,6 +1378,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.activity.trainingCap = trainingCap;
             state_.activity.trainingCurrency = trainingCurrency;
             state_.activity.trainingCostPerHour = trainingCostPerHour;
+            if (trainingInfo.training) {
+                state_.activity.trainingCostPerHour = trainingInfo.costPerHour;
+                state_.activity.trainingCurrency = trainingInfo.currency;
+                state_.activity.trainingXpMultiplier = trainingInfo.xpMultiplier;
+            }
             if (command.activityKind == core::ActivityKind::Sleep) {
                 state_.activity.sleepRecoveryMultiplier =
                     balance_.needs.outdoorSleepRecoveryMultiplier;
@@ -1406,6 +1431,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Began " + std::string(core::activityKindId(command.activityKind)) +
                 " for " + std::to_string(hours) + " hours." + gatherLuckNote;
+            if (trainingInfo.training) {
+                result.message += " Training at " + trainingInfo.name + " (x" +
+                    std::to_string(trainingInfo.xpMultiplier).substr(0, 4) + " XP";
+                if (trainingInfo.costPerHour > 0)
+                    result.message += ", " + std::to_string(trainingInfo.costPerHour) + " " +
+                        core::currencyName(trainingInfo.currency) + "/h";
+                result.message += ").";
+            }
             recordEvent(core::DomainEventType::Training, result.message);
             return result;
         }
@@ -1430,6 +1463,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 balance_.activity.interruptionChancePerHour *
                     utilityEngine_.interruptionFactor(character()),
                 0.0, 1.0);
+            const auto* trainingActivity = activityDefinition(activityTargetId);
+            const bool trainingFeeApplies = state_.activity.trainingCostPerHour > 0 &&
+                (activityKind == core::ActivityKind::CombatStyleTraining ||
+                 (activityKind == core::ActivityKind::Activity &&
+                  trainingActivity != nullptr &&
+                  trainingActivity->category == "training"));
             constexpr double kTick = 1.0 / 6.0;
             double simulated = 0.0;
             while (state_.activity.active && simulated < toSimulate - 1.0e-9) {
@@ -1475,20 +1514,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 const core::CurrencyAmount trainingFee{state_.activity.trainingCostPerHour,
                     state_.activity.trainingCurrency};
-                if (state_.activity.kind == core::ActivityKind::CombatStyleTraining &&
-                    trainingFee.amount > 0) {
+                if (trainingFeeApplies && trainingFee.amount > 0) {
                     if (!core::pay(character(), trainingFee)) {
                         state_.activity.active = false;
                         result.message = "Training stopped: not enough " +
-                            std::string(core::currencyName(trainingFee.currency)) + ".";
+                            std::string(core::currencyName(trainingFee.currency)) +
+                            " for the training fee.";
                         return result;
                     }
                 }
                 const auto step = activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity(),
                         currentElementalFactor());
                 if (!step.success) {
-                    if (state_.activity.kind == core::ActivityKind::CombatStyleTraining &&
-                        trainingFee.amount > 0)
+                    if (trainingFeeApplies && trainingFee.amount > 0)
                         core::credit(character(), trainingFee);
                     result.message = "Activity stopped: " + step.message;
                     state_.activity.active = false;
@@ -4116,6 +4154,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already on the road. Arrive, turn back, or camp here.";
                 return result;
             }
+            if (!townSpace().currentBuildingId.empty()) {
+                result.message = "Leave the building before setting out for the wilds.";
+                return result;
+            }
             const auto* location = data_.location(command.targetId);
             if (!location || location->townId != state_.currentTownId) {
                 result.message = "That location is not around this town.";
@@ -4128,6 +4170,15 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             discardLootOnTravel();
             const auto* previousLocation = state_.currentLocationId.empty()
                 ? nullptr : data_.location(state_.currentLocationId);
+            // Walking out of town means leaving any interior behind.
+            {
+                auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+                space.currentBuildingId.clear();
+                space.currentRoomId.clear();
+                space.trespass = false;
+                space.trespassBuildingId.clear();
+                space.hidden = false;
+            }
             state_.currentLocationId = location->id;
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int cumulativeMinutes = location->travelMinutes > 0
@@ -4238,6 +4289,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Stop the current activity before using the formation.";
                 return result;
             }
+            if (!state_.currentLocationId.empty() ||
+                !townSpace().currentBuildingId.empty()) {
+                result.message = "Return to the town streets before using the formation.";
+                return result;
+            }
             const auto* origin = townEngine_.town(state_.currentTownId);
             const auto* destination = townEngine_.town(command.locationId);
             if (!origin || !destination || !origin->hasFormation ||
@@ -4314,6 +4370,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             if (state_.transit.active) {
                 result.message = "You are already on the road. Arrive, turn back, or camp here.";
+                return result;
+            }
+            if (!townSpace().currentBuildingId.empty()) {
+                result.message = "Leave the building before setting out for another town.";
                 return result;
             }
             if (!townEngine_.town(command.locationId)) {
@@ -4714,6 +4774,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Tend a garden at a property you hold.";
                 return result;
             }
+            if (!state_.currentLocationId.empty()) {
+                result.message = "Return to town to tend your garden.";
+                return result;
+            }
             if (!definition->garden) {
                 result.message = definition->name + " has no garden.";
                 return result;
@@ -4772,6 +4836,66 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Construction started: " + facility->name + " ready on day " +
                 std::to_string(readyDay) + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::UpgradeFacility: {
+            const auto* facility = data_.facility(command.targetId);
+            if (!facility) {
+                result.message = "Unknown facility.";
+                return result;
+            }
+            core::OwnedPropertyState* owned = nullptr;
+            std::string propertyId = command.actorId;
+            if (!propertyId.empty()) {
+                const auto it = state_.ownedProperties.find(propertyId);
+                if (it != state_.ownedProperties.end()) owned = &it->second;
+            } else {
+                for (auto& [id, candidate] : state_.ownedProperties) {
+                    if (candidate.hasFacility(facility->id)) {
+                        propertyId = id;
+                        owned = &candidate;
+                        break;
+                    }
+                }
+            }
+            if (owned == nullptr) {
+                result.message = "Build " + facility->name + " on a property you own first.";
+                return result;
+            }
+            auto built = std::find_if(owned->facilities.begin(), owned->facilities.end(),
+                [&facility](const core::OwnedFacilityState& entry) {
+                    return entry.facilityId == facility->id;
+                });
+            if (built == owned->facilities.end()) {
+                result.message = facility->name + " is not built there.";
+                return result;
+            }
+            if (state_.world.day < built->readyDay) {
+                result.message = facility->name + " is still under construction.";
+                return result;
+            }
+            if (built->grade >= facility->maxGrade) {
+                result.message = facility->name + " is already at its highest grade.";
+                return result;
+            }
+            const int nextGrade = built->grade + 1;
+            const int price = std::max(facility->upgradePrice,
+                facility->upgradePrice * built->grade);
+            if (!core::pay(character(), {price, facility->upgradeCurrency})) {
+                result.message = "You cannot afford the " + facility->name + " upgrade (" +
+                    std::to_string(price) + " " +
+                    core::currencyName(facility->upgradeCurrency) + ").";
+                return result;
+            }
+            built->grade = nextGrade;
+            result.success = true;
+            result.message = facility->name + " upgraded to grade " +
+                std::to_string(nextGrade) + "/" + std::to_string(facility->maxGrade) + ".";
+            if (facility->trainingBonusPerGrade > 0.0)
+                result.message += " Training XP now x" +
+                    std::to_string(1.0 + facility->trainingBonusPerGrade * nextGrade).substr(0, 4) +
+                    ".";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -5120,6 +5244,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are not in a town.";
                 return result;
             }
+            if (!state_.currentLocationId.empty()) {
+                result.message = "You are in the wilds, not on the town streets.";
+                return result;
+            }
             if (state_.activity.active) {
                 if (state_.activity.kind == core::ActivityKind::Sleep) {
                     result.message = "You are asleep. Wake up before walking.";
@@ -5161,6 +5289,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const auto* town = townEngine_.town(state_.currentTownId);
             if (!town) {
                 result.message = "You are not in a town.";
+                return result;
+            }
+            if (!state_.currentLocationId.empty()) {
+                result.message = "You are in the wilds. Return to town before entering buildings.";
                 return result;
             }
             const auto* building = systems::TownMapEngine::building(*town, command.targetId);
@@ -5568,6 +5700,25 @@ bool GameSession::isActivityOfferedAt(const std::string& activityId,
             if (std::find(location->activities.begin(), location->activities.end(),
                     activityId) != location->activities.end())
                 return true;
+            // Wilds locations list legacy short names ("train", "meditate").
+            if (activityId == "physical_training" &&
+                std::find(location->activities.begin(), location->activities.end(),
+                    "train") != location->activities.end())
+                return true;
+        }
+        // Bodyweight practice is possible anywhere outdoors.
+        if (activityId == "physical_training" &&
+            locationId == state_.currentLocationId)
+            return true;
+    }
+    if (!buildingId.empty()) {
+        // A ready home training room opens its practice activity.
+        const auto ownedIt = state_.ownedProperties.find(buildingId);
+        if (ownedIt != state_.ownedProperties.end()) {
+            const auto* activity = activityDefinition(activityId);
+            return activity != nullptr && activity->category == "training" &&
+                ownedIt->second.readyFacilityGrade("training_room",
+                    state_.world.day) > 0;
         }
     }
     const auto* town = townEngine_.town(state_.currentTownId);
@@ -9362,6 +9513,77 @@ int GameSession::propertyStorageCapacity(const std::string& propertyId) const {
         ownedIt->second.hasReadyFacility("storage_warehouse", state_.world.day))
         capacity += 120;
     return capacity;
+}
+
+TrainingFacilityInfo GameSession::trainingFacilityInfo(
+        const std::string& activityId, const std::string& buildingId,
+        const std::string& locationId) const {
+    TrainingFacilityInfo info;
+    const auto* activity = activityDefinition(activityId);
+    if (activity == nullptr || activity->category != "training")
+        return info;
+    info.training = true;
+
+    // Home facilities: the training room's grade sets the multiplier and a
+    // small upkeep fee covers chalk, pads, and wear.
+    if (!buildingId.empty()) {
+        const auto ownedIt = state_.ownedProperties.find(buildingId);
+        if (ownedIt != state_.ownedProperties.end()) {
+            for (const auto& facility : ownedIt->second.facilities) {
+                if (state_.world.day < facility.readyDay) continue;
+                const auto* definition = data_.facility(facility.facilityId);
+                if (definition == nullptr || definition->trainingBonusPerGrade <= 0.0)
+                    continue;
+                const auto* property = data_.property(buildingId);
+                const int grade = std::max(1, facility.grade);
+                info.facility = true;
+                info.name = (property ? property->name : std::string{"Home"}) + " - " +
+                    definition->name;
+                info.costPerHour = definition->trainingCostPerHour;
+                info.currency = definition->currency;
+                info.xpMultiplier = 1.0 + definition->trainingBonusPerGrade * grade;
+                return info;
+            }
+            info.costPerHour = 0;
+            info.xpMultiplier = 1.0;
+            return info;
+        }
+    }
+
+    // Town training halls charge by the hour and improve with town tier.
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (town != nullptr && !buildingId.empty()) {
+        const auto* building = townEngine_.townBuilding(*town, buildingId);
+        if (building != nullptr) {
+            const auto definition = std::find_if(data_.buildings().begin(),
+                data_.buildings().end(), [&building](const auto& entry) {
+                    return entry.id == building->buildingId;
+                });
+            const bool trainingBuilding = building->serviceType == "training_arena" ||
+                (definition != data_.buildings().end() &&
+                 definition->facilityType == "training");
+            if (trainingBuilding) {
+                int tierIndex = 0;
+                const auto tierIt = std::find_if(data_.townTiers().begin(),
+                    data_.townTiers().end(), [town](const auto& entry) {
+                        return entry.id == town->tierId;
+                    });
+                if (tierIt != data_.townTiers().end())
+                    tierIndex = static_cast<int>(std::distance(
+                        data_.townTiers().begin(), tierIt));
+                info.facility = true;
+                info.name = building->name;
+                info.costPerHour = 2 + tierIndex;
+                info.xpMultiplier = 1.10 + 0.05 * tierIndex;
+                return info;
+            }
+        }
+    }
+
+    // Wilderness and other open ground: free practice at normal rates.
+    info.name = locationId.empty() ? "Open ground" : "Wilderness";
+    info.xpMultiplier = 1.0;
+    return info;
 }
 
 int GameSession::penUsedUnits(const core::OwnedPropertyState& owned) const {

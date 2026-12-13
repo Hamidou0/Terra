@@ -37,6 +37,8 @@ struct ActivityState {
     int trainingCap{0};
     Currency trainingCurrency{Currency::Gold};
     int trainingCostPerHour{0};
+    // Facility/grounds multiplier applied to practice gains for this run.
+    double trainingXpMultiplier{1.0};
     // Work-based jobs use requiredWork/completedWork instead of a fixed shift
     // length. One clock hour contributes the character's job efficiency.
     bool workBased{false};

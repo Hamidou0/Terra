@@ -53,6 +53,17 @@ enum class AppScreen {
     UiGallery
 };
 
+// Resolved training environment for an activity: town arena, home gym, or
+// open wilderness. The fee and XP multiplier are captured when the run starts.
+struct TrainingFacilityInfo {
+    bool training{false};
+    bool facility{false};
+    int costPerHour{0};
+    core::Currency currency{core::Currency::Gold};
+    double xpMultiplier{1.0};
+    std::string name;
+};
+
 struct SparringSetup {
     bool valid{false};
     // True when the bout is a real encounter handed over from the world
@@ -139,6 +150,12 @@ public:
     // Property customization: ready facilities improve the base property.
     double propertyBedQuality(const std::string& propertyId) const;
     int propertyStorageCapacity(const std::string& propertyId) const;
+    // Training venue resolution for the UI and activity start: fee, currency,
+    // XP multiplier, and display name. `buildingId` may be a town building or
+    // an owned property id; `locationId` covers wilderness training.
+    TrainingFacilityInfo trainingFacilityInfo(const std::string& activityId,
+                                             const std::string& buildingId,
+                                             const std::string& locationId = "") const;
     bool hasMount() const;
     double mountTravelFactor() const;
     // Hidden physical work speed: realm power curve divided by the body-time

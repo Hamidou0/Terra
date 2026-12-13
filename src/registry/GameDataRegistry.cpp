@@ -1134,6 +1134,14 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 facility.price = std::max(0, item.value("price", 0));
                 facility.currency = core::currencyFromId(
                     item.value("currency", std::string{"gold"}));
+                facility.maxGrade = std::max(1, item.value("maxGrade", 1));
+                facility.upgradePrice = std::max(0, item.value("upgradePrice", 0));
+                facility.upgradeCurrency = core::currencyFromId(
+                    item.value("upgradeCurrency", std::string{"gold"}));
+                facility.trainingBonusPerGrade =
+                    std::max(0.0, item.value("trainingBonusPerGrade", 0.0));
+                facility.trainingCostPerHour =
+                    std::max(0, item.value("trainingCostPerHour", 0));
                 facilities.push_back(std::move(facility));
             }
         }

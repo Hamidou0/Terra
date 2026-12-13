@@ -34,6 +34,7 @@ enum class CommandType {
     CreateMethod,
     BuyProperty,
     BuildFacility,
+    UpgradeFacility,
     DepositItem,
     WithdrawItem,
     Discover,

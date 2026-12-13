@@ -151,6 +151,20 @@
                            "buildDays":  3,
                            "price":  150,
                            "currency":  "gold"
+                       },
+                       {
+                           "id":  "training_room",
+                           "name":  "Training Room",
+                           "description":  "Weights, a sandbag, and clear floor for forms. Each grade sharpens practice.",
+                           "requiredKind":  "house",
+                           "buildDays":  2,
+                           "price":  120,
+                           "currency":  "gold",
+                           "maxGrade":  3,
+                           "upgradePrice":  90,
+                           "upgradeCurrency":  "gold",
+                           "trainingBonusPerGrade":  0.2,
+                           "trainingCostPerHour":  1
                        }
                    ]
 }
