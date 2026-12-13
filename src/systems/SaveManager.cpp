@@ -621,8 +621,7 @@ void migrateV39ToV40(json& root) {
     if (!root.contains("townTreasury")) root["townTreasury"] = json::object();
 }
 
-void migrateV40ToV41(json& root) {
-    // Farm grids: the old single plot becomes cell (0,0) of a 6x4 farm.
+void migrateV40ToV41(json& root) {    // Farm grids: the old single plot becomes cell (0,0) of a 6x4 farm.
     // Building-specific sizes (Stonebridge 8x5) are applied on first access.
     const long long day = root.contains("world") && root["world"].is_object()
         ? root["world"].value("day", 0LL) : 0LL;
@@ -671,6 +670,22 @@ void migrateV40ToV41(json& root) {
     root.erase("farmPlots");
 }
 
+void migrateV42ToV43(json& root) {
+    // Version 43 adds social affinity, organization project state, and the
+    // tavern rumor board. Parsing supplies defaults for absent fields.
+    if (!root.contains("organizationWorld")) root["organizationWorld"] = json::object();
+    if (root.contains("townPulse") && root.at("townPulse").is_object()) {
+        for (auto& [townId, pulse] : root.at("townPulse").items()) {
+            (void)townId;
+            if (!pulse.is_object()) continue;
+            if (!pulse.contains("rumorBoard")) pulse["rumorBoard"] = json::array();
+            if (!pulse.contains("rumorBoardDay")) pulse["rumorBoardDay"] = -1;
+            if (!pulse.contains("rumorListens")) pulse["rumorListens"] = 0;
+            if (!pulse.contains("rumorRoundsBought")) pulse["rumorRoundsBought"] = 0;
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -715,6 +730,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 39: migrateV39ToV40(root); break;
             case 40: migrateV40ToV41(root); break;
             case 41: break; // v42 adds employment fields with defaults.
+            case 42: migrateV42ToV43(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1340,14 +1356,27 @@ json toJson(const core::SocialProfile& social) {
     json relationships = json::array();
     for (const auto& relationship : social.relationships)
         relationships.push_back({{"otherCharacterId", relationship.otherCharacterId},
-            {"namedState", relationship.namedState}, {"rememberedEvents", relationship.rememberedEvents}});
+            {"namedState", relationship.namedState}, {"rememberedEvents", relationship.rememberedEvents},
+            {"affinity", relationship.affinity}, {"familiarity", relationship.familiarity},
+            {"lastInteractionDay", relationship.lastInteractionDay},
+            {"lastEvent", relationship.lastEvent}});
     json memberships = json::array();
     for (const auto& membership : social.memberships)
         memberships.push_back({{"organizationId", membership.organizationId},
             {"type", static_cast<int>(membership.type)}, {"rankId", membership.rankId},
             {"service", membership.service}, {"reputation", membership.reputation},
             {"contribution", membership.contribution}, {"loyalty", membership.loyalty},
-            {"affiliationConcealed", membership.affiliationConcealed}});
+            {"affiliationConcealed", membership.affiliationConcealed},
+            {"completedTaskIds", membership.completedTaskIds},
+            {"taskCooldownDays", membership.taskCooldownDays},
+            {"promotionTaskIds", membership.promotionTaskIds},
+            {"promotionCompletedTaskIds", membership.promotionCompletedTaskIds},
+            {"rankHistory", membership.rankHistory},
+            {"lastPromotionDay", membership.lastPromotionDay},
+            {"lastTaskDay", membership.lastTaskDay},
+            {"lastStipendDay", membership.lastStipendDay},
+            {"rivalHeat", membership.rivalHeat},
+            {"affiliationExposed", membership.affiliationExposed}});
     return {{"relationships", relationships}, {"memberships", memberships}};
 }
 
@@ -1358,6 +1387,10 @@ core::SocialProfile socialFromJson(const json& source) {
             core::Relationship relationship;
             relationship.otherCharacterId = relationshipJson.value("otherCharacterId", std::string{});
             relationship.namedState = relationshipJson.value("namedState", std::string{"acquaintance"});
+            relationship.affinity = relationshipJson.value("affinity", 0.0);
+            relationship.familiarity = relationshipJson.value("familiarity", 0.0);
+            relationship.lastInteractionDay = relationshipJson.value("lastInteractionDay", -1LL);
+            relationship.lastEvent = relationshipJson.value("lastEvent", std::string{});
             if (relationshipJson.contains("rememberedEvents"))
                 relationship.rememberedEvents = relationshipJson.at("rememberedEvents").get<std::vector<std::string>>();
             social.relationships.push_back(std::move(relationship));
@@ -1374,6 +1407,26 @@ core::SocialProfile socialFromJson(const json& source) {
             membership.contribution = membershipJson.value("contribution", 0.0);
             membership.loyalty = membershipJson.value("loyalty", 0.0);
             membership.affiliationConcealed = membershipJson.value("affiliationConcealed", false);
+            if (membershipJson.contains("completedTaskIds"))
+                membership.completedTaskIds =
+                    membershipJson.at("completedTaskIds").get<std::vector<std::string>>();
+            if (membershipJson.contains("taskCooldownDays"))
+                membership.taskCooldownDays =
+                    membershipJson.at("taskCooldownDays").get<std::unordered_map<std::string, long long>>();
+            if (membershipJson.contains("promotionTaskIds"))
+                membership.promotionTaskIds =
+                    membershipJson.at("promotionTaskIds").get<std::vector<std::string>>();
+            if (membershipJson.contains("promotionCompletedTaskIds"))
+                membership.promotionCompletedTaskIds =
+                    membershipJson.at("promotionCompletedTaskIds").get<std::vector<std::string>>();
+            if (membershipJson.contains("rankHistory"))
+                membership.rankHistory =
+                    membershipJson.at("rankHistory").get<std::vector<std::string>>();
+            membership.lastPromotionDay = membershipJson.value("lastPromotionDay", -1LL);
+            membership.lastTaskDay = membershipJson.value("lastTaskDay", -1LL);
+            membership.lastStipendDay = membershipJson.value("lastStipendDay", -1LL);
+            membership.rivalHeat = membershipJson.value("rivalHeat", 0.0);
+            membership.affiliationExposed = membershipJson.value("affiliationExposed", false);
             social.memberships.push_back(std::move(membership));
         }
     }
@@ -1700,6 +1753,13 @@ json toJson(const core::Npc& npc) {
                 return facts;
             }()},
             {"larder", npc.larder},
+            {"mentorId", npc.mentorId},
+            {"apprenticeIds", npc.apprenticeIds},
+            {"courtshipTargetId", npc.courtshipTargetId},
+            {"npcCourtship", npc.npcCourtship},
+            {"lastSocialDay", npc.lastSocialDay},
+            {"socialVenueId", npc.socialVenueId},
+            {"lastMealDay", npc.lastMealDay},
             {"character", toJson(npc.character)}};
 }
 
@@ -1802,6 +1862,14 @@ core::Npc npcFromJson(const json& source) {
         }
     }
     npc.larder = std::max(0, source.value("larder", 0));
+    npc.mentorId = source.value("mentorId", std::string{});
+    if (source.contains("apprenticeIds"))
+        npc.apprenticeIds = source.at("apprenticeIds").get<std::vector<std::string>>();
+    npc.courtshipTargetId = source.value("courtshipTargetId", std::string{});
+    npc.npcCourtship = std::max(0, source.value("npcCourtship", 0));
+    npc.lastSocialDay = source.value("lastSocialDay", -1LL);
+    npc.socialVenueId = source.value("socialVenueId", std::string{});
+    npc.lastMealDay = source.value("lastMealDay", -1LL);
     if (source.contains("character")) npc.character = characterFromJson(source.at("character"));
     return npc;
 }
@@ -1838,11 +1906,41 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"deerSuppressedUntilDay", pulse.deerSuppressedUntilDay},
                 {"preySuppressedUntilDay", pulse.preySuppressedUntilDay},
                 {"playerBounty", pulse.playerBounty},
-                {"bountyUntilDay", pulse.bountyUntilDay}};
+                {"bountyUntilDay", pulse.bountyUntilDay},
+                {"rumorBoard", [&pulse] {
+                    json cards = json::array();
+                    for (const auto& card : pulse.rumorBoard)
+                        cards.push_back({{"id", card.id}, {"text", card.text},
+                            {"kind", card.kind}, {"targetId", card.targetId}});
+                    return cards;
+                }()},
+                {"rumorBoardDay", pulse.rumorBoardDay},
+                {"rumorListens", pulse.rumorListens},
+                {"rumorRoundsBought", pulse.rumorRoundsBought}};
         }
         json organizationTaskPostings = json::object();
         for (const auto& [orgId, taskIds] : state.organizationTaskPostings)
             organizationTaskPostings[orgId] = taskIds;
+        json organizationWorld = json::object();
+        for (const auto& [orgId, world] : state.organizationWorld) {
+            organizationWorld[orgId] = {
+                {"project", {{"projectId", world.project.projectId},
+                    {"title", world.project.title}, {"kind", world.project.kind},
+                    {"startedDay", world.project.startedDay},
+                    {"expiresDay", world.project.expiresDay},
+                    {"progress", world.project.progress},
+                    {"target", world.project.target},
+                    {"effectMagnitude", world.project.effectMagnitude},
+                    {"effectKind", world.project.effectKind},
+                    {"playerEligible", world.project.playerEligible},
+                    {"outcome", world.project.outcome}}},
+                {"lastProjectDay", world.lastProjectDay},
+                {"influenceByTown", world.influenceByTown},
+                {"patronNpcId", world.patronNpcId},
+                {"internalRivalNpcId", world.internalRivalNpcId},
+                {"publicStanding", world.publicStanding},
+                {"roleHolders", world.roleHolders}};
+        }
         json root = {
             {"schemaVersion", SchemaVersion},
             {"rngState", state.rngState},
@@ -2009,6 +2107,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"organizationTasksPostedDay", state.organizationTasksPostedDay},
             {"npcFavor", state.npcFavor},
             {"organizationRelations", state.organizationRelations},
+            {"organizationWorld", organizationWorld},
             {"exhaustionStrikes", state.exhaustionStrikes},
             {"serviceKeeperOverrides", state.serviceKeeperOverrides},
             {"currentLocationId", state.currentLocationId},
@@ -2383,6 +2482,20 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                     pulseJson.value("deerSuppressedUntilDay", 0LL);
                 pulse.playerBounty = std::max(0, pulseJson.value("playerBounty", 0));
                 pulse.bountyUntilDay = pulseJson.value("bountyUntilDay", 0LL);
+                if (pulseJson.contains("rumorBoard") && pulseJson.at("rumorBoard").is_array()) {
+                    for (const auto& cardJson : pulseJson.at("rumorBoard")) {
+                        core::TownPulseState::RumorCard card;
+                        card.id = cardJson.value("id", std::string{});
+                        card.text = cardJson.value("text", std::string{});
+                        card.kind = cardJson.value("kind", std::string{});
+                        card.targetId = cardJson.value("targetId", std::string{});
+                        pulse.rumorBoard.push_back(std::move(card));
+                    }
+                }
+                pulse.rumorBoardDay = pulseJson.value("rumorBoardDay", -1LL);
+                pulse.rumorListens = std::max(0, pulseJson.value("rumorListens", 0));
+                pulse.rumorRoundsBought =
+                    std::max(0, pulseJson.value("rumorRoundsBought", 0));
                 if (pulseJson.contains("preySuppressedUntilDay") &&
                     pulseJson.at("preySuppressedUntilDay").is_object()) {
                     for (const auto& [speciesId, until] :
@@ -2409,6 +2522,40 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             loaded.organizationRelations = root.at("organizationRelations")
                 .get<std::unordered_map<std::string,
                     std::unordered_map<std::string, int>>>();
+        if (root.contains("organizationWorld")) {
+            for (const auto& [orgId, worldJson] : root.at("organizationWorld").items()) {
+                core::OrganizationWorldState world;
+                if (worldJson.contains("project")) {
+                    const auto& projectJson = worldJson.at("project");
+                    world.project.projectId = projectJson.value("projectId", std::string{});
+                    world.project.title = projectJson.value("title", std::string{});
+                    world.project.kind = projectJson.value("kind", std::string{});
+                    world.project.startedDay = projectJson.value("startedDay", 0LL);
+                    world.project.expiresDay = projectJson.value("expiresDay", 0LL);
+                    world.project.progress = projectJson.value("progress", 0.0);
+                    world.project.target = projectJson.value("target", 20.0);
+                    world.project.effectMagnitude =
+                        projectJson.value("effectMagnitude", 1.0);
+                    world.project.effectKind =
+                        projectJson.value("effectKind", std::string{});
+                    world.project.playerEligible =
+                        projectJson.value("playerEligible", true);
+                    world.project.outcome = projectJson.value("outcome", std::string{});
+                }
+                world.lastProjectDay = worldJson.value("lastProjectDay", -1000000LL);
+                if (worldJson.contains("influenceByTown"))
+                    world.influenceByTown = worldJson.at("influenceByTown")
+                        .get<std::unordered_map<std::string, double>>();
+                world.patronNpcId = worldJson.value("patronNpcId", std::string{});
+                world.internalRivalNpcId =
+                    worldJson.value("internalRivalNpcId", std::string{});
+                world.publicStanding = worldJson.value("publicStanding", 50.0);
+                if (worldJson.contains("roleHolders"))
+                    world.roleHolders = worldJson.at("roleHolders")
+                        .get<std::unordered_map<std::string, std::string>>();
+                loaded.organizationWorld[orgId] = std::move(world);
+            }
+        }
         loaded.currentLocationId = root.value("currentLocationId", std::string{});
         if (root.contains("discoveryLastDay"))
             loaded.discoveryLastDay = root.at("discoveryLastDay")

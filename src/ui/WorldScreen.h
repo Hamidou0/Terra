@@ -43,6 +43,12 @@ private:
                      float width, float height);
     void drawInteriorView(app::GameSession& session, const registry::TownDefinition& town,
                           float width, float height);
+    void drawTavernLife(app::GameSession& session, const registry::TownDefinition& town,
+                        const registry::TownBuildingDefinition& building);
+    void drawTavernMealAndLodging(app::GameSession& session,
+                                  const registry::TownDefinition& town,
+                                  const registry::TownBuildingDefinition& building,
+                                  bool serviceOpen);
     void drawBuildingServices(app::GameSession& session,
                               const registry::TownDefinition& town,
                               const registry::TownBuildingDefinition& building);

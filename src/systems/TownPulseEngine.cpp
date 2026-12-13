@@ -219,7 +219,9 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
         else
             npc.goal = "work";
     }
-    // Marriages: unpaired adults wed on a monthly cadence (seeded).
+    // Marriages grow out of the social web (NpcSocialEngine courtship). A
+    // small monthly fallback represents arranged matches when no strong
+    // affinity has formed yet.
     if (day > 0 && day % 30 == 7) {
         for (const auto& town : data_.towns()) {
             std::vector<core::Npc*> singles;

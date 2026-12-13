@@ -120,6 +120,15 @@ struct Npc {
     std::vector<KnownFact> knownFacts;
     // Household food supply bought with wages; eaten before shop shelves.
     int larder{0};
+    // Social web: a mentor, apprentices, and a separate NPC-to-NPC courtship
+    // track (the player's courtship uses the `courtship` field above).
+    std::string mentorId;
+    std::vector<std::string> apprenticeIds;
+    std::string courtshipTargetId;
+    int npcCourtship{0};
+    long long lastSocialDay{-1};
+    std::string socialVenueId;
+    long long lastMealDay{-1};
 };
 
 } // namespace terra::core

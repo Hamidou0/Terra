@@ -1,4 +1,4 @@
-#include "app/GameSession.h"
+﻿#include "app/GameSession.h"
 #include "config/BalanceConfig.h"
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
@@ -23,6 +23,8 @@
 #include "systems/CombatAIEngine.h"
 #include "systems/NeedsEngine.h"
 #include "systems/NpcMindEngine.h"
+#include "systems/NpcSocialEngine.h"
+#include "systems/OrganizationSystem.h"
 #include "systems/PerceptionEngine.h"
 #include "systems/SaveManager.h"
 #include "systems/SocietyEngine.h"
@@ -11552,6 +11554,181 @@ int main() {
                         "auto-entry approached a real street cell");
                 }
             }
+        }
+    }
+
+    {
+        // Organization progression: open and invitation-only application,
+        // task cooldowns, promotion trials, stipends, projects, and save v43.
+        terra::app::GameSession orgSession(data, fixture.items, fixture.balance);
+        orgSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 88001));
+
+        terra::core::Command apply;
+        apply.type = terra::core::CommandType::ApplyOrganization;
+        apply.targetId = "green_river_clan";
+        const auto applied = orgSession.execute(apply);
+        check(applied.success, "open organization accepts an application");
+        check(terra::systems::OrganizationSystem::isMember(orgSession.character(),
+                "green_river_clan"), "organization membership is recorded");
+
+        terra::core::Command exclusive = apply;
+        exclusive.targetId = "ember_forge_guild";
+        check(!orgSession.execute(exclusive).success,
+            "invitation-only organization rejects an unknown applicant");
+        orgSession.state().npcFavor["azure_forgemaster"] = 30;
+        check(orgSession.execute(exclusive).success,
+            "invitation-only organization accepts enough favor");
+
+        terra::core::Command task;
+        task.type = terra::core::CommandType::DoOrganizationTask;
+        task.targetId = "green_river_clan";
+        task.actorId = "irrigation_watch";
+        const auto didTask = orgSession.execute(task);
+        check(didTask.success, "organization task completes");
+        const auto* clanMembership = terra::systems::OrganizationSystem::membership(
+            orgSession.character(), "green_river_clan");
+        check(clanMembership != nullptr && clanMembership->service > 0.0 &&
+                clanMembership->contribution > 0.0,
+            "organization task applies service and contribution");
+        check(!orgSession.execute(task).success,
+            "organization task respects its cooldown");
+
+        auto* promoted = terra::systems::OrganizationSystem::membership(
+            orgSession.character(), "green_river_clan");
+        promoted->contribution = 200.0;
+        promoted->service = 80.0;
+        promoted->reputation = 40.0;
+        promoted->loyalty = 30.0;
+        promoted->promotionTaskIds = {"irrigation_watch", "harvest_guard"};
+        promoted->promotionCompletedTaskIds = {"irrigation_watch", "harvest_guard"};
+        const std::string beforeRank = promoted->rankId;
+        check(terra::systems::OrganizationSystem::refreshRanks(data,
+                orgSession.character(), orgSession.state().world.day),
+            "organization promotion trial promotes the player");
+        check(promoted->rankId != beforeRank, "organization rank changes");
+        orgSession.state().townTreasury["green_river_town"] = 1000;
+        promoted->lastStipendDay = -1;
+        const int goldBefore = orgSession.character().goldCoins;
+        std::string stipendMessage;
+        const int stipend = terra::systems::OrganizationSystem::payDailyStipends(
+            orgSession.state(), data, orgSession.character(),
+            orgSession.state().world.day, stipendMessage);
+        check(stipend > 0 && orgSession.character().goldCoins > goldBefore,
+            "rank stipend pays from the town treasury");
+
+        auto& projectWorld = orgSession.state().organizationWorld["azure_cloud_sect"];
+        projectWorld.project.projectId = "test_project";
+        projectWorld.project.title = "Test Project";
+        projectWorld.project.kind = "service";
+        projectWorld.project.effectKind = "recruit";
+        projectWorld.project.effectMagnitude = 1.0;
+        projectWorld.project.target = 1.0;
+        projectWorld.project.progress = 2.0;
+        projectWorld.project.outcome = "pending";
+        projectWorld.project.expiresDay = orgSession.state().world.day + 10;
+        terra::core::SeededRng projectRng;
+        projectRng.state = 12345;
+        terra::systems::OrganizationSystem::advanceWeek(orgSession.state(), data,
+            fixture.balance, projectRng);
+        check(projectWorld.project.outcome == "success",
+            "organization project completes and applies its effect");
+
+        TempDir orgSave("terra_org_save");
+        orgSession.setSavePath((orgSave.path / "org.json").string());
+        std::string saveError;
+        check(orgSession.save(saveError), "v43 organization save succeeds");
+        terra::app::GameSession orgLoaded(data, fixture.items, fixture.balance);
+        orgLoaded.setSavePath(orgSession.savePath());
+        std::string loadError;
+        check(orgLoaded.load(loadError), "v43 organization save loads");
+        check(terra::systems::OrganizationSystem::isMember(orgLoaded.character(),
+                "green_river_clan"), "organization membership survives save/load");
+        check(orgLoaded.state().organizationWorld.contains("azure_cloud_sect"),
+            "organization project state survives save/load");
+    }
+
+    {
+        // courtship, tavern rumors, and shared meals.
+        terra::core::Character socialCharacter;
+        terra::systems::SocietyEngine::adjustRelationship(socialCharacter.society,
+            "npc_a", 60.0, 20.0, 1, "shared tea");
+        const auto friendIt = std::find_if(socialCharacter.society.relationships.begin(),
+            socialCharacter.society.relationships.end(),
+            [](const auto& relationship) {
+                return relationship.otherCharacterId == "npc_a";
+            });
+        check(friendIt != socialCharacter.society.relationships.end() &&
+                friendIt->namedState == "friend",
+            "relationship affinity creates a friend tie");
+        terra::systems::SocietyEngine::adjustRelationship(socialCharacter.society,
+            "npc_a", -160.0, 10.0, 2, "bitter quarrel");
+        check(friendIt->namedState == "enemy",
+            "relationship sentiment can fall to enemy");
+
+        terra::app::GameSession socialSession(data, fixture.items, fixture.balance);
+        socialSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 88002));
+        std::vector<terra::core::Npc*> adults;
+        for (auto& npc : socialSession.state().world.npcs) {
+            if (npc.alive && npc.lifeStage != "child" &&
+                npc.settlementId == socialSession.state().currentTownId)
+                adults.push_back(&npc);
+        }
+        check(adults.size() >= 2, "social test finds two adults");
+        if (adults.size() >= 2) {
+            adults[0]->lastSocialDay = -1;
+            adults[1]->lastSocialDay = -1;
+            const auto social = terra::systems::NpcSocialEngine::socialize(
+                socialSession.state(), *adults[0], *adults[1], fixture.balance,
+                socialSession.state().world.day);
+            check(social.occurred, "NPC social encounter occurs");
+            check(!adults[0]->character.society.relationships.empty(),
+                "NPC social encounter records a relationship");
+
+            adults[0]->spouseId.clear();
+            adults[1]->spouseId.clear();
+            terra::systems::SocietyEngine::adjustRelationship(
+                adults[0]->character.society, adults[1]->persistentId,
+                80.0, 40.0, 1, "courted");
+            terra::systems::SocietyEngine::adjustRelationship(
+                adults[1]->character.society, adults[0]->persistentId,
+                80.0, 40.0, 1, "courted");
+            adults[0]->courtshipTargetId = adults[1]->persistentId;
+            adults[0]->npcCourtship = 3;
+            terra::core::SeededRng socialRng;
+            socialRng.state = 67890;
+            terra::systems::NpcSocialEngine::advanceCourtship(
+                socialSession.state(), socialSession.state().world.day, socialRng);
+            check(adults[0]->spouseId == adults[1]->persistentId ||
+                    adults[1]->spouseId == adults[0]->persistentId,
+                "affinity-driven NPC courtship can end in marriage");
+        }
+
+        socialSession.character().goldCoins = 1000;
+        terra::core::Command rumor;
+        rumor.type = terra::core::CommandType::ListenRumors;
+        rumor.amount = 0.0;
+        check(socialSession.execute(rumor).success, "tavern rumor listen succeeds");
+        check(!socialSession.execute(rumor).success,
+            "only one free tavern listen per day");
+        rumor.amount = 1.0;
+        check(socialSession.execute(rumor).success,
+            "buying a round reveals all tavern rumors");
+        check(!socialSession.state().townPulse[socialSession.state().currentTownId]
+                .rumorBoard.empty(), "tavern rumor board has cards");
+
+        const std::string mealNpcId = adults.empty()
+            ? std::string{} : adults[0]->persistentId;
+        if (!mealNpcId.empty()) {
+            terra::core::Command meal;
+            meal.type = terra::core::CommandType::ShareMeal;
+            meal.targetId = mealNpcId;
+            check(socialSession.execute(meal).success, "shared meal succeeds");
+            const auto* mealNpc = socialSession.findNpc(mealNpcId);
+            check(mealNpc != nullptr && mealNpc->lastMealDay ==
+                    socialSession.state().world.day,
+                "shared meal is limited per NPC per day");
         }
     }
 

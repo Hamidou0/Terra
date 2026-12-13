@@ -40,6 +40,44 @@ struct TownPulseState {
     // City-wide order for the player's capture after a witnessed killing.
     int playerBounty{0};
     long long bountyUntilDay{0};
+    // Daily tavern rumor board. Cards are deterministic per town/day.
+    struct RumorCard {
+        std::string id;
+        std::string text;
+        std::string kind;
+        std::string targetId;
+    };
+    std::vector<RumorCard> rumorBoard;
+    long long rumorBoardDay{-1};
+    int rumorListens{0};
+    int rumorRoundsBought{0};
+};
+
+// A weekly organization project. Projects make inter-organization relations
+// causal and give members something to work toward.
+struct OrganizationProjectState {
+    std::string projectId;
+    std::string title;
+    std::string kind;
+    long long startedDay{0};
+    long long expiresDay{0};
+    double progress{0.0};
+    double target{20.0};
+    double effectMagnitude{1.0};
+    std::string effectKind;
+    bool playerEligible{true};
+    std::string outcome; // pending, success, failed
+};
+
+struct OrganizationWorldState {
+    OrganizationProjectState project;
+    long long lastProjectDay{-1000000};
+    std::unordered_map<std::string, double> influenceByTown;
+    std::string patronNpcId;
+    std::string internalRivalNpcId;
+    double publicStanding{50.0};
+    // role id -> NPC persistent id
+    std::unordered_map<std::string, std::string> roleHolders;
 };
 
 // Witnesses scattering from a killing, awaiting pursuit. Caught witnesses can
@@ -350,6 +388,8 @@ struct GameState {
     // Organization relations: orgA -> orgB -> score (-100 rival .. 100 allied).
     std::unordered_map<std::string, std::unordered_map<std::string, int>>
         organizationRelations;
+    // Organization projects, town influence, roles, and internal politics.
+    std::unordered_map<std::string, OrganizationWorldState> organizationWorld;
     // Service succession (Phase M3): "townId:buildingId" -> replacement keeper.
     std::unordered_map<std::string, std::string> serviceKeeperOverrides;
     // Outdoor location id when outside town proper; empty means town center.

@@ -298,6 +298,14 @@ public:
                        std::string& message);
     const SparringSetup& sparringSetup() const { return sparringSetup_; }
     void clearSparringSetup() { sparringSetup_ = SparringSetup{}; }
+    // Organization progression: apply, task completion, and social summaries.
+    bool applyToOrganization(const std::string& organizationId, std::string& message);
+    bool startOrganizationTask(const std::string& organizationId,
+                               const std::string& taskId, std::string& message);
+    std::string npcSocialSummary(const core::Npc& npc) const;
+    // Tavern life: share a meal with a present NPC and read the daily board.
+    bool shareMealWithNpc(const std::string& npcId, std::string& message);
+    bool listenTavernRumors(bool buyRound, std::string& message);
     // Combat choice: an encounter pauses until the player picks manual or auto.
     const PendingBattle& pendingBattle() const { return pendingBattle_; }
     bool hasPendingBattle() const { return pendingBattle_.active; }

@@ -4,6 +4,8 @@
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
 #include "systems/NpcSimulationEngine.h"
+#include "systems/NpcSocialEngine.h"
+#include "systems/OrganizationSystem.h"
 #include "systems/SocietyEngine.h"
 #include "systems/SaveManager.h"
 
@@ -1318,9 +1320,23 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 if (const auto* offer = trainerOffer(command.actorId, command.targetId)) {
                     trainingCurrency = offer->trainingCurrency;
                     trainingCostPerHour = offer->trainingCostPerHour;
+                    double discount = 0.0;
+                    for (const auto& membership : character().society.memberships) {
+                        const auto* organization =
+                            systems::OrganizationSystem::findOrganization(data_,
+                                membership.organizationId);
+                        if (organization == nullptr) continue;
+                        const auto* rank = systems::OrganizationSystem::findRank(
+                            *organization, membership.rankId);
+                        if (rank != nullptr)
+                            discount = std::max(discount, rank->trainingDiscount);
+                    }
+                    if (discount > 0.0 && trainingCostPerHour > 0)
+                        trainingCostPerHour = std::max(1, static_cast<int>(std::ceil(
+                            trainingCostPerHour * (1.0 - std::clamp(discount, 0.0, 0.75)))));
                     if (offer->trainingCostPerHour > 0 &&
                         core::purse(character(), offer->trainingCurrency) <
-                            offer->trainingCostPerHour) {
+                            trainingCostPerHour) {
                         result.message = "Not enough " +
                             std::string(core::currencyName(offer->trainingCurrency)) +
                             " for training.";
@@ -1929,6 +1945,23 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             result.message = "You do not belong to that organization.";
+            return result;
+        }
+        case core::CommandType::ApplyOrganization: {
+            result.success = applyToOrganization(command.targetId, result.message);
+            return result;
+        }
+        case core::CommandType::DoOrganizationTask: {
+            result.success = startOrganizationTask(command.targetId, command.actorId,
+                result.message);
+            return result;
+        }
+        case core::CommandType::ShareMeal: {
+            result.success = shareMealWithNpc(command.targetId, result.message);
+            return result;
+        }
+        case core::CommandType::ListenRumors: {
+            result.success = listenTavernRumors(command.amount > 0.0, result.message);
             return result;
         }
         case core::CommandType::HireNpc: {
@@ -5907,7 +5940,17 @@ void GameSession::updateNpcLocations() {
         const bool working = npc.workStartHour <= npc.workEndHour
             ? hour >= npc.workStartHour && hour < npc.workEndHour
             : hour >= npc.workStartHour || hour < npc.workEndHour;
-        npc.currentLocationId = working ? npc.workplaceId : npc.homeId;
+        if (working) {
+            npc.currentLocationId = npc.workplaceId;
+            continue;
+        }
+        const registry::TownDefinition* town = townEngine_.town(npc.settlementId);
+        if (town != nullptr) {
+            npc.currentLocationId = systems::NpcSocialEngine::leisureVenue(
+                npc, *town, hour, state_.world.day);
+        } else {
+            npc.currentLocationId = npc.homeId;
+        }
     }
 }
 
@@ -6525,6 +6568,15 @@ void GameSession::advanceDay() {
     rollNpcRequests();
     deliverLetters();
     spreadInformation();
+    {
+        std::string stipendMessage;
+        if (systems::OrganizationSystem::payDailyStipends(state_, data_, character(),
+                state_.world.day, stipendMessage) > 0) {
+            recordEvent(core::DomainEventType::Item, stipendMessage);
+            recordChronicle("society", stipendMessage, 0, state_.currentTownId);
+        }
+        systems::OrganizationSystem::refreshRanks(data_, character(), state_.world.day);
+    }
     decayStolenGoods();
     {
         const auto economy = systems::SocietyEngine::advanceEconomy(state_, balance_, data_);
@@ -6535,10 +6587,19 @@ void GameSession::advanceDay() {
         if (state_.world.day % 7 == 0) {
             const int organizationEvents = systems::SocietyEngine::advanceOrganizations(
                 state_, balance_, data_, rng_);
-            if (organizationEvents > 0)
+            const int projectEvents = systems::OrganizationSystem::advanceWeek(
+                state_, data_, balance_, rng_);
+            const int marriages = systems::NpcSocialEngine::advanceCourtship(
+                state_, state_.world.day, rng_);
+            const int mentors = systems::NpcSocialEngine::assignMentors(
+                state_, state_.world.day, rng_);
+            if (organizationEvents + projectEvents + marriages + mentors > 0)
                 recordChronicle("society",
-                    "Organizations stirred: " + std::to_string(organizationEvents) +
-                        " memberships changed.", 0);
+                    "Organizations stirred: " +
+                        std::to_string(organizationEvents + projectEvents) +
+                        " memberships/projects changed, " +
+                        std::to_string(marriages) + " courtships concluded, " +
+                        std::to_string(mentors) + " apprenticeships formed.", 0);
         }
     }
     runPlayerShop();
@@ -7627,32 +7688,14 @@ void GameSession::applyNpcMinds() {
         } else if (intent == "socialize") {
             if (socialEvaluations >= balance_.society.socialEvaluationsPerHour) continue;
             ++socialEvaluations;
-            core::Npc* partner = nullptr;
-            for (auto& other : state_.world.npcs) {
-                if (&other == &npc || !other.alive) continue;
-                if (other.settlementId != npc.settlementId) continue;
-                if (other.lifeStage == "child") continue;
-                if (!npc.spouseId.empty() && other.persistentId == npc.spouseId) {
-                    partner = &other;
-                    break;
-                }
-                if (partner == nullptr) partner = &other;
-            }
+            core::Npc* partner = systems::NpcSocialEngine::choosePartner(
+                state_, npc, state_.world.day);
             if (partner != nullptr) {
-                const std::string stateForPartner =
-                    partner->persistentId == npc.spouseId ? "family" : "friend";
-                systems::SocietyEngine::recordRelationshipEvent(character.society,
-                    partner->persistentId, stateForPartner, "shared time together");
-                systems::SocietyEngine::recordRelationshipEvent(partner->character.society,
-                    npc.persistentId,
-                    npc.persistentId == partner->spouseId ? "family" : "friend",
-                    "shared time together");
-                character.needs.mentalFatigue =
-                    std::min(100.0, character.needs.mentalFatigue + 5.0);
-                // Gossip carries one known fact to the partner.
-                if (const auto* fact = systems::InformationEngine::mostShareable(npc))
-                    systems::InformationEngine::learn(*partner, *fact,
-                        balance_.society.maxKnownFactsPerNpc);
+                const auto result = systems::NpcSocialEngine::socialize(
+                    state_, npc, *partner, balance_, state_.world.day);
+                if (result.notable && npc.settlementId == state_.currentTownId)
+                    recordChronicle("society", result.description, 1,
+                        npc.settlementId);
             }
         }
     }

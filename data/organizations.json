@@ -15,16 +15,27 @@
       "name": "Azure Cloud Sect",
       "type": "sect",
       "description": "A modest mountain sect known for patient Qi refinement and scholarship.",
+      "invitationOnly": false,
+      "headquartersTownId": "azure_cloud_city",
+      "headquartersBuildingId": "azure_mission",
+      "inviteNpcId": "azure_mission_steward",
+      "minimumInviteFavor": 10,
+      "rivalOrganizationIds": ["ember_forge_guild"],
       "ranks": [
-        { "id": "outer_disciple", "name": "Outer Disciple", "minimumContribution": 0 },
-        { "id": "inner_disciple", "name": "Inner Disciple", "minimumContribution": 25 },
-        { "id": "core_disciple", "name": "Core Disciple", "minimumContribution": 100 },
-        { "id": "elder", "name": "Sect Elder", "minimumContribution": 400 }
+        { "id": "outer_disciple", "name": "Outer Disciple", "minimumContribution": 0, "dailyStipend": 0 },
+        { "id": "inner_disciple", "name": "Inner Disciple", "minimumContribution": 25, "minimumService": 10, "minimumReputation": 5, "promotionTaskIds": ["herb_gathering", "patrol"], "dailyStipend": 6, "shopDiscount": 0.05, "trainingDiscount": 0.05, "stockItemIds": ["healing_pill", "spirit_ginseng"] },
+        { "id": "core_disciple", "name": "Core Disciple", "minimumContribution": 100, "minimumService": 35, "minimumReputation": 20, "minimumLoyalty": 15, "promotionTaskIds": ["lecture_attendance", "patrol"], "dailyStipend": 12, "shopDiscount": 0.10, "trainingDiscount": 0.10, "stockItemIds": ["healing_pill", "spirit_ginseng", "travel_ration"] },
+        { "id": "elder", "name": "Sect Elder", "minimumContribution": 400, "minimumService": 120, "minimumReputation": 80, "minimumLoyalty": 60, "dailyStipend": 25, "shopDiscount": 0.15, "trainingDiscount": 0.15, "stockItemIds": ["healing_pill", "spirit_ginseng", "travel_ration"] }
       ],
       "tasks": [
-        { "id": "herb_gathering", "name": "Gather Mountain Herbs", "description": "Collect spirit herbs from the outer slopes.", "service": 2, "reputation": 1, "contribution": 3, "loyalty": 0 },
-        { "id": "patrol", "name": "Patrol the Cloud Steps", "description": "Watch the sect's mountain paths for intruders and beasts.", "service": 4, "reputation": 1, "contribution": 2, "loyalty": 1 },
-        { "id": "lecture_attendance", "name": "Attend the Elder's Lecture", "description": "Study foundational circulation theory.", "service": 1, "reputation": 0, "contribution": 1, "loyalty": 2 }
+        { "id": "herb_gathering", "name": "Gather Mountain Herbs", "description": "Collect spirit herbs from the outer slopes.", "kind": "service", "hours": 4, "requiredRank": 0, "cooldownDays": 1, "activityId": "herb_gathering", "service": 2, "reputation": 1, "contribution": 3, "loyalty": 0 },
+        { "id": "patrol", "name": "Patrol the Cloud Steps", "description": "Watch the sect's mountain paths for intruders and beasts.", "kind": "patrol", "hours": 5, "requiredRank": 0, "cooldownDays": 2, "activityId": "sect_patrol", "service": 4, "reputation": 1, "contribution": 2, "loyalty": 1 },
+        { "id": "lecture_attendance", "name": "Attend the Elder's Lecture", "description": "Study foundational circulation theory.", "kind": "lecture", "hours": 3, "requiredRank": 0, "cooldownDays": 1, "service": 1, "reputation": 0, "contribution": 1, "loyalty": 2 }
+      ],
+      "projects": [
+        { "id": "herb_drive", "name": "Gather a Spring Herb Drive", "description": "Fill the sect's storehouses before the rains.", "kind": "herb", "durationDays": 14, "targetProgress": 24, "npcContribution": 1.0, "playerContribution": 5.0, "effectKind": "stock", "effectMagnitude": 4.0 },
+        { "id": "cloud_patrol", "name": "Clear the Cloud Steps", "description": "Drive beasts and bandits off the mountain roads.", "kind": "patrol", "durationDays": 14, "targetProgress": 20, "npcContribution": 1.0, "playerContribution": 5.0, "effectKind": "patrol", "effectMagnitude": 4.0 },
+        { "id": "recruit_outer", "name": "Open the Outer Gate", "description": "Recruit and test new outer disciples.", "kind": "recruit", "durationDays": 21, "targetProgress": 18, "npcContribution": 0.8, "playerContribution": 4.0, "effectKind": "recruit", "effectMagnitude": 1.0 }
       ]
     },
     {
@@ -32,15 +43,25 @@
       "name": "Ember Forge Guild",
       "type": "guild",
       "description": "A craftsmen's guild controlling forges, ore routes, and magicite trade.",
+      "invitationOnly": true,
+      "headquartersTownId": "azure_cloud_city",
+      "headquartersBuildingId": "azure_spirit_forge",
+      "inviteNpcId": "azure_forgemaster",
+      "minimumInviteFavor": 25,
+      "rivalOrganizationIds": ["azure_cloud_sect"],
       "ranks": [
-        { "id": "attendant", "name": "Forge Attendant", "minimumContribution": 0 },
-        { "id": "journeyman", "name": "Journeyman Smith", "minimumContribution": 30 },
-        { "id": "master_smith", "name": "Master Smith", "minimumContribution": 150 }
+        { "id": "attendant", "name": "Forge Attendant", "minimumContribution": 0, "dailyStipend": 0 },
+        { "id": "journeyman", "name": "Journeyman Smith", "minimumContribution": 30, "minimumService": 12, "minimumReputation": 6, "promotionTaskIds": ["ore_haul", "bellows_work"], "dailyStipend": 7, "shopDiscount": 0.05, "trainingDiscount": 0.05, "stockItemIds": ["travel_ration", "healing_pill"] },
+        { "id": "master_smith", "name": "Master Smith", "minimumContribution": 150, "minimumService": 50, "minimumReputation": 30, "minimumLoyalty": 20, "dailyStipend": 16, "shopDiscount": 0.12, "trainingDiscount": 0.08, "stockItemIds": ["travel_ration", "healing_pill", "spirit_ginseng"] }
       ],
       "tasks": [
-        { "id": "ore_haul", "name": "Haul Ore", "description": "Carry ore from the mine head to the guild forges.", "service": 3, "reputation": 1, "contribution": 2, "loyalty": 0 },
-        { "id": "bellows_work", "name": "Work the Bellows", "description": "Keep the great forge hot through the night.", "service": 4, "reputation": 2, "contribution": 3, "loyalty": 1 },
-        { "id": "rune_cleaning", "name": "Clean Rune Dies", "description": "Maintain the guild's engraving tools.", "service": 1, "reputation": 0, "contribution": 1, "loyalty": 2 }
+        { "id": "ore_haul", "name": "Haul Ore", "description": "Carry ore from the mine head to the guild forges.", "kind": "delivery", "hours": 4, "requiredRank": 0, "cooldownDays": 1, "service": 3, "reputation": 1, "contribution": 2, "loyalty": 0 },
+        { "id": "bellows_work", "name": "Work the Bellows", "description": "Keep the great forge hot through the night.", "kind": "service", "hours": 5, "requiredRank": 0, "cooldownDays": 2, "activityId": "forge_assistant", "service": 4, "reputation": 2, "contribution": 3, "loyalty": 1 },
+        { "id": "rune_cleaning", "name": "Clean Rune Dies", "description": "Maintain the guild's engraving tools.", "kind": "service", "hours": 3, "requiredRank": 0, "cooldownDays": 1, "service": 1, "reputation": 0, "contribution": 1, "loyalty": 2 }
+      ],
+      "projects": [
+        { "id": "ore_run", "name": "Secure the Ore Road", "description": "Guard and clear the guild's ore route.", "kind": "trade", "durationDays": 14, "targetProgress": 22, "npcContribution": 1.0, "playerContribution": 5.0, "effectKind": "stock", "effectMagnitude": 3.0 },
+        { "id": "forge_fair", "name": "Hold the Forge Fair", "description": "A market fair for tools, weapons, and commissions.", "kind": "tournament", "durationDays": 10, "targetProgress": 18, "npcContribution": 1.0, "playerContribution": 5.0, "effectKind": "festival", "effectMagnitude": 2.0 }
       ]
     },
     {
@@ -48,14 +69,24 @@
       "name": "Green River Clan",
       "type": "clan",
       "description": "A river-valley clan that controls farmland, ferries, and irrigation rights.",
+      "invitationOnly": false,
+      "headquartersTownId": "green_river_town",
+      "headquartersBuildingId": "green_river_town_hall",
+      "inviteNpcId": "green_river_steward",
+      "minimumInviteFavor": 5,
+      "rivalOrganizationIds": ["ember_forge_guild"],
       "ranks": [
-        { "id": "retainer", "name": "Clan Retainer", "minimumContribution": 0 },
-        { "id": "steward", "name": "Clan Steward", "minimumContribution": 40 },
-        { "id": "elder", "name": "Clan Elder", "minimumContribution": 160 }
+        { "id": "retainer", "name": "Clan Retainer", "minimumContribution": 0, "dailyStipend": 0 },
+        { "id": "steward", "name": "Clan Steward", "minimumContribution": 40, "minimumService": 15, "minimumReputation": 8, "promotionTaskIds": ["irrigation_watch", "harvest_guard"], "dailyStipend": 7, "shopDiscount": 0.05, "trainingDiscount": 0.05, "stockItemIds": ["travel_ration", "healing_pill"] },
+        { "id": "elder", "name": "Clan Elder", "minimumContribution": 160, "minimumService": 60, "minimumReputation": 35, "minimumLoyalty": 25, "dailyStipend": 18, "shopDiscount": 0.12, "trainingDiscount": 0.08, "stockItemIds": ["travel_ration", "healing_pill", "spirit_ginseng"] }
       ],
       "tasks": [
-        { "id": "irrigation_watch", "name": "Watch the Irrigation Gates", "description": "Prevent water theft and keep the channels clear.", "service": 3, "reputation": 1, "contribution": 2, "loyalty": 1 },
-        { "id": "harvest_guard", "name": "Guard the Harvest", "description": "Protect grain stores from bandits and beasts.", "service": 4, "reputation": 2, "contribution": 3, "loyalty": 0 }
+        { "id": "irrigation_watch", "name": "Watch the Irrigation Gates", "description": "Prevent water theft and keep the channels clear.", "kind": "patrol", "hours": 4, "requiredRank": 0, "cooldownDays": 1, "service": 3, "reputation": 1, "contribution": 2, "loyalty": 1 },
+        { "id": "harvest_guard", "name": "Guard the Harvest", "description": "Protect grain stores from bandits and beasts.", "kind": "combat", "hours": 5, "requiredRank": 0, "cooldownDays": 2, "activityId": "guarding", "service": 4, "reputation": 2, "contribution": 3, "loyalty": 0 }
+      ],
+      "projects": [
+        { "id": "clear_ferry", "name": "Clear the Ferry Route", "description": "Repair the landing and drive off river brigands.", "kind": "patrol", "durationDays": 14, "targetProgress": 20, "npcContribution": 1.0, "playerContribution": 5.0, "effectKind": "patrol", "effectMagnitude": 4.0 },
+        { "id": "irrigation_repair", "name": "Repair the Irrigation Gates", "description": "Rebuild the sluices before the dry season.", "kind": "service", "durationDays": 18, "targetProgress": 24, "npcContribution": 1.0, "playerContribution": 5.0, "effectKind": "stock", "effectMagnitude": 3.0 }
       ]
     }
   ]

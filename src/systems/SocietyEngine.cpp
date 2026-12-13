@@ -1,6 +1,7 @@
 #include "SocietyEngine.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 namespace terra::systems {
@@ -152,14 +153,69 @@ void SocietyEngine::recordRelationshipEvent(terra::core::SocialProfile& profile,
                                              const std::string& characterId,
                                              const std::string& namedState,
                                              const std::string& event) {
+    adjustRelationship(profile, characterId, 0.0, 0.0, -1, event, namedState);
+}
+
+void SocietyEngine::adjustRelationship(terra::core::SocialProfile& profile,
+                                       const std::string& characterId,
+                                       double affinityDelta, double familiarityDelta,
+                                       long long day, const std::string& event,
+                                       const std::string& stateHint) {
     auto found = std::find_if(profile.relationships.begin(), profile.relationships.end(),
-        [&characterId](const auto& relation) { return relation.otherCharacterId == characterId; });
+        [&characterId](const auto& relation) {
+            return relation.otherCharacterId == characterId;
+        });
     if (found == profile.relationships.end()) {
-        profile.relationships.push_back({characterId, namedState, {event}});
-        return;
+        core::Relationship relationship;
+        relationship.otherCharacterId = characterId;
+        profile.relationships.push_back(std::move(relationship));
+        found = profile.relationships.end() - 1;
     }
-    found->namedState = namedState;
-    found->rememberedEvents.push_back(event);
+    found->affinity = std::clamp(found->affinity + affinityDelta, -100.0, 100.0);
+    found->familiarity = std::clamp(found->familiarity + familiarityDelta, 0.0, 100.0);
+    found->lastInteractionDay = day;
+    found->lastEvent = event;
+    if (!event.empty()) {
+        found->rememberedEvents.push_back(event);
+        if (found->rememberedEvents.size() > 8)
+            found->rememberedEvents.erase(found->rememberedEvents.begin());
+    }
+    // Bound the relationship list; keep special ties and the strongest bonds.
+    if (profile.relationships.size() > 64) {
+        auto weakest = profile.relationships.end();
+        for (auto it = profile.relationships.begin(); it != profile.relationships.end(); ++it) {
+            if (it->namedState == "kin" || it->namedState == "family" ||
+                it->namedState == "mentor" || it->namedState == "student" ||
+                it->namedState == "debtor" || it->otherCharacterId == "player")
+                continue;
+            if (weakest == profile.relationships.end() ||
+                std::abs(it->affinity) < std::abs(weakest->affinity))
+                weakest = it;
+        }
+        if (weakest != profile.relationships.end())
+            profile.relationships.erase(weakest);
+    }
+    const auto isTieState = [](const std::string& value) {
+        return value == "acquaintance" || value == "friend" || value == "rival" ||
+            value == "enemy" || value == "kin" || value == "family" ||
+            value == "mentor" || value == "student" || value == "debtor";
+    };
+    const std::string& previous = found->namedState;
+    if (isTieState(stateHint)) {
+        found->namedState = stateHint;
+    } else if (previous == "kin" || previous == "family" ||
+               previous == "mentor" || previous == "student" ||
+               previous == "debtor") {
+        // Family, mentorship, and debt ties persist until an explicit change.
+    } else if (found->affinity <= -60.0) {
+        found->namedState = "enemy";
+    } else if (found->affinity <= -25.0) {
+        found->namedState = "rival";
+    } else if (found->affinity >= 55.0) {
+        found->namedState = "friend";
+    } else {
+        found->namedState = "acquaintance";
+    }
 }
 
 void SocietyEngine::refreshRanks(const registry::GameDataRegistry& data,

@@ -30,6 +30,12 @@ public:
                            const terra::core::OrganizationTaskOutcome& outcome);
     static void recordRelationshipEvent(terra::core::SocialProfile& profile, const std::string& characterId,
                                        const std::string& namedState, const std::string& event);
+    // Adjusts affinity/familiarity and refreshes the derived named state.
+    static void adjustRelationship(terra::core::SocialProfile& profile,
+                                   const std::string& characterId, double affinityDelta,
+                                   double familiarityDelta, long long day,
+                                   const std::string& event,
+                                   const std::string& stateHint = {});
     static bool isAffiliationKnown(const terra::core::OrganizationMembership& membership,
                                    bool witnessed, bool recordFound, double observerDiscover,
                                    double concealmentStrength);

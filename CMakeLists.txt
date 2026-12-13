@@ -57,6 +57,8 @@ add_library(TerraDomain STATIC
     src/systems/NpcMindEngine.cpp
    src/systems/QuestEngine.cpp
     src/systems/LootEngine.cpp
+    src/systems/OrganizationSystem.cpp
+    src/systems/NpcSocialEngine.cpp
 )
 target_include_directories(TerraDomain PUBLIC src)
 target_compile_definitions(TerraDomain PUBLIC
@@ -68,6 +70,8 @@ target_link_libraries(TerraDomain PUBLIC nlohmann_json::nlohmann_json)
 add_executable(TerraRPG
     src/main.cpp
     src/app/GameSession.cpp
+    src/app/GameSessionOrganization.cpp
+    src/app/GameSessionSocial.cpp
     src/ui/Theme.cpp
     src/ui/theme/Fonts.cpp
     src/ui/theme/Assets.cpp
@@ -109,6 +113,8 @@ target_compile_definitions(TerraRPG PRIVATE
 add_executable(TerraTests
     tests/Tests.cpp
     src/app/GameSession.cpp
+    src/app/GameSessionOrganization.cpp
+    src/app/GameSessionSocial.cpp
 )
 target_link_libraries(TerraTests PRIVATE TerraDomain)
 

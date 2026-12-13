@@ -997,80 +997,127 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
 
     const auto perception = session.perception().evaluate(session.character(),
         player_.powerRating, opponent_);
-    auto bar = [](const char* label, double current, double maximum) {
-        ImGui::Text("%s %.1f / %.1f", label, current, maximum);
-        const float fraction = maximum > 0.0 ? static_cast<float>(current / maximum) : 0.0f;
-        ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(-1.0f, 0.0f));
+    const auto compactBar = [](const char* label, double current, double maximum,
+                               const ImVec4& color) {
+        const float fraction = maximum > 0.0
+            ? static_cast<float>(std::clamp(current / maximum, 0.0, 1.0)) : 0.0f;
+        ImGui::TextDisabled("%s %.0f / %.0f", label, current, maximum);
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, color);
+        ImGui::ProgressBar(fraction, ImVec2(-1.0f, 6.0f), "");
+        ImGui::PopStyleColor();
     };
-    if (ImGui::BeginTable("sparring-status", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
+    const auto drawInjured = [](const core::Combatant& fighter, bool hideFull) {
+        std::string text;
+        int shown = 0;
+        for (const auto& [id, health] : fighter.anatomyHealth) {
+            const double maximum = fighter.anatomyMaximumHealth.contains(id)
+                ? std::max(0.001, fighter.anatomyMaximumHealth.at(id)) : 100.0;
+            if (hideFull && health >= maximum) continue;
+            if (health / maximum >= 0.90) continue;
+            if (shown >= 4) break;
+            const auto name = fighter.anatomyNames.find(id);
+            if (!text.empty()) text += " | ";
+            text += (name == fighter.anatomyNames.end() ? id : name->second) + " " +
+                std::to_string(static_cast<int>(std::lround(100.0 * health / maximum))) + "%";
+            ++shown;
+        }
+        if (text.empty()) ImGui::TextDisabled("Anatomy: intact");
+        else ImGui::TextColored(tokens::Warning, "Injured: %s", text.c_str());
+    };
+    if (ImGui::BeginTable("sparring-status", 2,
+            ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted(player_.name.c_str());
-        bar("Physical", player_.physicalHp, player_.maximumPhysicalHp);
-        bar("Soul", player_.soulHp, player_.maximumSoulHp);
-        ImGui::TextDisabled("Stamina %.1f | Qi %.2f | Momentum %.2f", player_.physicalStamina,
-            player_.sharedCurrentQi ? *player_.sharedCurrentQi : 0.0, player_.momentum);
-        for (const auto& layer : player_.armorLayers)
-            ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
-                layer.maximumDurability);
-        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, tokens::Gold500);
-        if (ImGui::BeginTable("player-anatomy-health", 3, ImGuiTableFlags_SizingStretchSame)) {
-            int partIndex = 0;
-            for (const auto& [id, health] : player_.anatomyHealth) {
-                if (partIndex % 3 == 0) ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                const double maximum = player_.anatomyMaximumHealth.contains(id)
-                    ? std::max(0.001, player_.anatomyMaximumHealth.at(id)) : 100.0;
-                const float fraction = static_cast<float>(std::clamp(health / maximum, 0.0, 1.0));
-                const auto name = player_.anatomyNames.find(id);
-                ImGui::TextDisabled("%s %.0f%%", name == player_.anatomyNames.end()
-                    ? id.c_str() : name->second.c_str(), fraction * 100.0);
-                ImGui::ProgressBar(fraction, ImVec2(-1.0f, 8.0f), "");
-                ++partIndex;
+        ImGui::TextColored(tokens::Gold300, "%s", player_.name.c_str());
+        compactBar("Physical", player_.physicalHp, player_.maximumPhysicalHp, tokens::Cinnabar);
+        compactBar("Soul", player_.soulHp, player_.maximumSoulHp, tokens::Gold500);
+        ImGui::TextDisabled("Stamina %.0f | Qi %.1f | Momentum %.1f",
+            player_.physicalStamina, player_.sharedCurrentQi ? *player_.sharedCurrentQi : 0.0,
+            player_.momentum);
+        if (!player_.armorLayers.empty()) {
+            std::string armor;
+            for (const auto& layer : player_.armorLayers) {
+                if (!armor.empty()) armor += " | ";
+                armor += layer.slot + " " + std::to_string(layer.durability) + "/" +
+                    std::to_string(layer.maximumDurability);
             }
-            ImGui::EndTable();
+            ImGui::TextDisabled("Armor: %s", armor.c_str());
         }
-        ImGui::PopStyleColor();
+        drawInjured(player_, false);
+        if (ImGui::TreeNodeEx("Full anatomy##player-anatomy",
+                ImGuiTreeNodeFlags_SpanAvailWidth)) {
+            if (ImGui::BeginTable("player-anatomy-health", 3,
+                    ImGuiTableFlags_SizingStretchSame)) {
+                int partIndex = 0;
+                for (const auto& [id, health] : player_.anatomyHealth) {
+                    if (partIndex % 3 == 0) ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    const double maximum = player_.anatomyMaximumHealth.contains(id)
+                        ? std::max(0.001, player_.anatomyMaximumHealth.at(id)) : 100.0;
+                    const float fraction = static_cast<float>(
+                        std::clamp(health / maximum, 0.0, 1.0));
+                    const auto name = player_.anatomyNames.find(id);
+                    ImGui::TextDisabled("%s %.0f%%", name == player_.anatomyNames.end()
+                        ? id.c_str() : name->second.c_str(), fraction * 100.0);
+                    ImGui::ProgressBar(fraction, ImVec2(-1.0f, 5.0f), "");
+                    ++partIndex;
+                }
+                ImGui::EndTable();
+            }
+            ImGui::TreePop();
+        }
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted(opponent_.name.c_str());
+        ImGui::TextColored(tokens::Cinnabar, "%s", opponent_.name.c_str());
         if (perception.seeEnemyHp) {
-            bar("Physical", opponent_.physicalHp, opponent_.maximumPhysicalHp);
-            bar("Soul", opponent_.soulHp, opponent_.maximumSoulHp);
+            compactBar("Physical", opponent_.physicalHp,
+                opponent_.maximumPhysicalHp, tokens::Cinnabar);
+            compactBar("Soul", opponent_.soulHp,
+                opponent_.maximumSoulHp, tokens::Gold500);
         } else {
             ImGui::TextDisabled("Physical: concealed");
             ImGui::TextDisabled("Soul: concealed");
         }
-        ImGui::TextDisabled("Stamina %.1f | Momentum %.2f", opponent_.physicalStamina,
-            opponent_.momentum);
-        if (perception.seeMagicalDetails)
-            ImGui::TextDisabled("Qi %.2f", opponentQi_);
-        else
-            ImGui::TextDisabled("Qi: concealed");
-        for (const auto& layer : opponent_.armorLayers)
-            ImGui::TextDisabled("Armor %s: %d / %d", layer.slot.c_str(), layer.durability,
-                layer.maximumDurability);
+        ImGui::TextDisabled("Stamina %.0f | Momentum %.1f | Qi %s",
+            opponent_.physicalStamina, opponent_.momentum,
+            perception.seeMagicalDetails ? std::to_string(opponentQi_).c_str() : "concealed");
+        if (!opponent_.armorLayers.empty()) {
+            std::string armor;
+            for (const auto& layer : opponent_.armorLayers) {
+                if (!armor.empty()) armor += " | ";
+                armor += layer.slot + " " + std::to_string(layer.durability) + "/" +
+                    std::to_string(layer.maximumDurability);
+            }
+            ImGui::TextDisabled("Armor: %s", armor.c_str());
+        }
         if (!perception.outclassed) {
-            if (ImGui::BeginTable("opponent-anatomy-health", 3, ImGuiTableFlags_SizingStretchSame)) {
-                int partIndex = 0;
-                for (const auto& [id, health] : opponent_.anatomyHealth) {
-                    const bool internal = opponent_.anatomyInternal.contains(id) &&
-                        opponent_.anatomyInternal.at(id);
-                    if (internal && !perception.seeInternalAnatomy) continue;
-                    if (!internal && !perception.seeExternalAnatomy && health >=
-                        (opponent_.anatomyMaximumHealth.contains(id)
-                            ? opponent_.anatomyMaximumHealth.at(id) : 100.0)) continue;
-                    if (partIndex % 3 == 0) ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    const double maximum = opponent_.anatomyMaximumHealth.contains(id)
-                        ? std::max(0.001, opponent_.anatomyMaximumHealth.at(id)) : 100.0;
-                    const float fraction = static_cast<float>(std::clamp(health / maximum, 0.0, 1.0));
-                    const auto name = opponent_.anatomyNames.find(id);
-                    ImGui::TextDisabled("%s %.0f%%", name == opponent_.anatomyNames.end()
-                        ? id.c_str() : name->second.c_str(), fraction * 100.0);
-                    ImGui::ProgressBar(fraction, ImVec2(-1.0f, 8.0f), "");
-                    ++partIndex;
+            drawInjured(opponent_, true);
+            if (ImGui::TreeNodeEx("Full anatomy##opponent-anatomy",
+                    ImGuiTreeNodeFlags_SpanAvailWidth)) {
+                if (ImGui::BeginTable("opponent-anatomy-health", 3,
+                        ImGuiTableFlags_SizingStretchSame)) {
+                    int partIndex = 0;
+                    for (const auto& [id, health] : opponent_.anatomyHealth) {
+                        const bool internal = opponent_.anatomyInternal.contains(id) &&
+                            opponent_.anatomyInternal.at(id);
+                        if (internal && !perception.seeInternalAnatomy) continue;
+                        if (!internal && !perception.seeExternalAnatomy && health >=
+                            (opponent_.anatomyMaximumHealth.contains(id)
+                                ? opponent_.anatomyMaximumHealth.at(id) : 100.0)) continue;
+                        if (partIndex % 3 == 0) ImGui::TableNextRow();
+                        ImGui::TableNextColumn();
+                        const double maximum = opponent_.anatomyMaximumHealth.contains(id)
+                            ? std::max(0.001, opponent_.anatomyMaximumHealth.at(id)) : 100.0;
+                        const float fraction = static_cast<float>(
+                            std::clamp(health / maximum, 0.0, 1.0));
+                        const auto name = opponent_.anatomyNames.find(id);
+                        ImGui::TextDisabled("%s %.0f%%", name == opponent_.anatomyNames.end()
+                            ? id.c_str() : name->second.c_str(), fraction * 100.0);
+                        ImGui::ProgressBar(fraction, ImVec2(-1.0f, 5.0f), "");
+                        ++partIndex;
+                    }
+                    ImGui::EndTable();
                 }
-                ImGui::EndTable();
+                ImGui::TreePop();
             }
         }
         ImGui::EndTable();
@@ -1273,6 +1320,9 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
     sectionHeader("Combat log");
     ImGui::TextDisabled("(action result | player damage | opponent damage; cleared every two rounds)");
+    const float logHeight = std::max(120.0f, ImGui::GetContentRegionAvail().y - 8.0f);
+    ImGui::BeginChild("##sparring-log-scroll", ImVec2(0.0f, logHeight),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     for (const auto& line : log_) {
         if (line.header) ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
         else if (line.failure) ImGui::TextColored(tokens::Cinnabar, "%s", line.text.c_str());
@@ -1282,6 +1332,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::SetScrollHereY(1.0f);
         scrollLog_ = false;
     }
+    ImGui::EndChild();
     endSplitPaneSecond();
     ImGui::End();
 }

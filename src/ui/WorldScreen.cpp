@@ -7,6 +7,7 @@
 #include "components/Widgets.h"
 #include "theme/Fonts.h"
 #include "theme/Tokens.h"
+#include "systems/OrganizationSystem.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
@@ -983,6 +984,34 @@ void WorldScreen::drawInteriorView(app::GameSession& session,
 
     drawBuildingServices(session, town, *building);
 
+    {
+        ImGui::Separator();
+        sectionHeading("People here");
+        bool any = false;
+        for (const auto& npc : state.world.npcs) {
+            if (!npc.alive || npc.settlementId != town.id ||
+                npc.currentLocationId != building->id) continue;
+            any = true;
+            ImGui::PushID(npc.persistentId.c_str());
+            ImGui::Text("%s", npc.character.name.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("- %s | %s", npc.occupation.c_str(),
+                session.npcPresence(npc).c_str());
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Speak")) {
+                selectedNpcId_ = npc.persistentId;
+                npcDetailOpen_ = true;
+                confirmAttack_ = false;
+                if (conversationNpcId_ != npc.persistentId) {
+                    conversationNpcId_ = npc.persistentId;
+                    conversationLog_.clear();
+                }
+            }
+            ImGui::PopID();
+        }
+        if (!any) ImGui::TextDisabled("No one else is inside right now.");
+    }
+
     if (!interior) {
         ImGui::TextDisabled("This building has no interior configured.");
         if (ImGui::Button("Leave building")) send(core::CommandType::LeaveBuilding, "", "");
@@ -1107,6 +1136,104 @@ void WorldScreen::drawInteriorView(app::GameSession& session,
     endPanel();
 }
 
+void WorldScreen::drawTavernMealAndLodging(app::GameSession& session,
+                                           const registry::TownDefinition& town,
+                                           const registry::TownBuildingDefinition& building,
+                                           bool serviceOpen) {
+    ImGui::TextDisabled("Meal: %.0f %s, hunger -%.0f | Lodging: %.0f %s / %d h",
+        building.mealPrice, core::currencyName(building.mealCurrency),
+        building.mealHungerReduction, building.lodgingPrice,
+        core::currencyName(building.lodgingCurrency), building.lodgingHours);
+    ImGui::BeginDisabled(!serviceOpen);
+    if (ImGui::Button(("Buy meal##" + building.id).c_str())) {
+        core::Command command;
+        command.type = core::CommandType::TavernMeal;
+        command.locationId = town.id;
+        command.buildingId = building.id;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(("Rent room##" + building.id).c_str())) {
+        core::Command command;
+        command.type = core::CommandType::TavernLodge;
+        command.locationId = town.id;
+        command.buildingId = building.id;
+        command.amount = building.lodgingHours;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::EndDisabled();
+    disabledTooltip("This service is unavailable right now.");
+}
+
+void WorldScreen::drawTavernLife(app::GameSession& session,
+                                 const registry::TownDefinition& town,
+                                 const registry::TownBuildingDefinition& building) {
+    auto& state = session.state();
+    auto& pulse = state.townPulse[town.id];
+    sectionHeading("Rumor board");
+    if (pulse.rumorBoardDay != state.world.day || pulse.rumorBoard.empty()) {
+        ImGui::TextDisabled("The board is being rewritten for the day.");
+    }
+    const bool listened = pulse.rumorListens > 0;
+    const bool bought = pulse.rumorRoundsBought > 0;
+    if (bought) {
+        for (const auto& card : pulse.rumorBoard)
+            ImGui::BulletText("%s", card.text.c_str());
+    } else if (listened && !pulse.rumorBoard.empty()) {
+        ImGui::TextWrapped("%s", pulse.rumorBoard.front().text.c_str());
+    } else {
+        ImGui::TextDisabled("Listen to the room or buy a round to hear what is moving.");
+    }
+    ImGui::BeginDisabled(listened);
+    if (ImGui::Button(("Listen for free##" + building.id).c_str())) {
+        core::Command command;
+        command.type = core::CommandType::ListenRumors;
+        command.locationId = town.id;
+        command.buildingId = building.id;
+        command.amount = 0.0;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(bought);
+    if (ImGui::Button(("Buy a round (5 gold)##" + building.id).c_str())) {
+        core::Command command;
+        command.type = core::CommandType::ListenRumors;
+        command.locationId = town.id;
+        command.buildingId = building.id;
+        command.amount = 1.0;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::EndDisabled();
+
+    sectionHeading("Share a meal");
+    bool any = false;
+    for (const auto& npc : state.world.npcs) {
+        if (!npc.alive || npc.lifeStage == "child" ||
+            npc.settlementId != town.id) continue;
+        if (npc.lastMealDay == state.world.day) continue;
+        any = true;
+        ImGui::PushID(npc.persistentId.c_str());
+        ImGui::Text("%s", npc.character.name.c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Share a meal")) {
+            core::Command command;
+            command.type = core::CommandType::ShareMeal;
+            command.targetId = npc.persistentId;
+            command.locationId = town.id;
+            command.buildingId = building.id;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::PopID();
+    }
+    if (!any) ImGui::TextDisabled("No one here is free to share a meal today.");
+
+    sectionHeading("Town crier");
+    const auto digest = session.townDigest(town.id, 3);
+    for (const auto& line : digest)
+        ImGui::BulletText("%s", line.c_str());
+}
+
 void WorldScreen::drawBuildingServices(app::GameSession& session,
                                        const registry::TownDefinition& town,
                                        const registry::TownBuildingDefinition& building) {
@@ -1126,28 +1253,8 @@ void WorldScreen::drawBuildingServices(app::GameSession& session,
     }
     if (building.serviceType == "tavern") {
         sectionHeading("Meal and lodging");
-        ImGui::TextDisabled("Meal: %.0f %s, hunger -%.0f | Lodging: %.0f %s / %d h",
-            building.mealPrice, core::currencyName(building.mealCurrency),
-            building.mealHungerReduction, building.lodgingPrice,
-            core::currencyName(building.lodgingCurrency), building.lodgingHours);
-        ImGui::BeginDisabled(!serviceOpen);
-        if (ImGui::Button(("Buy meal##interior-" + building.id).c_str())) {
-            core::Command command;
-            command.type = core::CommandType::TavernMeal;
-            command.locationId = town.id;
-            command.buildingId = building.id;
-            session.setStatus(session.execute(command).message);
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(("Rent room##interior-" + building.id).c_str())) {
-            core::Command command;
-            command.type = core::CommandType::TavernLodge;
-            command.locationId = town.id;
-            command.buildingId = building.id;
-            command.amount = building.lodgingHours;
-            session.setStatus(session.execute(command).message);
-        }
-        ImGui::EndDisabled();
+        drawTavernMealAndLodging(session, town, building, serviceOpen);
+        drawTavernLife(session, town, building);
     }
     const auto activityIds = session.towns().activityIdsForBuilding(town, building.id);
     if (!activityIds.empty()) {
@@ -1805,32 +1912,8 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     sectionHeader("Services");
 
     if (building->serviceType == "tavern") {
-        ImGui::TextDisabled("Meal: %.0f %s, hunger -%.0f | Lodging: %.0f %s / %d h",
-            building->mealPrice, core::currencyName(building->mealCurrency),
-            building->mealHungerReduction, building->lodgingPrice,
-            core::currencyName(building->lodgingCurrency), building->lodgingHours);
-        ImGui::TextDisabled("Rooms restore full sleep; sleeping outside restores one third.");
-        ImGui::BeginDisabled(!available);
-        if (ImGui::Button(("Buy meal##" + building->id).c_str())) {
-            core::Command command;
-            command.type = core::CommandType::TavernMeal;
-            command.locationId = town.id;
-            command.buildingId = building->id;
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(("Rent room##" + building->id).c_str())) {
-            core::Command command;
-            command.type = core::CommandType::TavernLodge;
-            command.locationId = town.id;
-            command.buildingId = building->id;
-            command.amount = building->lodgingHours;
-            const auto result = session.execute(command);
-            session.setStatus(result.message);
-        }
-        ImGui::EndDisabled();
-        disabledTooltip("This service is unavailable right now.");
+        drawTavernMealAndLodging(session, town, *building, available);
+        drawTavernLife(session, town, *building);
     } else if (building->serviceType == "training_arena") {
         drawTrainingArena(session, screen, town, *building, keeper, available);
     } else if (building->serviceType == "exchange") {
@@ -2212,6 +2295,13 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
         for (auto it = npc->knownFacts.rbegin();
              it != npc->knownFacts.rend() && shown < 3; ++it, ++shown)
             ImGui::BulletText("%s (%.0f%% sure)", it->text.c_str(), it->confidence * 100.0);
+    }
+    {
+        const auto summary = session.npcSocialSummary(*npc);
+        if (!summary.empty()) {
+            ImGui::TextDisabled("Ties:");
+            ImGui::TextWrapped("%s", summary.c_str());
+        }
     }
     for (const auto& rel : npc->character.society.relationships) {
         if (rel.otherCharacterId != "player") continue;
@@ -3904,108 +3994,273 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
             ImGui::PopFont();
             ImGui::TextWrapped("%s", organization.description.c_str());
 
-            sectionHeader("Ranks");
-            if (organization.ranks.empty()) {
-                ImGui::TextDisabled("No ranks defined.");
-            } else if (ImGui::BeginTable("##org-ranks", 2,
-                    ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
-                        ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Rank");
-                ImGui::TableSetupColumn("Minimum contribution",
-                    ImGuiTableColumnFlags_WidthFixed, 160.0f);
-                ImGui::TableHeadersRow();
-                for (const auto& rank : organization.ranks) {
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    ImGui::TextUnformatted(rank.name.c_str());
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%.0f", rank.minimumContribution);
-                }
-                ImGui::EndTable();
-            }
-
-            sectionHeader("Tasks");
-            if (organization.tasks.empty()) {
-                ImGui::TextDisabled("No tasks are posted.");
-            } else if (ImGui::BeginTable("##org-tasks", 4,
-                    ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
-                        ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Task");
-                ImGui::TableSetupColumn("Service", ImGuiTableColumnFlags_WidthFixed, 72.0f);
-                ImGui::TableSetupColumn("Reputation", ImGuiTableColumnFlags_WidthFixed, 80.0f);
-                ImGui::TableSetupColumn("Contribution", ImGuiTableColumnFlags_WidthFixed, 88.0f);
-                ImGui::TableHeadersRow();
-                const auto postings = state.organizationTaskPostings.find(organization.id);
-                for (const auto& task : organization.tasks) {
-                    const bool postedToday = postings != state.organizationTaskPostings.end() &&
-                        std::find(postings->second.begin(), postings->second.end(), task.id) !=
-                            postings->second.end();
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    if (postedToday)
-                        ImGui::TextColored(tokens::Gold500, "%s (today)", task.name.c_str());
-                    else
-                        ImGui::TextUnformatted(task.name.c_str());
-                    if (!task.description.empty())
-                        ImGui::TextDisabled("%s", task.description.c_str());
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%.1f", task.service);
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%.1f", task.reputation);
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%.1f", task.contribution);
-                }
-                ImGui::EndTable();
-            }
-
-            sectionHeader("Membership");
             const auto membership = std::find_if(character.society.memberships.begin(),
                 character.society.memberships.end(),
                 [&organization](const auto& entry) {
                     return entry.organizationId == organization.id;
                 });
-            if (membership != character.society.memberships.end()) {
-                ImGui::TextColored(tokens::Success, "Member | rank %s",
-                    membership->rankId.c_str());
-                ImGui::TextDisabled("Service %.1f | Reputation %.1f | Contribution %.1f | "
-                    "Loyalty %.1f%s",
-                    membership->service, membership->reputation,
-                    membership->contribution, membership->loyalty,
-                    membership->affiliationConcealed ? " | concealed" : "");
-                ImGui::PushID(organization.id.c_str());
-                if (actionButton(membership->affiliationConcealed
-                        ? "Acknowledge openly" : "Conceal affiliation")) {
-                    core::Command command;
-                    command.type = core::CommandType::ToggleAffiliationConcealment;
-                    command.targetId = organization.id;
-                    session.setStatus(session.execute(command).message);
-                }
-                ImGui::PopID();
-            } else {
-                ImGui::TextDisabled("Not a member.");
-            }
+            const bool isMember = membership != character.society.memberships.end();
+            const int currentRank = isMember
+                ? systems::OrganizationSystem::rankIndex(organization, membership->rankId)
+                : -1;
+            const registry::RankDefinition* nextRank = nullptr;
+            if (nextRank == nullptr && currentRank + 1 <
+                    static_cast<int>(organization.ranks.size()))
+                nextRank = &organization.ranks[static_cast<std::size_t>(currentRank + 1)];
+            if (!isMember && !organization.ranks.empty())
+                nextRank = &organization.ranks.front();
 
-            sectionHeader("Relations");
-            bool anyRelation = false;
-            if (const auto relationIt = state.organizationRelations.find(organization.id);
-                relationIt != state.organizationRelations.end()) {
-                for (const auto& other : organizations) {
-                    if (other.id == organization.id) continue;
-                    const auto scoreIt = relationIt->second.find(other.id);
-                    if (scoreIt == relationIt->second.end()) continue;
-                    anyRelation = true;
-                    const int score = scoreIt->second;
-                    const char* standing = score <= -30 ? "rival" :
-                        score < 0 ? "strained" : score < 30 ? "neutral" : "allied";
-                    const ImVec4 color = score <= -30 ? tokens::Cinnabar :
-                        score < 0 ? tokens::Warning :
-                        score < 30 ? tokens::Paper300 : tokens::Success;
-                    ImGui::TextDisabled("%s", other.name.c_str());
-                    ImGui::SameLine();
-                    ImGui::TextColored(color, "%d (%s)", score, standing);
+            if (ImGui::BeginTabBar("##org-tabs")) {
+                if (ImGui::BeginTabItem("Overview")) {
+                    if (isMember) {
+                        const auto* rank = systems::OrganizationSystem::findRank(
+                            organization, membership->rankId);
+                        ImGui::TextColored(tokens::Gold300, "You are a %s.",
+                            rank != nullptr ? rank->name.c_str() : membership->rankId.c_str());
+                        ImGui::TextDisabled("Service %.1f | Reputation %.1f | Contribution %.1f | Loyalty %.1f%s",
+                            membership->service, membership->reputation,
+                            membership->contribution, membership->loyalty,
+                            membership->affiliationConcealed ? " | concealed" : "");
+                        if (membership->rivalHeat > 0.0)
+                            ImGui::TextColored(tokens::Warning, "Rival scrutiny: %.0f%%",
+                                membership->rivalHeat);
+                        if (membership->affiliationExposed)
+                            ImGui::TextColored(tokens::Cinnabar,
+                                "Your affiliation is exposed to rivals.");
+                        if (actionButton(membership->affiliationConcealed
+                                ? "Acknowledge openly" : "Conceal affiliation")) {
+                            core::Command command;
+                            command.type = core::CommandType::ToggleAffiliationConcealment;
+                            command.targetId = organization.id;
+                            session.setStatus(session.execute(command).message);
+                        }
+                    } else {
+                        ImGui::TextDisabled(organization.invitationOnly
+                            ? "Invitation-only. Earn the trust of the named contact."
+                            : "Open to applicants.");
+                        if (!organization.inviteNpcId.empty()) {
+                            const auto* contact = findNpc(state, organization.inviteNpcId);
+                            ImGui::TextDisabled("Contact: %s",
+                                contact ? contact->character.name.c_str()
+                                        : organization.inviteNpcId.c_str());
+                        }
+                        if (actionButton("Apply for membership")) {
+                            core::Command command;
+                            command.type = core::CommandType::ApplyOrganization;
+                            command.targetId = organization.id;
+                            session.setStatus(session.execute(command).message);
+                        }
+                    }
+                    if (nextRank != nullptr) {
+                        ImGui::Separator();
+                        sectionHeader("Next rank");
+                        ImGui::Text("%s", nextRank->name.c_str());
+                        const auto line = [](const char* label, double have, double need) {
+                            const bool ok = have >= need;
+                            ImGui::TextColored(ok ? tokens::Success : tokens::Warning,
+                                "%s %s (%.1f / %.1f)", ok ? "[x]" : "[ ]", label, have, need);
+                        };
+                        if (isMember) {
+                            line("Contribution", membership->contribution,
+                                nextRank->minimumContribution);
+                            line("Service", membership->service, nextRank->minimumService);
+                            line("Reputation", membership->reputation,
+                                nextRank->minimumReputation);
+                            line("Loyalty", membership->loyalty, nextRank->minimumLoyalty);
+                            for (const auto& taskId : nextRank->promotionTaskIds) {
+                                const bool done = std::find(
+                                    membership->promotionCompletedTaskIds.begin(),
+                                    membership->promotionCompletedTaskIds.end(), taskId) !=
+                                    membership->promotionCompletedTaskIds.end();
+                                ImGui::TextColored(done ? tokens::Success : tokens::Warning,
+                                    "%s Trial: %s", done ? "[x]" : "[ ]", taskId.c_str());
+                            }
+                        } else {
+                            ImGui::TextDisabled("Join first to begin the rank track.");
+                        }
+                    }
+                    ImGui::EndTabItem();
                 }
+                if (ImGui::BeginTabItem("Tasks")) {
+                    if (organization.tasks.empty()) {
+                        ImGui::TextDisabled("No tasks are offered.");
+                    } else if (ImGui::BeginTable("##org-tasks", 6,
+                            ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                                ImGuiTableFlags_SizingStretchProp)) {
+                        ImGui::TableSetupColumn("Task");
+                        ImGui::TableSetupColumn("Hours", ImGuiTableColumnFlags_WidthFixed, 48.0f);
+                        ImGui::TableSetupColumn("Service", ImGuiTableColumnFlags_WidthFixed, 64.0f);
+                        ImGui::TableSetupColumn("Rep", ImGuiTableColumnFlags_WidthFixed, 48.0f);
+                        ImGui::TableSetupColumn("Contrib", ImGuiTableColumnFlags_WidthFixed, 64.0f);
+                        ImGui::TableSetupColumn("##start", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+                        ImGui::TableHeadersRow();
+                        for (const auto& task : organization.tasks) {
+                            ImGui::TableNextRow();
+                            ImGui::TableNextColumn();
+                            ImGui::TextUnformatted(task.name.c_str());
+                            if (!task.description.empty())
+                                ImGui::TextDisabled("%s", task.description.c_str());
+                            ImGui::TableNextColumn();
+                            ImGui::Text("%d", task.hours);
+                            ImGui::TableNextColumn();
+                            ImGui::Text("%.1f", task.service);
+                            ImGui::TableNextColumn();
+                            ImGui::Text("%.1f", task.reputation);
+                            ImGui::TableNextColumn();
+                            ImGui::Text("%.1f", task.contribution);
+                            ImGui::TableNextColumn();
+                            std::string reason;
+                            const bool can = isMember &&
+                                systems::OrganizationSystem::canStartTask(state, data,
+                                    character, organization.id, task.id, reason);
+                            ImGui::BeginDisabled(!can);
+                            if (ImGui::SmallButton(("Do##" + task.id).c_str())) {
+                                core::Command command;
+                                command.type = core::CommandType::DoOrganizationTask;
+                                command.targetId = organization.id;
+                                command.actorId = task.id;
+                                session.setStatus(session.execute(command).message);
+                            }
+                            ImGui::EndDisabled();
+                            if (!can && !reason.empty() && ImGui::IsItemHovered())
+                                ImGui::SetTooltip("%s", reason.c_str());
+                        }
+                        ImGui::EndTable();
+                    }
+                    ImGui::EndTabItem();
+                }
+                if (ImGui::BeginTabItem("Promotion")) {
+                    if (organization.ranks.empty()) {
+                        ImGui::TextDisabled("No ranks defined.");
+                    } else {
+                        for (const auto& rank : organization.ranks) {
+                            const bool reached = isMember &&
+                                systems::OrganizationSystem::rankIndex(organization,
+                                    membership->rankId) >=
+                                systems::OrganizationSystem::rankIndex(organization, rank.id);
+                            ImGui::TextColored(reached ? tokens::Success : tokens::Paper300,
+                                "%s %s", reached ? "[x]" : "[ ]", rank.name.c_str());
+                            ImGui::TextDisabled("Contribution %.0f | Service %.0f | Reputation %.0f | Loyalty %.0f",
+                                rank.minimumContribution, rank.minimumService,
+                                rank.minimumReputation, rank.minimumLoyalty);
+                            if (!rank.promotionTaskIds.empty()) {
+                                std::string tasks;
+                                for (const auto& taskId : rank.promotionTaskIds) {
+                                    if (!tasks.empty()) tasks += ", ";
+                                    tasks += taskId;
+                                }
+                                ImGui::TextDisabled("Trial tasks: %s", tasks.c_str());
+                            }
+                        }
+                    }
+                    ImGui::EndTabItem();
+                }
+                if (ImGui::BeginTabItem("Perks")) {
+                    for (const auto& rank : organization.ranks) {
+                        ImGui::TextColored(tokens::Gold300, "%s", rank.name.c_str());
+                        ImGui::TextDisabled("Stipend %d gold/day | Shop discount %.0f%% | Training discount %.0f%%",
+                            rank.dailyStipend, rank.shopDiscount * 100.0,
+                            rank.trainingDiscount * 100.0);
+                        if (!rank.stockItemIds.empty()) {
+                            std::string stock;
+                            for (const auto& itemId : rank.stockItemIds) {
+                                if (!stock.empty()) stock += ", ";
+                                const auto itemIt = session.items().items().find(itemId);
+                                stock += itemIt == session.items().items().end()
+                                    ? itemId : itemIt->second.name;
+                            }
+                            ImGui::TextDisabled("Rank stock: %s", stock.c_str());
+                        }
+                    }
+                    ImGui::EndTabItem();
+                }
+                if (ImGui::BeginTabItem("Projects")) {
+                    const auto worldIt = state.organizationWorld.find(organization.id);
+                    if (worldIt == state.organizationWorld.end()) {
+                        ImGui::TextDisabled("No project has been started yet.");
+                    } else {
+                        const auto& world = worldIt->second;
+                        if (!world.project.projectId.empty()) {
+                            ImGui::TextColored(tokens::Gold300, "%s",
+                                world.project.title.c_str());
+                            ImGui::TextDisabled("Kind: %s | Ends day %lld | %s",
+                                world.project.kind.c_str(), world.project.expiresDay,
+                                world.project.outcome.c_str());
+                            const float fraction = world.project.target <= 0.0 ? 0.0f
+                                : static_cast<float>(world.project.progress /
+                                    world.project.target);
+                            ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f),
+                                ImVec2(-1.0f, 8.0f));
+                            ImGui::TextDisabled("%.1f / %.1f", world.project.progress,
+                                world.project.target);
+                        } else {
+                            ImGui::TextDisabled("No active project.");
+                        }
+                        ImGui::Separator();
+                        sectionHeader("Town influence");
+                        if (world.influenceByTown.empty()) {
+                            ImGui::TextDisabled("No influence recorded.");
+                        } else {
+                            for (const auto& [townId, value] : world.influenceByTown)
+                                ImGui::Text("%s: %.0f", townId.c_str(), value);
+                        }
+                        ImGui::Separator();
+                        sectionHeader("Roles");
+                        if (world.roleHolders.empty()) {
+                            ImGui::TextDisabled("No roles assigned.");
+                        } else {
+                            for (const auto& [role, npcId] : world.roleHolders) {
+                                const auto* npc = findNpc(state, npcId);
+                                ImGui::Text("%s: %s", role.c_str(),
+                                    npc ? npc->character.name.c_str() : npcId.c_str());
+                            }
+                        }
+                        if (!world.patronNpcId.empty()) {
+                            const auto* patron = findNpc(state, world.patronNpcId);
+                            ImGui::TextDisabled("Patron: %s",
+                                patron ? patron->character.name.c_str()
+                                       : world.patronNpcId.c_str());
+                        }
+                        if (!world.internalRivalNpcId.empty()) {
+                            const auto* rival = findNpc(state, world.internalRivalNpcId);
+                            ImGui::TextDisabled("Internal rival: %s",
+                                rival ? rival->character.name.c_str()
+                                      : world.internalRivalNpcId.c_str());
+                        }
+                    }
+                    ImGui::EndTabItem();
+                }
+                if (ImGui::BeginTabItem("Rivals")) {
+                    bool anyRelation = false;
+                    if (const auto relationIt = state.organizationRelations.find(
+                            organization.id);
+                        relationIt != state.organizationRelations.end()) {
+                        for (const auto& other : organizations) {
+                            if (other.id == organization.id) continue;
+                            const auto scoreIt = relationIt->second.find(other.id);
+                            if (scoreIt == relationIt->second.end()) continue;
+                            anyRelation = true;
+                            const int score = scoreIt->second;
+                            const char* standing = score <= -30 ? "rival" :
+                                score < 0 ? "strained" : score < 30 ? "neutral" : "allied";
+                            const ImVec4 color = score <= -30 ? tokens::Cinnabar :
+                                score < 0 ? tokens::Warning :
+                                score < 30 ? tokens::Paper300 : tokens::Success;
+                            ImGui::TextDisabled("%s", other.name.c_str());
+                            ImGui::SameLine();
+                            ImGui::TextColored(color, "%d (%s)", score, standing);
+                        }
+                    }
+                    if (!anyRelation) ImGui::TextDisabled("No recorded relations.");
+                    if (isMember) {
+                        ImGui::Separator();
+                        ImGui::Text("Rival scrutiny: %.0f%%", membership->rivalHeat);
+                        ImGui::TextDisabled("Visible tasks raise scrutiny; concealment slows it.");
+                    }
+                    ImGui::EndTabItem();
+                }
+                ImGui::EndTabBar();
             }
-            if (!anyRelation) ImGui::TextDisabled("No recorded relations.");
         }
         ImGui::EndChild();
         ImGui::EndTable();

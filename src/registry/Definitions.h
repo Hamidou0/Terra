@@ -233,16 +233,48 @@ struct RankDefinition {
     std::string id;
     std::string name;
     double minimumContribution{};
+    double minimumService{};
+    double minimumReputation{};
+    double minimumLoyalty{};
+    // Tasks that must be completed before this rank can be awarded. Empty
+    // means contribution/service/reputation thresholds are enough.
+    std::vector<std::string> promotionTaskIds;
+    // Rank perks.
+    int dailyStipend{0};
+    double shopDiscount{0.0};
+    double trainingDiscount{0.0};
+    std::vector<std::string> stockItemIds;
 };
 
 struct OrganizationTaskDefinition {
     std::string id;
     std::string name;
     std::string description;
+    // service, patrol, lecture, delivery, combat, investigation
+    std::string kind{"service"};
+    int hours{1};
+    int requiredRank{0};
+    int cooldownDays{1};
+    bool promotionOnly{false};
+    std::string activityId;
     double service{};
     double reputation{};
     double contribution{};
     double loyalty{};
+};
+
+struct OrganizationProjectDefinition {
+    std::string id;
+    std::string name;
+    std::string description;
+    // patrol, herb, recruit, trade, tournament, sabotage
+    std::string kind{"service"};
+    int durationDays{14};
+    double targetProgress{20.0};
+    double npcContribution{1.0};
+    double playerContribution{5.0};
+    double effectMagnitude{1.0};
+    std::string effectKind;
 };
 
 struct OrganizationDefinition {
@@ -250,8 +282,15 @@ struct OrganizationDefinition {
     std::string name;
     std::string type;
     std::string description;
+    bool invitationOnly{false};
+    std::string headquartersTownId;
+    std::string headquartersBuildingId;
+    std::string inviteNpcId;
+    double minimumInviteFavor{0.0};
+    std::vector<std::string> rivalOrganizationIds;
     std::vector<RankDefinition> ranks;
     std::vector<OrganizationTaskDefinition> tasks;
+    std::vector<OrganizationProjectDefinition> projects;
 };
 
 struct RelationshipStateDefinition {

@@ -619,6 +619,14 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 requireUnique(rankIds, rank.id, "rank in organization " + organization.id);
                 rank.name = rankItem.at("name").get<std::string>();
                 rank.minimumContribution = rankItem.value("minimumContribution", 0.0);
+                rank.minimumService = rankItem.value("minimumService", 0.0);
+                rank.minimumReputation = rankItem.value("minimumReputation", 0.0);
+                rank.minimumLoyalty = rankItem.value("minimumLoyalty", 0.0);
+                rank.promotionTaskIds = stringArray(rankItem, "promotionTaskIds");
+                rank.dailyStipend = rankItem.value("dailyStipend", 0);
+                rank.shopDiscount = rankItem.value("shopDiscount", 0.0);
+                rank.trainingDiscount = rankItem.value("trainingDiscount", 0.0);
+                rank.stockItemIds = stringArray(rankItem, "stockItemIds");
                 organization.ranks.push_back(std::move(rank));
             }
             std::set<std::string> taskIds;
@@ -628,12 +636,41 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 requireUnique(taskIds, task.id, "task in organization " + organization.id);
                 task.name = taskItem.at("name").get<std::string>();
                 task.description = taskItem.value("description", std::string{});
+                task.kind = taskItem.value("kind", std::string{"service"});
+                task.hours = std::max(1, taskItem.value("hours", 1));
+                task.requiredRank = taskItem.value("requiredRank", 0);
+                task.cooldownDays = std::max(0, taskItem.value("cooldownDays", 1));
+                task.promotionOnly = taskItem.value("promotionOnly", false);
+                task.activityId = taskItem.value("activityId", std::string{});
                 task.service = taskItem.value("service", 0.0);
                 task.reputation = taskItem.value("reputation", 0.0);
                 task.contribution = taskItem.value("contribution", 0.0);
                 task.loyalty = taskItem.value("loyalty", 0.0);
                 organization.tasks.push_back(std::move(task));
             }
+            for (const auto& projectItem : item.value("projects", json::array())) {
+                OrganizationProjectDefinition project;
+                project.id = projectItem.at("id").get<std::string>();
+                project.name = projectItem.at("name").get<std::string>();
+                project.description = projectItem.value("description", std::string{});
+                project.kind = projectItem.value("kind", std::string{"service"});
+                project.durationDays = std::max(1, projectItem.value("durationDays", 14));
+                project.targetProgress = std::max(1.0, projectItem.value("targetProgress", 20.0));
+                project.npcContribution = projectItem.value("npcContribution", 1.0);
+                project.playerContribution = projectItem.value("playerContribution", 5.0);
+                project.effectMagnitude = projectItem.value("effectMagnitude", 1.0);
+                project.effectKind = projectItem.value("effectKind", std::string{});
+                organization.projects.push_back(std::move(project));
+            }
+            organization.invitationOnly = item.value("invitationOnly", false);
+            organization.headquartersTownId = item.value("headquartersTownId", std::string{});
+            organization.headquartersBuildingId =
+                item.value("headquartersBuildingId", std::string{});
+            organization.inviteNpcId = item.value("inviteNpcId", std::string{});
+            organization.minimumInviteFavor =
+                item.value("minimumInviteFavor", 0.0);
+            organization.rivalOrganizationIds =
+                stringArray(item, "rivalOrganizationIds");
             organizations.push_back(std::move(organization));
         }
 
