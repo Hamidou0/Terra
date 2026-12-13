@@ -43,6 +43,11 @@ struct ActivityState {
     double requiredWork{0.0};
     double completedWork{0.0};
     double lastWorkEfficiency{1.0};
+    // Contract shift: fixed clock hours, salary paid at completion/leave.
+    bool contractShift{false};
+    std::string contractJobId;
+    int contractSalary{0};
+    bool contractPaid{false};
     // 1.0 for sheltered rest; the outdoor fraction (one third by default)
     // applies to rough sleep and forced collapse.
     double sleepRecoveryMultiplier{1.0};

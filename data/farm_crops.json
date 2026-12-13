@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "crops": [
+    {
+      "id": "wheat_grain",
+      "name": "Wheat",
+      "seedItemId": "wheat_seeds",
+      "baseGrowDays": 12.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 8.0,
+      "seedReturnChance": 0.30,
+      "harvestFertilityCost": 12.0,
+      "seasonGrowth": [1.10, 0.85, 1.10, 0.45]
+    },
+    {
+      "id": "rice_grain",
+      "name": "Rice",
+      "seedItemId": "rice_seeds",
+      "baseGrowDays": 18.0,
+      "minAmbientQi": 0.0,
+      "baseYield": 10.0,
+      "seedReturnChance": 0.30,
+      "harvestFertilityCost": 15.0,
+      "seasonGrowth": [0.80, 1.15, 0.95, 0.40]
+    },
+    {
+      "id": "spirit_rice",
+      "name": "Spirit Rice",
+      "seedItemId": "spirit_rice_seeds",
+      "baseGrowDays": 30.0,
+      "minAmbientQi": 1.0,
+      "baseYield": 12.0,
+      "seedReturnChance": 0.20,
+      "harvestFertilityCost": 20.0,
+      "seasonGrowth": [0.70, 1.20, 0.85, 0.30]
+    }
+  ]
+}

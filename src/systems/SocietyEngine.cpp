@@ -21,8 +21,10 @@ SocietyEngine::EconomyReport SocietyEngine::advanceEconomy(
         auto& treasury = state.townTreasury[npc.settlementId];
         const bool employed = !npc.workplaceId.empty() && npc.lifeStage != "child";
         if (employed) {
+            const int dailyWage = npc.dailyWage > 0
+                ? npc.dailyWage : balance.society.npcDailyWage;
             const int paid = static_cast<int>(std::min<long long>(
-                balance.society.npcDailyWage, treasury));
+                dailyWage, treasury));
             treasury -= paid;
             npc.character.goldCoins += paid;
             report.wages += paid;

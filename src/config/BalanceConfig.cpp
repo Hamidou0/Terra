@@ -554,6 +554,85 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         if (activity.interruptionChancePerHour < 0.0 || activity.interruptionChancePerHour > 1.0)
             throw std::runtime_error("Invalid activity interruption chance");
 
+        const auto& farmJson = section(root, "farm");
+        farm.plowHours = read(farmJson, "plowHours", farm.plowHours);
+        farm.plantHours = read(farmJson, "plantHours", farm.plantHours);
+        farm.waterHours = read(farmJson, "waterHours", farm.waterHours);
+        farm.fertilizeHours = read(farmJson, "fertilizeHours", farm.fertilizeHours);
+        farm.tendHours = read(farmJson, "tendHours", farm.tendHours);
+        farm.harvestHours = read(farmJson, "harvestHours", farm.harvestHours);
+        farm.clearHours = read(farmJson, "clearHours", farm.clearHours);
+        farm.minimumActionHours = read(farmJson, "minimumActionHours",
+            farm.minimumActionHours);
+        farm.moistureDryPerDay = read(farmJson, "moistureDryPerDay",
+            farm.moistureDryPerDay);
+        farm.rainMoisture = read(farmJson, "rainMoisture", farm.rainMoisture);
+        farm.stormMoisture = read(farmJson, "stormMoisture", farm.stormMoisture);
+        farm.snowMoisture = read(farmJson, "snowMoisture", farm.snowMoisture);
+        farm.moistureGrowthThreshold = read(farmJson, "moistureGrowthThreshold",
+            farm.moistureGrowthThreshold);
+        farm.dryGrowthMultiplier = read(farmJson, "dryGrowthMultiplier",
+            farm.dryGrowthMultiplier);
+        farm.wiltingMoisture = read(farmJson, "wiltingMoisture", farm.wiltingMoisture);
+        farm.neglectDaysToDeath = readInt(farmJson, "neglectDaysToDeath",
+            farm.neglectDaysToDeath);
+        farm.baseFertility = read(farmJson, "baseFertility", farm.baseFertility);
+        farm.fertilityPerAmbient = read(farmJson, "fertilityPerAmbient",
+            farm.fertilityPerAmbient);
+        farm.fertilityJitter = read(farmJson, "fertilityJitter", farm.fertilityJitter);
+        farm.fertilityConsumptionPerDay = read(farmJson, "fertilityConsumptionPerDay",
+            farm.fertilityConsumptionPerDay);
+        farm.fertilizerCap = read(farmJson, "fertilizerCap", farm.fertilizerCap);
+        farm.weedGrowthPerDay = read(farmJson, "weedGrowthPerDay",
+            farm.weedGrowthPerDay);
+        farm.weedWetBonus = read(farmJson, "weedWetBonus", farm.weedWetBonus);
+        farm.weedStormBonus = read(farmJson, "weedStormBonus", farm.weedStormBonus);
+        farm.heavyWeedThreshold = read(farmJson, "heavyWeedThreshold",
+            farm.heavyWeedThreshold);
+        farm.tendWeedReduction = read(farmJson, "tendWeedReduction",
+            farm.tendWeedReduction);
+        farm.tendPestReduction = read(farmJson, "tendPestReduction",
+            farm.tendPestReduction);
+        farm.pestBaseChance = read(farmJson, "pestBaseChance", farm.pestBaseChance);
+        farm.pestWarmWetMultiplier = read(farmJson, "pestWarmWetMultiplier",
+            farm.pestWarmWetMultiplier);
+        farm.pestGrowthPenalty = read(farmJson, "pestGrowthPenalty",
+            farm.pestGrowthPenalty);
+        farm.seedReturnChancePerTend = read(farmJson, "seedReturnChancePerTend",
+            farm.seedReturnChancePerTend);
+        farm.seedReturnChancePerFertility = read(farmJson,
+            "seedReturnChancePerFertility", farm.seedReturnChancePerFertility);
+        farm.yieldTendBonus = read(farmJson, "yieldTendBonus", farm.yieldTendBonus);
+        farm.yieldTendCap = read(farmJson, "yieldTendCap", farm.yieldTendCap);
+        farm.hoeSpeedBonusPerPower = read(farmJson, "hoeSpeedBonusPerPower",
+            farm.hoeSpeedBonusPerPower);
+        farm.hoeFertilityBonusPerPower = read(farmJson, "hoeFertilityBonusPerPower",
+            farm.hoeFertilityBonusPerPower);
+        farm.batchConfirmationHours = read(farmJson, "batchConfirmationHours",
+            farm.batchConfirmationHours);
+        if (farm.plowHours <= 0.0 || farm.plantHours <= 0.0 || farm.waterHours <= 0.0 ||
+            farm.fertilizeHours <= 0.0 || farm.tendHours <= 0.0 ||
+            farm.harvestHours <= 0.0 || farm.clearHours <= 0.0 ||
+            farm.minimumActionHours <= 0.0 || farm.moistureDryPerDay < 0.0 ||
+            farm.rainMoisture < 0.0 || farm.stormMoisture < 0.0 ||
+            farm.snowMoisture < 0.0 || farm.moistureGrowthThreshold < 0.0 ||
+            farm.dryGrowthMultiplier <= 0.0 || farm.wiltingMoisture < 0.0 ||
+            farm.neglectDaysToDeath < 0 || farm.baseFertility < 0.0 ||
+            farm.fertilityPerAmbient < 0.0 || farm.fertilityJitter < 0.0 ||
+            farm.fertilityConsumptionPerDay < 0.0 || farm.fertilizerCap <= 0.0 ||
+            farm.weedGrowthPerDay < 0.0 || farm.weedWetBonus < 0.0 ||
+            farm.weedStormBonus < 0.0 || farm.heavyWeedThreshold < 0.0 ||
+            farm.tendWeedReduction < 0.0 || farm.tendPestReduction < 0.0 ||
+            farm.pestBaseChance < 0.0 || farm.pestBaseChance > 1.0 ||
+            farm.pestWarmWetMultiplier < 0.0 || farm.pestGrowthPenalty < 0.0 ||
+            farm.seedReturnChancePerTend < 0.0 ||
+            farm.seedReturnChancePerFertility < 0.0 ||
+            farm.yieldTendBonus < 0.0 || farm.yieldTendCap < 0.0 ||
+            farm.hoeSpeedBonusPerPower < 0.0 ||
+            farm.hoeFertilityBonusPerPower < 0.0 ||
+            farm.batchConfirmationHours < 0.0)
+            throw std::runtime_error("Invalid farm settings");
+
         const auto& affinityJson = section(root, "affinity");
         affinity.xpBasePerLevel = read(affinityJson, "xpBasePerLevel", affinity.xpBasePerLevel);
         affinity.xpValueScale = read(affinityJson, "xpValueScale", affinity.xpValueScale);
@@ -807,6 +886,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         const auto& townSpaceJson = section(root, "townSpace");
         townSpace.minutesPerCell = readInt(townSpaceJson, "minutesPerCell",
             townSpace.minutesPerCell);
+        townSpace.maxWalkSpeedMultiplier = read(townSpaceJson,
+            "maxWalkSpeedMultiplier", townSpace.maxWalkSpeedMultiplier);
         townSpace.doorForceBase = read(townSpaceJson, "doorForceBase",
             townSpace.doorForceBase);
         townSpace.doorForcePerLock = read(townSpaceJson, "doorForcePerLock",
@@ -854,6 +935,7 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         townSpace.jailDaysPerAlarm = readInt(townSpaceJson, "jailDaysPerAlarm",
             townSpace.jailDaysPerAlarm);
         if (townSpace.minutesPerCell <= 0 ||
+            townSpace.maxWalkSpeedMultiplier < 1.0 ||
             townSpace.detectionIntervalMinutes <= 0 ||
             townSpace.suspicionSuspicious <= 0 ||
             townSpace.suspicionInvestigating <= townSpace.suspicionSuspicious ||

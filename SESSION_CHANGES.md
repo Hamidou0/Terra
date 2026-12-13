@@ -1573,3 +1573,36 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, 5,454 domain checks).
 - `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0; the World screenshot shows the isometric map, a 33-minute route, the tweened player marker, and the selected-building actions.
+
+## 197. Farm grids, physical labor speed, and World scene host
+
+- Farm buildings now own a per-bed grid instead of one plot: 6x4 for Green River/Cloudstep and 8x5 for Stonebridge. Each bed tracks stage, crop, growth, fertility, moisture, weeds, pests, tend count, and neglect.
+- Added data/farm_crops.json and systems::FarmSystem for deterministic daily growth, plow/plant/water/fertilize/tend/harvest/clear actions, batch timing, projected yield, and seed returns.
+- Farm commands now use a single FarmAction command with linear cell indices. Old PlantCrop/TendPlot/HarvestPlot commands are retired.
+- Added systems::physicalLaborSpeed = realmSpeedMultiplier / bodySpeedFactor; physical activities and manual commands use it, while crop growth and harvest yield do not. Town walking uses the same stack capped at 2x.
+- Added physical to ActivityDefinition and updated data/activities.json; ActivityEngine now shares one work-efficiency calculation across start, remaining-hours, and hourly progress.
+- Added the floating ui::FarmPanel overlay, opened from the farm building inspector. It supports per-bed selection, batch actions, seed/fertilizer pickers, time/overextension previews, and confirmation.
+- Added compost, ash fertilizer, and spirit soil; seeded shops stock seeds and fertilizer; seed stack limits raised to 50.
+- Save schema v41 migrates the old single farm plot into cell (0,0), preserving the crop and soil quality; ensureFarm resizes old grids to the building's configured size.
+- World screen now has a scene host (Realm/Town/Wilds/Interior/Transit), a compact HUD, a Ledger/Routes dock, and modal loot. The old tab bodies are reused through the Ledger drawer.
+- Added an isometric RealmMapPanel based on the 25x19 travel graph. It shows all terrain, marks unvisited ground as Unknown, keeps hidden sites hidden, and preserves the existing travel commands.
+- Added systems::WildsMapEngine and ui::WildsMapPanel: deterministic 14x10-20x14 walkable wilds scenes with resource props, hives, entrances, click/WASD movement, and the existing gather/hive/return commands. All other road/waystation/cooking/trap/look-for actions stay available in the Routes drawer.
+- Tests cover physical labor speed, town-walk cap, batch overextension, deterministic farm growth, wilds connectivity, and the v40->v41 farm migration.
+- Active hidden-site exploration now renders under the wilds scene instead of only inside the Routes drawer's hidden-site list; entering a site keeps its room actions in reach.
+- Realm atlas terrain colors resolve from the underlying location kind (forest, fields, riverbank, cliff, spring, road) instead of the generic node type, and selected scenes are highlighted in the toolbar.
+- Projected farm yield is exposed through `GameSession::projectedFarmYield` so the farm overlay and the farm rules share one formula.
+- Tests also check that unvisited atlas nodes are labelled Unknown.
+
+## 198. Building jobs, shops, NPC employment, and map visibility
+
+- Restored work and trade inside building interiors. Entering a store now shows its buy/sell counters; entering any workplace shows its posted jobs. The town list view is a preview that directs the player to enter.
+- Jobs are split into daily labor (one speed-scaled shift per job per day) and open-ended contract positions with fixed shift hours, a salary, and prorated early-leave pay. Contract shift duration ignores the physical labor speed multiplier.
+- Added player employment state and AcceptJob/BeginShift/QuitJob commands. Missed shifts and low standing lead to dismissal; completed shifts pay from the town treasury and raise standing.
+- Added an NPC employment market. Jobless adults apply deterministically, fill contract slots, earn job-specific wages, and can quit and be replaced. Some postings reserve a player slot; others can be filled by NPCs.
+- The Civic Office lists the town's hiring board; actual work is still taken at the source building or location.
+- Town map NPC markers now show names at readable zoom, hover tooltips, and a People Here list. The realm atlas town tooltip reports townsfolk counts.
+- Shop buy/sell panels and tavern/exchange services are available from inside the relevant building.
+- Loot rows now accept a quantity before taking; Take all and Take 1 shortcuts remain.
+- Inventory rows use unique row keys and append an item/instance identifier when display names collide; the inspector shows item and instance IDs.
+- Save schema v42 adds player employment, daily-work markers, and NPC job fields, preserving NPC jobs across load.
+- Tests cover contract shifts and fixed duration, one-shift daily limits, deterministic NPC hiring, wages, and v42 employment round-trips.

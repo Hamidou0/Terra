@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "compost",
+      "name": "Compost",
+      "category": "material",
+      "description": "Rotted plant matter that feeds a tilled bed. +20 fertility.",
+      "stackLimit": 20,
+      "weight": 0.5,
+      "value": 2,
+      "currency": "gold",
+      "tier": 0,
+      "stats": { "fertility": 20 }
+    },
+    {
+      "id": "ash_fertilizer",
+      "name": "Ash Fertilizer",
+      "category": "material",
+      "description": "Mineral-rich ash from a spirit forge. +35 fertility.",
+      "stackLimit": 20,
+      "weight": 0.4,
+      "value": 6,
+      "currency": "gold",
+      "tier": 0,
+      "stats": { "fertility": 35 }
+    },
+    {
+      "id": "spirit_soil",
+      "name": "Spirit Soil",
+      "category": "material",
+      "description": "Qi-soaked loam that rouses even spirit rice. +60 fertility.",
+      "stackLimit": 10,
+      "weight": 0.5,
+      "value": 4,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "stats": { "fertility": 60 }
+    }
+  ]
+}

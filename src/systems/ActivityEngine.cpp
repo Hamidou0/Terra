@@ -17,7 +17,7 @@ ActivityEngine::ActivityEngine(const registry::GameDataRegistry& data,
 
 bool ActivityEngine::start(core::ActivityState& state, const core::Character& character,
                            core::ActivityKind kind, const std::string& targetId, int totalHours,
-                           std::string& error) const {
+                           std::string& error, bool contractShift) const {
     const registry::ActivityDefinition* selectedActivity = nullptr;
     switch (kind) {
     case core::ActivityKind::Meditation:
@@ -90,7 +90,7 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
         error = "Choose an activity.";
         return false;
     }
-    const bool workBased = selectedActivity && selectedActivity->isJob();
+    const bool workBased = selectedActivity && selectedActivity->isJob() && !contractShift;
     if (!workBased && totalHours <= 0) {
         error = "Choose a positive whole-hour duration.";
         return false;
@@ -101,18 +101,17 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
     state.targetId = targetId;
     state.completedHours = 0;
     state.lastMessage = "Activity started.";
-    if (workBased) {
+    if (contractShift) {
+        state.contractShift = true;
+        state.workBased = false;
+        state.totalHours = totalHours;
+    } else if (workBased) {
         state.workBased = true;
         state.requiredWork = std::max(1.0, selectedActivity->baseHours);
-        state.lastWorkEfficiency = jobEfficiency(character, *selectedActivity);
-        double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
-            state.lastWorkEfficiency);
-        // Realm speed shortens gathering shifts only; time-consuming jobs keep
-        // their ordinary duration.
-        if (selectedActivity->gathering)
-            efficiency *= realmSpeedMultiplier(character, data_);
+        const double efficiency = workEfficiency(character, *selectedActivity);
+        state.lastWorkEfficiency = efficiency;
         state.totalHours = std::max(1, static_cast<int>(std::ceil(
-            state.requiredWork / efficiency)));
+            state.requiredWork / std::max(1.0e-9, efficiency))));
     } else {
         state.totalHours = totalHours;
     }
@@ -131,6 +130,14 @@ double ActivityEngine::jobEfficiency(const core::Character& character,
         balance_.activity.jobEfficiencyMaximum);
 }
 
+double ActivityEngine::workEfficiency(const core::Character& character,
+                                      const registry::ActivityDefinition& activity) const {
+    double efficiency = jobEfficiency(character, activity);
+    if (activity.physical)
+        efficiency *= physicalLaborSpeed(character, balance_, data_);
+    return std::max(0.0, efficiency);
+}
+
 int ActivityEngine::remainingHours(const core::Character& character,
                                    const core::ActivityState& state) const {
     if (!state.active) return 0;
@@ -140,10 +147,9 @@ int ActivityEngine::remainingHours(const core::Character& character,
     if (found == data_.activities().end()) return 0;
     const double remainingWork = std::max(0.0, state.requiredWork - state.completedWork);
     if (remainingWork <= 0.0) return 0;
-    double efficiency = std::max(balance_.activity.jobEfficiencyMinimum,
-        jobEfficiency(character, *found));
-    if (found->gathering) efficiency *= realmSpeedMultiplier(character, data_);
-    return std::max(1, static_cast<int>(std::ceil(remainingWork / efficiency)));
+    const double efficiency = workEfficiency(character, *found);
+    return std::max(1, static_cast<int>(std::ceil(
+        remainingWork / std::max(1.0e-9, efficiency))));
 }
 
 ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
@@ -220,11 +226,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         completedActivity = &*found;
         double workHours = 1.0;
         if (state.workBased) {
-            double efficiency = jobEfficiency(character, *found) *
-                bodySpeedFactor(character, balance_);
-            // Only gathering work follows the realm curve.
-            if (found->gathering)
-                efficiency *= realmSpeedMultiplier(character, data_);
+            const double efficiency = workEfficiency(character, *found);
             state.lastWorkEfficiency = efficiency;
             const double remainingWork = std::max(0.0,
                 state.requiredWork - state.completedWork);

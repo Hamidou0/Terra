@@ -81,6 +81,14 @@ struct Npc {
     std::string dialogue;
     int workStartHour{8};
     int workEndHour{20};
+    // Employment market state. Curated named keepers leave jobId empty.
+    std::string jobId;
+    std::string jobType;
+    int dailyWage{0};
+    long long jobHiredDay{0};
+    long long jobLastPaidDay{-1};
+    int jobStanding{50};
+    bool jobSeeking{false};
     std::string currentLocationId;
     std::string lifeStage{"adult"};
     // Family links (Phase F): spouse ("player" for the player character),

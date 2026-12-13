@@ -185,6 +185,18 @@ void drawMapTerrain(ImDrawList* draw, ImVec2 origin, float width, float height) 
 
 } // namespace
 
+WorldScreen::WorldScene WorldScreen::autoScene(
+    const app::GameSession& session) const {
+    if (!session.townSpace().currentBuildingId.empty()) return WorldScene::Interior;
+    if (session.state().transit.active) return WorldScene::Transit;
+    if (!session.state().currentLocationId.empty()) return WorldScene::Wilds;
+    return WorldScene::Town;
+}
+
+void WorldScreen::switchScene(WorldScene scene) {
+    scene_ = scene;
+}
+
 void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     if (!session.hasCharacter()) {
         screen = app::AppScreen::MainMenu;
@@ -192,43 +204,357 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
 
     beginMainScreen("The World");
-    pageHeader("World", "Towns, travel, people, and the wider realm");
-    drawHeader(session, screen);
-    drawLootPanel(session);
+    const WorldScene automatic = autoScene(session);
+    if (automatic != lastAutoScene_) {
+        scene_ = automatic;
+        lastAutoScene_ = automatic;
+    }
+    if (session.state().pendingLoot.active && !lootWasActive_)
+        lootOpen_ = true;
+    lootWasActive_ = session.state().pendingLoot.active;
 
-    if (ImGui::BeginTabBar("world-tabs")) {
-        if (ImGui::BeginTabItem("Town")) {
-            drawTownTab(session, screen);
-            ImGui::EndTabItem();
+    drawHud(session, screen);
+    drawSceneToolbar(session);
+    drawScene(session, screen);
+    ImGui::Separator();
+    drawActiveActivity(session);
+    drawDock(session);
+    drawLedger(session);
+    drawRoutes(session);
+    drawLootModal(session);
+    if (npcDetailOpen_) drawNpcDetail(session);
+    ImGui::End();
+}
+
+void WorldScreen::drawHud(app::GameSession& session, app::AppScreen& screen) {
+    const auto& state = session.state();
+    const auto& character = session.character();
+    const auto* town = session.towns().town(state.currentTownId);
+    const auto* location = session.playerLocation();
+    const double hourValue = std::fmod(state.hoursIntoDay, 24.0);
+    const int hour = static_cast<int>(std::floor(hourValue));
+    const int minute = static_cast<int>((hourValue - hour) * 60.0);
+    static const char* seasons[] = {"Spring", "Summer", "Autumn", "Winter"};
+    const long long dayOfYear = ((state.world.day % 360) + 360) % 360;
+    const int season = static_cast<int>(dayOfYear / 90);
+
+    std::string breadcrumb = "Realm";
+    if (town != nullptr) breadcrumb += " > " + town->name;
+    if (location != nullptr) breadcrumb += " > " + location->name;
+    else if (state.townSpace.contains(state.currentTownId) &&
+             !state.townSpace.at(state.currentTownId).currentBuildingId.empty())
+        breadcrumb += " > Interior";
+    ImGui::TextColored(tokens::Gold500, "%s", breadcrumb.c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("| Day %lld %02d:%02d | %s | %s | Age %d",
+        state.world.day, hour, minute, seasons[season],
+        [&state, &session]() {
+            if (!state.currentLocationId.empty()) {
+                if (const auto* location = session.playerLocation())
+                    return location->kind.c_str();
+            }
+            const auto pulse = state.townPulse.find(state.currentTownId);
+            if (pulse != state.townPulse.end() && !pulse->second.weatherKind.empty())
+                return pulse->second.weatherKind.c_str();
+            return "clear";
+        }(),
+        character.age);
+    ImGui::SameLine();
+    const double ambient = location != nullptr ? location->ambientQi
+        : (town != nullptr ? town->ambientQi : 0.0);
+    ImGui::TextDisabled("| Qi %.2f", ambient);
+    if (session.playerJob().active) {
+        const auto* job = findActivity(session.data(), session.playerJob().jobId);
+        ImGui::SameLine();
+        ImGui::TextDisabled("| Job: %s (%02d:00-%02d:00, standing %d)",
+            job != nullptr ? job->name.c_str() : session.playerJob().jobId.c_str(),
+            session.playerJob().shiftStartHour, session.playerJob().shiftEndHour,
+            session.playerJob().standing);
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Situation##world"))
+        situationOpen_ = true;
+    if (!session.status().empty()) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("| %s", session.status().c_str());
+    }
+    if (session.hasPendingBattle()) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton("A fight is upon you!##world"))
+            situationOpen_ = true;
+    } else if (state.witnessPursuit.active) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Witnesses scattering!##world"))
+            situationOpen_ = true;
+    } else {
+        const auto pulse = state.townPulse.find(state.currentTownId);
+        if (pulse != state.townPulse.end() && pulse->second.playerBounty > 0) {
+            ImGui::SameLine();
+            ImGui::TextColored(tokens::Cinnabar, "Wanted: %d gold",
+                pulse->second.playerBounty);
         }
-        if (ImGui::BeginTabItem("Civic Office")) {
+    }
+
+    if (situationOpen_) {
+        ImGui::OpenPopup("Situation##world");
+        situationOpen_ = false;
+    }
+    if (ImGui::BeginPopup("Situation##world")) {
+        drawHeader(session, screen);
+        ImGui::EndPopup();
+    }
+}
+
+void WorldScreen::drawSceneToolbar(app::GameSession& session) {
+    const auto& state = session.state();
+    const auto sceneButton = [this](const char* label, WorldScene target, bool enabled) {
+        const bool active = scene_ == target;
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button,
+                tokens::withAlpha(tokens::Gold500, 0.32f));
+            ImGui::PushStyleColor(ImGuiCol_Text, tokens::Ink900);
+        }
+        ImGui::BeginDisabled(!enabled);
+        if (ImGui::Button(label)) switchScene(target);
+        ImGui::EndDisabled();
+        if (active) ImGui::PopStyleColor(2);
+    };
+    sceneButton("World##scene", WorldScene::Realm, true);
+    ImGui::SameLine();
+    sceneButton("Town##scene", WorldScene::Town, true);
+    ImGui::SameLine();
+    sceneButton("Wilds##scene", WorldScene::Wilds, !state.currentLocationId.empty());
+    ImGui::SameLine();
+    if (ImGui::Button("Routes##scene")) {
+        routesOpen_ = true;
+        ledgerOpen_ = false;
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("| %s",
+        scene_ == WorldScene::Realm ? "realm atlas"
+        : scene_ == WorldScene::Town ? "town"
+        : scene_ == WorldScene::Wilds ? "wilds"
+        : scene_ == WorldScene::Interior ? "interior" : "road");
+}
+
+void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
+    const ImVec2 available = ImGui::GetContentRegionAvail();
+    const float footer = 92.0f * uiScale();
+    const float height = std::max(240.0f, available.y - footer);
+    switch (scene_) {
+    case WorldScene::Realm:
+        realmMapPanel_.draw(session, available.x, height);
+        break;
+    case WorldScene::Town:
+        drawTownTab(session, screen);
+        break;
+    case WorldScene::Wilds: {
+        const bool exploring = !session.state().activeSiteId.empty();
+        const float mapHeight = exploring ? std::max(260.0f, height * 0.62f) : height;
+        wildsMapPanel_.draw(session, available.x, mapHeight);
+        if (exploring) {
+            ImGui::Separator();
+            drawSiteExploration(session);
+        }
+        break;
+    }
+    case WorldScene::Interior: {
+        const auto* town = session.towns().town(session.state().currentTownId);
+        if (town != nullptr)
+            drawInteriorView(session, *town, available.x, height);
+        else
+            ImGui::TextDisabled("The current town is not configured.");
+        break;
+    }
+    case WorldScene::Transit:
+        drawTransitScene(session);
+        break;
+    }
+}
+
+void WorldScreen::drawDock(app::GameSession& session) {
+    ImGui::Separator();
+    const auto openLedger = [this](int tab) {
+        ledgerTab_ = tab;
+        selectLedgerTab_ = true;
+        ledgerOpen_ = true;
+        routesOpen_ = false;
+    };
+    if (ImGui::Button("Civic")) openLedger(0);
+    ImGui::SameLine();
+    if (ImGui::Button("Journal")) openLedger(1);
+    ImGui::SameLine();
+    if (ImGui::Button("Organizations")) openLedger(2);
+    ImGui::SameLine();
+    const std::string events = session.unreadWorldEvents() > 0
+        ? "Events (" + std::to_string(session.unreadWorldEvents()) + ")"
+        : "Events";
+    if (ImGui::Button(events.c_str())) openLedger(3);
+    ImGui::SameLine();
+    if (ImGui::Button("Directory")) openLedger(4);
+    ImGui::SameLine();
+    const std::string lootLabel = session.state().pendingLoot.active
+        ? "Loot (" + std::to_string(session.state().pendingLoot.entries.size()) + ")"
+        : "Loot";
+    if (ImGui::Button(lootLabel.c_str())) lootOpen_ = true;
+    ImGui::SameLine();
+    if (ImGui::Button("Routes##dock")) {
+        routesOpen_ = true;
+        ledgerOpen_ = false;
+    }
+}
+
+void WorldScreen::drawLedger(app::GameSession& session) {
+    if (!ledgerOpen_) return;
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 560.0f,
+        viewport->WorkPos.y + 80.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(540.0f, viewport->WorkSize.y - 120.0f),
+        ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("Ledger##world", &ledgerOpen_, ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End();
+        return;
+    }
+    const bool focus = selectLedgerTab_;
+    if (ImGui::BeginTabBar("##ledger-tabs")) {
+        if (ImGui::BeginTabItem("Civic", nullptr,
+                focus && ledgerTab_ == 0 ? ImGuiTabItemFlags_SetSelected : 0)) {
             drawTownHallTab(session);
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Travel")) {
-            drawTravelTab(session);
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Journal")) {
+        if (ImGui::BeginTabItem("Journal", nullptr,
+                focus && ledgerTab_ == 1 ? ImGuiTabItemFlags_SetSelected : 0)) {
             drawJournalTab(session);
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Organizations")) {
+        if (ImGui::BeginTabItem("Organizations", nullptr,
+                focus && ledgerTab_ == 2 ? ImGuiTabItemFlags_SetSelected : 0)) {
             drawOrganizationsTab(session);
             ImGui::EndTabItem();
         }
-        {
-            const std::string eventsLabel = session.unreadWorldEvents() > 0
-                ? "Events (" + std::to_string(session.unreadWorldEvents()) + " new)"
-                : "Events";
-            if (ImGui::BeginTabItem(eventsLabel.c_str())) {
-                drawEventsTab(session);
-                ImGui::EndTabItem();
-            }
+        if (ImGui::BeginTabItem("Events", nullptr,
+                focus && ledgerTab_ == 3 ? ImGuiTabItemFlags_SetSelected : 0)) {
+            drawEventsTab(session);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Directory", nullptr,
+                focus && ledgerTab_ == 4 ? ImGuiTabItemFlags_SetSelected : 0)) {
+            drawDirectory(session);
+            ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
     }
+    selectLedgerTab_ = false;
     ImGui::End();
+}
+
+void WorldScreen::drawDirectory(app::GameSession& session) {
+    const auto& state = session.state();
+    const auto* town = session.towns().town(state.currentTownId);
+    if (town == nullptr) {
+        ImGui::TextDisabled("No town is configured here.");
+        return;
+    }
+    ImGui::TextColored(tokens::Gold500, "%s", town->name.c_str());
+    ImGui::Separator();
+    ImGui::Text("Buildings");
+    for (const auto& building : town->buildings) {
+        ImGui::PushID(building.id.c_str());
+        if (ImGui::Selectable((building.name + "  [" + building.serviceType + "]").c_str(),
+                selectedBuildingId_ == building.id)) {
+            selectedBuildingId_ = building.id;
+            switchScene(WorldScene::Town);
+        }
+        ImGui::PopID();
+    }
+    ImGui::Separator();
+    ImGui::Text("People");
+    for (const auto& npc : state.world.npcs) {
+        if (!npc.alive) continue;
+        if (npc.settlementId != state.currentTownId) continue;
+        ImGui::PushID(npc.persistentId.c_str());
+        if (ImGui::Selectable((npc.character.name + "  - " + npc.occupation).c_str())) {
+            selectedNpcId_ = npc.persistentId;
+            npcDetailOpen_ = true;
+        }
+        ImGui::PopID();
+    }
+}
+
+void WorldScreen::drawRoutes(app::GameSession& session) {
+    if (!routesOpen_) return;
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 600.0f,
+        viewport->WorkPos.y + 80.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(580.0f, viewport->WorkSize.y - 120.0f),
+        ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("Routes##world", &routesOpen_, ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End();
+        return;
+    }
+    drawTravelTab(session);
+    ImGui::End();
+}
+
+void WorldScreen::drawLootModal(app::GameSession& session) {
+    if (!lootOpen_) return;
+    if (!session.state().pendingLoot.active) {
+        lootOpen_ = false;
+        return;
+    }
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f,
+        viewport->WorkPos.y + viewport->WorkSize.y * 0.5f),
+        ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(720.0f, 520.0f), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("Loot##world", &lootOpen_, ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End();
+        return;
+    }
+    drawLootPanel(session);
+    ImGui::End();
+}
+
+void WorldScreen::drawTransitScene(app::GameSession& session) {
+    beginPanel("world-transit-scene", "On the road", ImVec2(0.0f, 0.0f), true);
+    const auto& state = session.state();
+    const auto& transit = state.transit;
+    std::string destination = transit.toId;
+    if (const auto* town = session.towns().town(transit.toId)) destination = town->name;
+    else if (const auto* location = session.data().location(transit.toId))
+        destination = location->name;
+    const float fraction = transit.totalMinutes > 0
+        ? static_cast<float>(transit.traveledMinutes) /
+            static_cast<float>(transit.totalMinutes) : 0.0f;
+    ImGui::TextColored(tokens::Gold500, "Wilderness - heading to %s", destination.c_str());
+    ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), ImVec2(-1.0f, 0.0f),
+        "journey progress");
+    const int remaining = std::max(0, transit.totalMinutes - transit.traveledMinutes);
+    ImGui::TextDisabled("%s left on foot", formatDuration(remaining / 60.0).c_str());
+    ImGui::BeginDisabled(state.activity.active);
+    if (ImGui::Button("Camp")) {
+        core::Command command;
+        command.type = core::CommandType::CampTransit;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Forage")) {
+        core::Command command;
+        command.type = core::CommandType::ForageTransit;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Turn back")) {
+        core::Command command;
+        command.type = core::CommandType::TurnBackTransit;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Open atlas")) switchScene(WorldScene::Realm);
+    ImGui::Separator();
+    ImGui::TextDisabled("Camp, forage, turn back, and route details are also available in the Routes drawer.");
+    endPanel();
 }
 
 void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) {
@@ -377,6 +703,11 @@ void WorldScreen::drawActiveActivity(app::GameSession& session) {
     }
     ImGui::SameLine();
     ImGui::ProgressBar(fraction, ImVec2(180.0f, 0.0f), "");
+    if (activity.contractShift) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("| shift salary %d gold (prorated if you leave)",
+            activity.contractSalary);
+    }
     ImGui::SameLine();
     const int remaining = session.activities().remainingHours(session.character(), activity);
     ImGui::BeginDisabled(remaining <= 0);
@@ -474,11 +805,18 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
             }
             if (!entry.isCurrency && entry.quantity > 1 && entry.instanceId.empty()) {
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Take 1")) {
+                int& takeAmount = lootTakeAmounts_[entry.entryId];
+                takeAmount = std::clamp(takeAmount, 1, entry.quantity);
+                ImGui::SetNextItemWidth(64.0f);
+                ImGui::InputInt(("##take-amount-" + entry.entryId).c_str(), &takeAmount,
+                    1, 10);
+                takeAmount = std::clamp(takeAmount, 1, entry.quantity);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Take")) {
                     core::Command command;
                     command.type = core::CommandType::TakeLoot;
                     command.targetId = entry.entryId;
-                    command.amount = 1.0;
+                    command.amount = static_cast<double>(takeAmount);
                     session.setStatus(session.execute(command).message);
                 }
             }
@@ -565,6 +903,27 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     (void)detailWidth;
     if (townMapView_) {
         drawTownMap(session, *town, available.x, height);
+        if (const auto* selected = findTownBuilding(*town, selectedBuildingId_);
+            selected != nullptr && selected->serviceType == "farm") {
+            if (ImGui::Button(("Open farm##map-" + selected->id).c_str()))
+                farmPanel_.open(selected->id);
+        }
+        if (ImGui::CollapsingHeader("People here##town-map")) {
+            for (const auto& npc : state.world.npcs) {
+                if (!npc.alive || npc.settlementId != town->id) continue;
+                std::string place = "elsewhere";
+                if (!npc.currentLocationId.empty()) {
+                    for (const auto& candidate : town->buildings)
+                        if (candidate.id == npc.currentLocationId)
+                            place = candidate.name;
+                    if (place == "elsewhere" && npc.currentLocationId == npc.homeId)
+                        place = "at home";
+                }
+                ImGui::BulletText("%s - %s (%s)", npc.character.name.c_str(),
+                    npc.occupation.c_str(), place.c_str());
+            }
+        }
+        farmPanel_.draw(session);
         return;
     }
     if (ImGui::BeginTable("##town-columns", 3,
@@ -581,6 +940,7 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
         drawPeoplePanel(session, *town, height);
         ImGui::EndTable();
     }
+    farmPanel_.draw(session);
 }
 
 void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
@@ -591,7 +951,6 @@ void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDef
 void WorldScreen::drawInteriorView(app::GameSession& session,
                                    const registry::TownDefinition& town,
                                    float width, float height) {
-    (void)town;
     const auto* building = session.currentBuilding();
     beginPanel("world-town-interior", building ? building->name.c_str() : "Interior",
         ImVec2(width, height), true);
@@ -621,6 +980,8 @@ void WorldScreen::drawInteriorView(app::GameSession& session,
         ImGui::TextColored(tokens::Warning, "You do not belong here. Awareness: %s (suspicion %d)",
             space.awareness.c_str(), space.suspicion);
     if (space.hidden) ImGui::TextColored(tokens::Success, "Hidden in the shadows.");
+
+    drawBuildingServices(session, town, *building);
 
     if (!interior) {
         ImGui::TextDisabled("This building has no interior configured.");
@@ -746,6 +1107,61 @@ void WorldScreen::drawInteriorView(app::GameSession& session,
     endPanel();
 }
 
+void WorldScreen::drawBuildingServices(app::GameSession& session,
+                                       const registry::TownDefinition& town,
+                                       const registry::TownBuildingDefinition& building) {
+    std::string serviceAvailability;
+    const bool serviceOpen = session.towns().serviceAvailable(session.state(), town,
+        building.id, serviceAvailability);
+    if (isTradeBuilding(building) || !building.stockItemIds.empty()) {
+        sectionHeading("Trade");
+        if (!serviceOpen)
+            ImGui::TextColored(tokens::Warning, "%s", serviceAvailability.c_str());
+        if (ImGui::CollapsingHeader("Buy and sell", ImGuiTreeNodeFlags_DefaultOpen))
+            drawShopServices(session, town, building, serviceOpen);
+    }
+    if (building.serviceType == "exchange") {
+        sectionHeading("Exchange");
+        drawExchange(session, town, building, serviceOpen);
+    }
+    if (building.serviceType == "tavern") {
+        sectionHeading("Meal and lodging");
+        ImGui::TextDisabled("Meal: %.0f %s, hunger -%.0f | Lodging: %.0f %s / %d h",
+            building.mealPrice, core::currencyName(building.mealCurrency),
+            building.mealHungerReduction, building.lodgingPrice,
+            core::currencyName(building.lodgingCurrency), building.lodgingHours);
+        ImGui::BeginDisabled(!serviceOpen);
+        if (ImGui::Button(("Buy meal##interior-" + building.id).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::TavernMeal;
+            command.locationId = town.id;
+            command.buildingId = building.id;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(("Rent room##interior-" + building.id).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::TavernLodge;
+            command.locationId = town.id;
+            command.buildingId = building.id;
+            command.amount = building.lodgingHours;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+    }
+    const auto activityIds = session.towns().activityIdsForBuilding(town, building.id);
+    if (!activityIds.empty()) {
+        sectionHeading("Work here");
+        ImGui::TextDisabled("Jobs are posted at their source building. Ask the keeper for work.");
+        for (const auto& activityId : activityIds) {
+            drawActivityOffer(session, activityId, building.id,
+                building.npcId, serviceOpen,
+                serviceOpen ? "" : serviceAvailability, false);
+        }
+    }
+    ImGui::Separator();
+}
+
 void WorldScreen::drawTownHallTab(app::GameSession& session) {
     beginPanel("world-town-hall-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& state = session.state();
@@ -775,6 +1191,22 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
     ImGui::TextWrapped("Work is found where it happens: farms, forges, libraries, "
         "arenas, and the forests and mines around town. The hall keeps records, "
         "registers property and organizations, and posts the contract board.");
+    sectionHeading("Who is hiring");
+    {
+        bool anyHiring = false;
+        for (const auto& building : town->buildings) {
+            const auto hiring = session.towns().activityIdsForBuilding(*town, building.id);
+            for (const auto& activityId : hiring) {
+                const auto* activity = findActivity(session.data(), activityId);
+                if (activity == nullptr || !activity->isJob()) continue;
+                anyHiring = true;
+                ImGui::BulletText("%s at %s (%s)", activity->name.c_str(),
+                    building.name.c_str(),
+                    activity->jobType == "contract" ? "contract" : "daily");
+            }
+        }
+        if (!anyHiring) ImGui::TextDisabled("No paid work is posted in town today.");
+    }
     sectionHeading("Bounty board");
     if (pulse) {
         const int banditAmount = session.bountyAmount(town->id, "bandit");
@@ -1347,7 +1779,6 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
                                      const registry::TownDefinition& town, float width,
                                      float height) {
     beginPanel("world-town-detail", "Service", ImVec2(width, height), true);
-    const auto& state = session.state();
     const auto* building = findTownBuilding(town, selectedBuildingId_);
     if (!building) {
         ImGui::TextDisabled("Select a building to inspect its services.");
@@ -1405,52 +1836,22 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     } else if (building->serviceType == "exchange") {
         drawExchange(session, town, *building, available);
     } else if (building->serviceType == "farm") {
-        const auto plotIt = state.farmPlots.find(building->id);
-        if (plotIt == state.farmPlots.end() || plotIt->second.cropItemId.empty()) {
-            ImGui::TextDisabled("An empty plot waits for seeds.");
-        } else {
-            const auto& plot = plotIt->second;
-            const long long daysLeft = std::max(0LL, plot.readyDay - state.world.day);
-            ImGui::Text("Growing: %s - %s", plot.cropItemId.c_str(),
-                daysLeft == 0 ? "ready to harvest" : "ready in days");
-            if (daysLeft > 0) ImGui::SameLine(), ImGui::TextDisabled("(%lld)", daysLeft);
-            ImGui::TextDisabled("Soil quality %.0f%%", plot.soilQuality * 100.0);
-            ImGui::BeginDisabled(state.activity.active);
-            if (ImGui::Button("Tend plot")) {
-                core::Command command;
-                command.type = core::CommandType::TendPlot;
-                command.buildingId = building->id;
-                const auto result = session.execute(command);
-                session.setStatus(result.message);
+        const core::FarmState* farm = session.farm(building->id);
+        int ready = 0;
+        int growing = 0;
+        int empty = 0;
+        if (farm != nullptr) {
+            for (const auto& cell : farm->cells) {
+                if (cell.stage == core::FarmStage::Ready) ++ready;
+                else if (cell.cropItemId.empty()) ++empty;
+                else ++growing;
             }
-            ImGui::SameLine();
-            if (ImGui::Button("Harvest")) {
-                core::Command command;
-                command.type = core::CommandType::HarvestPlot;
-                command.buildingId = building->id;
-                const auto result = session.execute(command);
-                session.setStatus(result.message);
-            }
-            ImGui::EndDisabled();
-            disabledTooltip("Stop the current activity first.");
         }
-        if (plotIt == state.farmPlots.end() || plotIt->second.cropItemId.empty()) {
-            const char* crops[] = {"wheat_grain", "rice_grain", "spirit_rice"};
-            const char* labels[] = {"Plant wheat", "Plant rice", "Plant spirit rice"};
-            for (int i = 0; i < 3; ++i) {
-                if (i > 0) ImGui::SameLine();
-                ImGui::BeginDisabled(state.activity.active);
-                if (ImGui::Button(labels[i])) {
-                    core::Command command;
-                    command.type = core::CommandType::PlantCrop;
-                    command.targetId = crops[i];
-                    command.buildingId = building->id;
-                    const auto result = session.execute(command);
-                    session.setStatus(result.message);
-                }
-                ImGui::EndDisabled();
-                disabledTooltip("Stop the current activity first.");
-            }
+        ImGui::Text("%d ready | %d growing | %d empty",
+            ready, growing, empty);
+        ImGui::TextDisabled("Each bed has its own crop, moisture, fertility, weeds, and pests.");
+        if (ImGui::Button(("Open farm##" + building->id).c_str())) {
+            farmPanel_.open(building->id);
         }
     } else if (building->serviceType == "town_hall") {
         ImGui::TextDisabled("The civic office (records, contracts, property) is in the Civic Office tab. Jobs are taken at their source buildings and locations.");
@@ -1468,9 +1869,10 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     if (!activityIds.empty()) {
         ImGui::Separator();
         ImGui::TextColored(tokens::Success, "Activities here");
+        ImGui::TextDisabled("Enter the building to take work inside.");
         for (const auto& activityId : activityIds) {
-            drawActivityOffer(session, activityId, building->id, "", available,
-                available ? "" : availability, false);
+            drawActivityOffer(session, activityId, building->id, "", false,
+                "Enter the building to take work.", false);
         }
     } else if (building->serviceType != "training_arena") {
         ImGui::Separator();
@@ -2070,18 +2472,50 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
     const bool alreadyActive = session.state().activity.active &&
         session.state().activity.kind == core::ActivityKind::Activity &&
         session.state().activity.targetId == activityId;
+    const bool job = activity->isJob();
+    const bool contract = job && activity->jobType == "contract";
+    const auto& playerJob = session.playerJob();
+    const bool employedHere = contract && playerJob.active &&
+        playerJob.jobId == activityId && playerJob.buildingId == buildingId;
+    const bool employedElsewhere = playerJob.active && !employedHere;
+    const bool workedToday = job && !contract &&
+        session.dailyJobWorkedToday(activityId, buildingId);
+    const int staff = contract ? session.jobStaffCount(activityId, buildingId) : 0;
+    const bool reserved = contract &&
+        session.jobReservesPlayerSlot(activityId, buildingId);
+    const bool positionFilled = contract && !reserved && !employedHere &&
+        activity->jobSlots > 0 && staff >= activity->jobSlots;
+    const int salary = contract ? static_cast<int>(std::lround(
+        activity->salaryPerShift > 0.0 ? activity->salaryPerShift
+        : activity->goldRewardPerHour * std::max(1,
+            activity->shiftEndHour - activity->shiftStartHour))) : 0;
+    const int shiftHours = contract ? std::max(1,
+        activity->shiftEndHour - activity->shiftStartHour) : 0;
     ImGui::PushID((buildingId + actorId + activityId).c_str());
     if (compact) {
-        ImGui::BeginDisabled(!enabled || session.state().activity.active);
-        if (ImGui::SmallButton(activity->name.c_str())) {
+        ImGui::BeginDisabled(!enabled || session.state().activity.active ||
+            employedElsewhere || positionFilled || workedToday);
+        const char* label = contract
+            ? (employedHere ? "Start shift" : "Apply")
+            : (workedToday ? "Worked today" : "Work");
+        if (ImGui::SmallButton(label)) {
             core::Command command;
-            command.type = core::CommandType::BeginActivity;
-            command.activityKind = core::ActivityKind::Activity;
-            command.targetId = activityId;
-            command.buildingId = buildingId;
-            command.actorId = actorId;
-            command.locationId = session.state().currentTownId;
-            command.amount = static_cast<double>(std::clamp(activityHours_, 1, 168));
+            if (contract) {
+                command.type = employedHere ? core::CommandType::BeginShift
+                                            : core::CommandType::AcceptJob;
+                command.targetId = activityId;
+                command.buildingId = buildingId;
+                command.actorId = actorId;
+                command.locationId = session.state().currentTownId;
+            } else {
+                command.type = core::CommandType::BeginActivity;
+                command.activityKind = core::ActivityKind::Activity;
+                command.targetId = activityId;
+                command.buildingId = buildingId;
+                command.actorId = actorId;
+                command.locationId = session.state().currentTownId;
+                command.amount = static_cast<double>(std::clamp(activityHours_, 1, 168));
+            }
             const auto result = session.execute(command);
             session.setStatus(result.message);
         }
@@ -2093,9 +2527,26 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
 
     ImGui::Text("%s", activity->name.c_str());
     ImGui::SameLine();
-    ImGui::TextDisabled("| %s | %s | base %.1f h", activity->category.c_str(),
-        activity->jobClass.c_str(), activity->baseHours);
+    ImGui::TextDisabled("| %s | %s%s", activity->category.c_str(),
+        activity->jobClass.c_str(),
+        job ? (contract ? " | contract" : " | daily labor") : "");
     if (!activity->employer.empty()) ImGui::TextDisabled("Employer: %s", activity->employer.c_str());
+    if (contract) {
+        ImGui::TextDisabled("Shift %02d:00-%02d:00 | salary %d gold | slots %d (%d filled)",
+            activity->shiftStartHour, activity->shiftEndHour, salary,
+            activity->jobSlots, staff);
+        int applicants = 0;
+        for (const auto& npc : session.state().world.npcs) {
+            if (!npc.alive || npc.settlementId != session.state().currentTownId) continue;
+            if (!npc.jobId.empty() || !npc.workplaceId.empty()) continue;
+            if (npc.character.age < 16 || npc.lifeStage == "child") continue;
+            ++applicants;
+        }
+        ImGui::TextDisabled("Job seekers in town: %d", applicants);
+        if (reserved) ImGui::TextDisabled("A player slot is reserved here.");
+    } else if (job) {
+        ImGui::TextDisabled("Daily work | base %.1f h", activity->baseHours);
+    }
     ImGui::TextWrapped("%s", activity->description.c_str());
     if (!activity->attributeXpPerHour.empty()) {
         std::string rates;
@@ -2115,9 +2566,11 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
         ImGui::TextDisabled("Spirit stones: %.0f / hour", activity->spiritStoneRewardPerHour);
     if (!activity->toolCategory.empty())
         ImGui::TextDisabled("Tool: %s", activity->toolCategory.c_str());
-    const bool job = activity->isJob();
     int plannedHours = activityHours_;
-    if (job) {
+    if (contract) {
+        plannedHours = shiftHours;
+        ImGui::TextDisabled("Fixed shift: planned gains use the full %d h.", shiftHours);
+    } else if (job) {
         const double efficiency = session.activities().jobEfficiency(character, *activity);
         const int estimatedHours = std::max(1, static_cast<int>(std::ceil(
             activity->baseHours / std::max(0.01, efficiency))));
@@ -2128,6 +2581,8 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
             activity->baseHours, governing.empty() ? "attribute" : governing.c_str(),
             efficiency, estimatedHours);
         plannedHours = estimatedHours;
+        if (workedToday)
+            ImGui::TextColored(tokens::Warning, "Already worked this job today.");
     } else {
         ImGui::SetNextItemWidth(120.0f);
         ImGui::InputInt(("Hours##" + activityId).c_str(), &activityHours_);
@@ -2136,12 +2591,27 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
     }
     const auto projection = session.progression().estimateRates(character,
         activity->attributeXpPerHour, static_cast<double>(job
-            ? activity->baseHours : plannedHours));
+            ? (contract ? shiftHours : activity->baseHours) : plannedHours));
     if (projection.success)
         ImGui::Text("Projected: %s",
             systems::AttributeProgressionEngine::formatGains(projection).c_str());
-    ImGui::BeginDisabled(!enabled || session.state().activity.active);
-    if (ImGui::Button(("Start##" + activityId).c_str())) {
+    const bool blocked = !enabled || session.state().activity.active ||
+        employedElsewhere || positionFilled || (job && !contract && workedToday);
+    ImGui::BeginDisabled(blocked);
+    if (contract) {
+        const char* label = employedHere ? "Start shift" : "Apply";
+        if (ImGui::Button((std::string(label) + "##" + activityId).c_str())) {
+            core::Command command;
+            command.type = employedHere ? core::CommandType::BeginShift
+                                        : core::CommandType::AcceptJob;
+            command.targetId = activityId;
+            command.buildingId = buildingId;
+            command.actorId = actorId;
+            command.locationId = session.state().currentTownId;
+            const auto result = session.execute(command);
+            session.setStatus(result.message);
+        }
+    } else if (ImGui::Button(("Start##" + activityId).c_str())) {
         core::Command command;
         command.type = core::CommandType::BeginActivity;
         command.activityKind = core::ActivityKind::Activity;
@@ -2158,6 +2628,22 @@ void WorldScreen::drawActivityOffer(app::GameSession& session, const std::string
     if (alreadyActive) {
         ImGui::SameLine();
         ImGui::TextDisabled("in progress");
+    } else if (employedHere) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton(("Quit job##" + activityId).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::QuitJob;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("Standing %d, missed %d", playerJob.standing,
+            playerJob.missedShifts);
+    } else if (positionFilled) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("Position filled by an NPC worker.");
+    } else if (employedElsewhere) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("You already hold another position.");
     } else if (!enabled && !disabledReason.empty()) {
         ImGui::SameLine();
         ImGui::TextDisabled("%s", disabledReason.c_str());
@@ -3079,31 +3565,8 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
     endPanel();
 }
 
-void WorldScreen::drawHiddenSites(app::GameSession& session) {
+void WorldScreen::drawSiteExploration(app::GameSession& session) {
     const auto& state = session.state();
-    ImGui::Separator();
-    ImGui::Text("Hidden sites");
-    ImGui::TextDisabled("Found by treasure maps, searching the wilds, or a watchful eye on the road.");
-    if (session.playerLocation()) {
-        if (ImGui::Button("Search for hidden sites (2h)")) {
-            core::Command command;
-            command.type = core::CommandType::DiscoverSiteBySearch;
-            session.setStatus(session.execute(command).message);
-        }
-        ImGui::SameLine();
-    }
-    for (const char* mapId : {"treasure_map", "star_chart_map"}) {
-        if (!session.character().inventory.stackFor(mapId)) continue;
-        const auto defIt = session.items().items().find(mapId);
-        if (defIt == session.items().items().end()) continue;
-        if (ImGui::Button(("Use " + defIt->second.name + "##map" + mapId).c_str())) {
-            core::Command command;
-            command.type = core::CommandType::UseTreasureMap;
-            command.targetId = mapId;
-            session.setStatus(session.execute(command).message);
-        }
-        ImGui::SameLine();
-    }
     // Active exploration run.
     if (!state.activeSiteId.empty()) {
         const auto siteIt = std::find_if(state.discoveredSites.begin(),
@@ -3180,6 +3643,34 @@ void WorldScreen::drawHiddenSites(app::GameSession& session) {
             }
         }
     }
+}
+
+void WorldScreen::drawHiddenSites(app::GameSession& session) {
+    const auto& state = session.state();
+    ImGui::Separator();
+    ImGui::Text("Hidden sites");
+    ImGui::TextDisabled("Found by treasure maps, searching the wilds, or a watchful eye on the road.");
+    if (session.playerLocation()) {
+        if (ImGui::Button("Search for hidden sites (2h)")) {
+            core::Command command;
+            command.type = core::CommandType::DiscoverSiteBySearch;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+    }
+    for (const char* mapId : {"treasure_map", "star_chart_map"}) {
+        if (!session.character().inventory.stackFor(mapId)) continue;
+        const auto defIt = session.items().items().find(mapId);
+        if (defIt == session.items().items().end()) continue;
+        if (ImGui::Button(("Use " + defIt->second.name + "##map" + mapId).c_str())) {
+            core::Command command;
+            command.type = core::CommandType::UseTreasureMap;
+            command.targetId = mapId;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+    }
+    drawSiteExploration(session);
     for (const auto& site : state.discoveredSites) {
         if (site.townId != state.currentTownId) continue;
         const auto* tmpl = session.data().hiddenSite(site.templateId);

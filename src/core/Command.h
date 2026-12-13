@@ -25,9 +25,7 @@ enum class CommandType {
     WriteTechniqueManual,
     TravelToLocation,
     TendHive,
-    PlantCrop,
-    TendPlot,
-    HarvestPlot,
+    FarmAction,
     EnterTournament,
     AcceptQuest,
     TurnInQuest,
@@ -45,6 +43,9 @@ enum class CommandType {
     BeginActivity,
     AdvanceActivity,
     StopActivity,
+    AcceptJob,
+    BeginShift,
+    QuitJob,
     TreatInjury,
     TreatAilment,
     MarryNpc,
@@ -118,6 +119,17 @@ enum class CommandType {
     Load
 };
 
+enum class FarmActionType {
+    None,
+    Plow,
+    Plant,
+    Water,
+    Fertilize,
+    Tend,
+    Harvest,
+    Clear
+};
+
 struct Command {
     CommandType type{CommandType::AdvanceDay};
     std::string targetId;
@@ -128,6 +140,9 @@ struct Command {
     // Town-map destination cell (WalkInTown).
     int gridX{-1};
     int gridY{-1};
+    // Farm action payload. Cell indices are linear (y * width + x).
+    FarmActionType farmAction{FarmActionType::None};
+    std::vector<int> farmCellIndices;
     double amount{1.0};
     ActivityKind activityKind{ActivityKind::None};
     // Crafting command payload.

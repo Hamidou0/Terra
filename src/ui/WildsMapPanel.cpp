@@ -1,0 +1,408 @@
+#include "WildsMapPanel.h"
+
+#include "Theme.h"
+#include "components/Widgets.h"
+#include "theme/Tokens.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+namespace terra::ui {
+namespace {
+
+ImVec2 toIm(TownPoint point) { return ImVec2(point.x, point.y); }
+
+ImU32 cellColor(systems::WildsCellKind kind) {
+    switch (kind) {
+    case systems::WildsCellKind::Grass: return IM_COL32(72, 96, 62, 255);
+    case systems::WildsCellKind::Path: return IM_COL32(112, 96, 68, 255);
+    case systems::WildsCellKind::Water: return IM_COL32(58, 100, 142, 255);
+    case systems::WildsCellKind::Tree: return IM_COL32(38, 70, 46, 255);
+    case systems::WildsCellKind::Rock: return IM_COL32(94, 94, 86, 255);
+    case systems::WildsCellKind::Flower: return IM_COL32(92, 120, 68, 255);
+    case systems::WildsCellKind::Field: return IM_COL32(124, 122, 70, 255);
+    case systems::WildsCellKind::Garden: return IM_COL32(88, 122, 62, 255);
+    case systems::WildsCellKind::Resource: return IM_COL32(84, 128, 76, 255);
+    case systems::WildsCellKind::Hive: return IM_COL32(156, 128, 58, 255);
+    case systems::WildsCellKind::Camp: return IM_COL32(126, 98, 62, 255);
+    case systems::WildsCellKind::Waystation: return IM_COL32(112, 102, 88, 255);
+    case systems::WildsCellKind::Exit: return IM_COL32(156, 132, 76, 255);
+    }
+    return IM_COL32(72, 96, 62, 255);
+}
+
+const char* kindLabel(systems::WildsCellKind kind) {
+    switch (kind) {
+    case systems::WildsCellKind::Grass: return "grass";
+    case systems::WildsCellKind::Path: return "path";
+    case systems::WildsCellKind::Water: return "water";
+    case systems::WildsCellKind::Tree: return "trees";
+    case systems::WildsCellKind::Rock: return "rock";
+    case systems::WildsCellKind::Flower: return "flowers";
+    case systems::WildsCellKind::Field: return "field";
+    case systems::WildsCellKind::Garden: return "garden";
+    case systems::WildsCellKind::Resource: return "resource";
+    case systems::WildsCellKind::Hive: return "hive";
+    case systems::WildsCellKind::Camp: return "camp";
+    case systems::WildsCellKind::Waystation: return "waystation";
+    case systems::WildsCellKind::Exit: return "entrance";
+    }
+    return "ground";
+}
+
+const systems::WildsProp* propAt(const systems::WildsMap& map, int x, int y) {
+    for (const auto& prop : map.props)
+        if (prop.x == x && prop.y == y) return &prop;
+    return nullptr;
+}
+
+} // namespace
+
+void WildsMapPanel::resetFor(app::GameSession& session,
+                             const registry::LocationDefinition& location,
+                             const registry::TownDefinition& town) {
+    (void)town;
+    locationId_ = location.id;
+    map_ = systems::WildsMapEngine::generate(location, session.data());
+    walk_.start({map_.entrance});
+    projection_ = TownProjection{};
+    projection_.mode = TownViewMode::Isometric;
+    projection_.tileWidth = 48.0f;
+    projection_.tileHeight = 24.0f;
+    zoom_ = 1.0f;
+    pan_ = {0.0f, 0.0f};
+    fitPending_ = true;
+}
+
+systems::GridPoint WildsMapPanel::playerCell() const {
+    return walk_.state().committed;
+}
+
+void WildsMapPanel::startWalkTo(const systems::GridPoint& target) {
+    std::vector<systems::GridPoint> path;
+    if (!systems::WildsMapEngine::path(map_, playerCell(), target, path)) return;
+    if (path.size() < 2) return;
+    walk_.start(std::move(path));
+}
+
+void WildsMapPanel::draw(app::GameSession& session, float width, float height) {
+    const auto& state = session.state();
+    const auto* location = session.playerLocation();
+    const auto* town = session.towns().town(state.currentTownId);
+    if (location == nullptr || town == nullptr) {
+        ImGui::TextDisabled("You are not in the wilds.");
+        return;
+    }
+    if (locationId_ != location->id || map_.locationId != location->id)
+        resetFor(session, *location, *town);
+
+    const double secondsPerCell = 0.65 /
+        std::max(0.1, session.townWalkSpeedMultiplier());
+    walk_.advance(ImGui::GetIO().DeltaTime, secondsPerCell);
+
+    ImGui::TextColored(tokens::Gold500, "%s", location->name.c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("| %s | ambient Qi %.2f", location->kind.c_str(),
+        location->ambientQi);
+    ImGui::Separator();
+
+    const float inspectorWidth = std::min(360.0f * uiScale(), width * 0.38f);
+    if (ImGui::BeginTable("##wilds-layout", 2, ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("Map", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Inspector", ImGuiTableColumnFlags_WidthFixed,
+            inspectorWidth);
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        drawMap(session, *location, width - inspectorWidth - 12.0f, height);
+        ImGui::TableNextColumn();
+        drawInspector(session, *location);
+        ImGui::EndTable();
+    }
+}
+
+void WildsMapPanel::drawMap(app::GameSession& session,
+                            const registry::LocationDefinition& location,
+                            float width, float height) {
+    (void)location;
+    ImGui::BeginChild("##wilds-map", ImVec2(width, std::max(240.0f, height - 6.0f)),
+        ImGuiChildFlags_Borders);
+    const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
+    const ImVec2 available = ImGui::GetContentRegionAvail();
+    const ImVec2 canvasSize(std::max(1.0f, available.x), std::max(1.0f, available.y));
+    ImGui::InvisibleButton("##wilds-canvas", canvasSize,
+        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
+    const bool hovered = ImGui::IsItemHovered();
+    const bool clicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+
+    const float mapWorldWidth = static_cast<float>(map_.width + map_.height) *
+        projection_.tileWidth * 0.5f;
+    const float mapWorldHeight = static_cast<float>(map_.width + map_.height) *
+        projection_.tileHeight * 0.5f;
+    if (fitPending_) {
+        zoom_ = std::clamp(std::min(
+            (canvasSize.x - 40.0f) / std::max(1.0f, mapWorldWidth),
+            (canvasSize.y - 40.0f) / std::max(1.0f, mapWorldHeight)),
+            0.35f, 1.6f);
+        pan_ = {canvasSize.x * 0.5f, 24.0f * zoom_};
+        fitPending_ = false;
+    }
+    if (hovered && ImGui::GetIO().MouseWheel != 0.0f) {
+        zoom_ = std::clamp(zoom_ + ImGui::GetIO().MouseWheel * 0.08f, 0.35f, 2.2f);
+    }
+    if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
+        pan_.x += ImGui::GetIO().MouseDelta.x;
+        pan_.y += ImGui::GetIO().MouseDelta.y;
+    }
+    projection_.origin = {canvasPos.x, canvasPos.y};
+    projection_.pan = pan_;
+    projection_.zoom = zoom_;
+
+    draw->AddRectFilled(canvasPos,
+        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
+        IM_COL32(18, 22, 20, 255), 6.0f);
+
+    for (int y = 0; y < map_.height; ++y) {
+        for (int x = 0; x < map_.width; ++x) {
+            const auto* cell = map_.cell(x, y);
+            if (cell == nullptr) continue;
+            TownPoint quad[4];
+            projection_.cellQuadScreen(x, y, quad);
+            draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                toIm(quad[3]), cellColor(cell->kind));
+            draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
+                IM_COL32(20, 26, 22, 90), 1.0f);
+        }
+    }
+
+    for (const auto& prop : map_.props) {
+        const TownPoint center = projection_.cellCenterScreen(prop.x, prop.y);
+        const ImU32 color = prop.hive ? IM_COL32(224, 184, 82, 255)
+            : prop.kind == systems::WildsCellKind::Waystation
+                ? IM_COL32(190, 180, 160, 255)
+                : IM_COL32(128, 196, 124, 255);
+        draw->AddCircleFilled(toIm(center), 5.0f * zoom_, color);
+        draw->AddCircle(toIm(center), 7.0f * zoom_, IM_COL32(20, 24, 20, 220), 0, 1.0f);
+    }
+
+    for (int y = 0; y < map_.height; ++y) {
+        for (int x = 0; x < map_.width; ++x) {
+            const auto* cell = map_.cell(x, y);
+            if (cell == nullptr) continue;
+            if (cell->kind == systems::WildsCellKind::Exit)
+                draw->AddCircleFilled(toIm(projection_.cellCenterScreen(x, y)),
+                    6.0f * zoom_, IM_COL32(232, 184, 75, 255));
+        }
+    }
+
+    const auto& walk = walk_.state();
+    const float visX = static_cast<float>(walk.visualFrom.x) +
+        (static_cast<float>(walk.visualTo.x - walk.visualFrom.x)) *
+            static_cast<float>(walk.stepProgress);
+    const float visY = static_cast<float>(walk.visualFrom.y) +
+        (static_cast<float>(walk.visualTo.y - walk.visualFrom.y)) *
+            static_cast<float>(walk.stepProgress);
+    const TownPoint playerWorld = projection_.cellCenterWorld(visX, visY);
+    const TownPoint playerScreen = projection_.worldToScreen(playerWorld);
+    draw->AddCircleFilled(toIm(playerScreen), 7.0f * zoom_,
+        IM_COL32(232, 184, 75, 255));
+    draw->AddCircle(toIm(playerScreen), 9.0f * zoom_,
+        IM_COL32(255, 230, 160, 255), 0, 1.5f);
+
+    int hoverX = -1;
+    int hoverY = -1;
+    if (hovered) {
+        TownPoint cellPoint;
+        if (projection_.screenToCell({ImGui::GetIO().MousePos.x,
+                ImGui::GetIO().MousePos.y}, hoverX, hoverY)) {
+            if (hoverX >= 0 && hoverY >= 0 && hoverX < map_.width &&
+                hoverY < map_.height) {
+                const auto* cell = map_.cell(hoverX, hoverY);
+                const auto* prop = propAt(map_, hoverX, hoverY);
+                ImGui::BeginTooltip();
+                if (prop != nullptr) {
+                    const auto item = session.items().items().find(prop->itemId);
+                    ImGui::Text("%s", item == session.items().items().end()
+                        ? prop->itemId.c_str() : item->second.name.c_str());
+                    ImGui::TextDisabled("%s", prop->hive ? "beehive" : "resource");
+                } else {
+                    ImGui::Text("%s (%d,%d)", cell != nullptr
+                        ? kindLabel(cell->kind) : "ground", hoverX, hoverY);
+                    if (cell != nullptr && !cell->walkable)
+                        ImGui::TextDisabled("Blocked");
+                }
+                ImGui::EndTooltip();
+            }
+        }
+    }
+
+    if (clicked && hovered) {
+        int cellX = -1;
+        int cellY = -1;
+        if (projection_.screenToCell({ImGui::GetIO().MousePos.x,
+                ImGui::GetIO().MousePos.y}, cellX, cellY) &&
+            map_.walkable(cellX, cellY)) {
+            startWalkTo({cellX, cellY});
+        }
+    }
+    if (hovered && !ImGui::GetIO().WantTextInput) {
+        int dx = 0;
+        int dy = 0;
+        if (ImGui::IsKeyPressed(ImGuiKey_W, false) ||
+            ImGui::IsKeyPressed(ImGuiKey_UpArrow, false)) dy = -1;
+        else if (ImGui::IsKeyPressed(ImGuiKey_S, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_DownArrow, false)) dy = 1;
+        else if (ImGui::IsKeyPressed(ImGuiKey_A, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false)) dx = -1;
+        else if (ImGui::IsKeyPressed(ImGuiKey_D, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_RightArrow, false)) dx = 1;
+        if ((dx != 0 || dy != 0) && !walk_.active()) {
+            const auto player = playerCell();
+            if (map_.walkable(player.x + dx, player.y + dy))
+                startWalkTo({player.x + dx, player.y + dy});
+        }
+    }
+
+    ImGui::EndChild();
+}
+
+void WildsMapPanel::drawInspector(app::GameSession& session,
+                                  const registry::LocationDefinition& location) {
+    ImGui::BeginChild("##wilds-inspector", ImVec2(0.0f, 0.0f),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    ImGui::TextColored(tokens::Gold500, "%s", location.name.c_str());
+    ImGui::TextDisabled("%s | ambient Qi %.2f", location.kind.c_str(),
+        location.ambientQi);
+    if (!location.elementalLean.empty()) {
+        std::string lean;
+        for (const auto& [elementId, weight] : location.elementalLean) {
+            const auto* element = session.data().element(elementId);
+            if (!lean.empty()) lean += ", ";
+            lean += (element ? element->name : elementId) + " " +
+                std::to_string(weight);
+        }
+        ImGui::TextDisabled("Leans: %s", lean.c_str());
+    }
+    ImGui::TextDisabled("Click the ground to walk. WASD moves. Wheel zooms.");
+    ImGui::Separator();
+
+    const auto player = playerCell();
+    const auto near = [&player](int x, int y) {
+        return std::abs(player.x - x) + std::abs(player.y - y) <= 1;
+    };
+
+    ImGui::TextColored(tokens::Success, "Nearby");
+    bool anyProp = false;
+    for (const auto& prop : map_.props) {
+        anyProp = true;
+        const auto item = session.items().items().find(prop.itemId);
+        const std::string name = item == session.items().items().end()
+            ? prop.itemId : item->second.name;
+        ImGui::PushID(prop.x * 4096 + prop.y);
+        ImGui::Text("%s (%d,%d)", name.c_str(), prop.x, prop.y);
+        ImGui::SameLine();
+        const bool close = near(prop.x, prop.y);
+        ImGui::BeginDisabled(!close || session.state().activity.active);
+        if (prop.hive) {
+            if (ImGui::SmallButton("Tend bees")) {
+                core::Command command;
+                command.type = core::CommandType::TendHive;
+                command.targetId = location.id;
+                session.setStatus(session.execute(command).message);
+            }
+        } else {
+            if (ImGui::SmallButton("Gather 2h")) {
+                core::Command command;
+                command.type = core::CommandType::BeginActivity;
+                command.activityKind = core::ActivityKind::Gather;
+                command.targetId = location.id + "|" + prop.itemId;
+                command.locationId = location.id;
+                command.amount = 2.0;
+                session.setStatus(session.execute(command).message);
+            }
+        }
+        ImGui::EndDisabled();
+        if (!close) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("walk closer");
+        }
+        ImGui::PopID();
+    }
+    if (!anyProp) ImGui::TextDisabled("Nothing to gather here.");
+    ImGui::Separator();
+
+    ImGui::TextColored(tokens::Success, "Work here");
+    bool anyWork = false;
+    for (const auto& activityId : location.activities) {
+        const auto& activities = session.data().activities();
+        const auto found = std::find_if(activities.begin(), activities.end(),
+            [&activityId](const registry::ActivityDefinition& entry) {
+                return entry.id == activityId;
+            });
+        if (found == activities.end() || !found->isJob()) continue;
+        anyWork = true;
+        ImGui::PushID(activityId.c_str());
+        ImGui::Text("%s", found->name.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("| %s | %.0f g/h", found->jobClass.c_str(),
+            found->goldRewardPerHour);
+        const bool workedToday = session.dailyJobWorkedToday(activityId, "");
+        ImGui::SameLine();
+        ImGui::BeginDisabled(session.state().activity.active || workedToday);
+        if (ImGui::SmallButton(workedToday ? "Worked today" : "Work")) {
+            core::Command command;
+            command.type = core::CommandType::BeginActivity;
+            command.activityKind = core::ActivityKind::Activity;
+            command.targetId = activityId;
+            command.locationId = location.id;
+            command.amount = found->baseHours;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+    if (!anyWork) ImGui::TextDisabled("No paid work is posted here.");
+    ImGui::Separator();
+
+    ImGui::TextColored(tokens::Success, "Sites");
+    bool anySite = false;
+    for (const auto& site : session.state().discoveredSites) {
+        if (site.parentId != location.id) continue;
+        anySite = true;
+        const auto* tmpl = session.data().hiddenSite(site.templateId);
+        ImGui::PushID(site.instanceId.c_str());
+        ImGui::Text("%s", tmpl ? tmpl->name.c_str() : site.templateId.c_str());
+        if (ImGui::SmallButton("Enter")) {
+            core::Command command;
+            command.type = core::CommandType::EnterHiddenSite;
+            command.targetId = site.instanceId;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::PopID();
+    }
+    if (!anySite) ImGui::TextDisabled("No discovered sites here.");
+    ImGui::Separator();
+
+    ImGui::TextColored(tokens::Success, "Camp and travel");
+    if (ImGui::Button("Camp here (sleep outside)")) {
+        core::Command command;
+        command.type = core::CommandType::BeginActivity;
+        command.activityKind = core::ActivityKind::Sleep;
+        command.locationId = session.state().currentTownId;
+        command.amount = 8.0;
+        session.setStatus(session.execute(command).message);
+    }
+    if (ImGui::Button("Return to town")) {
+        core::Command command;
+        command.type = core::CommandType::LeaveLocation;
+        session.setStatus(session.execute(command).message);
+    }
+    ImGui::TextDisabled("All road, waystation, cooking, trap, and look-for actions stay in the Routes drawer.");
+    ImGui::EndChild();
+}
+
+} // namespace terra::ui

@@ -2,6 +2,7 @@
 
 #include "core/Economy.h"
 
+#include <array>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -306,14 +307,28 @@ struct ActivityDefinition {
     // Attribute XP rates for one hour of this activity.
     std::unordered_map<std::string, double> attributeXpPerHour;
     double baseHours{1.0};
+    // Daily labor ("daily") is one speed-scaled shift per day. A "contract"
+    // job has fixed shift hours and pays a salary unaffected by speed.
+    std::string jobType{"daily"};
+    int shiftStartHour{8};
+    int shiftEndHour{16};
+    // Number of NPC slots for contract work. 0 means the job does not hire NPCs.
+    int jobSlots{0};
+    // Contract salary for one full shift. 0 derives it from goldRewardPerHour
+    // and the shift length.
+    double salaryPerShift{0.0};
     // Attribute that governs work speed for jobs. Empty falls back to the
     // first entry in attributeIds.
     std::string governingAttribute;
     // Jobs and civic work.
     bool jobBoard{false};
-    // Gathering jobs benefit from the realm speed curve; time-consuming
-    // jobs (guarding, hauling, clerking...) do not.
+    // Gathering jobs supply resources and use the old realm-speed path. Kept
+    // for reward/depletion logic; duration scaling now uses physical.
     bool gathering{false};
+    // Manual/physical work: duration scales with physicalLaborSpeed
+    // (realm speed divided by the hidden body-time factor). Mental/admin work
+    // leaves this false and keeps its ordinary duration.
+    bool physical{false};
     std::string jobClass{"mortal"};
     bool personalOnly{false};
     std::string employer;
@@ -332,6 +347,20 @@ struct ActivityDefinition {
     double loyaltyPerHour{0.0};
 
     bool isJob() const { return jobBoard || category == "job"; }
+};
+
+struct FarmCropDefinition {
+    // Harvested item id.
+    std::string id;
+    std::string name;
+    std::string seedItemId;
+    double baseGrowDays{12.0};
+    double minAmbientQi{0.0};
+    double baseYield{8.0};
+    double seedReturnChance{0.30};
+    double harvestFertilityCost{12.0};
+    // Spring, summer, autumn, winter growth multipliers.
+    std::array<double, 4> seasonGrowth{1.0, 1.0, 1.0, 1.0};
 };
 
 struct RecipeIngredient {
@@ -435,6 +464,9 @@ struct TownBuildingDefinition {
     core::Currency mealCurrency{core::Currency::Gold};
     core::Currency lodgingCurrency{core::Currency::Gold};
     std::vector<std::string> stockItemIds;
+    // Farm service grid size (ignored by non-farm buildings).
+    int farmGridWidth{6};
+    int farmGridHeight{4};
     std::string mealItemId;
     double mealPrice{0.0};
     double mealHungerReduction{0.0};

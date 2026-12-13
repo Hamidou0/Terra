@@ -13,8 +13,9 @@ class GameDataRegistry;
 namespace terra::systems {
 
 // Hidden body-speed factor derived from Dexterity, Strength, and Constitution.
-// Values below 1.0 are faster; 1.0 is the average-human baseline. Used for
-// travel time and work-based task completion.
+// Values below 1.0 are faster; 1.0 is the average-human baseline. This is a
+// TIME factor, so travel multiplies by it directly. Work efficiency should use
+// physicalLaborSpeed() instead, which divides by it.
 double bodySpeedFactor(const core::Character& character,
                        const config::BalanceConfig& balance);
 
@@ -25,5 +26,14 @@ double bodySpeedFactor(const core::Character& character,
 // 1.0 or greater; there is deliberately no hard cap.
 double realmSpeedMultiplier(const core::Character& character,
                             const registry::GameDataRegistry& data);
+
+// Work efficiency for manual/physical labor. Baseline 1.0; higher is faster.
+// realmSpeedMultiplier grows with cultivation realm/core attributes, while
+// bodySpeedFactor is a time factor (lower is faster), so it divides out.
+// There is deliberately no cap: high realms get proportionally faster at
+// plowing, hauling, chopping, mining, crafting, and repairs.
+double physicalLaborSpeed(const core::Character& character,
+                          const config::BalanceConfig& balance,
+                          const registry::GameDataRegistry& data);
 
 } // namespace terra::systems

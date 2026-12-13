@@ -43,4 +43,11 @@ double realmSpeedMultiplier(const core::Character& character,
     return multiplier > 0.0 ? multiplier : 1.0;
 }
 
+double physicalLaborSpeed(const core::Character& character,
+                          const config::BalanceConfig& balance,
+                          const registry::GameDataRegistry& data) {
+    const double body = std::max(0.01, bodySpeedFactor(character, balance));
+    return realmSpeedMultiplier(character, data) / body;
+}
+
 } // namespace terra::systems

@@ -41,13 +41,17 @@ public:
 
     bool start(core::ActivityState& state, const core::Character& character,
                core::ActivityKind kind, const std::string& targetId, int totalHours,
-               std::string& error) const;
+               std::string& error, bool contractShift = false) const;
     ActivityStepResult advanceHour(core::Character& character, core::ActivityState& state,
                                    double ambientQiDensity = 1.0,
                                    double elementalFactor = 1.0);
     // Work speed for a job: governing attribute / configured baseline, clamped.
     double jobEfficiency(const core::Character& character,
                          const registry::ActivityDefinition& activity) const;
+    // Total work efficiency. Physical activities multiply job skill by
+    // physicalLaborSpeed (realm / body); mental jobs keep only job skill.
+    double workEfficiency(const core::Character& character,
+                          const registry::ActivityDefinition& activity) const;
     // Estimated clock hours remaining at the character's current condition.
     int remainingHours(const core::Character& character,
                        const core::ActivityState& state) const;

@@ -51,6 +51,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       progression_(data, balance), techniqueProgression_(data, items, balance),
       combatStyleEngine_(data, items, balance),
       affinityProgression_(data, balance), activityEngine_(data, items, balance),
+      farmSystem_(data, items, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
       needsEngine_(balance), perceptionEngine_(data, balance),
       townEngine_(data, items, balance),
@@ -416,7 +417,7 @@ core::CraftResult GameSession::craft(core::CraftRequest request) {
         const auto* process = data_.crafting().process(operation);
         if (process) hours += process->timeHours;
     }
-    if (hours > 0.0) advanceHours(hours);
+    if (hours > 0.0) advanceHours(physicalDurationHours(hours));
     recordEvent(core::DomainEventType::Item,
         result.success ? "Crafted " + result.item.name
                        : "Crafting failed: " + result.failureReason);
@@ -1237,6 +1238,21 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     data_.activities().end(), [&command](const auto& entry) {
                         return entry.id == command.targetId;
                     });
+                if (activity != data_.activities().end() && activity->isJob()) {
+                    if (activity->jobType == "contract") {
+                        result.message = "Apply for this position at the workplace instead.";
+                        return result;
+                    }
+                    if (dailyJobWorkedToday(activity->id, command.buildingId)) {
+                        result.message = "You have already worked this job today.";
+                        return result;
+                    }
+                }
+                if (command.buildingId.empty() && data_.location(command.locationId) != nullptr &&
+                    state_.currentLocationId != command.locationId) {
+                    result.message = "Travel to that place first, then take work there.";
+                    return result;
+                }
                 const auto* town = townEngine_.town(state_.currentTownId);
                 if (town && activity != data_.activities().end()) {
                     const auto* building = townEngine_.townBuilding(*town, command.buildingId);
@@ -1336,6 +1352,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (command.activityKind == core::ActivityKind::Activity)
                 state_.activity.payMultiplier = townPulseEngine_.jobPayMultiplier(
                     state_, state_.activity.locationId, command.targetId);
+            if (command.activityKind == core::ActivityKind::Activity) {
+                const auto* started = activityDefinition(command.targetId);
+                if (started != nullptr && started->isJob() &&
+                    started->jobType == "daily") {
+                    const std::string place = command.buildingId.empty()
+                        ? (state_.currentLocationId.empty() ? state_.currentTownId
+                                                            : state_.currentLocationId)
+                        : command.buildingId;
+                    state_.dailyJobLastWorked[state_.currentTownId + ":" + place + ":" +
+                        command.targetId] = state_.world.day;
+                }
+            }
             if (command.activityKind == core::ActivityKind::Gather) {
                 const std::string key = command.targetId + "@" +
                     std::to_string(state_.world.day);
@@ -1467,6 +1495,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 !state_.activity.active && state_.activity.completedHours >=
                     state_.activity.totalHours)
                 finishKnowledgeStudy(state_.activity.targetId);
+            if (!state_.activity.active && state_.activity.contractShift &&
+                !state_.activity.contractPaid)
+                finishContractShift(state_.activity.completedHours >=
+                    state_.activity.totalHours);
             if (!interrupted && !state_.activity.active && advanced > 0 &&
                 activityKind == core::ActivityKind::Activity && !activityActorId.empty())
                 state_.npcFavor[activityActorId] += balance_.town.favorPerPersonalJob;
@@ -1514,12 +1546,152 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int completed = state_.activity.completedHours;
             const int total = state_.activity.totalHours;
             const auto kind = state_.activity.kind;
+            if (state_.activity.contractShift)
+                finishContractShift(false);
             state_.activity = core::ActivityState{};
             result.success = true;
             result.message = "Stopped " + std::string(core::activityKindId(kind)) + " after " +
                 std::to_string(completed) + " of " + std::to_string(total) +
                 " hours; earned gains are kept.";
             recordEvent(core::DomainEventType::Training, result.message);
+            return result;
+        }
+        case core::CommandType::AcceptJob: {
+            const auto* activity = activityDefinition(command.targetId);
+            if (activity == nullptr || !activity->isJob() ||
+                activity->jobType != "contract") {
+                result.message = "That is not a contract position.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Finish your current work before taking a position.";
+                return result;
+            }
+            if (state_.playerJob.active) {
+                result.message = "You already hold a position. Quit it before taking another.";
+                return result;
+            }
+            const auto* town = townEngine_.town(state_.currentTownId);
+            if (town == nullptr) {
+                result.message = "You are not in a town.";
+                return result;
+            }
+            const bool inside = !command.buildingId.empty()
+                ? townSpace().currentBuildingId == command.buildingId
+                : state_.currentLocationId == command.locationId;
+            if (!inside) {
+                result.message = "Enter the workplace first, then apply for the position.";
+                return result;
+            }
+            if (!isActivityOfferedAt(command.targetId, command.buildingId,
+                    command.actorId, command.locationId)) {
+                result.message = "That position is not offered here.";
+                return result;
+            }
+            const int staff = jobStaffCount(command.targetId, command.buildingId);
+            const bool reserved = jobReservesPlayerSlot(command.targetId,
+                command.buildingId);
+            if (!reserved && activity->jobSlots > 0 && staff >= activity->jobSlots) {
+                result.message = "That position is currently filled. Check back after a worker leaves.";
+                return result;
+            }
+            state_.playerJob = {};
+            state_.playerJob.active = true;
+            state_.playerJob.jobId = activity->id;
+            state_.playerJob.townId = town->id;
+            state_.playerJob.buildingId = command.buildingId;
+            state_.playerJob.employerNpcId = command.actorId;
+            state_.playerJob.jobType = "contract";
+            state_.playerJob.shiftStartHour = activity->shiftStartHour;
+            state_.playerJob.shiftEndHour = activity->shiftEndHour;
+            state_.playerJob.salaryPerShift = contractSalaryFor(*activity);
+            state_.playerJob.hiredDay = state_.world.day;
+            state_.playerJob.lastShiftDay = -1;
+            state_.playerJob.standing = 50;
+            result.success = true;
+            result.message = "Hired as " + activity->name + " at " +
+                (command.buildingId.empty() ? command.locationId : command.buildingId) +
+                ". Shift: " + std::to_string(activity->shiftStartHour) + ":00-" +
+                std::to_string(activity->shiftEndHour) + ":00, " +
+                std::to_string(state_.playerJob.salaryPerShift) + " gold per shift.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::BeginShift: {
+            if (!state_.playerJob.active || state_.playerJob.jobId != command.targetId) {
+                result.message = "You do not hold that position.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Finish the current activity first.";
+                return result;
+            }
+            if (state_.playerJob.lastShiftDay == state_.world.day) {
+                result.message = "You have already worked a shift today.";
+                return result;
+            }
+            const auto* activity = activityDefinition(state_.playerJob.jobId);
+            if (activity == nullptr) {
+                result.message = "That position no longer exists.";
+                return result;
+            }
+            const bool inside = !state_.playerJob.buildingId.empty()
+                ? townSpace().currentBuildingId == state_.playerJob.buildingId
+                : state_.currentLocationId == state_.playerJob.buildingId;
+            if (!inside) {
+                result.message = "Be at the workplace to start your shift.";
+                return result;
+            }
+            const int hour = townEngine_.currentHour(state_);
+            if (hour < state_.playerJob.shiftStartHour ||
+                hour >= state_.playerJob.shiftEndHour) {
+                result.message = "Your shift runs " +
+                    std::to_string(state_.playerJob.shiftStartHour) + ":00-" +
+                    std::to_string(state_.playerJob.shiftEndHour) +
+                    ":00. Come back during those hours.";
+                return result;
+            }
+            if (hour > state_.playerJob.shiftStartHour + 2) {
+                result.message = "You are too late for today's shift. Try again tomorrow.";
+                return result;
+            }
+            const int shiftHours = std::max(1, state_.playerJob.shiftEndHour -
+                state_.playerJob.shiftStartHour);
+            std::string error;
+            if (!activityEngine_.start(state_.activity, character(),
+                    core::ActivityKind::Activity, state_.playerJob.jobId, shiftHours,
+                    error, true)) {
+                result.message = error;
+                return result;
+            }
+            state_.activity.locationId = state_.playerJob.townId;
+            state_.activity.buildingId = state_.playerJob.buildingId;
+            state_.activity.actorId = state_.playerJob.employerNpcId;
+            state_.activity.contractShift = true;
+            state_.activity.contractJobId = state_.playerJob.jobId;
+            state_.activity.contractSalary = state_.playerJob.salaryPerShift;
+            state_.activity.payMultiplier = 0.0;
+            result.success = true;
+            result.message = "Shift started: " + activity->name + " (" +
+                std::to_string(shiftHours) + " h, " +
+                std::to_string(state_.playerJob.salaryPerShift) + " gold).";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::QuitJob: {
+            if (!state_.playerJob.active) {
+                result.message = "You do not hold a position.";
+                return result;
+            }
+            if (state_.activity.contractShift) {
+                finishContractShift(false);
+                state_.activity = core::ActivityState{};
+            }
+            const std::string name = state_.playerJob.jobId;
+            state_.playerJob = {};
+            result.success = true;
+            result.message = "You quit " + name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::TreatInjury: {
@@ -2280,7 +2452,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     (defIt->second.category == "armor" ? "a sewing kit." : "a whetstone.");
                 return result;
             }
-            advanceHours(1.0 / 6.0);
+            advanceHours(physicalDurationHours(1.0 / 6.0));
             stack = character().inventory.stackFor(command.targetId);
             const int restored = std::min(25,
                 defIt->second.maximumDurability - stack->durability);
@@ -2356,7 +2528,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     return result;
                 }
             }
-            advanceHours(recipe->minutes / 60.0);
+            advanceHours(physicalDurationHours(recipe->minutes / 60.0));
             const bool added = character().inventory.add(outputIt->second, outputQty);
             character().cookingExperience += 15.0 + recipe->minutes / 2.0 +
                 outputIt->second.tier * 10.0;
@@ -3753,108 +3925,41 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
-        case core::CommandType::PlantCrop:
-        case core::CommandType::TendPlot:
-        case core::CommandType::HarvestPlot: {
+        case core::CommandType::FarmAction: {
+            if (state_.activity.active) {
+                result.message = "Stop the current activity before working the farm.";
+                return result;
+            }
+            if (state_.transit.active) {
+                result.message = "You are on the road; work the farm after arriving.";
+                return result;
+            }
             const auto* town = townEngine_.town(state_.currentTownId);
             const auto* building = town ? townEngine_.townBuilding(*town, command.buildingId)
                 : nullptr;
             if (!building || building->serviceType != "farm") {
-                result.message = "Farming plots belong to a farm building.";
+                result.message = "Farm work belongs to a farm building.";
                 return result;
             }
-            auto& plot = state_.farmPlots[command.buildingId];
-            if (command.type == core::CommandType::PlantCrop) {
-                if (!plot.cropItemId.empty()) {
-                    result.message = "This plot already grows " + plot.cropItemId + ".";
-                    return result;
-                }
-                struct CropRule { const char* crop; const char* seed; int days; double minAmbient; };
-                static const CropRule rules[] = {
-                    {"wheat_grain", "wheat_seeds", 2, 0.0},
-                    {"rice_grain", "rice_seeds", 3, 0.0},
-                    {"spirit_rice", "spirit_rice_seeds", 4, 1.0},
-                };
-                const CropRule* rule = nullptr;
-                for (const auto& entry : rules)
-                    if (command.targetId == entry.crop) rule = &entry;
-                if (!rule) {
-                    result.message = "That crop cannot be planted here.";
-                    return result;
-                }
-                if (currentAmbientDensity() < rule->minAmbient) {
-                    result.message = "The ambient Qi here is too thin for that crop.";
-                    return result;
-                }
-                const auto seedIt = items_.items().find(rule->seed);
-                if (seedIt == items_.items().end() ||
-                    !character().inventory.remove(rule->seed, 1, seedIt->second.weight)) {
-                    result.message = "You need " + std::string(rule->seed) + " seeds to plant.";
-                    return result;
-                }
-                const long long dayOfYear = ((state_.world.day % 360) + 360) % 360;
-                const long long season = dayOfYear / 90;
-                const double seasonFactor = season == 0 ? 0.8 : season == 1 ? 1.0 :
-                    season == 2 ? 1.0 : 1.5;
-                plot.soilQuality = std::clamp(0.8 + currentAmbientDensity() * 0.15 +
-                    rng_.nextDouble() * 0.3, 0.5, 1.5);
-                // Realm speed shortens growth, floored at one day.
-                const long long growth = std::max(1LL,
-                    static_cast<long long>(std::ceil(
-                        rule->days * seasonFactor / plot.soilQuality /
-                        systems::realmSpeedMultiplier(character(), data_))));
-                plot.cropItemId = rule->crop;
-                plot.seedItemId = rule->seed;
-                plot.plantedDay = state_.world.day;
-                plot.readyDay = state_.world.day + growth;
-                plot.wateredDay = -1;
-                plot.tendCount = 0;
-                result.success = true;
-                result.message = "Planted " + plot.cropItemId + "; ready in " +
-                    std::to_string(growth) + " day(s).";
-                recordEvent(core::DomainEventType::World, result.message);
+            auto& farmState = ensureFarm(command.buildingId);
+            const auto preview = previewFarmAction(command);
+            if (!preview.valid) {
+                result.message = preview.error;
                 return result;
             }
-            if (plot.cropItemId.empty()) {
-                result.message = "Nothing is planted in this plot.";
+            const auto worked = farmSystem_.apply(farmState, command.buildingId,
+                character(), command.farmAction, command.farmCellIndices,
+                command.targetId, state_.world.day, town->ambientQi,
+                physicalLaborSpeed());
+            if (!worked.success) {
+                result.message = worked.message;
                 return result;
             }
-            if (command.type == core::CommandType::TendPlot) {
-                if (plot.wateredDay >= state_.world.day) {
-                    result.message = "The plot was tended today already.";
-                    return result;
-                }
-                plot.wateredDay = state_.world.day;
-                ++plot.tendCount;
-                if (plot.readyDay > state_.world.day + 1) --plot.readyDay;
-                result.success = true;
-                result.message = "Tended the " + plot.cropItemId + " plot.";
-                recordEvent(core::DomainEventType::World, result.message);
-                return result;
-            }
-            if (state_.world.day < plot.readyDay) {
-                result.message = "The crop is not ready for " +
-                    std::to_string(plot.readyDay - state_.world.day) + " more day(s).";
-                return result;
-            }
-            const double ambient = currentAmbientDensity();
-            const int baseYield = std::max(1,
-                2 + plot.tendCount / 2 + (ambient >= 2.0 ? 2 : ambient >= 1.0 ? 1 : 0));
-            const auto cropIt = items_.items().find(plot.cropItemId);
-            if (cropIt == items_.items().end()) {
-                result.message = "The crop is unknown.";
-                return result;
-            }
-            // Realm speed multiplies the harvest, clamped int-safe.
-            constexpr int kMaximumNaturalYield = 1'000'000'000;
-            const int yield = std::max(1, static_cast<int>(std::min(
-                std::floor(baseYield * systems::realmSpeedMultiplier(character(), data_)),
-                static_cast<double>(kMaximumNaturalYield))));
-            state_.farmPlots.erase(command.buildingId);
-            addGatheredLoot(cropIt->first, yield, "Farm harvest");
+            for (const auto& loot : worked.loot)
+                addGatheredLoot(loot.itemId, loot.quantity, "Farm harvest");
+            advanceHours(std::max(balance_.farm.minimumActionHours, preview.hours));
             result.success = true;
-            result.message = "Harvested " + std::to_string(yield) + "x " +
-                cropIt->second.name + "; the haul awaits in your loot pile.";
+            result.message = worked.message;
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -5180,7 +5285,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const std::string method = command.customName.empty() ? "key" : command.customName;
             const auto outcome = infiltrationEngine_.tryOpen(state_, state_.currentTownId,
                 *building, *door, method, character(), utilityEngine_, needsEngine_);
-            if (outcome.minutes > 0) advanceHours(outcome.minutes / 60.0);
+            if (outcome.minutes > 0)
+                advanceHours(physicalDurationHours(outcome.minutes / 60.0));
             result.success = outcome.opened;
             result.message = outcome.message;
             if (outcome.noisy || (outcome.opened && door->alarm))
@@ -5275,7 +5381,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 container.lockLevel = 0;
             }
             container.opened = true;
-            advanceHours(balance_.townSpace.pickContainerMinutes / 60.0);
+            advanceHours(physicalDurationHours(
+                balance_.townSpace.pickContainerMinutes / 60.0));
             if (!definition->lootTableId.empty())
                 awardLootPile(definition->lootTableId, definition->name, "chest");
             if (state_.pendingLoot.active &&
@@ -5552,6 +5659,12 @@ bool GameSession::maybeBeginSleepDeprivationNap(double hours) {
     recordEvent(core::DomainEventType::World,
         "Sleep deprivation forces a short involuntary nap.");
     return true;
+}
+
+double GameSession::physicalDurationHours(double baseHours, double minimumHours) const {
+    if (!std::isfinite(baseHours) || baseHours <= 0.0) return 0.0;
+    if (!hasCharacter()) return std::max(minimumHours, baseHours);
+    return std::max(minimumHours, baseHours / std::max(0.01, physicalLaborSpeed()));
 }
 
 void GameSession::advanceHours(double hours, bool allowSleepDeprivationNap) {
@@ -5845,7 +5958,12 @@ void GameSession::ensureTownContent() {
             auto& npc = *found;
             npc.character.name = definition.name;
             npc.settlementId = town.id;
-            npc.occupation = definition.occupation;
+            if (npc.jobId.empty()) {
+                npc.occupation = definition.occupation;
+                npc.workplaceId = definition.buildingId;
+                npc.workStartHour = definition.workStartHour;
+                npc.workEndHour = definition.workEndHour;
+            }
             npc.craftingDomains = definition.craftingDomains;
             if (npc.craftingDomains.empty())
                 npc.craftingDomains = inferCraftingDomains(definition.occupation);
@@ -5855,11 +5973,8 @@ void GameSession::ensureTownContent() {
             npc.combatAiTier = definition.combatAiTier;
             npc.realmTier = definition.realmTier;
             npc.offeredActivityIds = definition.offeredActivityIds;
-            npc.workplaceId = definition.buildingId;
             npc.homeId = definition.homeId;
             npc.dialogue = definition.dialogue;
-            npc.workStartHour = definition.workStartHour;
-            npc.workEndHour = definition.workEndHour;
             if (npc.currentLocationId.empty())
                 npc.currentLocationId = definition.buildingId.empty() ? definition.homeId
                                                                       : definition.buildingId;
@@ -6108,8 +6223,284 @@ bool GameSession::discoverTargetInfo(const std::string& kind, const std::string&
     return false;
 }
 
+const registry::TownBuildingDefinition* GameSession::farmBuilding(
+    const std::string& buildingId) const {
+    for (const auto& town : data_.towns())
+        for (const auto& building : town.buildings)
+            if (building.id == buildingId && building.serviceType == "farm")
+                return &building;
+    return nullptr;
+}
+
+const registry::TownDefinition* GameSession::farmTown(
+    const std::string& buildingId) const {
+    for (const auto& town : data_.towns())
+        for (const auto& building : town.buildings)
+            if (building.id == buildingId && building.serviceType == "farm")
+                return &town;
+    return nullptr;
+}
+
+void GameSession::ensureExistingFarmShape(const std::string& buildingId,
+                                          core::FarmState& farm) {
+    const auto* building = farmBuilding(buildingId);
+    const auto* town = farmTown(buildingId);
+    if (building != nullptr) {
+        const int width = std::clamp(building->farmGridWidth, 1, 16);
+        const int height = std::clamp(building->farmGridHeight, 1, 16);
+        if (farm.width != width || farm.height != height ||
+            farm.cells.size() != static_cast<std::size_t>(width) *
+                static_cast<std::size_t>(height)) {
+            std::vector<core::FarmCellState> cells(
+                static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+            for (int y = 0; y < std::min(farm.height, height); ++y)
+                for (int x = 0; x < std::min(farm.width, width); ++x) {
+                    const std::size_t oldIndex = static_cast<std::size_t>(y) *
+                        static_cast<std::size_t>(farm.width) + static_cast<std::size_t>(x);
+                    const std::size_t newIndex = static_cast<std::size_t>(y) *
+                        static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
+                    if (oldIndex < farm.cells.size())
+                        cells[newIndex] = farm.cells[oldIndex];
+                }
+            farm.width = width;
+            farm.height = height;
+            farm.cells = std::move(cells);
+        }
+    }
+    if (farm.townId.empty() && town != nullptr) farm.townId = town->id;
+}
+
+core::FarmState& GameSession::ensureFarm(const std::string& buildingId) {
+    auto [it, inserted] = state_.farms.try_emplace(buildingId);
+    if (inserted) {
+        const auto* building = farmBuilding(buildingId);
+        const auto* town = farmTown(buildingId);
+        const int width = building != nullptr ? building->farmGridWidth : 6;
+        const int height = building != nullptr ? building->farmGridHeight : 4;
+        const double ambient = town != nullptr ? town->ambientQi : 0.0;
+        it->second = farmSystem_.makeFarm(buildingId,
+            town != nullptr ? town->id : std::string{}, width, height, ambient);
+    } else {
+        ensureExistingFarmShape(buildingId, it->second);
+    }
+    return it->second;
+}
+
+core::FarmState* GameSession::farmForBuilding(const std::string& buildingId) {
+    if (farmBuilding(buildingId) == nullptr) return nullptr;
+    return &ensureFarm(buildingId);
+}
+
+const core::FarmState* GameSession::farm(const std::string& buildingId) const {
+    const auto found = state_.farms.find(buildingId);
+    return found == state_.farms.end() ? nullptr : &found->second;
+}
+
+const registry::ActivityDefinition* GameSession::activityDefinition(
+    const std::string& id) const {
+    const auto found = std::find_if(data_.activities().begin(), data_.activities().end(),
+        [&id](const registry::ActivityDefinition& activity) { return activity.id == id; });
+    return found == data_.activities().end() ? nullptr : &*found;
+}
+
+int GameSession::contractSalaryFor(const registry::ActivityDefinition& activity) const {
+    if (activity.salaryPerShift > 0.0)
+        return static_cast<int>(std::lround(activity.salaryPerShift));
+    const int hours = std::max(1, activity.shiftEndHour - activity.shiftStartHour);
+    return static_cast<int>(std::lround(activity.goldRewardPerHour * hours));
+}
+
+std::string GameSession::jobPlaceId(const core::Command& command) const {
+    if (!command.buildingId.empty()) return command.buildingId;
+    if (!command.locationId.empty()) return command.locationId;
+    return state_.currentLocationId.empty() ? state_.currentTownId : state_.currentLocationId;
+}
+
+bool GameSession::jobReservesPlayerSlot(const std::string& jobId,
+                                        const std::string& buildingId) const {
+    const std::string key = state_.currentTownId + ":" + buildingId + ":" + jobId;
+    return (systems::LootEngine::seedFor(key, 0, 71) % 2) == 0;
+}
+
+int GameSession::jobStaffCount(const std::string& jobId,
+                               const std::string& buildingId) const {
+    int count = 0;
+    for (const auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.settlementId != state_.currentTownId) continue;
+        if (npc.jobId == jobId && npc.workplaceId == buildingId) ++count;
+    }
+    return count;
+}
+
+bool GameSession::dailyJobWorkedToday(const std::string& jobId,
+                                      const std::string& buildingId) const {
+    const std::string place = buildingId.empty()
+        ? (state_.currentLocationId.empty() ? state_.currentTownId : state_.currentLocationId)
+        : buildingId;
+    const auto found = state_.dailyJobLastWorked.find(
+        state_.currentTownId + ":" + place + ":" + jobId);
+    return found != state_.dailyJobLastWorked.end() &&
+        found->second == state_.world.day;
+}
+
+void GameSession::finishContractShift(bool completed) {
+    if (!state_.activity.contractShift || state_.activity.contractPaid) return;
+    state_.activity.contractPaid = true;
+    const int total = std::max(1, state_.activity.totalHours);
+    const int done = std::clamp(state_.activity.completedHours, 0, total);
+    const int salary = state_.activity.contractSalary > 0
+        ? state_.activity.contractSalary
+        : [&] {
+            const auto* definition = activityDefinition(state_.activity.contractJobId);
+            return definition != nullptr ? contractSalaryFor(*definition) : 0;
+        }();
+    const int pay = completed ? salary
+        : static_cast<int>(std::lround(
+            static_cast<double>(salary) * done / static_cast<double>(total)));
+    if (!state_.playerJob.active ||
+        state_.playerJob.jobId != state_.activity.contractJobId) {
+        return;
+    }
+    if (pay > 0) {
+        character().goldCoins += pay;
+        auto& treasury = state_.townTreasury[state_.playerJob.townId];
+        treasury = std::max<long long>(0, treasury - pay);
+        recordEvent(core::DomainEventType::Item,
+            "Shift pay: " + std::to_string(pay) + " gold" +
+            (completed ? "." : " (prorated)."));
+    }
+    state_.playerJob.lastShiftDay = state_.world.day;
+    state_.playerJob.standing = std::clamp(
+        state_.playerJob.standing + (completed ? 2 : -3), 0, 100);
+    if (completed) {
+        state_.playerJob.missedShifts = 0;
+    }
+}
+
+void GameSession::advanceNpcEmployment() {
+    const long long day = state_.world.day;
+    for (const auto& town : data_.towns()) {
+        // Deterministic turnover: a small fraction of hired NPCs quit each day.
+        for (auto& npc : state_.world.npcs) {
+            if (!npc.alive || npc.settlementId != town.id || npc.jobId.empty()) continue;
+            const auto* activity = activityDefinition(npc.jobId);
+            if (activity == nullptr || activity->jobType != "contract") continue;
+            const std::uint64_t hash = systems::LootEngine::seedFor(
+                "npcquit|" + npc.persistentId + "|" + npc.jobId, day, 91);
+            if ((hash % 1000) >= 25) continue;
+            npc.jobId.clear();
+            npc.jobType.clear();
+            npc.workplaceId.clear();
+            npc.dailyWage = 0;
+            npc.jobSeeking = true;
+            npc.occupation = "Resident";
+            recordEvent(core::DomainEventType::World,
+                npc.character.name + " leaves their post, looking for other work.");
+        }
+        // Hire jobless adults into free contract slots.
+        for (const auto& building : town.buildings) {
+            for (const auto& jobId : townEngine_.activityIdsForBuilding(town, building.id)) {
+                const auto* activity = activityDefinition(jobId);
+                if (activity == nullptr || activity->jobType != "contract" ||
+                    activity->jobSlots <= 0) continue;
+                int staff = 0;
+                for (const auto& npc : state_.world.npcs)
+                    if (npc.alive && npc.settlementId == town.id &&
+                        npc.jobId == jobId && npc.workplaceId == building.id)
+                        ++staff;
+                int free = activity->jobSlots - staff;
+                if (free <= 0) continue;
+                struct Candidate {
+                    core::Npc* npc{nullptr};
+                    double score{0.0};
+                };
+                std::vector<Candidate> candidates;
+                std::string governing = activity->governingAttribute;
+                if (governing.empty() && !activity->attributeIds.empty())
+                    governing = activity->attributeIds.front();
+                for (auto& npc : state_.world.npcs) {
+                    if (!npc.alive || npc.settlementId != town.id) continue;
+                    if (!npc.jobId.empty() || !npc.workplaceId.empty()) continue;
+                    if (npc.character.age < 16 || npc.lifeStage == "child") continue;
+                    const double attribute = governing.empty() ? 5.0
+                        : core::effectiveAttributeValue(npc.character, governing);
+                    const double jitter = static_cast<double>(
+                        systems::LootEngine::seedFor(
+                            "npchire|" + npc.persistentId + "|" + jobId + "|" +
+                                building.id, day, 37) % 1000) / 1000.0;
+                    candidates.push_back({&npc, attribute + jitter * 2.0});
+                }
+                std::sort(candidates.begin(), candidates.end(),
+                    [](const Candidate& a, const Candidate& b) {
+                        return a.score > b.score;
+                    });
+                for (const auto& candidate : candidates) {
+                    if (free-- <= 0) break;
+                    auto& npc = *candidate.npc;
+                    npc.jobId = jobId;
+                    npc.jobType = "contract";
+                    npc.workplaceId = building.id;
+                    npc.workStartHour = activity->shiftStartHour;
+                    npc.workEndHour = activity->shiftEndHour;
+                    npc.dailyWage = contractSalaryFor(*activity);
+                    npc.occupation = activity->name;
+                    npc.jobHiredDay = day;
+                    npc.jobStanding = 50;
+                    npc.jobSeeking = false;
+                    recordEvent(core::DomainEventType::World,
+                        npc.character.name + " is hired as " + activity->name + " at " +
+                            building.name + ".");
+                }
+            }
+        }
+    }
+    updateNpcLocations();
+}
+
+systems::FarmActionPreview GameSession::previewFarmAction(
+    const core::Command& command) const {
+    systems::FarmActionPreview preview;
+    if (!hasCharacter()) {
+        preview.error = "No character is active.";
+        return preview;
+    }
+    const core::FarmState* farmState = farm(command.buildingId);
+    if (farmState == nullptr) {
+        preview.error = "Open the farm first.";
+        return preview;
+    }
+    const auto* town = farmTown(command.buildingId);
+    return farmSystem_.preview(*farmState, command.buildingId, character(),
+        command.farmAction, command.farmCellIndices, command.targetId,
+        state_.world.day, town != nullptr ? town->ambientQi : 0.0,
+        physicalLaborSpeed());
+}
+
+double GameSession::projectedFarmYield(const core::FarmCellState& cell,
+                                       const registry::FarmCropDefinition& crop) const {
+    return farmSystem_.projectedYield(cell, crop);
+}
+
 void GameSession::advanceDay() {
     systems::NpcSimulationEngine::advanceDay(state_.world);
+    advanceNpcEmployment();
+    if (state_.playerJob.active) {
+        if (state_.world.day > state_.playerJob.hiredDay + 1 &&
+            state_.playerJob.lastShiftDay < state_.world.day - 1) {
+            ++state_.playerJob.missedShifts;
+            state_.playerJob.standing = std::clamp(
+                state_.playerJob.standing - 8, 0, 100);
+            recordEvent(core::DomainEventType::World,
+                "Missed shift as " + state_.playerJob.jobId + " (" +
+                std::to_string(state_.playerJob.missedShifts) + "/3).");
+            if (state_.playerJob.missedShifts >= 3 ||
+                state_.playerJob.standing <= 10) {
+                recordEvent(core::DomainEventType::World,
+                    "You are dismissed from " + state_.playerJob.jobId + ".");
+                state_.playerJob = {};
+            }
+        }
+    }
     summarizeDistantNpcs();
     if (state_.pendingLoot.active && state_.world.day > state_.pendingLoot.expiresDay) {
         if (!state_.pendingLoot.entries.empty())
@@ -6119,6 +6510,11 @@ void GameSession::advanceDay() {
     }
     for (const auto& message : townPulseEngine_.advanceDay(state_))
         recordEvent(core::DomainEventType::World, message);
+    for (auto& [buildingId, farmState] : state_.farms) {
+        ensureExistingFarmShape(buildingId, farmState);
+        farmSystem_.advanceDay(farmState, buildingId, state_.world.day,
+            weatherKindFor(farmState.townId));
+    }
     for (auto& [townId, pulse] : state_.townPulse) {
         (void)townId;
         if (pulse.playerBounty > 0 && state_.world.day > pulse.bountyUntilDay) {
@@ -7446,7 +7842,8 @@ double GameSession::townWalkSecondsPerCell() const {
         static_cast<double>(balance_.townSpace.minutesPerCell));
     const double realSecondsPerHour = balance_.world.realSecondsPerGameHour /
         std::max(0.1, worldClockSpeedMultiplier_);
-    return (minutes / 60.0) * realSecondsPerHour;
+    return (minutes / 60.0) * realSecondsPerHour /
+        std::max(0.1, townWalkSpeedMultiplier());
 }
 
 void GameSession::cancelTownWalk() {
@@ -8869,6 +9266,16 @@ double GameSession::mountTravelFactor() const {
     factor *= systems::bodySpeedFactor(character(), balance_);
     const double realmSpeed = systems::realmSpeedMultiplier(character(), data_);
     return realmSpeed > 0.0 ? factor / realmSpeed : factor;
+}
+
+double GameSession::physicalLaborSpeed() const {
+    if (!hasCharacter()) return 1.0;
+    return systems::physicalLaborSpeed(character(), balance_, data_);
+}
+
+double GameSession::townWalkSpeedMultiplier() const {
+    return std::clamp(physicalLaborSpeed(), 1.0,
+        std::max(1.0, balance_.townSpace.maxWalkSpeedMultiplier));
 }
 
 double GameSession::movementTravelFactor() const {

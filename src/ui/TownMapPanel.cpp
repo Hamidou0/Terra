@@ -207,7 +207,8 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     if (session.townWalk().active) {
         const auto& walk = session.townWalk();
         const double minutes = std::ceil(walk.remainingCells() *
-            std::max(1, session.balance().townSpace.minutesPerCell));
+            std::max(1, session.balance().townSpace.minutesPerCell) /
+            std::max(0.1, session.townWalkSpeedMultiplier()));
         ImGui::SameLine();
         ImGui::TextColored(tokens::Gold300, "Walking - %.0f min", minutes);
         ImGui::SameLine();
@@ -565,6 +566,10 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         ? std::max(2.4f, projection.flatCell * zoom_ * 0.25f)
         : std::max(2.8f, projection.tileWidth * zoom_ * 0.10f);
 
+    const core::Npc* hoveredNpc = nullptr;
+    float hoveredNpcDistance = 1.0e9f;
+    const ImVec2 mousePosition = ImGui::GetIO().MousePos;
+
     for (const auto& item : items) {
         if (item.kind == 0 && item.building != nullptr) {
             const float columnHeight =
@@ -598,6 +603,29 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             if (eastWall) roofEdge(1, 2, tokens::toU32(kOutline), 1.0f);
             if (southWall) roofEdge(2, 3, tokens::toU32(kOutline), 1.0f);
             if (westEdge) roofEdge(3, 0, tokens::toU32(kOutline), 1.0f);
+            if (item.building->serviceType == "farm") {
+                const auto farmIt = session.state().farms.find(item.building->id);
+                if (farmIt != session.state().farms.end()) {
+                    int ready = 0;
+                    for (const auto& cell : farmIt->second.cells)
+                        if (cell.stage == core::FarmStage::Ready) ++ready;
+                    if (ready > 0) {
+                        const ImVec2 center(
+                            (toIm(top[0]).x + toIm(top[1]).x + toIm(top[2]).x +
+                                toIm(top[3]).x) * 0.25f,
+                            (toIm(top[0]).y + toIm(top[1]).y + toIm(top[2]).y +
+                                toIm(top[3]).y) * 0.25f);
+                        drawList->AddCircleFilled(center, 8.0f * zoom_,
+                            tokens::toU32(tokens::Gold500), 16);
+                        char badge[16];
+                        std::snprintf(badge, sizeof(badge), "%d", ready);
+                        const ImVec2 textSize = ImGui::CalcTextSize(badge);
+                        drawList->AddText(ImVec2(center.x - textSize.x * 0.5f,
+                                center.y - textSize.y * 0.5f),
+                            tokens::toU32(tokens::Ink900), badge);
+                    }
+                }
+            }
             if (item.building->id == selectedBuildingId) {
                 const ImU32 gold = tokens::toU32(tokens::Gold500);
                 if (northEdge) roofEdge(0, 1, gold, 2.0f);
@@ -626,6 +654,17 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             drawList->AddCircleFilled(ImVec2(x, y), radius,
                 tokens::toU32(named ? kNamedNpc : kResidentNpc));
             drawList->AddCircle(ImVec2(x, y), radius, tokens::toU32(kOutline), 0, 1.0f);
+            const float hoverDistance = std::hypot(mousePosition.x - x,
+                mousePosition.y - y);
+            if (hoverDistance < radius + 5.0f && hoverDistance < hoveredNpcDistance) {
+                hoveredNpcDistance = hoverDistance;
+                hoveredNpc = item.npc;
+            }
+            if (zoom_ >= 0.8f && named) {
+                drawList->AddText(ImVec2(x + radius + 3.0f, y - 7.0f),
+                    tokens::toU32(tokens::withAlpha(tokens::Paper100, 0.9f)),
+                    item.npc->character.name.c_str());
+            }
         } else if (item.kind == 2) {
             const TownPoint center = projection.cellCenterWorld(item.visualX,
                 item.visualY);
@@ -675,14 +714,25 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
 
     // Hover tooltip and walking ETA.
     if (hovered) {
-        if (hoverBuilding != nullptr) {
+        if (hoveredNpc != nullptr) {
+            std::string place = "elsewhere";
+            if (!hoveredNpc->currentLocationId.empty()) {
+                for (const auto& candidate : town.buildings)
+                    if (candidate.id == hoveredNpc->currentLocationId)
+                        place = candidate.name;
+            }
+            ImGui::SetTooltip("%s\n%s\n%s", hoveredNpc->character.name.c_str(),
+                hoveredNpc->occupation.c_str(), place.c_str());
+        } else if (hoverBuilding != nullptr) {
             ImGui::SetTooltip("%s\n%s | hours %d-%d", hoverBuilding->name.c_str(),
                 hoverBuilding->serviceType.c_str(), hoverBuilding->openHour,
                 hoverBuilding->closeHour);
         } else if (groundX >= 0) {
             const int minutes = hoverPath_.size() > 1
-                ? static_cast<int>(hoverPath_.size() - 1) *
-                    std::max(1, session.balance().townSpace.minutesPerCell)
+                ? static_cast<int>(std::ceil(
+                    static_cast<double>(hoverPath_.size() - 1) *
+                    std::max(1, session.balance().townSpace.minutesPerCell) /
+                    std::max(0.1, session.townWalkSpeedMultiplier())))
                 : 0;
             const auto* cell = systems::TownMapEngine::cellAt(town, groundX, groundY);
             if (!hoverCellWalkable) {

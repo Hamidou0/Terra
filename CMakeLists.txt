@@ -37,6 +37,7 @@ add_library(TerraDomain STATIC
     src/systems/CultivationEngine.cpp
     src/systems/DerivedStatsEngine.cpp
     src/systems/EquipmentEngine.cpp
+    src/systems/FarmSystem.cpp
     src/systems/InjuryEngine.cpp
     src/systems/InformationEngine.cpp
     src/systems/IntentReadEngine.cpp
@@ -49,6 +50,7 @@ add_library(TerraDomain STATIC
     src/systems/TownEngine.cpp
     src/systems/TownMapEngine.cpp
     src/systems/TownWalkController.cpp
+    src/systems/WildsMapEngine.cpp
     src/systems/InfiltrationEngine.cpp
    src/systems/TownPulseEngine.cpp
     src/systems/UtilitySkillEngine.cpp
@@ -85,6 +87,9 @@ add_executable(TerraRPG
     src/ui/SparringScreen.cpp
     src/ui/WorldScreen.cpp
     src/ui/TownMapPanel.cpp
+    src/ui/FarmPanel.cpp
+    src/ui/RealmMapPanel.cpp
+    src/ui/WildsMapPanel.cpp
     src/ui/DebugCombatScreen.cpp
     src/ui/UiGalleryScreen.cpp
     src/render/ImGuiSDLApp.cpp

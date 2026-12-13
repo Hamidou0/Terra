@@ -1,10 +1,14 @@
 #pragma once
 
+#include "FarmPanel.h"
 #include "ItemFilter.h"
+#include "RealmMapPanel.h"
 #include "TownMapPanel.h"
+#include "WildsMapPanel.h"
 #include "app/GameSession.h"
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace terra::ui {
@@ -14,12 +18,34 @@ public:
     void draw(app::GameSession& session, app::AppScreen& screen);
 
 private:
+    enum class WorldScene {
+        Realm,
+        Town,
+        Wilds,
+        Interior,
+        Transit
+    };
+    WorldScene autoScene(const app::GameSession& session) const;
+    void drawHud(app::GameSession& session, app::AppScreen& screen);
+    void drawSceneToolbar(app::GameSession& session);
+    void drawScene(app::GameSession& session, app::AppScreen& screen);
+    void drawLedger(app::GameSession& session);
+    void drawDirectory(app::GameSession& session);
+    void drawRoutes(app::GameSession& session);
+    void drawLootModal(app::GameSession& session);
+    void drawSiteExploration(app::GameSession& session);
+    void drawDock(app::GameSession& session);
+    void drawTransitScene(app::GameSession& session);
+    void switchScene(WorldScene scene);
     void drawHeader(app::GameSession& session, app::AppScreen& screen);
     void drawTownTab(app::GameSession& session, app::AppScreen& screen);
     void drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
                      float width, float height);
     void drawInteriorView(app::GameSession& session, const registry::TownDefinition& town,
                           float width, float height);
+    void drawBuildingServices(app::GameSession& session,
+                              const registry::TownDefinition& town,
+                              const registry::TownBuildingDefinition& building);
     void drawTownHallTab(app::GameSession& session);
     void drawExchange(app::GameSession& session, const registry::TownDefinition& town,
                       const registry::TownBuildingDefinition& building, bool available);
@@ -55,6 +81,18 @@ private:
     int activityHours_{8};
     int exchangeStones_{1};
     TownMapPanel townMapPanel_;
+    RealmMapPanel realmMapPanel_;
+    WildsMapPanel wildsMapPanel_;
+    FarmPanel farmPanel_;
+    WorldScene scene_{WorldScene::Town};
+    WorldScene lastAutoScene_{WorldScene::Town};
+    bool ledgerOpen_{false};
+    int ledgerTab_{0};
+    bool selectLedgerTab_{false};
+    bool routesOpen_{false};
+    bool lootOpen_{false};
+    bool lootWasActive_{false};
+    bool situationOpen_{false};
     std::string selectedBuildingId_;
     bool townMapView_{true};
     std::string selectedTownId_;
@@ -65,6 +103,7 @@ private:
     ItemFilterState sellFilter_;
     ItemFilterState lootFilter_;
     ItemFilterState packFilter_;
+    std::unordered_map<std::string, int> lootTakeAmounts_;
     int sellAmount_{1};
     bool giftPickerOpen_{false};
     bool travelMapCentered_{false};

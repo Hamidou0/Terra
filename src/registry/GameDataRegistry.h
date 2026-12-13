@@ -32,6 +32,8 @@ public:
     const std::vector<OrganizationDefinition>& organizations() const { return organizations_; }
     const std::vector<RelationshipStateDefinition>& relationshipStates() const { return relationshipStates_; }
     const std::vector<ActivityDefinition>& activities() const { return activities_; }
+    const std::vector<FarmCropDefinition>& farmCrops() const { return farmCrops_; }
+    const FarmCropDefinition* farmCrop(const std::string& id) const;
     const std::vector<RecipeDefinition>& recipes() const { return recipes_; }
     const std::vector<BuildingDefinition>& buildings() const { return buildings_; }
     const std::vector<WorldTemplateDefinition>& worldTemplates() const { return worldTemplates_; }
@@ -86,6 +88,7 @@ private:
     std::vector<OrganizationDefinition> organizations_;
     std::vector<RelationshipStateDefinition> relationshipStates_;
     std::vector<ActivityDefinition> activities_;
+    std::vector<FarmCropDefinition> farmCrops_;
     std::vector<RecipeDefinition> recipes_;
     std::vector<BuildingDefinition> buildings_;
     std::vector<WorldTemplateDefinition> worldTemplates_;

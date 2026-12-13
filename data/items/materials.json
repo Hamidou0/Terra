@@ -237,7 +237,7 @@
                       "name":  "Rice Seeds",
                       "category":  "material",
                       "description":  "Seed rice for a terraced plot.",
-                      "stackLimit":  20,
+                      "stackLimit":  50,
                       "weight":  0.1,
                       "value":  5,
                       "currency":  "gold"
@@ -247,7 +247,7 @@
                       "name":  "Wheat Seeds",
                       "category":  "material",
                       "description":  "Seed wheat for a riverside plot.",
-                      "stackLimit":  20,
+                      "stackLimit":  50,
                       "weight":  0.1,
                       "value":  5,
                       "currency":  "gold"
@@ -257,7 +257,7 @@
                       "name":  "Spirit Rice Seeds",
                       "category":  "material",
                       "description":  "Qi-blessed seeds that only stir in rich ambient Qi.",
-                      "stackLimit":  20,
+                      "stackLimit":  50,
                       "weight":  0.1,
                       "value":  60,
                       "tier":  2,

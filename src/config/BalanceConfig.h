@@ -275,6 +275,10 @@ struct SocialBalance {
 struct TownSpaceBalance {
     // Walking inside town.
     int minutesPerCell{1};
+    // Real-time walk speed cap for high-realm characters. Town walking never
+    // drops below the baseline, but the physical speedup is capped so the map
+    // does not blur at high realms.
+    double maxWalkSpeedMultiplier{2.0};
     // Door opening.
     double doorForceBase{4.0};
     double doorForcePerLock{4.0};
@@ -631,6 +635,46 @@ struct DerivedStatBalance {
     double anatomyFloor{0.25};
 };
 
+struct FarmBalance {
+    double plowHours{8.0};
+    double plantHours{8.0};
+    double waterHours{2.0};
+    double fertilizeHours{3.0};
+    double tendHours{3.0};
+    double harvestHours{8.0};
+    double clearHours{4.0};
+    double minimumActionHours{1.0 / 6.0};
+    double moistureDryPerDay{8.0};
+    double rainMoisture{30.0};
+    double stormMoisture{50.0};
+    double snowMoisture{10.0};
+    double moistureGrowthThreshold{25.0};
+    double dryGrowthMultiplier{0.35};
+    double wiltingMoisture{5.0};
+    int neglectDaysToDeath{3};
+    double baseFertility{55.0};
+    double fertilityPerAmbient{10.0};
+    double fertilityJitter{10.0};
+    double fertilityConsumptionPerDay{0.4};
+    double fertilizerCap{100.0};
+    double weedGrowthPerDay{2.0};
+    double weedWetBonus{1.0};
+    double weedStormBonus{2.0};
+    double heavyWeedThreshold{70.0};
+    double tendWeedReduction{60.0};
+    double tendPestReduction{50.0};
+    double pestBaseChance{0.03};
+    double pestWarmWetMultiplier{2.0};
+    double pestGrowthPenalty{1.5};
+    double seedReturnChancePerTend{0.05};
+    double seedReturnChancePerFertility{0.10};
+    double yieldTendBonus{0.05};
+    double yieldTendCap{0.25};
+    double hoeSpeedBonusPerPower{0.10};
+    double hoeFertilityBonusPerPower{2.5};
+    double batchConfirmationHours{8.0};
+};
+
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
@@ -641,6 +685,7 @@ struct BalanceConfig {
     EquipmentBalance equipment;
     InjuryBalance injury;
     ActivityBalance activity;
+    FarmBalance farm;
     AffinityBalance affinity;
     TechniqueBalance technique;
     ExchangeBalance exchange;

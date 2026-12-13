@@ -51,15 +51,53 @@ struct WitnessPursuitState {
     std::vector<std::string> fleeingNpcIds;
 };
 
-struct FarmPlotState {
+enum class FarmStage {
+    Untilled,
+    Tilled,
+    Seeded,
+    Sprout,
+    Growing,
+    Ripening,
+    Ready,
+    Stubble,
+    Dead
+};
+
+struct FarmCellState {
+    FarmStage stage{FarmStage::Untilled};
     std::string cropItemId;
     std::string seedItemId;
     long long plantedDay{0};
-    long long readyDay{0};
-    long long wateredDay{-1};
+    long long lastWateredDay{-1};
+    long long lastTendedDay{-1};
+    // Growth fraction, 0..1. Stage transitions are derived from this.
+    double growth{0.0};
+    double fertility{55.0}; // 0..100
+    double moisture{50.0};  // 0..100
+    double weeds{0.0};      // 0..100
+    double pests{0.0};      // 0..100
     int tendCount{0};
-    // Soil quality multiplier (0.5..1.5) rolled at planting from ambient Qi.
-    double soilQuality{1.0};
+    int neglectDays{0};
+};
+
+struct FarmState {
+    std::string townId;
+    int width{6};
+    int height{4};
+    std::vector<FarmCellState> cells;
+
+    const FarmCellState* cell(int x, int y) const {
+        if (x < 0 || y < 0 || x >= width || y >= height) return nullptr;
+        const std::size_t index = static_cast<std::size_t>(y) *
+            static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
+        return index < cells.size() ? &cells[index] : nullptr;
+    }
+    FarmCellState* cell(int x, int y) {
+        if (x < 0 || y < 0 || x >= width || y >= height) return nullptr;
+        const std::size_t index = static_cast<std::size_t>(y) *
+            static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
+        return index < cells.size() ? &cells[index] : nullptr;
+    }
 };
 
 struct QuestState {
@@ -253,6 +291,23 @@ struct TownSpaceState {
     bool hidden{false};
 };
 
+// Player employment for contract work. Daily labor does not create a contract.
+struct PlayerJobState {
+    bool active{false};
+    std::string jobId;
+    std::string townId;
+    std::string buildingId;
+    std::string employerNpcId;
+    std::string jobType{"contract"};
+    int shiftStartHour{8};
+    int shiftEndHour{16};
+    int salaryPerShift{0};
+    long long hiredDay{0};
+    long long lastShiftDay{-1};
+    int missedShifts{0};
+    int standing{50};
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -273,6 +328,9 @@ struct GameState {
     // advanceDay when it reaches 24 hours.
     double hoursIntoDay{0.0};
     ActivityState activity;
+    PlayerJobState playerJob;
+    // townId:buildingOrLocationId:jobId -> last day a daily shift was worked.
+    std::unordered_map<std::string, long long> dailyJobLastWorked;
     std::string currentTownId{"green_river_town"};
     int townLastRestockDay{0};
     // townId -> "buildingId:itemId" -> remaining stock.
@@ -303,8 +361,8 @@ struct GameState {
     // Location id -> beehive level (1..5) and last tend day.
     std::unordered_map<std::string, int> hiveLevels;
     std::unordered_map<std::string, long long> hiveLastTendDay;
-    // Farm building id -> planted plot state.
-    std::unordered_map<std::string, FarmPlotState> farmPlots;
+    // Farm building id -> per-bed farm grid.
+    std::unordered_map<std::string, FarmState> farms;
     long long lastTournamentDay{-1000000};
     CheckpointState checkpoint;
     // Up to six technique ids in quick-select order for combat screens.

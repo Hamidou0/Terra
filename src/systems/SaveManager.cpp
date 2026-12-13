@@ -11,6 +11,63 @@ namespace terra::systems {
 namespace {
 using json = nlohmann::json;
 
+const char* farmStageId(core::FarmStage stage) {
+    switch (stage) {
+    case core::FarmStage::Untilled: return "untilled";
+    case core::FarmStage::Tilled: return "tilled";
+    case core::FarmStage::Seeded: return "seeded";
+    case core::FarmStage::Sprout: return "sprout";
+    case core::FarmStage::Growing: return "growing";
+    case core::FarmStage::Ripening: return "ripening";
+    case core::FarmStage::Ready: return "ready";
+    case core::FarmStage::Stubble: return "stubble";
+    case core::FarmStage::Dead: return "dead";
+    }
+    return "untilled";
+}
+
+core::FarmStage farmStageFromId(const std::string& id) {
+    if (id == "tilled") return core::FarmStage::Tilled;
+    if (id == "seeded") return core::FarmStage::Seeded;
+    if (id == "sprout") return core::FarmStage::Sprout;
+    if (id == "growing") return core::FarmStage::Growing;
+    if (id == "ripening") return core::FarmStage::Ripening;
+    if (id == "ready") return core::FarmStage::Ready;
+    if (id == "stubble") return core::FarmStage::Stubble;
+    if (id == "dead") return core::FarmStage::Dead;
+    return core::FarmStage::Untilled;
+}
+
+json farmCellToJson(const core::FarmCellState& cell) {
+    return {{"stage", farmStageId(cell.stage)},
+        {"crop", cell.cropItemId}, {"seed", cell.seedItemId},
+        {"plantedDay", cell.plantedDay},
+        {"lastWateredDay", cell.lastWateredDay},
+        {"lastTendedDay", cell.lastTendedDay},
+        {"growth", cell.growth}, {"fertility", cell.fertility},
+        {"moisture", cell.moisture}, {"weeds", cell.weeds},
+        {"pests", cell.pests}, {"tendCount", cell.tendCount},
+        {"neglectDays", cell.neglectDays}};
+}
+
+core::FarmCellState farmCellFromJson(const json& value) {
+    core::FarmCellState cell;
+    cell.stage = farmStageFromId(value.value("stage", std::string{"untilled"}));
+    cell.cropItemId = value.value("crop", std::string{});
+    cell.seedItemId = value.value("seed", std::string{});
+    cell.plantedDay = value.value("plantedDay", 0LL);
+    cell.lastWateredDay = value.value("lastWateredDay", -1LL);
+    cell.lastTendedDay = value.value("lastTendedDay", -1LL);
+    cell.growth = std::clamp(value.value("growth", 0.0), 0.0, 1.0);
+    cell.fertility = std::clamp(value.value("fertility", 55.0), 0.0, 100.0);
+    cell.moisture = std::clamp(value.value("moisture", 50.0), 0.0, 100.0);
+    cell.weeds = std::clamp(value.value("weeds", 0.0), 0.0, 100.0);
+    cell.pests = std::clamp(value.value("pests", 0.0), 0.0, 100.0);
+    cell.tendCount = std::max(0, value.value("tendCount", 0));
+    cell.neglectDays = std::max(0, value.value("neglectDays", 0));
+    return cell;
+}
+
 json toJson(const core::ActivityState& activity) {
     return {{"active", activity.active}, {"kind", core::activityKindId(activity.kind)},
             {"targetId", activity.targetId}, {"totalHours", activity.totalHours},
@@ -23,6 +80,10 @@ json toJson(const core::ActivityState& activity) {
             {"requiredWork", activity.requiredWork},
             {"completedWork", activity.completedWork},
             {"lastWorkEfficiency", activity.lastWorkEfficiency},
+            {"contractShift", activity.contractShift},
+            {"contractJobId", activity.contractJobId},
+            {"contractSalary", activity.contractSalary},
+            {"contractPaid", activity.contractPaid},
             {"sleepRecoveryMultiplier", activity.sleepRecoveryMultiplier},
             {"completionPaid", activity.completionPaid},
             {"goldPaidThisRun", activity.goldPaidThisRun},
@@ -56,6 +117,10 @@ core::ActivityState activityFromJson(const json& source) {
     activity.requiredWork = std::max(0.0, source.value("requiredWork", 0.0));
     activity.completedWork = std::max(0.0, source.value("completedWork", 0.0));
     activity.lastWorkEfficiency = std::max(0.01, source.value("lastWorkEfficiency", 1.0));
+    activity.contractShift = source.value("contractShift", false);
+    activity.contractJobId = source.value("contractJobId", std::string{});
+    activity.contractSalary = source.value("contractSalary", 0);
+    activity.contractPaid = source.value("contractPaid", false);
     activity.sleepRecoveryMultiplier = std::clamp(
         source.value("sleepRecoveryMultiplier", 1.0), 0.0, 2.0);
     activity.completionPaid = source.value("completionPaid", false);
@@ -556,6 +621,56 @@ void migrateV39ToV40(json& root) {
     if (!root.contains("townTreasury")) root["townTreasury"] = json::object();
 }
 
+void migrateV40ToV41(json& root) {
+    // Farm grids: the old single plot becomes cell (0,0) of a 6x4 farm.
+    // Building-specific sizes (Stonebridge 8x5) are applied on first access.
+    const long long day = root.contains("world") && root["world"].is_object()
+        ? root["world"].value("day", 0LL) : 0LL;
+    json farms = json::object();
+    const auto defaultCell = [] {
+        return json{{"stage", "untilled"}, {"crop", ""}, {"seed", ""},
+            {"plantedDay", 0LL}, {"lastWateredDay", -1LL}, {"lastTendedDay", -1LL},
+            {"growth", 0.0}, {"fertility", 55.0}, {"moisture", 40.0},
+            {"weeds", 0.0}, {"pests", 0.0}, {"tendCount", 0}, {"neglectDays", 0}};
+    };
+    if (root.contains("farmPlots") && root.at("farmPlots").is_object()) {
+        for (const auto& [buildingId, plot] : root.at("farmPlots").items()) {
+            json cells = json::array();
+            for (int i = 0; i < 24; ++i) cells.push_back(defaultCell());
+            const double soilQuality = plot.value("soilQuality", 1.0);
+            const std::string crop = plot.value("cropItemId", std::string{});
+            const std::string seed = plot.value("seedItemId", std::string{});
+            const long long plantedDay = plot.value("plantedDay", 0LL);
+            const long long readyDay = plot.value("readyDay", 0LL);
+            const long long wateredDay = plot.value("wateredDay", -1LL);
+            const int tendCount = plot.value("tendCount", 0);
+            json& first = cells[0];
+            first["fertility"] = std::clamp(soilQuality * 60.0, 20.0, 100.0);
+            first["moisture"] = 60.0;
+            if (crop.empty()) {
+                first["stage"] = "tilled";
+            } else {
+                const long long denominator = std::max(1LL, readyDay - plantedDay);
+                const double growth = readyDay <= day ? 1.0 : std::clamp(
+                    static_cast<double>(day - plantedDay) /
+                        static_cast<double>(denominator), 0.0, 1.0);
+                first["stage"] = growth >= 1.0 ? "ready" : "growing";
+                first["crop"] = crop;
+                first["seed"] = seed;
+                first["plantedDay"] = plantedDay;
+                first["growth"] = growth;
+                first["lastWateredDay"] = wateredDay;
+                first["lastTendedDay"] = wateredDay;
+                first["tendCount"] = std::max(0, tendCount);
+            }
+            farms[buildingId] = {{"townId", ""}, {"width", 6}, {"height", 4},
+                {"cells", cells}};
+        }
+    }
+    root["farms"] = std::move(farms);
+    root.erase("farmPlots");
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -598,6 +713,8 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 37: migrateV37ToV38(root); break;
             case 38: migrateV38ToV39(root); break;
             case 39: migrateV39ToV40(root); break;
+            case 40: migrateV40ToV41(root); break;
+            case 41: break; // v42 adds employment fields with defaults.
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1541,6 +1658,10 @@ json toJson(const core::Npc& npc) {
             {"workplaceId", npc.workplaceId},
             {"homeId", npc.homeId}, {"dialogue", npc.dialogue},
             {"workStartHour", npc.workStartHour}, {"workEndHour", npc.workEndHour},
+            {"jobId", npc.jobId}, {"jobType", npc.jobType},
+            {"dailyWage", npc.dailyWage}, {"jobHiredDay", npc.jobHiredDay},
+            {"jobLastPaidDay", npc.jobLastPaidDay},
+            {"jobStanding", npc.jobStanding}, {"jobSeeking", npc.jobSeeking},
             {"currentLocationId", npc.currentLocationId},
             {"lifeStage", npc.lifeStage},
             {"elapsedDaysInYear", npc.elapsedDaysInYear}, {"rememberedEvents", npc.rememberedEvents},
@@ -1606,6 +1727,13 @@ core::Npc npcFromJson(const json& source) {
     npc.dialogue = source.value("dialogue", std::string{});
     npc.workStartHour = source.value("workStartHour", 8);
     npc.workEndHour = source.value("workEndHour", 20);
+    npc.jobId = source.value("jobId", std::string{});
+    npc.jobType = source.value("jobType", std::string{});
+    npc.dailyWage = source.value("dailyWage", 0);
+    npc.jobHiredDay = source.value("jobHiredDay", 0LL);
+    npc.jobLastPaidDay = source.value("jobLastPaidDay", -1LL);
+    npc.jobStanding = source.value("jobStanding", 50);
+    npc.jobSeeking = source.value("jobSeeking", false);
     npc.currentLocationId = source.value("currentLocationId", std::string{});
     npc.lifeStage = source.value("lifeStage", std::string{"adult"});
     npc.elapsedDaysInYear = source.value("elapsedDaysInYear", 0);
@@ -1857,6 +1985,20 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"verboseCombatLog", state.verboseCombatLog},
             {"hoursIntoDay", state.hoursIntoDay},
             {"activity", toJson(state.activity)},
+            {"playerJob", json{{"active", state.playerJob.active},
+                {"jobId", state.playerJob.jobId},
+                {"townId", state.playerJob.townId},
+                {"buildingId", state.playerJob.buildingId},
+                {"employerNpcId", state.playerJob.employerNpcId},
+                {"jobType", state.playerJob.jobType},
+                {"shiftStartHour", state.playerJob.shiftStartHour},
+                {"shiftEndHour", state.playerJob.shiftEndHour},
+                {"salaryPerShift", state.playerJob.salaryPerShift},
+                {"hiredDay", state.playerJob.hiredDay},
+                {"lastShiftDay", state.playerJob.lastShiftDay},
+                {"missedShifts", state.playerJob.missedShifts},
+                {"standing", state.playerJob.standing}}},
+            {"dailyJobLastWorked", state.dailyJobLastWorked},
             {"currentTownId", state.currentTownId},
             {"townLastRestockDay", state.townLastRestockDay},
             {"townStock", townStock},
@@ -1874,15 +2016,17 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"nodeHarvests", state.nodeHarvests},
             {"hiveLevels", state.hiveLevels},
             {"hiveLastTendDay", state.hiveLastTendDay},
-            {"farmPlots", [&state] {
-                json plots = json::object();
-                for (const auto& [key, plot] : state.farmPlots)
-                    plots[key] = {{"cropItemId", plot.cropItemId},
-                        {"seedItemId", plot.seedItemId}, {"plantedDay", plot.plantedDay},
-                        {"readyDay", plot.readyDay}, {"wateredDay", plot.wateredDay},
-                        {"tendCount", plot.tendCount},
-                        {"soilQuality", plot.soilQuality}};
-                return plots;
+            {"farms", [&state] {
+                json farms = json::object();
+                for (const auto& [key, farm] : state.farms) {
+                    json cells = json::array();
+                    for (const auto& cell : farm.cells)
+                        cells.push_back(farmCellToJson(cell));
+                    farms[key] = {{"townId", farm.townId},
+                        {"width", farm.width}, {"height", farm.height},
+                        {"cells", cells}};
+                }
+                return farms;
             }()},
             {"lastTournamentDay", state.lastTournamentDay},
             {"ownedProperties", [&state] {
@@ -2171,6 +2315,27 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.verboseCombatLog = root.value("verboseCombatLog", false);
         loaded.hoursIntoDay = root.value("hoursIntoDay", 0.0);
         if (root.contains("activity")) loaded.activity = activityFromJson(root.at("activity"));
+        if (root.contains("playerJob") && root.at("playerJob").is_object()) {
+            const auto& job = root.at("playerJob");
+            loaded.playerJob.active = job.value("active", false);
+            loaded.playerJob.jobId = job.value("jobId", std::string{});
+            loaded.playerJob.townId = job.value("townId", std::string{});
+            loaded.playerJob.buildingId = job.value("buildingId", std::string{});
+            loaded.playerJob.employerNpcId = job.value("employerNpcId", std::string{});
+            loaded.playerJob.jobType = job.value("jobType", std::string{"contract"});
+            loaded.playerJob.shiftStartHour = job.value("shiftStartHour", 8);
+            loaded.playerJob.shiftEndHour = job.value("shiftEndHour", 16);
+            loaded.playerJob.salaryPerShift = job.value("salaryPerShift", 0);
+            loaded.playerJob.hiredDay = job.value("hiredDay", 0LL);
+            loaded.playerJob.lastShiftDay = job.value("lastShiftDay", -1LL);
+            loaded.playerJob.missedShifts = job.value("missedShifts", 0);
+            loaded.playerJob.standing = job.value("standing", 50);
+        }
+        if (root.contains("dailyJobLastWorked") &&
+            root.at("dailyJobLastWorked").is_object()) {
+            for (const auto& [key, day] : root.at("dailyJobLastWorked").items())
+                loaded.dailyJobLastWorked[key] = day.get<long long>();
+        }
         loaded.currentTownId = root.value("currentTownId", std::string{"green_river_town"});
         loaded.townLastRestockDay = root.value("townLastRestockDay", 0);
         if (root.contains("townTreasury"))
@@ -2256,17 +2421,20 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         if (root.contains("hiveLastTendDay"))
             loaded.hiveLastTendDay = root.at("hiveLastTendDay")
                 .get<std::unordered_map<std::string, long long>>();
-        if (root.contains("farmPlots")) {
-            for (const auto& [key, plotJson] : root.at("farmPlots").items()) {
-                core::FarmPlotState plot;
-                plot.cropItemId = plotJson.value("cropItemId", std::string{});
-                plot.seedItemId = plotJson.value("seedItemId", std::string{});
-                plot.plantedDay = plotJson.value("plantedDay", 0LL);
-                plot.readyDay = plotJson.value("readyDay", 0LL);
-                plot.wateredDay = plotJson.value("wateredDay", -1LL);
-                plot.tendCount = std::max(0, plotJson.value("tendCount", 0));
-                plot.soilQuality = plotJson.value("soilQuality", 1.0);
-                loaded.farmPlots[key] = plot;
+        if (root.contains("farms") && root.at("farms").is_object()) {
+            for (const auto& [key, farmJson] : root.at("farms").items()) {
+                core::FarmState farm;
+                farm.townId = farmJson.value("townId", std::string{});
+                farm.width = std::clamp(farmJson.value("width", 6), 1, 16);
+                farm.height = std::clamp(farmJson.value("height", 4), 1, 16);
+                farm.cells.assign(static_cast<std::size_t>(farm.width) *
+                    static_cast<std::size_t>(farm.height), core::FarmCellState{});
+                if (farmJson.contains("cells") && farmJson.at("cells").is_array()) {
+                    const auto& cells = farmJson.at("cells");
+                    for (std::size_t i = 0; i < farm.cells.size() && i < cells.size(); ++i)
+                        farm.cells[i] = farmCellFromJson(cells[i]);
+                }
+                loaded.farms[key] = std::move(farm);
             }
         }
         loaded.lastTournamentDay = root.value("lastTournamentDay", -1000000LL);

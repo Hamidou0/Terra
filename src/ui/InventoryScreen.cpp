@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace terra::ui {
@@ -142,6 +143,33 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         } else if (ImGui::BeginTable("inventory-table", 4,
                        ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
                            ImGuiTableFlags_SizingStretchProp)) {
+            const auto displayNameFor = [&session, &catalog](const core::InventoryStack& stack) {
+                const auto found = catalog.find(stack.itemId);
+                if (found == catalog.end()) return stack.itemId;
+                const auto* crafted = stack.instanceId.empty()
+                    ? nullptr : session.craftedItem(stack.instanceId);
+                std::string name = crafted ? crafted->name : found->second.name;
+                const std::string materialName = session.materialDisplayName(stack.itemId);
+                if (!materialName.empty()) name = materialName;
+                return name;
+            };
+            std::unordered_map<std::string, int> nameCounts;
+            for (const auto* stack : sortedStacks) ++nameCounts[displayNameFor(*stack)];
+            std::unordered_map<std::string, int> identifierSeen;
+            std::vector<std::string> rowKeys(sortedStacks.size());
+            std::vector<std::string> rowNames(sortedStacks.size());
+            std::vector<std::string> rowIdentifiers(sortedStacks.size());
+            for (std::size_t index = 0; index < sortedStacks.size(); ++index) {
+                const auto& stack = *sortedStacks[index];
+                const std::string identifier = stack.instanceId.empty()
+                    ? stack.itemId : stack.instanceId;
+                rowIdentifiers[index] = identifier;
+                const int occurrence = identifierSeen[identifier]++;
+                rowKeys[index] = identifier + "#" + std::to_string(occurrence);
+                rowNames[index] = displayNameFor(stack);
+                if (nameCounts[rowNames[index]] > 1)
+                    rowNames[index] += "  [" + identifier + "]";
+            }
             ImGui::TableSetupColumn("Item");
             ImGui::TableSetupColumn("Qty", ImGuiTableColumnFlags_WidthFixed, 44.0f);
             ImGui::TableSetupColumn("Weight", ImGuiTableColumnFlags_WidthFixed, 62.0f);
@@ -155,27 +183,26 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 const auto& stack = *stackPtr;
                 const auto found = catalog.find(stack.itemId);
                 if (found == catalog.end()) continue;
-                const std::string identifier = stack.instanceId.empty()
-                    ? stack.itemId : stack.instanceId;
-                ImGui::PushID(identifier.c_str());
+                const std::string& identifier = rowIdentifiers[static_cast<std::size_t>(row)];
+                const std::string& rowKey = rowKeys[static_cast<std::size_t>(row)];
+                ImGui::PushID(rowKey.c_str());
                 const auto* resolved = session.equipment().resolveItem(identifier, &character);
                 const auto& item = resolved ? *resolved : found->second;
                 const auto* crafted = stack.instanceId.empty()
                     ? nullptr : session.craftedItem(stack.instanceId);
-                std::string displayName = crafted ? crafted->name : item.name;
+                const std::string& displayName = rowNames[static_cast<std::size_t>(row)];
                 const std::string materialName = session.materialDisplayName(stack.itemId);
                 const bool materialUnknown = !materialName.empty() &&
                     materialName.rfind("Unknown ", 0) == 0;
-                if (!materialName.empty()) displayName = materialName;
 
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 const std::string& rarityName = crafted ? crafted->rarity : item.rarity;
                 const auto rc = rarityColor(rarityName.c_str());
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(rc.r, rc.g, rc.b, 1.0f));
-                if (ImGui::Selectable(displayName.c_str(), identifier == selectedStackId_,
+                if (ImGui::Selectable(displayName.c_str(), rowKey == selectedStackId_,
                         ImGuiSelectableFlags_SpanAllColumns))
-                    selectedStackId_ = identifier;
+                    selectedStackId_ = rowKey;
                 ImGui::PopStyleColor();
                 const bool rowHovered = ImGui::IsItemHovered();
                 if ((crafted && crafted->unidentified) || materialUnknown) {
@@ -264,12 +291,17 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         beginSplitPaneSecond(split_, "inventory-inspector");
 
         const core::InventoryStack* selected = nullptr;
-        for (const auto& stack : character.inventory.stacks) {
-            const std::string identifier = stack.instanceId.empty()
-                ? stack.itemId : stack.instanceId;
-            if (identifier == selectedStackId_) {
-                selected = &stack;
-                break;
+        {
+            std::unordered_map<std::string, int> identifierSeen;
+            for (const auto& stack : character.inventory.stacks) {
+                const std::string identifier = stack.instanceId.empty()
+                    ? stack.itemId : stack.instanceId;
+                const int occurrence = identifierSeen[identifier]++;
+                const std::string rowKey = identifier + "#" + std::to_string(occurrence);
+                if (rowKey == selectedStackId_) {
+                    selected = &stack;
+                    break;
+                }
             }
         }
         const core::ItemDefinition* selectedItem = nullptr;
@@ -310,6 +342,9 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::TextDisabled("%s | value %s", selectedItem->category.c_str(),
                 terra::core::formatCurrency(
                     {selectedItem->value, selectedItem->currency}).c_str());
+            ImGui::TextDisabled("Item ID: %s", selected->itemId.c_str());
+            if (!selected->instanceId.empty())
+                ImGui::TextDisabled("Instance: %s", selected->instanceId.c_str());
             if ((selectedCrafted && selectedCrafted->unidentified) || selectedMaterialUnknown)
                 ImGui::TextColored(tokens::Gold500, "Unidentified - appraisal reveals its name.");
             ImGui::Separator();

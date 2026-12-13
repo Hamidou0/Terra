@@ -20,6 +20,7 @@
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
+#include "systems/FarmSystem.h"
 #include "systems/InjuryEngine.h"
 #include "systems/NeedsEngine.h"
 #include "systems/PerceptionEngine.h"
@@ -140,6 +141,25 @@ public:
     int propertyStorageCapacity(const std::string& propertyId) const;
     bool hasMount() const;
     double mountTravelFactor() const;
+    // Hidden physical work speed: realm power curve divided by the body-time
+    // factor. 1.0 for an average mortal; higher is faster. Used by farm work,
+    // physical jobs, and manual commands.
+    double physicalLaborSpeed() const;
+    // Real-time town/wilds walking multiplier, clamped to the configured cap.
+    double townWalkSpeedMultiplier() const;
+    // Farm grids: create/resize on demand and read-only access for the UI.
+    core::FarmState* farmForBuilding(const std::string& buildingId);
+    const core::FarmState* farm(const std::string& buildingId) const;
+    systems::FarmActionPreview previewFarmAction(const core::Command& command) const;
+    // Employment: contract positions, slots, and daily-work limits.
+    const core::PlayerJobState& playerJob() const { return state_.playerJob; }
+    bool jobReservesPlayerSlot(const std::string& jobId,
+                               const std::string& buildingId) const;
+    int jobStaffCount(const std::string& jobId, const std::string& buildingId) const;
+    bool dailyJobWorkedToday(const std::string& jobId,
+                             const std::string& buildingId) const;
+    double projectedFarmYield(const core::FarmCellState& cell,
+                              const registry::FarmCropDefinition& crop) const;
     // Best learned movement technique's travel factor (mastery-scaled,
     // leg-availability gated); 1.0 when none is usable.
     double movementTravelFactor() const;
@@ -306,6 +326,10 @@ public:
     // Advances the in-game clock by whole hours, rolling complete days through
     // the normal day-advance path.
     void advanceHours(double hours, bool allowSleepDeprivationNap = true);
+    // Clock cost of a manual/physical act after physicalLaborSpeed. The floor
+    // keeps high-realm crafting/repairs from becoming zero-time.
+    double physicalDurationHours(double baseHours,
+                                 double minimumHours = 1.0 / 60.0) const;
     // Re-applies the Strength-based carry-weight bonus after attributes or
     // equipment change.
     void refreshCarryCapacity();
@@ -343,6 +367,16 @@ public:
 
 private:
     void advanceDay();
+    void advanceNpcEmployment();
+    void finishContractShift(bool completed);
+    const registry::ActivityDefinition* activityDefinition(const std::string& id) const;
+    int contractSalaryFor(const registry::ActivityDefinition& activity) const;
+    std::string jobPlaceId(const core::Command& command) const;
+    const registry::TownBuildingDefinition* farmBuilding(
+        const std::string& buildingId) const;
+    const registry::TownDefinition* farmTown(const std::string& buildingId) const;
+    core::FarmState& ensureFarm(const std::string& buildingId);
+    void ensureExistingFarmShape(const std::string& buildingId, core::FarmState& farm);
     void deliverLetters();
     // Daily agent-to-agent knowledge pass for the autonomous society.
     void spreadInformation();
@@ -433,6 +467,7 @@ private:
     systems::CombatStyleEngine combatStyleEngine_;
     systems::AffinityProgressionEngine affinityProgression_;
     systems::ActivityEngine activityEngine_;
+    systems::FarmSystem farmSystem_;
     systems::EquipmentEngine equipmentEngine_;
     systems::InjuryEngine injuryEngine_;
     systems::NeedsEngine needsEngine_;

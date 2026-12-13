@@ -1,4 +1,4 @@
-﻿#include "app/GameSession.h"
+#include "app/GameSession.h"
 #include "config/BalanceConfig.h"
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
@@ -16,6 +16,7 @@
 #include "systems/CultivationEngine.h"
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
+#include "systems/FarmSystem.h"
 #include "systems/InjuryEngine.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
@@ -29,6 +30,7 @@
 #include "systems/TownEngine.h"
 #include "systems/TownWalkController.h"
 #include "systems/TownPulseEngine.h"
+#include "systems/WildsMapEngine.h"
 #include "ui/TownProjection.h"
 
 #include <algorithm>
@@ -2043,15 +2045,15 @@ int main() {
                 "high-realm farmhand job starts: " + jobError);
             check(realmFarm.totalHours == 1 && mortalFarm.totalHours > 1,
                 "realm speed compresses a gathering shift to its one-hour floor");
-            terra::core::ActivityState mortalGuard;
-            check(realmJobs.start(mortalGuard, laborer, terra::core::ActivityKind::Activity,
-                    "guarding", 0, jobError), "guard job starts: " + jobError);
-            terra::core::ActivityState realmGuard;
-            check(realmJobs.start(realmGuard, immortalLaborer,
-                    terra::core::ActivityKind::Activity, "guarding", 0, jobError),
-                "high-realm guard job starts: " + jobError);
-            check(realmGuard.totalHours == mortalGuard.totalHours,
-                "time-consuming jobs ignore realm speed");
+            terra::core::ActivityState mortalClerk;
+            check(realmJobs.start(mortalClerk, laborer, terra::core::ActivityKind::Activity,
+                    "clerk_work", 0, jobError), "clerk job starts: " + jobError);
+            terra::core::ActivityState realmClerk;
+            check(realmJobs.start(realmClerk, immortalLaborer,
+                    terra::core::ActivityKind::Activity, "clerk_work", 0, jobError),
+                "high-realm clerk job starts: " + jobError);
+            check(realmClerk.totalHours == mortalClerk.totalHours,
+                "mental jobs ignore physical labor speed");
 
             long long mortalHaul = 0;
             long long realmHaul = 0;
@@ -2134,43 +2136,310 @@ int main() {
         check(!tournamentSession.execute(enter).success,
             "tournament cannot be re-entered within the month");
 
-        // Farming plots: plant, tend, seasons, harvest, ambient gating.
+        // Farming: per-bed plow/plant/tend/harvest and ambient gating.
         terra::app::GameSession farmSession(data, fixture.items, fixture.balance);
         farmSession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 7320));
-        check(addItemToCharacter(farmSession.character(), "wheat_seeds", 1),
+        check(addItemToCharacter(farmSession.character(), "wheat_seeds", 2),
             "wheat seeds carried");
         check(addItemToCharacter(farmSession.character(), "spirit_rice_seeds", 1),
             "spirit rice seeds carried");
+        check(addItemToCharacter(farmSession.character(), "crude_hoe", 1),
+            "farming hoe carried");
+        check(farmSession.farmForBuilding("green_river_farm") != nullptr,
+            "farm grid exists for the farm building");
+        check(farmSession.state().farms.at("green_river_farm").cells.size() == 24,
+            "farm grid has 6x4 beds");
+        terra::core::Command plow;
+        plow.type = terra::core::CommandType::FarmAction;
+        plow.farmAction = terra::core::FarmActionType::Plow;
+        plow.buildingId = "green_river_farm";
+        plow.farmCellIndices = {0};
+        check(farmSession.execute(plow).success, "bed can be plowed with a hoe");
         terra::core::Command plantSpirit;
-        plantSpirit.type = terra::core::CommandType::PlantCrop;
+        plantSpirit.type = terra::core::CommandType::FarmAction;
+        plantSpirit.farmAction = terra::core::FarmActionType::Plant;
         plantSpirit.targetId = "spirit_rice";
         plantSpirit.buildingId = "green_river_farm";
+        plantSpirit.farmCellIndices = {0};
         check(!farmSession.execute(plantSpirit).success,
             "spirit rice refuses thin mortal ambient Qi");
         terra::core::Command plant;
-        plant.type = terra::core::CommandType::PlantCrop;
+        plant.type = terra::core::CommandType::FarmAction;
+        plant.farmAction = terra::core::FarmActionType::Plant;
         plant.targetId = "wheat_grain";
         plant.buildingId = "green_river_farm";
-        check(farmSession.execute(plant).success, "wheat planted in the farm plot");
-        terra::core::Command tendPlot;
-        tendPlot.type = terra::core::CommandType::TendPlot;
-        tendPlot.buildingId = "green_river_farm";
-        check(farmSession.execute(tendPlot).success, "plot can be tended");
-        check(!farmSession.execute(tendPlot).success,
-            "plot cannot be tended twice in a day");
-        const auto readyDay = farmSession.state().farmPlots.at("green_river_farm").readyDay;
-        farmSession.state().world.day = readyDay;
+        plant.farmCellIndices = {0};
+        check(farmSession.execute(plant).success, "wheat planted in the bed");
+        terra::core::Command tendBed;
+        tendBed.type = terra::core::CommandType::FarmAction;
+        tendBed.farmAction = terra::core::FarmActionType::Tend;
+        tendBed.buildingId = "green_river_farm";
+        tendBed.farmCellIndices = {0};
+        check(farmSession.execute(tendBed).success, "bed can be tended");
+        check(!farmSession.execute(tendBed).success,
+            "bed cannot be tended twice in a day");
+        auto& farmState = farmSession.state().farms.at("green_river_farm");
+        farmState.cells[0].growth = 1.0;
+        farmState.cells[0].stage = terra::core::FarmStage::Ready;
         terra::core::Command harvest;
-        harvest.type = terra::core::CommandType::HarvestPlot;
+        harvest.type = terra::core::CommandType::FarmAction;
+        harvest.farmAction = terra::core::FarmActionType::Harvest;
         harvest.buildingId = "green_river_farm";
+        harvest.farmCellIndices = {0};
         check(farmSession.execute(harvest).success, "ripe crop harvests");
         int wheatHarvest = 0;
         for (const auto& entry : farmSession.state().pendingLoot.entries)
             if (entry.itemId == "wheat_grain") wheatHarvest += entry.quantity;
-        check(wheatHarvest >= 2, "harvest yields wheat into the loot pile");
-        check(!farmSession.state().farmPlots.contains("green_river_farm"),
-            "plot clears after harvest");
+        check(wheatHarvest >= 1, "harvest yields wheat into the loot pile");
+        check(farmSession.state().farms.at("green_river_farm").cells[0].stage ==
+                terra::core::FarmStage::Stubble,
+            "bed becomes stubble after harvest");
+
+        // Physical labor speed, batch farm timing, deterministic growth.
+        {
+            const double mortalSpeed = farmSession.physicalLaborSpeed();
+            check(mortalSpeed > 0.0, "physical labor speed is positive");
+            check(farmSession.townWalkSpeedMultiplier() <=
+                    fixture.balance.townSpace.maxWalkSpeedMultiplier + 1.0e-9,
+                "town walk speed is capped");
+            terra::core::Command batchPlow;
+            batchPlow.type = terra::core::CommandType::FarmAction;
+            batchPlow.farmAction = terra::core::FarmActionType::Plow;
+            batchPlow.buildingId = "green_river_farm";
+            batchPlow.farmCellIndices = {1, 2, 3, 4};
+            const auto batchPreview = farmSession.previewFarmAction(batchPlow);
+            check(batchPreview.valid && batchPreview.validCells.size() == 4,
+                "batch farm preview accepts four beds");
+            check(batchPreview.perBedSpeed < 1.0 && batchPreview.hours > 8.0,
+                "baseline batch work is overextended");
+            farmSession.character().cultivation.realmId = data.realms().back().id;
+            check(farmSession.physicalLaborSpeed() > mortalSpeed,
+                "higher realm increases physical labor speed");
+            check(farmSession.townWalkSpeedMultiplier() <=
+                    fixture.balance.townSpace.maxWalkSpeedMultiplier + 1.0e-9,
+                "town walk cap holds at high realm");
+
+            terra::systems::FarmSystem rules(data, fixture.items, fixture.balance);
+            auto first = rules.makeFarm("test_farm", "green_river_town", 6, 4, 0.2);
+            auto second = first;
+            first.cells[0].stage = terra::core::FarmStage::Seeded;
+            first.cells[0].cropItemId = "wheat_grain";
+            first.cells[0].seedItemId = "wheat_seeds";
+            first.cells[0].growth = 0.1;
+            first.cells[0].moisture = 60.0;
+            first.cells[0].fertility = 60.0;
+            second = first;
+            for (int day = 1; day <= 5; ++day) {
+                rules.advanceDay(first, "green_river_farm", day, "rain");
+                rules.advanceDay(second, "green_river_farm", day, "rain");
+            }
+            check(first.cells[0].growth > 0.1, "farm growth advances over days");
+            checkNear(first.cells[0].growth, second.cells[0].growth, 1.0e-12,
+                "farm growth is deterministic without consuming global rng");
+        }
+
+        // Wilds generation is deterministic and connected.
+        {
+            const auto* forest = data.location("green_river_forest");
+            check(forest != nullptr, "forest location exists for wilds generation");
+            if (forest != nullptr) {
+                const auto first = terra::systems::WildsMapEngine::generate(*forest, data);
+                const auto second = terra::systems::WildsMapEngine::generate(*forest, data);
+                check(first.width > 0 && first.height > 0 &&
+                        first.cells.size() == static_cast<std::size_t>(first.width) *
+                            static_cast<std::size_t>(first.height),
+                    "wilds map has a full grid");
+                check(first.walkable(first.entrance.x, first.entrance.y),
+                    "wilds entrance is walkable");
+                check(first.cells.size() == second.cells.size() &&
+                        first.entrance.x == second.entrance.x &&
+                        first.entrance.y == second.entrance.y,
+                    "wilds generation is deterministic");
+                check(!first.props.empty(), "wilds map places resource props");
+                for (const auto& prop : first.props) {
+                    std::vector<terra::systems::GridPoint> route;
+                    check(terra::systems::WildsMapEngine::path(first,
+                            first.entrance, {prop.x, prop.y}, route),
+                        "wilds prop is reachable from the entrance");
+                }
+            }
+        }
+
+        // Save schema v41 migrates the old single plot into cell (0,0).
+        {
+            json legacy;
+            legacy["schemaVersion"] = 40;
+            legacy["hasCharacter"] = true;
+            legacy["character"] = {{"name", "Legacy Farmer"},
+                {"attributes", json::object()}, {"cultivation", json::object()}};
+            legacy["world"] = {{"day", 6}};
+            legacy["farmPlots"] = {{"green_river_farm", {
+                {"cropItemId", "wheat_grain"},
+                {"seedItemId", "wheat_seeds"},
+                {"plantedDay", 2},
+                {"readyDay", 14},
+                {"wateredDay", 3},
+                {"tendCount", 2},
+                {"soilQuality", 1.2}}}};
+            const auto path = (std::filesystem::temp_directory_path() /
+                "terra_v40_farm_migration.json").string();
+            {
+                std::ofstream output(path);
+                output << legacy.dump(2);
+            }
+            terra::core::GameState migrated;
+            std::string error;
+            check(terra::systems::SaveManager::load(migrated, path, error),
+                "v40 farm save migrates and loads: " + error);
+            check(terra::systems::SaveManager::SchemaVersion >= 41,
+                "save schema covers farm grids");
+            check(migrated.farms.contains("green_river_farm"),
+                "migration creates the farm grid");
+            const auto& migratedFarm = migrated.farms.at("green_river_farm");
+            check(migratedFarm.cells.size() == 24,
+                "migration creates a 6x4 grid");
+            check(migratedFarm.cells[0].cropItemId == "wheat_grain" &&
+                    migratedFarm.cells[0].stage != terra::core::FarmStage::Untilled,
+                "migration preserves the old crop in cell 0");
+            check(migratedFarm.cells[1].stage == terra::core::FarmStage::Untilled,
+                "migration leaves other cells untilled");
+            std::filesystem::remove(path);
+        }
+
+        // v41 farm grid round-trips through save/load.
+        {
+            const auto path = (std::filesystem::temp_directory_path() /
+                "terra_v41_farm_roundtrip.json").string();
+            std::string error;
+            check(terra::systems::SaveManager::save(farmSession.state(), path, error),
+                "v41 farm save writes: " + error);
+            terra::core::GameState loaded;
+            check(terra::systems::SaveManager::load(loaded, path, error),
+                "v41 farm save loads: " + error);
+            check(loaded.farms.contains("green_river_farm") &&
+                    loaded.farms.at("green_river_farm").cells.size() == 24,
+                "v41 round-trip preserves the farm grid");
+            std::filesystem::remove(path);
+        }
+
+        // Employment: contract shifts, daily limits, NPC hiring, and v42 saves.
+        {
+            terra::app::GameSession contractSession(data, fixture.items, fixture.balance);
+            contractSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 8801));
+            contractSession.state().hoursIntoDay = 6.0;
+            auto& contractSpace =
+                contractSession.state().townSpace["green_river_town"];
+            contractSpace.currentBuildingId = "green_river_town_hall";
+            terra::core::Command acceptGuard;
+            acceptGuard.type = terra::core::CommandType::AcceptJob;
+            acceptGuard.targetId = "guarding";
+            acceptGuard.buildingId = "green_river_town_hall";
+            acceptGuard.locationId = "green_river_town";
+            check(contractSession.execute(acceptGuard).success,
+                "contract application is accepted at the workplace");
+            check(contractSession.playerJob().active &&
+                    contractSession.playerJob().jobId == "guarding",
+                "contract employment is recorded");
+            terra::core::Command beginShift;
+            beginShift.type = terra::core::CommandType::BeginShift;
+            beginShift.targetId = "guarding";
+            beginShift.buildingId = "green_river_town_hall";
+            beginShift.locationId = "green_river_town";
+            check(contractSession.execute(beginShift).success,
+                "contract shift starts on schedule");
+            check(contractSession.state().activity.contractShift &&
+                    !contractSession.state().activity.workBased &&
+                    contractSession.state().activity.totalHours == 12,
+                "contract shifts use fixed clock hours, not work efficiency");
+            const int contractGold = contractSession.character().goldCoins;
+            terra::core::Command workShift;
+            workShift.type = terra::core::CommandType::AdvanceActivity;
+            workShift.amount = 12.0;
+            contractSession.execute(workShift);
+            check(contractSession.character().goldCoins > contractGold,
+                "contract shift pays a salary");
+            check(contractSession.playerJob().lastShiftDay ==
+                    contractSession.state().world.day,
+                "completed shift marks the day worked");
+            terra::core::Command secondShift = beginShift;
+            check(!contractSession.execute(secondShift).success,
+                "only one contract shift is allowed per day");
+            terra::core::Command quit;
+            quit.type = terra::core::CommandType::QuitJob;
+            check(contractSession.execute(quit).success &&
+                    !contractSession.playerJob().active,
+                "quitting ends the contract");
+
+            terra::app::GameSession dailySession(data, fixture.items, fixture.balance);
+            dailySession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 8802));
+            terra::core::Command toForest;
+            toForest.type = terra::core::CommandType::TravelToLocation;
+            toForest.targetId = "green_river_forest";
+            check(dailySession.execute(toForest).success,
+                "daily worker reaches the forest");
+            terra::core::Command chopOnce;
+            chopOnce.type = terra::core::CommandType::BeginActivity;
+            chopOnce.activityKind = terra::core::ActivityKind::Activity;
+            chopOnce.targetId = "woodcutting";
+            chopOnce.locationId = "green_river_forest";
+            chopOnce.amount = 8.0;
+            check(dailySession.execute(chopOnce).success,
+                "daily labor starts at its location");
+            terra::core::Command stopChop;
+            stopChop.type = terra::core::CommandType::StopActivity;
+            dailySession.execute(stopChop);
+            check(!dailySession.execute(chopOnce).success,
+                "daily labor is limited to one shift per day");
+
+            terra::app::GameSession npcSessionA(data, fixture.items, fixture.balance);
+            terra::app::GameSession npcSessionB(data, fixture.items, fixture.balance);
+            npcSessionA.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 8803));
+            npcSessionB.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 8803));
+            terra::core::Command nextDay;
+            nextDay.type = terra::core::CommandType::AdvanceDay;
+            npcSessionA.execute(nextDay);
+            npcSessionB.execute(nextDay);
+            const auto countHired = [](const terra::app::GameSession& session) {
+                return std::count_if(session.state().world.npcs.begin(),
+                    session.state().world.npcs.end(),
+                    [](const terra::core::Npc& npc) { return !npc.jobId.empty(); });
+            };
+            check(countHired(npcSessionA) > 0,
+                "jobless NPCs apply for and fill contract positions");
+            check(countHired(npcSessionA) == countHired(npcSessionB),
+                "NPC hiring is deterministic");
+            bool wageSet = false;
+            for (const auto& npc : npcSessionA.state().world.npcs)
+                if (!npc.jobId.empty() && npc.dailyWage > 0) wageSet = true;
+            check(wageSet, "hired NPCs carry a contract wage");
+
+            const auto employmentPath = (std::filesystem::temp_directory_path() /
+                "terra_v42_employment.json").string();
+            std::string employmentError;
+            check(terra::systems::SaveManager::SchemaVersion >= 42,
+                "save schema covers employment");
+            check(terra::systems::SaveManager::save(npcSessionA.state(),
+                    employmentPath, employmentError),
+                "v42 employment save writes: " + employmentError);
+            terra::core::GameState employmentLoaded;
+            check(terra::systems::SaveManager::load(employmentLoaded,
+                    employmentPath, employmentError),
+                "v42 employment save loads: " + employmentError);
+            const auto hiredBefore = std::count_if(npcSessionA.state().world.npcs.begin(),
+                npcSessionA.state().world.npcs.end(),
+                [](const terra::core::Npc& npc) { return !npc.jobId.empty(); });
+            const auto hiredAfter = std::count_if(employmentLoaded.world.npcs.begin(),
+                employmentLoaded.world.npcs.end(),
+                [](const terra::core::Npc& npc) { return !npc.jobId.empty(); });
+            check(hiredBefore == hiredAfter,
+                "v42 round-trip preserves NPC employment");
+            std::filesystem::remove(employmentPath);
+        }
 
         // Quests: accept, progress through work, deliver, and turn in.
         terra::app::GameSession questSession(data, fixture.items, fixture.balance);
@@ -2328,16 +2597,24 @@ int main() {
         terra::app::GameSession guardSession(data, fixture.items, fixture.balance);
         guardSession.beginNewGame(generator.generate("human", "common_human",
             data.backgrounds().front().id, 7330));
-        guardSession.state().hoursIntoDay = 10.0;
+        guardSession.state().hoursIntoDay = 7.0;
+        auto& guardSpace = guardSession.state().townSpace["green_river_town"];
+        guardSpace.currentBuildingId = "green_river_town_hall";
+        terra::core::Command acceptGuard;
+        acceptGuard.type = terra::core::CommandType::AcceptJob;
+        acceptGuard.targetId = "guarding";
+        acceptGuard.buildingId = "green_river_town_hall";
+        acceptGuard.locationId = "green_river_town";
+        check(guardSession.execute(acceptGuard).success,
+            "guarding contract is taken at the town hall");
         terra::core::Command guardWork;
-        guardWork.type = terra::core::CommandType::BeginActivity;
-        guardWork.activityKind = terra::core::ActivityKind::Activity;
+        guardWork.type = terra::core::CommandType::BeginShift;
         guardWork.targetId = "guarding";
         guardWork.buildingId = "green_river_town_hall";
         guardWork.locationId = "green_river_town";
-        guardWork.amount = 64.0;
-        check(guardSession.execute(guardWork).success,
-            "guarding work starts at the town hall");
+        const auto guardShiftResult = guardSession.execute(guardWork);
+        check(guardShiftResult.success,
+            "guarding work starts at the town hall: " + guardShiftResult.message);
         terra::core::Command advanceGuard;
         advanceGuard.type = terra::core::CommandType::AdvanceActivity;
         advanceGuard.amount = 64.0;
@@ -3679,7 +3956,8 @@ int main() {
             const double hoursBeforeCook = cookSession.state().hoursIntoDay;
             check(cookSession.execute(cookVenison).success, "campfire cooking succeeds");
             checkNear(cookSession.state().hoursIntoDay - hoursBeforeCook,
-                20.0 / 60.0, 1.0e-9, "cooking takes its recipe minutes");
+                (20.0 / 60.0) / cookSession.physicalLaborSpeed(),
+                1.0e-9, "cooking scales its recipe minutes by physical labor speed");
             check(cookSession.character().inventory.stackFor("cooked_venison") != nullptr &&
                     cookSession.character().inventory.stackFor("venison") != nullptr,
                 "cooked dish produced, one venison consumed");
@@ -5269,21 +5547,32 @@ int main() {
                 "socketed runes aggregate speed and qi-cost effects");
             check(plainSkill.speed > strikeDef->speed,
                 "rune speed bonus reaches the combat skill");
-            // Soil quality at planting.
+            // Per-bed soil fertility starts in a sane range and planting keeps it.
             terra::app::GameSession soilSession(data, fixture.items, fixture.balance);
             soilSession.beginNewGame(generator.generate("human", "common_human",
                 data.backgrounds().front().id, 21002));
             check(addItemToCharacter(soilSession.character(), "wheat_seeds", 1),
                 "wheat seeds packed");
+            check(addItemToCharacter(soilSession.character(), "crude_hoe", 1),
+                "hoe packed");
+            terra::core::Command plow;
+            plow.type = terra::core::CommandType::FarmAction;
+            plow.farmAction = terra::core::FarmActionType::Plow;
+            plow.buildingId = "green_river_farm";
+            plow.farmCellIndices = {0};
+            check(soilSession.execute(plow).success, "bed plowed");
             terra::core::Command plant;
-            plant.type = terra::core::CommandType::PlantCrop;
+            plant.type = terra::core::CommandType::FarmAction;
+            plant.farmAction = terra::core::FarmActionType::Plant;
             plant.buildingId = "green_river_farm";
             plant.targetId = "wheat_grain";
+            plant.farmCellIndices = {0};
             check(soilSession.execute(plant).success, "wheat planted");
-            const auto& plot = soilSession.state().farmPlots["green_river_farm"];
-            check(plot.soilQuality >= 0.5 && plot.soilQuality <= 1.5 &&
-                    plot.readyDay > plot.plantedDay,
-                "soil quality rolls at planting and drives growth");
+            const auto& plot = soilSession.state().farms["green_river_farm"];
+            check(plot.cells[0].fertility >= 20.0 && plot.cells[0].fertility <= 100.0 &&
+                    plot.cells[0].growth == 0.0 &&
+                    plot.cells[0].stage == terra::core::FarmStage::Seeded,
+                "bed fertility is initialized and planting starts growth at zero");
             // Ordinary death rolls recipes back to the checkpoint.
             terra::app::GameSession recipeSession(data, fixture.items, fixture.balance);
             recipeSession.beginNewGame(generator.generate("human", "common_human",
@@ -5991,6 +6280,9 @@ int main() {
                 });
             check(forestBefore != nodesBefore.end() && !forestBefore->discovered,
                 "unvisited locations start fogged");
+            check(forestBefore != nodesBefore.end() &&
+                    forestBefore->label == "Unknown",
+                "unvisited locations are labelled Unknown on the atlas");
             const auto greenBefore = std::find_if(nodesBefore.begin(), nodesBefore.end(),
                 [](const terra::app::GameSession::TravelMapNode& node) {
                     return node.id == "green_river_town";
@@ -9932,9 +10224,10 @@ int main() {
             crafted.item.instanceId);
         check(inventoryEntry != nullptr && inventoryEntry->itemId == "qi_pill",
             "crafted instance is present in the character inventory");
-        const double expectedHours = 0.5 + 1.0 + 1.0;
+        const double expectedHours = (0.5 + 1.0 + 1.0) /
+            session.physicalLaborSpeed();
         checkNear(session.state().hoursIntoDay, hoursBefore + expectedHours, 1.0e-9,
-            "crafting advances the shared clock by the configured process time");
+            "crafting advances the shared clock by process time scaled by labor speed");
         if (!session.state().world.npcs.empty())
             check(session.state().world.npcs.front().character.needs.hunger > npcHungerBefore,
                 "crafting time advances clock-driven NPC needs");
@@ -10011,7 +10304,10 @@ int main() {
             commandResult.message);
         check(commandSession.state().crafting.craftedItems.size() == 1,
             "CraftItem command creates exactly one crafted instance");
-        checkNear(commandSession.state().hoursIntoDay, commandHoursBefore + expectedHours,
+        const double commandExpectedHours = (0.5 + 1.0 + 1.0) /
+            commandSession.physicalLaborSpeed();
+        checkNear(commandSession.state().hoursIntoDay,
+            commandHoursBefore + commandExpectedHours,
             1.0e-9, "CraftItem command advances the shared clock once");
 
         // Checkpoint commands route through the session knowledge policy.

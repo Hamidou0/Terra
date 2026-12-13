@@ -76,6 +76,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto utilityJson = readJson(dataDirectory + "/utility_skills.json");
         const auto organizationsJson = readJson(dataDirectory + "/organizations.json");
         const auto activitiesJson = readJson(dataDirectory + "/activities.json");
+        const auto farmCropsJson = readJson(dataDirectory + "/farm_crops.json");
         const auto recipesJson = readJson(dataDirectory + "/recipes.json");
         const auto buildingsJson = readJson(dataDirectory + "/buildings.json");
         const auto templatesJson = readJson(dataDirectory + "/world_templates.json");
@@ -105,6 +106,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(utilityJson, "utility_skills.json");
         requireSchema(organizationsJson, "organizations.json");
         requireSchema(activitiesJson, "activities.json");
+        requireSchema(farmCropsJson, "farm_crops.json");
         requireSchema(recipesJson, "recipes.json");
         requireSchema(buildingsJson, "buildings.json");
         requireSchema(templatesJson, "world_templates.json");
@@ -657,9 +659,15 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             activity.description = item.value("description", std::string{});
             activity.attributeIds = stringArray(item, "attributeIds");
             activity.baseHours = optionalDouble(item, "baseHours", 1.0);
+            activity.jobType = item.value("jobType", std::string{"daily"});
+            activity.shiftStartHour = item.value("shiftStartHour", 8);
+            activity.shiftEndHour = item.value("shiftEndHour", 16);
+            activity.jobSlots = item.value("jobSlots", 0);
+            activity.salaryPerShift = optionalDouble(item, "salaryPerShift", 0.0);
             activity.governingAttribute = item.value("governingAttribute", std::string{});
             activity.jobBoard = item.value("jobBoard", false);
             activity.gathering = item.value("gathering", false);
+            activity.physical = item.value("physical", activity.gathering);
             activity.jobClass = item.value("jobClass", std::string{"mortal"});
             activity.personalOnly = item.value("personalOnly", false);
             activity.employer = item.value("employer", std::string{});
@@ -697,11 +705,54 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 throw std::runtime_error("Invalid activity values: " + activity.id);
             if (activity.jobClass != "mortal" && activity.jobClass != "cultivator")
                 throw std::runtime_error("Activity jobClass must be mortal or cultivator: " + activity.id);
+            if (activity.jobType != "daily" && activity.jobType != "contract")
+                throw std::runtime_error("Activity jobType must be daily or contract: " + activity.id);
+            if (activity.jobSlots < 0 || activity.salaryPerShift < 0.0)
+                throw std::runtime_error("Invalid job slots or salary: " + activity.id);
+            if (activity.jobType == "contract" &&
+                (activity.shiftStartHour < 0 || activity.shiftEndHour > 24 ||
+                 activity.shiftStartHour >= activity.shiftEndHour))
+                throw std::runtime_error("Contract job needs a valid shift window: " + activity.id);
             if (activity.jobClass == "mortal" &&
                 (activity.spiritStoneRewardPerHour > 0.0 ||
                  activity.completionSpiritStoneReward > 0))
                 throw std::runtime_error("Mortal job cannot reward spirit stones: " + activity.id);
             activities.push_back(std::move(activity));
+        }
+
+        std::vector<FarmCropDefinition> farmCrops;
+        std::set<std::string> farmCropIds;
+        for (const auto& item : farmCropsJson.at("crops")) {
+            FarmCropDefinition crop;
+            crop.id = item.at("id").get<std::string>();
+            requireUnique(farmCropIds, crop.id, "farm crop");
+            crop.name = item.value("name", crop.id);
+            crop.seedItemId = item.at("seedItemId").get<std::string>();
+            crop.baseGrowDays = optionalDouble(item, "baseGrowDays", crop.baseGrowDays);
+            crop.minAmbientQi = optionalDouble(item, "minAmbientQi", crop.minAmbientQi);
+            crop.baseYield = optionalDouble(item, "baseYield", crop.baseYield);
+            crop.seedReturnChance = optionalDouble(item, "seedReturnChance",
+                crop.seedReturnChance);
+            crop.harvestFertilityCost = optionalDouble(item, "harvestFertilityCost",
+                crop.harvestFertilityCost);
+            if (item.contains("seasonGrowth")) {
+                if (!item.at("seasonGrowth").is_array() ||
+                    item.at("seasonGrowth").size() != 4)
+                    throw std::runtime_error("Farm crop seasonGrowth must have 4 entries: " +
+                        crop.id);
+                for (int i = 0; i < 4; ++i)
+                    crop.seasonGrowth[static_cast<std::size_t>(i)] =
+                        item.at("seasonGrowth")[i].get<double>();
+            }
+            if (crop.baseGrowDays <= 0.0 || crop.baseYield < 1.0 ||
+                crop.minAmbientQi < 0.0 || crop.seedReturnChance < 0.0 ||
+                crop.seedReturnChance > 1.0 || crop.harvestFertilityCost < 0.0)
+                throw std::runtime_error("Invalid farm crop values: " + crop.id);
+            for (double season : crop.seasonGrowth)
+                if (season <= 0.0)
+                    throw std::runtime_error("Farm crop season growth must be positive: " +
+                        crop.id);
+            farmCrops.push_back(std::move(crop));
         }
 
         std::vector<RecipeDefinition> recipes;
@@ -850,6 +901,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.lodgingCurrency = core::currencyFromId(
                     buildingJson.value("lodgingCurrency", std::string{"gold"}));
                 building.stockItemIds = stringArray(buildingJson, "stockItemIds");
+                building.farmGridWidth = std::clamp(
+                    buildingJson.value("farmGridWidth", building.farmGridWidth), 1, 16);
+                building.farmGridHeight = std::clamp(
+                    buildingJson.value("farmGridHeight", building.farmGridHeight), 1, 16);
                 building.buyCategories = stringArray(buildingJson, "buyCategories");
                 building.sellPriceModifier = std::clamp(
                     buildingJson.value("sellPriceModifier", 0.0), 0.0, 3.0);
@@ -1457,6 +1512,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         organizations_ = std::move(organizations);
         relationshipStates_ = std::move(relationshipStates);
         activities_ = std::move(activities);
+        farmCrops_ = std::move(farmCrops);
         recipes_ = std::move(recipes);
         buildings_ = std::move(buildings);
         worldTemplates_ = std::move(worldTemplates);
@@ -1799,6 +1855,12 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
                     throw std::runtime_error("Unknown starting item for background " + background.id + ": " + itemId);
             }
         }
+        for (const auto& crop : farmCrops_) {
+            if (!items.items().contains(crop.id))
+                throw std::runtime_error("Unknown farm crop item: " + crop.id);
+            if (!items.items().contains(crop.seedItemId))
+                throw std::runtime_error("Unknown farm seed item: " + crop.seedItemId);
+        }
         for (const auto& recipe : recipes_) {
             if (!items.items().contains(recipe.outputItemId))
                 throw std::runtime_error("Unknown recipe output item: " + recipe.outputItemId);
@@ -1930,6 +1992,12 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
         error = exception.what();
         return false;
     }
+}
+
+const FarmCropDefinition* GameDataRegistry::farmCrop(const std::string& id) const {
+    for (const auto& crop : farmCrops_)
+        if (crop.id == id) return &crop;
+    return nullptr;
 }
 
 const AnatomyNodeDefinition* GameDataRegistry::anatomyNode(const std::string& id) const {
