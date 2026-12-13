@@ -1,4 +1,4 @@
-﻿# TERRA - DYNAMIC CRAFTING UNIT TEST PLAN
+# TERRA - DYNAMIC CRAFTING UNIT TEST PLAN
 
 ## 1. Purpose and scope
 
@@ -8,7 +8,7 @@ crafting, knowledge, and persistence implementation described in
 already implemented.
 
 Current repository status (2026-12-13, save schema v44): the Windows debug
-build succeeds, `ctest --test-dir build -C Debug` passes 1/1 with 5,593
+build succeeds, `ctest --test-dir build -C Debug` passes 1/1 with 5,629
 deterministic domain checks, and `TERRA_UI_SMOKE=1` exits 0. The crafting plan
 below remains the reference for crafting-specific coverage; later changelog
 and `SESSION_CHANGES.md` entries add farming, employment, wilds, atlas, loot,
@@ -421,7 +421,7 @@ schematics and generated items; alchemy; forging; Insight/Divine Sense and
 knowledge; auto-crafting; checkpoint/death handling; then end-to-end save and
 shared-clock checks.
 
-Before asserting behavior for an open decision in `EXECUTE_PLAN.txt` §26,
+Before asserting behavior for an open decision in `EXECUTE_PLAN.txt` �26,
 record the chosen contract in the implementation/specification and add a test
 for it. In particular, settle static-recipe compatibility, intermediate
 inventory representation, generated naming, minigame timing model, and

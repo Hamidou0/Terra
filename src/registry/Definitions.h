@@ -170,6 +170,14 @@ struct MethodDefinition {
     std::vector<std::string> opposedTags;
     std::vector<std::string> complementaryMethodIds;
     std::string flawText;
+    // Environment response for biome-aware cultivation.
+    std::unordered_map<std::string, double> biomeMultipliers;
+    std::unordered_map<std::string, double> layerMultipliers;
+    std::unordered_map<std::string, double> timeMultipliers;
+    std::unordered_map<std::string, double> hazardPenalties;
+    bool moonlightRequired{false};
+    double qiSensitivity{1.0};
+    double elementSensitivity{1.0};
 };
 
 struct TechniqueRequirements {
@@ -650,6 +658,30 @@ struct LocationDefinition {
     std::string routeToTownId; // waystations: the town the road continues to
     std::vector<std::string> activities;
     std::vector<ResourceNodeDefinition> resources;
+};
+
+// Fantasy biome used by the regional world map and generated local wilds.
+struct BiomeDefinition {
+    std::string id;
+    std::string name;
+    std::string family{"verdant"};   // verdant, water, earth, sky, volcanic, blight, arcane, cave, peak
+    std::string layer{"surface"};    // surface, cave, peak
+    std::string attunement;          // verdant, tidal, geomantic, cavern, volcanic, celestial, dream, umbral
+    double qiMinimum{0.1};
+    double qiMaximum{0.5};
+    std::unordered_map<std::string, double> elements;
+    // Town-region weights. Zero/absent means the biome is not selected there.
+    std::unordered_map<std::string, double> regionWeights;
+    std::vector<std::string> resources;
+    std::vector<std::string> hazards;
+    std::string caveBiome;
+    std::string peakBiome;
+    bool caveAccess{false};
+    bool peakAccess{false};
+    bool walkable{true};
+    bool rare{false};
+    int travelMinutes{20};
+    int rarityWeight{1};
 };
 
 struct QuestObjectiveDefinition {

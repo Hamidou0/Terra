@@ -28,6 +28,8 @@
 #include "systems/NpcMindEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
+#include "systems/WorldRegionEngine.h"
+#include "systems/LocalAreaEngine.h"
 #include "systems/QuestEngine.h"
 #include "systems/TownPulseEngine.h"
 #include "systems/TownMapEngine.h"
@@ -187,6 +189,26 @@ public:
     // not in transit); used by the app's real-time clock pacing.
     double transitRealSecondsPerGameMinute() const;
     bool inTransit() const { return state_.transit.active; }
+    // Regional world map and generated local wilderness.
+    const systems::WorldRegion& worldRegion() const;
+    const systems::WorldCell* worldCellAt(int x, int y) const;
+    const systems::LocalArea& localArea() const;
+    const systems::WorldCell* currentWorldCell() const;
+    // Real simulated townsfolk currently standing in the open local area or a
+    // named location. Used to place visitor markers on local maps.
+    std::vector<const core::Npc*> localAreaVisitors() const;
+    std::vector<const core::Npc*> locationVisitors(const std::string& locationId) const;
+    bool inLocalWilds() const {
+        return state_.inLocalArea || !state_.currentLocationId.empty();
+    }
+    std::string currentBiomeId() const;
+    std::string currentBiomeName() const;
+    std::string environmentSummary() const;
+    double environmentAttunement(const std::string& attunementId) const;
+    // Updates the player's cell inside the current local wilderness.
+    void setLocalPlayerCell(int x, int y);
+    // Re-centres the regional world map on a town after long-distance travel.
+    void enterTownRegion(const std::string& townId);
     bool hasLight() const;
     // NPC interaction (Phase N): dialogue topics, gifting, and queries.
     std::string talkToNpc(const std::string& npcId, const std::string& topic,
@@ -397,6 +419,10 @@ public:
     void setWorldClockSpeedMultiplier(double value) {
         worldClockSpeedMultiplier_ = std::clamp(value, 0.1, 4.0);
     }
+    // Local environment reads used by cultivation, the HUD, and local maps.
+    double currentAmbientDensity() const;
+    double currentElementalFactor() const;
+    double methodEnvironmentFactor() const;
 
 private:
     void advanceDay();
@@ -419,8 +445,7 @@ private:
     // Daily customer traffic at the player's market stall.
     void runPlayerShop();
     double ambientForTown(const std::string& townId) const;
-    double currentAmbientDensity() const;
-    double currentElementalFactor() const;
+    void awardEnvironmentAttunement(double hours);
     bool discoverTargetInfo(const std::string& kind, const std::string& targetId,
                             std::string& name, double& difficulty,
                             std::vector<std::string>& facts, double& targetScore) const;
@@ -491,6 +516,12 @@ private:
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
     core::GameState state_;
+    // Deterministic region/local-area caches. They are rebuilt when the town,
+    // cell, layer, or day changes and are never serialized.
+    mutable systems::WorldRegion worldRegionCache_;
+    mutable std::string worldRegionCacheKey_;
+    mutable systems::LocalArea localAreaCache_;
+    mutable std::string localAreaCacheKey_;
     core::SeededRng rng_;
     systems::CultivationEngine cultivation_;
     systems::CombatEngine combat_;

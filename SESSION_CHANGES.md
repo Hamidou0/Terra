@@ -1672,3 +1672,16 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Enforced town/wilds exclusivity: no entering buildings or walking streets in the wilds, no leaving for the wilds from inside a building, the Town scene tab is disabled in the wilds, and home actions require being in town.
 - Building interiors now show a Services section with the description, keeper, trade/tavern/exchange/farm/clinic/civic services, the training hall's style training and sparring, and the activity/work list.
 - Save schema v44 migrates v43 files with facility grade 1 and training multiplier 1.0. Verification: 5,593 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 206. World immersion: walkable regions, fantasy biomes, generated local wilderness
+
+- Replaced the atlas road/nearby links with a Voronoi walkable region around the current town. Cells carry biome, Qi, elements, hazards, travel cost, and cave/peak access; the atlas has a Qi overlay and a cell inspector.
+- Regional walking uses BFS pathing, charges per-cell travel time with weather/mount factors, and can trigger travel encounters. Cross-region cells stay blocked and distant towns remain Routes travel.
+- Added 24 data-driven fantasy biomes in `data/biomes.json`: lakes, marshes, volcanic calderas, magma chambers, mines, crystal caverns, bone catacombs, peaks, floating isles, dream valleys, meteor scars, worldroot hollows, and more.
+- Every in-region cell opens deterministic generated wilderness with surface, cave, and peak layers. Local maps expose resource props, gathering, per-cell Qi/element, layer changes, and visitor markers.
+- Added environment profiles to cultivation methods (terrain, layer, time, hazards, moonlight, Qi/element sensitivity). Added Crimson Caldera Scripture, Tidal Mirror Scripture, Storm Sutra, and Bone Lotus Art; Moonlit Script now requires moonlight.
+- Characters gain environment attunements from practising in matching biomes, and the HUD/cultivation previews report the current environment factor.
+- Off-duty NPCs sometimes visit real nearby region cells; those simulated locations drive visitor markers on both generated and authored wilds maps.
+- Consolidated the Town and Wilds scene tabs into one context-sensitive Local tab.
+- Save schema v45 persists world-grid position, region town, local area/layer/player cell, and environment attunements with a v44 migration.
+- Verification: 5,629 domain checks, ctest 1/1, UI smoke exit 0.

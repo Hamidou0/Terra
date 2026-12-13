@@ -458,3 +458,20 @@ Training facilities, home gym grades, location consistency, and interior service
 [x] Building interiors show a Services section covering the building description/keeper, trade/tavern/exchange/farm/clinic/civic services, arena style training/sparring/techniques, and the activity/work list.
 [x] Save v44 adds facility grade and the training XP multiplier; v43 saves migrate with grade 1 and multiplier 1.0.
 [x] Verification: Windows debug build succeeds; ctest 1/1 at 5,593 deterministic checks; UI smoke exits 0.
+
+STATUS UPDATE (2026-12-13, save schema v45)
+===========================================
+World immersion: walkable regions, fantasy biomes, generated local wilderness
+(SESSION_CHANGES.md entry 206).
+
+[x] Realm atlas renders the walkable Voronoi region around the current town with biome colours and a Qi overlay; connecting road/nearby link lines are removed.
+[x] WalkWorld BFS pathing costs per-cell time, applies weather/mount factors, and rolls travel encounters. Cross-region cells and distant towns remain Routes travel.
+[x] data/biomes.json drives 24 fantasy surface/cave/peak biomes with Qi ranges, elements, resources, hazards, attunements, and layer links.
+[x] Every in-region cell opens deterministic generated local wilderness with resource props, entrance trail, and cave/peak exits; authored locations keep authored maps.
+[x] WalkLocal, ScavengeLocal, ChangeLocalLayer, and LeaveLocalArea implement local traversal, gathering, and layer changes.
+[x] Methods gain environment profiles; Crimson Caldera Scripture, Tidal Mirror Scripture, Storm Sutra, and Bone Lotus Art added; Moonlit Script requires moonlight.
+[x] Environment attunements grow from practice and slightly boost matching-biome output; HUD and cultivation preview report the current environment factor.
+[x] Real simulated NPC wilderness visits drive visitor markers on generated and authored local maps.
+[x] One context-sensitive Local tab replaces the separate Town and Wilds tabs; World/Routes remain.
+[x] Save v45 adds world position, region town, local area/layer/player cell, and environment attunements; v44 saves migrate.
+[x] Verification: Windows debug build succeeds; ctest 1/1 at 5,629 deterministic checks; UI smoke exits 0.

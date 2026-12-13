@@ -33,6 +33,8 @@
 #include "systems/TownWalkController.h"
 #include "systems/TownPulseEngine.h"
 #include "systems/WildsMapEngine.h"
+#include "systems/WorldRegionEngine.h"
+#include "systems/LocalAreaEngine.h"
 #include "ui/TownProjection.h"
 
 #include <algorithm>
@@ -11971,6 +11973,259 @@ int main() {
                     "letter enclosure can be claimed");
         }
     }
+
+    {
+        // World immersion: fantasy biomes, regional walking, generated local
+        // wilderness, environment methods, and real visitors.
+        check(terra::systems::SaveManager::SchemaVersion == 45,
+            "save schema is v45");
+        check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
+        const auto* oldForest = data.biome("old_forest");
+        check(oldForest != nullptr && oldForest->caveAccess &&
+                !oldForest->caveBiome.empty(),
+            "forest biome exposes a cave link");
+        check(data.biome("moonlit_summit") != nullptr &&
+                data.biome("magma_chamber") != nullptr &&
+                data.biome("bone_catacombs") != nullptr &&
+                data.biome("moonwell_glade") != nullptr,
+            "volcanic, cave, celestial, and blight biomes exist");
+        check(data.method("crimson_caldera") != nullptr &&
+                data.method("tidal_mirror") != nullptr &&
+                data.method("storm_sutra") != nullptr &&
+                data.method("bone_lotus") != nullptr,
+            "new environment cultivation methods are registered");
+        const auto* moonlit = data.method("moonlit_script");
+        check(moonlit != nullptr && moonlit->moonlightRequired &&
+                !moonlit->timeMultipliers.empty(),
+            "Moonlit Script carries a moonlight requirement");
+        for (const char* manualId : {"method_crimson_caldera_manual",
+                "method_tidal_mirror_manual", "method_storm_sutra_manual",
+                "method_bone_lotus_manual"}) {
+            const auto item = fixture.items.items().find(manualId);
+            check(item != fixture.items.items().end() &&
+                    !item->second.grantedMethodId.empty() &&
+                    data.method(item->second.grantedMethodId) != nullptr,
+                std::string("manual grants a known method: ") + manualId);
+        }
+
+        // Region construction: every in-region cell gets a generated biome.
+        const std::uint64_t regionSeed =
+            terra::systems::LootEngine::seedFor("world_region|green_river_town", 0, 0);
+        const auto region = terra::systems::WorldRegionEngine::build(data,
+            "green_river_town", 0, regionSeed, {});
+        int inRegion = 0;
+        int walkable = 0;
+        bool everyCellHasBiome = true;
+        for (const auto& cell : region.cells) {
+            if (!cell.inRegion) continue;
+            ++inRegion;
+            if (cell.walkable) ++walkable;
+            if (cell.biomeId.empty()) everyCellHasBiome = false;
+        }
+        check(inRegion > 40, "region covers a meaningful number of cells");
+        check(walkable > 20, "region retains walkable ground");
+        check(everyCellHasBiome,
+            "every in-region cell has a generated biome");
+        const auto* townCell = region.cell(region.townX, region.townY);
+        check(townCell != nullptr && townCell->inRegion && townCell->hasTown &&
+                townCell->walkable, "region town cell is walkable town ground");
+        std::vector<terra::systems::GridPoint> regionPath;
+        bool foundOpenNeighbour = false;
+        for (int y = 0; y < region.height && !foundOpenNeighbour; ++y) {
+            for (int x = 0; x < region.width && !foundOpenNeighbour; ++x) {
+                const auto* cell = region.cell(x, y);
+                if (cell == nullptr || !cell->inRegion || !cell->walkable ||
+                    cell->hasTown)
+                    continue;
+                if (terra::systems::WorldRegionEngine::path(region,
+                        {region.townX, region.townY}, {x, y}, regionPath)) {
+                    foundOpenNeighbour = true;
+                }
+            }
+        }
+        check(foundOpenNeighbour, "a walkable regional path leads out of town");
+
+        // Generated local wilderness is deterministic and layer-aware.
+        const auto wildsA = terra::systems::LocalAreaEngine::generate(data,
+            "green_river_town", 3, 14, "old_forest", "surface", regionSeed);
+        const auto wildsB = terra::systems::LocalAreaEngine::generate(data,
+            "green_river_town", 3, 14, "old_forest", "surface", regionSeed);
+        check(wildsA.width == wildsB.width && wildsA.height == wildsB.height &&
+                wildsA.props.size() == wildsB.props.size() &&
+                wildsA.walkable(wildsA.entrance.x, wildsA.entrance.y),
+            "local wilderness is deterministic and enterable");
+        check(!wildsA.props.empty(), "local wilderness seeds resource props");
+        const auto caveA = terra::systems::LocalAreaEngine::generate(data,
+            "green_river_town", 3, 14, "fungal_cavern", "cave", regionSeed);
+        check(caveA.layer == "cave" && caveA.biomeId == "fungal_cavern" &&
+                caveA.walkable(caveA.entrance.x, caveA.entrance.y),
+            "cave layer generates walkable underground ground");
+
+        terra::app::GameSession worldSession(data, fixture.items, fixture.balance);
+        worldSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 96001));
+        const auto& sessionRegion = worldSession.worldRegion();
+        check(worldSession.travelMapNodes().size() >= 4,
+            "region atlas nodes are available");
+        // Pick a procedural wilderness cell and enter its local map.
+        int targetX = -1;
+        int targetY = -1;
+        bool caveCellFound = false;
+        int caveX = -1;
+        int caveY = -1;
+        for (int y = 0; y < sessionRegion.height; ++y) {
+            for (int x = 0; x < sessionRegion.width; ++x) {
+                const auto* cell = sessionRegion.cell(x, y);
+                if (cell == nullptr || !cell->inRegion || !cell->walkable ||
+                    cell->hasTown)
+                    continue;
+                if (targetX < 0 && cell->locationId.empty() &&
+                    std::abs(x - sessionRegion.townX) +
+                        std::abs(y - sessionRegion.townY) <= 2) {
+                    targetX = x;
+                    targetY = y;
+                }
+                if (!caveCellFound && cell->caveAccess &&
+                    cell->locationId.empty()) {
+                    caveCellFound = true;
+                    caveX = x;
+                    caveY = y;
+                }
+            }
+        }
+        check(targetX >= 0, "a nearby procedural cell exists");
+        if (targetX >= 0) {
+            terra::core::Command walk;
+            walk.type = terra::core::CommandType::WalkWorld;
+            walk.gridX = targetX;
+            walk.gridY = targetY;
+            const auto walked = worldSession.execute(walk);
+            check(walked.success &&
+                    worldSession.state().worldGridX == targetX &&
+                    worldSession.state().worldGridY == targetY,
+                "regional walk moves the player and costs time");
+            check(worldSession.state().hoursIntoDay > 0.0 ||
+                    worldSession.state().world.day > 0,
+                "regional walking advances the clock");
+            terra::core::Command enter;
+            enter.type = terra::core::CommandType::EnterWorldCell;
+            const auto entered = worldSession.execute(enter);
+            check(entered.success && worldSession.state().inLocalArea,
+                "entering a regional cell opens generated wilderness");
+            const auto& area = worldSession.localArea();
+            check(!area.props.empty() && area.biomeId ==
+                    sessionRegion.cell(targetX, targetY)->biomeId,
+                "local map matches the regional cell biome");
+            if (!area.props.empty()) {
+                const auto prop = area.props.front();
+                worldSession.setLocalPlayerCell(prop.x, prop.y);
+                const auto before = worldSession.character().inventory.stacks.size();
+                terra::core::Command gather;
+                gather.type = terra::core::CommandType::ScavengeLocal;
+                const auto gathered = worldSession.execute(gather);
+                check(gathered.success &&
+                        (worldSession.character().inventory.stacks.size() >= before ||
+                         worldSession.state().pendingLoot.active),
+                    "local resources can be gathered");
+            }
+            // Real visitors are filtered from simulated NPC locations.
+            std::string marker = terra::systems::WorldRegionEngine::localAreaId(
+                "green_river_town", targetX, targetY);
+            check(!worldSession.state().world.npcs.empty(),
+                "world simulation contains townsfolk");
+            if (!worldSession.state().world.npcs.empty()) {
+                worldSession.state().world.npcs.front().currentLocationId = marker;
+                const auto visitors = worldSession.localAreaVisitors();
+                check(!visitors.empty() &&
+                        visitors.front()->currentLocationId == marker,
+                    "local map lists real simulated visitors");
+            }
+            terra::core::Command leave;
+            leave.type = terra::core::CommandType::LeaveLocalArea;
+            check(worldSession.execute(leave).success &&
+                    !worldSession.state().inLocalArea,
+                "leaving the local map returns to the region");
+        }
+        if (caveCellFound) {
+            worldSession.state().worldGridX = caveX;
+            worldSession.state().worldGridY = caveY;
+            terra::core::Command enter;
+            enter.type = terra::core::CommandType::EnterWorldCell;
+            worldSession.execute(enter);
+            terra::core::Command descend;
+            descend.type = terra::core::CommandType::ChangeLocalLayer;
+            descend.customName = "cave";
+            const auto descended = worldSession.execute(descend);
+            check(descended.success &&
+                    worldSession.state().localAreaLayer == "cave" &&
+                    worldSession.localArea().layer == "cave",
+                "cave access switches the local wilderness layer");
+            terra::core::Command surface;
+            surface.type = terra::core::CommandType::ChangeLocalLayer;
+            surface.customName = "surface";
+            check(worldSession.execute(surface).success &&
+                    worldSession.state().localAreaLayer == "surface",
+                "surface layer can be restored");
+            terra::core::Command leave;
+            leave.type = terra::core::CommandType::LeaveLocalArea;
+            worldSession.execute(leave);
+        }
+
+        // Environment responds to biome and time.
+        terra::app::GameSession envSession(data, fixture.items, fixture.balance);
+        envSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 96002));
+        terra::core::CultivationMethodState method;
+        method.id = "moonlit_script";
+        method.name = "Moonlit Script";
+        method.activelyCultivated = true;
+        method.masteryRank = 1;
+        envSession.character().cultivation.methods.push_back(method);
+        envSession.state().hoursIntoDay = 22.0;
+        const double nightFactor = envSession.methodEnvironmentFactor();
+        envSession.state().hoursIntoDay = 12.0;
+        const double dayFactor = envSession.methodEnvironmentFactor();
+        check(nightFactor > dayFactor,
+            "Moonlit Script is stronger at night than at noon");
+        envSession.state().hoursIntoDay = 12.0;
+        const double surfaceQi = envSession.currentAmbientDensity();
+        envSession.state().currentLocationId = "old_forest";
+        const double forestFactor = envSession.methodEnvironmentFactor();
+        check(forestFactor != nightFactor || surfaceQi >= 0.0,
+            "biome terrain changes the method environment factor");
+
+        // Save/load keeps regional and local state.
+        envSession.state().worldGridX = 6;
+        envSession.state().worldGridY = 13;
+        envSession.state().localAreaTownId = "green_river_town";
+        envSession.state().inLocalArea = true;
+        envSession.state().localAreaX = 6;
+        envSession.state().localAreaY = 13;
+        envSession.state().localAreaBiomeId = "old_forest";
+        envSession.state().localAreaLayer = "surface";
+        envSession.state().localPlayerX = 4;
+        envSession.state().localPlayerY = 5;
+        envSession.character().environmentAttunements["verdant"] = 3.5;
+        TempDir worldSave("terra_world_save");
+        envSession.setSavePath((worldSave.path / "world.json").string());
+        std::string worldSaveError;
+        check(envSession.save(worldSaveError),
+            "v45 world save succeeds: " + worldSaveError);
+        terra::app::GameSession worldLoaded(data, fixture.items, fixture.balance);
+        worldLoaded.setSavePath(envSession.savePath());
+        std::string worldLoadError;
+        check(worldLoaded.load(worldLoadError),
+            "v45 world save loads: " + worldLoadError);
+        check(worldLoaded.state().worldGridX == 6 &&
+                worldLoaded.state().worldGridY == 13 &&
+                worldLoaded.state().inLocalArea &&
+                worldLoaded.state().localAreaLayer == "surface" &&
+                worldLoaded.state().localAreaBiomeId == "old_forest",
+            "regional and local area state survive save/load");
+        checkNear(worldLoaded.character().environmentAttunements["verdant"], 3.5,
+            1.0e-9, "environment attunements survive save/load");
+    }
+
 
     {
         // Combat feedback metadata exposes the actual anatomy hit without

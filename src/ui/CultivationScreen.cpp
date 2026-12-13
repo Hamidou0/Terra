@@ -28,7 +28,10 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     const double nextCost = engine.nextBreakthroughCost(character.cultivation);
     const double difficulty = engine.effectiveBreakthroughDifficulty(character.cultivation);
     const double chance = engine.breakthroughChance(character, character.cultivation);
-    const auto perHour = engine.estimateMeditation(character, character.cultivation, 1.0, 1.0);
+    const double ambientQi = session.currentAmbientDensity();
+    const double elementalFactor = session.currentElementalFactor();
+    const auto perHour = engine.estimateMeditation(character, character.cultivation,
+        1.0, ambientQi, elementalFactor);
 
     beginMainScreen("Cultivation");
     pageHeader("Cultivation", "Methods, meditation, and breakthroughs");
@@ -37,7 +40,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     // Realm summary
     // ---------------------------------------------------------------
     beginPanel("cultivation-summary", nullptr,
-        ImVec2(0.0f, std::max(108.0f, ImGui::GetTextLineHeightWithSpacing() * 3.5f)));
+        ImVec2(0.0f, std::max(108.0f, ImGui::GetTextLineHeightWithSpacing() * 4.6f)));
     ImGui::TextColored(tokens::Gold500, "%s",
         realm ? realm->name.c_str() : character.cultivation.realmId.c_str());
     ImGui::SameLine();
@@ -52,6 +55,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         character.cultivation.qiRecoveryPerDay,
         engine.currentQiGrowthMultiplier(character.cultivation),
         perHour.qiPotential, perHour.maximumQiGained);
+    ImGui::TextDisabled("Environment: %s", session.environmentSummary().c_str());
     endPanel();
 
     const float bodyHeight = std::max(320.0f, ImGui::GetContentRegionAvail().y - 2.0f);
@@ -200,10 +204,9 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
             const int remaining = std::max(0,
                 meditationActivity.totalHours - meditationActivity.completedHours);
             if (remaining > 0) {
-                const auto* currentTown = session.towns().town(session.state().currentTownId);
                 const auto remainingPreview = engine.estimateMeditation(character,
                     character.cultivation, static_cast<double>(remaining),
-                    currentTown ? currentTown->ambientQi : 1.0);
+                    ambientQi, elementalFactor);
                 ImGui::Text("Projected for remaining %d h: Qi +%.3f | max Qi +%.3f",
                     remaining, remainingPreview.qiGained, remainingPreview.maximumQiGained);
             }
@@ -246,7 +249,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         } else {
             ImGui::SliderFloat("Hours", &meditationHours_, 1.0f, 72.0f, "%.0f h");
             const auto preview = engine.estimateMeditation(character,
-                character.cultivation, meditationHours_, 1.0);
+                character.cultivation, meditationHours_, ambientQi, elementalFactor);
             ImGui::Text("Expected: Qi +%.3f (potential %.3f) | max Qi +%.3f",
                 preview.qiGained, preview.qiPotential, preview.maximumQiGained);
             if (actionButton("Begin meditation", ActionVariant::Primary)) {

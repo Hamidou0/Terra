@@ -611,3 +611,19 @@ Facility training fees, home gym grades, town/wilds consistency, and service lis
 - Wilds locations add Train body (2h) and Meditate (2h); camping stores the wilds location.
 - Town and wilds are exclusive: EnterBuilding/WalkInTown are blocked in the wilds, TravelToLocation is blocked inside buildings, the Town scene tab is disabled in the wilds, and home training/sleep/dinner/garden require being in town.
 - Save v44 migrates v43 with facility grade 1 and training multiplier 1.0. Verification: 5,593 domain checks, ctest 1/1, UI smoke exit 0.
+
+SEVENTH FOLLOW-UP UPDATE (2026-12-13, save schema v45)
+====================================================
+World immersion: walkable regions, fantasy biomes, and generated local wilderness.
+
+- The realm atlas shows the walkable Voronoi region nearest the current town. Cells carry deterministic biome, Qi density, elemental lean, hazard, travel minutes, and cave/peak access. Roads and nearby-ground link lines are removed; the atlas has a Qi overlay.
+- Walking uses BFS region pathing and costs per-cell time with weather and mount factors. Each step can trigger a travel encounter. Cells outside the region are impassable and distant towns stay on Routes/road travel.
+- data/biomes.json defines 24 fantasy biomes across surface, cave, and peak layers: meadows, old forest, spirit bamboo, blossom and moonwell glades, fungal hollow, petrified forest, mirror lake, reed and blood marsh, geyser basin, salt flats, cloud terrace, mountain pass, thunder crest, moonlit summit, floating isles, singing dunes, meteor scar, obsidian caldera, cinder forest, ashen battlefield, demon forge, bone fields, dream mist, crystal flats, time-lost ruins, worldroot hollow, crystal cavern, magma chamber, fungal cavern, abandoned mine, bone catacombs, underground river, root cavern, sealed vault, sky shrine, and aurora ridge.
+- Every in-region cell opens deterministic local wilderness (authored locations keep their authored maps). Surface maps are 16x11; cave/peak maps 14x9. Each has an entrance trail, resource props, and cave/peak exits when the biome allows.
+- Local walking (WalkLocal) charges time, can trigger encounters, and awards environment attunement. ScavengeLocal gathers reachable props; mining without a pick yields less.
+- Methods carry an environment profile: terrain, layer, time-of-day, hazard penalties, moonlight requirement, qi sensitivity, and element sensitivity. New methods: Crimson Caldera Scripture, Tidal Mirror Scripture, Storm Sutra, Bone Lotus Art. Moonlit Script now requires moonlight and is far stronger at night.
+- Characters gain environment attunements (verdant, tidal, geomantic, cavern, volcanic, celestial, dream, umbral) through practice; each point adds a small method multiplier in matching biomes.
+- Off-duty NPCs sometimes head to real nearby region cells. Those simulated locations are persisted and drawn as visitor markers on generated and authored local maps.
+- The World screen has one context-sensitive Local tab (town streets, authored wilds, or generated wilderness) alongside World and Routes.
+- Save v45 persists world grid position, region town, local area/layer/player cell, and environment attunements, with a v44 migration.
+- Verification: 5,629 domain checks, ctest 1/1, UI smoke exit 0.

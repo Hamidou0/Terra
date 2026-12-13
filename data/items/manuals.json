@@ -80,6 +80,54 @@
                       "currency":  "spirit_stones"
                   },
                   {
+                      "id":  "method_crimson_caldera_manual",
+                      "name":  "Crimson Caldera Scripture (Good)",
+                      "category":  "manual",
+                      "description":  "Vent diagrams and heat cycles for volcanic cultivation.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  15,
+                      "grantedMethodId":  "crimson_caldera",
+                      "sourceQuality":  "Good",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "method_tidal_mirror_manual",
+                      "name":  "Tidal Mirror Scripture (Good)",
+                      "category":  "manual",
+                      "description":  "Still-water verses that mirror the sky in the dantian.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  15,
+                      "grantedMethodId":  "tidal_mirror",
+                      "sourceQuality":  "Good",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "method_storm_sutra_manual",
+                      "name":  "Storm Sutra (Excellent)",
+                      "category":  "manual",
+                      "description":  "Lightning chants copied from a peak shrine.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  40,
+                      "grantedMethodId":  "storm_sutra",
+                      "sourceQuality":  "Excellent",
+                      "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "method_bone_lotus_manual",
+                      "name":  "Bone Lotus Art (Excellent)",
+                      "category":  "manual",
+                      "description":  "Funerary verses pressed between bone boards.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  40,
+                      "grantedMethodId":  "bone_lotus",
+                      "sourceQuality":  "Excellent",
+                      "currency":  "spirit_stones"
+                  },
+                  {
                       "id":  "method_void_step_manual",
                       "name":  "Void Step Scripture (Excellent)",
                       "category":  "manual",

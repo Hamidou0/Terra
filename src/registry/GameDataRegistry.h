@@ -43,6 +43,8 @@ public:
     const TownInteriorDefinition* interior(const std::string& id) const;
     const std::vector<LocationDefinition>& locations() const { return locations_; }
     const LocationDefinition* location(const std::string& id) const;
+    const std::vector<BiomeDefinition>& biomes() const { return biomes_; }
+    const BiomeDefinition* biome(const std::string& id) const;
     const std::vector<QuestDefinition>& quests() const { return quests_; }
     const QuestDefinition* quest(const std::string& id) const;
     const std::vector<PropertyDefinition>& properties() const { return properties_; }
@@ -96,6 +98,7 @@ private:
     std::vector<TownDefinition> towns_;
     std::vector<TownInteriorDefinition> townInteriors_;
     std::vector<LocationDefinition> locations_;
+    std::vector<BiomeDefinition> biomes_;
     std::vector<QuestDefinition> quests_;
     std::vector<PropertyDefinition> properties_;
     std::vector<FacilityDefinition> facilities_;

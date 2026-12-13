@@ -83,6 +83,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto townTiersJson = readJson(dataDirectory + "/town_tiers.json");
         const auto townsJson = readJson(dataDirectory + "/towns.json");
         const auto locationsJson = readJson(dataDirectory + "/locations.json");
+        const auto biomesJson = readJson(dataDirectory + "/biomes.json");
         const auto questsJson = readJson(dataDirectory + "/quests.json");
         const auto propertiesJson = readJson(dataDirectory + "/properties.json");
         const auto enemiesJson = readJson(dataDirectory + "/enemies.json");
@@ -113,6 +114,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(townTiersJson, "town_tiers.json");
         requireSchema(townsJson, "towns.json");
         requireSchema(locationsJson, "locations.json");
+        requireSchema(biomesJson, "biomes.json");
         requireSchema(questsJson, "quests.json");
         requireSchema(propertiesJson, "properties.json");
         requireSchema(enemiesJson, "enemies.json");
@@ -510,6 +512,32 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     stringArray(compatibility, "complementaryMethods");
             }
             method.flawText = item.value("flawText", std::string{});
+            if (item.contains("environment")) {
+                const auto& environment = item.at("environment");
+                if (environment.contains("terrain")) {
+                    for (const auto& [biomeId, value] : environment.at("terrain").items())
+                        method.biomeMultipliers[biomeId] = value.get<double>();
+                }
+                if (environment.contains("layers")) {
+                    for (const auto& [layerId, value] : environment.at("layers").items())
+                        method.layerMultipliers[layerId] = value.get<double>();
+                }
+                if (environment.contains("time")) {
+                    for (const auto& [timeId, value] : environment.at("time").items())
+                        method.timeMultipliers[timeId] = value.get<double>();
+                }
+                if (environment.contains("hazardPenalty")) {
+                    for (const auto& [hazardId, value] :
+                        environment.at("hazardPenalty").items())
+                        method.hazardPenalties[hazardId] = value.get<double>();
+                }
+                method.moonlightRequired =
+                    environment.value("moonlightRequired", false);
+                method.qiSensitivity =
+                    std::max(0.0, environment.value("qiSensitivity", 1.0));
+                method.elementSensitivity =
+                    std::max(0.0, environment.value("elementSensitivity", 1.0));
+            }
             methods.push_back(std::move(method));
         }
 
@@ -1350,6 +1378,56 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
 
+        std::vector<BiomeDefinition> biomes;
+        {
+            std::set<std::string> knownTownIds;
+            for (const auto& town : towns) knownTownIds.insert(town.id);
+            std::set<std::string> biomeIds;
+            for (const auto& item : biomesJson.at("biomes")) {
+                BiomeDefinition biome;
+                biome.id = item.at("id").get<std::string>();
+                requireUnique(biomeIds, biome.id, "biome");
+                biome.name = item.at("name").get<std::string>();
+                biome.family = item.value("family", std::string{"verdant"});
+                biome.layer = item.value("layer", std::string{"surface"});
+                biome.attunement = item.value("attunement", std::string{});
+                biome.qiMinimum = std::max(0.0, item.value("qiMinimum", 0.1));
+                biome.qiMaximum = std::max(biome.qiMinimum,
+                    item.value("qiMaximum", biome.qiMinimum));
+                if (item.contains("elements")) {
+                    for (const auto& [elementId, weight] : item.at("elements").items()) {
+                        requireKnown(elementIds, elementId, "biome element");
+                        if (weight.get<double>() > 0.0)
+                            biome.elements[elementId] = weight.get<double>();
+                    }
+                }
+                if (item.contains("regionWeights")) {
+                    for (const auto& [townId, weight] : item.at("regionWeights").items()) {
+                        requireKnown(knownTownIds, townId, "biome region town");
+                        if (weight.get<double>() > 0.0)
+                            biome.regionWeights[townId] = weight.get<double>();
+                    }
+                }
+                biome.resources = stringArray(item, "resources");
+                biome.hazards = stringArray(item, "hazards");
+                biome.caveBiome = item.value("caveBiome", std::string{});
+                biome.peakBiome = item.value("peakBiome", std::string{});
+                biome.caveAccess = item.value("caveAccess", false);
+                biome.peakAccess = item.value("peakAccess", false);
+                biome.walkable = item.value("walkable", true);
+                biome.rare = item.value("rare", false);
+                biome.travelMinutes = std::max(1, item.value("travelMinutes", 20));
+                biome.rarityWeight = std::max(1, item.value("rarityWeight", 1));
+                biomes.push_back(std::move(biome));
+            }
+            for (const auto& biome : biomes) {
+                if (!biome.caveBiome.empty())
+                    requireKnown(biomeIds, biome.caveBiome, "biome cave link");
+                if (!biome.peakBiome.empty())
+                    requireKnown(biomeIds, biome.peakBiome, "biome peak link");
+            }
+        }
+
         // Internal cross-reference validation.
         for (const auto& element : elements) {
             for (const auto& counter : element.counters) requireKnown(elementIds, counter, "element counter");
@@ -1874,6 +1952,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         towns_ = std::move(towns);
         townInteriors_ = std::move(townInteriors);
         locations_ = std::move(locations);
+        biomes_ = std::move(biomes);
         quests_ = std::move(quests);
         properties_ = std::move(properties);
         facilities_ = std::move(facilities);
@@ -2055,6 +2134,12 @@ const LocationDefinition* GameDataRegistry::location(const std::string& id) cons
     const auto found = std::find_if(locations_.begin(), locations_.end(),
         [&id](const LocationDefinition& entry) { return entry.id == id; });
     return found == locations_.end() ? nullptr : &*found;
+}
+
+const BiomeDefinition* GameDataRegistry::biome(const std::string& id) const {
+    const auto found = std::find_if(biomes_.begin(), biomes_.end(),
+        [&id](const BiomeDefinition& entry) { return entry.id == id; });
+    return found == biomes_.end() ? nullptr : &*found;
 }
 
 const EnemyProfileDefinition* GameDataRegistry::enemy(const std::string& id) const {

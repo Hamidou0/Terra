@@ -199,6 +199,37 @@ void WildsMapPanel::drawMap(app::GameSession& session,
         }
     }
 
+    // Real simulated visitors stand where the NPC schedule put them.
+    {
+        std::vector<systems::GridPoint> freeCells;
+        for (int y = 1; y < map_.height - 1; ++y)
+            for (int x = 1; x < map_.width - 1; ++x)
+                if (map_.walkable(x, y)) freeCells.push_back({x, y});
+        if (!freeCells.empty()) {
+            int ordinal = 0;
+            for (const auto* npc : session.locationVisitors(map_.locationId)) {
+                std::size_t hash = 1469598103934665603ull;
+                for (const unsigned char c : npc->persistentId) {
+                    hash ^= c;
+                    hash *= 1099511628211ull;
+                }
+                hash += static_cast<std::size_t>(ordinal++) * 11u;
+                const auto cell = freeCells[hash % freeCells.size()];
+                const TownPoint pos =
+                    projection_.cellCenterScreen(cell.x, cell.y);
+                draw->AddCircleFilled(ImVec2(pos.x, pos.y - 4.0f * zoom_),
+                    4.0f * zoom_, IM_COL32(214, 190, 130, 245), 12);
+                draw->AddRectFilled(ImVec2(pos.x - 3.0f * zoom_, pos.y - 1.0f * zoom_),
+                    ImVec2(pos.x + 3.0f * zoom_, pos.y + 6.0f * zoom_),
+                    IM_COL32(150, 130, 96, 235));
+                if (zoom_ >= 1.0f)
+                    draw->AddText(ImVec2(pos.x + 7.0f * zoom_,
+                            pos.y - 14.0f * zoom_),
+                        IM_COL32(232, 224, 200, 235), npc->character.name.c_str());
+            }
+        }
+    }
+
     const auto& walk = walk_.state();
     const float visX = static_cast<float>(walk.visualFrom.x) +
         (static_cast<float>(walk.visualTo.x - walk.visualFrom.x)) *
@@ -299,6 +330,16 @@ void WildsMapPanel::drawInspector(app::GameSession& session,
         ImGui::TextDisabled("Leans: %s", lean.c_str());
     }
     ImGui::TextDisabled("Click the ground to walk. WASD moves. Wheel zooms.");
+    ImGui::Separator();
+
+    ImGui::TextColored(tokens::Success, "Visitors");
+    const auto visitors = session.locationVisitors(location.id);
+    if (visitors.empty()) {
+        ImGui::TextDisabled("No one else is out here right now.");
+    } else {
+        for (const auto* npc : visitors)
+            ImGui::Text("%s - %s", npc->character.name.c_str(), npc->occupation.c_str());
+    }
     ImGui::Separator();
 
     const auto player = playerCell();

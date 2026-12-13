@@ -190,8 +190,7 @@ WorldScreen::WorldScene WorldScreen::autoScene(
     const app::GameSession& session) const {
     if (!session.townSpace().currentBuildingId.empty()) return WorldScene::Interior;
     if (session.state().transit.active) return WorldScene::Transit;
-    if (!session.state().currentLocationId.empty()) return WorldScene::Wilds;
-    return WorldScene::Town;
+    return WorldScene::Local;
 }
 
 void WorldScreen::switchScene(WorldScene scene) {
@@ -250,7 +249,8 @@ void WorldScreen::drawHud(app::GameSession& session, app::AppScreen& screen) {
 
     std::string breadcrumb = "Realm";
     if (town != nullptr) breadcrumb += " > " + town->name;
-    if (location != nullptr) breadcrumb += " > " + location->name;
+    if (state.inLocalArea) breadcrumb += " > " + session.localArea().name;
+    else if (location != nullptr) breadcrumb += " > " + location->name;
     else if (state.townSpace.contains(state.currentTownId) &&
              !state.townSpace.at(state.currentTownId).currentBuildingId.empty())
         breadcrumb += " > Interior";
@@ -270,9 +270,7 @@ void WorldScreen::drawHud(app::GameSession& session, app::AppScreen& screen) {
         }(),
         character.age);
     ImGui::SameLine();
-    const double ambient = location != nullptr ? location->ambientQi
-        : (town != nullptr ? town->ambientQi : 0.0);
-    ImGui::TextDisabled("| Qi %.2f", ambient);
+    ImGui::TextDisabled("| Qi %.2f", session.currentAmbientDensity());
     if (session.playerJob().active) {
         const auto* job = findActivity(session.data(), session.playerJob().jobId);
         ImGui::SameLine();
@@ -331,10 +329,8 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
     };
     sceneButton("World##scene", WorldScene::Realm, true);
     ImGui::SameLine();
-    sceneButton("Town##scene", WorldScene::Town,
-        state.currentLocationId.empty() && !state.transit.active);
-    ImGui::SameLine();
-    sceneButton("Wilds##scene", WorldScene::Wilds, !state.currentLocationId.empty());
+    sceneButton("Local##scene", WorldScene::Local,
+        !state.transit.active && session.townSpace().currentBuildingId.empty());
     ImGui::SameLine();
     if (ImGui::Button("Routes##scene")) {
         routesOpen_ = true;
@@ -342,9 +338,10 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
     }
     ImGui::SameLine();
     ImGui::TextDisabled("| %s",
-        scene_ == WorldScene::Realm ? "realm atlas"
-        : scene_ == WorldScene::Town ? "town"
-        : scene_ == WorldScene::Wilds ? "wilds"
+        scene_ == WorldScene::Realm ? "regional atlas"
+        : scene_ == WorldScene::Local ? (state.inLocalArea
+            ? session.localArea().name.c_str()
+            : !state.currentLocationId.empty() ? "local wilds" : "town")
         : scene_ == WorldScene::Interior ? "interior" : "road");
 }
 
@@ -358,17 +355,22 @@ void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
     case WorldScene::Realm:
         realmMapPanel_.draw(session, available.x, height);
         break;
-    case WorldScene::Town:
-        drawTownTab(session, screen);
-        break;
-    case WorldScene::Wilds: {
-        const bool exploring = !session.state().activeSiteId.empty();
-        const float mapHeight = exploring ? std::max(260.0f, height * 0.62f) : height;
-        wildsMapPanel_.draw(session, available.x, mapHeight);
-        if (exploring) {
-            ImGui::Separator();
-            drawSiteExploration(session);
+    case WorldScene::Local: {
+        if (session.state().inLocalArea) {
+            localAreaPanel_.draw(session, available.x, height);
+            break;
         }
+        if (!session.state().currentLocationId.empty()) {
+            const bool exploring = !session.state().activeSiteId.empty();
+            const float mapHeight = exploring ? std::max(260.0f, height * 0.62f) : height;
+            wildsMapPanel_.draw(session, available.x, mapHeight);
+            if (exploring) {
+                ImGui::Separator();
+                drawSiteExploration(session);
+            }
+            break;
+        }
+        drawTownTab(session, screen);
         break;
     }
     case WorldScene::Interior: {
@@ -483,7 +485,7 @@ void WorldScreen::drawDirectory(app::GameSession& session) {
         if (ImGui::Selectable((building.name + "  [" + building.serviceType + "]").c_str(),
                 selectedBuildingId_ == building.id)) {
             selectedBuildingId_ = building.id;
-            switchScene(WorldScene::Town);
+            switchScene(WorldScene::Local);
         }
         ImGui::PopID();
     }

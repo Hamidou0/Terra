@@ -7,8 +7,9 @@
 
 namespace terra::ui {
 
-// Isometric strategic atlas. It renders the existing 25x19 travel graph and
-// keeps travel on the same GameSession commands as the old flat map.
+// Isometric regional atlas. It renders the walkable Voronoi region around the
+// current town, colours it by biome, and sends movement through WalkWorld /
+// EnterWorldCell so the atlas and the local wilderness always agree.
 class RealmMapPanel {
 public:
     void draw(app::GameSession& session, float width, float height);
@@ -19,6 +20,10 @@ private:
 
     TownProjection projection_;
     std::string selectedNodeId_;
+    // Selected region cell; (-1,-1) means nothing selected.
+    int selectedX_{-1};
+    int selectedY_{-1};
+    bool qiOverlay_{true};
     float zoom_{1.0f};
     TownPoint pan_{0.0f, 0.0f};
     bool fitPending_{true};

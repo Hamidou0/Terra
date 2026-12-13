@@ -16,6 +16,7 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <random>
 #include <set>
 #include <utility>
@@ -686,6 +687,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.message = meditation.message;
             if (meditation.success) {
                 advanceHours(command.amount);
+                awardEnvironmentAttunement(command.amount);
                 recordEvent(core::DomainEventType::Meditation,
                     "Meditated for " + std::to_string(command.amount) + " hours; Qi +" +
                     std::to_string(meditation.qiGained) + ", max Qi +" +
@@ -1525,6 +1527,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 const auto step = activityEngine_.advanceHour(character(), state_.activity, currentAmbientDensity(),
                         currentElementalFactor());
+                if (activityKind == core::ActivityKind::Meditation)
+                    awardEnvironmentAttunement(1.0);
                 if (!step.success) {
                     if (trainingFeeApplies && trainingFee.amount > 0)
                         core::credit(character(), trainingFee);
@@ -2694,6 +2698,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
             state_.currentLocationId.clear();
+            state_.inLocalArea = false;
+            state_.localAreaLayer = "surface";
+            state_.worldGridX = worldRegion().townX;
+            state_.worldGridY = worldRegion().townY;
             traveling_ = true;
             advanceHours(minutes / 60.0);
             traveling_ = false;
@@ -4353,6 +4361,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
             state_.currentTownId = command.locationId;
+            enterTownRegion(state_.currentTownId);
             state_.currentLocationId.clear();
             advanceHours(0.25);
             updateNpcLocations();
@@ -4436,6 +4445,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.roadSegmentToTown.clear();
             state_.roadSegmentTraveledMinutes = 0;
             state_.currentTownId = command.locationId;
+            enterTownRegion(state_.currentTownId);
             state_.currentLocationId.clear();
             traveling_ = true;
             advanceHours(effectiveMinutes / 60.0);
@@ -5238,13 +5248,290 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             result.success = true;
             result.message = "Crafting knowledge restored from checkpoint.";
             return result;
+        case core::CommandType::WalkWorld: {
+            if (state_.transit.active) {
+                result.message = "You are on the road; arrive or camp first.";
+                return result;
+            }
+            if (!state_.currentLocationId.empty() || state_.inLocalArea) {
+                result.message = "Return to the regional map first.";
+                return result;
+            }
+            if (state_.activity.active) {
+                if (state_.activity.kind == core::ActivityKind::Sleep) {
+                    result.message = "You are asleep. Wake up before walking.";
+                    return result;
+                }
+                state_.activity = core::ActivityState{};
+                activityInterruptRequested_ = false;
+                activityInterruptReason_.clear();
+            }
+            const auto& region = worldRegion();
+            const systems::GridPoint from{state_.worldGridX, state_.worldGridY};
+            const systems::GridPoint to{command.gridX, command.gridY};
+            const auto* target = region.cell(to.x, to.y);
+            if (target == nullptr) {
+                result.message = "That land lies beyond the regional map.";
+                return result;
+            }
+            if (!target->inRegion) {
+                result.message = "That land belongs to another town. Use the Routes drawer "
+                    "or the roads to travel between regions.";
+                return result;
+            }
+            if (!target->walkable) {
+                result.message = "The way is blocked by " + target->biomeId + ".";
+                return result;
+            }
+            std::vector<systems::GridPoint> path;
+            if (!systems::WorldRegionEngine::path(region, from, to, path)) {
+                result.message = "No open route reaches that cell through this region.";
+                return result;
+            }
+            if (path.size() < 2) {
+                result.message = "You are already there.";
+                return result;
+            }
+            double minutes = 0.0;
+            std::string encounter;
+            const double weather = weatherTravelMultiplier(state_.currentTownId);
+            const double pace = mountTravelFactor() * movementTravelFactor();
+            for (std::size_t index = 1; index < path.size(); ++index) {
+                const auto* cell = region.cell(path[index].x, path[index].y);
+                if (cell == nullptr) break;
+                minutes += std::max(1.0, cell->travelMinutes * weather * pace);
+                state_.worldGridX = path[index].x;
+                state_.worldGridY = path[index].y;
+                const double encounterChance = cell->hazard.empty() ? 0.010 : 0.030;
+                if (std::bernoulli_distribution(encounterChance)(rng_)) {
+                    encounter = resolveTravelEncounter(state_.currentTownId,
+                        cell->hazard.empty() ? 0.5 : 0.8);
+                    if (!encounter.empty()) break;
+                }
+            }
+            advanceHours(minutes / 60.0);
+            result.success = true;
+            result.message = "You cross the " + currentBiomeName() + " to (" +
+                std::to_string(state_.worldGridX) + "," +
+                std::to_string(state_.worldGridY) + ") in " +
+                formatDurationMinutes(static_cast<int>(std::lround(minutes))) + ".";
+            if (!encounter.empty()) result.message += " " + encounter;
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::EnterWorldCell: {
+            const auto& region = worldRegion();
+            const auto* cell = region.cell(state_.worldGridX, state_.worldGridY);
+            if (cell == nullptr || !cell->inRegion) {
+                result.message = "You are not standing on a regional cell.";
+                return result;
+            }
+            if (cell->hasTown) {
+                result.success = true;
+                result.message = "You are at the gates of " + state_.currentTownId + ".";
+                return result;
+            }
+            const std::string locationId = cell->locationId;
+            if (!locationId.empty()) {
+                const auto* location = data_.location(locationId);
+                if (location == nullptr) {
+                    result.message = "That place has no local map.";
+                    return result;
+                }
+                state_.currentLocationId = locationId;
+                state_.inLocalArea = false;
+                state_.localAreaTownId = state_.currentTownId;
+                state_.localAreaX = cell->x;
+                state_.localAreaY = cell->y;
+                state_.localAreaBiomeId = cell->biomeId;
+                state_.localAreaLayer = "surface";
+                state_.worldGridX = cell->x;
+                state_.worldGridY = cell->y;
+                auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+                space.currentBuildingId.clear();
+                space.currentRoomId.clear();
+                if (std::find(state_.visitedLocationIds.begin(),
+                        state_.visitedLocationIds.end(), locationId) ==
+                    state_.visitedLocationIds.end())
+                    state_.visitedLocationIds.push_back(locationId);
+                result.success = true;
+                result.message = "You enter " + location->name + ".";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            state_.inLocalArea = true;
+            state_.currentLocationId.clear();
+            state_.localAreaTownId = state_.currentTownId;
+            state_.localAreaX = cell->x;
+            state_.localAreaY = cell->y;
+            state_.localAreaBiomeId = cell->biomeId;
+            state_.localAreaLayer = "surface";
+            const auto& area = localArea();
+            state_.localPlayerX = area.entrance.x;
+            state_.localPlayerY = area.entrance.y;
+            result.success = true;
+            result.message = "You enter " + area.name + ".";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::ChangeLocalLayer: {
+            if (!state_.inLocalArea) {
+                result.message = "There is no local wilderness layer to change here.";
+                return result;
+            }
+            const std::string layer = command.customName.empty()
+                ? "surface" : command.customName;
+            const auto* worldCell = worldCellAt(state_.localAreaX, state_.localAreaY);
+            if (layer == "cave") {
+                if (worldCell == nullptr || !worldCell->caveAccess) {
+                    result.message = "No cave opens from this ground.";
+                    return result;
+                }
+                state_.localAreaLayer = "cave";
+            } else if (layer == "peak") {
+                if (worldCell == nullptr || !worldCell->peakAccess) {
+                    result.message = "No trail climbs from this ground.";
+                    return result;
+                }
+                state_.localAreaLayer = "peak";
+            } else {
+                state_.localAreaLayer = "surface";
+            }
+            localAreaCacheKey_.clear();
+            const auto& area = localArea();
+            state_.localPlayerX = area.entrance.x;
+            state_.localPlayerY = area.entrance.y;
+            result.success = true;
+            result.message = layer == "cave" ? "You descend into the cave."
+                : layer == "peak" ? "You climb to the peak."
+                : "You return to the surface.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::LeaveLocalArea: {
+            if (state_.inLocalArea) {
+                state_.inLocalArea = false;
+                state_.localAreaLayer = "surface";
+                result.success = true;
+                result.message = "You return to the regional map.";
+                return result;
+            }
+            if (!state_.currentLocationId.empty()) {
+                result.message = "Use Return to town to leave this place.";
+                return result;
+            }
+            result.message = "You are already on the regional map.";
+            return result;
+        }
+        case core::CommandType::ScavengeLocal: {
+            if (!state_.inLocalArea) {
+                result.message = "There is no local wilderness to search here.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Stop the current activity first.";
+                return result;
+            }
+            const auto& area = localArea();
+            const systems::LocalProp* found = nullptr;
+            for (const auto& prop : area.props) {
+                const int distance = std::abs(prop.x - state_.localPlayerX) +
+                    std::abs(prop.y - state_.localPlayerY);
+                if (distance <= 1) {
+                    found = &prop;
+                    break;
+                }
+            }
+            if (found == nullptr) {
+                result.message = "Nothing is within reach. Walk closer to a resource.";
+                return result;
+            }
+            int quantity = area.layer == "cave" ? 2 : 1;
+            if (found->kind == "mine") {
+                const auto slotIt =
+                    character().inventory.equipmentSlots.find("tool_mining");
+                const bool hasPick = slotIt != character().inventory.equipmentSlots.end() &&
+                    character().inventory.stackFor(slotIt->second) != nullptr;
+                if (!hasPick) quantity = std::max(1, quantity / 2);
+            }
+            advanceHours(2.0);
+            awardEnvironmentAttunement(2.0);
+            addGatheredLoot(found->itemId, quantity, "Gathered from " + area.name);
+            result.success = true;
+            result.message = "You gather " + std::to_string(quantity) + "x " +
+                found->itemId + " from " + area.name + ".";
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::WalkLocal: {
+            if (!state_.inLocalArea) {
+                result.message = "There is no local wilderness map here.";
+                return result;
+            }
+            if (state_.activity.active) {
+                if (state_.activity.kind == core::ActivityKind::Sleep) {
+                    result.message = "You are asleep. Wake up before walking.";
+                    return result;
+                }
+                state_.activity = core::ActivityState{};
+                activityInterruptRequested_ = false;
+                activityInterruptReason_.clear();
+            }
+            const auto& area = localArea();
+            systems::GridPoint from{state_.localPlayerX, state_.localPlayerY};
+            if (!area.walkable(from.x, from.y)) {
+                from = area.entrance;
+                state_.localPlayerX = from.x;
+                state_.localPlayerY = from.y;
+            }
+            const systems::GridPoint to{command.gridX, command.gridY};
+            if (!area.walkable(to.x, to.y)) {
+                result.message = "That ground cannot be crossed.";
+                return result;
+            }
+            std::vector<systems::GridPoint> path;
+            if (!systems::LocalAreaEngine::path(area, from, to, path)) {
+                result.message = "No way through the terrain reaches that spot.";
+                return result;
+            }
+            if (path.size() < 2) {
+                result.message = "You are already there.";
+                return result;
+            }
+            const double minutesPerStep = area.layer == "peak" ? 3.0
+                : area.layer == "cave" ? 2.5 : 2.0;
+            double minutes = 0.0;
+            std::string encounter;
+            for (std::size_t index = 1; index < path.size(); ++index) {
+                state_.localPlayerX = path[index].x;
+                state_.localPlayerY = path[index].y;
+                minutes += minutesPerStep;
+                const auto* cell = area.cell(path[index].x, path[index].y);
+                if (cell == nullptr) continue;
+                const double chance = area.layer == "cave" ? 0.012 : 0.008;
+                if (std::bernoulli_distribution(chance)(rng_)) {
+                    encounter = resolveTravelEncounter(state_.currentTownId, 0.5);
+                    if (!encounter.empty()) break;
+                }
+            }
+            advanceHours(minutes / 60.0);
+            awardEnvironmentAttunement(minutes / 60.0);
+            result.success = true;
+            result.message = "You cross the " + area.name + " to (" +
+                std::to_string(state_.localPlayerX) + "," +
+                std::to_string(state_.localPlayerY) + ") in " +
+                formatDurationMinutes(static_cast<int>(std::lround(minutes))) + ".";
+            if (!encounter.empty()) result.message += " " + encounter;
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
         case core::CommandType::WalkInTown: {
             const auto* town = townEngine_.town(state_.currentTownId);
             if (!town) {
                 result.message = "You are not in a town.";
                 return result;
             }
-            if (!state_.currentLocationId.empty()) {
+            if (!state_.currentLocationId.empty() || state_.inLocalArea) {
                 result.message = "You are in the wilds, not on the town streets.";
                 return result;
             }
@@ -5291,7 +5578,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are not in a town.";
                 return result;
             }
-            if (!state_.currentLocationId.empty()) {
+            if (!state_.currentLocationId.empty() || state_.inLocalArea) {
                 result.message = "You are in the wilds. Return to town before entering buildings.";
                 return result;
             }
@@ -6127,6 +6414,33 @@ void GameSession::updateNpcLocations() {
         if (town != nullptr) {
             npc.currentLocationId = systems::NpcSocialEngine::leisureVenue(
                 npc, *town, hour, state_.world.day);
+            // Some townsfolk wander into the local wilds instead of a venue.
+            // Their location is real simulated state: the same marker drives
+            // the visitor markers drawn on local maps.
+            const std::size_t roll = std::hash<std::string>{}(npc.persistentId +
+                ":wander:" + std::to_string(state_.world.day) + ":" +
+                std::to_string(hour));
+            if (roll % 100u < 18u) {
+                const auto& region = worldRegion();
+                const int span = 3;
+                for (int attempt = 0; attempt < 6; ++attempt) {
+                    const std::size_t mixed = roll / 100u +
+                        static_cast<std::size_t>(attempt) * 2654435761u;
+                    const int x = region.townX + static_cast<int>(mixed % (2u * span + 1u)) -
+                        span;
+                    const int y = region.townY + static_cast<int>((mixed / 7u) %
+                        (2u * span + 1u)) - span;
+                    const auto* cell = region.cell(x, y);
+                    if (cell == nullptr || !cell->inRegion || !cell->walkable ||
+                        cell->hasTown)
+                        continue;
+                    npc.currentLocationId = cell->locationId.empty()
+                        ? systems::WorldRegionEngine::localAreaId(
+                            npc.settlementId, x, y)
+                        : cell->locationId;
+                    break;
+                }
+            }
         } else {
             npc.currentLocationId = npc.homeId;
         }
@@ -6344,29 +6658,321 @@ const registry::LocationDefinition* GameSession::currentLocation() const {
     return location && location->townId == state_.currentTownId ? location : nullptr;
 }
 
+const systems::WorldRegion& GameSession::worldRegion() const {
+    const std::string key = state_.worldRegionTownId;
+    if (worldRegionCacheKey_ == key && !worldRegionCache_.cells.empty())
+        return worldRegionCache_;
+
+    std::vector<systems::WorldCellAnchor> anchors;
+    for (const auto& node : travelMapNodes()) {
+        if (node.kind != "town" && node.kind != "location" &&
+            node.kind != "waystation")
+            continue;
+        systems::WorldCellAnchor anchor;
+        anchor.x = node.gridX;
+        anchor.y = node.gridY;
+        anchor.id = node.id;
+        anchor.kind = node.kind;
+        anchor.townId = node.townId;
+        anchors.push_back(std::move(anchor));
+    }
+    const std::uint64_t seed = systems::LootEngine::seedFor(
+        "world_region|" + state_.worldRegionTownId, 0, 0);
+    worldRegionCache_ = systems::WorldRegionEngine::build(data_,
+        state_.worldRegionTownId, 0, seed, anchors);
+    worldRegionCacheKey_ = key;
+    return worldRegionCache_;
+}
+
+const systems::WorldCell* GameSession::worldCellAt(int x, int y) const {
+    return worldRegion().cell(x, y);
+}
+
+const systems::WorldCell* GameSession::currentWorldCell() const {
+    const int x = state_.inLocalArea ? state_.localAreaX : state_.worldGridX;
+    const int y = state_.inLocalArea ? state_.localAreaY : state_.worldGridY;
+    return worldCellAt(x, y);
+}
+
+const systems::LocalArea& GameSession::localArea() const {
+    const std::string townId = state_.localAreaTownId.empty()
+        ? state_.currentTownId : state_.localAreaTownId;
+    const int x = state_.localAreaX;
+    const int y = state_.localAreaY;
+    std::string layer = state_.localAreaLayer.empty() ? "surface"
+        : state_.localAreaLayer;
+    const std::string key = townId + "|" + std::to_string(x) + "|" +
+        std::to_string(y) + "|" + layer + "|" + state_.localAreaBiomeId;
+    if (localAreaCacheKey_ == key && !localAreaCache_.cells.empty())
+        return localAreaCache_;
+
+    const auto* worldCell = worldCellAt(x, y);
+    std::string biomeId = state_.localAreaBiomeId;
+    std::string caveBiome;
+    std::string peakBiome;
+    if (worldCell != nullptr) {
+        caveBiome = worldCell->caveBiome;
+        peakBiome = worldCell->peakBiome;
+        if (layer == "cave")
+            biomeId = caveBiome.empty() ? "crystal_cavern" : caveBiome;
+        else if (layer == "peak")
+            biomeId = peakBiome.empty() ? "moonlit_summit" : peakBiome;
+        else if (biomeId.empty())
+            biomeId = worldCell->biomeId;
+    }
+    if (biomeId.empty() || data_.biome(biomeId) == nullptr)
+        biomeId = "river_meadow";
+    const std::uint64_t seed = systems::LootEngine::seedFor(
+        "local_area|" + townId + "|" + std::to_string(x) + "|" +
+            std::to_string(y) + "|" + layer, 0, 0);
+    localAreaCache_ = systems::LocalAreaEngine::generate(data_, townId, x, y,
+        biomeId, layer, seed, caveBiome, peakBiome);
+    localAreaCacheKey_ = key;
+    return localAreaCache_;
+}
+
+std::vector<const core::Npc*> GameSession::localAreaVisitors() const {
+    std::vector<const core::Npc*> visitors;
+    if (!state_.inLocalArea && state_.currentLocationId.empty()) return visitors;
+    const std::string marker = state_.inLocalArea
+        ? systems::WorldRegionEngine::localAreaId(state_.localAreaTownId.empty()
+            ? state_.currentTownId : state_.localAreaTownId,
+            state_.localAreaX, state_.localAreaY) +
+            (state_.localAreaLayer == "surface" ? std::string{}
+                : ":" + state_.localAreaLayer)
+        : state_.currentLocationId;
+    for (const auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.currentLocationId != marker) continue;
+        visitors.push_back(&npc);
+    }
+    return visitors;
+}
+
+std::vector<const core::Npc*> GameSession::locationVisitors(
+        const std::string& locationId) const {
+    std::vector<const core::Npc*> visitors;
+    if (locationId.empty()) return visitors;
+    for (const auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.currentLocationId != locationId) continue;
+        visitors.push_back(&npc);
+    }
+    return visitors;
+}
+
+void GameSession::setLocalPlayerCell(int x, int y) {
+    const auto& area = localArea();
+    if (!area.walkable(x, y)) return;
+    state_.localPlayerX = x;
+    state_.localPlayerY = y;
+}
+
+void GameSession::enterTownRegion(const std::string& townId) {
+    state_.worldRegionTownId = townId;
+    state_.inLocalArea = false;
+    state_.localAreaTownId = townId;
+    state_.localAreaLayer = "surface";
+    state_.localAreaBiomeId.clear();
+    worldRegionCacheKey_.clear();
+    localAreaCacheKey_.clear();
+    const auto* town = townEngine_.town(townId);
+    if (town != nullptr) {
+        state_.worldGridX = town->mapGX;
+        state_.worldGridY = town->mapGY;
+    }
+}
+
+std::string GameSession::currentBiomeId() const {
+    if (state_.inLocalArea) return localArea().biomeId;
+    if (const auto* location = currentLocation())
+        return systems::WorldRegionEngine::biomeForLocationKind(location->kind);
+    if (const auto* cell = currentWorldCell())
+        return cell->biomeId;
+    return "river_meadow";
+}
+
+std::string GameSession::currentBiomeName() const {
+    if (const auto* biome = data_.biome(currentBiomeId()))
+        return biome->name;
+    if (state_.currentLocationId.empty() && state_.worldGridX ==
+            worldRegion().townX && state_.worldGridY == worldRegion().townY)
+        return "Town";
+    return "Wilderness";
+}
+
+double GameSession::environmentAttunement(const std::string& attunementId) const {
+    const auto found = character().environmentAttunements.find(attunementId);
+    return found == character().environmentAttunements.end()
+        ? 0.0 : std::clamp(found->second, 0.0, 10.0);
+}
+
 double GameSession::currentAmbientDensity() const {
-    if (const auto* location = currentLocation()) return std::max(0.0, location->ambientQi);
+    if (state_.inLocalArea) {
+        const auto& area = localArea();
+        if (const auto* cell = area.cell(state_.localPlayerX, state_.localPlayerY))
+            return std::max(0.0, cell->qi);
+    }
+    if (const auto* location = currentLocation())
+        return std::max(0.0, location->ambientQi);
+    if (const auto* cell = currentWorldCell())
+        return std::max(0.0, cell->qi);
     return ambientForTown(state_.currentTownId);
 }
 
-double GameSession::currentElementalFactor() const {
-    const auto* location = currentLocation();
-    if (!location || location->elementalLean.empty()) return 1.0;
+double GameSession::methodEnvironmentFactor() const {
     const auto activeIt = std::find_if(character().cultivation.methods.begin(),
         character().cultivation.methods.end(),
-        [](const core::CultivationMethodState& method) { return method.activelyCultivated; });
+        [](const core::CultivationMethodState& method) {
+            return method.activelyCultivated;
+        });
     if (activeIt == character().cultivation.methods.end()) return 1.0;
     const auto* definition = data_.method(activeIt->id);
-    if (!definition) return 1.0;
+    if (definition == nullptr) return 1.0;
+    const std::string biomeId = currentBiomeId();
+    const std::string layer = state_.inLocalArea
+        ? state_.localAreaLayer : std::string{"surface"};
+    const int hour = static_cast<int>(std::floor(
+        std::fmod(state_.hoursIntoDay + 24.0, 24.0)));
+    const std::string time = hour >= 5 && hour < 7 ? "dawn"
+        : hour >= 7 && hour < 18 ? "day"
+        : hour >= 18 && hour < 20 ? "dusk" : "night";
+    double factor = 1.0;
+    if (const auto found = definition->biomeMultipliers.find(biomeId);
+        found != definition->biomeMultipliers.end())
+        factor *= found->second;
+    if (const auto found = definition->layerMultipliers.find(layer);
+        found != definition->layerMultipliers.end())
+        factor *= found->second;
+    if (const auto found = definition->timeMultipliers.find(time);
+        found != definition->timeMultipliers.end())
+        factor *= found->second;
+
+    if (!definition->hazardPenalties.empty()) {
+        std::string hazard;
+        if (const auto* worldCell = currentWorldCell())
+            hazard = worldCell->hazard;
+        if (const auto* biome = data_.biome(biomeId);
+            hazard.empty() && biome != nullptr && !biome->hazards.empty())
+            hazard = biome->hazards.front();
+        if (const auto found = definition->hazardPenalties.find(hazard);
+            !hazard.empty() && found != definition->hazardPenalties.end())
+            factor *= found->second;
+    }
+
+    const bool outdoor = layer == "surface" || layer == "peak";
+    const std::string weather = weatherKindFor(state_.currentTownId);
+    const bool clearSky = weather == "clear" || weather == "cloud";
+    const bool moonlight = outdoor && (hour >= 19 || hour < 5) && clearSky;
+    if (definition->moonlightRequired) {
+        if (!moonlight) {
+            factor *= 0.45;
+        } else {
+            const int phase = static_cast<int>(((state_.world.day % 8) + 8) % 8);
+            factor *= 0.95 + 0.06 * phase;
+        }
+    }
+
+    const double qi = std::clamp(currentAmbientDensity(), 0.0, 3.0);
+    factor *= 0.75 + definition->qiSensitivity * 0.25 * qi;
+    const auto* biome = data_.biome(biomeId);
+    if (biome != nullptr && !biome->attunement.empty()) {
+        factor *= 1.0 + environmentAttunement(biome->attunement) * 0.02;
+    }
+    return std::clamp(factor, 0.20, 3.0);
+}
+
+double GameSession::currentElementalFactor() const {
+    std::unordered_map<std::string, double> weights;
+    if (state_.inLocalArea) {
+        const auto& area = localArea();
+        if (const auto* cell = area.cell(state_.localPlayerX, state_.localPlayerY);
+            cell != nullptr && !cell->element.empty())
+            weights[cell->element] = cell->elementWeight;
+    } else if (const auto* location = currentLocation()) {
+        weights = location->elementalLean;
+    } else if (const auto* worldCell = currentWorldCell()) {
+        weights = worldCell->elements;
+    }
+    const auto activeIt = std::find_if(character().cultivation.methods.begin(),
+        character().cultivation.methods.end(),
+        [](const core::CultivationMethodState& method) {
+            return method.activelyCultivated;
+        });
+    if (activeIt == character().cultivation.methods.end())
+        return methodEnvironmentFactor();
+    const auto* definition = data_.method(activeIt->id);
+    if (definition == nullptr) return methodEnvironmentFactor();
     double matching = 0.0;
-    const auto addLean = [&location, &matching](const std::string& elementId) {
-        const auto found = location->elementalLean.find(elementId);
-        if (found != location->elementalLean.end()) matching += found->second;
+    const auto addLean = [&weights, &matching](const std::string& elementId) {
+        const auto found = weights.find(elementId);
+        if (found != weights.end()) matching += found->second;
     };
     for (const auto& elementId : definition->requirements.elements) addLean(elementId);
     for (const auto& elementId : definition->preferredElements) addLean(elementId);
     for (const auto& tag : definition->tags) addLean(tag);
-    return 1.0 + balance_.cultivation.ambientElementalBonusPerLean * matching;
+    double factor = 1.0 + balance_.cultivation.ambientElementalBonusPerLean *
+        matching * definition->elementSensitivity;
+    factor *= methodEnvironmentFactor();
+    return std::clamp(factor, 0.20, 4.0);
+}
+
+std::string GameSession::environmentSummary() const {
+    const int hour = static_cast<int>(std::floor(
+        std::fmod(state_.hoursIntoDay + 24.0, 24.0)));
+    const std::string time = hour >= 5 && hour < 7 ? "dawn"
+        : hour >= 7 && hour < 18 ? "day"
+        : hour >= 18 && hour < 20 ? "dusk" : "night";
+    const auto* biome = data_.biome(currentBiomeId());
+    std::string element;
+    if (state_.inLocalArea) {
+        if (const auto* cell = localArea().cell(state_.localPlayerX,
+                state_.localPlayerY);
+            cell != nullptr && !cell->element.empty())
+            element = cell->element + " " +
+                std::to_string(static_cast<int>(std::lround(cell->elementWeight * 10.0)) / 10.0);
+    } else if (const auto* worldCell = currentWorldCell();
+               worldCell != nullptr && !worldCell->elements.empty()) {
+        double best = 0.0;
+        for (const auto& [id, weight] : worldCell->elements)
+            if (weight > best) {
+                best = weight;
+                element = id;
+            }
+    }
+    const std::string layer = state_.inLocalArea
+        ? state_.localAreaLayer : std::string{"surface"};
+    const auto* method = [this]() -> const registry::MethodDefinition* {
+        const auto active = std::find_if(character().cultivation.methods.begin(),
+            character().cultivation.methods.end(),
+            [](const core::CultivationMethodState& entry) {
+                return entry.activelyCultivated;
+            });
+        return active == character().cultivation.methods.end()
+            ? nullptr : data_.method(active->id);
+    }();
+    std::string summary = (biome != nullptr ? biome->name : currentBiomeName()) +
+        " | " + layer + " | " + time +
+        " | Qi " + std::to_string(static_cast<int>(
+            std::lround(currentAmbientDensity() * 100.0)) / 100.0);
+    if (!element.empty()) summary += " | " + element;
+    if (method != nullptr) {
+        summary += " | " + method->name + " x" +
+            std::to_string(static_cast<int>(
+                std::lround(methodEnvironmentFactor() * 100.0)) / 100.0);
+        if (biome != nullptr && !biome->attunement.empty())
+            summary += " | " + biome->attunement + " attunement " +
+                std::to_string(static_cast<int>(
+                    std::lround(environmentAttunement(biome->attunement))));
+    }
+    return summary;
+}
+
+void GameSession::awardEnvironmentAttunement(double hours) {
+    if (!std::isfinite(hours) || hours <= 0.0) return;
+    const auto* biome = data_.biome(currentBiomeId());
+    if (biome == nullptr || biome->attunement.empty()) return;
+    auto& value = character().environmentAttunements[biome->attunement];
+    value = std::clamp(value + hours * 0.05 *
+        (1.0 + std::min(1.0, currentAmbientDensity() * 0.25)), 0.0, 10.0);
 }
 
 bool GameSession::discoverTargetInfo(const std::string& kind, const std::string& targetId,
@@ -9899,6 +10505,7 @@ void GameSession::arriveFromTransit() {
     if (transit.toKind == "town") {
         const auto* town = townEngine_.town(transit.toId);
         state_.currentTownId = transit.toId;
+        enterTownRegion(state_.currentTownId);
         state_.currentLocationId.clear();
         state_.roadSegmentFromTown.clear();
         state_.roadSegmentToTown.clear();
@@ -9912,6 +10519,15 @@ void GameSession::arriveFromTransit() {
     }
     const auto* location = data_.location(transit.toId);
     state_.currentLocationId = transit.toId;
+    state_.worldRegionTownId = state_.currentTownId;
+    state_.inLocalArea = false;
+    state_.localAreaLayer = "surface";
+    for (const auto& node : travelMapNodes()) {
+        if (node.id != transit.toId) continue;
+        state_.worldGridX = node.gridX;
+        state_.worldGridY = node.gridY;
+        break;
+    }
     if (location != nullptr &&
         std::find(state_.visitedLocationIds.begin(), state_.visitedLocationIds.end(),
             location->id) == state_.visitedLocationIds.end())

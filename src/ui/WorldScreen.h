@@ -2,6 +2,7 @@
 
 #include "FarmPanel.h"
 #include "ItemFilter.h"
+#include "LocalAreaPanel.h"
 #include "RealmMapPanel.h"
 #include "TownMapPanel.h"
 #include "WildsMapPanel.h"
@@ -20,8 +21,7 @@ public:
 private:
     enum class WorldScene {
         Realm,
-        Town,
-        Wilds,
+        Local,
         Interior,
         Transit
     };
@@ -91,9 +91,10 @@ private:
     TownMapPanel townMapPanel_;
     RealmMapPanel realmMapPanel_;
     WildsMapPanel wildsMapPanel_;
+    LocalAreaPanel localAreaPanel_;
     FarmPanel farmPanel_;
-    WorldScene scene_{WorldScene::Town};
-    WorldScene lastAutoScene_{WorldScene::Town};
+    WorldScene scene_{WorldScene::Local};
+    WorldScene lastAutoScene_{WorldScene::Local};
     bool ledgerOpen_{false};
     int ledgerTab_{0};
     bool selectLedgerTab_{false};

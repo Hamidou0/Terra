@@ -1,7 +1,22 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-13 (training facilities, home gym, location consistency, service lists)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v44** - Tests: **5,593 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-13 (world immersion, fantasy biomes, walkable regions, generated local wilderness)_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v45** - Tests: **5,629 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## World immersion, fantasy biomes, and generated local wilderness
+
+- The atlas no longer draws roads or nearby-ground links. It now renders the walkable Voronoi region around the current town, coloured by fantasy biome with an optional Qi overlay.
+- Region cells carry a deterministic biome, Qi density, elemental lean, hazard, travel cost, and cave/peak access. Every in-region cell gets generated local wilderness; authored locations still override their cell's map.
+- World walking is cell pathing through the region. It charges travel time per cell (weather/mount factors included) and can trigger travel encounters. Distant towns remain Routes/road travel, and the region border blocks cross-region walking.
+- Local wilderness opens as a walkable generated map with surface, cave, and peak layers. Caves, mines, underground rivers, lava chambers, peaks, lakes, marshes, blight fields, dream valleys, and floating isles are data-driven in `data/biomes.json` (24 biomes).
+- Local maps expose resource props (herbs, ore, fish, hives), prop-specific gathering costs, per-cell Qi/element, layer changes, and an environment inspector.
+- New cultivation methods: Crimson Caldera Scripture, Tidal Mirror Scripture, Storm Sutra, and Bone Lotus Art. Moonlit Script now requires moonlight and is much stronger at night.
+- Methods carry an `environment` profile: terrain, layer, time-of-day, hazard penalties, moonlight requirement, and Qi/element sensitivity. Cultivation previews, meditation gains, and the HUD read the local environment.
+- Characters gain environment attunements (verdant, tidal, geomantic, cavern, volcanic, celestial, dream, umbral) that grow through practice in matching biomes and slightly improve method output.
+- NPCs now simulate wilderness visits: some off-duty townsfolk head to real nearby region cells, and those simulated locations are drawn as visitor markers on generated and authored local maps.
+- The World screen consolidates Town and Wilds into one context-sensitive **Local** tab (town streets, authored wilds, or generated wilderness) and keeps World / Routes.
+- Save schema v45 persists world-grid position, region town, local area/layer/player cell, and environment attunements, with a v44 migration.
+- Added `WORLD_IMMERSION_TEST_PLAN.md` and 36 new domain checks covering biomes, region walking, deterministic local generation, cave layers, gathering, visitors, environment methods, and save/load.
 
 ## Organization progression and social web
 

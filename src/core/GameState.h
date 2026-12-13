@@ -411,6 +411,20 @@ struct GameState {
     std::unordered_map<std::string, std::string> serviceKeeperOverrides;
     // Outdoor location id when outside town proper; empty means town center.
     std::string currentLocationId;
+    // Regional world map position. localArea* describe the cell whose local
+    // wilderness is open; currentLocationId remains the authored location id
+    // when the cell has one.
+    int worldGridX{2};
+    int worldGridY{15};
+    std::string worldRegionTownId{"green_river_town"};
+    bool inLocalArea{false};
+    std::string localAreaTownId;
+    int localAreaX{0};
+    int localAreaY{0};
+    std::string localAreaBiomeId;
+    std::string localAreaLayer{"surface"};
+    int localPlayerX{0};
+    int localPlayerY{0};
     // Discover target key -> world day it was last attempted.
     std::unordered_map<std::string, long long> discoveryLastDay;
     // Gather node key ("location|item@day") -> hours harvested that day.

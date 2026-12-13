@@ -51,6 +51,8 @@ add_library(TerraDomain STATIC
     src/systems/TownMapEngine.cpp
     src/systems/TownWalkController.cpp
     src/systems/WildsMapEngine.cpp
+    src/systems/WorldRegionEngine.cpp
+    src/systems/LocalAreaEngine.cpp
     src/systems/InfiltrationEngine.cpp
    src/systems/TownPulseEngine.cpp
     src/systems/UtilitySkillEngine.cpp
@@ -93,6 +95,7 @@ add_executable(TerraRPG
     src/ui/TownMapPanel.cpp
     src/ui/FarmPanel.cpp
     src/ui/RealmMapPanel.cpp
+    src/ui/LocalAreaPanel.cpp
     src/ui/WildsMapPanel.cpp
     src/ui/DebugCombatScreen.cpp
     src/ui/UiGalleryScreen.cpp

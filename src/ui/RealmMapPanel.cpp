@@ -15,15 +15,46 @@ namespace {
 
 ImVec2 toIm(TownPoint point) { return ImVec2(point.x, point.y); }
 
-ImU32 terrainColor(const std::string& kind, bool nearWater) {
-    if (nearWater) return IM_COL32(54, 82, 104, 255);
-    if (kind == "forest") return IM_COL32(48, 76, 54, 255);
-    if (kind == "fields" || kind == "garden") return IM_COL32(96, 96, 60, 255);
-    if (kind == "riverbank") return IM_COL32(70, 100, 92, 255);
-    if (kind == "cliffside" || kind == "peak") return IM_COL32(94, 88, 76, 255);
-    if (kind == "spirit_spring") return IM_COL32(64, 102, 112, 255);
-    if (kind == "road") return IM_COL32(92, 84, 66, 255);
-    return IM_COL32(66, 88, 62, 255);
+struct BiomePalette {
+    ImU32 base;
+    ImU32 accent;
+};
+
+BiomePalette biomePalette(const std::string& biomeId, const std::string& family) {
+    if (biomeId == "town") return {IM_COL32(96, 88, 74, 255), IM_COL32(214, 190, 140, 255)};
+    if (biomeId == "mirror_lake" || biomeId == "reed_marsh" || biomeId == "underground_river")
+        return {IM_COL32(44, 82, 104, 255), IM_COL32(120, 190, 214, 255)};
+    if (biomeId == "obsidian_caldera" || biomeId == "magma_chamber" ||
+        biomeId == "cinder_forest" || biomeId == "demon_forge")
+        return {IM_COL32(78, 38, 32, 255), IM_COL32(224, 108, 62, 255)};
+    if (biomeId == "geyser_basin" || biomeId == "salt_flats" || biomeId == "singing_dunes")
+        return {IM_COL32(104, 96, 68, 255), IM_COL32(220, 206, 160, 255)};
+    if (biomeId == "thunder_crest" || biomeId == "cloud_terrace" ||
+        biomeId == "floating_isles" || biomeId == "moonlit_summit" ||
+        biomeId == "aurora_ridge" || biomeId == "sky_shrine" ||
+        biomeId == "moonwell_glade")
+        return {IM_COL32(56, 66, 92, 255), IM_COL32(160, 190, 236, 255)};
+    if (biomeId == "meteor_scar" || biomeId == "time_lost_ruins" ||
+        biomeId == "dream_mist" || biomeId == "crystal_flats")
+        return {IM_COL32(64, 54, 92, 255), IM_COL32(180, 150, 226, 255)};
+    if (biomeId == "bone_fields" || biomeId == "ashen_battlefield" ||
+        biomeId == "blood_marsh")
+        return {IM_COL32(62, 58, 54, 255), IM_COL32(158, 150, 136, 255)};
+    if (biomeId == "mountain_pass" || biomeId == "petrified_forest" ||
+        biomeId == "crystal_cavern" || biomeId == "abandoned_mine")
+        return {IM_COL32(84, 82, 74, 255), IM_COL32(186, 180, 158, 255)};
+    if (family == "cave") return {IM_COL32(52, 50, 52, 255), IM_COL32(150, 146, 150, 255)};
+    if (family == "peak") return {IM_COL32(78, 82, 88, 255), IM_COL32(198, 206, 214, 255)};
+    if (family == "volcanic") return {IM_COL32(86, 52, 38, 255), IM_COL32(226, 132, 78, 255)};
+    return {IM_COL32(54, 84, 58, 255), IM_COL32(150, 196, 140, 255)};
+}
+
+ImU32 shade(ImU32 color, float factor, int alpha = 255) {
+    const int r = static_cast<int>(((color >> IM_COL32_R_SHIFT) & 0xFF) * factor);
+    const int g = static_cast<int>(((color >> IM_COL32_G_SHIFT) & 0xFF) * factor);
+    const int b = static_cast<int>(((color >> IM_COL32_B_SHIFT) & 0xFF) * factor);
+    return IM_COL32(std::clamp(r, 0, 255), std::clamp(g, 0, 255),
+        std::clamp(b, 0, 255), alpha);
 }
 
 ImU32 nodeColor(const app::GameSession::TravelMapNode& node) {
@@ -46,6 +77,15 @@ const app::GameSession::TravelMapNode* findNode(
     return nullptr;
 }
 
+std::string cellSummary(const app::GameSession& session, int x, int y) {
+    const auto* cell = session.worldCellAt(x, y);
+    if (cell == nullptr) return "Unknown ground";
+    if (cell->biomeId == "town") return "Settlement streets";
+    if (const auto* biome = session.data().biome(cell->biomeId))
+        return biome->name;
+    return cell->biomeId;
+}
+
 } // namespace
 
 void RealmMapPanel::draw(app::GameSession& session, float width, float height) {
@@ -65,13 +105,14 @@ void RealmMapPanel::draw(app::GameSession& session, float width, float height) {
 
 void RealmMapPanel::drawMap(app::GameSession& session, float width, float height) {
     const auto nodes = session.travelMapNodes();
+    const auto& region = session.worldRegion();
     ImGui::BeginChild("##realm-map", ImVec2(width, std::max(300.0f, height - 6.0f)),
         ImGuiChildFlags_Borders);
     const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const ImVec2 canvasSize(std::max(1.0f, available.x), std::max(1.0f, available.y));
     ImGui::InvisibleButton("##realm-canvas", canvasSize,
-        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
+        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
     const bool hovered = ImGui::IsItemHovered();
     const bool clicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
     ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -107,184 +148,140 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
         ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
         IM_COL32(14, 18, 18, 255), 6.0f);
 
-    const auto kindNear = [&nodes, &session](int gx, int gy) {
-        std::string kind;
-        int best = 999;
-        for (const auto& node : nodes) {
-            if (node.kind == "town" || node.kind == "site") continue;
-            const int distance = std::abs(node.gridX - gx) + std::abs(node.gridY - gy);
-            if (distance <= 2 && distance < best) {
-                best = distance;
-                const auto* location = session.data().location(node.id);
-                kind = location != nullptr ? location->kind : node.kind;
-            }
-        }
-        return kind;
-    };
-
-    for (int y = 0; y < app::GameSession::MapGridRows; ++y) {
-        for (int x = 0; x < app::GameSession::MapGridCols; ++x) {
-            TownPoint quad[4];
-            projection_.cellQuadScreen(x, y, quad);
-            const std::string kind = kindNear(x, y);
-            const bool nearWater = kind == "riverbank" || kind == "spirit_spring";
-            draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), terrainColor(kind, nearWater));
-            if (((x + y) & 1) == 0)
-                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                    toIm(quad[3]), IM_COL32(0, 0, 0, 14));
-            draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
-                IM_COL32(20, 26, 22, 70), 1.0f);
-        }
-    }
-
-    // Terrain dressing: forest crowns, rocky peaks, and spring pools.
-    for (const auto& node : nodes) {
-        if (node.kind == "town" || node.kind == "site") continue;
-        const auto* location = session.data().location(node.id);
-        if (location == nullptr) continue;
-        const ImVec2 pos = toIm(projection_.cellCenterScreen(node.gridX, node.gridY));
-        const float s = zoom_;
-        if (location->kind == "forest") {
-            for (int i = 0; i < 3; ++i) {
-                const float dx = static_cast<float>(i - 1) * 10.0f * s;
-                const float height = (11.0f + static_cast<float>(i % 2) * 3.0f) * s;
-                draw->AddTriangleFilled(
-                    ImVec2(pos.x + dx - 6.0f * s, pos.y + 6.0f * s),
-                    ImVec2(pos.x + dx + 6.0f * s, pos.y + 6.0f * s),
-                    ImVec2(pos.x + dx, pos.y + 6.0f * s - height),
-                    IM_COL32(32, 58, 40, 210));
-            }
-        } else if (location->kind == "cliffside" || location->kind == "peak") {
-            draw->AddTriangleFilled(
-                ImVec2(pos.x - 13.0f * s, pos.y + 7.0f * s),
-                ImVec2(pos.x + 13.0f * s, pos.y + 7.0f * s),
-                ImVec2(pos.x + 1.0f * s, pos.y - 17.0f * s),
-                IM_COL32(118, 112, 100, 220));
-            draw->AddTriangleFilled(
-                ImVec2(pos.x + 1.0f * s, pos.y - 17.0f * s),
-                ImVec2(pos.x + 9.0f * s, pos.y - 7.0f * s),
-                ImVec2(pos.x + 1.0f * s, pos.y + 2.0f * s),
-                IM_COL32(152, 146, 132, 210));
-        } else if (location->kind == "spirit_spring") {
-            draw->AddEllipseFilled(pos, ImVec2(17.0f * s, 9.0f * s),
-                IM_COL32(84, 146, 172, 230), 0.0f, 24);
-            draw->AddEllipse(pos, ImVec2(17.0f * s, 9.0f * s),
-                IM_COL32(156, 212, 222, 190), 0.0f, 24, 1.2f);
-        }
-    }
-
-    // A soft cloud wash and mountain border frame the atlas.
-    const ImU32 cloud = IM_COL32(150, 162, 150, 10);
-    draw->AddCircleFilled(ImVec2(canvasPos.x + canvasSize.x * 0.10f,
-        canvasPos.y + canvasSize.y * 0.16f), 80.0f * zoom_, cloud, 32);
-    draw->AddCircleFilled(ImVec2(canvasPos.x + canvasSize.x * 0.88f,
-        canvasPos.y + canvasSize.y * 0.86f), 96.0f * zoom_, cloud, 32);
-    {
-        const ImVec2 top = toIm(projection_.worldToScreen(
-            projection_.gridVertexWorld(0, 0)));
-        const ImVec2 right = toIm(projection_.worldToScreen(
-            projection_.gridVertexWorld(app::GameSession::MapGridCols, 0)));
-        const ImVec2 bottom = toIm(projection_.worldToScreen(
-            projection_.gridVertexWorld(app::GameSession::MapGridCols,
-                app::GameSession::MapGridRows)));
-        const ImVec2 left = toIm(projection_.worldToScreen(
-            projection_.gridVertexWorld(0, app::GameSession::MapGridRows)));
-        const ImU32 border = IM_COL32(150, 128, 80, 90);
-        draw->AddLine(top, right, border, 1.5f);
-        draw->AddLine(right, bottom, border, 1.5f);
-        draw->AddLine(bottom, left, border, 1.5f);
-        draw->AddLine(left, top, border, 1.5f);
-    }
-
-    // Roads between towns.
-    for (const auto& town : session.data().towns()) {
-        const auto* a = findNode(nodes, town.id);
-        if (a == nullptr) continue;
-        for (const auto& [otherId, hours] : town.travelHours) {
-            (void)hours;
-            if (town.id >= otherId) continue;
-            const auto* b = findNode(nodes, otherId);
-            if (b == nullptr) continue;
-            const TownPoint pa = projection_.cellCenterScreen(a->gridX, a->gridY);
-            const TownPoint pb = projection_.cellCenterScreen(b->gridX, b->gridY);
-            const bool onJourney = (!session.state().roadSegmentFromTown.empty() &&
-                ((town.id == session.state().roadSegmentFromTown &&
-                  otherId == session.state().roadSegmentToTown) ||
-                 (town.id == session.state().roadSegmentToTown &&
-                  otherId == session.state().roadSegmentFromTown)));
-            draw->AddLine(toIm(pa), toIm(pb),
-                onJourney ? IM_COL32(232, 184, 75, 230)
-                          : IM_COL32(120, 140, 130, 160),
-                onJourney ? 3.0f : 1.4f);
-        }
-    }
-
-    // Nearby-ground links.
-    for (const auto& node : nodes) {
-        if (node.kind == "town" || node.kind == "site") continue;
-        const auto* townNode = findNode(nodes, node.townId);
-        if (townNode == nullptr) continue;
-        const TownPoint a = projection_.cellCenterScreen(townNode->gridX, townNode->gridY);
-        const TownPoint b = projection_.cellCenterScreen(node.gridX, node.gridY);
-        draw->AddLine(toIm(a), toIm(b), IM_COL32(100, 150, 128, 110), 1.0f);
-    }
+    double maxQi = 0.0001;
+    for (const auto& cell : region.cells)
+        if (cell.inRegion) maxQi = std::max(maxQi, cell.qi);
 
     const ImVec2 mouse = ImGui::GetIO().MousePos;
+    struct CellHit {
+        int x{-1};
+        int y{-1};
+        float distance{1.0e9f};
+    } hoveredCell;
+
+    for (int y = 0; y < region.height; ++y) {
+        for (int x = 0; x < region.width; ++x) {
+            const auto* cell = region.cell(x, y);
+            if (cell == nullptr) continue;
+            TownPoint quad[4];
+            projection_.cellQuadScreen(x, y, quad);
+            ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
+            const std::string family = [&]() {
+                const auto* biome = session.data().biome(cell->biomeId);
+                return biome != nullptr ? biome->family : std::string{};
+            }();
+            BiomePalette palette = biomePalette(cell->biomeId, family);
+            if (!cell->inRegion) {
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), IM_COL32(20, 24, 22, 255));
+                draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), IM_COL32(40, 46, 40, 120), 1.0f);
+                continue;
+            }
+            float factor = 1.0f;
+            if (qiOverlay_)
+                factor = 0.62f + 0.55f * static_cast<float>(cell->qi / maxQi);
+            ImU32 color = shade(palette.base, factor);
+            if (!cell->walkable) color = shade(color, 0.55f);
+            draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                toIm(quad[3]), color);
+            if (cell->hazard.empty()) {
+                if (((x + y) & 1) == 0)
+                    draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                        toIm(quad[3]), IM_COL32(0, 0, 0, 14));
+            } else {
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), IM_COL32(150, 40, 30, 40));
+            }
+            if (!cell->walkable) {
+                draw->AddLine(toIm(quad[0]), toIm(quad[2]),
+                    IM_COL32(10, 12, 12, 80), 1.0f);
+                draw->AddLine(toIm(quad[1]), toIm(quad[3]),
+                    IM_COL32(10, 12, 12, 80), 1.0f);
+            }
+            draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                toIm(quad[3]), IM_COL32(20, 26, 22, 70), 1.0f);
+
+            // Layer marks: caves and peak trails.
+            if (cell->caveAccess)
+                draw->AddCircleFilled(ImVec2(center.x - 6.0f * zoom_,
+                    center.y + 4.0f * zoom_), 2.4f * zoom_,
+                    IM_COL32(52, 46, 44, 220), 10);
+            if (cell->peakAccess)
+                draw->AddTriangleFilled(
+                    ImVec2(center.x + 4.0f * zoom_, center.y + 5.0f * zoom_),
+                    ImVec2(center.x + 11.0f * zoom_, center.y + 5.0f * zoom_),
+                    ImVec2(center.x + 7.5f * zoom_, center.y - 3.0f * zoom_),
+                    IM_COL32(206, 214, 222, 200));
+
+            const float distance = std::hypot(mouse.x - center.x, mouse.y - center.y);
+            if (hovered && distance < 16.0f * zoom_ && distance < hoveredCell.distance)
+                hoveredCell = {x, y, distance};
+        }
+    }
+
+    // Town/location glyphs only for anchors inside this region.
     const app::GameSession::TravelMapNode* hoveredNode = nullptr;
     float bestDistance = 1.0e9f;
     const double now = ImGui::GetTime();
-
     for (const auto& node : nodes) {
+        const auto* cell = region.cell(node.gridX, node.gridY);
+        if (cell == nullptr || !cell->inRegion) continue;
         const TownPoint center = projection_.cellCenterScreen(node.gridX, node.gridY);
         const ImVec2 pos = toIm(center);
         const bool isTown = node.kind == "town";
-        const float radius = (isTown ? 12.0f : 7.0f) * zoom_;
+        const float radius = (isTown ? 11.0f : 6.0f) * zoom_;
         const ImU32 color = nodeColor(node);
-        if (node.current) {
-            const float pulse = 3.0f + static_cast<float>(std::sin(now * 2.0)) * 2.0f;
-            draw->AddCircle(pos, radius + 5.0f * zoom_ + pulse,
-                IM_COL32(232, 184, 75, 220), 24, 1.5f);
-        }
-        if (node.id == selectedNodeId_)
+        if (selectedNodeId_ == node.id)
             draw->AddCircle(pos, radius + 5.0f * zoom_,
                 IM_COL32(232, 184, 75, 255), 24, 1.5f);
-        if (isTown)
+        if (isTown) {
             draw->AddCircleFilled(pos, radius, color);
-        else
-            draw->AddQuadFilled(ImVec2(pos.x, pos.y - radius), ImVec2(pos.x + radius, pos.y),
-                ImVec2(pos.x, pos.y + radius), ImVec2(pos.x - radius, pos.y), color);
-        draw->AddCircleFilled(pos, 2.0f * zoom_, IM_COL32(18, 22, 20, 220));
-        if (isTown || zoom_ >= 0.8f) {
-            const std::string label = node.current ? node.label + " (you)" : node.label;
+            draw->AddCircle(pos, radius, IM_COL32(18, 22, 20, 220), 24, 1.5f);
+        } else if (node.kind == "site") {
+            draw->AddQuadFilled(ImVec2(pos.x, pos.y - radius),
+                ImVec2(pos.x + radius, pos.y), ImVec2(pos.x, pos.y + radius),
+                ImVec2(pos.x - radius, pos.y), color);
+        } else {
+            draw->AddCircleFilled(pos, radius * 0.8f, color);
+        }
+        if (isTown || zoom_ >= 0.9f) {
             draw->AddText(ImVec2(pos.x + radius + 4.0f, pos.y - 7.0f),
                 isTown ? IM_COL32(235, 230, 215, 255)
-                       : (node.discovered ? IM_COL32(170, 176, 168, 220)
-                                          : IM_COL32(120, 124, 118, 190)),
-                label.c_str());
+                       : IM_COL32(170, 176, 168, 220),
+                node.label.c_str());
         }
         const float distance = std::hypot(mouse.x - pos.x, mouse.y - pos.y);
-        if (distance < radius * 2.8f && distance < bestDistance) {
+        if (hovered && distance < std::max(radius * 2.4f, 10.0f) &&
+            distance < bestDistance) {
             bestDistance = distance;
             hoveredNode = &node;
         }
     }
 
-    if (session.state().transit.active) {
-        const auto* from = findNode(nodes, session.state().transit.fromId);
-        const auto* to = findNode(nodes, session.state().transit.toId);
-        if (from != nullptr && to != nullptr && session.state().transit.totalMinutes > 0) {
-            const float fraction = static_cast<float>(
-                session.state().transit.traveledMinutes) /
-                static_cast<float>(session.state().transit.totalMinutes);
-            const TownPoint a = projection_.cellCenterScreen(from->gridX, from->gridY);
-            const TownPoint b = projection_.cellCenterScreen(to->gridX, to->gridY);
-            const ImVec2 here(a.x + (b.x - a.x) * fraction,
-                a.y + (b.y - a.y) * fraction);
-            draw->AddCircleFilled(here, 6.0f * zoom_, IM_COL32(232, 184, 75, 255));
-            draw->AddText(ImVec2(here.x + 9.0f, here.y - 6.0f),
-                IM_COL32(232, 184, 75, 255), "traveler");
+    // Player marker.
+    {
+        const auto* cell = session.worldCellAt(session.state().worldGridX,
+            session.state().worldGridY);
+        if (cell != nullptr && cell->inRegion && !session.state().inLocalArea) {
+            const ImVec2 pos = toIm(projection_.cellCenterScreen(
+                session.state().worldGridX, session.state().worldGridY));
+            const float pulse = 2.0f + static_cast<float>(std::sin(now * 2.0)) * 1.5f;
+            draw->AddCircle(pos, 9.0f * zoom_ + pulse,
+                IM_COL32(232, 184, 75, 220), 24, 1.6f);
+            draw->AddTriangleFilled(ImVec2(pos.x, pos.y - 7.0f * zoom_),
+                ImVec2(pos.x - 5.0f * zoom_, pos.y + 4.0f * zoom_),
+                ImVec2(pos.x + 5.0f * zoom_, pos.y + 4.0f * zoom_),
+                IM_COL32(240, 214, 130, 255));
         }
+    }
+
+    // Selected cell ring.
+    if (selectedX_ >= 0 && selectedY_ >= 0) {
+        TownPoint quad[4];
+        projection_.cellQuadScreen(selectedX_, selectedY_, quad);
+        draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
+            IM_COL32(232, 184, 75, 255), 2.0f);
     }
 
     {
@@ -299,103 +296,170 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             IM_COL32(214, 190, 140, 220), "N");
     }
 
-    if (hoveredNode != nullptr && hovered) {
+    if (hoveredNode != nullptr) {
         ImGui::BeginTooltip();
         ImGui::Text("%s", hoveredNode->label.c_str());
-        ImGui::TextDisabled("%s%s", hoveredNode->kind.c_str(),
-            hoveredNode->current ? " | you are here" : "");
-        if (hoveredNode->kind == "town") {
-            int townsfolk = 0;
-            for (const auto& npc : session.state().world.npcs)
-                if (npc.alive && npc.settlementId == hoveredNode->id) ++townsfolk;
-            ImGui::TextDisabled("%d townsfolk", townsfolk);
-        }
-        if (hoveredNode->kind == "town" && !hoveredNode->current) {
-            for (const auto& town : session.data().towns()) {
-                if (town.id != session.state().currentTownId) continue;
-                const auto found = town.travelHours.find(hoveredNode->id);
-                if (found != town.travelHours.end())
-                    ImGui::TextDisabled("Road: %s",
-                        formatDuration(static_cast<double>(found->second)).c_str());
-            }
-        }
+        ImGui::TextDisabled("%s", hoveredNode->kind.c_str());
         ImGui::EndTooltip();
+    } else if (hoveredCell.x >= 0) {
+        const auto* cell = region.cell(hoveredCell.x, hoveredCell.y);
+        if (cell != nullptr) {
+            ImGui::BeginTooltip();
+            ImGui::Text("%s", cellSummary(session, hoveredCell.x, hoveredCell.y).c_str());
+            ImGui::TextDisabled("Qi %.2f | %dm on foot", cell->qi,
+                static_cast<int>(std::lround(cell->travelMinutes)));
+            if (!cell->walkable) ImGui::TextDisabled("Impassable");
+            if (!cell->hazard.empty()) ImGui::TextDisabled("Hazard: %s",
+                cell->hazard.c_str());
+            ImGui::EndTooltip();
+        }
     }
 
     if (clicked) {
-        if (hoveredNode != nullptr) selectedNodeId_ = hoveredNode->id;
+        if (hoveredNode != nullptr) {
+            selectedNodeId_ = hoveredNode->id;
+            selectedX_ = hoveredNode->gridX;
+            selectedY_ = hoveredNode->gridY;
+        } else if (hoveredCell.x >= 0) {
+            selectedX_ = hoveredCell.x;
+            selectedY_ = hoveredCell.y;
+            selectedNodeId_.clear();
+        }
     }
-    ImGui::TextDisabled("Wheel: zoom | middle-drag: pan | click a node to inspect");
+
+    ImGui::TextDisabled("Wheel: zoom | middle-drag: pan | click ground for region detail");
+    ImGui::SameLine();
+    ImGui::Checkbox("Qi overlay##realm", &qiOverlay_);
     ImGui::EndChild();
 }
 
 void RealmMapPanel::drawInspector(app::GameSession& session) {
     ImGui::BeginChild("##realm-inspector", ImVec2(0.0f, 0.0f),
         ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
-    const auto nodes = session.travelMapNodes();
-    const auto* selected = selectedNodeId_.empty() ? nullptr
-        : findNode(nodes, selectedNodeId_);
-    if (selected == nullptr) {
-        ImGui::TextDisabled("Select a place on the atlas to inspect it.");
-        ImGui::Separator();
-        ImGui::TextDisabled("The atlas shows all terrain. Unvisited ground is marked Unknown; hidden sites appear only when discovered.");
-        ImGui::EndChild();
-        return;
-    }
-    const char* kindLabel = selected->kind == "town" ? "settlement"
-        : selected->kind == "waystation" ? "waystation"
-        : selected->kind == "site" ? "hidden site" : "nearby ground";
-    ImGui::TextColored(tokens::Gold500, "%s", selected->label.c_str());
-    ImGui::SameLine();
-    ImGui::TextDisabled("| %s", kindLabel);
-    if (selected->current) {
-        ImGui::TextDisabled("You are here.");
-        ImGui::EndChild();
-        return;
-    }
     const auto& state = session.state();
-    const bool sameTown = selected->townId == state.currentTownId;
-    const bool validKind = selected->kind == "town" || selected->kind == "location" ||
-        selected->kind == "waystation" || selected->kind == "site";
-    const bool enabled = !state.activity.active && !state.transit.active && validKind;
-    const char* reason = nullptr;
-    if (state.activity.active) reason = "Stop the current activity first.";
-    else if (state.transit.active) reason = "You are already on the road.";
-    else if (!validKind) reason = "This place cannot be entered from here.";
-    else if (!sameTown && selected->kind != "town")
-        reason = "Travel to that town before entering its wilds.";
-    ImGui::BeginDisabled(!enabled);
-    if (ImGui::Button("Travel", ImVec2(140.0f, 0.0f))) {
-        core::Command command;
-        if (selected->kind == "town") {
-            command.type = core::CommandType::TravelToTown;
-            command.locationId = selected->id;
-        } else if (selected->kind == "location" || selected->kind == "waystation") {
-            command.type = core::CommandType::TravelToLocation;
-            command.targetId = selected->id;
-        } else {
-            command.type = core::CommandType::EnterHiddenSite;
-            command.targetId = selected->id;
+    const auto& region = session.worldRegion();
+    const auto nodes = session.travelMapNodes();
+
+    if (!selectedNodeId_.empty()) {
+        const auto* selected = findNode(nodes, selectedNodeId_);
+        if (selected != nullptr) {
+            const char* kindLabel = selected->kind == "town" ? "settlement"
+                : selected->kind == "waystation" ? "waystation"
+                : selected->kind == "site" ? "hidden site" : "nearby ground";
+            ImGui::TextColored(tokens::Gold500, "%s", selected->label.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("| %s", kindLabel);
+            const bool sameTown = selected->townId == state.currentTownId;
+            const bool validKind = selected->kind == "town" ||
+                selected->kind == "location" || selected->kind == "waystation" ||
+                selected->kind == "site";
+            const bool enabled = !state.activity.active && !state.transit.active &&
+                validKind && (sameTown || selected->kind == "town");
+            if (ImGui::Button("Routes / travel##realm-node", ImVec2(-1.0f, 0.0f))) {
+                // The immersive path is walking; distant travel stays on routes.
+                if (selected->kind == "town" && selected->id != state.currentTownId) {
+                    core::Command command;
+                    command.type = core::CommandType::TravelToTown;
+                    command.locationId = selected->id;
+                    session.setStatus(session.execute(command).message);
+                } else if (selected->kind == "location") {
+                    core::Command command;
+                    command.type = core::CommandType::TravelToLocation;
+                    command.targetId = selected->id;
+                    session.setStatus(session.execute(command).message);
+                }
+            }
+            if (!enabled)
+                ImGui::TextDisabled("Walk here on the atlas instead.");
+            ImGui::Separator();
+            ImGui::TextDisabled("Select open ground to walk cell by cell, or use Routes for distant cities.");
+            ImGui::EndChild();
+            return;
         }
+    }
+
+    if (selectedX_ < 0 || selectedY_ < 0) {
+        ImGui::TextDisabled("Select a region cell to inspect its Qi, biome, and cost.");
+        ImGui::Separator();
+        ImGui::TextDisabled("The atlas covers the land nearest %s. Cells beyond its "
+            "border belong to other regions: travel there by road.", region.townId.c_str());
+        ImGui::EndChild();
+        return;
+    }
+
+    const auto* cell = region.cell(selectedX_, selectedY_);
+    if (cell == nullptr || !cell->inRegion) {
+        ImGui::TextDisabled("Beyond this region's border.");
+        ImGui::TextDisabled("Cross-region travel uses the Routes drawer.");
+        ImGui::EndChild();
+        return;
+    }
+
+    ImGui::TextColored(tokens::Gold500, "%s",
+        cellSummary(session, selectedX_, selectedY_).c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("| (%d, %d)", selectedX_, selectedY_);
+    if (cell->hasTown) {
+        ImGui::TextDisabled("Town ground: streets, buildings, and people.");
+    }
+    ImGui::Text("Qi %.2f", cell->qi);
+    if (!cell->elements.empty()) {
+        std::string elements;
+        for (const auto& [id, weight] : cell->elements) {
+            if (!elements.empty()) elements += ", ";
+            elements += id + " " + std::to_string(
+                static_cast<int>(std::lround(weight * 10.0)) / 10.0);
+        }
+        ImGui::TextDisabled("Elements: %s", elements.c_str());
+    }
+    ImGui::TextDisabled("Travel: %dm on foot", cell->travelMinutes);
+    if (!cell->walkable) ImGui::TextColored(tokens::Cinnabar, "Impassable terrain");
+    if (!cell->hazard.empty())
+        ImGui::TextColored(tokens::Cinnabar, "Hazard: %s", cell->hazard.c_str());
+    if (cell->caveAccess) ImGui::TextDisabled("A cave mouth opens here.");
+    if (cell->peakAccess) ImGui::TextDisabled("A peak trail climbs from here.");
+    if (!cell->locationId.empty()) {
+        if (const auto* location = session.data().location(cell->locationId))
+            ImGui::TextDisabled("Place: %s", location->name.c_str());
+    }
+
+    const bool here = state.worldGridX == selectedX_ && state.worldGridY == selectedY_ &&
+        !state.inLocalArea;
+    const bool canWalk = cell->walkable && !state.activity.active &&
+        !state.transit.active;
+    ImGui::BeginDisabled(!canWalk || here);
+    if (ImGui::Button("Walk here##realm-walk", ImVec2(-1.0f, 0.0f))) {
+        core::Command command;
+        command.type = core::CommandType::WalkWorld;
+        command.gridX = selectedX_;
+        command.gridY = selectedY_;
         session.setStatus(session.execute(command).message);
     }
     ImGui::EndDisabled();
-    if (!enabled && reason != nullptr) ImGui::TextDisabled("%s", reason);
-    if (selected->kind == "town") {
-        int roadHours = 4;
-        for (const auto& town : session.data().towns()) {
-            if (town.id != state.currentTownId) continue;
-            const auto found = town.travelHours.find(selected->id);
-            if (found != town.travelHours.end()) roadHours = found->second;
+    ImGui::BeginDisabled(!here || state.activity.active);
+    if (ImGui::Button(cell->hasTown ? "Return to town##realm-enter"
+                                    : "Enter local wilderness##realm-enter",
+            ImVec2(-1.0f, 0.0f))) {
+        if (cell->hasTown && (!state.currentLocationId.empty() || state.inLocalArea)) {
+            if (state.inLocalArea) {
+                core::Command leave;
+                leave.type = core::CommandType::LeaveLocalArea;
+                session.execute(leave);
+            }
+            core::Command command;
+            command.type = core::CommandType::LeaveLocation;
+            session.setStatus(session.execute(command).message);
+        } else {
+            core::Command command;
+            command.type = core::CommandType::EnterWorldCell;
+            session.setStatus(session.execute(command).message);
         }
-        ImGui::TextDisabled("Road: %s before weather and mount factors.",
-            formatDuration(static_cast<double>(roadHours)).c_str());
     }
-    if (selected->kind == "site") {
-        ImGui::TextDisabled("A discovered hidden site. Enter it from here or its wilds entrance.");
-    }
+    ImGui::EndDisabled();
+    if (!here && canWalk)
+        ImGui::TextDisabled("Walking costs time and may draw travel encounters.");
     ImGui::Separator();
-    ImGui::TextDisabled("Use the Routes drawer for distant-city and nearby-ground lists.");
+    ImGui::TextDisabled("Border cells belong to neighbouring regions; use Routes for distant travel.");
     ImGui::EndChild();
 }
 

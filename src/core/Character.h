@@ -111,6 +111,9 @@ struct Character {
     // by transcendent realms. Grows via method-aligned passive cultivation
     // and tribulation endurance.
     std::unordered_map<std::string, double> lawComprehension;
+    // Environment mastery gained by practising in matching biomes. Keys are
+    // verdant, tidal, geomantic, cavern, volcanic, celestial, dream, umbral.
+    std::unordered_map<std::string, double> environmentAttunements;
     SpiritualRootState spiritualRoot;
     CultivationState cultivation;
     Inventory inventory;

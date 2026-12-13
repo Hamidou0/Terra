@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 1,
+  "biomes": [
+    {
+      "id": "river_meadow", "name": "River Meadows", "family": "verdant", "layer": "surface",
+      "attunement": "verdant", "qiMinimum": 0.10, "qiMaximum": 0.35,
+      "elements": { "wood": 0.4, "water": 0.2 },
+      "regionWeights": { "green_river_town": 5.0, "stonebridge_city": 2.0, "cloudstep_market": 0.5 },
+      "resources": ["ember_herb", "wheat_grain", "spring_water"],
+      "hazards": [], "caveAccess": false, "peakAccess": false,
+      "walkable": true, "travelMinutes": 15
+    },
+    {
+      "id": "old_forest", "name": "Old-Growth Forest", "family": "verdant", "layer": "surface",
+      "attunement": "verdant", "qiMinimum": 0.25, "qiMaximum": 0.55,
+      "elements": { "wood": 1.0, "life": 0.4 },
+      "regionWeights": { "green_river_town": 4.0, "stonebridge_city": 2.0, "cloudstep_market": 1.0, "azure_cloud_city": 0.5 },
+      "resources": ["timber", "ember_herb", "spirit_ginseng"],
+      "hazards": ["beast"], "caveBiome": "fungal_cavern", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "spirit_bamboo", "name": "Spirit Bamboo Grove", "family": "verdant", "layer": "surface",
+      "attunement": "verdant", "qiMinimum": 0.45, "qiMaximum": 0.90,
+      "elements": { "wood": 1.1, "life": 0.5 },
+      "regionWeights": { "azure_cloud_city": 4.0, "green_river_town": 1.0, "cloudstep_market": 0.5 },
+      "resources": ["timber", "spirit_ginseng", "beast_bloodvine"],
+      "hazards": ["beast"], "caveAccess": false, "peakAccess": false,
+      "walkable": true, "travelMinutes": 25
+    },
+    {
+      "id": "blossom_grove", "name": "Blossom Grove", "family": "verdant", "layer": "surface",
+      "attunement": "verdant", "qiMinimum": 0.35, "qiMaximum": 0.70,
+      "elements": { "wood": 0.7, "light": 0.4 },
+      "regionWeights": { "azure_cloud_city": 3.0, "green_river_town": 1.0 },
+      "resources": ["moon_lotus", "spirit_ginseng", "fire_pepper"],
+      "hazards": ["illusion"], "caveAccess": false, "peakAccess": false,
+      "walkable": true, "travelMinutes": 20
+    },
+    {
+      "id": "moonwell_glade", "name": "Moonwell Glade", "family": "verdant", "layer": "surface",
+      "attunement": "celestial", "qiMinimum": 0.70, "qiMaximum": 1.30,
+      "elements": { "water": 0.6, "light": 0.7 },
+      "regionWeights": { "azure_cloud_city": 2.0, "green_river_town": 0.8, "cloudstep_market": 0.5 },
+      "resources": ["moon_lotus", "frost_dew", "spring_water"],
+      "hazards": ["illusion"], "caveAccess": false, "peakAccess": false,
+      "walkable": true, "travelMinutes": 25
+    },
+    {
+      "id": "fungal_hollow", "name": "Fungal Hollow", "family": "verdant", "layer": "surface",
+      "attunement": "verdant", "qiMinimum": 0.30, "qiMaximum": 0.65,
+      "elements": { "life": 0.8, "wood": 0.4 },
+      "regionWeights": { "green_river_town": 2.0, "stonebridge_city": 1.5 },
+      "resources": ["mushroom", "ember_herb", "beast_bloodvine"],
+      "hazards": ["spore"], "caveBiome": "fungal_cavern", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "petrified_forest", "name": "Petrified Forest", "family": "earth", "layer": "surface",
+      "attunement": "geomantic", "qiMinimum": 0.35, "qiMaximum": 0.80,
+      "elements": { "earth": 0.9, "wood": 0.3 },
+      "regionWeights": { "stonebridge_city": 3.0, "cloudstep_market": 1.0 },
+      "resources": ["timber", "iron_ore", "copper_ore"],
+      "hazards": ["rockfall"], "caveBiome": "abandoned_mine", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "travelMinutes": 35
+    },
+    {
+      "id": "mirror_lake", "name": "Mirror Lake", "family": "water", "layer": "surface",
+      "attunement": "tidal", "qiMinimum": 0.40, "qiMaximum": 0.95,
+      "elements": { "water": 1.2, "light": 0.3 },
+      "regionWeights": { "green_river_town": 2.0, "cloudstep_market": 1.0, "stonebridge_city": 1.0 },
+      "resources": ["fresh_fish", "freshwater_pearl", "spring_water"],
+      "hazards": ["drown"], "caveAccess": false, "peakAccess": false,
+      "walkable": false, "travelMinutes": 40
+    },
+    {
+      "id": "reed_marsh", "name": "Reed Marsh", "family": "water", "layer": "surface",
+      "attunement": "tidal", "qiMinimum": 0.20, "qiMaximum": 0.50,
+      "elements": { "water": 0.8, "wood": 0.3 },
+      "regionWeights": { "green_river_town": 2.0, "stonebridge_city": 1.0 },
+      "resources": ["fresh_fish", "ember_herb", "bait"],
+      "hazards": ["mud", "disease"], "caveAccess": false, "peakAccess": false,
+      "walkable": true, "travelMinutes": 35
+    },
+    {
+      "id": "blood_marsh", "name": "Blood Marsh", "family": "blight", "layer": "surface",
+      "attunement": "umbral", "qiMinimum": 0.50, "qiMaximum": 1.00,
+      "elements": { "water": 0.7, "death": 0.8 },
+      "regionWeights": { "stonebridge_city": 1.5, "green_river_town": 0.3 },
+      "resources": ["beast_bloodvine", "moon_lotus", "fresh_fish"],
+      "hazards": ["disease", "curse"], "caveBiome": "bone_catacombs", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "travelMinutes": 40
+    },
+    {
+      "id": "geyser_basin", "name": "Geyser Basin", "family": "volcanic", "layer": "surface",
+      "attunement": "volcanic", "qiMinimum": 0.60, "qiMaximum": 1.40,
+      "elements": { "fire": 0.8, "water": 0.5 },
+      "regionWeights": { "cloudstep_market": 2.0, "stonebridge_city": 1.0 },
+      "resources": ["spring_water", "slag", "magicite_core"],
+      "hazards": ["heat", "steam"], "caveBiome": "magma_chamber", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "travelMinutes": 40
+    },
+    {
+      "id": "salt_flats", "name": "Salt Mirror Flats", "family": "earth", "layer": "surface",
+      "attunement": "geomantic", "qiMinimum": 0.25, "qiMaximum": 0.60,
+      "elements": { "earth": 0.5, "light": 0.6, "water": 0.2 },
+      "regionWeights": { "stonebridge_city": 2.0, "cloudstep_market": 1.0 },
+      "resources": ["salt", "spring_water", "spirit_stone_dust"],
+      "hazards": ["glare", "mirage"], "caveAccess": false, "peakAccess": false,
+      "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "cloud_terrace", "name": "Cloud Terrace", "family": "sky", "layer": "surface",
+      "attunement": "celestial", "qiMinimum": 0.70, "qiMaximum": 1.30,
+      "elements": { "wind": 0.9, "light": 0.4 },
+      "regionWeights": { "cloudstep_market": 4.0, "azure_cloud_city": 1.0 },
+      "resources": ["frost_dew", "spirit_ginseng", "jade_feather"],
+      "hazards": ["thin_air"], "caveBiome": "crystal_cavern", "caveAccess": true,
+      "peakBiome": "sky_shrine", "peakAccess": true, "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "mountain_pass", "name": "Mountain Pass", "family": "earth", "layer": "surface",
+      "attunement": "geomantic", "qiMinimum": 0.50, "qiMaximum": 1.10,
+      "elements": { "earth": 1.0, "wind": 0.4 },
+      "regionWeights": { "cloudstep_market": 3.0, "stonebridge_city": 2.0, "azure_cloud_city": 1.5 },
+      "resources": ["iron_ore", "copper_ore", "starforged_ore"],
+      "hazards": ["rockfall", "thin_air"], "caveBiome": "abandoned_mine",
+      "caveAccess": true, "peakBiome": "moonlit_summit", "peakAccess": true,
+      "walkable": true, "travelMinutes": 60
+    },
+    {
+      "id": "thunder_crest", "name": "Thunder Crest", "family": "sky", "layer": "surface",
+      "attunement": "celestial", "qiMinimum": 1.00, "qiMaximum": 2.00,
+      "elements": { "lightning": 1.2, "wind": 0.6 },
+      "regionWeights": { "cloudstep_market": 2.0, "azure_cloud_city": 1.0 },
+      "resources": ["magicite_core", "starforged_ore", "frost_dew"],
+      "hazards": ["lightning", "thin_air"], "caveBiome": "crystal_cavern",
+      "caveAccess": true, "peakBiome": "sky_shrine", "peakAccess": true,
+      "walkable": true, "travelMinutes": 70
+    },
+    {
+      "id": "moonlit_summit", "name": "Moonlit Summit", "family": "sky", "layer": "surface",
+      "attunement": "celestial", "qiMinimum": 1.20, "qiMaximum": 2.40,
+      "elements": { "light": 1.0, "wind": 0.5, "ice": 0.4 },
+      "regionWeights": { "azure_cloud_city": 2.0, "cloudstep_market": 1.0 },
+      "resources": ["moon_lotus", "frost_dew", "starforged_ore"],
+      "hazards": ["cold", "thin_air"], "caveBiome": "crystal_cavern",
+      "caveAccess": true, "peakAccess": false, "walkable": true, "travelMinutes": 80
+    },
+    {
+      "id": "floating_isles", "name": "Floating Isles", "family": "sky", "layer": "surface",
+      "attunement": "celestial", "qiMinimum": 1.00, "qiMaximum": 2.20,
+      "elements": { "wind": 1.1, "light": 0.6, "space": 0.4 },
+      "regionWeights": { "cloudstep_market": 2.0, "azure_cloud_city": 0.8 },
+      "resources": ["jade_feather", "frost_dew", "spirit_stone_shard"],
+      "hazards": ["fall", "thin_air"], "caveAccess": false, "peakAccess": false,
+      "walkable": true, "rare": true, "travelMinutes": 70
+    },
+    {
+      "id": "singing_dunes", "name": "Singing Dunes", "family": "earth", "layer": "surface",
+      "attunement": "geomantic", "qiMinimum": 0.30, "qiMaximum": 0.80,
+      "elements": { "wind": 0.8, "earth": 0.8 },
+      "regionWeights": { "stonebridge_city": 2.0, "cloudstep_market": 1.0 },
+      "resources": ["salt", "copper_ore", "spirit_stone_dust"],
+      "hazards": ["glass_storm"], "caveBiome": "abandoned_mine", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "travelMinutes": 35
+    },
+    {
+      "id": "meteor_scar", "name": "Meteor Scar", "family": "arcane", "layer": "surface",
+      "attunement": "celestial", "qiMinimum": 1.20, "qiMaximum": 2.60,
+      "elements": { "fire": 0.8, "space": 0.9 },
+      "regionWeights": { "stonebridge_city": 0.5, "cloudstep_market": 0.5, "azure_cloud_city": 0.5 },
+      "resources": ["starforged_ore", "magicite_core", "voidbeast_hide"],
+      "hazards": ["void", "heat"], "caveBiome": "sealed_vault", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 50
+    },
+    {
+      "id": "obsidian_caldera", "name": "Obsidian Caldera", "family": "volcanic", "layer": "surface",
+      "attunement": "volcanic", "qiMinimum": 1.10, "qiMaximum": 2.30,
+      "elements": { "fire": 1.3, "earth": 0.7 },
+      "regionWeights": { "stonebridge_city": 1.5, "azure_cloud_city": 0.3 },
+      "resources": ["slag", "magicite_core", "starforged_ore"],
+      "hazards": ["heat", "lava"], "caveBiome": "magma_chamber", "caveAccess": true,
+      "peakAccess": false, "walkable": false, "rare": true, "travelMinutes": 60
+    },
+    {
+      "id": "cinder_forest", "name": "Cinder Forest", "family": "volcanic", "layer": "surface",
+      "attunement": "volcanic", "qiMinimum": 0.70, "qiMaximum": 1.50,
+      "elements": { "fire": 0.9, "wood": 0.5 },
+      "regionWeights": { "stonebridge_city": 1.0, "green_river_town": 0.3 },
+      "resources": ["ember_herb", "timber", "fire_pepper"],
+      "hazards": ["heat", "smoke"], "caveBiome": "magma_chamber", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 40
+    },
+    {
+      "id": "ashen_battlefield", "name": "Ashen Battlefield", "family": "blight", "layer": "surface",
+      "attunement": "umbral", "qiMinimum": 0.60, "qiMaximum": 1.40,
+      "elements": { "destruction": 0.9, "death": 0.8 },
+      "regionWeights": { "stonebridge_city": 1.0, "cloudstep_market": 0.3 },
+      "resources": ["iron_ore", "beast_core", "spirit_stone_shard"],
+      "hazards": ["curse", "ghost"], "caveBiome": "bone_catacombs", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 45
+    },
+    {
+      "id": "demon_forge", "name": "Demon Forge", "family": "blight", "layer": "surface",
+      "attunement": "volcanic", "qiMinimum": 1.40, "qiMaximum": 2.80,
+      "elements": { "fire": 1.0, "destruction": 1.2 },
+      "regionWeights": { "stonebridge_city": 0.3, "azure_cloud_city": 0.2 },
+      "resources": ["slag", "starforged_ore", "voidbeast_hide"],
+      "hazards": ["heat", "corruption", "demon"], "caveBiome": "sealed_vault",
+      "caveAccess": true, "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 60
+    },
+    {
+      "id": "bone_fields", "name": "Bone Fields", "family": "blight", "layer": "surface",
+      "attunement": "umbral", "qiMinimum": 0.50, "qiMaximum": 1.20,
+      "elements": { "death": 1.1, "earth": 0.4 },
+      "regionWeights": { "stonebridge_city": 0.8, "cloudstep_market": 0.4 },
+      "resources": ["beast_core", "beast_hide", "spirit_stone_dust"],
+      "hazards": ["ghost", "curse"], "caveBiome": "bone_catacombs", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 40
+    },
+    {
+      "id": "dream_mist", "name": "Dream Mist Valley", "family": "arcane", "layer": "surface",
+      "attunement": "dream", "qiMinimum": 0.60, "qiMaximum": 1.50,
+      "elements": { "space": 0.7, "light": 0.4, "darkness": 0.3 },
+      "regionWeights": { "azure_cloud_city": 1.2, "cloudstep_market": 0.5, "green_river_town": 0.3 },
+      "resources": ["moon_lotus", "spirit_ginseng", "magicite_core"],
+      "hazards": ["illusion", "sleep"], "caveBiome": "crystal_cavern", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 45
+    },
+    {
+      "id": "crystal_flats", "name": "Crystal Flats", "family": "arcane", "layer": "surface",
+      "attunement": "geomantic", "qiMinimum": 0.80, "qiMaximum": 1.80,
+      "elements": { "earth": 0.7, "light": 0.9 },
+      "regionWeights": { "azure_cloud_city": 2.0, "stonebridge_city": 1.5 },
+      "resources": ["magicite_core", "spirit_stone_shard", "nascent_core_crystal"],
+      "hazards": ["glare", "crystal_shards"], "caveBiome": "crystal_cavern",
+      "caveAccess": true, "peakAccess": false, "walkable": true, "travelMinutes": 40
+    },
+    {
+      "id": "time_lost_ruins", "name": "Time-Lost Ruins", "family": "arcane", "layer": "surface",
+      "attunement": "dream", "qiMinimum": 0.90, "qiMaximum": 2.00,
+      "elements": { "time": 0.8, "space": 0.8 },
+      "regionWeights": { "azure_cloud_city": 0.8, "stonebridge_city": 0.5, "cloudstep_market": 0.4 },
+      "resources": ["magicite_core", "spirit_stone_shard", "voidbeast_hide"],
+      "hazards": ["time_warp"], "caveBiome": "sealed_vault", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 45
+    },
+    {
+      "id": "worldroot_hollow", "name": "Worldroot Hollow", "family": "verdant", "layer": "surface",
+      "attunement": "verdant", "qiMinimum": 1.00, "qiMaximum": 2.20,
+      "elements": { "life": 1.2, "wood": 1.1 },
+      "regionWeights": { "green_river_town": 0.8, "azure_cloud_city": 0.8 },
+      "resources": ["spirit_ginseng", "root_essence", "beast_bloodvine"],
+      "hazards": ["guardian"], "caveBiome": "root_cavern", "caveAccess": true,
+      "peakAccess": false, "walkable": true, "rare": true, "travelMinutes": 50
+    },
+    {
+      "id": "crystal_cavern", "name": "Crystal Cavern", "family": "cave", "layer": "cave",
+      "attunement": "cavern", "qiMinimum": 0.70, "qiMaximum": 1.60,
+      "elements": { "earth": 0.8, "light": 0.7 },
+      "resources": ["magicite_core", "iron_ore", "spirit_stone_shard"],
+      "hazards": ["darkness", "rockfall"], "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "magma_chamber", "name": "Magma Chamber", "family": "cave", "layer": "cave",
+      "attunement": "volcanic", "qiMinimum": 1.30, "qiMaximum": 2.60,
+      "elements": { "fire": 1.3, "earth": 0.8 },
+      "resources": ["starforged_ore", "magicite_core", "slag"],
+      "hazards": ["heat", "lava", "smoke"], "walkable": true, "travelMinutes": 40
+    },
+    {
+      "id": "fungal_cavern", "name": "Fungal Cavern", "family": "cave", "layer": "cave",
+      "attunement": "cavern", "qiMinimum": 0.40, "qiMaximum": 0.90,
+      "elements": { "life": 0.8, "wood": 0.4 },
+      "resources": ["mushroom", "ember_herb", "beast_bloodvine"],
+      "hazards": ["spore", "darkness"], "walkable": true, "travelMinutes": 25
+    },
+    {
+      "id": "abandoned_mine", "name": "Abandoned Mine", "family": "cave", "layer": "cave",
+      "attunement": "cavern", "qiMinimum": 0.30, "qiMaximum": 0.80,
+      "elements": { "earth": 0.9, "metal": 0.7 },
+      "resources": ["iron_ore", "copper_ore", "spirit_stone_dust"],
+      "hazards": ["darkness", "rockfall", "cave_in"], "walkable": true, "travelMinutes": 25
+    },
+    {
+      "id": "bone_catacombs", "name": "Bone Catacombs", "family": "cave", "layer": "cave",
+      "attunement": "umbral", "qiMinimum": 0.50, "qiMaximum": 1.20,
+      "elements": { "death": 1.2, "earth": 0.4 },
+      "resources": ["beast_core", "spirit_stone_dust", "beast_hide"],
+      "hazards": ["darkness", "curse", "ghost"], "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "underground_river", "name": "Underground River", "family": "cave", "layer": "cave",
+      "attunement": "tidal", "qiMinimum": 0.50, "qiMaximum": 1.10,
+      "elements": { "water": 1.2, "darkness": 0.5 },
+      "resources": ["fresh_fish", "freshwater_pearl", "spring_water"],
+      "hazards": ["darkness", "drown"], "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "root_cavern", "name": "Root Cavern", "family": "cave", "layer": "cave",
+      "attunement": "verdant", "qiMinimum": 0.90, "qiMaximum": 1.90,
+      "elements": { "life": 1.1, "wood": 0.9 },
+      "resources": ["root_essence", "spirit_ginseng", "beast_bloodvine"],
+      "hazards": ["darkness", "guardian"], "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "sealed_vault", "name": "Sealed Vault", "family": "cave", "layer": "cave",
+      "attunement": "umbral", "qiMinimum": 1.20, "qiMaximum": 2.50,
+      "elements": { "destruction": 0.8, "space": 0.8 },
+      "resources": ["starforged_ore", "voidbeast_hide", "magicite_core"],
+      "hazards": ["curse", "guardian", "demon"], "walkable": true, "travelMinutes": 35
+    },
+    {
+      "id": "sky_shrine", "name": "Sky Shrine", "family": "peak", "layer": "peak",
+      "attunement": "celestial", "qiMinimum": 1.50, "qiMaximum": 3.00,
+      "elements": { "light": 1.2, "wind": 0.8, "space": 0.5 },
+      "resources": ["moon_lotus", "magicite_core", "jade_feather"],
+      "hazards": ["thin_air", "cold"], "walkable": true, "travelMinutes": 30
+    },
+    {
+      "id": "aurora_ridge", "name": "Aurora Ridge", "family": "peak", "layer": "peak",
+      "attunement": "celestial", "qiMinimum": 1.30, "qiMaximum": 2.60,
+      "elements": { "ice": 0.9, "light": 1.1 },
+      "resources": ["frost_dew", "moon_lotus", "spirit_stone_shard"],
+      "hazards": ["cold", "thin_air"], "walkable": true, "travelMinutes": 35
+    }
+  ]
+}

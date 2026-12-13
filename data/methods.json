@@ -13,7 +13,13 @@
       "requirements": { "attributes": { "spiritual_essence": 3.0 }, "elements": [], "anatomy": [] },
       "tags": ["qi", "recovery"],
       "effects": { "affinity_training": 1.0, "comprehension": 1.1 },
-      "compatibility": { "preferredTags": ["recovery"], "opposedTags": ["body"] }
+      "compatibility": { "preferredTags": ["recovery"], "opposedTags": ["body"] },
+      "environment": {
+        "terrain": { "mirror_lake": 1.30, "reed_marsh": 1.20, "cloud_terrace": 1.20, "old_forest": 1.10, "moonwell_glade": 1.15, "obsidian_caldera": 0.65, "magma_chamber": 0.55 },
+        "layers": { "peak": 1.10, "cave": 0.90 },
+        "time": { "dawn": 1.10, "night": 1.05, "day": 1.0 },
+        "qiSensitivity": 1.2, "elementSensitivity": 1.15
+      }
     },
     {
       "id": "stone_body",
@@ -27,7 +33,13 @@
       "requirements": { "attributes": { "constitution": 4.0 }, "elements": [], "anatomy": [] },
       "tags": ["body", "external"],
       "effects": { "affinity_training": 0.9, "comprehension": 0.95 },
-      "compatibility": { "preferredTags": ["body"], "opposedTags": ["mental"] }
+      "compatibility": { "preferredTags": ["body"], "opposedTags": ["mental"] },
+      "environment": {
+        "terrain": { "mountain_pass": 1.30, "crystal_flats": 1.15, "crystal_cavern": 1.20, "abandoned_mine": 1.20, "petrified_forest": 1.10, "mirror_lake": 0.70, "floating_isles": 0.75 },
+        "layers": { "cave": 1.15, "peak": 1.10 },
+        "time": { "day": 1.05, "night": 0.95 },
+        "qiSensitivity": 0.8, "elementSensitivity": 1.0
+      }
     },
     {
       "id": "ember_cycle",
@@ -42,6 +54,13 @@
       "tags": ["fire", "qi"],
       "effects": { "affinity_training": 1.25, "comprehension": 0.95 },
       "compatibility": { "preferredElements": ["fire"], "opposedElements": ["water"], "complementaryMethods": ["azure_breath"] },
+      "environment": {
+        "terrain": { "obsidian_caldera": 1.50, "cinder_forest": 1.40, "magma_chamber": 1.50, "demon_forge": 1.45, "geyser_basin": 1.25, "mirror_lake": 0.70, "reed_marsh": 0.80, "root_cavern": 0.85 },
+        "layers": { "cave": 1.15, "peak": 1.0 },
+        "time": { "day": 1.05, "night": 1.0 },
+        "hazardPenalty": { "heat": 1.0, "lava": 1.0, "smoke": 0.9 },
+        "qiSensitivity": 1.35, "elementSensitivity": 1.4
+      },
       "flawText": "The cycle overheats if rushed."
     },
     {
@@ -56,7 +75,13 @@
       "requirements": { "attributes": { "insight": 5.0 }, "elements": [], "anatomy": ["central_dantian"] },
       "tags": ["mental", "divine-sense"],
       "effects": { "affinity_training": 0.9, "comprehension": 1.35 },
-      "compatibility": { "preferredTags": ["mental", "divine-sense"], "opposedTags": ["body"] }
+      "compatibility": { "preferredTags": ["mental", "divine-sense"], "opposedTags": ["body"] },
+      "environment": {
+        "terrain": { "moonwell_glade": 1.45, "moonlit_summit": 1.50, "mirror_lake": 1.30, "sky_shrine": 1.45, "dream_mist": 1.20, "bone_catacombs": 0.55, "magma_chamber": 0.45 },
+        "layers": { "surface": 1.10, "peak": 1.25, "cave": 0.45 },
+        "time": { "night": 1.60, "dusk": 1.15, "dawn": 1.05, "day": 0.55 },
+        "moonlightRequired": true, "qiSensitivity": 1.25, "elementSensitivity": 1.2
+      }
     },
     {
       "id": "void_step",
@@ -70,7 +95,13 @@
       "requirements": { "attributes": { "dexterity": 7.0, "qi_control": 6.0 }, "elements": ["space"], "anatomy": ["meridians"] },
       "tags": ["space", "movement"],
       "effects": { "affinity_training": 0.9, "comprehension": 1.2 },
-      "compatibility": { "preferredElements": ["space"], "opposedElements": ["light"] }
+      "compatibility": { "preferredElements": ["space"], "opposedElements": ["light"] },
+      "environment": {
+        "terrain": { "floating_isles": 1.35, "time_lost_ruins": 1.30, "crystal_cavern": 1.10, "mountain_pass": 1.15, "sealed_vault": 1.20 },
+        "layers": { "peak": 1.20, "cave": 1.05 },
+        "time": { "night": 1.15, "day": 1.0 },
+        "qiSensitivity": 1.1, "elementSensitivity": 1.25
+      }
     },
     {
       "id": "astral_light",
@@ -84,7 +115,13 @@
       "requirements": { "attributes": { "spiritual_essence": 7.0 }, "elements": ["light"], "anatomy": ["soul_sea"] },
       "tags": ["light", "soul"],
       "effects": { "affinity_training": 1.1, "comprehension": 1.25 },
-      "compatibility": { "preferredElements": ["light"], "opposedElements": ["space"] }
+      "compatibility": { "preferredElements": ["light"], "opposedElements": ["space"] },
+      "environment": {
+        "terrain": { "meteor_scar": 1.45, "aurora_ridge": 1.40, "sky_shrine": 1.35, "moonlit_summit": 1.30, "crystal_flats": 1.15, "bone_catacombs": 0.55, "sealed_vault": 0.65 },
+        "layers": { "peak": 1.25, "cave": 0.65, "surface": 1.0 },
+        "time": { "night": 1.35, "dawn": 1.15, "day": 1.0, "dusk": 1.10 },
+        "qiSensitivity": 1.2, "elementSensitivity": 1.3
+      }
     },
     {
       "id": "world_root",
@@ -99,7 +136,100 @@
       "tags": ["legendary", "wood", "life"],
       "effects": { "affinity_training": 1.3, "comprehension": 1.3 },
       "compatibility": { "preferredElements": ["wood", "life"], "opposedElements": ["fire"] },
+      "environment": {
+        "terrain": { "worldroot_hollow": 1.50, "old_forest": 1.30, "spirit_bamboo": 1.30, "blossom_grove": 1.25, "root_cavern": 1.40, "obsidian_caldera": 0.45, "demon_forge": 0.50 },
+        "layers": { "surface": 1.10, "cave": 1.05, "peak": 0.90 },
+        "time": { "day": 1.10, "dawn": 1.15, "night": 0.95 },
+        "qiSensitivity": 1.2, "elementSensitivity": 1.35
+      },
       "flawText": "Roots intrude on the meridians when the cycle falters."
+    },
+    {
+      "id": "crimson_caldera",
+      "name": "Crimson Caldera Scripture",
+      "grade": "B",
+      "description": "Draws molten earth-Qi up through the legs and refines it in the lower dantian. Best practised on volcanic ground, dangerous anywhere else.",
+      "attributeGrowthMultipliers": { "constitution": 1.20, "qi_control": 1.15, "strength": 1.10 },
+      "qiCapacityMultiplier": 1.10,
+      "qiRecoveryMultiplier": 0.95,
+      "lifespanMultiplier": 0.98,
+      "requirements": { "attributes": { "constitution": 5.0 }, "elements": ["fire", "earth"], "anatomy": ["meridians", "lower_dantian"] },
+      "tags": ["fire", "earth", "body"],
+      "effects": { "affinity_training": 1.2, "comprehension": 0.9 },
+      "compatibility": { "preferredElements": ["fire", "earth"], "opposedElements": ["water"], "complementaryMethods": ["stone_body"] },
+      "environment": {
+        "terrain": { "obsidian_caldera": 1.60, "magma_chamber": 1.55, "cinder_forest": 1.35, "geyser_basin": 1.30, "demon_forge": 1.45, "mirror_lake": 0.55, "reed_marsh": 0.60, "moonwell_glade": 0.65 },
+        "layers": { "cave": 1.20, "surface": 1.0, "peak": 0.95 },
+        "time": { "day": 1.10, "night": 1.0 },
+        "hazardPenalty": { "heat": 1.0, "lava": 1.0, "smoke": 0.9 },
+        "qiSensitivity": 1.3, "elementSensitivity": 1.35
+      },
+      "flawText": "The scripture needs a vent; sealed rooms turn its heat inward."
+    },
+    {
+      "id": "tidal_mirror",
+      "name": "Tidal Mirror Scripture",
+      "grade": "B",
+      "description": "Still-water meditation that mirrors the sky in the dantian. Powerful beside lakes and in reed marsh, feeble in volcanic wastes.",
+      "attributeGrowthMultipliers": { "spiritual_essence": 1.25, "qi_control": 1.20, "insight": 1.10 },
+      "qiCapacityMultiplier": 1.15,
+      "qiRecoveryMultiplier": 1.25,
+      "lifespanMultiplier": 1.02,
+      "requirements": { "attributes": { "spiritual_essence": 5.0 }, "elements": ["water"], "anatomy": ["meridians"] },
+      "tags": ["water", "recovery", "mental"],
+      "effects": { "affinity_training": 1.15, "comprehension": 1.15 },
+      "compatibility": { "preferredElements": ["water"], "opposedElements": ["fire"], "complementaryMethods": ["azure_breath"] },
+      "environment": {
+        "terrain": { "mirror_lake": 1.55, "reed_marsh": 1.40, "underground_river": 1.45, "moonwell_glade": 1.30, "geyser_basin": 1.15, "obsidian_caldera": 0.45, "magma_chamber": 0.40, "demon_forge": 0.45 },
+        "layers": { "surface": 1.10, "cave": 1.05, "peak": 0.85 },
+        "time": { "dawn": 1.20, "dusk": 1.15, "night": 1.10, "day": 0.95 },
+        "qiSensitivity": 1.25, "elementSensitivity": 1.3
+      },
+      "flawText": "A rippled mind cannot hold the reflection."
+    },
+    {
+      "id": "storm_sutra",
+      "name": "Storm Sutra",
+      "grade": "A",
+      "description": "Chants lightning into the meridians. Thunder Crest and high peaks make it sing; calm lowland merely hums.",
+      "attributeGrowthMultipliers": { "dexterity": 1.25, "qi_control": 1.25, "insight": 1.15 },
+      "qiCapacityMultiplier": 1.20,
+      "qiRecoveryMultiplier": 1.10,
+      "lifespanMultiplier": 1.00,
+      "requirements": { "attributes": { "qi_control": 6.0, "insight": 5.0 }, "elements": ["lightning"], "anatomy": ["meridians", "soul_sea"] },
+      "tags": ["lightning", "wind", "celestial"],
+      "effects": { "affinity_training": 1.3, "comprehension": 1.05 },
+      "compatibility": { "preferredElements": ["lightning", "wind"], "opposedElements": ["earth"], "complementaryMethods": ["astral_light"] },
+      "environment": {
+        "terrain": { "thunder_crest": 1.65, "floating_isles": 1.35, "cloud_terrace": 1.30, "mountain_pass": 1.20, "sky_shrine": 1.35, "crystal_cavern": 0.55, "bone_catacombs": 0.60 },
+        "layers": { "peak": 1.35, "surface": 1.05, "cave": 0.55 },
+        "time": { "night": 1.15, "dusk": 1.10, "day": 1.0, "dawn": 0.95 },
+        "hazardPenalty": { "lightning": 1.0, "thin_air": 0.95 },
+        "qiSensitivity": 1.4, "elementSensitivity": 1.4
+      },
+      "flawText": "The sutra grounds out if the cultivator loses rhythm."
+    },
+    {
+      "id": "bone_lotus",
+      "name": "Bone Lotus Art",
+      "grade": "A",
+      "description": "A forbidden funerary art that flowers death-Qi into a pale lotus in the soul sea. Strong in catacombs, battlefields, and blood marsh.",
+      "attributeGrowthMultipliers": { "spiritual_essence": 1.30, "insight": 1.25, "constitution": 1.10 },
+      "qiCapacityMultiplier": 1.15,
+      "qiRecoveryMultiplier": 0.90,
+      "lifespanMultiplier": 0.95,
+      "requirements": { "attributes": { "insight": 6.0 }, "elements": ["death"], "anatomy": ["soul_sea", "central_dantian"] },
+      "tags": ["death", "umbral", "mental"],
+      "effects": { "affinity_training": 1.35, "comprehension": 1.20 },
+      "compatibility": { "preferredElements": ["death", "darkness"], "opposedElements": ["life"], "complementaryMethods": ["moonlit_script"] },
+      "environment": {
+        "terrain": { "bone_catacombs": 1.60, "bone_fields": 1.50, "ashen_battlefield": 1.45, "blood_marsh": 1.40, "sealed_vault": 1.35, "blossom_grove": 0.50, "worldroot_hollow": 0.45, "moonwell_glade": 0.65 },
+        "layers": { "cave": 1.30, "surface": 1.0, "peak": 0.8 },
+        "time": { "night": 1.25, "dusk": 1.15, "day": 0.85, "dawn": 0.9 },
+        "hazardPenalty": { "ghost": 1.0, "curse": 0.95 },
+        "qiSensitivity": 1.3, "elementSensitivity": 1.35
+      },
+      "flawText": "The lotus blooms faster than the body can nourish it."
     }
   ]
 }

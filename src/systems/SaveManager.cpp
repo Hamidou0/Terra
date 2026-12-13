@@ -709,6 +709,31 @@ void migrateV43ToV44(json& root) {
     }
 }
 
+void migrateV44ToV45(json& root) {
+    // Version 45 adds regional world-grid position, generated local
+    // wilderness state, and per-character environment attunements.
+    if (root.contains("currentTownId")) {
+        if (!root.contains("worldRegionTownId"))
+            root["worldRegionTownId"] = root.at("currentTownId");
+        if (!root.contains("localAreaTownId"))
+            root["localAreaTownId"] = root.at("currentTownId");
+    }
+    if (!root.contains("worldGridX")) root["worldGridX"] = 2;
+    if (!root.contains("worldGridY")) root["worldGridY"] = 15;
+    if (!root.contains("inLocalArea")) root["inLocalArea"] = false;
+    if (!root.contains("localAreaX")) root["localAreaX"] = 0;
+    if (!root.contains("localAreaY")) root["localAreaY"] = 0;
+    if (!root.contains("localAreaBiomeId")) root["localAreaBiomeId"] = "";
+    if (!root.contains("localAreaLayer")) root["localAreaLayer"] = "surface";
+    if (!root.contains("localPlayerX")) root["localPlayerX"] = 0;
+    if (!root.contains("localPlayerY")) root["localPlayerY"] = 0;
+    if (root.contains("character") && root.at("character").is_object()) {
+        auto& character = root.at("character");
+        if (!character.contains("environmentAttunements"))
+            character["environmentAttunements"] = json::object();
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -755,6 +780,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 41: break; // v42 adds employment fields with defaults.
             case 42: migrateV42ToV43(root); break;
             case 43: migrateV43ToV44(root); break;
+            case 44: migrateV44ToV45(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1513,6 +1539,7 @@ json toJson(const core::Character& character) {
         {"attributes", attributes}, {"cultivationMethodAttributeValues", methodValues},
         {"affinities", affinities},
         {"lawComprehension", character.lawComprehension},
+        {"environmentAttunements", character.environmentAttunements},
         {"spiritualRoot", {{"grade", character.spiritualRoot.grade},
             {"currentValue", character.spiritualRoot.currentValue},
             {"neutral", character.spiritualRoot.neutral},
@@ -1619,6 +1646,9 @@ core::Character characterFromJson(const json& source) {
     if (source.contains("lawComprehension"))
         character.lawComprehension =
             source.at("lawComprehension").get<std::unordered_map<std::string, double>>();
+    if (source.contains("environmentAttunements"))
+        character.environmentAttunements = source.at("environmentAttunements")
+            .get<std::unordered_map<std::string, double>>();
     if (source.contains("spiritualRoot")) {
         const auto& root = source.at("spiritualRoot");
         character.spiritualRoot.grade = root.value("grade", std::string{"C"});
@@ -2138,6 +2168,17 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"exhaustionStrikes", state.exhaustionStrikes},
             {"serviceKeeperOverrides", state.serviceKeeperOverrides},
             {"currentLocationId", state.currentLocationId},
+            {"worldGridX", state.worldGridX},
+            {"worldGridY", state.worldGridY},
+            {"worldRegionTownId", state.worldRegionTownId},
+            {"inLocalArea", state.inLocalArea},
+            {"localAreaTownId", state.localAreaTownId},
+            {"localAreaX", state.localAreaX},
+            {"localAreaY", state.localAreaY},
+            {"localAreaBiomeId", state.localAreaBiomeId},
+            {"localAreaLayer", state.localAreaLayer},
+            {"localPlayerX", state.localPlayerX},
+            {"localPlayerY", state.localPlayerY},
             {"discoveryLastDay", state.discoveryLastDay},
             {"nodeHarvests", state.nodeHarvests},
             {"hiveLevels", state.hiveLevels},
@@ -2590,6 +2631,18 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             }
         }
         loaded.currentLocationId = root.value("currentLocationId", std::string{});
+        loaded.worldGridX = root.value("worldGridX", loaded.worldGridX);
+        loaded.worldGridY = root.value("worldGridY", loaded.worldGridY);
+        loaded.worldRegionTownId = root.value("worldRegionTownId",
+            loaded.currentTownId);
+        loaded.inLocalArea = root.value("inLocalArea", false);
+        loaded.localAreaTownId = root.value("localAreaTownId", std::string{});
+        loaded.localAreaX = root.value("localAreaX", 0);
+        loaded.localAreaY = root.value("localAreaY", 0);
+        loaded.localAreaBiomeId = root.value("localAreaBiomeId", std::string{});
+        loaded.localAreaLayer = root.value("localAreaLayer", std::string{"surface"});
+        loaded.localPlayerX = root.value("localPlayerX", 0);
+        loaded.localPlayerY = root.value("localPlayerY", 0);
         if (root.contains("discoveryLastDay"))
             loaded.discoveryLastDay = root.at("discoveryLastDay")
                 .get<std::unordered_map<std::string, long long>>();
