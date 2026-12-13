@@ -2338,16 +2338,16 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
     }();
     const int tier = session.favorTier(npcId);
     ImGui::TextColored(tokens::Gold500, "%s", npc->character.name.c_str());
-    ImGui::SameLine();
-    ImGui::TextDisabled("- %s | %s | %s", npc->occupation.c_str(),
-        session.npcPresence(*npc).c_str(), session.npcMood(*npc).c_str());
     {
         const float closeWidth = ImGui::CalcTextSize("Close").x +
             ImGui::GetStyle().FramePadding.x * 2.0f;
-        ImGui::SameLine(ImGui::GetWindowWidth() - closeWidth -
-            ImGui::GetStyle().WindowPadding.x);
+        const float rightX = ImGui::GetWindowWidth() - closeWidth -
+            ImGui::GetStyle().WindowPadding.x;
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX(), rightX));
         if (ImGui::Button("Close##npc-close-top")) npcDetailOpen_ = false;
     }
+    ImGui::TextDisabled("%s | %s | %s", npc->occupation.c_str(),
+        session.npcPresence(*npc).c_str(), session.npcMood(*npc).c_str());
     ImGui::TextDisabled("Drive: %s | Favor: %d (%s)", npc->drive.c_str(), favor,
         session.favorTierName(tier).c_str());
     ImGui::ProgressBar(std::clamp(static_cast<float>(favor) / 100.0f, 0.0f, 1.0f),
