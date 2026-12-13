@@ -723,6 +723,16 @@ void WorldScreen::drawActiveActivity(app::GameSession& session) {
     }
     ImGui::SameLine();
     ImGui::ProgressBar(fraction, ImVec2(180.0f, 0.0f), "");
+    if (activity.trainingCostPerHour > 0 && activity.trainingXpMultiplier > 1.0) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("| training x%.2f XP, %d %s/h", activity.trainingXpMultiplier,
+            activity.trainingCostPerHour,
+            core::currencyName(activity.trainingCurrency));
+    } else if (activity.trainingCostPerHour > 0) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("| training fee %d %s/h", activity.trainingCostPerHour,
+            core::currencyName(activity.trainingCurrency));
+    }
     if (activity.contractShift) {
         ImGui::SameLine();
         ImGui::TextDisabled("| shift salary %d gold (prorated if you leave)",
@@ -1730,6 +1740,8 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                     ImGui::TextDisabled("Training Room grade %d | XP x%.2f | %d %s/hour",
                         trainingGrade, info.xpMultiplier, info.costPerHour,
                         core::currencyName(info.currency));
+                    const bool homeTrainingReachable = state.currentLocationId.empty();
+                    ImGui::BeginDisabled(!homeTrainingReachable);
                     const auto startHomeTraining = [&session, &propertyId, &town](
                                                        double hours) {
                         core::Command command;
@@ -1746,6 +1758,8 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                     ImGui::SameLine();
                     if (ImGui::SmallButton("Train body (4 h)"))
                         startHomeTraining(4.0);
+                    ImGui::EndDisabled();
+                    disabledTooltip("Return to town to train at home.");
                 }
 
                 if (owned.hasFacility("animal_pen")) {
