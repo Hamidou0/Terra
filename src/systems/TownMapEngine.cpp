@@ -29,51 +29,64 @@ bool TownMapEngine::walkable(const registry::TownDefinition& town, int x, int y)
     return cell->kind != "water" && cell->kind != "building";
 }
 
-int TownMapEngine::walkingMinutes(const registry::TownDefinition& town,
-                                  int fromX, int fromY, int toX, int toY) {
-    if (!walkable(town, fromX, fromY) || !walkable(town, toX, toY)) return -1;
-    // Breadth-first search over the four-neighbour street grid.
-    std::vector<int> distance(static_cast<std::size_t>(town.mapWidth) *
-                                 static_cast<std::size_t>(std::max(1, town.mapHeight)),
-                             -1);
-    const auto index = [&town](int x, int y) {
+bool TownMapEngine::walkingPath(const registry::TownDefinition& town,
+                                int fromX, int fromY, int toX, int toY,
+                                std::vector<GridPoint>& path) {
+    path.clear();
+    if (!walkable(town, fromX, fromY) || !walkable(town, toX, toY)) return false;
+    if (!inBounds(town, fromX, fromY) || !inBounds(town, toX, toY)) return false;
+    const int height = std::max(1, town.mapHeight);
+    const auto index = [&town, height](int x, int y) {
         return static_cast<std::size_t>(y) * static_cast<std::size_t>(town.mapWidth) +
                static_cast<std::size_t>(x);
     };
+    // Breadth-first search over the four-neighbour street grid, keeping the
+    // parent of each visited cell so the route can be reconstructed.
+    std::vector<int> parent(static_cast<std::size_t>(town.mapWidth) *
+                                static_cast<std::size_t>(height),
+                            -1);
+    std::vector<char> seen(parent.size(), 0);
     std::queue<std::pair<int, int>> frontier;
-    distance[index(fromX, fromY)] = 0;
+    const std::size_t start = index(fromX, fromY);
+    const std::size_t target = index(toX, toY);
+    seen[start] = 1;
     frontier.emplace(fromX, fromY);
     static constexpr int dx[] = {1, -1, 0, 0};
     static constexpr int dy[] = {0, 0, 1, -1};
     while (!frontier.empty()) {
         const auto [x, y] = frontier.front();
         frontier.pop();
-        if (x == toX && y == toY) return distance[index(x, y)];
+        if (x == toX && y == toY) break;
         for (int direction = 0; direction < 4; ++direction) {
             const int nx = x + dx[direction];
             const int ny = y + dy[direction];
             if (!walkable(town, nx, ny)) continue;
-            if (distance[index(nx, ny)] >= 0) continue;
-            distance[index(nx, ny)] = distance[index(x, y)] + 1;
+            const std::size_t next = index(nx, ny);
+            if (seen[next]) continue;
+            seen[next] = 1;
+            parent[next] = static_cast<int>(index(x, y));
             frontier.emplace(nx, ny);
         }
     }
-    return -1;
+    if (!seen[target]) return false;
+    // Reconstruct backwards from the target, then reverse into travel order.
+    std::vector<GridPoint> reversed;
+    int cursor = static_cast<int>(target);
+    while (cursor != static_cast<int>(start)) {
+        reversed.push_back({cursor % town.mapWidth, cursor / town.mapWidth});
+        cursor = parent[static_cast<std::size_t>(cursor)];
+        if (cursor < 0) return false;
+    }
+    reversed.push_back({fromX, fromY});
+    path.assign(reversed.rbegin(), reversed.rend());
+    return true;
 }
 
-int TownMapEngine::walkTo(core::TownSpaceState& space,
-                          const registry::TownDefinition& town,
-                          int x, int y, std::string& message) {
-    const int minutes = walkingMinutes(town, space.playerGridX, space.playerGridY, x, y);
-    if (minutes < 0) {
-        message = "There is no open path to that spot.";
-        return 0;
-    }
-    space.playerGridX = x;
-    space.playerGridY = y;
-    message = minutes == 0 ? "You are already there."
-                          : "You cross town (" + std::to_string(minutes) + " minutes).";
-    return minutes;
+int TownMapEngine::walkingMinutes(const registry::TownDefinition& town,
+                                  int fromX, int fromY, int toX, int toY) {
+    std::vector<GridPoint> path;
+    if (!walkingPath(town, fromX, fromY, toX, toY, path)) return -1;
+    return static_cast<int>(path.size()) - 1;
 }
 
 const registry::TownBuildingDefinition* TownMapEngine::building(

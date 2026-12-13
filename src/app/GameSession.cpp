@@ -16,6 +16,7 @@
 #include <fstream>
 #include <random>
 #include <set>
+#include <utility>
 
 namespace terra::app {
 namespace {
@@ -79,6 +80,8 @@ void GameSession::resetForNewGame() {
     sparringSetup_ = SparringSetup{};
     activityInterruptRequested_ = false;
     activityInterruptReason_.clear();
+    townWalk_.cancel();
+    townWalkNotice_.clear();
     progression_.beginCombatEncounter();
 }
 
@@ -90,6 +93,8 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     events_.clear();
     unreadWorldEvents_ = 0;
     sparringSetup_ = SparringSetup{};
+    townWalk_.cancel();
+    townWalkNotice_.clear();
     progression_.beginCombatEncounter();
     state_.hasCharacter = true;
     state_.masterMode = masterMode;
@@ -639,6 +644,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         result.message = "No character is loaded.";
         return result;
     }
+    // Raising to act on something else ends a walk in progress. Saving keeps
+    // it running; loading replaces the transient state below.
+    const bool keepsWalk = command.type == core::CommandType::WalkInTown ||
+        command.type == core::CommandType::EnterBuilding ||
+        command.type == core::CommandType::AdvanceActivity ||
+        command.type == core::CommandType::Save ||
+        command.type == core::CommandType::Load;
+    if (!keepsWalk) cancelTownWalk();
     if (state_.jailedUntilDay > 0 && state_.world.day >= state_.jailedUntilDay) {
         state_.jailedUntilDay = 0;
         state_.jailTownId.clear();
@@ -4941,15 +4954,30 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are not in a town.";
                 return result;
             }
+            if (state_.activity.active) {
+                if (state_.activity.kind == core::ActivityKind::Sleep) {
+                    result.message = "You are asleep. Wake up before walking.";
+                    return result;
+                }
+                state_.activity = core::ActivityState{};
+                activityInterruptRequested_ = false;
+                activityInterruptReason_.clear();
+            }
             auto& space = systems::TownMapEngine::space(state_, town->id);
-            std::string message;
-            const int cells = systems::TownMapEngine::walkTo(space, *town, command.gridX,
-                command.gridY, message);
-            if (cells <= 0) {
-                result.success = cells == 0;
-                result.message = message;
+            std::vector<systems::GridPoint> path;
+            if (!systems::TownMapEngine::walkingPath(*town, space.playerGridX,
+                    space.playerGridY, command.gridX, command.gridY, path)) {
+                result.message = "There is no open path to that spot.";
                 return result;
             }
+            const int cells = static_cast<int>(path.size()) - 1;
+            if (cells <= 0) {
+                cancelTownWalk();
+                result.success = true;
+                result.message = "You are already there.";
+                return result;
+            }
+            townWalk_.start(std::move(path));
             // Walking the streets leaves any building behind.
             space.currentBuildingId.clear();
             space.currentRoomId.clear();
@@ -4958,9 +4986,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             space.hidden = false;
             space.awareness = "unaware";
             space.suspicion = 0;
-            advanceHours(cells * balance_.townSpace.minutesPerCell / 60.0);
             result.success = true;
-            result.message = message;
+            result.message = "Walking to (" + std::to_string(command.gridX) + "," +
+                std::to_string(command.gridY) + ") - " + std::to_string(cells) + " min.";
             return result;
         }
         case core::CommandType::EnterBuilding: {
@@ -4993,9 +5021,46 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
             }
             if (!adjacent) {
-                result.message = "Walk up to " + building->name + " first.";
+                if (state_.activity.active) {
+                    if (state_.activity.kind == core::ActivityKind::Sleep) {
+                        result.message = "You are asleep. Wake up before walking.";
+                        return result;
+                    }
+                    state_.activity = core::ActivityState{};
+                    activityInterruptRequested_ = false;
+                    activityInterruptReason_.clear();
+                }
+                int approachX = -1;
+                int approachY = -1;
+                if (!systems::TownMapEngine::doorApproach(*town, *building,
+                        approachX, approachY)) {
+                    result.message = "No open street reaches " + building->name + ".";
+                    return result;
+                }
+                std::vector<systems::GridPoint> path;
+                if (!systems::TownMapEngine::walkingPath(*town, space.playerGridX,
+                        space.playerGridY, approachX, approachY, path) ||
+                    path.size() < 2) {
+                    result.message = "There is no open path to " + building->name + ".";
+                    return result;
+                }
+                const std::string pendingDoor =
+                    command.customName.empty() ? "front" : command.customName;
+                const int cells = static_cast<int>(path.size()) - 1;
+                townWalk_.start(std::move(path), building->id, pendingDoor);
+                space.currentBuildingId.clear();
+                space.currentRoomId.clear();
+                space.trespass = false;
+                space.trespassBuildingId.clear();
+                space.hidden = false;
+                space.awareness = "unaware";
+                space.suspicion = 0;
+                result.success = true;
+                result.message = "Walking to " + building->name + " - " +
+                    std::to_string(cells) + " min.";
                 return result;
             }
+            cancelTownWalk();
             const std::string doorId = command.customName.empty() ? "front" : command.customName;
             const registry::TownDoorDefinition* door = nullptr;
             for (const auto& candidate : building->doors)
@@ -6302,6 +6367,7 @@ std::string GameSession::pendingHeirName() const {
 
 bool GameSession::continueAsHeir() {
     if (!state_.deathPending) return false;
+    cancelTownWalk();
     const core::Character deceased = state_.character;
     core::Character heir;
     bool fromNpc = false;
@@ -6352,6 +6418,7 @@ bool GameSession::continueAsHeir() {
 
 bool GameSession::restoreCheckpoint() {
     if (!state_.checkpoint.has) return false;
+    cancelTownWalk();
     state_.deathPending = false;
     state_.deathCause.clear();
     state_.pendingHeirId.clear();
@@ -6369,6 +6436,7 @@ bool GameSession::restoreCheckpoint() {
 bool GameSession::handleLethalDeath(const std::string& cause) {
     if (!state_.hasCharacter) return false;
     if (state_.deathPending) return true;
+    cancelTownWalk();
     recordEvent(core::DomainEventType::World,
         state_.character.name + " has died (" + cause + ").");
     {
@@ -7371,6 +7439,76 @@ std::vector<std::string> GameSession::townDigest(const std::string& townId, int 
 
 const core::TownSpaceState& GameSession::townSpace() const {
     return systems::TownMapEngine::space(state_, state_.currentTownId);
+}
+
+double GameSession::townWalkSecondsPerCell() const {
+    const double minutes = std::max(0.0,
+        static_cast<double>(balance_.townSpace.minutesPerCell));
+    const double realSecondsPerHour = balance_.world.realSecondsPerGameHour /
+        std::max(0.1, worldClockSpeedMultiplier_);
+    return (minutes / 60.0) * realSecondsPerHour;
+}
+
+void GameSession::cancelTownWalk() {
+    townWalk_.cancel();
+}
+
+std::string GameSession::consumeTownWalkNotice() {
+    std::string notice = std::move(townWalkNotice_);
+    townWalkNotice_.clear();
+    return notice;
+}
+
+void GameSession::updateTownWalk(double elapsedSeconds) {
+    if (!townWalk_.active()) return;
+    if (!state_.hasCharacter || state_.deathPending || state_.transit.active ||
+        state_.jailedUntilDay > state_.world.day ||
+        (state_.activity.active && state_.activity.kind == core::ActivityKind::Sleep)) {
+        cancelTownWalk();
+        return;
+    }
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) {
+        cancelTownWalk();
+        return;
+    }
+    const double secondsPerCell = townWalkSecondsPerCell();
+    if (!std::isfinite(elapsedSeconds) || elapsedSeconds <= 0.0 ||
+        secondsPerCell <= 0.0) {
+        return;
+    }
+    auto& space = systems::TownMapEngine::space(state_, town->id);
+    // A building map path starts from the street. If a stale interior id is
+    // present, drop the walk rather than moving the player through walls.
+    if (!space.currentBuildingId.empty()) {
+        cancelTownWalk();
+        return;
+    }
+
+    townWalk_.advance(elapsedSeconds, secondsPerCell);
+    const auto& walk = townWalk_.state();
+    if (walk.path.empty()) return;
+    // Publish the last committed cell every frame so saves and panel markers
+    // follow the avatar even mid-segment.
+    space.playerGridX = walk.committed.x;
+    space.playerGridY = walk.committed.y;
+    if (!townWalk_.consumeArrival()) return;
+
+    const systems::GridPoint destination = walk.committed;
+    const std::string pendingBuildingId = walk.pendingBuildingId;
+    const std::string pendingDoorId = walk.pendingDoorId;
+    townWalk_.cancel();
+    if (!pendingBuildingId.empty()) {
+        core::Command command;
+        command.type = core::CommandType::EnterBuilding;
+        command.targetId = pendingBuildingId;
+        command.customName = pendingDoorId;
+        const auto entered = execute(command);
+        townWalkNotice_ = entered.message;
+        return;
+    }
+    townWalkNotice_ = "You arrive at (" + std::to_string(destination.x) + "," +
+        std::to_string(destination.y) + ").";
 }
 
 const registry::TownBuildingDefinition* GameSession::currentBuilding() const {
@@ -9276,6 +9414,8 @@ bool GameSession::load(std::string& message) {
     for (auto& npc : state_.world.npcs) refreshPools(npc.character);
     ensureTownContent();
     updateNpcLocations();
+    townWalk_.cancel();
+    townWalkNotice_.clear();
     needsEngine_.refreshCondition(state_.character);
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
     refreshCarryCapacity();

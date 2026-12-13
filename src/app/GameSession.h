@@ -30,6 +30,7 @@
 #include "systems/QuestEngine.h"
 #include "systems/TownPulseEngine.h"
 #include "systems/TownMapEngine.h"
+#include "systems/TownWalkController.h"
 #include "systems/InfiltrationEngine.h"
 
 #include <algorithm>
@@ -161,6 +162,13 @@ public:
     std::vector<std::string> townDigest(const std::string& townId, int limit = 6) const;
     // Physical-town layer: map position, doors, interiors, and infiltration.
     const core::TownSpaceState& townSpace() const;
+    // Real-time walking across the town grid. The controller is transient and
+    // never serialized; the committed cell is written into TownSpaceState.
+    const systems::TownWalkState& townWalk() const { return townWalk_.state(); }
+    void updateTownWalk(double elapsedSeconds);
+    void cancelTownWalk();
+    // One-shot arrival/auto-entry message for the status line.
+    std::string consumeTownWalkNotice();
     const registry::TownBuildingDefinition* currentBuilding() const;
     const registry::TownInteriorDefinition* currentInterior() const;
     const registry::InteriorRoomDefinition* currentRoom() const;
@@ -394,6 +402,7 @@ private:
     void updateTownDetection(const std::string& buildingId, bool noisy);
     void raiseTownAlarm(const std::string& buildingId, const std::string& reason);
     void clearTownIntrusion(const std::string& townId);
+    double townWalkSecondsPerCell() const;
     int penUsedUnits(const core::OwnedPropertyState& owned) const;
     const core::Npc* findHeirNpc() const;
     void applyBanditSuppression(const std::string& townId);
@@ -430,6 +439,8 @@ private:
     systems::PerceptionEngine perceptionEngine_;
     systems::TownEngine townEngine_;
     systems::TownPulseEngine townPulseEngine_;
+    systems::TownWalkController townWalk_;
+    std::string townWalkNotice_;
     systems::InfiltrationEngine infiltrationEngine_;
     systems::UtilitySkillEngine utilityEngine_;
     systems::NpcMindEngine mindEngine_;

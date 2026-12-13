@@ -48,6 +48,7 @@ add_library(TerraDomain STATIC
     src/systems/TechniqueProgressionEngine.cpp
     src/systems/TownEngine.cpp
     src/systems/TownMapEngine.cpp
+    src/systems/TownWalkController.cpp
     src/systems/InfiltrationEngine.cpp
    src/systems/TownPulseEngine.cpp
     src/systems/UtilitySkillEngine.cpp
@@ -83,6 +84,7 @@ add_executable(TerraRPG
     src/ui/CultivationScreen.cpp
     src/ui/SparringScreen.cpp
     src/ui/WorldScreen.cpp
+    src/ui/TownMapPanel.cpp
     src/ui/DebugCombatScreen.cpp
     src/ui/UiGalleryScreen.cpp
     src/render/ImGuiSDLApp.cpp

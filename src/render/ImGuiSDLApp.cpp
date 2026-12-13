@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <vector>
 
 namespace terra::render {
 namespace {
@@ -171,6 +172,38 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 ++smokeStage;
             }
         }
+        // Smoke fixture: render one real-time walk so the route, tween, and
+        // map controls are exercised by the screenshot pass.
+        static bool smokeWalkStarted = false;
+        if (smokeMode && !smokeWalkStarted && screen == app::AppScreen::World &&
+            session.hasCharacter() && session.townSpace().currentBuildingId.empty()) {
+            smokeWalkStarted = true;
+            if (const auto* town = session.towns().town(session.state().currentTownId)) {
+                int bestX = -1;
+                int bestY = -1;
+                std::size_t bestLength = 0;
+                for (int y = 0; y < town->mapHeight; ++y) {
+                    for (int x = 0; x < town->mapWidth; ++x) {
+                        std::vector<systems::GridPoint> path;
+                        if (systems::TownMapEngine::walkingPath(*town,
+                                session.townSpace().playerGridX,
+                                session.townSpace().playerGridY, x, y, path) &&
+                            path.size() > bestLength) {
+                            bestLength = path.size();
+                            bestX = x;
+                            bestY = y;
+                        }
+                    }
+                }
+                if (bestX >= 0) {
+                    core::Command walk;
+                    walk.type = core::CommandType::WalkInTown;
+                    walk.gridX = bestX;
+                    walk.gridY = bestY;
+                    session.execute(walk);
+                }
+            }
+        }
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
@@ -229,6 +262,9 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                     session.advanceHours(1.0 / 6.0);
                 }
             }
+            // The avatar walks on the same real-time clock as the world; time
+            // passes whether the player is moving or standing still.
+            session.updateTownWalk(elapsedSeconds);
         }
 
         shell.begin(session, screen, uiState, assets);

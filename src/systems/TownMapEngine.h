@@ -4,8 +4,15 @@
 #include "registry/GameDataRegistry.h"
 
 #include <string>
+#include <vector>
 
 namespace terra::systems {
+
+struct GridPoint {
+    int x{0};
+    int y{0};
+    bool operator==(const GridPoint&) const = default;
+};
 
 // Pure town-space queries and movement over the schematic in-town grid.
 // No rendering types appear here: the UI draws from these results.
@@ -19,10 +26,10 @@ public:
     // Shortest walk in grid cells (Manhattan on open streets); -1 if blocked.
     static int walkingMinutes(const registry::TownDefinition& town,
                               int fromX, int fromY, int toX, int toY);
-    // Moves the player marker if the destination is reachable. Returns the
-    // minutes spent (0 on failure) and fills message.
-    static int walkTo(core::TownSpaceState& space, const registry::TownDefinition& town,
-                      int x, int y, std::string& message);
+    // Shortest cell chain including the start cell; false if unreachable.
+    static bool walkingPath(const registry::TownDefinition& town,
+                            int fromX, int fromY, int toX, int toY,
+                            std::vector<GridPoint>& path);
     static const registry::TownBuildingDefinition* building(
         const registry::TownDefinition& town, const std::string& buildingId);
     // First walkable street cell adjacent to a building's footprint.

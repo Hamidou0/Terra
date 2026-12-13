@@ -1549,3 +1549,27 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, all domain checks).
 - `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0.
+
+## 194. Walkable town map: real-time movement, camera, and route preview
+
+- `TownMapEngine::walkingPath` now returns the full BFS cell chain (including the start cell); `walkingMinutes` delegates to it so the advertised ETA and the actual walk can never diverge.
+- New transient `TownWalkController` advances a route from real seconds and a seconds-per-cell value; it commits whole cells, carries sub-cell progress for tweening, and reports a one-shot arrival.
+- `GameSession::updateTownWalk` runs from the real-time world clock. Walking no longer teleports or advances the clock itself: the global clock is the only source of time, so time passes whether the player moves or stands still. Walking speed follows `townMinutesPerCell`, `realSecondsPerGameHour`, and the world-clock speed multiplier.
+- `WalkInTown` starts a real-time route; a new click or keyboard step reroutes from the last committed cell. Incompatible commands cancel the walk. `EnterBuilding` from a distance now walks to the door and queues the entry; arrival enters once if the door is open and stops outside with the normal message otherwise.
+- Saving keeps an in-progress walk and snapshots the last committed cell; loading clears the transient controller. Save schema remains v40.
+- New `TownMapPanel` owns the map, camera, and input: wheel zoom anchored under the cursor, right/middle-drag pan, fit/center, follow, hover route with ETA, click-to-walk, WASD/arrow stepping, Esc/Stop, a tweened gold player marker, and a selected-building action footer. NPC markers now fall back to home doors when their current location is an outdoor id and fan out more legibly.
+- The route guide is drawn over the building columns so it stays readable; NPC and player depth sorting still follows the isometric scene.
+- UI smoke mode starts one deterministic long walk so the route and tween are covered by the screenshot pass.
+
+## 195. Isometric town exterior
+
+- New header-only `TownProjection` provides flat and 2:1 isometric cell centres, quads, inverse click mapping, canvas bounds, and point-in-quad hit testing; tests cover round trips in both views.
+- The town panel has a `Flat | Isometric` toggle, with isometric as the default. The iso renderer draws diamond floor tiles, per-cell extruded building columns with only their visible outer walls and roof edges, depth-sorted by `x + y`, and hit-tests roofs/walls front-to-back so every building remains selectable.
+- Selection, hover routes, ETA chips, doors, NPC markers, and the player marker share the same projection. Flat remains the fallback/debug view.
+- Interiors remain the existing flat room view.
+
+## 196. Verification
+
+- `cmake --build --preset windows-msvc-debug` succeeds.
+- `ctest --test-dir build -C Debug --output-on-failure` passes (`1/1`, 5,454 domain checks).
+- `TERRA_UI_SMOKE=1 build\Debug\TerraRPG.exe` exits 0; the World screenshot shows the isometric map, a 33-minute route, the tweened player marker, and the selected-building actions.

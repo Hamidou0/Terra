@@ -220,7 +220,7 @@ Status update (2026-12-06, save schema v32): the remaining-tracker run (phases A
 [~] Implement roaming bandits, sect patrols, beasts, caravans, NPC travel. (Implemented via road waits/ambushes of travelers, caravans, and patrols, look-for hunts, travel/gather/site encounters, caravan escort offers, and townsfolk migration rather than free-roaming map parties.)
 [ ] Implement procedural world generator plus crafted-world startup hook.
 [~] Implement camp/meditate anywhere. (Outdoor locations support rough camping at one-third recovery and meditation using location ambient Qi.)
-[ ] Implement walkable isometric settlements and interiors, interaction points, depth sorting/path display.
+[x] Implement walkable isometric settlements and interiors, interaction points, depth sorting/path display. (Exterior done: flat/isometric walkable town with real-time route walking, camera, depth-sorted building columns, click/keyboard movement, path/ETA preview, and door/interaction points. Interiors remain the flat room view; isometric interiors are deferred.)
 [ ] Implement public/private doors and entry methods: open, brute force, Qi blast, silent skill.
 [ ] Brute force alerts; Qi blast damages structure/increases hostility/bounty; stealth/illusion/lock skills enable silent entry.
 [~] Add three-town service rosters (mortal village, mortal city, cultivator city) with tier-gated general store, armorer, weaponsmith, alchemy pavilion, library, method shop, arena, farm, mission hall, cultivation chamber, and tavern; these are service panels, not walkable facilities. Inter-town travel uses configured per-route times through waystations with persisted road segments, plus minute-based nearby travel; stock restocks on a configured day interval and keeper NPCs also produce stock for their shelves; unavailable service NPCs report return time and dialogue. The three towns define 41 persistent NPC identities generated once and saved; service availability follows work schedules, fatigue, and injuries. Tier-gated library/stock includes technique manuals, method manuals (dedicated method shop in the cultivator city), and material codices. Farming plots, property facilities, hunting, cooking, and husbandry are implemented; walkable facilities remain pending.
@@ -300,7 +300,7 @@ Status update (2026-12-06, save schema v32): the remaining-tracker run (phases A
 [ ] Hide Discover numeric value from player while presenting clues/results.
 [ ] Settlement UI for family/relationships, lineage resources, clan/sect ranks and contributions, jobs, farming/business, economy.
 [ ] Rumor/inquiry UI for major events and NPC knowledge.
-[ ] Isometric map/city HUD, fog, path, interaction cues, facility entry.
+[~] Isometric map/city HUD, fog, path, interaction cues, facility entry. (Town map HUD, path, interaction cues, and facility entry are implemented in flat and isometric views; overworld fog and the full isometric travel map remain deferred.)
 [~] Crafting screen provides filtered material selection, ordered process planning with recipe-required process highlighting, real-time alchemy focus and forging smelt/hammer/quench minigames whose difficulty scales with recipe attribute requirements, Free Craft matching, unknown-item renaming, recipe detail/evolution, clear/restart controls, preview, craft/batch craft, result feedback, knowledge status, and checkpoint controls. Materials, process plan, and work/result each scroll independently; crafting requires a real bench (carried cauldrons only set quality/tier at a bench), the schematic list shows tiers, and the UI warns when the resolved station tier is too low. Materials are tiered by major realm; unknown materials use generic names until the matching knowledge list is learned and the material is encountered. A Show known properties toggle masks composition and traits. Codex books and NPC teachers teach broad lists through timed study; individual samples can be studied directly. Tiered outputs scale stats, requirements, value, and above-realm danger. Failed minigames consume the selected materials. Unknown items are appraised by alchemist, armorer, or weaponsmith NPCs for a fee; appraisal reveals the name without granting the recipe. Rune-channel UI and fully animated minigame presentation remain pending.
 [~] Legacy artifact review screen and heir selection/will inheritance UI. (Heir succession panel implemented on the Character Sheet for first-form succession; legacy artifact browser and editable will UI remain pending.)
 
@@ -350,7 +350,7 @@ Each milestone should implement the relevant cross-system checklist items rather
 [x] Field gear without portable stations: fishing rod, lantern (deep-room darkness rules), butchery knife, climbing rope, compass/spyglass tool slots; whetstone/sewing-kit field repairs; rain cloak/winter boots; snare traps with daily catches (v25); tiered backpacks (back slot); saddle/horseshoe/feed-bag mount gear stacking into travel and stabling.
 [x] Beast-part chain: turtle shells, venom glands, pearls, feathers, spirit meats, and beast cores as tiered materials feeding Antidote Pill, Pearl Qi Pill, Shellplate Vest, Spirit Vitality Pill, and Storm Core Elixir schematics.
 [x] Bench-required crafting: no portable forge or field alchemy; carried cauldrons set quality/tier only at a bench (R1).
-[~] Deferred by decision: full predictive/counter combat AI (predictive-lite last-technique reading shipped in Phase J); full isometric overworld with walkable towns; sibling-relationship consequences beyond will allocation; full autonomous NPC society simulation (hybrid bounded goals shipped in Phase F).
+[~] Deferred by decision: full predictive/counter combat AI (predictive-lite last-technique reading shipped in Phase J); full isometric overworld (walkable town exteriors are implemented); sibling-relationship consequences beyond will allocation; full autonomous NPC society simulation (hybrid bounded goals shipped in Phase F).
 
 STATUS UPDATE (2026-12-12, save schema v38)
 ===========================================
@@ -401,14 +401,14 @@ ECONOMY AND PROGRESSION
 [x] Hidden-site trap and puzzle chambers.
 [x] More road ambient events and day-phase narration.
 
-[~] Still deferred by decision: audio, controller navigation, full isometric walkable towns, full predictive/counter combat AI, sibling-relationship consequences, and full autonomous NPC society.
+[~] Still deferred by decision: audio, controller navigation, the full isometric overworld, full predictive/counter combat AI, sibling-relationship consequences, and full autonomous NPC society. Isometric walkable town exteriors are implemented with a flat fallback.
 [?] Realm-specific trial content beyond the existing tribulation phases and per-realm law requirements could be expanded.
 
 STATUS UPDATE (2026-12-12, save schema v40)
 ===========================================
 Physical towns and autonomous society (SESSION_CHANGES.md entries 184-186).
 
-[x] Schematic in-town map with buildings, gates, water, player/NPC markers, Map/List toggle, and click-to-walk.
+[x] Walkable in-town map with buildings, gates, water, player/NPC markers, Map/List toggle, flat/isometric views, camera pan/zoom/follow, real-time click/keyboard walking, hover route/ETA, and selected-building actions.
 [x] Templated interiors by service type with room grids, containers, and per-building overrides.
 [x] Doors with public hours and key/force/blast/silent/knock opening, with persisted state.
 [x] Trespass, suspicion escalation, town alarm, capture bounty, fines, and jail.
@@ -419,6 +419,6 @@ Physical towns and autonomous society (SESSION_CHANGES.md entries 184-186).
 [x] Bounded, decaying known facts spread across the whole jurisdiction.
 [x] Save v40 for NPC plans and known facts.
 
-[~] Still deferred: isometric town rendering, deeper NPC economic agency (rents and NPC-to-NPC trade), organization-level politics, audio, controller navigation, predictive/counter combat AI, and sibling-relationship consequences.
+[~] Still deferred: isometric interiors and sprite/tile art, deeper NPC economic agency (rents and NPC-to-NPC trade), organization-level politics, audio, controller navigation, predictive/counter combat AI, and sibling-relationship consequences. Isometric town exteriors are implemented.
 
 END OF MASTER TRACKER

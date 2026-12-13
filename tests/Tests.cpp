@@ -27,7 +27,9 @@
 #include "systems/SocietyEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
+#include "systems/TownWalkController.h"
 #include "systems/TownPulseEngine.h"
+#include "ui/TownProjection.h"
 
 #include <algorithm>
 #include <array>
@@ -327,7 +329,87 @@ int main() {
             const int across = terra::systems::TownMapEngine::walkingMinutes(town, 0,
                 town.mapHeight / 2, town.mapWidth - 1, town.mapHeight / 2);
             check(across >= 0, "town gate to gate is walkable: " + label);
+            std::vector<terra::systems::GridPoint> route;
+            check(terra::systems::TownMapEngine::walkingPath(town, 0,
+                    town.mapHeight / 2, town.mapWidth - 1, town.mapHeight / 2, route),
+                "town route exists: " + label);
+            check(route.size() >= 2 &&
+                    route.front() == terra::systems::GridPoint{0, town.mapHeight / 2} &&
+                    route.back() == terra::systems::GridPoint{town.mapWidth - 1,
+                        town.mapHeight / 2},
+                "town route spans gate to gate: " + label);
+            bool chainValid = true;
+            bool chainWalkable = true;
+            for (std::size_t i = 1; i < route.size(); ++i) {
+                const int dx = std::abs(route[i].x - route[i - 1].x);
+                const int dy = std::abs(route[i].y - route[i - 1].y);
+                if (dx + dy != 1) chainValid = false;
+                if (!terra::systems::TownMapEngine::walkable(town, route[i].x,
+                        route[i].y)) chainWalkable = false;
+            }
+            check(chainValid, "town route steps are adjacent: " + label);
+            check(chainWalkable, "town route stays on open ground: " + label);
+            check(static_cast<int>(route.size()) - 1 == across,
+                "route length matches walking minutes: " + label);
         }
+
+        terra::systems::TownWalkController walk;
+        walk.start({{0, 0}, {1, 0}, {2, 0}});
+        check(walk.active() && walk.remainingCells() == 2.0,
+            "walk controller starts with two cells remaining");
+        walk.advance(0.5, 1.0);
+        check(walk.state().committed == terra::systems::GridPoint{0, 0},
+            "walk controller keeps the start cell until a cell-time is spent");
+        checkNear(walk.state().stepProgress, 0.5, 1.0e-6,
+            "walk controller tracks fractional progress");
+        walk.advance(1.0, 1.0);
+        check(walk.state().committed == terra::systems::GridPoint{1, 0},
+            "walk controller commits a whole cell");
+        checkNear(walk.state().stepProgress, 0.5, 1.0e-6,
+            "walk controller carries leftover time into the next segment");
+        walk.advance(0.5, 1.0);
+        check(!walk.active() && walk.consumeArrival(),
+            "walk controller arrives exactly once");
+        check(!walk.consumeArrival(), "walk arrival flag is one-shot");
+        checkNear(walk.remainingCells(), 0.0, 1.0e-6,
+            "walk controller reports no remaining cells after arrival");
+
+        terra::systems::TownWalkController cancelled;
+        cancelled.start({{4, 4}, {4, 5}, {4, 6}});
+        cancelled.advance(1.0, 1.0);
+        cancelled.cancel();
+        check(!cancelled.active() && cancelled.remainingCells() == 0.0,
+            "cancelling a walk stops it cleanly");
+
+        // Projection round trips are the contract both map views rely on.
+        for (const auto mode : {terra::ui::TownViewMode::Flat,
+                 terra::ui::TownViewMode::Isometric}) {
+            terra::ui::TownProjection projection;
+            projection.mode = mode;
+            bool roundTrip = true;
+            for (int y = 0; y < 6; ++y) {
+                for (int x = 0; x < 7; ++x) {
+                    int cx = -1;
+                    int cy = -1;
+                    const auto center = projection.cellCenterScreen(x, y);
+                    projection.screenToCell(center, cx, cy);
+                    if (cx != x || cy != y) roundTrip = false;
+                }
+            }
+            check(roundTrip, mode == terra::ui::TownViewMode::Flat
+                    ? "flat projection round trips"
+                    : "isometric projection round trips");
+        }
+        terra::ui::TownProjection iso;
+        iso.mode = terra::ui::TownViewMode::Isometric;
+        terra::ui::TownPoint diamond[4];
+        iso.cellQuadScreen(3, 2, diamond);
+        check(terra::ui::TownProjection::pointInQuad(
+                iso.cellCenterScreen(3, 2), diamond),
+            "isometric hit test accepts the cell centre");
+        check(!terra::ui::TownProjection::pointInQuad(
+                iso.cellCenterScreen(5, 5), diamond),
+            "isometric hit test rejects a distant cell");
     }
 
     {
@@ -11017,6 +11099,164 @@ int main() {
         }
         check(anyPlan, "plans are created during the society benchmark");
         check(pursesSafe, "NPC purses never go negative");
+    }
+
+    {
+        // Real-time town walking: commands start a route instead of teleporting,
+        // time comes only from the global clock, and save/load resets the
+        // transient controller.
+        terra::app::GameSession walkSession(data, fixture.items, fixture.balance);
+        walkSession.setWorldClockSpeedMultiplier(1.0);
+        walkSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 99001));
+        const auto* walkTown = walkSession.towns().town("green_river_town");
+        check(walkTown != nullptr, "walk test town is loaded");
+        if (walkTown != nullptr) {
+            const auto& startSpace =
+                terra::systems::TownMapEngine::space(walkSession.state(), walkTown->id);
+            const int startX = startSpace.playerGridX;
+            const int startY = startSpace.playerGridY;
+            int destX = -1;
+            int destY = -1;
+            std::vector<terra::systems::GridPoint> route;
+            for (int y = 0; y < walkTown->mapHeight && destX < 0; ++y) {
+                for (int x = 0; x < walkTown->mapWidth && destX < 0; ++x) {
+                    std::vector<terra::systems::GridPoint> candidate;
+                    if (terra::systems::TownMapEngine::walkingPath(*walkTown, startX,
+                            startY, x, y, candidate) && candidate.size() >= 7) {
+                        route = std::move(candidate);
+                        destX = x;
+                        destY = y;
+                    }
+                }
+            }
+            check(destX >= 0, "walk test finds a long reachable street route");
+            if (destX >= 0) {
+                const int cells = static_cast<int>(route.size()) - 1;
+                const double hoursBefore = walkSession.state().hoursIntoDay;
+                const long long dayBefore = walkSession.state().world.day;
+                terra::core::Command walkCommand;
+                walkCommand.type = terra::core::CommandType::WalkInTown;
+                walkCommand.gridX = destX;
+                walkCommand.gridY = destY;
+                const auto started = walkSession.execute(walkCommand);
+                check(started.success && walkSession.townWalk().active,
+                    "walk command starts a real-time route");
+                check(walkSession.townSpace().playerGridX == startX &&
+                        walkSession.townSpace().playerGridY == startY,
+                    "walk command does not teleport the player");
+                checkNear(walkSession.state().hoursIntoDay, hoursBefore, 1.0e-9,
+                    "walk command does not advance the clock");
+                check(walkSession.state().world.day == dayBefore,
+                    "walk command does not roll the day");
+
+                for (int step = 1; step < cells; ++step) {
+                    walkSession.updateTownWalk(1.0);
+                    check(walkSession.townWalk().active,
+                        "walk stays active before the final cell");
+                }
+                check(walkSession.townSpace().playerGridX == route[route.size() - 2].x &&
+                        walkSession.townSpace().playerGridY == route[route.size() - 2].y,
+                    "walk commits cells in order");
+                walkSession.updateTownWalk(1.0);
+                check(!walkSession.townWalk().active,
+                    "walk stops on arrival");
+                check(walkSession.townSpace().playerGridX == destX &&
+                        walkSession.townSpace().playerGridY == destY,
+                    "walk ends on the destination cell");
+                check(!walkSession.consumeTownWalkNotice().empty(),
+                    "walk arrival produces a notice");
+                checkNear(walkSession.state().hoursIntoDay, hoursBefore, 1.0e-9,
+                    "walking itself never advances the clock");
+
+                // Saving preserves an in-progress walk; loading clears it.
+                int saveDestX = -1;
+                int saveDestY = -1;
+                for (int y = 0; y < walkTown->mapHeight && saveDestX < 0; ++y) {
+                    for (int x = 0; x < walkTown->mapWidth && saveDestX < 0; ++x) {
+                        std::vector<terra::systems::GridPoint> candidate;
+                        if (terra::systems::TownMapEngine::walkingPath(*walkTown,
+                                walkSession.townSpace().playerGridX,
+                                walkSession.townSpace().playerGridY, x, y, candidate) &&
+                            candidate.size() >= 3) {
+                            saveDestX = x;
+                            saveDestY = y;
+                        }
+                    }
+                }
+                if (saveDestX >= 0) {
+                    terra::core::Command secondWalk;
+                    secondWalk.type = terra::core::CommandType::WalkInTown;
+                    secondWalk.gridX = saveDestX;
+                    secondWalk.gridY = saveDestY;
+                    check(walkSession.execute(secondWalk).success,
+                        "a second walk can start");
+                    TempDir walkSave("terra_walk_save");
+                    walkSession.setSavePath((walkSave.path / "walk.json").string());
+                    std::string saveMessage;
+                    check(walkSession.save(saveMessage) &&
+                            walkSession.townWalk().active,
+                        "saving keeps the walk running");
+                    std::string loadMessage;
+                    check(walkSession.load(loadMessage) &&
+                            !walkSession.townWalk().active,
+                        "loading clears the transient walk");
+                }
+
+                // Entering a far open building walks to the door first.
+                auto& enterSpace =
+                    terra::systems::TownMapEngine::space(walkSession.state(), walkTown->id);
+                walkSession.state().hoursIntoDay = 10.0;
+                const terra::registry::TownBuildingDefinition* enterTarget = nullptr;
+                int approachX = -1;
+                int approachY = -1;
+                for (const auto& building : walkTown->buildings) {
+                    int ax = -1;
+                    int ay = -1;
+                    if (!terra::systems::TownMapEngine::doorApproach(*walkTown, building,
+                            ax, ay)) continue;
+                    bool openAtTen = false;
+                    for (const auto& door : building.doors) {
+                        if (door.id == "front" && door.access == "public" &&
+                            door.openHour <= 10 && door.openHour < 24 &&
+                            10 < door.closeHour) {
+                            openAtTen = true;
+                        }
+                    }
+                    if (!openAtTen) continue;
+                    std::vector<terra::systems::GridPoint> candidate;
+                    if (terra::systems::TownMapEngine::walkingPath(*walkTown,
+                            enterSpace.playerGridX, enterSpace.playerGridY, ax, ay,
+                            candidate) && candidate.size() >= 3) {
+                        enterTarget = &building;
+                        approachX = ax;
+                        approachY = ay;
+                        break;
+                    }
+                }
+                check(enterTarget != nullptr,
+                    "walk test finds a far building with an open door");
+                if (enterTarget != nullptr) {
+                    terra::core::Command enter;
+                    enter.type = terra::core::CommandType::EnterBuilding;
+                    enter.targetId = enterTarget->id;
+                    const auto entering = walkSession.execute(enter);
+                    check(entering.success && walkSession.townWalk().active,
+                        "entering a far building starts a walk to its door");
+                    check(walkSession.townWalk().pendingBuildingId == enterTarget->id,
+                        "walk remembers the queued building entry");
+                    int guard = 0;
+                    while (walkSession.townWalk().active && guard++ < 200)
+                        walkSession.updateTownWalk(1.0);
+                    check(!walkSession.townWalk().active,
+                        "auto-entry walk finishes");
+                    check(walkSession.townSpace().currentBuildingId == enterTarget->id,
+                        "arriving at the door enters the queued building");
+                    check(approachX >= 0 && approachY >= 0,
+                        "auto-entry approached a real street cell");
+                }
+            }
+        }
     }
 
     if (failures == 0) {

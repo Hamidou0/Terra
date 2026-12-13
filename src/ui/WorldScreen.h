@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ItemFilter.h"
+#include "TownMapPanel.h"
 #include "app/GameSession.h"
 
 #include <string>
@@ -53,6 +54,7 @@ private:
 
     int activityHours_{8};
     int exchangeStones_{1};
+    TownMapPanel townMapPanel_;
     std::string selectedBuildingId_;
     bool townMapView_{true};
     std::string selectedTownId_;
