@@ -1,7 +1,7 @@
 ﻿# Terra — Latest Change Log
 
 _Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,550 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,555 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
 ## Organization progression and social web
 
@@ -17,6 +17,9 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,550 d
 - Taverns now have a daily rumor board (one free listen, then a paid round), shared meals with present NPCs, and a town-crier digest.
 - Interiors list the people currently inside with a Speak shortcut.
 - Sparring uses compact physical/soul bars, one-line stamina/Qi/momentum and armor summaries, collapsible anatomy grids, and a bordered, scrollable combat log so actions stay visible.
+- Combat exchanges now expose the actual anatomy node, target multiplier, critical/miss/block flags, pre-armor and absorbed damage. Sparring shows floating damage/soul/miss/block/critical text and card flashes.
+- Rank shops sell the current rank's stock with the rank discount. Family dinners, lending coin/debt ties, and organization poaching/expulsion add more social and economic texture.
+- Organization task tabs now respect the rotating posted board, with promotion-trial tasks always visible. Wilds inspectors expose habitat-appropriate hunt actions.
 
 
 ## World scene host and maps
@@ -51,7 +54,7 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,550 d
 ## Verification
 
 - `cmake --build --preset windows-msvc-debug` — SUCCESS
-- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,550 checks)
+- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,555 checks)
 - `TERRA_UI_SMOKE=1` — all 10 screen passes, exit 0
 - Implementation commit `86b1d7d` on `origin/Isometric-Implementation-v1`.
 

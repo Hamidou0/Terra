@@ -11729,7 +11729,44 @@ int main() {
             check(mealNpc != nullptr && mealNpc->lastMealDay ==
                     socialSession.state().world.day,
                 "shared meal is limited per NPC per day");
+
+            socialSession.character().spouseId = mealNpcId;
+            terra::core::Command dinner;
+            dinner.type = terra::core::CommandType::FamilyDinner;
+            const auto dinnerResult = socialSession.execute(dinner);
+            check(dinnerResult.success,
+                "family dinner succeeds when a spouse is in town (" +
+                    dinnerResult.message + ")");
+            check(!socialSession.execute(dinner).success,
+                "family dinner is once per day");
+
+            terra::core::Command lend;
+            lend.type = terra::core::CommandType::LendCoin;
+            lend.targetId = adults.size() > 1 ? adults[1]->persistentId : mealNpcId;
+            lend.amount = 10.0;
+            check(socialSession.execute(lend).success, "lending coin creates a debt");
         }
+    }
+
+    {
+        // Combat feedback metadata exposes the actual anatomy hit without
+        // changing combat math.
+        terra::systems::CombatEngine combat(fixture.balance);
+        terra::core::Combatant attacker;
+        attacker.name = "Attacker";
+        attacker.strength = 10.0;
+        attacker.targetAnatomy = "torso";
+        attacker.anatomyHealth = {{"torso", 100.0}, {"head", 100.0}};
+        attacker.anatomyMaximumHealth = attacker.anatomyHealth;
+        terra::core::Combatant defender;
+        defender.name = "Defender";
+        defender.anatomyHealth = {{"torso", 100.0}, {"head", 100.0}};
+        defender.anatomyMaximumHealth = defender.anatomyHealth;
+        defender.anatomyNames = {{"torso", "Torso"}, {"head", "Head"}};
+        const auto hit = combat.resolveAttack(attacker, defender,
+            terra::core::CombatAction::Attack, 12.0, 0.0, 1.0, "");
+        check(!hit.anatomyNode.empty(), "combat result exposes the anatomy node");
+        check(hit.targetMultiplier > 0.0, "combat result exposes the target multiplier");
     }
 
     if (failures == 0) {

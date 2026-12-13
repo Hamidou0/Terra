@@ -134,6 +134,57 @@ int SocietyEngine::advanceOrganizations(core::GameState& state,
             }
         }
     }
+    // Poaching follows rivalry: hostile organizations may pull members across
+    // through existing social pressure. Low-loyalty members can also drift out.
+    for (auto& npc : state.world.npcs) {
+        if (!npc.alive || npc.character.society.memberships.empty()) continue;
+        auto& entry = npc.character.society.memberships.front();
+        if (entry.loyalty <= 0.0 && rng.chance(0.10)) {
+            const std::string former = entry.organizationId;
+            npc.character.society.memberships.erase(
+                npc.character.society.memberships.begin());
+            if (npc.settlementId == state.currentTownId)
+                state.chronicle.push_back({state.world.day,
+                    static_cast<int>(std::floor(state.hoursIntoDay)),
+                    npc.settlementId, "society",
+                    npc.character.name + " leaves " + former + ".", 1});
+            ++events;
+            continue;
+        }
+        const auto* organization = [&]() -> const registry::OrganizationDefinition* {
+            for (const auto& candidate : data.organizations())
+                if (candidate.id == entry.organizationId) return &candidate;
+            return nullptr;
+        }();
+        if (organization == nullptr) continue;
+        for (const auto& rivalId : organization->rivalOrganizationIds) {
+            const int relation = state.organizationRelations[organization->id][rivalId];
+            if (relation > -30 || !rng.chance(0.05)) continue;
+            for (const auto& rival : data.organizations()) {
+                if (rival.id != rivalId || rival.ranks.empty()) continue;
+                entry.organizationId = rival.id;
+                entry.type = rival.type == "sect" ? core::OrganizationType::Sect
+                    : rival.type == "guild" ? core::OrganizationType::Guild
+                    : rival.type == "clan" ? core::OrganizationType::Clan
+                    : core::OrganizationType::Other;
+                entry.rankId = rival.ranks.front().id;
+                entry.loyalty = 5.0;
+                entry.contribution = 0.0;
+                entry.service = 0.0;
+                entry.reputation = 0.0;
+                entry.promotionTaskIds.clear();
+                entry.promotionCompletedTaskIds.clear();
+                if (npc.settlementId == state.currentTownId)
+                    state.chronicle.push_back({state.world.day,
+                        static_cast<int>(std::floor(state.hoursIntoDay)),
+                        npc.settlementId, "society",
+                        npc.character.name + " is poached by " + rival.name + ".", 1});
+                ++events;
+                break;
+            }
+            break;
+        }
+    }
     return events;
 }
 

@@ -74,6 +74,100 @@ bool GameSession::shareMealWithNpc(const std::string& npcId, std::string& messag
     return true;
 }
 
+bool GameSession::familyDinner(std::string& message) {
+    if (!hasCharacter()) {
+        message = "No character is active.";
+        return false;
+    }
+    const std::string key = "family:dinner";
+    const auto lastDinner = state_.dailyJobLastWorked.find(key);
+    if (lastDinner != state_.dailyJobLastWorked.end() &&
+        lastDinner->second == state_.world.day) {
+        message = "You have already shared a family dinner today.";
+        return false;
+    }
+    std::vector<core::Npc*> family;
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.alive || npc.settlementId != state_.currentTownId) continue;
+        const bool isSpouse = character().spouseId == npc.persistentId;
+        const bool isChild = std::find(character().childIds.begin(),
+            character().childIds.end(), npc.persistentId) != character().childIds.end();
+        if (isSpouse || isChild) family.push_back(&npc);
+    }
+    if (family.empty()) {
+        message = "No spouse or children are in town for dinner.";
+        return false;
+    }
+    if (!core::pay(character(), {2, core::Currency::Gold})) {
+        message = "You cannot afford a family dinner.";
+        return false;
+    }
+    advanceHours(2.0);
+    needsEngine_.eat(character(), 20.0);
+    character().needs.mentalFatigue =
+        std::max(0.0, character().needs.mentalFatigue - 15.0);
+    for (auto* npc : family) {
+        state_.npcFavor[npc->persistentId] += 2;
+        systems::SocietyEngine::adjustRelationship(character().society,
+            npc->persistentId, 6.0, 4.0, state_.world.day,
+            "shared a family dinner", npc->persistentId == character().spouseId
+                ? "kin" : "friend");
+        systems::SocietyEngine::adjustRelationship(npc->character.society,
+            "player", 6.0, 4.0, state_.world.day,
+            "shared a family dinner with you",
+            npc->persistentId == character().spouseId ? "kin" : "friend");
+    }
+    state_.dailyJobLastWorked[key] = state_.world.day;
+    message = "You share a quiet family dinner. Mental fatigue falls and ties deepen.";
+    recordEvent(core::DomainEventType::Food, message);
+    recordChronicle("life", message, 0, state_.currentTownId);
+    return true;
+}
+
+
+bool GameSession::lendCoinToNpc(const std::string& npcId, int amount,
+                                std::string& message) {
+    if (amount <= 0) {
+        message = "Choose a positive amount to lend.";
+        return false;
+    }
+    core::Npc* npc = nullptr;
+    for (auto& candidate : state_.world.npcs)
+        if (candidate.persistentId == npcId) {
+            npc = &candidate;
+            break;
+        }
+    if (npc == nullptr || !npc->alive) {
+        message = "They cannot be found.";
+        return false;
+    }
+    if (npc->settlementId != state_.currentTownId) {
+        message = npc->character.name + " is in another town.";
+        return false;
+    }
+    if (state_.npcFavor[npcId] <= -20) {
+        message = npc->character.name + " refuses your coin.";
+        return false;
+    }
+    if (!core::pay(character(), {amount, core::Currency::Gold})) {
+        message = "You do not have that much gold.";
+        return false;
+    }
+    state_.npcFavor[npcId] += std::max(1, amount / 10);
+    systems::SocietyEngine::adjustRelationship(character().society, npcId,
+        10.0, 5.0, state_.world.day, "lent them " + std::to_string(amount) + " gold",
+        "debtor");
+    systems::SocietyEngine::adjustRelationship(npc->character.society, "player",
+        10.0, 5.0, state_.world.day, "you lent them " + std::to_string(amount) + " gold",
+        "debtor");
+    rememberNpcEvent(npcId, "you lent them " + std::to_string(amount) + " gold");
+    message = "You lend " + std::to_string(amount) + " gold to " +
+        npc->character.name + ". They will remember the debt.";
+    recordEvent(core::DomainEventType::Item, message);
+    return true;
+}
+
+
 bool GameSession::listenTavernRumors(bool buyRound, std::string& message) {
     if (!hasCharacter()) {
         message = "No character is active.";

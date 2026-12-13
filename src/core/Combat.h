@@ -133,6 +133,18 @@ struct CombatResult {
     // defense was not executed or fell back to a basic defense.
     bool defenseApplied{};
     std::string detail;
+    // UI feedback metadata. These do not change combat math.
+    std::string anatomyNode;
+    double targetMultiplier{1.0};
+    bool critical{false};
+    bool missed{false};
+    bool blocked{false};
+    bool evaded{false};
+    bool redirected{false};
+    double physicalBeforeArmor{};
+    double soulBeforeArmor{};
+    double physicalAbsorbed{};
+    double soulAbsorbed{};
 };
 
 struct CombatTurnState {

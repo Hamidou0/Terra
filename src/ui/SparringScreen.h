@@ -50,6 +50,14 @@ private:
         bool header{false};
     };
 
+    struct FloatingText {
+        int side{1}; // 0 player card, 1 opponent card
+        std::string text;
+        double start{0.0};
+        bool critical{false};
+        bool miss{false};
+    };
+
     void reset(app::GameSession& session);
     void buildActions(app::GameSession& session);
     void buildOpponentActions(app::GameSession& session);
@@ -71,6 +79,8 @@ private:
                                      core::Combatant& defender, const ActionOption& attack,
                                      const ActionOption* reaction, double damageScale);
     void recordRaw(const core::Combatant& attacker, const core::CombatResult& result);
+    void addCombatFeedback(const core::CombatResult& result, bool attackerIsPlayer);
+    void drawCombatFeedback();
     void awardCombatXp(app::GameSession& session, const core::Combatant& user,
                        const ActionOption* action, bool connected);
     void finishExchange(app::GameSession& session);
@@ -137,6 +147,9 @@ private:
     bool showRawDamage_{false};
     std::vector<LogLine> log_;
     bool scrollLog_{true};
+    std::vector<FloatingText> floatingTexts_;
+    float flashPlayer_{0.0f};
+    float flashOpponent_{0.0f};
     SplitPaneState combatSplit_;
 };
 

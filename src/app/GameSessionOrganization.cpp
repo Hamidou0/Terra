@@ -65,6 +65,58 @@ bool GameSession::startOrganizationTask(const std::string& organizationId,
     return true;
 }
 
+bool GameSession::buyOrganizationStock(const std::string& organizationId,
+                                       const std::string& itemId,
+                                       std::string& message) {
+    if (!hasCharacter()) {
+        message = "No character is active.";
+        return false;
+    }
+    const auto* organization = systems::OrganizationSystem::findOrganization(
+        data_, organizationId);
+    if (organization == nullptr) {
+        message = "That organization does not exist.";
+        return false;
+    }
+    const auto* member = systems::OrganizationSystem::membership(
+        character(), organizationId);
+    if (member == nullptr) {
+        message = "You are not a member of " + organization->name + ".";
+        return false;
+    }
+    const auto* rank = systems::OrganizationSystem::findRank(*organization,
+        member->rankId);
+    if (rank == nullptr ||
+        std::find(rank->stockItemIds.begin(), rank->stockItemIds.end(), itemId) ==
+            rank->stockItemIds.end()) {
+        message = "That item is not available at your rank.";
+        return false;
+    }
+    const auto itemIt = items_.items().find(itemId);
+    if (itemIt == items_.items().end()) {
+        message = "That rank-shop item is not configured.";
+        return false;
+    }
+    const double discount = std::clamp(rank->shopDiscount, 0.0, 0.75);
+    const int price = std::max(1, static_cast<int>(std::ceil(
+        itemIt->second.value * 1.5 * (1.0 - discount))));
+    if (!core::pay(character(), {price, core::Currency::Gold})) {
+        message = "You cannot afford " + itemIt->second.name + " (" +
+            std::to_string(price) + " gold).";
+        return false;
+    }
+    if (!character().inventory.add(itemIt->second, 1)) {
+        core::credit(character(), {price, core::Currency::Gold});
+        message = "You have no room for " + itemIt->second.name + ".";
+        return false;
+    }
+    message = "You buy " + itemIt->second.name + " from the " +
+        organization->name + " rank shop for " + std::to_string(price) + " gold.";
+    recordEvent(core::DomainEventType::Item, message);
+    return true;
+}
+
+
 std::string GameSession::npcSocialSummary(const core::Npc& npc) const {
     std::string text;
     const auto& relationships = npc.character.society.relationships;

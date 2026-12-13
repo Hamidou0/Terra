@@ -1956,8 +1956,22 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message);
             return result;
         }
+        case core::CommandType::BuyOrganizationStock: {
+            result.success = buyOrganizationStock(command.targetId, command.actorId,
+                result.message);
+            return result;
+        }
         case core::CommandType::ShareMeal: {
             result.success = shareMealWithNpc(command.targetId, result.message);
+            return result;
+        }
+        case core::CommandType::FamilyDinner: {
+            result.success = familyDinner(result.message);
+            return result;
+        }
+        case core::CommandType::LendCoin: {
+            result.success = lendCoinToNpc(command.targetId,
+                static_cast<int>(std::lround(command.amount)), result.message);
             return result;
         }
         case core::CommandType::ListenRumors: {

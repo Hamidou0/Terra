@@ -552,3 +552,14 @@ TAVERN AND SPARRING
 PERSISTENCE AND VERIFICATION
 - Save v43 persists relationship affinity/familiarity, NPC social/courtship fields, organization membership task/trial/stipend/heat state, organization project/influence/role state, and tavern rumor boards. Older saves migrate with defaults.
 - Verification: 5,550 domain checks, ctest 1/1, and `TERRA_UI_SMOKE=1` exit 0.
+
+FOLLOW-UP UPDATE (2026-12-13, save schema v43)
+==============================================
+Combat feedback, rank shops, family life, and world-life follow-through.
+
+- `CombatResult` now exposes the actual anatomy node, target multiplier, critical/miss/block/redirected flags, pre-armor damage, and absorbed damage. Combat math is unchanged.
+- Sparring renders floating damage/soul/miss/block/critical text and short card flashes from that metadata.
+- Organization rank shops sell current-rank stock with the rank shop discount; training discounts remain applied at training start. Family dinners and coin-lending add home-life and debtor ties.
+- The weekly society pass can poach low-loyalty NPC members through hostile rival organizations and lets neglected members leave.
+- Organization task tabs filter to the rotating posted board while keeping promotion-trial tasks visible. Wilds inspectors expose habitat- and ambient-appropriate hunt actions.
+- Verification: 5,555 domain checks, ctest 1/1, UI smoke exit 0.

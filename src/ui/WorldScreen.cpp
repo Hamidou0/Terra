@@ -1562,6 +1562,13 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                     command.amount = 8.0;
                     session.setStatus(session.execute(command).message);
                 }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Family dinner (2h)")) {
+                    core::Command command;
+                    command.type = core::CommandType::FamilyDinner;
+                    command.targetId = propertyId;
+                    session.setStatus(session.execute(command).message);
+                }
                 if (property->garden) {
                     ImGui::SameLine();
                     if (ImGui::SmallButton("Tend garden")) {
@@ -2344,6 +2351,14 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
         giftPickerOpen_ = true;
         // Close the detail so the gift modal is not stacked inside it.
         npcDetailOpen_ = false;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Lend 10g")) {
+        core::Command command;
+        command.type = core::CommandType::LendCoin;
+        command.targetId = npcId;
+        command.amount = 10.0;
+        session.setStatus(session.execute(command).message);
     }
     ImGui::SameLine();
     if (ImGui::Button("Read mood")) {
@@ -4082,8 +4097,23 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
                     ImGui::EndTabItem();
                 }
                 if (ImGui::BeginTabItem("Tasks")) {
-                    if (organization.tasks.empty()) {
-                        ImGui::TextDisabled("No tasks are offered.");
+                    const auto postingsIt = state.organizationTaskPostings.find(
+                        organization.id);
+                    std::vector<const registry::OrganizationTaskDefinition*> visibleTasks;
+                    for (const auto& task : organization.tasks) {
+                        const bool posted = postingsIt == state.organizationTaskPostings.end() ||
+                            postingsIt->second.empty() ||
+                            std::find(postingsIt->second.begin(), postingsIt->second.end(),
+                                task.id) != postingsIt->second.end();
+                        const bool trial = task.promotionOnly || (isMember &&
+                            std::find(membership->promotionTaskIds.begin(),
+                                membership->promotionTaskIds.end(), task.id) !=
+                                membership->promotionTaskIds.end());
+                        if (posted || trial) visibleTasks.push_back(&task);
+                    }
+                    if (visibleTasks.empty()) {
+                        ImGui::TextDisabled(
+                            "No tasks are posted for your rank today. Check back after the board rotates.");
                     } else if (ImGui::BeginTable("##org-tasks", 6,
                             ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
                                 ImGuiTableFlags_SizingStretchProp)) {
@@ -4094,7 +4124,8 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
                         ImGui::TableSetupColumn("Contrib", ImGuiTableColumnFlags_WidthFixed, 64.0f);
                         ImGui::TableSetupColumn("##start", ImGuiTableColumnFlags_WidthFixed, 80.0f);
                         ImGui::TableHeadersRow();
-                        for (const auto& task : organization.tasks) {
+                        for (const auto* taskPtr : visibleTasks) {
+                            const auto& task = *taskPtr;
                             ImGui::TableNextRow();
                             ImGui::TableNextColumn();
                             ImGui::TextUnformatted(task.name.c_str());
@@ -4162,14 +4193,28 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
                             rank.dailyStipend, rank.shopDiscount * 100.0,
                             rank.trainingDiscount * 100.0);
                         if (!rank.stockItemIds.empty()) {
-                            std::string stock;
+                            const bool isCurrentRank = isMember &&
+                                membership->rankId == rank.id;
                             for (const auto& itemId : rank.stockItemIds) {
-                                if (!stock.empty()) stock += ", ";
                                 const auto itemIt = session.items().items().find(itemId);
-                                stock += itemIt == session.items().items().end()
+                                const std::string itemName = itemIt == session.items().items().end()
                                     ? itemId : itemIt->second.name;
+                                const int price = itemIt == session.items().items().end()
+                                    ? 0 : std::max(1, static_cast<int>(std::ceil(
+                                        itemIt->second.value * 1.5 *
+                                        (1.0 - std::clamp(rank.shopDiscount, 0.0, 0.75)))));
+                                ImGui::TextDisabled("- %s (%d gold)", itemName.c_str(), price);
+                                ImGui::SameLine();
+                                ImGui::BeginDisabled(!isCurrentRank);
+                                if (ImGui::SmallButton(("Buy##" + itemId).c_str())) {
+                                    core::Command command;
+                                    command.type = core::CommandType::BuyOrganizationStock;
+                                    command.targetId = organization.id;
+                                    command.actorId = itemId;
+                                    session.setStatus(session.execute(command).message);
+                                }
+                                ImGui::EndDisabled();
                             }
-                            ImGui::TextDisabled("Rank stock: %s", stock.c_str());
                         }
                     }
                     ImGui::EndTabItem();

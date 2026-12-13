@@ -1,4 +1,4 @@
-# TERRA - DYNAMIC CRAFTING UNIT TEST PLAN
+﻿# TERRA - DYNAMIC CRAFTING UNIT TEST PLAN
 
 ## 1. Purpose and scope
 
@@ -8,7 +8,7 @@ crafting, knowledge, and persistence implementation described in
 already implemented.
 
 Current repository status (2026-12-13, save schema v43): the Windows debug
-build succeeds, `ctest --test-dir build -C Debug` passes 1/1 with 5,550
+build succeeds, `ctest --test-dir build -C Debug` passes 1/1 with 5,555
 deterministic domain checks, and `TERRA_UI_SMOKE=1` exits 0. The crafting plan
 below remains the reference for crafting-specific coverage; later changelog
 and `SESSION_CHANGES.md` entries add farming, employment, wilds, atlas, loot,

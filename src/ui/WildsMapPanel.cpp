@@ -335,6 +335,34 @@ void WildsMapPanel::drawInspector(app::GameSession& session,
     if (!anyProp) ImGui::TextDisabled("Nothing to gather here.");
     ImGui::Separator();
 
+    ImGui::TextColored(tokens::Success, "Hunt");
+    bool anyHunt = false;
+    for (const auto& animal : session.data().animals()) {
+        if (std::find(animal.habitats.begin(), animal.habitats.end(),
+                location.kind) == animal.habitats.end())
+            continue;
+        if (location.ambientQi + 1.0e-9 < animal.minAmbient) continue;
+        anyHunt = true;
+        ImGui::PushID(("hunt-" + animal.id).c_str());
+        ImGui::Text("%s", animal.name.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s | %d%% signs", animal.kind.c_str(),
+            static_cast<int>(std::lround(animal.huntChance * 100.0)));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(session.state().activity.active);
+        if (ImGui::SmallButton("Hunt 2h")) {
+            core::Command command;
+            command.type = core::CommandType::LookForTarget;
+            command.targetId = animal.id;
+            command.locationId = location.id;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+    if (!anyHunt) ImGui::TextDisabled("No huntable sign in this terrain.");
+    ImGui::Separator();
+
     ImGui::TextColored(tokens::Success, "Work here");
     bool anyWork = false;
     for (const auto& activityId : location.activities) {

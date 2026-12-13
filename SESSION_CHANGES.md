@@ -1621,3 +1621,14 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Sparring layout is compact: thin physical/soul bars, one-line resource/armor summaries, collapsible anatomy grids, and a bordered scrollable combat log. Actions remain visible on smaller windows.
 - Tests cover open vs invitation-only application, task cooldowns, promotion trials, stipends, project completion, v43 save/load, affinity transitions, socializing, courtship, tavern rumors, and shared meals.
 - Current verification: 5,550 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 200. Combat feedback, rank shops, family life, and world-life follow-through
+
+- Extended `CombatResult` with actual anatomy node, target multiplier, critical/miss/block/evade/redirected flags, pre-armor damage, and absorbed damage. Combat math is unchanged; the metadata feeds the UI and tests.
+- Sparring now draws floating damage, soul damage, MISS/BLOCK/GLANCING, and CRITICAL text over fighter cards, with short card flashes. The feedback layer is UI-only and resets with the bout.
+- Added organization rank-shop purchases: current-rank stock can be bought with the rank's shop discount. Training costs already apply the rank training discount.
+- Added family dinners at owned homes (spouse/children in town, once per day, mental-fatigue recovery and tie gains) and a coin-lending action that creates debtor relationship links.
+- Added organization poaching/expulsion to the weekly society pass: hostile rivals can pull low-loyalty members, and neglected members can leave.
+- Organization task tabs now filter to the rotating posted board plus promotion trial tasks.
+- Wilds inspectors now list habitat- and ambient-appropriate hunt targets and expose the existing LookForTarget action directly.
+- Tests cover combat feedback metadata, family dinner, lending, and the existing organization/social flows. Current verification: 5,555 domain checks, ctest 1/1, UI smoke exit 0.

@@ -477,9 +477,28 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
         << " | applied " << damage.physicalApplied << " phys / " << damage.soulApplied
         << " soul | durability -" << damage.armorDurabilityLost
         << (damage.armorSlots.empty() ? "" : " (" + damage.armorSlots + ")");
-    return {message, damage.physicalApplied, damage.soulApplied,
-            !defender.alive, false, damage.physicalApplied > 0.0 || damage.soulApplied > 0.0,
-            true, false, detail.str()};
+    core::CombatResult result;
+    result.message = message;
+    result.physicalDamage = damage.physicalApplied;
+    result.soulDamage = damage.soulApplied;
+    result.combatEnded = !defender.alive;
+    result.playerEscaped = false;
+    result.succeeded = damage.physicalApplied > 0.0 || damage.soulApplied > 0.0;
+    result.attackConnected = true;
+    result.defenseApplied = false;
+    result.detail = detail.str();
+    result.anatomyNode = actualTarget;
+    result.targetMultiplier = damage.targetMultiplier;
+    result.critical = defender.anatomyCritical.contains(actualTarget) &&
+        defender.anatomyCritical.at(actualTarget);
+    result.missed = !result.succeeded && defender.alive;
+    result.blocked = !result.succeeded && defender.alive;
+    result.redirected = redirected;
+    result.physicalBeforeArmor = damage.physicalBeforeArmor;
+    result.soulBeforeArmor = damage.soulBeforeArmor;
+    result.physicalAbsorbed = damage.physicalAbsorbed;
+    result.soulAbsorbed = damage.soulAbsorbed;
+    return result;
 }
 
 bool CombatEngine::canCatchFleeing(const terra::core::Combatant& runner,
@@ -513,7 +532,23 @@ terra::core::CombatResult CombatEngine::resolveFleeCatch(terra::core::Combatant&
         ? "Caught: guaranteed critical hit; the fight resumes with a new round."
         : runner.name + " is defeated while fleeing.";
     appendTargetFallback(message, damage, "torso");
-    return {message, damage.physicalApplied, damage.soulApplied, !runner.alive, false};
+    core::CombatResult result;
+    result.message = message;
+    result.physicalDamage = damage.physicalApplied;
+    result.soulDamage = damage.soulApplied;
+    result.combatEnded = !runner.alive;
+    result.playerEscaped = false;
+    result.succeeded = true;
+    result.attackConnected = damage.physicalApplied > 0.0 || damage.soulApplied > 0.0;
+    result.defenseApplied = false;
+    result.anatomyNode = "torso";
+    result.targetMultiplier = damage.targetMultiplier;
+    result.critical = true;
+    result.physicalBeforeArmor = damage.physicalBeforeArmor;
+    result.soulBeforeArmor = damage.soulBeforeArmor;
+    result.physicalAbsorbed = damage.physicalAbsorbed;
+    result.soulAbsorbed = damage.soulAbsorbed;
+    return result;
 }
 
 terra::core::CombatResult CombatEngine::useOffensiveSkill(terra::core::Combatant& attacker,
@@ -625,8 +660,28 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
         << " | applied " << damage.physicalApplied << " / " << damage.soulApplied
         << " | durability -" << damage.armorDurabilityLost
         << (damage.armorSlots.empty() ? "" : " (" + damage.armorSlots + ")");
-    return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false,
-            damage.physicalApplied > 0.0 || damage.soulApplied > 0.0, true, true, detail.str()};
+    core::CombatResult result;
+    result.message = message;
+    result.physicalDamage = damage.physicalApplied;
+    result.soulDamage = damage.soulApplied;
+    result.combatEnded = !defender.alive;
+    result.playerEscaped = false;
+    result.succeeded = damage.physicalApplied > 0.0 || damage.soulApplied > 0.0;
+    result.attackConnected = true;
+    result.defenseApplied = true;
+    result.detail = detail.str();
+    result.anatomyNode = actualTarget;
+    result.targetMultiplier = damage.targetMultiplier;
+    result.critical = defender.anatomyCritical.contains(actualTarget) &&
+        defender.anatomyCritical.at(actualTarget);
+    result.missed = !result.succeeded && defender.alive;
+    result.blocked = !result.succeeded && defender.alive;
+    result.redirected = redirected;
+    result.physicalBeforeArmor = damage.physicalBeforeArmor;
+    result.soulBeforeArmor = damage.soulBeforeArmor;
+    result.physicalAbsorbed = damage.physicalAbsorbed;
+    result.soulAbsorbed = damage.soulAbsorbed;
+    return result;
 }
 
 terra::core::CombatResult CombatEngine::useDefensiveSkill(terra::core::Combatant& defender,

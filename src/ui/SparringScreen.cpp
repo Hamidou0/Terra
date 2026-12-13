@@ -206,6 +206,9 @@ void SparringScreen::buildOpponentActions(app::GameSession& session) {
 }
 
 void SparringScreen::reset(app::GameSession& session) {
+    floatingTexts_.clear();
+    flashPlayer_ = 0.0f;
+    flashOpponent_ = 0.0f;
     const auto& setup = session.sparringSetup();
     duelActive_ = setup.duel;
     duelFinished_ = false;
@@ -422,6 +425,7 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
 
     const auto finish = [&](core::CombatResult result) {
         recordRaw(attacker, result);
+        addCombatFeedback(result, &attacker == &player_);
         awardCombatXp(session, attacker, &attack, result.attackConnected);
         if (reaction) awardCombatXp(session, defender, reaction, result.defenseApplied);
         if (result.message.find("instead") != std::string::npos ||
@@ -519,6 +523,57 @@ void SparringScreen::awardStyleXp(app::GameSession& session) {
     }
 }
 
+void SparringScreen::addCombatFeedback(const core::CombatResult& result,
+                                       bool attackerIsPlayer) {
+    const int targetSide = attackerIsPlayer ? 1 : 0;
+    const double now = static_cast<double>(ImGui::GetTime());
+    if (result.physicalDamage > 0.5)
+        floatingTexts_.push_back({targetSide,
+            "-" + std::to_string(static_cast<int>(std::lround(result.physicalDamage))),
+            now, result.critical, false});
+    if (result.soulDamage > 0.5)
+        floatingTexts_.push_back({targetSide,
+            "-" + std::to_string(static_cast<int>(std::lround(result.soulDamage))) +
+                " soul", now + 0.04, result.critical, false});
+    if (result.physicalDamage + result.soulDamage <= 0.5) {
+        const std::string label = result.missed ? "MISS"
+            : result.blocked ? "BLOCK" : "GLANCING";
+        floatingTexts_.push_back({targetSide, label, now, false, result.missed});
+    }
+    if (result.critical)
+        floatingTexts_.push_back({targetSide, "CRITICAL", now + 0.10, true, false});
+    if (targetSide == 0) flashPlayer_ = 0.35f;
+    else flashOpponent_ = 0.35f;
+}
+
+void SparringScreen::drawCombatFeedback() {
+    const float delta = std::max(0.0f, ImGui::GetIO().DeltaTime);
+    flashPlayer_ = std::max(0.0f, flashPlayer_ - delta);
+    flashOpponent_ = std::max(0.0f, flashOpponent_ - delta);
+    if (floatingTexts_.empty()) return;
+    const double now = static_cast<double>(ImGui::GetTime());
+    const ImVec2 origin = ImGui::GetWindowPos();
+    const ImVec2 size = ImGui::GetWindowSize();
+    auto* draw = ImGui::GetWindowDrawList();
+    floatingTexts_.erase(std::remove_if(floatingTexts_.begin(), floatingTexts_.end(),
+        [now](const FloatingText& text) { return now - text.start > 1.1; }),
+        floatingTexts_.end());
+    for (const auto& text : floatingTexts_) {
+        const double age = std::max(0.0, now - text.start);
+        const float fade = static_cast<float>(std::clamp(1.0 - age / 1.1, 0.0, 1.0));
+        const float rise = static_cast<float>(age) * 26.0f;
+        const float shake = text.critical
+            ? std::sin(static_cast<float>(age) * 58.0f) * 5.0f : 0.0f;
+        const float x = origin.x + size.x * (text.side == 0 ? 0.24f : 0.76f) + shake;
+        const float y = origin.y + 120.0f - rise;
+        const ImVec4 color = text.critical ? tokens::Gold300
+            : text.miss ? tokens::Paper300 : tokens::Cinnabar;
+        const ImU32 packed = ImGui::GetColorU32(ImVec4(color.x, color.y, color.z, fade));
+        const ImVec2 textSize = ImGui::CalcTextSize(text.text.c_str());
+        draw->AddText(ImVec2(x - textSize.x * 0.5f, y), packed, text.text.c_str());
+    }
+}
+
 void SparringScreen::recordRaw(const core::Combatant& attacker, const core::CombatResult& result) {
     if (&attacker == &player_) {
         rawDealtPhysicalPlayer_ += result.physicalDamage;
@@ -588,6 +643,7 @@ void SparringScreen::resolveFleePrompt(app::GameSession& session, bool pursue) {
 
     const core::CombatResult result = session.combat().resolveFleeCatch(runner, pursuer);
     recordRaw(pursuer, result);
+    addCombatFeedback(result, &pursuer == &player_);
     if (result.playerEscaped) {
         if (runnerIndex == 0) {
             actionResultPlayer_ = "escaped the pursuit";
@@ -1028,7 +1084,8 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        ImGui::TextColored(tokens::Gold300, "%s", player_.name.c_str());
+        ImGui::TextColored(flashPlayer_ > 0.0f ? tokens::Cinnabar : tokens::Gold300,
+            "%s", player_.name.c_str());
         compactBar("Physical", player_.physicalHp, player_.maximumPhysicalHp, tokens::Cinnabar);
         compactBar("Soul", player_.soulHp, player_.maximumSoulHp, tokens::Gold500);
         ImGui::TextDisabled("Stamina %.0f | Qi %.1f | Momentum %.1f",
@@ -1067,7 +1124,8 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             ImGui::TreePop();
         }
         ImGui::TableNextColumn();
-        ImGui::TextColored(tokens::Cinnabar, "%s", opponent_.name.c_str());
+        ImGui::TextColored(flashOpponent_ > 0.0f ? tokens::Gold300 : tokens::Cinnabar,
+            "%s", opponent_.name.c_str());
         if (perception.seeEnemyHp) {
             compactBar("Physical", opponent_.physicalHp,
                 opponent_.maximumPhysicalHp, tokens::Cinnabar);
@@ -1122,6 +1180,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
         ImGui::EndTable();
     }
+    drawCombatFeedback();
     ImGui::TextDisabled("Insight %d | Divine Sense %d%s", perception.insight, perception.divineSense,
         perception.outclassed ? " | opponent obscured by a vast power gap" : "");
     if (session.state().showIntentHints && active_ && phase_ == Phase::Phase1) {

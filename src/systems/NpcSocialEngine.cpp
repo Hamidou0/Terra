@@ -150,9 +150,20 @@ NpcSocialEngine::Result NpcSocialEngine::socialize(core::GameState& state,
     else if (before + delta <= -25.0) stateHint = "rival";
     else if (before + delta >= 55.0) stateHint = "friend";
 
-    const std::string description = first.character.name + " and " +
-        second.character.name + (delta < 0.0 ? " argue" : " share time") +
-        (venue.empty() ? " in town." : " together.");
+    const bool caring = !second.character.injuries.empty() ||
+        !second.character.ailments.empty();
+    const bool grieving = second.character.needs.mentalFatigue >= 70.0;
+    const bool teaching = !first.mentorId.empty() &&
+        first.mentorId == second.persistentId;
+    const std::string action = caring ? "tends " + second.character.name + "'s wounds"
+        : grieving ? "consoles " + second.character.name
+        : teaching ? "studies under " + second.character.name
+        : delta < 0.0 ? "argues with " + second.character.name
+        : "shares time with " + second.character.name;
+    if (caring) delta += 2.0;
+    if (grieving) delta += 1.0;
+    const std::string description = first.character.name + " " + action +
+        (venue.empty() ? " in town." : ".");
     SocietyEngine::adjustRelationship(first.character.society, second.persistentId,
         delta, 3.5, day, description, stateHint);
     SocietyEngine::adjustRelationship(second.character.society, first.persistentId,
