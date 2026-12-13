@@ -476,6 +476,46 @@ int OrganizationSystem::advanceWeek(core::GameState& state,
         }
     }
     (void)balance;
+    // Slow diplomacy pulse: allied organizations announce joint ventures;
+    // hostile ones trade accusations and jostle for influence.
+    if (day % 28 == 0) {
+        for (std::size_t i = 0; i < data.organizations().size(); ++i) {
+            for (std::size_t j = i + 1; j < data.organizations().size(); ++j) {
+                const auto& first = data.organizations()[i];
+                const auto& second = data.organizations()[j];
+                const int relation = state.organizationRelations[first.id][second.id];
+                if (relation >= 40) {
+                    state.organizationWorld[first.id].publicStanding =
+                        std::clamp(state.organizationWorld[first.id].publicStanding + 2.0,
+                            0.0, 100.0);
+                    state.organizationWorld[second.id].publicStanding =
+                        std::clamp(state.organizationWorld[second.id].publicStanding + 2.0,
+                            0.0, 100.0);
+                    state.chronicle.push_back({day,
+                        static_cast<int>(std::floor(state.hoursIntoDay)),
+                        first.headquartersTownId, "society",
+                        first.name + " and " + second.name +
+                            " announce a joint venture.", 1});
+                    ++events;
+                } else if (relation <= -40) {
+                    auto& firstInfluence =
+                        state.organizationWorld[first.id].influenceByTown[
+                            first.headquartersTownId];
+                    auto& secondInfluence =
+                        state.organizationWorld[second.id].influenceByTown[
+                            second.headquartersTownId];
+                    firstInfluence = std::clamp(firstInfluence - 1.0, 0.0, 100.0);
+                    secondInfluence = std::clamp(secondInfluence - 1.0, 0.0, 100.0);
+                    state.chronicle.push_back({day,
+                        static_cast<int>(std::floor(state.hoursIntoDay)),
+                        first.headquartersTownId, "society",
+                        first.name + " and " + second.name +
+                            " trade accusations over influence.", 1});
+                    ++events;
+                }
+            }
+        }
+    }
     return events;
 }
 

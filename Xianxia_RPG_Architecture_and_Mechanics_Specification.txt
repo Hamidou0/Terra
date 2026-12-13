@@ -583,3 +583,11 @@ Public bouts and letter enclosures.
 - Weekly public exhibition bouts between capable NPCs are resolved from strength/speed/realm and a seeded roll. The winner gains local fame, both sides carry a rival/respect tie, and the chronicle records the result.
 - Favor/business letters from close correspondents (30+ favor) can enclose a small gift. The Letters panel shows the enclosure and supports a one-time Take enclosure action; attachments persist in the save.
 - Verification: 5,565 domain checks, ctest 1/1, UI smoke exit 0.
+
+FOURTH FOLLOW-UP UPDATE (2026-12-13, save schema v43)
+=====================================================
+Diplomacy pulse and wilds danger.
+
+- Every 28 days, allied organizations announce joint ventures and gain public standing; hostile organizations trade accusations and reduce each other's home-town influence.
+- Wilds inspectors surface bandit/beast danger warnings from the current town pulse.
+- Verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.

@@ -1,7 +1,7 @@
 ﻿# Terra — Latest Change Log
 
 _Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,565 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,566 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
 ## Organization progression and social web
 
@@ -26,6 +26,7 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,565 d
 - Sparring shows the last-hit anatomy node for a short window, in addition to floating damage/critical text and card flashes.
 - Weekly public exhibition bouts between capable NPCs now appear in the chronicle and leave rivalry/respect ties.
 - Close correspondents can enclose a small gift in favor/business letters; the Letters panel exposes a Take enclosure action.
+- Allied organizations now announce joint ventures and hostile ones trade influence accusations on a slow diplomacy pulse. Wilds inspectors show bandit/beast danger warnings from the town pulse.
 
 
 ## World scene host and maps
@@ -60,7 +61,7 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,565 d
 ## Verification
 
 - `cmake --build --preset windows-msvc-debug` — SUCCESS
-- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,565 checks)
+- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,566 checks)
 - `TERRA_UI_SMOKE=1` — all 10 screen passes, exit 0
 - Implementation commit `86b1d7d` on `origin/Isometric-Implementation-v1`.
 

@@ -1650,3 +1650,9 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Added weekly public exhibition bouts between capable NPCs in the current town. The winner gains a little fame, both sides form a rival/respect tie, and the bout enters the chronicle.
 - Extended letters with optional enclosures from close correspondents (favor/business topics at 30+ favor). The Letters panel shows the enclosed item and a Take enclosure action; enclosures are persisted and claimed once.
 - Tests cover the public bout pass and letter enclosure claim. Current verification: 5,565 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 203. Diplomacy pulse and wilds danger warnings
+
+- Every 28 days, allied organizations announce a joint venture and gain public standing; hostile organizations trade accusations and shave each other's home-town influence.
+- Wilds inspectors show bandit/beast danger warnings from the current town pulse.
+- Tests cover the allied joint-venture chronicle. Current verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.

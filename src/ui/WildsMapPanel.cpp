@@ -277,6 +277,17 @@ void WildsMapPanel::drawInspector(app::GameSession& session,
     ImGui::TextColored(tokens::Gold500, "%s", location.name.c_str());
     ImGui::TextDisabled("%s | ambient Qi %.2f", location.kind.c_str(),
         location.ambientQi);
+    if (const auto pulseIt = session.state().townPulse.find(
+            session.state().currentTownId);
+        pulseIt != session.state().townPulse.end()) {
+        const auto& pulse = pulseIt->second;
+        if (pulse.activeEventKind == "bandits")
+            ImGui::TextColored(tokens::Warning,
+                "Danger: bandit activity on the roads. Guard work pays more.");
+        else if (pulse.activeEventKind == "beast")
+            ImGui::TextColored(tokens::Warning,
+                "Danger: beast sightings nearby. Hunt signs are unreliable.");
+    }
     if (!location.elementalLean.empty()) {
         std::string lean;
         for (const auto& [elementId, weight] : location.elementalLean) {

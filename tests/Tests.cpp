@@ -11634,6 +11634,21 @@ int main() {
         check(projectWorld.project.outcome == "success",
             "organization project completes and applies its effect");
 
+        orgSession.state().organizationRelations["azure_cloud_sect"]
+            ["ember_forge_guild"] = 60;
+        orgSession.state().organizationRelations["ember_forge_guild"]
+            ["azure_cloud_sect"] = 60;
+        orgSession.state().world.day = 28;
+        terra::core::SeededRng diplomacyRng;
+        diplomacyRng.state = 999;
+        terra::systems::OrganizationSystem::advanceWeek(orgSession.state(), data,
+            fixture.balance, diplomacyRng);
+        bool jointVenture = false;
+        for (const auto& entry : orgSession.state().chronicle)
+            if (entry.text.find("joint venture") != std::string::npos)
+                jointVenture = true;
+        check(jointVenture, "allied organizations announce a joint venture");
+
         TempDir orgSave("terra_org_save");
         orgSession.setSavePath((orgSave.path / "org.json").string());
         std::string saveError;
