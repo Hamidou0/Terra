@@ -1656,3 +1656,10 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Every 28 days, allied organizations announce a joint venture and gain public standing; hostile organizations trade accusations and shave each other's home-town influence.
 - Wilds inspectors show bandit/beast danger warnings from the current town pulse.
 - Tests cover the allied joint-venture chronicle. Current verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 204. Interface layout fixes: conversation close, world dock, compact sparring
+
+- Conversation modal gets an always-visible top-right Close button plus a bottom Close button, and is sized to fit the viewport.
+- The World scene renders inside a scrolling body that reserves space for the bottom dock, so dock buttons stay visible. The town map footer reserves enough height for its hint lines, separator, selection line, action row, and door status.
+- Sparring now sizes its split workspace to the remaining window height, scrolls the action list and log internally, pins the Resolve exchange button for Phase 1, and inlines HP/soul bars. A page-level scroll fallback handles very short windows and large text scales.
+- Verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.

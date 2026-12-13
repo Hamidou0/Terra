@@ -591,3 +591,12 @@ Diplomacy pulse and wilds danger.
 - Every 28 days, allied organizations announce joint ventures and gain public standing; hostile organizations trade accusations and reduce each other's home-town influence.
 - Wilds inspectors surface bandit/beast danger warnings from the current town pulse.
 - Verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.
+
+FIFTH FOLLOW-UP UPDATE (2026-12-13, save schema v43)
+====================================================
+Interface layout fixes.
+
+- The Conversation modal is viewport-sized and exposes a top-right Close button and a bottom Close button.
+- The World scene body scrolls within a region that reserves room for the pinned bottom dock. Town-map footer height now accounts for the action row and door-status line so Walk to door / Enter cannot clip.
+- Sparring sizes its workspace to the available height, gives the action panel and log independent scrollbars, pins the Phase 1 Resolve exchange button, inlines HP/soul bars, and falls back to page scrolling on short windows.
+- Verification: 5,566 domain checks, ctest 1/1, UI smoke exit 0.

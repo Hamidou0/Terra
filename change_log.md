@@ -1,6 +1,6 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring)_
+_Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring, layout fixes)_
 _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,566 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
 ## Organization progression and social web
@@ -27,6 +27,13 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,566 d
 - Weekly public exhibition bouts between capable NPCs now appear in the chronicle and leave rivalry/respect ties.
 - Close correspondents can enclose a small gift in favor/business letters; the Letters panel exposes a Take enclosure action.
 - Allied organizations now announce joint ventures and hostile ones trade influence accusations on a slow diplomacy pulse. Wilds inspectors show bandit/beast danger warnings from the town pulse.
+
+
+## Interface layout fixes
+
+- The Conversation modal is sized to the viewport and has an always-visible Close button at the top right and along the bottom, with a reminder that Escape also closes it.
+- The World scene body now scrolls inside a region that reserves room for the bottom dock, so the Civic/Journal/Organizations/Society/Events/Directory/Loot/Routes buttons stay on screen. The town map footer (Walk to door, Enter, door status) reserves its full height so its last line cannot clip.
+- Sparring sizes the combat workspace to the remaining window height, gives the action panel and combat log their own scrollbars, pins the Resolve exchange button, and draws physical/soul bars inline on one row each to shorten the fighter cards. Large text scales fall back to page scrolling instead of hiding actions.
 
 
 ## World scene host and maps

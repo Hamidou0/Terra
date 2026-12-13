@@ -12,6 +12,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <sstream>
 
 namespace terra::ui {
@@ -1056,6 +1057,11 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         return;
     }
 
+    // Everything below scrolls on very short windows so the actions and log can
+    // always be reached, even with large text scales.
+    ImGui::BeginChild("##sparring-page", ImVec2(0.0f, 0.0f),
+        ImGuiChildFlags_None, ImGuiWindowFlags_None);
+
 
     const auto perception = session.perception().evaluate(session.character(),
         player_.powerRating, opponent_);
@@ -1063,10 +1069,17 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                                const ImVec4& color) {
         const float fraction = maximum > 0.0
             ? static_cast<float>(std::clamp(current / maximum, 0.0, 1.0)) : 0.0f;
-        ImGui::TextDisabled("%s %.0f / %.0f", label, current, maximum);
+        char values[48];
+        std::snprintf(values, sizeof(values), "%.0f/%.0f", current, maximum);
+        const float valueWidth = ImGui::CalcTextSize(values).x;
+        ImGui::TextDisabled("%s", label);
+        ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_PlotHistogram, color);
-        ImGui::ProgressBar(fraction, ImVec2(-1.0f, 6.0f), "");
+        ImGui::ProgressBar(fraction,
+            ImVec2(-(valueWidth + ImGui::GetStyle().ItemSpacing.x * 2.0f), 8.0f), "");
         ImGui::PopStyleColor();
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", values);
     };
     const auto drawInjured = [](const core::Combatant& fighter, bool hideFull) {
         std::string text;
@@ -1229,14 +1242,21 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         {player_.name.c_str(), player_.speed, player_.momentum},
         {opponent_.name.c_str(), opponent_.speed, opponent_.momentum});
 
-    const float arenaHeight = std::max(320.0f, ImGui::GetContentRegionAvail().y - 2.0f);
-    beginSplitPane(combatSplit_, arenaHeight, 480.0f, 320.0f);
+    // Let the combat workspace take exactly the space that is left, so action
+    // buttons never spill past the window. Both panes scroll internally.
+    const float remaining = ImGui::GetContentRegionAvail().y;
+    const float arenaHeight = std::max(140.0f, remaining - 2.0f);
+    beginSplitPane(combatSplit_, arenaHeight, 460.0f, 300.0f);
     beginSplitPaneFirst(combatSplit_, "sparring-actions");
-    sectionHeader("Actions");
-    ImGui::Text("Round %d - %s", round_, phaseLabel);
+    ImGui::TextColored(tokens::Gold500, "Actions");
+    ImGui::SameLine();
+    ImGui::TextDisabled("| Round %d | %s", round_, phaseLabel);
 
+    const float pinHeight = ImGui::GetFrameHeightWithSpacing() +
+        ImGui::GetStyle().ItemSpacing.y * 2.0f;
+    ImGui::BeginChild("##sparring-action-scroll", ImVec2(0.0f, -pinHeight),
+        ImGuiChildFlags_None, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     if (phase_ == Phase::Phase1) {
-        ImGui::Text("Choose your Phase 1 intent and techniques");
         const char* intents[] = {"Attack", "Defend", "Flee"};
         int intentIndex = intent_ == Intent::Attack ? 0 : intent_ == Intent::Defend ? 1 : 2;
         ImGui::SetNextItemWidth(150.0f);
@@ -1356,17 +1376,21 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                                 "takes a critical hit and the fight resumes with a new round.");
         }
 
-        if (ImGui::Button("Resolve exchange", ImVec2(180.0f, 0.0f))) resolvePhase1(session);
     } else if (phase_ == Phase::Phase2) {
         drawPhase2Panel(session);
     } else {
         drawFleePanel(session);
     }
+    ImGui::EndChild();
 
+    if (phase_ == Phase::Phase1 &&
+        ImGui::Button("Resolve exchange", ImVec2(180.0f, 0.0f)))
+        resolvePhase1(session);
 
     endSplitPaneFirst();
     splitPaneDivider(combatSplit_, "##sparring-splitter");
-    beginSplitPaneSecond(combatSplit_, "sparring-log-live");
+    beginSplitPaneSecond(combatSplit_, "sparring-log-live",
+        ImGuiWindowFlags_AlwaysVerticalScrollbar);
     {
         CombatForecast forecast;
         forecast.leftName = player_.name.c_str();
@@ -1392,7 +1416,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
     sectionHeader("Combat log");
     ImGui::TextDisabled("(action result | player damage | opponent damage; cleared every two rounds)");
-    const float logHeight = std::max(120.0f, ImGui::GetContentRegionAvail().y - 8.0f);
+    const float logHeight = std::max(60.0f, ImGui::GetContentRegionAvail().y - 8.0f);
     ImGui::BeginChild("##sparring-log-scroll", ImVec2(0.0f, logHeight),
         ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     for (const auto& line : log_) {
@@ -1406,6 +1430,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
     ImGui::EndChild();
     endSplitPaneSecond();
+    ImGui::EndChild();
     ImGui::End();
 }
 

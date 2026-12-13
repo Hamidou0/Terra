@@ -221,8 +221,12 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     }
 
     const ImVec2 available = ImGui::GetContentRegionAvail();
-    // Footer: two hint/legend lines plus the selected-building actions.
-    const float footerHeight = ImGui::GetTextLineHeightWithSpacing() * 5.5f + 8.0f;
+    // Footer: two hint lines, a separator, the selected-building line, the
+    // action row, and the door status line. The action row is frame-height
+    // tall, so estimate with that instead of plain text spacing.
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float footerHeight = ImGui::GetTextLineHeightWithSpacing() * 5.0f +
+        ImGui::GetFrameHeightWithSpacing() + style.ItemSpacing.y * 2.0f + 12.0f;
     const ImVec2 canvasSize(std::max(80.0f, available.x),
         std::max(100.0f, available.y - footerHeight));
 

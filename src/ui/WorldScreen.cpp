@@ -216,9 +216,18 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
 
     drawHud(session, screen);
     drawSceneToolbar(session);
+    // Keep the dock pinned to the bottom of the window. The scene body scrolls
+    // inside its own child so tall panels (town map, wilds, interiors) can never
+    // push the dock or the selected-building actions off-screen.
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float dockHeight = ImGui::GetFrameHeightWithSpacing() +
+        style.ItemSpacing.y * 2.0f + 2.0f;
+    ImGui::BeginChild("##world-scene-body", ImVec2(0.0f, -dockHeight),
+        ImGuiChildFlags_None, ImGuiWindowFlags_None);
     drawScene(session, screen);
     ImGui::Separator();
     drawActiveActivity(session);
+    ImGui::EndChild();
     drawDock(session);
     drawLedger(session);
     drawRoutes(session);
@@ -340,8 +349,10 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
 
 void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
     const ImVec2 available = ImGui::GetContentRegionAvail();
-    const float footer = 92.0f * uiScale();
-    const float height = std::max(240.0f, available.y - footer);
+    const float footer = session.state().activity.active
+        ? ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2.0f + 4.0f
+        : 0.0f;
+    const float height = std::max(180.0f, available.y - footer);
     switch (scene_) {
     case WorldScene::Realm:
         realmMapPanel_.draw(session, available.x, height);
@@ -903,8 +914,12 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     ImGui::TextDisabled("| click a building to select it, or a street to walk");
 
     const ImVec2 available = ImGui::GetContentRegionAvail();
-    const float height = std::max(120.0f,
-        available.y - ImGui::GetTextLineHeightWithSpacing() - 10.0f);
+    const float trailing = ImGui::GetFrameHeightWithSpacing() +
+        ImGui::GetTextLineHeightWithSpacing() +
+        (session.state().activity.active
+            ? ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2.0f + 4.0f
+            : 0.0f) + 10.0f;
+    const float height = std::max(140.0f, available.y - trailing);
     const float listWidth = std::max(190.0f, available.x * 0.24f);
     const float detailWidth = std::max(320.0f, available.x * 0.46f);
 
@@ -2311,7 +2326,10 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
         npcDetailOpen_ = false;
         return;
     }
-    if (!beginModal("Conversation##npc-detail", npcDetailOpen_, ImVec2(860.0f, 640.0f)))
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const ImVec2 modalSize(std::min(860.0f, viewport->WorkSize.x - 48.0f),
+        std::min(640.0f, viewport->WorkSize.y - 72.0f));
+    if (!beginModal("Conversation##npc-detail", npcDetailOpen_, modalSize))
         return;
     const std::string npcId = npc->persistentId;
     const int favor = [&session, &npcId] {
@@ -2323,6 +2341,13 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
     ImGui::SameLine();
     ImGui::TextDisabled("- %s | %s | %s", npc->occupation.c_str(),
         session.npcPresence(*npc).c_str(), session.npcMood(*npc).c_str());
+    {
+        const float closeWidth = ImGui::CalcTextSize("Close").x +
+            ImGui::GetStyle().FramePadding.x * 2.0f;
+        ImGui::SameLine(ImGui::GetWindowWidth() - closeWidth -
+            ImGui::GetStyle().WindowPadding.x);
+        if (ImGui::Button("Close##npc-close-top")) npcDetailOpen_ = false;
+    }
     ImGui::TextDisabled("Drive: %s | Favor: %d (%s)", npc->drive.c_str(), favor,
         session.favorTierName(tier).c_str());
     ImGui::ProgressBar(std::clamp(static_cast<float>(favor) / 100.0f, 0.0f, 1.0f),
@@ -2529,6 +2554,10 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
         ImGui::TextDisabled("Say something to %s.", npc->character.name.c_str());
     for (const auto& line : conversationLog_) ImGui::TextWrapped("%s", line.c_str());
     ImGui::EndChild();
+    ImGui::Separator();
+    if (ImGui::Button("Close", ImVec2(140.0f, 0.0f))) npcDetailOpen_ = false;
+    ImGui::SameLine();
+    ImGui::TextDisabled("Press Escape to close.");
     endModal();
 }
 
