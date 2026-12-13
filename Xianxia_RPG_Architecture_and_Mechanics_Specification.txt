@@ -563,3 +563,15 @@ Combat feedback, rank shops, family life, and world-life follow-through.
 - The weekly society pass can poach low-loyalty NPC members through hostile rival organizations and lets neglected members leave.
 - Organization task tabs filter to the rotating posted board while keeping promotion-trial tasks visible. Wilds inspectors expose habitat- and ambient-appropriate hunt actions.
 - Verification: 5,555 domain checks, ctest 1/1, UI smoke exit 0.
+
+SECOND FOLLOW-UP UPDATE (2026-12-13, save schema v43)
+=====================================================
+Society view, mediation, tavern games, festival stalls, and combat polish.
+
+- The Ledger gains a Society tab for local courtships, feuds, mentorships, and organization projects/roles. NPCs answer a "Their ties" topic.
+- NPC requests can ask the player to mediate a feud; success improves both sides' relationship and records the event.
+- Invitation-only organizations send a written invitation once their contact's favor threshold is met.
+- Tavern tables offer dice and arm-wrestling games once per NPC/game/day. Festival stalls add riddle, strength, and dice booths.
+- Organization role holders contribute slightly more to weekly projects.
+- Sparring now shows the last-hit anatomy node alongside floating damage/critical text and card flashes.
+- Verification: 5,561 domain checks, ctest 1/1, UI smoke exit 0.

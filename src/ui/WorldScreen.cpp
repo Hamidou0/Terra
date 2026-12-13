@@ -387,6 +387,8 @@ void WorldScreen::drawDock(app::GameSession& session) {
     ImGui::SameLine();
     if (ImGui::Button("Organizations")) openLedger(2);
     ImGui::SameLine();
+    if (ImGui::Button("Society")) openLedger(5);
+    ImGui::SameLine();
     const std::string events = session.unreadWorldEvents() > 0
         ? "Events (" + std::to_string(session.unreadWorldEvents()) + ")"
         : "Events";
@@ -441,6 +443,11 @@ void WorldScreen::drawLedger(app::GameSession& session) {
         if (ImGui::BeginTabItem("Directory", nullptr,
                 focus && ledgerTab_ == 4 ? ImGuiTabItemFlags_SetSelected : 0)) {
             drawDirectory(session);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Society", nullptr,
+                focus && ledgerTab_ == 5 ? ImGuiTabItemFlags_SetSelected : 0)) {
+            drawSocietyTab(session);
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
@@ -1206,16 +1213,16 @@ void WorldScreen::drawTavernLife(app::GameSession& session,
     }
     ImGui::EndDisabled();
 
-    sectionHeading("Share a meal");
+    sectionHeading("Table and games");
     bool any = false;
     for (const auto& npc : state.world.npcs) {
         if (!npc.alive || npc.lifeStage == "child" ||
             npc.settlementId != town.id) continue;
-        if (npc.lastMealDay == state.world.day) continue;
         any = true;
         ImGui::PushID(npc.persistentId.c_str());
         ImGui::Text("%s", npc.character.name.c_str());
         ImGui::SameLine();
+        ImGui::BeginDisabled(npc.lastMealDay == state.world.day);
         if (ImGui::SmallButton("Share a meal")) {
             core::Command command;
             command.type = core::CommandType::ShareMeal;
@@ -1224,9 +1231,28 @@ void WorldScreen::drawTavernLife(app::GameSession& session,
             command.buildingId = building.id;
             session.setStatus(session.execute(command).message);
         }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Dice (5g)")) {
+            core::Command command;
+            command.type = core::CommandType::TavernGame;
+            command.targetId = npc.persistentId;
+            command.customName = "dice";
+            command.amount = 5.0;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Arm-wrestle (5g)")) {
+            core::Command command;
+            command.type = core::CommandType::TavernGame;
+            command.targetId = npc.persistentId;
+            command.customName = "arm";
+            command.amount = 5.0;
+            session.setStatus(session.execute(command).message);
+        }
         ImGui::PopID();
     }
-    if (!any) ImGui::TextDisabled("No one here is free to share a meal today.");
+    if (!any) ImGui::TextDisabled("No one here is free for a meal or a game today.");
 
     sectionHeading("Town crier");
     const auto digest = session.townDigest(town.id, 3);
@@ -1456,6 +1482,27 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             if (ImGui::Button("Join the festival contest (5 gold)")) {
                 core::Command command;
                 command.type = core::CommandType::JoinFestival;
+                session.setStatus(session.execute(command).message);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Riddle booth (3 gold)")) {
+                core::Command command;
+                command.type = core::CommandType::FestivalStall;
+                command.customName = "riddle";
+                session.setStatus(session.execute(command).message);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Strength game (3 gold)")) {
+                core::Command command;
+                command.type = core::CommandType::FestivalStall;
+                command.customName = "strength";
+                session.setStatus(session.execute(command).message);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Dice table (3 gold)")) {
+                core::Command command;
+                command.type = core::CommandType::FestivalStall;
+                command.customName = "dice";
                 session.setStatus(session.execute(command).message);
             }
         }
@@ -2189,6 +2236,7 @@ const char* topicLabel(const std::string& id) {
     if (id == "news") return "Town news";
     if (id == "directions") return "Directions";
     if (id == "person") return "About them";
+    if (id == "ties") return "Their ties";
     if (id == "about_you") return "About you";
     if (id == "upto") return "What are you doing?";
     if (id == "work") return "Work";
@@ -4312,6 +4360,85 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
     }
     endPanel();
 }
+void WorldScreen::drawSocietyTab(app::GameSession& session) {
+    beginPanel("world-society-panel", nullptr, ImVec2(0.0f, 0.0f), true);
+    const auto& state = session.state();
+    const auto& town = state.currentTownId;
+    const auto nameFor = [&session](const std::string& npcId) {
+        if (npcId == "player") return std::string("you");
+        const auto* npc = session.findNpc(npcId);
+        return npc ? npc->character.name : npcId;
+    };
+    ImGui::TextColored(tokens::Gold500, "%s", "Local society");
+    ImGui::TextWrapped("Courtships, feuds, mentorships, and the organizations shaping this town.");
+
+    sectionHeader("Courtship and marriage");
+    bool anyCourtship = false;
+    for (const auto& npc : state.world.npcs) {
+        if (!npc.alive || npc.settlementId != town) continue;
+        if (npc.spouseId.empty() && npc.courtshipTargetId.empty()) continue;
+        anyCourtship = true;
+        ImGui::BulletText("%s", npc.character.name.c_str());
+        ImGui::SameLine();
+        if (!npc.spouseId.empty())
+            ImGui::TextDisabled("married to %s", nameFor(npc.spouseId).c_str());
+        else
+            ImGui::TextDisabled("courting %s (%d/3)",
+                nameFor(npc.courtshipTargetId).c_str(), npc.npcCourtship);
+    }
+    if (!anyCourtship) ImGui::TextDisabled("No public courtships or marriages here.");
+
+    sectionHeader("Feuds and rivalries");
+    bool anyFeud = false;
+    for (const auto& npc : state.world.npcs) {
+        if (!npc.alive || npc.settlementId != town) continue;
+        for (const auto& relationship : npc.character.society.relationships) {
+            if (relationship.otherCharacterId == "player" ||
+                relationship.otherCharacterId < npc.persistentId) continue;
+            if (relationship.namedState != "rival" &&
+                relationship.namedState != "enemy") continue;
+            anyFeud = true;
+            ImGui::BulletText("%s vs %s: %s (%.0f)",
+                npc.character.name.c_str(), nameFor(relationship.otherCharacterId).c_str(),
+                relationship.namedState.c_str(), relationship.affinity);
+        }
+    }
+    if (!anyFeud) ImGui::TextDisabled("No open feuds are common knowledge.");
+
+    sectionHeader("Mentors and apprentices");
+    bool anyMentor = false;
+    for (const auto& npc : state.world.npcs) {
+        if (!npc.alive || npc.settlementId != town || npc.mentorId.empty()) continue;
+        anyMentor = true;
+        ImGui::BulletText("%s studies under %s", npc.character.name.c_str(),
+            nameFor(npc.mentorId).c_str());
+    }
+    if (!anyMentor) ImGui::TextDisabled("No formal apprenticeships are recorded.");
+
+    sectionHeader("Organization pulse");
+    bool anyOrg = false;
+    for (const auto& organization : session.data().organizations()) {
+        const auto worldIt = state.organizationWorld.find(organization.id);
+        if (worldIt == state.organizationWorld.end()) continue;
+        const auto& world = worldIt->second;
+        if (!world.project.projectId.empty()) {
+            anyOrg = true;
+            ImGui::BulletText("%s: %s (%.0f/%.0f)",
+                organization.name.c_str(), world.project.title.c_str(),
+                world.project.progress, world.project.target);
+        }
+        if (!organization.headquartersTownId.empty() &&
+            organization.headquartersTownId != town) continue;
+        for (const auto& [role, npcId] : world.roleHolders) {
+            anyOrg = true;
+            ImGui::TextDisabled("%s %s: %s", organization.name.c_str(),
+                role.c_str(), nameFor(npcId).c_str());
+        }
+    }
+    if (!anyOrg) ImGui::TextDisabled("No organizations have active business here.");
+    endPanel();
+}
+
 void WorldScreen::drawEventsTab(app::GameSession& session) {
     beginPanel("world-events-panel", nullptr, ImVec2(0.0f, 0.0f), true);
     const auto& events = session.events();

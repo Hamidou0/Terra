@@ -1632,3 +1632,15 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Organization task tabs now filter to the rotating posted board plus promotion trial tasks.
 - Wilds inspectors now list habitat- and ambient-appropriate hunt targets and expose the existing LookForTarget action directly.
 - Tests cover combat feedback metadata, family dinner, lending, and the existing organization/social flows. Current verification: 5,555 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 201. Society view, mediation, tavern games, and festival stalls
+
+- Added a Ledger Society tab covering local courtships/marriages, feuds/rivalries, mentorships, and active organization projects/roles.
+- Added a "Their ties" conversation topic that reports an NPC's strongest relationships and mentorship links.
+- Tavern tables now offer dice and arm-wrestling games, once per NPC/game/day, with small wagers, favor, and relationship changes.
+- Festival stalls add riddle, strength, and dice booths with a once-per-day 3-gold entry and a small gold/fame prize.
+- NPC requests can now be a mediation: helping an NPC make peace with a rival improves both sides' relationship and records the event.
+- Invitation-only organizations send a written invitation once their contact's favor meets the threshold.
+- Sparring shows the last-hit anatomy node for a short window and resets it with the bout.
+- Organization role holders now contribute slightly more to weekly projects.
+- Tests cover tavern games, festival stalls, mediation, and written invitations. Current verification: 5,561 domain checks, ctest 1/1, UI smoke exit 0.

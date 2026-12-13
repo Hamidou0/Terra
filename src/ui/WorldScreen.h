@@ -77,6 +77,7 @@ private:
                           const registry::TownBuildingDefinition& building, bool available);
     void drawTravelTab(app::GameSession& session);
     void drawOrganizationsTab(app::GameSession& session);
+    void drawSocietyTab(app::GameSession& session);
     void drawJournalTab(app::GameSession& session);
     void drawEventsTab(app::GameSession& session);
     void drawActiveActivity(app::GameSession& session);

@@ -309,6 +309,9 @@ public:
     bool shareMealWithNpc(const std::string& npcId, std::string& message);
     bool familyDinner(std::string& message);
     bool lendCoinToNpc(const std::string& npcId, int amount, std::string& message);
+    bool playTavernGame(const std::string& npcId, const std::string& game,
+                        int wager, std::string& message);
+    bool playFestivalStall(const std::string& kind, std::string& message);
     bool listenTavernRumors(bool buyRound, std::string& message);
     // Combat choice: an encounter pauses until the player picks manual or auto.
     const PendingBattle& pendingBattle() const { return pendingBattle_; }

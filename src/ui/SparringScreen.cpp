@@ -209,6 +209,8 @@ void SparringScreen::reset(app::GameSession& session) {
     floatingTexts_.clear();
     flashPlayer_ = 0.0f;
     flashOpponent_ = 0.0f;
+    lastHitNode_.clear();
+    lastHitTime_ = -10.0;
     const auto& setup = session.sparringSetup();
     duelActive_ = setup.duel;
     duelFinished_ = false;
@@ -542,6 +544,10 @@ void SparringScreen::addCombatFeedback(const core::CombatResult& result,
     }
     if (result.critical)
         floatingTexts_.push_back({targetSide, "CRITICAL", now + 0.10, true, false});
+    if (targetSide == 1 && !result.anatomyNode.empty()) {
+        lastHitNode_ = result.anatomyNode;
+        lastHitTime_ = now;
+    }
     if (targetSide == 0) flashPlayer_ = 0.35f;
     else flashOpponent_ = 0.35f;
 }
@@ -1149,6 +1155,13 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         }
         if (!perception.outclassed) {
             drawInjured(opponent_, true);
+            if (!lastHitNode_.empty() &&
+                ImGui::GetTime() - lastHitTime_ < 1.5) {
+                const auto node = opponent_.anatomyNames.find(lastHitNode_);
+                ImGui::TextColored(tokens::Gold300, "Last hit: %s",
+                    node == opponent_.anatomyNames.end()
+                        ? lastHitNode_.c_str() : node->second.c_str());
+            }
             if (ImGui::TreeNodeEx("Full anatomy##opponent-anatomy",
                     ImGuiTreeNodeFlags_SpanAvailWidth)) {
                 if (ImGui::BeginTable("opponent-anatomy-health", 3,

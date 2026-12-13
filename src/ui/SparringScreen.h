@@ -150,6 +150,8 @@ private:
     std::vector<FloatingText> floatingTexts_;
     float flashPlayer_{0.0f};
     float flashOpponent_{0.0f};
+    std::string lastHitNode_;
+    double lastHitTime_{-10.0};
     SplitPaneState combatSplit_;
 };
 

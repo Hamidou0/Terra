@@ -168,6 +168,102 @@ bool GameSession::lendCoinToNpc(const std::string& npcId, int amount,
 }
 
 
+bool GameSession::playTavernGame(const std::string& npcId, const std::string& game,
+                                 int wager, std::string& message) {
+    if (wager <= 0) {
+        message = "Choose a positive wager.";
+        return false;
+    }
+    core::Npc* npc = nullptr;
+    for (auto& candidate : state_.world.npcs)
+        if (candidate.persistentId == npcId) {
+            npc = &candidate;
+            break;
+        }
+    if (npc == nullptr || !npc->alive) {
+        message = "They cannot be found.";
+        return false;
+    }
+    if (npc->settlementId != state_.currentTownId || npc->lifeStage == "child") {
+        message = npc->character.name + " is not up for a game.";
+        return false;
+    }
+    const std::string key = "tavern:" + npcId + ":" + game;
+    const auto lastGame = state_.dailyJobLastWorked.find(key);
+    if (lastGame != state_.dailyJobLastWorked.end() &&
+        lastGame->second == state_.world.day) {
+        message = "You have already played " + game + " with " +
+            npc->character.name + " today.";
+        return false;
+    }
+    if (!core::pay(character(), {wager, core::Currency::Gold})) {
+        message = "You cannot cover that wager.";
+        return false;
+    }
+    const std::string stat = game == "arm" ? "strength" : "dexterity";
+    const double playerStat = core::effectiveAttributeValue(character(), stat) +
+        (game == "dice" ? core::effectiveAttributeValue(character(), "insight") * 0.25 : 0.0);
+    const double npcStat = core::effectiveAttributeValue(npc->character, stat) +
+        (game == "dice" ? core::effectiveAttributeValue(npc->character, "insight") * 0.25 : 0.0);
+    const double chance = std::clamp(0.50 + (playerStat - npcStat) * 0.035, 0.15, 0.85);
+    state_.dailyJobLastWorked[key] = state_.world.day;
+    if (rng_.chance(chance)) {
+        character().goldCoins += wager * 2;
+        state_.npcFavor[npcId] += 1;
+        systems::SocietyEngine::adjustRelationship(character().society, npcId,
+            3.0, 3.0, state_.world.day, "won a friendly " + game + " game");
+        message = "You win the " + game + " game against " +
+            npc->character.name + " and take " + std::to_string(wager * 2) + " gold.";
+    } else {
+        state_.npcFavor[npcId] += 1;
+        systems::SocietyEngine::adjustRelationship(character().society, npcId,
+            2.0, 3.0, state_.world.day, "lost a friendly " + game + " game");
+        message = "You lose the " + game + " game to " +
+            npc->character.name + ".";
+    }
+    recordEvent(core::DomainEventType::World, message);
+    return true;
+}
+
+
+bool GameSession::playFestivalStall(const std::string& kind, std::string& message) {
+    const auto pulseIt = state_.townPulse.find(state_.currentTownId);
+    if (pulseIt == state_.townPulse.end() ||
+        pulseIt->second.activeEventKind != "festival" ||
+        state_.world.day > pulseIt->second.eventExpiresDay) {
+        message = "No festival stalls are open here.";
+        return false;
+    }
+    const std::string key = "festival:" + kind;
+    const auto lastPlay = state_.dailyJobLastWorked.find(key);
+    if (lastPlay != state_.dailyJobLastWorked.end() &&
+        lastPlay->second == state_.world.day) {
+        message = "You have already tried that stall today.";
+        return false;
+    }
+    if (!core::pay(character(), {3, core::Currency::Gold})) {
+        message = "The stall costs 3 gold.";
+        return false;
+    }
+    state_.dailyJobLastWorked[key] = state_.world.day;
+    advanceHours(2.0);
+    const std::string stat = kind == "strength" ? "strength"
+        : kind == "riddle" ? "insight" : "dexterity";
+    const double chance = std::clamp(
+        0.35 + core::effectiveAttributeValue(character(), stat) * 0.02, 0.20, 0.85);
+    if (rng_.chance(chance)) {
+        character().goldCoins += 12;
+        character().fame += 1;
+        message = "You win at the " + kind + " stall: 12 gold and a little local fame.";
+    } else {
+        message = "You lose at the " + kind + " stall, but the crowd enjoyed it.";
+    }
+    recordEvent(core::DomainEventType::World, message);
+    recordChronicle("festival", message, 0, state_.currentTownId);
+    return true;
+}
+
+
 bool GameSession::listenTavernRumors(bool buyRound, std::string& message) {
     if (!hasCharacter()) {
         message = "No character is active.";

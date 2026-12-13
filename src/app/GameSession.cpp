@@ -1974,6 +1974,16 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 static_cast<int>(std::lround(command.amount)), result.message);
             return result;
         }
+        case core::CommandType::TavernGame: {
+            result.success = playTavernGame(command.targetId, command.customName,
+                std::max(1, static_cast<int>(std::lround(command.amount))),
+                result.message);
+            return result;
+        }
+        case core::CommandType::FestivalStall: {
+            result.success = playFestivalStall(command.customName, result.message);
+            return result;
+        }
         case core::CommandType::ListenRumors: {
             result.success = listenTavernRumors(command.amount > 0.0, result.message);
             return result;
@@ -6581,6 +6591,40 @@ void GameSession::advanceDay() {
     }
     rollNpcRequests();
     deliverLetters();
+    // Invitation-only organizations send a standing written invitation once
+    // their contact trusts the player enough.
+    for (const auto& organization : data_.organizations()) {
+        if (!organization.invitationOnly || organization.inviteNpcId.empty())
+            continue;
+        if (systems::OrganizationSystem::isMember(character(), organization.id))
+            continue;
+        const auto favorIt = state_.npcFavor.find(organization.inviteNpcId);
+        const int favor = favorIt == state_.npcFavor.end() ? 0 : favorIt->second;
+        if (favor < static_cast<int>(std::ceil(organization.minimumInviteFavor)))
+            continue;
+        const bool alreadyInvited = std::any_of(state_.letters.begin(),
+            state_.letters.end(), [&organization](const core::LetterState& letter) {
+                return letter.topic == "invitation" &&
+                    letter.reply.find(organization.name) != std::string::npos;
+            });
+        if (alreadyInvited) continue;
+        const auto* contact = findNpc(organization.inviteNpcId);
+        core::LetterState letter;
+        letter.id = "invite_" + organization.id;
+        letter.npcId = organization.inviteNpcId;
+        letter.npcName = contact ? contact->character.name : organization.inviteNpcId;
+        letter.topic = "invitation";
+        letter.reply = organization.name + " invites you to apply. " +
+            (contact ? contact->character.name : "Its contact") +
+            " will speak for you at the headquarters.";
+        letter.sentDay = state_.world.day;
+        letter.deliverDay = state_.world.day;
+        letter.delivered = true;
+        letter.read = false;
+        state_.letters.push_back(std::move(letter));
+        recordEvent(core::DomainEventType::World,
+            "An invitation arrives from " + organization.name + ".");
+    }
     spreadInformation();
     {
         std::string stipendMessage;
@@ -8277,7 +8321,7 @@ void GameSession::noteEncounteredTechnique(const std::string& techniqueId,
 
 std::vector<std::string> GameSession::availableTalkTopics(const std::string& npcId) const {
     std::vector<std::string> topics{"greeting", "rumors", "news", "directions",
-        "person", "about_you", "upto"};
+        "person", "ties", "about_you", "upto"};
     const core::Npc* npc = findNpc(npcId);
     if (!npc) return topics;
     if (!npc->occupation.empty()) topics.push_back("work");
@@ -8472,7 +8516,24 @@ void GameSession::rollNpcRequests() {
             std::max(1, balance_.social.requestDurationDays);
         request.rewardFavor = balance_.social.requestRewardFavor;
         request.rewardGold = balance_.social.requestRewardGoldBase + npc.realmTier * 4;
-        if (npc.drive == "survival" || npc.character.needs.hunger >= 50.0) {
+        std::string rivalId;
+        for (const auto& relationship : npc.character.society.relationships) {
+            if (relationship.namedState != "rival" &&
+                relationship.namedState != "enemy") continue;
+            const auto* rival = findNpc(relationship.otherCharacterId);
+            if (rival != nullptr && rival->alive &&
+                rival->settlementId == state_.currentTownId)
+                rivalId = rival->persistentId;
+        }
+        if (!rivalId.empty() && rng_.chance(0.35)) {
+            const auto* rival = findNpc(rivalId);
+            request.kind = "mediate";
+            request.targetNpcId = rivalId;
+            request.rewardFavor += 2;
+            request.text = "Would you help me make peace with " +
+                (rival ? rival->character.name : rivalId) +
+                "? An hour of your time could mend it.";
+        } else if (npc.drive == "survival" || npc.character.needs.hunger >= 50.0) {
             request.kind = "deliver";
             request.itemId = "travel_ration";
             request.quantity = 2;
@@ -8582,6 +8643,25 @@ bool GameSession::fulfillNpcRequest(const std::string& npcId, std::string& messa
                 (itemIt == items_.items().end() ? request.itemId : itemIt->second.name) + ".";
             return false;
         }
+    } else if (request.kind == "mediate") {
+        const std::string targetId = request.targetNpcId;
+        advanceHours(1.0);
+        it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+        auto targetIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [&targetId](const core::Npc& entry) { return entry.persistentId == targetId; });
+        if (it == state_.world.npcs.end() || targetIt == state_.world.npcs.end()) {
+            message = "The quarrel has moved on before you could mediate.";
+            return false;
+        }
+        systems::SocietyEngine::adjustRelationship(it->character.society,
+            targetId, 14.0, 8.0, state_.world.day,
+            "you mediated their quarrel", "acquaintance");
+        systems::SocietyEngine::adjustRelationship(targetIt->character.society,
+            npcId, 14.0, 8.0, state_.world.day,
+            "you mediated their quarrel", "acquaintance");
+        rememberNpcEvent(targetId, "you mediated a quarrel with " +
+            it->character.name);
     } else {
         advanceHours(1.0);
         it = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
@@ -8744,6 +8824,9 @@ std::string GameSession::talkToNpc(const std::string& npcId, const std::string& 
         if (best.empty()) return "There is nowhere nearer than here.";
         return "The nearest town is " + best + ", about " +
             std::to_string(bestHours) + " hours by road.";
+    }
+    if (topic == "ties") {
+        return npc->character.name + "'s ties: " + npcSocialSummary(*npc);
     }
     if (topic == "person") {
         std::string realmName = npc->character.cultivation.realmId;

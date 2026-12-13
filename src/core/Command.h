@@ -59,6 +59,8 @@ enum class CommandType {
     ShareMeal,
     FamilyDinner,
     LendCoin,
+    TavernGame,
+    FestivalStall,
     ListenRumors,
     UseTeleportFormation,
     TurnBackTransit,

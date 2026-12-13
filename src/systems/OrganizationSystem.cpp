@@ -437,7 +437,12 @@ int OrganizationSystem::advanceWeek(core::GameState& state,
             for (const auto& entry : npc.character.society.memberships) {
                 if (entry.organizationId != organization.id) continue;
                 const int rank = std::max(0, rankIndex(organization, entry.rankId));
-                world.project.progress += 0.35 + rank * 0.20 + entry.loyalty * 0.02;
+                double contribution = 0.35 + rank * 0.20 + entry.loyalty * 0.02;
+                for (const auto& [role, holder] : world.roleHolders) {
+                    (void)role;
+                    if (holder == npc.persistentId) contribution += 0.5;
+                }
+                world.project.progress += contribution;
                 break;
             }
         }

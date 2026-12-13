@@ -11646,6 +11646,18 @@ int main() {
                 "green_river_clan"), "organization membership survives save/load");
         check(orgLoaded.state().organizationWorld.contains("azure_cloud_sect"),
             "organization project state survives save/load");
+
+        terra::app::GameSession inviteSession(data, fixture.items, fixture.balance);
+        inviteSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 88003));
+        inviteSession.state().npcFavor["azure_forgemaster"] = 30;
+        terra::core::Command advance;
+        advance.type = terra::core::CommandType::AdvanceDay;
+        inviteSession.execute(advance);
+        bool invited = false;
+        for (const auto& letter : inviteSession.state().letters)
+            if (letter.topic == "invitation") invited = true;
+        check(invited, "invitation-only organization sends a written invitation");
     }
 
     {
@@ -11703,6 +11715,21 @@ int main() {
             check(adults[0]->spouseId == adults[1]->persistentId ||
                     adults[1]->spouseId == adults[0]->persistentId,
                 "affinity-driven NPC courtship can end in marriage");
+
+            terra::systems::SocietyEngine::adjustRelationship(
+                adults[0]->character.society, adults[1]->persistentId,
+                -80.0, 20.0, 1, "bitter dispute", "rival");
+            terra::systems::SocietyEngine::adjustRelationship(
+                adults[1]->character.society, adults[0]->persistentId,
+                -80.0, 20.0, 1, "bitter dispute", "rival");
+            adults[0]->request.active = true;
+            adults[0]->request.accepted = true;
+            adults[0]->request.kind = "mediate";
+            adults[0]->request.targetNpcId = adults[1]->persistentId;
+            adults[0]->request.rewardFavor = 5;
+            std::string mediateMessage;
+            check(socialSession.fulfillNpcRequest(adults[0]->persistentId,
+                    mediateMessage), "NPC mediation request can be resolved");
         }
 
         socialSession.character().goldCoins = 1000;
@@ -11739,6 +11766,26 @@ int main() {
                     dinnerResult.message + ")");
             check(!socialSession.execute(dinner).success,
                 "family dinner is once per day");
+
+            terra::core::Command game;
+            game.type = terra::core::CommandType::TavernGame;
+            game.targetId = adults.size() > 1 ? adults[1]->persistentId : mealNpcId;
+            game.customName = "dice";
+            game.amount = 5.0;
+            check(socialSession.execute(game).success, "tavern dice game succeeds");
+            check(!socialSession.execute(game).success,
+                "tavern game is once per NPC per day");
+
+            socialSession.state().townPulse[socialSession.state().currentTownId]
+                .activeEventKind = "festival";
+            socialSession.state().townPulse[socialSession.state().currentTownId]
+                .eventExpiresDay = socialSession.state().world.day + 1;
+            terra::core::Command stall;
+            stall.type = terra::core::CommandType::FestivalStall;
+            stall.customName = "riddle";
+            check(socialSession.execute(stall).success, "festival stall succeeds");
+            check(!socialSession.execute(stall).success,
+                "festival stall is once per day");
 
             terra::core::Command lend;
             lend.type = terra::core::CommandType::LendCoin;

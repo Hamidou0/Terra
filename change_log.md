@@ -1,7 +1,7 @@
 ﻿# Terra — Latest Change Log
 
 _Last updated: 2026-12-13 (organization progression, social web, tavern life, compact sparring)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,555 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,561 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
 ## Organization progression and social web
 
@@ -20,6 +20,10 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,555 d
 - Combat exchanges now expose the actual anatomy node, target multiplier, critical/miss/block flags, pre-armor and absorbed damage. Sparring shows floating damage/soul/miss/block/critical text and card flashes.
 - Rank shops sell the current rank's stock with the rank discount. Family dinners, lending coin/debt ties, and organization poaching/expulsion add more social and economic texture.
 - Organization task tabs now respect the rotating posted board, with promotion-trial tasks always visible. Wilds inspectors expose habitat-appropriate hunt actions.
+- The Ledger has a Society tab for courtships, feuds, mentorships, and organization projects/roles. NPCs now answer a "Their ties" conversation topic.
+- Tavern tables offer dice and arm-wrestling games with once-per-day limits. Festival stalls add riddle, strength, and dice booths alongside the contest.
+- NPCs can ask the player to mediate a feud; resolving it improves both sides' relationship. Invitation-only organizations now send written invitations once their contact trusts the player enough.
+- Sparring shows the last-hit anatomy node for a short window, in addition to floating damage/critical text and card flashes.
 
 
 ## World scene host and maps
@@ -54,7 +58,7 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v43** - Tests: **5,555 d
 ## Verification
 
 - `cmake --build --preset windows-msvc-debug` — SUCCESS
-- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,555 checks)
+- `ctest --test-dir build -C Debug --output-on-failure` — 1/1 passed (5,561 checks)
 - `TERRA_UI_SMOKE=1` — all 10 screen passes, exit 0
 - Implementation commit `86b1d7d` on `origin/Isometric-Implementation-v1`.
 
