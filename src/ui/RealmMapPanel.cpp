@@ -69,14 +69,6 @@ ImU32 nodeColor(const app::GameSession::TravelMapNode& node) {
     return IM_COL32(120, 180, 150, 255);
 }
 
-const app::GameSession::TravelMapNode* findNode(
-    const std::vector<app::GameSession::TravelMapNode>& nodes,
-    const std::string& id) {
-    for (const auto& node : nodes)
-        if (node.id == id) return &node;
-    return nullptr;
-}
-
 std::string cellSummary(const app::GameSession& session, int x, int y) {
     const auto* cell = session.worldCellAt(x, y);
     if (cell == nullptr) return "Unknown ground";
@@ -232,9 +224,6 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
         const bool isTown = node.kind == "town";
         const float radius = (isTown ? 11.0f : 6.0f) * zoom_;
         const ImU32 color = nodeColor(node);
-        if (selectedNodeId_ == node.id)
-            draw->AddCircle(pos, radius + 5.0f * zoom_,
-                IM_COL32(232, 184, 75, 255), 24, 1.5f);
         if (isTown) {
             draw->AddCircleFilled(pos, radius, color);
             draw->AddCircle(pos, radius, IM_COL32(18, 22, 20, 220), 24, 1.5f);
@@ -316,14 +305,14 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
     }
 
     if (clicked) {
+        // Every drawn glyph sits on a region cell; selecting the cell keeps the
+        // inspector on the walk/enter actions instead of long-distance travel.
         if (hoveredNode != nullptr) {
-            selectedNodeId_ = hoveredNode->id;
             selectedX_ = hoveredNode->gridX;
             selectedY_ = hoveredNode->gridY;
         } else if (hoveredCell.x >= 0) {
             selectedX_ = hoveredCell.x;
             selectedY_ = hoveredCell.y;
-            selectedNodeId_.clear();
         }
     }
 
@@ -338,45 +327,6 @@ void RealmMapPanel::drawInspector(app::GameSession& session) {
         ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     const auto& state = session.state();
     const auto& region = session.worldRegion();
-    const auto nodes = session.travelMapNodes();
-
-    if (!selectedNodeId_.empty()) {
-        const auto* selected = findNode(nodes, selectedNodeId_);
-        if (selected != nullptr) {
-            const char* kindLabel = selected->kind == "town" ? "settlement"
-                : selected->kind == "waystation" ? "waystation"
-                : selected->kind == "site" ? "hidden site" : "nearby ground";
-            ImGui::TextColored(tokens::Gold500, "%s", selected->label.c_str());
-            ImGui::SameLine();
-            ImGui::TextDisabled("| %s", kindLabel);
-            const bool sameTown = selected->townId == state.currentTownId;
-            const bool validKind = selected->kind == "town" ||
-                selected->kind == "location" || selected->kind == "waystation" ||
-                selected->kind == "site";
-            const bool enabled = !state.activity.active && !state.transit.active &&
-                validKind && (sameTown || selected->kind == "town");
-            if (ImGui::Button("Routes / travel##realm-node", ImVec2(-1.0f, 0.0f))) {
-                // The immersive path is walking; distant travel stays on routes.
-                if (selected->kind == "town" && selected->id != state.currentTownId) {
-                    core::Command command;
-                    command.type = core::CommandType::TravelToTown;
-                    command.locationId = selected->id;
-                    session.setStatus(session.execute(command).message);
-                } else if (selected->kind == "location") {
-                    core::Command command;
-                    command.type = core::CommandType::TravelToLocation;
-                    command.targetId = selected->id;
-                    session.setStatus(session.execute(command).message);
-                }
-            }
-            if (!enabled)
-                ImGui::TextDisabled("Walk here on the atlas instead.");
-            ImGui::Separator();
-            ImGui::TextDisabled("Select open ground to walk cell by cell, or use Routes for distant cities.");
-            ImGui::EndChild();
-            return;
-        }
-    }
 
     if (selectedX_ < 0 || selectedY_ < 0) {
         ImGui::TextDisabled("Select a region cell to inspect its Qi, biome, and cost.");

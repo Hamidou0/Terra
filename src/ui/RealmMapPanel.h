@@ -19,7 +19,6 @@ private:
     void drawInspector(app::GameSession& session);
 
     TownProjection projection_;
-    std::string selectedNodeId_;
     // Selected region cell; (-1,-1) means nothing selected.
     int selectedX_{-1};
     int selectedY_{-1};
