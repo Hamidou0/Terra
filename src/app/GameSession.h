@@ -203,8 +203,24 @@ public:
     }
     std::string currentBiomeId() const;
     std::string currentBiomeName() const;
+    // Local cosmological state used by cultivation methods and combat skills.
+    struct EnvironmentConditions {
+        double sunlight{0.0};
+        double yang{0.5};
+        double yin{0.5};
+        std::string timeOfDay{"day"};
+        std::string layer{"surface"};
+        bool outdoor{true};
+        bool moonlight{false};
+    };
+    EnvironmentConditions environmentConditions() const;
     std::string environmentSummary() const;
     double environmentAttunement(const std::string& attunementId) const;
+    // Multiplier applied to a combat technique's damage/defence from terrain,
+    // layer, time, sunlight, Yang, and Yin. 1.0 when the skill has no profile.
+    double skillEnvironmentFactor(
+        const registry::TechniqueDefinition& technique) const;
+    double skillEnvironmentFactor(const std::string& techniqueId) const;
     // Updates the player's cell inside the current local wilderness.
     void setLocalPlayerCell(int x, int y);
     // Re-centres the regional world map on a town after long-distance travel.

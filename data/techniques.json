@@ -1,4 +1,4 @@
-﻿{
+{
     "schemaVersion":  1,
     "techniques":  [
                        {
@@ -164,7 +164,28 @@
                            "attributeXpPerHour":  {
                                                       "qi_control":  0.8,
                                                       "spiritual_essence":  0.4
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "obsidian_caldera":  1.35,
+                                                               "cinder_forest":  1.3,
+                                                               "magma_chamber":  1.35,
+                                                               "mirror_lake":  0.7,
+                                                               "demon_forge":  1.3,
+                                                               "reed_marsh":  0.8,
+                                                               "geyser_basin":  1.2
+                                                           },
+                                               "layers":  {
+                                                              "cave":  1.1
+                                                          },
+                                               "time":  {
+                                                            "night":  0.9,
+                                                            "day":  1.1
+                                                        },
+                                               "sunlightAffinity":  0.5,
+                                               "yangAffinity":  0.85,
+                                               "yinAffinity":  -0.45
+                                           }
                        },
                        {
                            "id":  "shadow_cut",
@@ -199,7 +220,31 @@
                            "attributeXpPerHour":  {
                                                       "dexterity":  0.9,
                                                       "insight":  0.2
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "bone_fields":  1.2,
+                                                               "moonwell_glade":  0.8,
+                                                               "bone_catacombs":  1.25,
+                                                               "blood_marsh":  1.2,
+                                                               "ashen_battlefield":  1.15,
+                                                               "sealed_vault":  1.2,
+                                                               "crystal_flats":  0.9
+                                                           },
+                                               "layers":  {
+                                                              "peak":  0.9,
+                                                              "cave":  1.2
+                                                          },
+                                               "time":  {
+                                                            "night":  1.25,
+                                                            "dawn":  0.9,
+                                                            "day":  0.8,
+                                                            "dusk":  1.15
+                                                        },
+                                               "sunlightAffinity":  -0.6,
+                                               "yangAffinity":  -0.4,
+                                               "yinAffinity":  0.8
+                                           }
                        },
                        {
                            "id":  "thunder_lance",
@@ -234,7 +279,29 @@
                            "attributeXpPerHour":  {
                                                       "qi_control":  1.0,
                                                       "spiritual_essence":  0.5
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "cloud_terrace":  1.3,
+                                                               "bone_catacombs":  0.75,
+                                                               "mountain_pass":  1.15,
+                                                               "crystal_cavern":  0.7,
+                                                               "floating_isles":  1.25,
+                                                               "thunder_crest":  1.45
+                                                           },
+                                               "layers":  {
+                                                              "peak":  1.25,
+                                                              "cave":  0.7
+                                                          },
+                                               "time":  {
+                                                            "night":  1.05,
+                                                            "day":  1,
+                                                            "dusk":  1.1
+                                                        },
+                                               "sunlightAffinity":  0.45,
+                                               "yangAffinity":  0.6,
+                                               "yinAffinity":  -0.2
+                                           }
                        },
                        {
                            "id":  "stone_guard",
@@ -266,7 +333,27 @@
                            "attributeXpPerHour":  {
                                                       "constitution":  0.8,
                                                       "physical_stamina":  0.3
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "petrified_forest":  1.2,
+                                                               "mirror_lake":  0.8,
+                                                               "salt_flats":  1.1,
+                                                               "crystal_cavern":  1.15,
+                                                               "mountain_pass":  1.3
+                                                           },
+                                               "layers":  {
+                                                              "peak":  1.1,
+                                                              "cave":  1.2
+                                                          },
+                                               "time":  {
+                                                            "night":  0.95,
+                                                            "day":  1.05
+                                                        },
+                                               "sunlightAffinity":  0.1,
+                                               "yangAffinity":  0.2,
+                                               "yinAffinity":  0.1
+                                           }
                        },
                        {
                            "id":  "water_veil",
@@ -299,7 +386,30 @@
                            "attributeXpPerHour":  {
                                                       "qi_control":  0.6,
                                                       "dexterity":  0.3
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "reed_marsh":  1.25,
+                                                               "underground_river":  1.3,
+                                                               "mirror_lake":  1.35,
+                                                               "obsidian_caldera":  0.65,
+                                                               "magma_chamber":  0.6,
+                                                               "moonwell_glade":  1.15
+                                                           },
+                                               "layers":  {
+                                                              "peak":  0.9,
+                                                              "cave":  1,
+                                                              "surface":  1.05
+                                                          },
+                                               "time":  {
+                                                            "dawn":  1.1,
+                                                            "day":  0.95,
+                                                            "dusk":  1.1
+                                                        },
+                                               "sunlightAffinity":  0.1,
+                                               "yangAffinity":  -0.2,
+                                               "yinAffinity":  0.55
+                                           }
                        },
                        {
                            "id":  "soul_lantern",
@@ -329,7 +439,30 @@
                                              ],
                            "attributeXpPerHour":  {
                                                       "spiritual_essence":  0.3
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "worldroot_hollow":  0.7,
+                                                               "bone_catacombs":  1.3,
+                                                               "blood_marsh":  1.25,
+                                                               "bone_fields":  1.25,
+                                                               "ashen_battlefield":  1.25,
+                                                               "moonwell_glade":  0.85
+                                                           },
+                                               "layers":  {
+                                                              "peak":  0.95,
+                                                              "cave":  1.25
+                                                          },
+                                               "time":  {
+                                                            "night":  1.3,
+                                                            "dawn":  0.9,
+                                                            "day":  0.8,
+                                                            "dusk":  1.15
+                                                        },
+                                               "sunlightAffinity":  -0.55,
+                                               "yangAffinity":  -0.45,
+                                               "yinAffinity":  0.85
+                                           }
                        },
                        {
                            "id":  "wind_step",
@@ -394,7 +527,28 @@
                                              ],
                            "attributeXpPerHour":  {
                                                       "qi_control":  0.6
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "bone_catacombs":  0.75,
+                                                               "crystal_flats":  1.25,
+                                                               "moonwell_glade":  1.15,
+                                                               "salt_flats":  1.3,
+                                                               "mirror_lake":  1.15
+                                                           },
+                                               "layers":  {
+                                                              "surface":  1.05,
+                                                              "peak":  1.1
+                                                          },
+                                               "time":  {
+                                                            "night":  0.9,
+                                                            "dawn":  1.05,
+                                                            "day":  1.15
+                                                        },
+                                               "sunlightAffinity":  0.6,
+                                               "yangAffinity":  0.35,
+                                               "yinAffinity":  -0.15
+                                           }
                        },
                        {
                            "id":  "do_nothing",
@@ -694,7 +848,29 @@
                            "attributeXpPerHour":  {
                                                       "dexterity":  0.9,
                                                       "insight":  0.4
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "moonwell_glade":  0.75,
+                                                               "blood_marsh":  1.25,
+                                                               "ashen_battlefield":  1.2,
+                                                               "bone_catacombs":  1.3,
+                                                               "sealed_vault":  1.25
+                                                           },
+                                               "layers":  {
+                                                              "peak":  0.85,
+                                                              "cave":  1.25
+                                                          },
+                                               "time":  {
+                                                            "night":  1.3,
+                                                            "dawn":  0.85,
+                                                            "day":  0.75,
+                                                            "dusk":  1.2
+                                                        },
+                                               "sunlightAffinity":  -0.65,
+                                               "yangAffinity":  -0.45,
+                                               "yinAffinity":  0.85
+                                           }
                        },
                        {
                            "id":  "fire_serpent_palm",
@@ -731,7 +907,27 @@
                            "attributeXpPerHour":  {
                                                       "qi_control":  0.9,
                                                       "spiritual_essence":  0.4
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "obsidian_caldera":  1.4,
+                                                               "cinder_forest":  1.35,
+                                                               "magma_chamber":  1.4,
+                                                               "mirror_lake":  0.65,
+                                                               "demon_forge":  1.35,
+                                                               "reed_marsh":  0.75
+                                                           },
+                                               "layers":  {
+                                                              "cave":  1.15
+                                                          },
+                                               "time":  {
+                                                            "night":  0.9,
+                                                            "day":  1.1
+                                                        },
+                                               "sunlightAffinity":  0.5,
+                                               "yangAffinity":  0.9,
+                                               "yinAffinity":  -0.5
+                                           }
                        },
                        {
                            "id":  "blazing_soul",
@@ -767,7 +963,28 @@
                                                 },
                            "attributeXpPerHour":  {
                                                       "qi_control":  0.8
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "meteor_scar":  1.3,
+                                                               "obsidian_caldera":  1.45,
+                                                               "cinder_forest":  1.4,
+                                                               "magma_chamber":  1.45,
+                                                               "demon_forge":  1.4,
+                                                               "moonwell_glade":  0.6
+                                                           },
+                                               "layers":  {
+                                                              "peak":  1.1,
+                                                              "cave":  1.1
+                                                          },
+                                               "time":  {
+                                                            "night":  0.9,
+                                                            "day":  1.1
+                                                        },
+                                               "sunlightAffinity":  0.6,
+                                               "yangAffinity":  0.9,
+                                               "yinAffinity":  -0.55
+                                           }
                        },
                        {
                            "id":  "flowing_water_guard",
@@ -801,7 +1018,29 @@
                                              ],
                            "attributeXpPerHour":  {
                                                       "qi_control":  0.6
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "reed_marsh":  1.25,
+                                                               "underground_river":  1.3,
+                                                               "mirror_lake":  1.35,
+                                                               "obsidian_caldera":  0.65,
+                                                               "magma_chamber":  0.6,
+                                                               "moonwell_glade":  1.15
+                                                           },
+                                               "layers":  {
+                                                              "peak":  0.9,
+                                                              "cave":  1,
+                                                              "surface":  1.05
+                                                          },
+                                               "time":  {
+                                                            "dawn":  1.1,
+                                                            "dusk":  1.1
+                                                        },
+                                               "sunlightAffinity":  0.1,
+                                               "yangAffinity":  -0.2,
+                                               "yinAffinity":  0.55
+                                           }
                        },
                        {
                            "id":  "tidal_redirection",
@@ -836,7 +1075,29 @@
                            "attributeXpPerHour":  {
                                                       "qi_control":  0.7,
                                                       "insight":  0.3
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "reed_marsh":  1.3,
+                                                               "underground_river":  1.35,
+                                                               "mirror_lake":  1.4,
+                                                               "obsidian_caldera":  0.6,
+                                                               "magma_chamber":  0.55,
+                                                               "moonwell_glade":  1.2
+                                                           },
+                                               "layers":  {
+                                                              "surface":  1.05,
+                                                              "cave":  1
+                                                          },
+                                               "time":  {
+                                                            "night":  1.05,
+                                                            "dawn":  1.15,
+                                                            "dusk":  1.15
+                                                        },
+                                               "sunlightAffinity":  0.1,
+                                               "yangAffinity":  -0.2,
+                                               "yinAffinity":  0.6
+                                           }
                        },
                        {
                            "id":  "thunder_step",
@@ -911,7 +1172,27 @@
                            "attributeXpPerHour":  {
                                                       "qi_control":  1.0,
                                                       "spiritual_essence":  0.5
-                                                  }
+                                                  },
+                           "environment":  {
+                                               "terrain":  {
+                                                               "sky_shrine":  1.35,
+                                                               "thunder_crest":  1.35,
+                                                               "mountain_pass":  1.15,
+                                                               "crystal_cavern":  0.7,
+                                                               "moonlit_summit":  1.25
+                                                           },
+                                               "layers":  {
+                                                              "peak":  1.3,
+                                                              "cave":  0.7
+                                                          },
+                                               "time":  {
+                                                            "dawn":  1.05,
+                                                            "dusk":  1.1
+                                                        },
+                                               "sunlightAffinity":  0.5,
+                                               "yangAffinity":  0.65,
+                                               "yinAffinity":  -0.2
+                                           }
                        },
                        {
                            "id":  "push_ups",

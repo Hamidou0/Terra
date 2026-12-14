@@ -1685,3 +1685,12 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Consolidated the Town and Wilds scene tabs into one context-sensitive Local tab.
 - Save schema v45 persists world-grid position, region town, local area/layer/player cell, and environment attunements with a v44 migration.
 - Verification: 5,629 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 207. Sunlight, Yang/Yin modifiers, and environment-aware combat skills
+
+- Added Sunlight, Yang, and Yin to the environment model. Sunlight depends on time of day, weather, verdant canopy, and layer (caves and underground have none). Yang rises by day, Yin by night, and biomes derive a cosmological lean from their element mix; moonlit nights add extra Yin.
+- Methods now carry Sun/Yang/Yin affinities. Ember Cycle, Crimson Caldera, Tidal Mirror, Storm Sutra, Astral Light, and Bone Lotus respond to the new conditions; Moonlit Script is strongly Yin-aligned and drained by daylight.
+- Combat techniques can carry the same environment profile. Thirteen skills (Flame Palm, Fire Serpent Palm, Blazing Soul, Shadow-Cut, Shadow Execution, Soul Lantern, Water Veil, Flowing Water Guard, Tidal Redirection, Thunder Lance, Heavenly Lance, Mirror Aegis, and Stone Guard) scale damage or defence with terrain, layer, time, Sun, Yang, and Yin.
+- GameSession::environmentConditions() and skillEnvironmentFactor() expose the state; combatSkill() applies it to effective damage/defence, and sparring shows the environment multiplier.
+- Environment summaries now report Sun/Yang/Yin alongside biome, layer, time, and Qi.
+- Verification: 5,638 domain checks, ctest 1/1, UI smoke exit 0.

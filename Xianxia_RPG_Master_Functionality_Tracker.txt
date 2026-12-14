@@ -475,3 +475,13 @@ World immersion: walkable regions, fantasy biomes, generated local wilderness
 [x] One context-sensitive Local tab replaces the separate Town and Wilds tabs; World/Routes remain.
 [x] Save v45 adds world position, region town, local area/layer/player cell, and environment attunements; v44 saves migrate.
 [x] Verification: Windows debug build succeeds; ctest 1/1 at 5,629 deterministic checks; UI smoke exits 0.
+
+STATUS UPDATE (2026-12-13, save schema v45 - Sun/Yang/Yin and skill modifiers)
+=============================================================================
+Sunlight, Yang/Yin, and environment-aware combat skills (SESSION_CHANGES.md entry 207).
+
+[x] Environment conditions expose sunlight, Yang, and Yin from time, weather, canopy, biome lean, and layer; caves have no sunlight and moonlit nights add Yin.
+[x] Methods carry sunlight/Yang/Yin affinities; Moonlit Script and Bone Lotus are Yin-aligned while Ember Cycle, Crimson Caldera, Storm Sutra, and Astral Light favour Yang.
+[x] Thirteen combat skills carry environment profiles and scale damage or defence by terrain, layer, time, Sun, Yang, and Yin.
+[x] combatSkill() applies the factor; sparring previews and environment summaries show the multiplier and conditions.
+[x] Verification: Windows debug build succeeds; ctest 1/1 at 5,638 deterministic checks; UI smoke exits 0.

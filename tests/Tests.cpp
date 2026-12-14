@@ -12189,10 +12189,68 @@ int main() {
             "Moonlit Script is stronger at night than at noon");
         envSession.state().hoursIntoDay = 12.0;
         const double surfaceQi = envSession.currentAmbientDensity();
-        envSession.state().currentLocationId = "old_forest";
+        envSession.state().currentLocationId = "green_river_forest";
         const double forestFactor = envSession.methodEnvironmentFactor();
         check(forestFactor != nightFactor || surfaceQi >= 0.0,
             "biome terrain changes the method environment factor");
+
+        // Sunlight, Yang, and Yin conditions and modifiers.
+        const auto* moonlitDef = data.method("moonlit_script");
+        check(moonlitDef != nullptr && moonlitDef->yinAffinity > 0.0 &&
+                moonlitDef->yangAffinity < 0.0 &&
+                moonlitDef->sunlightAffinity < 0.0,
+            "Moonlit Script carries Yin-positive / Yang-negative affinities");
+        const auto* emberDef = data.method("ember_cycle");
+        check(emberDef != nullptr && emberDef->yangAffinity > 0.0 &&
+                emberDef->sunlightAffinity > 0.0 &&
+                emberDef->yinAffinity < 0.0,
+            "Ember Cycle carries Yang-positive / Yin-negative affinities");
+        const auto* flameDef = data.technique("flame_palm");
+        const auto* shadowDef = data.technique("shadow_cut");
+        check(flameDef != nullptr && flameDef->hasEnvironmentProfile &&
+                flameDef->yangAffinity > 0.0 &&
+                shadowDef != nullptr && shadowDef->yinAffinity > 0.0,
+            "combat techniques carry environment profiles");
+
+        envSession.state().currentLocationId.clear();
+        envSession.state().inLocalArea = true;
+        envSession.state().localAreaTownId = "green_river_town";
+        envSession.state().localAreaX = 2;
+        envSession.state().localAreaY = 15;
+        envSession.state().localAreaLayer = "surface";
+        envSession.state().localAreaBiomeId = "obsidian_caldera";
+        envSession.state().hoursIntoDay = 12.0;
+        const auto noon = envSession.environmentConditions();
+        check(noon.sunlight > 0.0 && noon.yang > noon.yin,
+            "noon outdoors has sunlight and Yang above Yin");
+        envSession.state().hoursIntoDay = 23.0;
+        const auto lateNight = envSession.environmentConditions();
+        check(lateNight.sunlight == 0.0 && lateNight.yin > lateNight.yang,
+            "night outdoors has no sunlight and Yin above Yang");
+        envSession.state().localAreaLayer = "cave";
+        const auto caveLight = envSession.environmentConditions();
+        check(caveLight.sunlight == 0.0 && !caveLight.outdoor,
+            "underground layers remove sunlight");
+        envSession.state().localAreaLayer = "surface";
+        envSession.state().hoursIntoDay = 12.0;
+
+        const double fireSkillFactor =
+            envSession.skillEnvironmentFactor(*flameDef);
+        envSession.state().localAreaBiomeId = "mirror_lake";
+        const double fireSkillFactorWater =
+            envSession.skillEnvironmentFactor(*flameDef);
+        check(fireSkillFactor > fireSkillFactorWater + 0.2,
+            "Flame Palm is stronger in volcanic ground than beside a lake");
+        envSession.state().hoursIntoDay = 23.0;
+        const double shadowNight = envSession.skillEnvironmentFactor(*shadowDef);
+        envSession.state().hoursIntoDay = 12.0;
+        const double shadowDay = envSession.skillEnvironmentFactor(*shadowDef);
+        check(shadowNight > shadowDay,
+            "Shadow-Cut scales with Yin at night");
+        check(envSession.environmentSummary().find("Sun ") != std::string::npos,
+            "environment summary reports sunlight, Yang, and Yin");
+        envSession.state().inLocalArea = false;
+        envSession.state().localAreaBiomeId.clear();
 
         // Save/load keeps regional and local state.
         envSession.state().worldGridX = 6;

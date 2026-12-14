@@ -111,3 +111,16 @@ visitors, and environment-aware cultivation methods. Save schema v45.
       and zero attunements.
 - [ ] Existing domain checks continue to pass.
 - [ ] ctest passes 1/1 and the UI smoke exits 0.
+
+## 9. Sunlight, Yang, and Yin
+
+- [x] Environment exposes sunlight (time x weather x canopy, zero underground),
+      Yang (day-leaning), and Yin (night-leaning, moonlight bonus).
+- [x] Biomes derive a Yang/Yin lean from their elemental mix; caves and peaks
+      adjust it for the layer.
+- [x] Methods carry sunlight/Yang/Yin affinities and the factor responds to them.
+- [x] Combat techniques may carry terrain/layer/time/Sun/Yang/Yin profiles.
+- [x] combatSkill() applies the technique's environment factor to damage and
+      defence, and sparring previews the multiplier.
+- [x] Domain checks cover noon/night conditions, cave darkness, volcanic vs lake
+      Flame Palm, and Shadow-Cut's night scaling.

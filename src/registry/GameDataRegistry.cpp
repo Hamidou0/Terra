@@ -537,6 +537,13 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     std::max(0.0, environment.value("qiSensitivity", 1.0));
                 method.elementSensitivity =
                     std::max(0.0, environment.value("elementSensitivity", 1.0));
+                method.sunlightAffinity =
+                    std::clamp(environment.value("sunlightAffinity", 0.0),
+                        -1.0, 1.0);
+                method.yangAffinity =
+                    std::clamp(environment.value("yangAffinity", 0.0), -1.0, 1.0);
+                method.yinAffinity =
+                    std::clamp(environment.value("yinAffinity", 0.0), -1.0, 1.0);
             }
             methods.push_back(std::move(method));
         }
@@ -612,6 +619,31 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             if (item.contains("targetingBonuses")) {
                 for (const auto& [nodeId, bonus] : item.at("targetingBonuses").items())
                     technique.targetingBonuses[nodeId] = bonus.get<double>();
+            }
+            if (item.contains("environment")) {
+                const auto& environment = item.at("environment");
+                if (environment.contains("terrain")) {
+                    for (const auto& [biomeId, value] : environment.at("terrain").items())
+                        technique.terrainMultipliers[biomeId] =
+                            std::max(0.0, value.get<double>());
+                }
+                if (environment.contains("layers")) {
+                    for (const auto& [layerId, value] : environment.at("layers").items())
+                        technique.layerMultipliers[layerId] =
+                            std::max(0.0, value.get<double>());
+                }
+                if (environment.contains("time")) {
+                    for (const auto& [timeId, value] : environment.at("time").items())
+                        technique.timeMultipliers[timeId] =
+                            std::max(0.0, value.get<double>());
+                }
+                technique.sunlightAffinity = std::clamp(
+                    environment.value("sunlightAffinity", 0.0), -1.0, 1.0);
+                technique.yangAffinity = std::clamp(
+                    environment.value("yangAffinity", 0.0), -1.0, 1.0);
+                technique.yinAffinity = std::clamp(
+                    environment.value("yinAffinity", 0.0), -1.0, 1.0);
+                technique.hasEnvironmentProfile = true;
             }
             techniques.push_back(std::move(technique));
         }
@@ -1418,6 +1450,33 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 biome.rare = item.value("rare", false);
                 biome.travelMinutes = std::max(1, item.value("travelMinutes", 20));
                 biome.rarityWeight = std::max(1, item.value("rarityWeight", 1));
+                // Yang/Yin lean: explicit values win, otherwise infer from the
+                // elemental mix so every biome has a cosmological character.
+                {
+                    static const std::set<std::string> yangElements = {
+                        "light", "fire", "wind", "lightning", "life",
+                        "destruction"};
+                    double yangWeight = 0.0;
+                    double yinWeight = 0.0;
+                    for (const auto& [elementId, weight] : biome.elements) {
+                        if (yangElements.contains(elementId)) yangWeight += weight;
+                        else yinWeight += weight;
+                    }
+                    if (item.contains("yang"))
+                        biome.yang = std::clamp(item.value("yang", 0.5), 0.0, 1.0);
+                    else
+                        biome.yang = std::clamp(0.5 + 0.5 * (yangWeight - yinWeight) /
+                            (yangWeight + yinWeight + 0.001), 0.0, 1.0);
+                    biome.yin = item.contains("yin")
+                        ? std::clamp(item.value("yin", 0.5), 0.0, 1.0)
+                        : std::clamp(1.0 - biome.yang, 0.0, 1.0);
+                    if (biome.layer == "cave") {
+                        biome.yin = std::min(1.0, biome.yin + 0.2);
+                        biome.yang *= 0.6;
+                    } else if (biome.layer == "peak") {
+                        biome.yang = std::min(1.0, biome.yang + 0.15);
+                    }
+                }
                 biomes.push_back(std::move(biome));
             }
             for (const auto& biome : biomes) {

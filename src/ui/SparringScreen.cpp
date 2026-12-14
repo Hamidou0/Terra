@@ -1308,6 +1308,9 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             else
                 ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
                     skill.soulDefense);
+            const double environment = session.skillEnvironmentFactor(technique);
+            if (std::abs(environment - 1.0) > 0.01)
+                ImGui::TextDisabled("Environment multiplier: x%.2f", environment);
             if (!skill.anatomyUsable)
                 ImGui::TextColored(tokens::Cinnabar, "%s",
                     skill.anatomyBlockReason.c_str());

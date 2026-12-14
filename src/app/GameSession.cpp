@@ -5946,7 +5946,15 @@ core::CombatSkill GameSession::combatSkill(const core::Character& character,
         techniqueProgression_.combatSkill(character, technique));
     skill.qiCost *= equipmentEngine_.runeQiCostFactor(character);
     skill.speed += equipmentEngine_.runeSpeedBonus(character);
-    return combatStyleEngine_.apply(character, technique, std::move(skill));
+    skill = combatStyleEngine_.apply(character, technique, std::move(skill));
+    const double environment = skillEnvironmentFactor(technique);
+    if (std::abs(environment - 1.0) > 1.0e-9) {
+        skill.physicalDamage = std::max(0.0, skill.physicalDamage * environment);
+        skill.soulDamage = std::max(0.0, skill.soulDamage * environment);
+        skill.physicalDefense = std::max(0.0, skill.physicalDefense * environment);
+        skill.soulDefense = std::max(0.0, skill.soulDefense * environment);
+    }
+    return skill;
 }
 
 std::vector<registry::TechniqueDefinition> GameSession::weaponBasicTechniques(
@@ -6828,6 +6836,55 @@ double GameSession::currentAmbientDensity() const {
     return ambientForTown(state_.currentTownId);
 }
 
+GameSession::EnvironmentConditions GameSession::environmentConditions() const {
+    EnvironmentConditions conditions;
+    const int hour = static_cast<int>(std::floor(
+        std::fmod(state_.hoursIntoDay + 24.0, 24.0)));
+    conditions.timeOfDay = hour >= 5 && hour < 7 ? "dawn"
+        : hour >= 7 && hour < 18 ? "day"
+        : hour >= 18 && hour < 20 ? "dusk" : "night";
+    conditions.layer = state_.inLocalArea
+        ? state_.localAreaLayer : std::string{"surface"};
+    conditions.outdoor = conditions.layer == "surface" ||
+        conditions.layer == "peak";
+    const auto* biome = data_.biome(currentBiomeId());
+    const std::string weather = weatherKindFor(state_.currentTownId);
+    const double weatherSun = weather == "clear" ? 1.0
+        : weather == "rain" ? 0.35
+        : weather == "storm" ? 0.15
+        : weather == "snow" ? 0.45 : 1.0;
+    const double timeSun = conditions.timeOfDay == "day" ? 1.0
+        : conditions.timeOfDay == "dawn" ? 0.60
+        : conditions.timeOfDay == "dusk" ? 0.40 : 0.0;
+    const double canopy = biome != nullptr && biome->family == "verdant"
+        ? 0.80 : 1.0;
+    conditions.sunlight = conditions.outdoor
+        ? std::clamp(timeSun * weatherSun * canopy, 0.0, 1.0) : 0.0;
+    conditions.moonlight = conditions.outdoor &&
+        (hour >= 19 || hour < 5) &&
+        (weather == "clear" || weather == "cloud");
+
+    const double timeYang = conditions.timeOfDay == "day" ? 1.0
+        : conditions.timeOfDay == "dawn" ? 0.75
+        : conditions.timeOfDay == "dusk" ? 0.45 : 0.10;
+    const double timeYin = conditions.timeOfDay == "night" ? 1.0
+        : conditions.timeOfDay == "dusk" ? 0.80
+        : conditions.timeOfDay == "dawn" ? 0.45 : 0.10;
+    const double biomeYang = biome != nullptr ? biome->yang : 0.5;
+    const double biomeYin = biome != nullptr ? biome->yin : 0.5;
+    conditions.yang = std::clamp(0.55 * biomeYang + 0.45 * timeYang, 0.0, 1.0);
+    conditions.yin = std::clamp(0.55 * biomeYin + 0.45 * timeYin +
+        (conditions.moonlight ? 0.08 : 0.0), 0.0, 1.0);
+    return conditions;
+}
+
+namespace {
+// Positive affinity favours a high condition value; negative is drained by it.
+double environmentAffinity(double affinity, double condition) {
+    return std::clamp(1.0 + affinity * (condition - 0.5), 0.40, 1.60);
+}
+} // namespace
+
 double GameSession::methodEnvironmentFactor() const {
     const auto activeIt = std::find_if(character().cultivation.methods.begin(),
         character().cultivation.methods.end(),
@@ -6838,13 +6895,9 @@ double GameSession::methodEnvironmentFactor() const {
     const auto* definition = data_.method(activeIt->id);
     if (definition == nullptr) return 1.0;
     const std::string biomeId = currentBiomeId();
-    const std::string layer = state_.inLocalArea
-        ? state_.localAreaLayer : std::string{"surface"};
-    const int hour = static_cast<int>(std::floor(
-        std::fmod(state_.hoursIntoDay + 24.0, 24.0)));
-    const std::string time = hour >= 5 && hour < 7 ? "dawn"
-        : hour >= 7 && hour < 18 ? "day"
-        : hour >= 18 && hour < 20 ? "dusk" : "night";
+    const EnvironmentConditions conditions = environmentConditions();
+    const std::string& layer = conditions.layer;
+    const std::string& time = conditions.timeOfDay;
     double factor = 1.0;
     if (const auto found = definition->biomeMultipliers.find(biomeId);
         found != definition->biomeMultipliers.end())
@@ -6868,18 +6921,19 @@ double GameSession::methodEnvironmentFactor() const {
             factor *= found->second;
     }
 
-    const bool outdoor = layer == "surface" || layer == "peak";
-    const std::string weather = weatherKindFor(state_.currentTownId);
-    const bool clearSky = weather == "clear" || weather == "cloud";
-    const bool moonlight = outdoor && (hour >= 19 || hour < 5) && clearSky;
     if (definition->moonlightRequired) {
-        if (!moonlight) {
+        if (!conditions.moonlight) {
             factor *= 0.20;
         } else {
             const int phase = static_cast<int>(((state_.world.day % 8) + 8) % 8);
             factor *= 0.95 + 0.06 * phase;
         }
     }
+
+    factor *= environmentAffinity(definition->sunlightAffinity,
+        conditions.sunlight);
+    factor *= environmentAffinity(definition->yangAffinity, conditions.yang);
+    factor *= environmentAffinity(definition->yinAffinity, conditions.yin);
 
     const double qi = std::clamp(currentAmbientDensity(), 0.0, 3.0);
     factor *= 0.75 + definition->qiSensitivity * 0.25 * qi;
@@ -6888,6 +6942,32 @@ double GameSession::methodEnvironmentFactor() const {
         factor *= 1.0 + environmentAttunement(biome->attunement) * 0.02;
     }
     return std::clamp(factor, 0.20, 3.0);
+}
+
+double GameSession::skillEnvironmentFactor(
+        const registry::TechniqueDefinition& technique) const {
+    if (!technique.hasEnvironmentProfile) return 1.0;
+    const EnvironmentConditions conditions = environmentConditions();
+    double factor = 1.0;
+    if (const auto found = technique.terrainMultipliers.find(currentBiomeId());
+        found != technique.terrainMultipliers.end())
+        factor *= found->second;
+    if (const auto found = technique.layerMultipliers.find(conditions.layer);
+        found != technique.layerMultipliers.end())
+        factor *= found->second;
+    if (const auto found = technique.timeMultipliers.find(conditions.timeOfDay);
+        found != technique.timeMultipliers.end())
+        factor *= found->second;
+    factor *= environmentAffinity(technique.sunlightAffinity,
+        conditions.sunlight);
+    factor *= environmentAffinity(technique.yangAffinity, conditions.yang);
+    factor *= environmentAffinity(technique.yinAffinity, conditions.yin);
+    return std::clamp(factor, 0.25, 2.50);
+}
+
+double GameSession::skillEnvironmentFactor(const std::string& techniqueId) const {
+    const auto* technique = data_.technique(techniqueId);
+    return technique != nullptr ? skillEnvironmentFactor(*technique) : 1.0;
 }
 
 double GameSession::currentElementalFactor() const {
@@ -6926,11 +7006,7 @@ double GameSession::currentElementalFactor() const {
 }
 
 std::string GameSession::environmentSummary() const {
-    const int hour = static_cast<int>(std::floor(
-        std::fmod(state_.hoursIntoDay + 24.0, 24.0)));
-    const std::string time = hour >= 5 && hour < 7 ? "dawn"
-        : hour >= 7 && hour < 18 ? "day"
-        : hour >= 18 && hour < 20 ? "dusk" : "night";
+    const EnvironmentConditions conditions = environmentConditions();
     const auto* biome = data_.biome(currentBiomeId());
     std::string element;
     if (state_.inLocalArea) {
@@ -6948,8 +7024,6 @@ std::string GameSession::environmentSummary() const {
                 element = id;
             }
     }
-    const std::string layer = state_.inLocalArea
-        ? state_.localAreaLayer : std::string{"surface"};
     const auto* method = [this]() -> const registry::MethodDefinition* {
         const auto active = std::find_if(character().cultivation.methods.begin(),
             character().cultivation.methods.end(),
@@ -6959,15 +7033,19 @@ std::string GameSession::environmentSummary() const {
         return active == character().cultivation.methods.end()
             ? nullptr : data_.method(active->id);
     }();
+    const auto percent = [](double value) {
+        return std::to_string(static_cast<int>(std::lround(value * 100.0)) / 100.0);
+    };
     std::string summary = (biome != nullptr ? biome->name : currentBiomeName()) +
-        " | " + layer + " | " + time +
-        " | Qi " + std::to_string(static_cast<int>(
-            std::lround(currentAmbientDensity() * 100.0)) / 100.0);
+        " | " + conditions.layer + " | " + conditions.timeOfDay +
+        " | Qi " + percent(currentAmbientDensity());
     if (!element.empty()) summary += " | " + element;
+    summary += " | Sun " + percent(conditions.sunlight) +
+        " Yang " + percent(conditions.yang) +
+        " Yin " + percent(conditions.yin);
     if (method != nullptr) {
         summary += " | " + method->name + " x" +
-            std::to_string(static_cast<int>(
-                std::lround(methodEnvironmentFactor() * 100.0)) / 100.0);
+            percent(methodEnvironmentFactor());
         if (biome != nullptr && !biome->attunement.empty())
             summary += " | " + biome->attunement + " attunement " +
                 std::to_string(static_cast<int>(

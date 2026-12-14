@@ -1,7 +1,7 @@
 ﻿# Terra — Latest Change Log
 
 _Last updated: 2026-12-13 (world immersion, fantasy biomes, walkable regions, generated local wilderness)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v45** - Tests: **5,629 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_BRANCH: `Isometric-Implementation-v1` - Save schema: **v45** - Tests: **5,638 deterministic checks passed, ctest 1/1, UI smoke passed**_
 
 ## World immersion, fantasy biomes, and generated local wilderness
 
@@ -15,6 +15,10 @@ _BRANCH: `Isometric-Implementation-v1` - Save schema: **v45** - Tests: **5,629 d
 - Characters gain environment attunements (verdant, tidal, geomantic, cavern, volcanic, celestial, dream, umbral) that grow through practice in matching biomes and slightly improve method output.
 - NPCs now simulate wilderness visits: some off-duty townsfolk head to real nearby region cells, and those simulated locations are drawn as visitor markers on generated and authored local maps.
 - The World screen consolidates Town and Wilds into one context-sensitive **Local** tab (town streets, authored wilds, or generated wilderness) and keeps World / Routes.
+- Sunlight, Yang, and Yin are now first-class environment conditions. Sunlight depends on time of day, weather, canopy, and layer (underground is always dark); Yang peaks by day, Yin by night, and biome element mixes give each place a cosmological lean. Moonlit nights add extra Yin.
+- Methods carry Sun/Yang/Yin affinities. Ember Cycle, Crimson Caldera, and Astral Light favour Yang and sunlight; Moonlit Script and Bone Lotus favour Yin and are drained by daylight.
+- Combat techniques can carry their own environment profiles (terrain, layer, time, Sun/Yang/Yin affinities). Flame Palm, Fire Serpent Palm, Blazing Soul, Shadow-Cut, Shadow Execution, Soul Lantern, Water Veil, Flowing Water Guard, Tidal Redirection, Thunder Lance, Heavenly Lance, Mirror Aegis, and Stone Guard scale their damage or defence with the local environment.
+- Local maps, the cultivation screen, and sparring previews report the Sun/Yang/Yin state and the technique's environment multiplier.
 - Save schema v45 persists world-grid position, region town, local area/layer/player cell, and environment attunements, with a v44 migration.
 - Added `WORLD_IMMERSION_TEST_PLAN.md` and 36 new domain checks covering biomes, region walking, deterministic local generation, cave layers, gathering, visitors, environment methods, and save/load.
 

@@ -627,3 +627,13 @@ World immersion: walkable regions, fantasy biomes, and generated local wildernes
 - The World screen has one context-sensitive Local tab (town streets, authored wilds, or generated wilderness) alongside World and Routes.
 - Save v45 persists world grid position, region town, local area/layer/player cell, and environment attunements, with a v44 migration.
 - Verification: 5,629 domain checks, ctest 1/1, UI smoke exit 0.
+
+EIGHTH FOLLOW-UP UPDATE (2026-12-13, save schema v45)
+====================================================
+Sunlight, Yang/Yin, and environment-aware combat skills.
+
+- Environment state now includes sunlight (time of day x weather x canopy, zero underground), Yang (day-leaning), and Yin (night-leaning). Biomes derive their cosmological lean from elements, and caves/peaks adjust it.
+- Methods gain sunlightAffinity, yangAffinity, and yinAffinity. Ember Cycle, Crimson Caldera, Storm Sutra, and Astral Light favour Yang/sun; Moonlit Script and Bone Lotus favour Yin and are drained by daylight.
+- Techniques may define terrain, layers, time, and Sun/Yang/Yin affinities. Thirteen combat skills scale effective damage or defence with the environment: Flame Palm, Fire Serpent Palm, Blazing Soul, Shadow-Cut, Shadow Execution, Soul Lantern, Water Veil, Flowing Water Guard, Tidal Redirection, Thunder Lance, Heavenly Lance, Mirror Aegis, and Stone Guard.
+- GameSession exposes environmentConditions() and skillEnvironmentFactor(); combatSkill() applies the factor, and environment summaries and sparring previews display it.
+- Verification: 5,638 domain checks, ctest 1/1, UI smoke exit 0.

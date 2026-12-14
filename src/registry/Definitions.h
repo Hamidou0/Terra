@@ -178,6 +178,11 @@ struct MethodDefinition {
     bool moonlightRequired{false};
     double qiSensitivity{1.0};
     double elementSensitivity{1.0};
+    // Sunlight / Yang / Yin response. Positive favours the condition, negative
+    // is drained by it; values are multiplied against the local balance.
+    double sunlightAffinity{0.0};
+    double yangAffinity{0.0};
+    double yinAffinity{0.0};
 };
 
 struct TechniqueRequirements {
@@ -225,6 +230,15 @@ struct TechniqueDefinition {
     std::vector<std::string> combatAnatomyNodes;
     std::unordered_map<std::string, double> targetingBonuses;
     TechniqueRequirements requirements;
+    // Combat-skill environment response. Terrain keys are biome ids; layers
+    // are surface/cave/peak; time keys are dawn/day/dusk/night.
+    std::unordered_map<std::string, double> terrainMultipliers;
+    std::unordered_map<std::string, double> layerMultipliers;
+    std::unordered_map<std::string, double> timeMultipliers;
+    double sunlightAffinity{0.0};
+    double yangAffinity{0.0};
+    double yinAffinity{0.0};
+    bool hasEnvironmentProfile{false};
 };
 
 struct UtilitySkillDefinition {
@@ -682,6 +696,10 @@ struct BiomeDefinition {
     bool rare{false};
     int travelMinutes{20};
     int rarityWeight{1};
+    // Cosmological lean 0..1. Surface biomes derive these from elements when
+    // omitted; caves and peaks adjust them for their layer.
+    double yin{0.5};
+    double yang{0.5};
 };
 
 struct QuestObjectiveDefinition {
