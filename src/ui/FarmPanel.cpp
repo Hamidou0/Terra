@@ -3,7 +3,9 @@
 #include "Theme.h"
 #include "components/Widgets.h"
 #include "systems/FarmSystem.h"
+#include "theme/Assets.h"
 #include "theme/Tokens.h"
+#include "visuals/Visuals.h"
 
 #include <imgui.h>
 
@@ -162,7 +164,8 @@ void FarmPanel::queueAction(app::GameSession& session, core::FarmActionType acti
     session.setStatus(session.execute(command).message);
 }
 
-void FarmPanel::draw(app::GameSession& session) {
+void FarmPanel::draw(app::GameSession& session, const Assets* assets) {
+    assets_ = assets;
     if (!open_) return;
     const auto& state = session.state();
     const auto* town = session.towns().town(state.currentTownId);
@@ -350,7 +353,11 @@ void FarmPanel::drawCell(app::GameSession& session, core::FarmState& farm,
     const bool selected = static_cast<std::size_t>(index) < selected_.size() &&
         selected_[static_cast<std::size_t>(index)] != 0;
     const ImU32 fill = stageColor(cell.stage);
-    draw->AddRectFilled(p0, p1, fill, 4.0f);
+    const ImTextureID soil = assets_ != nullptr ? assets_->texture("farm_soil") : 0;
+    if (soil != 0)
+        draw->AddImage(soil, p0, p1, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), fill);
+    else
+        draw->AddRectFilled(p0, p1, fill, 4.0f);
     draw->AddRect(p0, p1, selected ? tokens::toU32(tokens::Gold300)
                                   : tokens::toU32(tokens::withAlpha(tokens::Ink900, 0.8f)),
         4.0f, 0, selected ? 2.0f : 1.0f);
@@ -386,6 +393,17 @@ void FarmPanel::drawCell(app::GameSession& session, core::FarmState& farm,
     }
     draw->AddText(ImVec2(p0.x + 4.0f, p0.y + 20.0f), IM_COL32(210, 205, 190, 220),
         sub.c_str());
+
+    if (crop != nullptr && cell.stage != core::FarmStage::Dead &&
+        cell.stage != core::FarmStage::Stubble) {
+        const float growth = cell.stage == core::FarmStage::Ready
+            ? 1.0f : static_cast<float>(cell.growth);
+        visuals::crop(draw, ImVec2(p0.x + 2.0f, p0.y + 26.0f),
+            ImVec2(p1.x - 2.0f, p1.y - 12.0f), crop->id, growth,
+            cell.stage == core::FarmStage::Ready,
+            static_cast<float>(ImGui::GetTime()),
+            static_cast<float>(cell.moisture / 100.0));
+    }
 
     const float barX = p0.x + 4.0f;
     const float barWidth = cellWidth - 8.0f;

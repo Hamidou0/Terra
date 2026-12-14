@@ -204,6 +204,18 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         ImGuiSelectableFlags_SpanAllColumns))
                     selectedStackId_ = rowKey;
                 ImGui::PopStyleColor();
+                // Rarity accent: a thin colored underline for notable items so
+                // they stand out in a long list without shouting.
+                if (rarityName == "uncommon" || rarityName == "rare" ||
+                    rarityName == "epic" || rarityName == "legendary" ||
+                    rarityName == "precious") {
+                    const ImVec2 rowMin = ImGui::GetItemRectMin();
+                    const ImVec2 rowMax = ImGui::GetItemRectMax();
+                    ImGui::GetWindowDrawList()->AddRectFilled(
+                        ImVec2(rowMin.x, rowMax.y - 2.0f),
+                        ImVec2(rowMax.x, rowMax.y),
+                        ImGui::ColorConvertFloat4ToU32(ImVec4(rc.r, rc.g, rc.b, 0.65f)));
+                }
                 const bool rowHovered = ImGui::IsItemHovered();
                 if ((crafted && crafted->unidentified) || materialUnknown) {
                     ImGui::SameLine();

@@ -77,6 +77,7 @@ add_executable(TerraRPG
     src/ui/Theme.cpp
     src/ui/theme/Fonts.cpp
     src/ui/theme/Assets.cpp
+    src/ui/visuals/Visuals.cpp
     src/ui/shell/AppShell.cpp
     src/ui/components/Panel.cpp
     src/ui/components/Widgets.cpp

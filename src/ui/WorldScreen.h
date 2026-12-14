@@ -14,9 +14,12 @@
 
 namespace terra::ui {
 
+class Assets;
+
 class WorldScreen {
 public:
-    void draw(app::GameSession& session, app::AppScreen& screen);
+    void draw(app::GameSession& session, app::AppScreen& screen,
+              const Assets& assets);
 
 private:
     enum class WorldScene {
@@ -86,6 +89,7 @@ private:
     void drawHiddenSites(app::GameSession& session);
     void drawTravelMap(app::GameSession& session);
 
+    const Assets* assets_{nullptr};
     int activityHours_{8};
     int exchangeStones_{1};
     TownMapPanel townMapPanel_;

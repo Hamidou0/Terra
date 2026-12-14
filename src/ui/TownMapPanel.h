@@ -10,13 +10,16 @@
 
 namespace terra::ui {
 
+class Assets;
+
 // Walkable town map with a shared camera for the flat and isometric views.
 // All simulation reads go through GameSession; all geometry goes through
 // TownProjection, so the two renderers cannot disagree about a cell.
 class TownMapPanel {
 public:
     void draw(app::GameSession& session, const registry::TownDefinition& town,
-              float width, float height, std::string& selectedBuildingId);
+              float width, float height, std::string& selectedBuildingId,
+              const Assets* assets = nullptr);
 
 private:
     TownViewMode view_{TownViewMode::Isometric};

@@ -7,6 +7,8 @@
 
 namespace terra::ui {
 
+class Assets;
+
 // Floating per-bed farm overlay opened from a farm building. It owns only UI
 // selection/picker state; all farm rules live in systems::FarmSystem and all
 // mutations go through GameSession commands.
@@ -15,7 +17,7 @@ public:
     void open(const std::string& buildingId);
     void close();
     bool isOpen() const { return open_; }
-    void draw(app::GameSession& session);
+    void draw(app::GameSession& session, const Assets* assets = nullptr);
 
 private:
     void drawGrid(app::GameSession& session, core::FarmState& farm,
@@ -32,6 +34,7 @@ private:
     void resetSelection(std::size_t cellCount);
 
     std::string buildingId_;
+    const Assets* assets_{nullptr};
     bool open_{false};
     bool centerNext_{true};
     std::vector<char> selected_;

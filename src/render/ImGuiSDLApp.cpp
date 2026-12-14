@@ -292,7 +292,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 sparring.draw(session, screen);
                 break;
             case app::AppScreen::World:
-                world.draw(session, screen);
+                world.draw(session, screen, assets);
                 break;
             case app::AppScreen::DebugCombat:
                 debugCombat.draw(session, screen);

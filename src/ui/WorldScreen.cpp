@@ -197,7 +197,9 @@ void WorldScreen::switchScene(WorldScene scene) {
     scene_ = scene;
 }
 
-void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen) {
+void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen,
+                       const Assets& assets) {
+    assets_ = &assets;
     if (!session.hasCharacter()) {
         screen = app::AppScreen::MainMenu;
         return;
@@ -959,7 +961,7 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
                     npc.occupation.c_str(), place.c_str());
             }
         }
-        farmPanel_.draw(session);
+        farmPanel_.draw(session, assets_);
         return;
     }
     if (ImGui::BeginTable("##town-columns", 3,
@@ -976,12 +978,12 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
         drawPeoplePanel(session, *town, height);
         ImGui::EndTable();
     }
-    farmPanel_.draw(session);
+    farmPanel_.draw(session, assets_);
 }
 
 void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
                               float width, float height) {
-    townMapPanel_.draw(session, town, width, height, selectedBuildingId_);
+    townMapPanel_.draw(session, town, width, height, selectedBuildingId_, assets_);
 }
 
 void WorldScreen::drawInteriorView(app::GameSession& session, app::AppScreen& screen,

@@ -1,7 +1,9 @@
 #include "TownMapPanel.h"
 
 #include "components/Panel.h"
+#include "theme/Assets.h"
 #include "theme/Tokens.h"
+#include "visuals/Visuals.h"
 
 #include <imgui.h>
 
@@ -44,6 +46,32 @@ ImVec2 toIm(TownPoint point) {
 
 ImVec4 shade(const ImVec4& color, float factor) {
     return ImVec4(color.x * factor, color.y * factor, color.z * factor, color.w);
+}
+
+// Bilinear point inside a screen-space quad ordered [0]=top, [1]=right,
+// [2]=bottom, [3]=left for isometric cells (or corners for flat rects).
+ImVec2 quadPoint(const TownPoint quad[4], float horizontal, float vertical) {
+    const ImVec2 a = toIm(quad[0]);
+    const ImVec2 b = toIm(quad[1]);
+    const ImVec2 c = toIm(quad[2]);
+    const ImVec2 d = toIm(quad[3]);
+    const ImVec2 low{a.x + (b.x - a.x) * horizontal, a.y + (b.y - a.y) * horizontal};
+    const ImVec2 high{d.x + (c.x - d.x) * horizontal, d.y + (c.y - d.y) * horizontal};
+    return ImVec2(low.x + (high.x - low.x) * vertical,
+        low.y + (high.y - low.y) * vertical);
+}
+
+// Wall quads are [baseA, baseB, topB, topA]; map local (s, t) onto them.
+ImVec2 wallPoint(const TownPoint wall[4], float s, float t) {
+    const ImVec2 bottomA = toIm(wall[0]);
+    const ImVec2 bottomB = toIm(wall[1]);
+    const ImVec2 topB = toIm(wall[2]);
+    const ImVec2 topA = toIm(wall[3]);
+    const ImVec2 bottom{bottomA.x + (bottomB.x - bottomA.x) * s,
+        bottomA.y + (bottomB.y - bottomA.y) * s};
+    const ImVec2 top{topA.x + (topB.x - topA.x) * s, topA.y + (topB.y - topA.y) * s};
+    return ImVec2(bottom.x + (top.x - bottom.x) * t,
+        bottom.y + (top.y - bottom.y) * t);
 }
 
 std::uint32_t hashText(const std::string& text) {
@@ -157,7 +185,8 @@ struct DrawItem {
 } // namespace
 
 void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinition& town,
-                        float width, float height, std::string& selectedBuildingId) {
+                        float width, float height, std::string& selectedBuildingId,
+                        const Assets* assets) {
     if (!beginPanel("world-town-map", "Town Map", ImVec2(width, height), false)) {
         endPanel();
         return;
@@ -447,14 +476,50 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         if (hoverGround && cell.gridX == groundX && cell.gridY == groundY)
             color = ImVec4(color.x + 0.10f, color.y + 0.10f, color.z + 0.10f, 1.0f);
 
+        const float clockTime = static_cast<float>(ImGui::GetTime());
+        const float phase = visuals::hash01(
+            cell.buildingId.empty() ? std::to_string(cell.gridX) + "," +
+                std::to_string(cell.gridY) : cell.buildingId) * 6.283185f;
+        const char* textureName = "ground_street";
+        if (cell.kind == "plaza" || cell.kind == "gate") textureName = "ground_stone";
+        else if (cell.kind == "garden") textureName = "ground_grass";
+        else if (cell.kind == "water") textureName = "ground_water";
+        else if (cell.kind == "building") textureName = "ground_stone";
+        const ImTextureID texture =
+            assets != nullptr ? assets->texture(textureName) : 0;
+        const ImVec2 quadIm[4] = {toIm(quad[0]), toIm(quad[1]),
+            toIm(quad[2]), toIm(quad[3])};
+        const ImVec2 uv[4] = {ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
+            ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f)};
+
         if (view_ == TownViewMode::Flat) {
-            drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
-                tokens::toU32(color));
+            if (texture != 0) {
+                drawList->AddImage(texture, toIm(quad[0]), toIm(quad[2]),
+                    ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), tokens::toU32(color));
+            } else {
+                drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
+                    tokens::toU32(color));
+            }
             drawList->AddRect(toIm(quad[0]), toIm(quad[2]),
                 tokens::toU32(kOutline));
         } else {
-            drawList->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), tokens::toU32(color));
+            visuals::texturedQuad(drawList, texture, quadIm, uv,
+                tokens::toU32(color), tokens::toU32(color));
+        }
+
+        if (cell.kind == "water") {
+            visuals::waterShimmer(drawList, quadIm, clockTime, phase,
+                IM_COL32(190, 225, 255, 110));
+        } else if (cell.kind == "garden") {
+            for (int tuft = 0; tuft < 2; ++tuft) {
+                const ImVec2 p = quadPoint(quad, 0.30f + 0.35f * tuft,
+                    0.45f + 0.20f * visuals::hash01(cell.kind,
+                        static_cast<unsigned>(tuft + cell.gridX * 31 + cell.gridY)));
+                const ImU32 blade = IM_COL32(90, 150, 90, 200);
+                drawList->AddLine(p, ImVec2(p.x - 1.5f, p.y - 4.0f), blade, 1.0f);
+                drawList->AddLine(p, ImVec2(p.x + 1.5f, p.y - 5.0f), blade, 1.0f);
+                drawList->AddLine(p, ImVec2(p.x, p.y - 6.0f), blade, 1.0f);
+            }
         }
     }
 
@@ -602,6 +667,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     const core::Npc* hoveredNpc = nullptr;
     float hoveredNpcDistance = 1.0e9f;
     const ImVec2 mousePosition = ImGui::GetIO().MousePos;
+    const float clock = static_cast<float>(ImGui::GetTime());
 
     for (const auto& item : items) {
         if (item.kind == 0 && item.building != nullptr) {
@@ -617,16 +683,121 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 item.building->gridX + item.building->width;
             const bool southWall = item.cellY + 1 >=
                 item.building->gridY + item.building->height;
+            const float phase = visuals::hash01(item.building->id + ":" +
+                std::to_string(item.cellX) + "," + std::to_string(item.cellY)) *
+                6.283185f;
+            const bool night = hour < 6 || hour >= 18;
+            const ImTextureID roofTexture =
+                assets != nullptr ? assets->texture("roof_tiles") : 0;
+            const ImTextureID wallTexture =
+                assets != nullptr ? assets->texture("wall_plaster") : 0;
+            const ImVec2 uv[4] = {ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
+                ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f)};
+
             // Only the two visible outer faces are drawn; shared internal
             // faces would stripe the block and add nothing.
-            if (eastWall)
-                drawList->AddQuadFilled(toIm(base[1]), toIm(base[2]), toIm(top[2]),
-                    toIm(top[1]), tokens::toU32(shade(roof, 0.70f)));
-            if (southWall)
-                drawList->AddQuadFilled(toIm(base[2]), toIm(base[3]), toIm(top[3]),
-                    toIm(top[2]), tokens::toU32(shade(roof, 0.56f)));
-            drawList->AddQuadFilled(toIm(top[0]), toIm(top[1]), toIm(top[2]),
-                toIm(top[3]), tokens::toU32(roof));
+            const auto drawWall = [&](const TownPoint wall[4], const ImVec4& color,
+                                      bool windows) {
+                const ImVec2 wallIm[4] = {toIm(wall[0]), toIm(wall[1]),
+                    toIm(wall[2]), toIm(wall[3])};
+                visuals::texturedQuad(drawList, wallTexture, wallIm, uv,
+                    tokens::toU32(color), tokens::toU32(color));
+                if (!windows) return;
+                const ImVec2 glowCenter{(wallIm[0].x + wallIm[2].x) * 0.5f,
+                    (wallIm[0].y + wallIm[2].y) * 0.5f};
+                for (int window = 0; window < 2; ++window) {
+                    const float s = 0.30f + 0.40f * static_cast<float>(window);
+                    const ImVec2 tl = wallPoint(wall, s - 0.10f, 0.68f);
+                    const ImVec2 tr = wallPoint(wall, s + 0.10f, 0.68f);
+                    const ImVec2 br = wallPoint(wall, s + 0.10f, 0.46f);
+                    const ImVec2 bl = wallPoint(wall, s - 0.10f, 0.46f);
+                    if (night) {
+                        const auto outward = [&](ImVec2 p) {
+                            const float dx = p.x - glowCenter.x;
+                            const float dy = p.y - glowCenter.y;
+                            const float length = std::max(0.001f, std::sqrt(dx * dx + dy * dy));
+                            return ImVec2(p.x + dx / length * 1.8f,
+                                p.y + dy / length * 1.8f);
+                        };
+                        drawList->AddQuadFilled(outward(tl), outward(tr),
+                            outward(br), outward(bl), IM_COL32(255, 190, 90, 42));
+                    }
+                    drawList->AddQuadFilled(tl, tr, br, bl, night
+                        ? IM_COL32(242, 196, 118, 235)
+                        : IM_COL32(116, 138, 150, 170));
+                    drawList->AddQuad(tl, tr, br, bl, tokens::toU32(kOutline), 1.0f);
+                    drawList->AddLine(ImVec2((tl.x + bl.x) * 0.5f, (tl.y + bl.y) * 0.5f),
+                        ImVec2((tr.x + br.x) * 0.5f, (tr.y + br.y) * 0.5f),
+                        tokens::toU32(kOutline), 1.0f);
+                }
+            };
+            if (eastWall) {
+                const TownPoint wall[4] = {base[1], base[2], top[2], top[1]};
+                drawWall(wall, shade(roof, 0.66f), true);
+            }
+            if (southWall) {
+                const TownPoint wall[4] = {base[2], base[3], top[3], top[2]};
+                drawWall(wall, shade(roof, 0.52f), true);
+                const bool frontCell = item.cellY ==
+                        item.building->gridY + item.building->height - 1 &&
+                    item.cellX == item.building->gridX + item.building->width / 2;
+                if (frontCell) {
+                    const ImVec2 dl = wallPoint(wall, 0.36f, 0.0f);
+                    const ImVec2 dr = wallPoint(wall, 0.64f, 0.0f);
+                    const ImVec2 tr = wallPoint(wall, 0.64f, 0.52f);
+                    const ImVec2 tl = wallPoint(wall, 0.36f, 0.52f);
+                    drawList->AddQuadFilled(dl, dr, tr, tl, IM_COL32(54, 40, 30, 255));
+                    drawList->AddQuad(dl, dr, tr, tl, tokens::toU32(kOutline), 1.0f);
+                    const ImVec2 lanternPos = wallPoint(wall, 0.78f, 0.58f);
+                    visuals::lantern(drawList, lanternPos,
+                        std::max(1.3f, 2.2f * zoom_), clock, phase, night);
+                }
+            }
+
+            const ImVec2 roofIm[4] = {toIm(top[0]), toIm(top[1]),
+                toIm(top[2]), toIm(top[3])};
+            visuals::texturedQuad(drawList, roofTexture, roofIm, uv,
+                tokens::toU32(roof), tokens::toU32(roof));
+            // Tile courses run parallel to the roof's north edge.
+            for (int band = 1; band < 4; ++band) {
+                const float t = static_cast<float>(band) / 4.0f;
+                const ImVec2 a{roofIm[0].x + (roofIm[3].x - roofIm[0].x) * t,
+                    roofIm[0].y + (roofIm[3].y - roofIm[0].y) * t};
+                const ImVec2 b{roofIm[1].x + (roofIm[2].x - roofIm[1].x) * t,
+                    roofIm[1].y + (roofIm[2].y - roofIm[1].y) * t};
+                drawList->AddLine(a, b, IM_COL32(20, 20, 24, 55), 1.0f);
+            }
+            drawList->AddLine(
+                ImVec2((roofIm[0].x + roofIm[1].x) * 0.5f,
+                    (roofIm[0].y + roofIm[1].y) * 0.5f),
+                ImVec2((roofIm[3].x + roofIm[2].x) * 0.5f,
+                    (roofIm[3].y + roofIm[2].y) * 0.5f),
+                tokens::toU32(shade(roof, 1.30f)), 1.0f);
+
+            // One chimney per building, on its back cell, with smoke and a
+            // forge flame where fire makes sense.
+            if (item.cellX == item.building->gridX &&
+                item.cellY == item.building->gridY) {
+                const ImVec2 center{
+                    (roofIm[0].x + roofIm[1].x + roofIm[2].x + roofIm[3].x) * 0.25f,
+                    (roofIm[0].y + roofIm[1].y + roofIm[2].y + roofIm[3].y) * 0.25f};
+                const ImVec2 chimneyMin{center.x - 2.4f * zoom_,
+                    center.y - 5.0f * zoom_};
+                const ImVec2 chimneyMax{center.x + 2.4f * zoom_,
+                    center.y + 1.5f * zoom_};
+                drawList->AddRectFilled(chimneyMin, chimneyMax,
+                    IM_COL32(74, 60, 52, 255), 1.0f);
+                drawList->AddRect(chimneyMin, chimneyMax,
+                    tokens::toU32(kOutline), 1.0f);
+                visuals::smoke(drawList, ImVec2(center.x, chimneyMin.y),
+                    9.0f * zoom_, clock, phase, IM_COL32(196, 196, 196, 90));
+                const std::string& kind = item.building->exteriorKind;
+                if (kind == "forge" || kind == "tavern" || kind == "farm") {
+                    visuals::flame(drawList, ImVec2(center.x, chimneyMin.y),
+                        7.0f * zoom_, clock, phase, IM_COL32(230, 120, 50, 220),
+                        IM_COL32(250, 180, 80, 230), IM_COL32(255, 235, 170, 240));
+                }
+            }
             const bool northEdge = item.cellY == item.building->gridY;
             const bool westEdge = item.cellX == item.building->gridX;
             const auto roofEdge = [&](int a, int b, ImU32 color, float thickness) {
@@ -682,15 +853,18 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 : radius * (1.5f + 0.9f * std::sqrt(static_cast<float>(item.slot)));
             const float x = center.x + std::cos(item.angle) * fan;
             const float y = center.y + std::sin(item.angle) * fan;
-            drawList->AddCircleFilled(ImVec2(x, y + radius * 0.8f), radius * 1.1f,
-                tokens::toU32(tokens::withAlpha(tokens::Ink900, 0.45f)));
+            const ImVec2 feet(x, y);
+            const float figureHeight = std::max(4.0f, radius * 3.0f);
+            const float facing = std::sin(clock * 0.8f + item.angle) * 0.6f;
+            const float bob = std::sin(clock * 2.2f + item.angle) * 0.6f;
             const bool named = item.npc->persistentId.rfind("born_", 0) != 0;
-            drawList->AddCircleFilled(ImVec2(x, y), radius,
-                tokens::toU32(named ? kNamedNpc : kResidentNpc));
-            drawList->AddCircle(ImVec2(x, y), radius, tokens::toU32(kOutline), 0, 1.0f);
+            visuals::figure(drawList, feet, figureHeight,
+                named ? tokens::toU32(kNamedNpc) : tokens::toU32(kResidentNpc),
+                tokens::toU32(tokens::Gold700), IM_COL32(226, 200, 170, 255),
+                facing, bob, tokens::toU32(kOutline));
             const float hoverDistance = std::hypot(mousePosition.x - x,
-                mousePosition.y - y);
-            if (hoverDistance < radius + 5.0f && hoverDistance < hoveredNpcDistance) {
+                mousePosition.y - (y - figureHeight * 0.5f));
+            if (hoverDistance < figureHeight * 0.6f && hoverDistance < hoveredNpcDistance) {
                 hoveredNpcDistance = hoverDistance;
                 hoveredNpc = item.npc;
             }
@@ -703,15 +877,19 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             const TownPoint center = projection.cellCenterWorld(item.visualX,
                 item.visualY);
             const TownPoint screen = projection.worldToScreen(center);
-            drawList->AddCircleFilled(ImVec2(screen.x, screen.y + playerRadius * 0.75f),
-                playerRadius * 1.15f,
-                tokens::toU32(tokens::withAlpha(tokens::Ink900, 0.5f)));
-            drawList->AddCircleFilled(toIm(screen), playerRadius,
-                tokens::toU32(tokens::Gold500));
-            drawList->AddCircle(toIm(screen), playerRadius + 1.0f,
-                tokens::toU32(tokens::Gold300), 0, 1.2f);
-            drawList->AddCircle(toIm(screen), playerRadius,
-                tokens::toU32(kOutline), 0, 1.0f);
+            const float figureHeight = std::max(5.0f, playerRadius * 3.4f);
+            const float facing = walk.active
+                ? std::clamp(static_cast<float>(walk.visualTo.x - walk.visualFrom.x),
+                    -1.0f, 1.0f) : 0.0f;
+            const float bob = walk.active
+                ? std::sin(clock * 9.0f) * 0.8f : std::sin(clock * 1.8f) * 0.4f;
+            const float pulse = 0.5f + 0.5f * std::sin(clock * 2.0f);
+            drawList->AddCircleFilled(ImVec2(screen.x, screen.y),
+                playerRadius * (1.4f + pulse * 0.5f),
+                IM_COL32(230, 190, 90, static_cast<int>(24 + pulse * 20)), 16);
+            visuals::figure(drawList, toIm(screen), figureHeight,
+                tokens::toU32(tokens::Gold500), tokens::toU32(tokens::Paper100),
+                IM_COL32(232, 206, 176, 255), facing, bob, tokens::toU32(kOutline));
         }
     }
 
