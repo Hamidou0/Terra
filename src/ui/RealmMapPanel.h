@@ -3,7 +3,10 @@
 #include "TownProjection.h"
 #include "app/GameSession.h"
 
+#include <imgui.h>
+
 #include <string>
+#include <vector>
 
 namespace terra::ui {
 
@@ -20,6 +23,21 @@ public:
 private:
     void drawMap(app::GameSession& session, float width, float height);
     void drawInspector(app::GameSession& session);
+    // Resolves and caches per-cell biome/hazard textures and palette bases
+    // for the current region so the frame loop does no string building,
+    // registry lookups, or texture-map finds.
+    void ensureTextureCache(const systems::WorldRegion& region,
+                            const registry::GameDataRegistry& data,
+                            const std::string& townId);
+
+    struct CellTextureCache {
+        ImTextureID texture{0};
+        ImTextureID hazardTexture{0};
+        std::string name;
+        ImU32 paletteBase{0};
+        bool mirrorU{false};
+        bool mirrorV{false};
+    };
 
     TownProjection projection_;
     // Selected region cell; (-1,-1) means nothing selected.
@@ -31,6 +49,11 @@ private:
     float zoom_{1.0f};
     TownPoint pan_{0.0f, 0.0f};
     bool fitPending_{true};
+    std::string textureCacheTownId_;
+    const Assets* textureCacheAssets_{nullptr};
+    int textureCacheWidth_{-1};
+    int textureCacheHeight_{-1};
+    std::vector<CellTextureCache> cellTextures_;
 };
 
 } // namespace terra::ui

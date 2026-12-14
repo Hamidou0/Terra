@@ -1,7 +1,15 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (PNG support fixed in SDL3_image; test marks on grass/forest tiles)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed, 252 textures loaded**_
+_Last updated: 2026-12-14 (town map performance: vsync, grouped draws, cached static data)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed**_
+
+## Town map performance (vsync, grouped texture draws, cached static data)
+
+- The render loop had **no FPS cap and no vsync**: `SDL_CreateWindowAndRenderer` without `PRESENTVSYNC` plus a polling busy loop burned a CPU core and amplified every per-frame cost. Vsync is now enabled at startup; the renderer driver (`direct3d11`, accelerated) and vsync state are logged.
+- Added a performance overlay toggled with **F3** (or `TERRA_FPS=1`): FPS, frame ms, draw commands, vertices/indices, and loaded texture count (previous frame's ImDrawData). Town screen measured ~1,055 draw commands/frame before grouping.
+- `TownMapPanel` caches all static per-town data once per town/view/assets change: per-cell texture/phase/mirror/tuft values and resolved texture IDs, ground cells **grouped by texture** (330 per-cell texture switches → a handful of binds; ground diamonds don't overlap so reordering is safe), pre-sorted building cells for drawing and hover hit-testing, door approaches per building, and walkable cells. Per-frame scratch vectors (NPC markers, depth items, occupancy) are reused member buffers with no steady-state allocation; roof colors/phases are precomputed.
+- `LocalAreaPanel`, `WildsMapPanel`, and `RealmMapPanel` gained the same per-cell texture/palette caches (ground + sprite texture IDs, phases, hazard overlays), removing per-cell string building, registry lookups, and texture-map finds from the frame loop.
+- Note: builds under `C:\Users\hamid\OneDrive\...` intermittently fail with transient missing-header errors under parallel MSBuild (OneDrive file locking); `--parallel 1` is reliable.
 
 ## PNG loading fixed (textures now actually render) + diagnostic test marks
 

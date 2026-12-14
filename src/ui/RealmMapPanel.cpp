@@ -113,6 +113,52 @@ void RealmMapPanel::draw(app::GameSession& session, float width, float height,
     }
 }
 
+void RealmMapPanel::ensureTextureCache(const systems::WorldRegion& region,
+                                       const registry::GameDataRegistry& data,
+                                       const std::string& townId) {
+    if (textureCacheTownId_ == townId && textureCacheAssets_ == assets_ &&
+        textureCacheWidth_ == region.width &&
+        textureCacheHeight_ == region.height &&
+        cellTextures_.size() ==
+            static_cast<std::size_t>(std::max(0, region.width * region.height)))
+        return;
+    cellTextures_.assign(
+        static_cast<std::size_t>(std::max(0, region.width * region.height)),
+        CellTextureCache{});
+    for (int y = 0; y < region.height; ++y) {
+        for (int x = 0; x < region.width; ++x) {
+            const auto* cell = region.cell(x, y);
+            if (cell == nullptr) continue;
+            const std::size_t index =
+                static_cast<std::size_t>(y * region.width + x);
+            if (index >= cellTextures_.size()) continue;
+            CellTextureCache& entry = cellTextures_[index];
+            const std::string family = [&]() {
+                const auto* biome = data.biome(cell->biomeId);
+                return biome != nullptr ? biome->family : std::string{};
+            }();
+            entry.paletteBase = biomePalette(cell->biomeId, family).base;
+            entry.name = visuals::biomeTextureName(
+                cell->biomeId, static_cast<unsigned>(x * 131 + y * 17));
+            entry.texture =
+                assets_ != nullptr ? assets_->texture(entry.name.c_str()) : 0;
+            entry.mirrorU = visuals::hash01(entry.name, 3u) > 0.5f;
+            entry.mirrorV = visuals::hash01(entry.name, 5u) > 0.5f;
+            if (const char* overlayId = hazardOverlayId(cell->hazard);
+                overlayId[0] != '\0') {
+                const std::string overlayName = visuals::overlayTextureName(
+                    overlayId, static_cast<unsigned>(x * 131 + y * 17));
+                entry.hazardTexture =
+                    assets_ != nullptr ? assets_->texture(overlayName.c_str()) : 0;
+            }
+        }
+    }
+    textureCacheTownId_ = townId;
+    textureCacheAssets_ = assets_;
+    textureCacheWidth_ = region.width;
+    textureCacheHeight_ = region.height;
+}
+
 void RealmMapPanel::drawMap(app::GameSession& session, float width, float height) {
     const auto nodes = session.travelMapNodes();
     const auto& region = session.worldRegion();
@@ -161,6 +207,7 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
     double maxQi = 0.0001;
     for (const auto& cell : region.cells)
         if (cell.inRegion) maxQi = std::max(maxQi, cell.qi);
+    ensureTextureCache(region, session.data(), session.state().worldRegionTownId);
 
     const ImVec2 mouse = ImGui::GetIO().MousePos;
     struct CellHit {
@@ -176,11 +223,16 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             TownPoint quad[4];
             projection_.cellQuadScreen(x, y, quad);
             ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
-            const std::string family = [&]() {
-                const auto* biome = session.data().biome(cell->biomeId);
-                return biome != nullptr ? biome->family : std::string{};
-            }();
-            BiomePalette palette = biomePalette(cell->biomeId, family);
+            const std::size_t cellIndex =
+                static_cast<std::size_t>(y * region.width + x);
+            const CellTextureCache* cached =
+                cellIndex < cellTextures_.size() ? &cellTextures_[cellIndex] : nullptr;
+            BiomePalette palette = cached != nullptr
+                ? BiomePalette{cached->paletteBase, 0}
+                : biomePalette(cell->biomeId, [&]() {
+                      const auto* biome = session.data().biome(cell->biomeId);
+                      return biome != nullptr ? biome->family : std::string{};
+                  }());
             if (!cell->inRegion) {
                 draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                     toIm(quad[3]), IM_COL32(20, 24, 22, 255));
@@ -195,21 +247,15 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             if (!cell->walkable) color = shade(color, 0.55f);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), color);
-            if (assets_ != nullptr && textures_) {
-                const std::string textureName = visuals::biomeTextureName(
-                    cell->biomeId, static_cast<unsigned>(x * 131 + y * 17));
-                const ImTextureID texture = assets_->texture(textureName.c_str());
-                if (texture != 0) {
-                    const bool mirrorU = visuals::hash01(textureName, 3u) > 0.5f;
-                    const bool mirrorV = visuals::hash01(textureName, 5u) > 0.5f;
-                    const float u0 = mirrorU ? 1.0f : 0.0f;
-                    const float v0 = mirrorV ? 1.0f : 0.0f;
-                    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
-                        toIm(quad[2]), toIm(quad[3]),
-                        ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-                        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
-                        IM_COL32(255, 255, 255, cell->walkable ? 190 : 120));
-                }
+            if (assets_ != nullptr && textures_ && cached != nullptr &&
+                cached->texture != 0) {
+                const float u0 = cached->mirrorU ? 1.0f : 0.0f;
+                const float v0 = cached->mirrorV ? 1.0f : 0.0f;
+                draw->AddImageQuad(cached->texture, toIm(quad[0]), toIm(quad[1]),
+                    toIm(quad[2]), toIm(quad[3]),
+                    ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
+                    ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
+                    IM_COL32(255, 255, 255, cell->walkable ? 190 : 120));
             }
             if (cell->hazard.empty()) {
                 if (((x + y) & 1) == 0)
@@ -218,20 +264,13 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             } else {
                 draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                     toIm(quad[3]), IM_COL32(150, 40, 30, 40));
-                if (assets_ != nullptr && textures_) {
-                    if (const char* overlayId = hazardOverlayId(cell->hazard);
-                        overlayId[0] != '\0') {
-                        const std::string overlayName = visuals::overlayTextureName(
-                            overlayId, static_cast<unsigned>(x * 131 + y * 17));
-                        if (const ImTextureID texture =
-                                assets_->texture(overlayName.c_str());
-                            texture != 0)
-                            draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
-                                toIm(quad[2]), toIm(quad[3]),
-                                ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
-                                ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f),
-                                IM_COL32(255, 255, 255, 150));
-                    }
+                if (assets_ != nullptr && textures_ && cached != nullptr &&
+                    cached->hazardTexture != 0) {
+                    draw->AddImageQuad(cached->hazardTexture, toIm(quad[0]),
+                        toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
+                        ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
+                        ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f),
+                        IM_COL32(255, 255, 255, 150));
                 }
             }
             if (!cell->walkable) {

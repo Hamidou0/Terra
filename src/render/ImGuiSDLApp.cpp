@@ -85,6 +85,21 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         SDL_Quit();
         return false;
     }
+    {
+        const char* driverName = SDL_GetRendererName(renderer);
+        std::printf("[render] driver=%s\n",
+            driverName != nullptr ? driverName : "?");
+    }
+    // Vsync caps presentation to the display refresh and stops the event
+    // loop from busy-spinning a core at 100% (the loop polls without waiting).
+    const bool vsyncEnabled = SDL_SetRenderVSync(renderer, 1);
+    std::printf("[render] vsync %s (%s)\n", vsyncEnabled ? "enabled" : "unavailable",
+        SDL_GetError());
+    bool fpsOverlay = SDL_getenv("TERRA_FPS") != nullptr;
+    int lastDrawCmds = 0;
+    int lastVertices = 0;
+    int lastIndices = 0;
+    double frameMsSmoothed = 0.0;
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGui::StyleColorsDark();
@@ -208,6 +223,8 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             if (event.type == SDL_EVENT_QUIT) running = false;
+            if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F3)
+                fpsOverlay = !fpsOverlay;
         }
         const Uint64 nowTicks = SDL_GetTicks();
         const double elapsedSeconds = std::min(5.0,
@@ -320,7 +337,33 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
             saveSettings(settings);
         }
 
+        if (fpsOverlay) {
+            const double frameMs = ImGui::GetIO().DeltaTime * 1000.0;
+            frameMsSmoothed = frameMsSmoothed <= 0.0
+                ? frameMs : frameMsSmoothed * 0.9 + frameMs * 0.1;
+            ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 330.0f, 8.0f),
+                ImGuiCond_Always);
+            if (ImGui::Begin("Performance (F3)", nullptr,
+                    ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+                        ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::Text("FPS %.1f  frame %.2f ms (avg %.2f ms)",
+                    static_cast<double>(ImGui::GetIO().Framerate), frameMs,
+                    frameMsSmoothed);
+                ImGui::Text("Draw cmds %d  vertices %d  indices %d",
+                    lastDrawCmds, lastVertices, lastIndices);
+                ImGui::Text("Textures loaded %zu", assets.textureCount());
+            }
+            ImGui::End();
+        }
+
         ImGui::Render();
+        if (const ImDrawData* drawData = ImGui::GetDrawData()) {
+            lastDrawCmds = 0;
+            for (const ImDrawList* cmdList : drawData->CmdLists)
+                lastDrawCmds += static_cast<int>(cmdList->CmdBuffer.size());
+            lastVertices = drawData->TotalVtxCount;
+            lastIndices = drawData->TotalIdxCount;
+        }
         SDL_SetRenderDrawColor(renderer, 15, 15, 20, 255);
         SDL_RenderClear(renderer);
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);

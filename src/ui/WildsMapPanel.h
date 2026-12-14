@@ -5,7 +5,10 @@
 #include "systems/TownWalkController.h"
 #include "systems/WildsMapEngine.h"
 
+#include <imgui.h>
+
 #include <string>
+#include <vector>
 
 namespace terra::ui {
 
@@ -29,6 +32,17 @@ private:
                        const registry::LocationDefinition& location);
     void startWalkTo(const systems::GridPoint& target);
     systems::GridPoint playerCell() const;
+    // Resolves and caches per-cell ground/sprite textures for the current
+    // map so the frame loop does no string building or map lookups.
+    void ensureTextureCache();
+
+    struct CellTextureCache {
+        ImTextureID texture{0};
+        ImTextureID sprite{0};
+        std::string name;
+        ImU32 tint{IM_COL32(255, 255, 255, 255)};
+        float spriteSize{0.0f};
+    };
 
     std::string locationId_;
     systems::WildsMap map_;
@@ -38,6 +52,9 @@ private:
     float zoom_{1.0f};
     TownPoint pan_{0.0f, 0.0f};
     bool fitPending_{true};
+    std::string textureCacheLocationId_;
+    const Assets* textureCacheAssets_{nullptr};
+    std::vector<CellTextureCache> cellTextures_;
 };
 
 } // namespace terra::ui

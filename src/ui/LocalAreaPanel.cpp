@@ -149,6 +149,76 @@ systems::GridPoint visitorCell(const systems::LocalArea& area,
 
 } // namespace
 
+void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
+    if (textureCacheAreaId_ == area.id && textureCacheAssets_ == assets_ &&
+        cellTextures_.size() == area.cells.size())
+        return;
+    cellTextures_.assign(area.cells.size(), CellTextureCache{});
+    for (int y = 0; y < area.height; ++y) {
+        for (int x = 0; x < area.width; ++x) {
+            const auto* cell = area.cell(x, y);
+            if (cell == nullptr) continue;
+            const std::size_t index =
+                static_cast<std::size_t>(y * area.width + x);
+            if (index >= cellTextures_.size()) continue;
+            const unsigned salt = static_cast<unsigned>(x * 97 + y * 31);
+            CellTextureCache& entry = cellTextures_[index];
+            entry.phase = visuals::hash01(area.id + ":" + std::to_string(x) +
+                "," + std::to_string(y)) * 6.283185f;
+
+            ImTextureID texture = 0;
+            if (const char* terrainId = localTerrainId(cell->kind);
+                terrainId[0] != '\0') {
+                entry.name = visuals::terrainTextureName(
+                    terrainId, area.biomeId, salt);
+                texture = assets_ != nullptr ? assets_->texture(entry.name.c_str()) : 0;
+                entry.alpha = cell->walkable ? 220 : 150;
+                if (texture == 0) {
+                    const std::string overlayName =
+                        visuals::overlayTextureName(terrainId, salt);
+                    const ImTextureID overlay =
+                        assets_ != nullptr ? assets_->texture(overlayName.c_str()) : 0;
+                    if (overlay != 0) {
+                        entry.name = overlayName;
+                        texture = overlay;
+                        entry.alpha = cell->walkable ? 190 : 120;
+                    }
+                }
+            }
+            if (texture == 0) {
+                entry.name = visuals::biomeTextureName(area.biomeId, salt);
+                texture = assets_ != nullptr ? assets_->texture(entry.name.c_str()) : 0;
+                entry.alpha = cell->walkable ? 190 : 120;
+            }
+            entry.texture = texture;
+
+            const char* spriteId = "";
+            switch (cell->kind) {
+            case systems::LocalCellKind::Tree: {
+                const float pick = visuals::hash01(area.biomeId, salt);
+                spriteId = pick < 0.4f ? "tree_pine"
+                    : pick < 0.8f ? "tree_broadleaf" : "tree_dead";
+                break;
+            }
+            case systems::LocalCellKind::Rock: spriteId = "rock_cluster"; break;
+            case systems::LocalCellKind::Crystal: spriteId = "crystal_cluster"; break;
+            case systems::LocalCellKind::Mushroom: spriteId = "mushroom_cluster"; break;
+            case systems::LocalCellKind::CaveMouth: spriteId = "cave_mouth"; break;
+            case systems::LocalCellKind::PeakTrail: spriteId = "peak_marker"; break;
+            default: break;
+            }
+            if (spriteId[0] != '\0') {
+                const std::string spriteName =
+                    visuals::spriteTextureName(spriteId, salt);
+                entry.sprite =
+                    assets_ != nullptr ? assets_->texture(spriteName.c_str()) : 0;
+            }
+        }
+    }
+    textureCacheAreaId_ = area.id;
+    textureCacheAssets_ = assets_;
+}
+
 void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
                           const Assets* assets) {
     assets_ = assets;
@@ -224,6 +294,7 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
 
 void LocalAreaPanel::drawMap(app::GameSession& session, float width, float height) {
     const auto& area = session.localArea();
+    ensureTextureCache(area);
     ImGui::BeginChild("##local-map", ImVec2(width, std::max(260.0f, height - 6.0f)),
         ImGuiChildFlags_Borders);
     const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
@@ -272,6 +343,7 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     } hoveredCell;
 
     // Painter's order: far rows first so near tiles overlap correctly.
+    const float clockTime = static_cast<float>(ImGui::GetTime());
     for (int sum = 0; sum <= area.width + area.height - 2; ++sum) {
         for (int x = 0; x < area.width; ++x) {
             const int y = sum - x;
@@ -288,51 +360,26 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                 static_cast<int>(((color >> IM_COL32_B_SHIFT) & 0xFF) * 0.7f), 255);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), color);
-            const unsigned cellSalt = static_cast<unsigned>(x * 97 + y * 31);
-            const float clockTime = static_cast<float>(ImGui::GetTime());
-            const float phase = visuals::hash01(
-                area.id + ":" + std::to_string(x) + "," + std::to_string(y)) * 6.283185f;
-            if (assets_ != nullptr) {
-                bool drawn = false;
-                if (const char* terrainId = localTerrainId(cell->kind);
-                    terrainId[0] != '\0') {
-                    const std::string terrainName =
-                        visuals::terrainTextureName(terrainId, area.biomeId, cellSalt);
-                    drawn = drawGroundQuad(draw,
-                        assets_->texture(terrainName.c_str()), quad, terrainName,
-                        cell->walkable ? 220 : 150);
-                    if (!drawn) {
-                        const std::string overlayName =
-                            visuals::overlayTextureName(terrainId, cellSalt);
-                        drawn = drawGroundQuad(draw,
-                            assets_->texture(overlayName.c_str()), quad, overlayName,
-                            cell->walkable ? 190 : 120);
-                    }
-                }
-                if (!drawn) {
-                    const std::string biomeName =
-                        visuals::biomeTextureName(area.biomeId, cellSalt);
-                    drawGroundQuad(draw, assets_->texture(biomeName.c_str()), quad,
-                        biomeName, cell->walkable ? 190 : 120);
-                }
+            const std::size_t cellIndex =
+                static_cast<std::size_t>(y * area.width + x);
+            const CellTextureCache* cachedGround =
+                cellIndex < cellTextures_.size() ? &cellTextures_[cellIndex] : nullptr;
+            const float phase = cachedGround != nullptr ? cachedGround->phase : 0.0f;
+            if (assets_ != nullptr && cachedGround != nullptr) {
+                drawGroundQuad(draw, cachedGround->texture, quad, cachedGround->name,
+                    cachedGround->alpha);
             }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), IM_COL32(18, 22, 20, 70), 1.0f);
 
-            const auto drawObjectSprite = [&](const std::string& spriteId,
-                                              float widthPx, float heightPx) {
-                if (assets_ == nullptr) return false;
-                const std::string name =
-                    visuals::spriteTextureName(spriteId, cellSalt);
-                return drawSpriteFooted(draw, assets_->texture(name.c_str()),
+            const auto drawObjectSprite = [&](float widthPx, float heightPx) {
+                return drawSpriteFooted(draw,
+                    cachedGround != nullptr ? cachedGround->sprite : 0,
                     ImVec2(center.x, center.y + 6.0f * zoom_), widthPx, heightPx);
             };
 
             if (cell->kind == systems::LocalCellKind::Tree) {
-                const float treePick = visuals::hash01(area.biomeId, cellSalt);
-                const std::string spriteId = treePick < 0.4f ? "tree_pine"
-                    : treePick < 0.8f ? "tree_broadleaf" : "tree_dead";
-                if (!drawObjectSprite(spriteId, 72.0f * zoom_, 72.0f * zoom_)) {
+                if (!drawObjectSprite(72.0f * zoom_, 72.0f * zoom_)) {
                     const float s = zoom_;
                     draw->AddTriangleFilled(
                         ImVec2(center.x - 7.0f * s, center.y + 6.0f * s),
@@ -344,7 +391,7 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                         IM_COL32(54, 42, 30, 235));
                 }
             } else if (cell->kind == systems::LocalCellKind::Rock) {
-                if (!drawObjectSprite("rock_cluster", 54.0f * zoom_, 54.0f * zoom_)) {
+                if (!drawObjectSprite(54.0f * zoom_, 54.0f * zoom_)) {
                     const float s = zoom_;
                     draw->AddTriangleFilled(
                         ImVec2(center.x - 12.0f * s, center.y + 7.0f * s),
@@ -362,7 +409,7 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                     15.0f * zoom_, clockTime, phase, IM_COL32(230, 120, 50, 220),
                     IM_COL32(250, 180, 80, 230), IM_COL32(255, 235, 170, 240));
             } else if (cell->kind == systems::LocalCellKind::Crystal) {
-                if (!drawObjectSprite("crystal_cluster", 48.0f * zoom_, 48.0f * zoom_)) {
+                if (!drawObjectSprite(48.0f * zoom_, 48.0f * zoom_)) {
                     const float s = zoom_;
                     draw->AddTriangleFilled(
                         ImVec2(center.x, center.y - 13.0f * s),
@@ -371,13 +418,13 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                         IM_COL32(150, 220, 236, 220));
                 }
             } else if (cell->kind == systems::LocalCellKind::Mushroom) {
-                if (!drawObjectSprite("mushroom_cluster", 44.0f * zoom_, 44.0f * zoom_)) {
+                if (!drawObjectSprite(44.0f * zoom_, 44.0f * zoom_)) {
                     draw->AddEllipseFilled(ImVec2(center.x, center.y - 2.0f * zoom_),
                         ImVec2(7.0f * zoom_, 4.0f * zoom_),
                         IM_COL32(168, 120, 180, 220), 0.0f, 12);
                 }
             } else if (cell->kind == systems::LocalCellKind::CaveMouth) {
-                if (!drawObjectSprite("cave_mouth", 76.0f * zoom_, 72.0f * zoom_)) {
+                if (!drawObjectSprite(76.0f * zoom_, 72.0f * zoom_)) {
                     draw->AddEllipseFilled(ImVec2(center.x, center.y + 2.0f * zoom_),
                         ImVec2(11.0f * zoom_, 6.0f * zoom_),
                         IM_COL32(10, 10, 12, 255), 0.0f, 16);
@@ -386,7 +433,7 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                         IM_COL32(196, 168, 96, 180), 0.0f, 16, 1.2f);
                 }
             } else if (cell->kind == systems::LocalCellKind::PeakTrail) {
-                if (!drawObjectSprite("peak_marker", 44.0f * zoom_, 44.0f * zoom_)) {
+                if (!drawObjectSprite(44.0f * zoom_, 44.0f * zoom_)) {
                     const float s = zoom_;
                     draw->AddTriangleFilled(
                         ImVec2(center.x - 10.0f * s, center.y + 6.0f * s),

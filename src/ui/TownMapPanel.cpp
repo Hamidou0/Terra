@@ -13,7 +13,9 @@
 #include <cstdio>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -160,30 +162,104 @@ bool isWalkableForUi(const registry::TownDefinition& town, int x, int y) {
     return systems::TownMapEngine::walkable(town, x, y);
 }
 
-struct NpcMarker {
-    const core::Npc* npc{nullptr};
-    int cellX{0};
-    int cellY{0};
-    int slot{0};
-    float angle{0.0f};
-    float visualX{0.0f};
-    float visualY{0.0f};
-};
-
-struct DrawItem {
-    float depth{0.0f};
-    int kind{0}; // 0 building cell, 1 npc, 2 player
-    const registry::TownBuildingDefinition* building{nullptr};
-    const core::Npc* npc{nullptr};
-    int cellX{0};
-    int cellY{0};
-    int slot{0};
-    float angle{0.0f};
-    float visualX{0.0f};
-    float visualY{0.0f};
-};
-
 } // namespace
+
+void TownMapPanel::ensureCache(const registry::TownDefinition& town,
+                               const Assets* assets) {
+    if (cacheValid_ && cacheTownId_ == town.id && cacheView_ == view_ &&
+        cacheAssets_ == assets)
+        return;
+
+    groundCache_.assign(town.mapCells.size(), GroundCellCache{});
+    for (std::size_t i = 0; i < town.mapCells.size(); ++i) {
+        const auto& cell = town.mapCells[i];
+        const std::string cellKey = cell.buildingId.empty()
+            ? std::to_string(cell.gridX) + "," + std::to_string(cell.gridY)
+            : cell.buildingId;
+        const float pick = visuals::hash01(cellKey, 7u);
+        const char* textureName = "ground_street";
+        if (cell.kind == "plaza" || cell.kind == "gate")
+            textureName = pick > 0.5f ? "ground_stone_b" : "ground_stone";
+        else if (cell.kind == "garden")
+            textureName = pick < 0.34f ? "ground_grass"
+                : pick < 0.67f ? "ground_grass_b" : "ground_grass_c";
+        else if (cell.kind == "water") textureName = "ground_water";
+        else if (cell.kind == "building") textureName = "ground_dirt";
+        else textureName = pick > 0.5f ? "ground_street_b" : "ground_street";
+
+        GroundCellCache& cached = groundCache_[i];
+        cached.textureName = textureName;
+        cached.texture = assets != nullptr ? assets->texture(textureName) : 0;
+        cached.phase = visuals::hash01(cellKey) * 6.283185f;
+        cached.mirrorU = visuals::hash01(cellKey, 11u) > 0.5f;
+        cached.mirrorV = visuals::hash01(cellKey, 13u) > 0.5f;
+        for (int tuft = 0; tuft < 2; ++tuft)
+            cached.tuftShift[tuft] = visuals::hash01(cell.kind,
+                static_cast<unsigned>(tuft + cell.gridX * 31 + cell.gridY));
+    }
+
+    // Group ground cells by texture so the SDL_Renderer backend binds only a
+    // handful of textures per frame instead of switching per cell. Ground
+    // diamonds never overlap, so draw order within the floor pass is free.
+    groundOrder_.resize(town.mapCells.size());
+    std::iota(groundOrder_.begin(), groundOrder_.end(), 0);
+    std::stable_sort(groundOrder_.begin(), groundOrder_.end(),
+        [this](int a, int b) {
+            return std::string_view(groundCache_[static_cast<std::size_t>(a)].textureName) <
+                std::string_view(groundCache_[static_cast<std::size_t>(b)].textureName);
+        });
+
+    walkableCellsCache_.clear();
+    for (const auto& cell : town.mapCells)
+        if (isWalkableForUi(town, cell.gridX, cell.gridY))
+            walkableCellsCache_.emplace_back(cell.gridX, cell.gridY);
+
+    doorApproachByBuilding_.assign(town.buildings.size(), {-1, -1});
+    for (std::size_t i = 0; i < town.buildings.size(); ++i) {
+        int approachX = -1;
+        int approachY = -1;
+        if (systems::TownMapEngine::doorApproach(town, town.buildings[i],
+                approachX, approachY))
+            doorApproachByBuilding_[i] = {approachX, approachY};
+    }
+
+    buildingCellsAsc_.clear();
+    for (const auto& building : town.buildings) {
+        const ImVec4 roofColor = buildingRoofColor(building);
+        for (int y = building.gridY; y < building.gridY + building.height; ++y) {
+            for (int x = building.gridX; x < building.gridX + building.width; ++x) {
+                BuildingCellCache entry;
+                entry.building = &building;
+                entry.cellX = x;
+                entry.cellY = y;
+                entry.depth = static_cast<float>(x + y);
+                entry.phase = visuals::hash01(building.id + ":" +
+                    std::to_string(x) + "," + std::to_string(y)) * 6.283185f;
+                entry.roofColor = roofColor;
+                buildingCellsAsc_.push_back(entry);
+            }
+        }
+    }
+    std::stable_sort(buildingCellsAsc_.begin(), buildingCellsAsc_.end(),
+        [](const BuildingCellCache& a, const BuildingCellCache& b) {
+            return a.depth < b.depth;
+        });
+    hoverCandidatesDesc_.assign(buildingCellsAsc_.rbegin(), buildingCellsAsc_.rend());
+
+    roofTextureId_ = assets != nullptr ? assets->texture("roof_tiles") : 0;
+    wallTextureId_ = assets != nullptr ? assets->texture("wall_plaster") : 0;
+
+    cacheTownId_ = town.id;
+    cacheView_ = view_;
+    cacheAssets_ = assets;
+    cacheValid_ = true;
+}
+
+std::pair<int, int> TownMapPanel::doorApproachFor(std::size_t buildingIndex) const {
+    if (buildingIndex < doorApproachByBuilding_.size())
+        return doorApproachByBuilding_[buildingIndex];
+    return {-1, -1};
+}
 
 void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinition& town,
                         float width, float height, std::string& selectedBuildingId,
@@ -292,6 +368,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         hoverPath_.clear();
         pathFromX_ = pathFromY_ = pathToX_ = pathToY_ = -1;
     }
+    ensureCache(town, assets);
     if (std::abs(canvasArea.x - lastCanvasWidth_) > 0.5f ||
         std::abs(canvasArea.y - lastCanvasHeight_) > 0.5f) {
         lastCanvasWidth_ = canvasArea.x;
@@ -385,29 +462,14 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     int groundY = -1;
     if (hovered) {
         if (view_ == TownViewMode::Isometric) {
-            struct Candidate {
-                const registry::TownBuildingDefinition* building;
-                int x;
-                int y;
-                float depth;
-            };
-            std::vector<Candidate> candidates;
-            for (const auto& building : town.buildings) {
-                for (int y = building.gridY; y < building.gridY + building.height; ++y) {
-                    for (int x = building.gridX; x < building.gridX + building.width; ++x) {
-                        candidates.push_back({&building, x, y,
-                            static_cast<float>(x + y)});
-                    }
-                }
-            }
-            std::sort(candidates.begin(), candidates.end(),
-                [](const Candidate& a, const Candidate& b) { return a.depth > b.depth; });
-            for (const auto& candidate : candidates) {
+            // Pre-sorted front-to-back at cache build time; no per-frame
+            // allocation or sort while the mouse moves.
+            for (const auto& candidate : hoverCandidatesDesc_) {
                 const float columnHeight =
                     buildingHeightPx(*candidate.building, projection) * zoom_;
                 TownPoint base[4];
                 TownPoint top[4];
-                projection.cellQuadScreen(candidate.x, candidate.y, base);
+                projection.cellQuadScreen(candidate.cellX, candidate.cellY, base);
                 for (int i = 0; i < 4; ++i)
                     top[i] = {base[i].x, base[i].y - columnHeight};
                 const TownPoint point{mouse.x, mouse.y};
@@ -458,8 +520,13 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     drawList->PushClipRect(canvasPos, canvasEnd, true);
     drawList->AddRectFilled(canvasPos, canvasEnd, tokens::toU32(tokens::Ink900));
 
-    // Floor.
-    for (const auto& cell : town.mapCells) {
+    // Floor. Cells are visited grouped by texture (cached order) so the
+    // renderer binds a handful of textures per frame instead of switching
+    // per cell; ground diamonds never overlap so order is free here.
+    const float clockTime = static_cast<float>(ImGui::GetTime());
+    for (int cellIndex : groundOrder_) {
+        const auto& cell = town.mapCells[static_cast<std::size_t>(cellIndex)];
+        const GroundCellCache& cached = groundCache_[static_cast<std::size_t>(cellIndex)];
         TownPoint quad[4];
         projection.cellQuadScreen(cell.gridX, cell.gridY, quad);
         ImVec4 color = kStreet;
@@ -477,32 +544,16 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         if (hoverGround && cell.gridX == groundX && cell.gridY == groundY)
             color = ImVec4(color.x + 0.10f, color.y + 0.10f, color.z + 0.10f, 1.0f);
 
-        const float clockTime = static_cast<float>(ImGui::GetTime());
-        const std::string cellKey = cell.buildingId.empty()
-            ? std::to_string(cell.gridX) + "," + std::to_string(cell.gridY)
-            : cell.buildingId;
-        const float phase = visuals::hash01(cellKey) * 6.283185f;
-        const float pick = visuals::hash01(cellKey, 7u);
-        const char* textureName = "ground_street";
-        if (cell.kind == "plaza" || cell.kind == "gate")
-            textureName = pick > 0.5f ? "ground_stone_b" : "ground_stone";
-        else if (cell.kind == "garden")
-            textureName = pick < 0.34f ? "ground_grass"
-                : pick < 0.67f ? "ground_grass_b" : "ground_grass_c";
-        else if (cell.kind == "water") textureName = "ground_water";
-        else if (cell.kind == "building") textureName = "ground_dirt";
-        else textureName = pick > 0.5f ? "ground_street_b" : "ground_street";        const ImTextureID texture =
-            assets != nullptr ? assets->texture(textureName) : 0;
+        const float phase = cached.phase;
+        const ImTextureID texture = cached.texture;
         const ImVec2 quadIm[4] = {toIm(quad[0]), toIm(quad[1]),
             toIm(quad[2]), toIm(quad[3])};
         // Mirror the UVs per cell so repeated variants do not read as one
-        // obvious stamp.
-        const bool mirrorU = visuals::hash01(cellKey, 11u) > 0.5f;
-        const bool mirrorV = visuals::hash01(cellKey, 13u) > 0.5f;
-        const float u0 = mirrorU ? 1.0f : 0.0f;
-        const float u1 = mirrorU ? 0.0f : 1.0f;
-        const float v0 = mirrorV ? 1.0f : 0.0f;
-        const float v1 = mirrorV ? 0.0f : 1.0f;
+        // obvious stamp (precomputed in the cache).
+        const float u0 = cached.mirrorU ? 1.0f : 0.0f;
+        const float u1 = cached.mirrorU ? 0.0f : 1.0f;
+        const float v0 = cached.mirrorV ? 1.0f : 0.0f;
+        const float v1 = cached.mirrorV ? 0.0f : 1.0f;
         const ImVec2 uv[4] = {ImVec2(u0, v0), ImVec2(u1, v0),
             ImVec2(u1, v1), ImVec2(u0, v1)};
         // Town ground textures are near-white by design: multiply them by the
@@ -531,8 +582,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         } else if (cell.kind == "garden") {
             for (int tuft = 0; tuft < 2; ++tuft) {
                 const ImVec2 p = quadPoint(quad, 0.30f + 0.35f * tuft,
-                    0.45f + 0.20f * visuals::hash01(cell.kind,
-                        static_cast<unsigned>(tuft + cell.gridX * 31 + cell.gridY)));
+                    0.45f + 0.20f * cached.tuftShift[tuft]);
                 const ImU32 blade = IM_COL32(90, 150, 90, 200);
                 drawList->AddLine(p, ImVec2(p.x - 1.5f, p.y - 4.0f), blade, 1.0f);
                 drawList->AddLine(p, ImVec2(p.x + 1.5f, p.y - 5.0f), blade, 1.0f);
@@ -543,12 +593,10 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
 
     // NPC markers share the old door-approach placement and fan out when
     // several people stand at one door.
-    std::map<std::pair<int, int>, int> occupancy;
-    std::vector<NpcMarker> npcMarkers;
-    std::vector<std::pair<int, int>> walkableCells;
-    for (const auto& mapCell : town.mapCells)
-        if (isWalkableForUi(town, mapCell.gridX, mapCell.gridY))
-            walkableCells.emplace_back(mapCell.gridX, mapCell.gridY);
+    occupancyScratch_.clear();
+    npcMarkersScratch_.clear();
+    auto& npcMarkers = npcMarkersScratch_;
+    const auto& walkableCells = walkableCellsCache_;
     for (const auto& npc : state.world.npcs) {
         if (!npc.alive || npc.settlementId != town.id) continue;
         int markerX = -1;
@@ -558,8 +606,12 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         // Current locations can be outdoor ids that are not town buildings;
         // fall back to the home door rather than piling everyone on the plaza.
         if (spot == nullptr) spot = findBuilding(town, npc.homeId);
-        if (spot != nullptr)
-            systems::TownMapEngine::doorApproach(town, *spot, markerX, markerY);
+        if (spot != nullptr) {
+            const auto [doorX, doorY] = doorApproachFor(
+                static_cast<std::size_t>(spot - town.buildings.data()));
+            markerX = doorX;
+            markerY = doorY;
+        }
         if (markerX < 0) {
             // Unknown location: spread across the streets by identity rather
             // than piling everyone on the plaza.
@@ -573,7 +625,10 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 markerY = town.mapHeight / 2;
             }
         }
-        const int slot = occupancy[{markerX, markerY}]++;
+        const long long occupancyKey =
+            (static_cast<long long>(markerX) << 32) |
+            static_cast<long long>(static_cast<unsigned int>(markerY));
+        const int slot = occupancyScratch_[occupancyKey]++;
         const double now = ImGui::GetTime();
         auto& tween = npcTweens_[npc.persistentId];
         if (tween.started <= 0.0) {
@@ -605,11 +660,11 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
 
     // Door markers belong to the floor layer; drawing them before the
     // building columns keeps them off the roofs.
-    for (const auto& building : town.buildings) {
-        int approachX = -1;
-        int approachY = -1;
-        if (!systems::TownMapEngine::doorApproach(town, building, approachX,
-                approachY))
+    for (std::size_t buildingIndex = 0; buildingIndex < town.buildings.size();
+         ++buildingIndex) {
+        const auto& building = town.buildings[buildingIndex];
+        const auto [approachX, approachY] = doorApproachByBuilding_[buildingIndex];
+        if (approachX < 0)
             continue;
         const int insideX = std::clamp(approachX, building.gridX,
             building.gridX + building.width - 1);
@@ -629,21 +684,20 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     }
 
     // Depth-sorted objects: building columns, people, then the player.
-    std::vector<DrawItem> items;
-    items.reserve(town.buildings.size() * 4 + npcMarkers.size() + 1);
+    auto& items = drawItemsScratch_;
+    items.clear();
     if (view_ == TownViewMode::Isometric) {
-        for (const auto& building : town.buildings) {
-            for (int y = building.gridY; y < building.gridY + building.height; ++y) {
-                for (int x = building.gridX; x < building.gridX + building.width; ++x) {
-                    DrawItem item;
-                    item.depth = static_cast<float>(x + y);
-                    item.kind = 0;
-                    item.building = &building;
-                    item.cellX = x;
-                    item.cellY = y;
-                    items.push_back(item);
-                }
-            }
+        items.reserve(buildingCellsAsc_.size() + npcMarkers.size() + 1);
+        for (const auto& cached : buildingCellsAsc_) {
+            DrawItem item;
+            item.depth = cached.depth;
+            item.kind = 0;
+            item.building = cached.building;
+            item.cellX = cached.cellX;
+            item.cellY = cached.cellY;
+            item.phase = cached.phase;
+            item.roofColor = cached.roofColor;
+            items.push_back(item);
         }
     }
     for (const auto& marker : npcMarkers) {
@@ -702,19 +756,15 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             projection.cellQuadScreen(item.cellX, item.cellY, base);
             for (int i = 0; i < 4; ++i)
                 top[i] = {base[i].x, base[i].y - columnHeight};
-            const ImVec4 roof = buildingRoofColor(*item.building);
+            const ImVec4 roof = item.roofColor;
             const bool eastWall = item.cellX + 1 >=
                 item.building->gridX + item.building->width;
             const bool southWall = item.cellY + 1 >=
                 item.building->gridY + item.building->height;
-            const float phase = visuals::hash01(item.building->id + ":" +
-                std::to_string(item.cellX) + "," + std::to_string(item.cellY)) *
-                6.283185f;
+            const float phase = item.phase;
             const bool night = hour < 6 || hour >= 18;
-            const ImTextureID roofTexture =
-                assets != nullptr ? assets->texture("roof_tiles") : 0;
-            const ImTextureID wallTexture =
-                assets != nullptr ? assets->texture("wall_plaster") : 0;
+            const ImTextureID roofTexture = roofTextureId_;
+            const ImTextureID wallTexture = wallTextureId_;
             const ImVec2 uv[4] = {ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
                 ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f)};
 
