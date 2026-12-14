@@ -28,6 +28,9 @@ public:
 private:
     void drawMap(app::GameSession& session, float width, float height);
     void drawInspector(app::GameSession& session);
+    void startWalkTo(app::GameSession& session,
+                     const systems::GridPoint& target);
+    systems::GridPoint playerCell() const;
     // Resolves and caches per-cell ground/sprite textures for the current
     // area so the frame loop does no string building or map lookups.
     void ensureTextureCache(const systems::LocalArea& area);
@@ -42,9 +45,10 @@ private:
 
     TownProjection projection_;
     const Assets* assets_{nullptr};
-    // Transient real-time walk, unified with town/authored movement: the
-    // committed cell is written back through WalkLocal one step at a time
-    // (clock minutes, encounters, attunement stay in the domain command).
+    // Transient real-time walk, copied from the authored wilds: this
+    // controller is the source of truth while walking; each committed cell
+    // is written to the session (which rolls the per-cell travel encounter
+    // there). No per-step clock or attunement cost.
     systems::TownWalkController walk_;
     systems::GridPoint lastCommittedWalk_{-1, -1};
     int selectedX_{-1};

@@ -1,7 +1,13 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (wilderness two-pass grouped ground; unified gliding movement; save v46)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v46** - Tests: **6,305 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-14 (generated wilderness uses the authored-walk model; save v46)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v46** (unchanged) - Tests: **6,309 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Generated wilderness walking: authored-wilds model
+
+- Generated-wilderness movement is now a literal copy of the authored-wilds mechanics: the panel-local `TownWalkController` is the source of truth while walking, seeded from the persisted player cell on area/layer change (entrance fallback), advanced in `draw()` with the same 0.12 s/cell speed floor, and commits compare against `lastCommittedWalk_` with no active/arrival gating. Clicks use authored-style `screenToCell` hit-testing (the old nearest-centre `hoveredCell` gate is gone), WASD/arrows move one cell, and the marker interpolates from the controller through `worldToScreen` like authored panels (the generated marker previously skipped the projection transform).
+- Each committed cell goes through the new `GameSession::commitLocalWalkCell`, which sets the player cell with no path recomputation and rolls the existing per-cell travel encounter (0.8% surface/peak, 1.2% cave → `resolveTravelEncounter(town, 0.5)`: bandit/beast pulse fights or the five ambient travel events). A non-empty encounter stops the glide at that cell and shows its message; walking is blocked while a pending battle or a timed activity is active. Per-step clock minutes and attunement from the old `WalkLocal` write-back are gone (authored parity); `WalkLocal` remains in the domain but is no longer used by the UI. No save-schema change: `localPlayerX/Y` already persisted.
+- Tests: 4 new checks for `commitLocalWalkCell` (moves to a walkable cell free of time cost when no encounter fires, rejects impassable ground, no-op outside generated wilderness); 6,309 checks total, ctest 1/1, UI smoke passed.
 
 ## Wilderness rendering optimization + unified gliding movement
 

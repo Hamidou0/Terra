@@ -223,6 +223,11 @@ public:
     double skillEnvironmentFactor(const std::string& techniqueId) const;
     // Updates the player's cell inside the current local wilderness.
     void setLocalPlayerCell(int x, int y);
+    // Commits one cell of the generated-wilderness walk controller (the
+    // authored-wilds model): moves the player to a walkable cell and rolls
+    // the per-cell travel encounter. Returns the encounter message, "" when
+    // nothing happened. No per-step time/attunement cost.
+    std::string commitLocalWalkCell(int x, int y);
     // Records the committed cell of the authored-wilds walk controller.
     void setWildsPlayerCell(int x, int y);
     // Re-centres the regional world map on a town after long-distance travel.

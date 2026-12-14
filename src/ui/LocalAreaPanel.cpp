@@ -13,17 +13,11 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <string>
 #include <vector>
 
 namespace terra::ui {
 namespace {
-
-bool debugWalk() {
-    static const bool enabled = SDL_getenv("TERRA_DEBUG_WALK") != nullptr;
-    return enabled;
-}
 
 ImVec2 toIm(TownPoint point) { return ImVec2(point.x, point.y); }
 
@@ -154,6 +148,22 @@ systems::GridPoint visitorCell(const systems::LocalArea& area,
 
 } // namespace
 
+systems::GridPoint LocalAreaPanel::playerCell() const {
+    return walk_.state().committed;
+}
+
+void LocalAreaPanel::startWalkTo(app::GameSession& session,
+                                 const systems::GridPoint& target) {
+    if (session.state().activity.active || session.hasPendingBattle()) return;
+    const auto& area = session.localArea();
+    const systems::GridPoint from = playerCell();
+    if (!area.walkable(from.x, from.y)) return;
+    std::vector<systems::GridPoint> path;
+    if (!systems::LocalAreaEngine::path(area, from, target, path)) return;
+    if (path.size() < 2) return;
+    walk_.start(std::move(path));
+}
+
 void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
     if (textureCacheAreaId_ == area.id && textureCacheAssets_ == assets_ &&
         cellTextures_.size() == area.cells.size())
@@ -248,8 +258,48 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
         fitPending_ = true;
         selectedX_ = -1;
         selectedY_ = -1;
-        walk_.cancel();
-        lastCommittedWalk_ = {-1, -1};
+        // Authored-wilds model: seed the transient controller at the
+        // player's persisted cell (the layer entrance when that cell is not
+        // walkable here), so entering, layer switches, and load resume
+        // exactly where the session says the player stands.
+        systems::GridPoint startCell = area.entrance;
+        if (area.walkable(session.state().localPlayerX,
+                          session.state().localPlayerY))
+            startCell = {session.state().localPlayerX,
+                         session.state().localPlayerY};
+        else
+            session.setLocalPlayerCell(startCell.x, startCell.y);
+        walk_.start({startCell});
+        lastCommittedWalk_ = startCell;
+    }
+
+    // Floor the glide speed so high walk multipliers never make the marker
+    // effectively teleport between cells (authored-wilds parity).
+    const double secondsPerCell = std::max(0.12, 0.65 /
+        std::max(0.1, session.townWalkSpeedMultiplier()));
+    walk_.advance(ImGui::GetIO().DeltaTime, secondsPerCell);
+    {
+        const auto committed = walk_.state().committed;
+        if (committed.x != lastCommittedWalk_.x ||
+            committed.y != lastCommittedWalk_.y) {
+            lastCommittedWalk_ = committed;
+            const std::string encounter =
+                session.commitLocalWalkCell(committed.x, committed.y);
+            if (!encounter.empty()) {
+                // Stop the glide at the encounter cell (a pending battle
+                // may now block walking until it is resolved).
+                systems::GridPoint stopCell =
+                    area.walkable(committed.x, committed.y)
+                        ? committed
+                        : systems::GridPoint{session.state().localPlayerX,
+                                             session.state().localPlayerY};
+                if (!area.walkable(stopCell.x, stopCell.y))
+                    stopCell = area.entrance;
+                walk_.start({stopCell});
+                lastCommittedWalk_ = stopCell;
+                session.setStatus(encounter);
+            }
+        }
     }
 
     const auto* worldCell = session.currentWorldCell();
@@ -316,40 +366,6 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
 void LocalAreaPanel::drawMap(app::GameSession& session, float width, float height) {
     const auto& area = session.localArea();
     ensureTextureCache(area);
-    {
-        // Unified transient movement: glide in real time like town/authored
-        // wilds; each committed cell is written back through WalkLocal so
-        // clock minutes, encounters, and attunement stay in the domain.
-        const double secondsPerCell = std::max(0.12, 0.65 /
-            std::max(0.1, session.townWalkSpeedMultiplier()));
-        walk_.advance(ImGui::GetIO().DeltaTime, secondsPerCell);
-        const bool arrived = walk_.consumeArrival();
-        const auto committed = walk_.state().committed;
-        const bool committedChanged = committed.x != lastCommittedWalk_.x ||
-            committed.y != lastCommittedWalk_.y;
-        if ((walk_.active() || arrived) && committedChanged) {
-            lastCommittedWalk_ = committed;
-            if (committed.x != session.state().localPlayerX ||
-                committed.y != session.state().localPlayerY) {
-                core::Command step;
-                step.type = core::CommandType::WalkLocal;
-                step.gridX = committed.x;
-                step.gridY = committed.y;
-                const auto result = session.execute(step);
-                if (debugWalk())
-                    std::printf("[localwalk] step to (%d,%d) -> %d %s\n",
-                        committed.x, committed.y, result.success ? 1 : 0,
-                        result.message.c_str());
-                if (!result.success) {
-                    walk_.cancel();
-                    session.setStatus(result.message);
-                }
-            }
-        }
-        if (!walk_.active())
-            lastCommittedWalk_ = {session.state().localPlayerX,
-                                  session.state().localPlayerY};
-    }
     ImGui::BeginChild("##local-map", ImVec2(width, std::max(260.0f, height - 6.0f)),
         ImGuiChildFlags_Borders);
     const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
@@ -391,11 +407,6 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         IM_COL32(12, 15, 14, 255), 6.0f);
 
     const ImVec2 mouse = ImGui::GetIO().MousePos;
-    struct CellHit {
-        int x{-1};
-        int y{-1};
-        float distance{1.0e9f};
-    } hoveredCell;
 
     // Pass 1: ground only, grouped by texture (cached order). Textures are
     // opaque final-color tiles; the flat fill is only the missing-texture
@@ -552,9 +563,6 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                     IM_COL32(232, 196, 110, 230), 16, 1.4f);
             }
 
-            const float distance = std::hypot(mouse.x - center.x, mouse.y - center.y);
-            if (hovered && distance < 18.0f * zoom_ && distance < hoveredCell.distance)
-                hoveredCell = {x, y, distance};
         }
     }
 
@@ -591,22 +599,19 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                 IM_COL32(232, 224, 200, 235), npc->character.name.c_str());
     }
 
-    // Player marker.
-    if (const auto* cell = area.cell(session.state().localPlayerX,
-            session.state().localPlayerY)) {
-        (void)cell;
-        float visX = static_cast<float>(session.state().localPlayerX);
-        float visY = static_cast<float>(session.state().localPlayerY);
-        if (walk_.active()) {
-            const auto& walkState = walk_.state();
-            visX = static_cast<float>(walkState.visualFrom.x) +
-                static_cast<float>(walkState.visualTo.x - walkState.visualFrom.x) *
-                    static_cast<float>(walkState.stepProgress);
-            visY = static_cast<float>(walkState.visualFrom.y) +
-                static_cast<float>(walkState.visualTo.y - walkState.visualFrom.y) *
-                    static_cast<float>(walkState.stepProgress);
-        }
-        const ImVec2 pos = toIm(projection_.cellCenterWorld(visX, visY));
+    // Player marker: interpolated from the walk controller exactly like the
+    // authored wilds (cellCenterWorld goes through worldToScreen so pan,
+    // zoom, and the canvas origin all apply).
+    {
+        const auto& walkState = walk_.state();
+        const float visX = static_cast<float>(walkState.visualFrom.x) +
+            static_cast<float>(walkState.visualTo.x - walkState.visualFrom.x) *
+                static_cast<float>(walkState.stepProgress);
+        const float visY = static_cast<float>(walkState.visualFrom.y) +
+            static_cast<float>(walkState.visualTo.y - walkState.visualFrom.y) *
+                static_cast<float>(walkState.stepProgress);
+        const TownPoint playerWorld = projection_.cellCenterWorld(visX, visY);
+        const ImVec2 pos = toIm(projection_.worldToScreen(playerWorld));
         const double now = ImGui::GetTime();
         const float pulse = 2.0f + static_cast<float>(std::sin(now * 2.0)) * 1.5f;
         draw->AddCircle(pos, 9.0f * zoom_ + pulse,
@@ -624,54 +629,55 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             IM_COL32(232, 184, 75, 255), 2.0f);
     }
 
-    if (hoveredCell.x >= 0) {
-        const auto* cell = area.cell(hoveredCell.x, hoveredCell.y);
-        if (cell != nullptr) {
-            ImGui::BeginTooltip();
-            ImGui::Text("%s", kindLabel(cell->kind));
-            ImGui::TextDisabled("Qi %.2f%s%s", cell->qi,
-                cell->element.empty() ? "" : " | ",
-                cell->element.empty() ? "" : cell->element.c_str());
-            if (!cell->walkable) ImGui::TextDisabled("Impassable");
-            ImGui::EndTooltip();
-        }
-    }
-
-    if (clicked && hoveredCell.x >= 0) {
-        selectedX_ = hoveredCell.x;
-        selectedY_ = hoveredCell.y;
-        const auto* cell = area.cell(selectedX_, selectedY_);
-        if (debugWalk())
-            std::printf("[localwalk] click (%d,%d) walkable=%d activity=%d "
-                "from=(%d,%d)\n", selectedX_, selectedY_,
-                cell != nullptr && cell->walkable ? 1 : 0,
-                session.state().activity.active ? 1 : 0,
-                session.state().localPlayerX, session.state().localPlayerY);
-        if (cell != nullptr && cell->walkable && !session.state().activity.active) {
-            std::vector<systems::GridPoint> path;
-            const bool found = systems::LocalAreaEngine::path(area,
-                    {session.state().localPlayerX, session.state().localPlayerY},
-                    {selectedX_, selectedY_}, path);
-            if (found && path.size() >= 2) {
-                lastCommittedWalk_ = {session.state().localPlayerX,
-                                      session.state().localPlayerY};
-                walk_.start(std::move(path));
-                if (debugWalk())
-                    std::printf("[localwalk] start to (%d,%d) path=%zu\n",
-                        selectedX_, selectedY_, path.size());
-            } else if (debugWalk()) {
-                std::printf("[localwalk] no path (%d,%d)->(%d,%d) found=%d "
-                    "fromWalkable=%d toWalkable=%d\n",
-                    session.state().localPlayerX, session.state().localPlayerY,
-                    selectedX_, selectedY_, found ? 1 : 0,
-                    area.walkable(session.state().localPlayerX,
-                        session.state().localPlayerY) ? 1 : 0,
-                    area.walkable(selectedX_, selectedY_) ? 1 : 0);
+    if (hovered) {
+        int hoverX = -1;
+        int hoverY = -1;
+        if (projection_.screenToCell({mouse.x, mouse.y}, hoverX, hoverY) &&
+            hoverX >= 0 && hoverY >= 0 && hoverX < area.width &&
+            hoverY < area.height) {
+            const auto* cell = area.cell(hoverX, hoverY);
+            if (cell != nullptr) {
+                ImGui::BeginTooltip();
+                ImGui::Text("%s", kindLabel(cell->kind));
+                ImGui::TextDisabled("Qi %.2f%s%s", cell->qi,
+                    cell->element.empty() ? "" : " | ",
+                    cell->element.empty() ? "" : cell->element.c_str());
+                if (!cell->walkable) ImGui::TextDisabled("Impassable");
+                ImGui::EndTooltip();
             }
         }
     }
 
-    ImGui::TextDisabled("Click open ground to walk | wheel: zoom | middle-drag: pan");
+    if (clicked && hovered) {
+        int cellX = -1;
+        int cellY = -1;
+        if (projection_.screenToCell({mouse.x, mouse.y}, cellX, cellY) &&
+            cellX >= 0 && cellY >= 0 && cellX < area.width &&
+            cellY < area.height && area.walkable(cellX, cellY)) {
+            selectedX_ = cellX;
+            selectedY_ = cellY;
+            startWalkTo(session, {cellX, cellY});
+        }
+    }
+    if (hovered && !ImGui::GetIO().WantTextInput) {
+        int dx = 0;
+        int dy = 0;
+        if (ImGui::IsKeyPressed(ImGuiKey_W, false) ||
+            ImGui::IsKeyPressed(ImGuiKey_UpArrow, false)) dy = -1;
+        else if (ImGui::IsKeyPressed(ImGuiKey_S, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_DownArrow, false)) dy = 1;
+        else if (ImGui::IsKeyPressed(ImGuiKey_A, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false)) dx = -1;
+        else if (ImGui::IsKeyPressed(ImGuiKey_D, false) ||
+                 ImGui::IsKeyPressed(ImGuiKey_RightArrow, false)) dx = 1;
+        if ((dx != 0 || dy != 0) && !walk_.active()) {
+            const auto player = playerCell();
+            if (area.walkable(player.x + dx, player.y + dy))
+                startWalkTo(session, {player.x + dx, player.y + dy});
+        }
+    }
+
+    ImGui::TextDisabled("Click open ground to walk | WASD moves | wheel: zoom | middle-drag: pan");
     ImGui::EndChild();
 }
 

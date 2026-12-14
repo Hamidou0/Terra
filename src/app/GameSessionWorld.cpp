@@ -145,6 +145,19 @@ void GameSession::setLocalPlayerCell(int x, int y) {
     state_.localPlayerY = y;
 }
 
+std::string GameSession::commitLocalWalkCell(int x, int y) {
+    if (!state_.inLocalArea) return {};
+    const auto& area = localArea();
+    if (!area.walkable(x, y)) return "That ground cannot be crossed.";
+    state_.localPlayerX = x;
+    state_.localPlayerY = y;
+    const double chance = area.layer == "cave" ? 0.012 : 0.008;
+    if (!pendingBattle_.active &&
+        std::bernoulli_distribution(chance)(rng_))
+        return resolveTravelEncounter(state_.currentTownId, 0.5);
+    return {};
+}
+
 void GameSession::setWildsPlayerCell(int x, int y) {
     if (state_.currentLocationId.empty()) return;
     state_.wildsPlayerX = x;

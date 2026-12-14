@@ -12142,6 +12142,46 @@ int main() {
                          worldSession.state().pendingLoot.active),
                     "local resources can be gathered");
             }
+            // Authored-copy walk commit: moves one cell with no time cost
+            // unless a travel encounter fires; impassable ground is rejected.
+            worldSession.state().autoResolveFights = true;
+            {
+                int freeX = -1, freeY = -1, blockedX = -1, blockedY = -1;
+                for (int y = 0; y < area.height; ++y) {
+                    for (int x = 0; x < area.width; ++x) {
+                        if (area.walkable(x, y)) {
+                            if (freeX < 0) { freeX = x; freeY = y; }
+                        } else if (blockedX < 0) {
+                            blockedX = x; blockedY = y;
+                        }
+                    }
+                }
+                if (freeX >= 0) {
+                    const double hoursBefore =
+                        worldSession.state().hoursIntoDay;
+                    const int dayBefore = worldSession.state().world.day;
+                    const std::string message =
+                        worldSession.commitLocalWalkCell(freeX, freeY);
+                    check(worldSession.state().localPlayerX == freeX &&
+                            worldSession.state().localPlayerY == freeY,
+                        "local walk commit moves the player to the cell");
+                    if (message.empty())
+                        check(worldSession.state().hoursIntoDay ==
+                                hoursBefore &&
+                                worldSession.state().world.day == dayBefore,
+                            "local walk commit without encounter costs no time");
+                }
+                if (blockedX >= 0) {
+                    const int playerX = worldSession.state().localPlayerX;
+                    const int playerY = worldSession.state().localPlayerY;
+                    const std::string blocked =
+                        worldSession.commitLocalWalkCell(blockedX, blockedY);
+                    check(blocked == "That ground cannot be crossed." &&
+                            worldSession.state().localPlayerX == playerX &&
+                            worldSession.state().localPlayerY == playerY,
+                        "local walk commit rejects impassable ground");
+                }
+            }
             // Real visitors are filtered from simulated NPC locations.
             std::string marker = terra::systems::WorldRegionEngine::localAreaId(
                 "green_river_town", targetX, targetY);
@@ -12159,6 +12199,15 @@ int main() {
             check(worldSession.execute(leave).success &&
                     !worldSession.state().inLocalArea,
                 "leaving the local map returns to the region");
+            {
+                const int playerX = worldSession.state().localPlayerX;
+                const int playerY = worldSession.state().localPlayerY;
+                check(worldSession.commitLocalWalkCell(
+                        area.entrance.x, area.entrance.y).empty() &&
+                        worldSession.state().localPlayerX == playerX &&
+                        worldSession.state().localPlayerY == playerY,
+                    "local walk commit outside generated wilderness is a no-op");
+            }
             // Atlas navigation works from inside either wilderness kind:
             // walking to another region cell leaves implicitly.
             terra::core::Command reenter;
