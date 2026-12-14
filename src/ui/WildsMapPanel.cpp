@@ -292,6 +292,22 @@ void WildsMapPanel::drawMap(app::GameSession& session,
             if (cell == nullptr) continue;
             TownPoint quad[4];
             projection_.cellQuadScreen(x, y, quad);
+            {
+                const float margin = 70.0f * zoom_;
+                float minX = quad[0].x, maxX = quad[0].x;
+                float minY = quad[0].y, maxY = quad[0].y;
+                for (int i = 1; i < 4; ++i) {
+                    minX = std::min(minX, quad[i].x);
+                    maxX = std::max(maxX, quad[i].x);
+                    minY = std::min(minY, quad[i].y);
+                    maxY = std::max(maxY, quad[i].y);
+                }
+                if (maxX < canvasPos.x - margin ||
+                    minX > canvasPos.x + canvasSize.x + margin ||
+                    maxY < canvasPos.y - margin ||
+                    minY > canvasPos.y + canvasSize.y + margin)
+                    continue;
+            }
             const ImU32 base = cellColor(cell->kind);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), base);

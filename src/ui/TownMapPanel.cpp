@@ -529,6 +529,21 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         const GroundCellCache& cached = groundCache_[static_cast<std::size_t>(cellIndex)];
         TownPoint quad[4];
         projection.cellQuadScreen(cell.gridX, cell.gridY, quad);
+        {
+            // Viewport culling: skip cells whose quad is fully outside the
+            // canvas (the clip rect alone still costs vertex/command work).
+            float minX = quad[0].x, maxX = quad[0].x;
+            float minY = quad[0].y, maxY = quad[0].y;
+            for (int i = 1; i < 4; ++i) {
+                minX = std::min(minX, quad[i].x);
+                maxX = std::max(maxX, quad[i].x);
+                minY = std::min(minY, quad[i].y);
+                maxY = std::max(maxY, quad[i].y);
+            }
+            if (maxX < canvasPos.x || minX > canvasEnd.x ||
+                maxY < canvasPos.y || minY > canvasEnd.y)
+                continue;
+        }
         ImVec4 color = kStreet;
         if (cell.kind == "plaza") color = kPlaza;
         else if (cell.kind == "garden") color = kGarden;
@@ -561,19 +576,23 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         const ImU32 overlay = tokens::toU32(color);
 
         if (view_ == TownViewMode::Flat) {
-            drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
-                tokens::toU32(color));
+            // Textured quad replaces the fill (opaque multiply tint); the
+            // fill underneath only broke texture batching and cost a draw
+            // command per cell. Outlines are drawn in a second pass below so
+            // consecutive same-texture cells batch into one command.
             if (texture != 0)
                 drawList->AddImage(texture, toIm(quad[0]), toIm(quad[2]),
                     ImVec2(u0, v0), ImVec2(u1, v1), overlay);
-            drawList->AddRect(toIm(quad[0]), toIm(quad[2]),
-                tokens::toU32(kOutline));
+            else
+                drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
+                    tokens::toU32(color));
         } else {
-            drawList->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), tokens::toU32(color));
             if (texture != 0)
                 drawList->AddImageQuad(texture, quadIm[0], quadIm[1], quadIm[2],
                     quadIm[3], uv[0], uv[1], uv[2], uv[3], overlay);
+            else
+                drawList->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), tokens::toU32(color));
         }
 
         if (cell.kind == "water") {
@@ -588,6 +607,17 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 drawList->AddLine(p, ImVec2(p.x + 1.5f, p.y - 5.0f), blade, 1.0f);
                 drawList->AddLine(p, ImVec2(p.x, p.y - 6.0f), blade, 1.0f);
             }
+        }
+    }
+    if (view_ == TownViewMode::Flat) {
+        // Outlines in a separate pass so they do not break up the grouped
+        // textured batches above.
+        for (int cellIndex : groundOrder_) {
+            const auto& cell = town.mapCells[static_cast<std::size_t>(cellIndex)];
+            TownPoint quad[4];
+            projection.cellQuadScreen(cell.gridX, cell.gridY, quad);
+            drawList->AddRect(toIm(quad[0]), toIm(quad[2]),
+                tokens::toU32(kOutline));
         }
     }
 
@@ -756,6 +786,20 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             projection.cellQuadScreen(item.cellX, item.cellY, base);
             for (int i = 0; i < 4; ++i)
                 top[i] = {base[i].x, base[i].y - columnHeight};
+            {
+                // Viewport culling for the whole column (base + roof top).
+                float minX = base[0].x, maxX = base[0].x;
+                float minY = base[0].y, maxY = base[0].y;
+                for (int i = 0; i < 4; ++i) {
+                    minX = std::min({minX, base[i].x, top[i].x});
+                    maxX = std::max({maxX, base[i].x, top[i].x});
+                    minY = std::min({minY, base[i].y, top[i].y});
+                    maxY = std::max({maxY, base[i].y, top[i].y});
+                }
+                if (maxX < canvasPos.x || minX > canvasEnd.x ||
+                    maxY < canvasPos.y || minY > canvasEnd.y)
+                    continue;
+            }
             const ImVec4 roof = item.roofColor;
             const bool eastWall = item.cellX + 1 >=
                 item.building->gridX + item.building->width;
@@ -770,17 +814,23 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
 
             // Only the two visible outer faces are drawn; shared internal
             // faces would stripe the block and add nothing.
-            const auto drawWall = [&](const TownPoint wall[4], const ImVec4& color,
-                                      bool windows) {
+            // Faces first (textured, batched), windows/door details after the
+            // roof below so vector draws do not split texture batches.
+            const auto drawWallFace = [&](const TownPoint wall[4],
+                                          const ImVec4& color) {
                 const ImVec2 wallIm[4] = {toIm(wall[0]), toIm(wall[1]),
                     toIm(wall[2]), toIm(wall[3])};
-                drawList->AddQuadFilled(wallIm[0], wallIm[1], wallIm[2], wallIm[3],
-                    tokens::toU32(color));
                 if (wallTexture != 0)
                     drawList->AddImageQuad(wallTexture, wallIm[0], wallIm[1],
                         wallIm[2], wallIm[3], uv[0], uv[1], uv[2], uv[3],
                         tokens::toU32(color));
-                if (!windows) return;
+                else
+                    drawList->AddQuadFilled(wallIm[0], wallIm[1], wallIm[2],
+                        wallIm[3], tokens::toU32(color));
+            };
+            const auto drawWallWindows = [&](const TownPoint wall[4]) {
+                const ImVec2 wallIm[4] = {toIm(wall[0]), toIm(wall[1]),
+                    toIm(wall[2]), toIm(wall[3])};
                 const ImVec2 glowCenter{(wallIm[0].x + wallIm[2].x) * 0.5f,
                     (wallIm[0].y + wallIm[2].y) * 0.5f};
                 for (int window = 0; window < 2; ++window) {
@@ -811,34 +861,20 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             };
             if (eastWall) {
                 const TownPoint wall[4] = {base[1], base[2], top[2], top[1]};
-                drawWall(wall, shade(roof, 0.66f), true);
+                drawWallFace(wall, shade(roof, 0.66f));
             }
-            if (southWall) {
-                const TownPoint wall[4] = {base[2], base[3], top[3], top[2]};
-                drawWall(wall, shade(roof, 0.52f), true);
-                const bool frontCell = item.cellY ==
-                        item.building->gridY + item.building->height - 1 &&
-                    item.cellX == item.building->gridX + item.building->width / 2;
-                if (frontCell) {
-                    const ImVec2 dl = wallPoint(wall, 0.36f, 0.0f);
-                    const ImVec2 dr = wallPoint(wall, 0.64f, 0.0f);
-                    const ImVec2 tr = wallPoint(wall, 0.64f, 0.52f);
-                    const ImVec2 tl = wallPoint(wall, 0.36f, 0.52f);
-                    drawList->AddQuadFilled(dl, dr, tr, tl, IM_COL32(54, 40, 30, 255));
-                    drawList->AddQuad(dl, dr, tr, tl, tokens::toU32(kOutline), 1.0f);
-                    const ImVec2 lanternPos = wallPoint(wall, 0.78f, 0.58f);
-                    visuals::lantern(drawList, lanternPos,
-                        std::max(1.3f, 2.2f * zoom_), clock, phase, night);
-                }
-            }
+            const TownPoint southWallQuad[4] = {base[2], base[3], top[3], top[2]};
+            if (southWall)
+                drawWallFace(southWallQuad, shade(roof, 0.52f));
 
             const ImVec2 roofIm[4] = {toIm(top[0]), toIm(top[1]),
                 toIm(top[2]), toIm(top[3])};
-            drawList->AddQuadFilled(roofIm[0], roofIm[1], roofIm[2], roofIm[3],
-                tokens::toU32(roof));
             if (roofTexture != 0)
                 drawList->AddImageQuad(roofTexture, roofIm[0], roofIm[1],
                     roofIm[2], roofIm[3], uv[0], uv[1], uv[2], uv[3],
+                    tokens::toU32(roof));
+            else
+                drawList->AddQuadFilled(roofIm[0], roofIm[1], roofIm[2], roofIm[3],
                     tokens::toU32(roof));
             // Tile courses run parallel to the roof's north edge.
             for (int band = 1; band < 4; ++band) {
@@ -855,6 +891,28 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 ImVec2((roofIm[3].x + roofIm[2].x) * 0.5f,
                     (roofIm[3].y + roofIm[2].y) * 0.5f),
                 tokens::toU32(shade(roof, 1.30f)), 1.0f);
+
+            if (eastWall) {
+                const TownPoint wall[4] = {base[1], base[2], top[2], top[1]};
+                drawWallWindows(wall);
+            }
+            if (southWall) {
+                drawWallWindows(southWallQuad);
+                const bool frontCell = item.cellY ==
+                        item.building->gridY + item.building->height - 1 &&
+                    item.cellX == item.building->gridX + item.building->width / 2;
+                if (frontCell) {
+                    const ImVec2 dl = wallPoint(southWallQuad, 0.36f, 0.0f);
+                    const ImVec2 dr = wallPoint(southWallQuad, 0.64f, 0.0f);
+                    const ImVec2 tr = wallPoint(southWallQuad, 0.64f, 0.52f);
+                    const ImVec2 tl = wallPoint(southWallQuad, 0.36f, 0.52f);
+                    drawList->AddQuadFilled(dl, dr, tr, tl, IM_COL32(54, 40, 30, 255));
+                    drawList->AddQuad(dl, dr, tr, tl, tokens::toU32(kOutline), 1.0f);
+                    const ImVec2 lanternPos = wallPoint(southWallQuad, 0.78f, 0.58f);
+                    visuals::lantern(drawList, lanternPos,
+                        std::max(1.3f, 2.2f * zoom_), clock, phase, night);
+                }
+            }
 
             // One chimney per building, on its back cell, with smoke and a
             // forge flame where fire makes sense.
@@ -930,6 +988,9 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         } else if (item.kind == 1 && item.npc != nullptr) {
             const TownPoint world = projection.cellCenterWorld(item.visualX, item.visualY);
             const TownPoint center = projection.worldToScreen(world);
+            if (center.x < canvasPos.x - 100.0f || center.x > canvasEnd.x + 100.0f ||
+                center.y < canvasPos.y - 120.0f || center.y > canvasEnd.y + 40.0f)
+                continue;
             const float radius = npcRadius * (item.slot == 0 ? 1.0f : 0.9f);
             const float fan = item.slot == 0 ? 0.0f
                 : radius * (1.5f + 0.9f * std::sqrt(static_cast<float>(item.slot)));

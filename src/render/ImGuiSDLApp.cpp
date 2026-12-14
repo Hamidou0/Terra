@@ -268,7 +268,12 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                     secondsPerTick = std::max(0.05, std::min(secondsPerTick, transitTick));
                 }
             }
-            while (worldClockAccumulator >= secondsPerTick) {
+            // Cap catch-up work per frame: after a hitch the clock slips a
+            // little instead of spiralling (each tick also carries hourly /
+            // daily simulation bursts that would compound the stall).
+            int ticksThisFrame = 0;
+            while (worldClockAccumulator >= secondsPerTick && ticksThisFrame < 2) {
+                ++ticksThisFrame;
                 worldClockAccumulator -= secondsPerTick;
                 if (session.state().activity.active) {
                     core::Command advance;
@@ -279,6 +284,8 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                     session.advanceHours(1.0 / 6.0);
                 }
             }
+            if (worldClockAccumulator >= secondsPerTick)
+                worldClockAccumulator = secondsPerTick;
             // The avatar walks on the same real-time clock as the world; time
             // passes whether the player is moving or standing still.
             session.updateTownWalk(elapsedSeconds);

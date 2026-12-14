@@ -222,6 +222,19 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             if (cell == nullptr) continue;
             TownPoint quad[4];
             projection_.cellQuadScreen(x, y, quad);
+            {
+                float minX = quad[0].x, maxX = quad[0].x;
+                float minY = quad[0].y, maxY = quad[0].y;
+                for (int i = 1; i < 4; ++i) {
+                    minX = std::min(minX, quad[i].x);
+                    maxX = std::max(maxX, quad[i].x);
+                    minY = std::min(minY, quad[i].y);
+                    maxY = std::max(maxY, quad[i].y);
+                }
+                if (maxX < canvasPos.x || minX > canvasPos.x + canvasSize.x ||
+                    maxY < canvasPos.y || minY > canvasPos.y + canvasSize.y)
+                    continue;
+            }
             ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
             const std::size_t cellIndex =
                 static_cast<std::size_t>(y * region.width + x);

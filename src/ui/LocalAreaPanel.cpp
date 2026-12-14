@@ -352,6 +352,24 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             if (cell == nullptr) continue;
             TownPoint quad[4];
             projection_.cellQuadScreen(x, y, quad);
+            {
+                // Viewport culling (with margin for tall sprites above the
+                // cell): off-screen cells build no vertices or commands.
+                const float margin = 90.0f * zoom_;
+                float minX = quad[0].x, maxX = quad[0].x;
+                float minY = quad[0].y, maxY = quad[0].y;
+                for (int i = 1; i < 4; ++i) {
+                    minX = std::min(minX, quad[i].x);
+                    maxX = std::max(maxX, quad[i].x);
+                    minY = std::min(minY, quad[i].y);
+                    maxY = std::max(maxY, quad[i].y);
+                }
+                if (maxX < canvasPos.x - margin ||
+                    minX > canvasPos.x + canvasSize.x + margin ||
+                    maxY < canvasPos.y - margin ||
+                    minY > canvasPos.y + canvasSize.y + margin)
+                    continue;
+            }
             const ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
             ImU32 color = kindColor(cell->kind);
             if (!cell->walkable) color = IM_COL32(
