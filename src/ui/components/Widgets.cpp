@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
 
 // The wrapping macros are for call sites; the implementations below need the
 // real ImGui functions.
@@ -211,6 +212,31 @@ void ornamentCorners(ImDrawList* draw, ImVec2 minimum, ImVec2 maximum, ImU32 col
 float uiScale() {
     const float base = ImGui::GetStyle().FontSizeBase;
     return base > 0.0f ? ImGui::GetFontSize() / base : 1.0f;
+}
+
+bool amountInput(const char* id, int& amount, int maximum, bool quickButtons) {
+    maximum = std::max(1, maximum);
+    amount = std::clamp(amount, 1, maximum);
+    bool changed = false;
+    ImGui::PushID(id);
+    ImGui::SetNextItemWidth(std::max(100.0f, 84.0f * uiScale()));
+    if (ImGui::InputInt("##amount", &amount, 1, 10)) changed = true;
+    amount = std::clamp(amount, 1, maximum);
+    ImGui::SameLine();
+    ImGui::TextDisabled("/ %d", maximum);
+    if (quickButtons) {
+        const std::pair<const char*, int> shortcuts[] = {
+            {"1", 1}, {"Half", std::max(1, maximum / 2)}, {"All", maximum}};
+        for (const auto& [label, value] : shortcuts) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(label)) {
+                amount = value;
+                changed = true;
+            }
+        }
+    }
+    ImGui::PopID();
+    return changed;
 }
 
 void pageHeader(const char* title, const char* subtitle) {

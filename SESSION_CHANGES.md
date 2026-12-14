@@ -1734,3 +1734,9 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Regenerated the 157 textures with stronger accent/shadow contrast and raised overlay opacity across the realm atlas, local wilderness, wilds, town map, farm beds, roofs, and walls.
 - The realm atlas gained a Textures toggle and an inspector line reporting how many world textures loaded.
 - Verification: build succeeds, ctest 1/1, UI smoke exit 0.
+
+## 212. Shared amount control for inventory and loot
+
+- Added `ui::amountInput`: a writable quantity field with -/+ steps, a visible "value / maximum" readout, and optional 1 / Half / All shortcuts, clamped to [1, maximum].
+- Inventory drop, loot take, and loot pack drop now all use it, so the total amount is visible and editable instead of only showing step buttons.
+- Verification: build succeeds, ctest 1/1, UI smoke exit 0.

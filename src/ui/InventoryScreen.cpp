@@ -508,10 +508,9 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                         }
                     }
                     if (selected->quantity > 1 && selected->instanceId.empty()) {
-                        const int maximum = std::max(1, selected->quantity);
-                        ImGui::SetNextItemWidth(72.0f);
-                        ImGui::InputInt("##drop-amount", &dropAmount_, 1, 10);
-                        dropAmount_ = std::clamp(dropAmount_, 1, maximum);
+                        ImGui::TextDisabled("Amount");
+                        ImGui::SameLine();
+                        amountInput("drop-amount", dropAmount_, selected->quantity);
                         ImGui::SameLine();
                     } else {
                         dropAmount_ = 1;

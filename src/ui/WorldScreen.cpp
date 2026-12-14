@@ -840,11 +840,8 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
             if (entry.quantity > 1) {
                 ImGui::SameLine();
                 int& takeAmount = lootTakeAmounts_[entry.entryId];
-                takeAmount = std::clamp(takeAmount, 1, entry.quantity);
-                ImGui::SetNextItemWidth(64.0f);
-                ImGui::InputInt(("##take-amount-" + entry.entryId).c_str(), &takeAmount,
-                    1, 10);
-                takeAmount = std::clamp(takeAmount, 1, entry.quantity);
+                amountInput(("take-amount-" + entry.entryId).c_str(), takeAmount,
+                    entry.quantity, false);
                 ImGui::SameLine();
                 if (ImGui::SmallButton("Take")) {
                     core::Command command;
@@ -873,11 +870,8 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
             if (stack.instanceId.empty()) {
                 int& stored = lootDropAmounts_[identifier];
                 if (stack.quantity > 1) {
-                    stored = std::clamp(stored, 1, stack.quantity);
-                    ImGui::SetNextItemWidth(64.0f);
-                    ImGui::InputInt(("##drop-amount-" + identifier).c_str(), &stored,
-                        1, 10);
-                    stored = std::clamp(stored, 1, stack.quantity);
+                    amountInput(("drop-amount-" + identifier).c_str(), stored,
+                        stack.quantity, false);
                     ImGui::SameLine();
                 }
                 dropAmount = std::clamp(stored, 1, std::max(1, stack.quantity));

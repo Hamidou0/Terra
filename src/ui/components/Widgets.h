@@ -48,6 +48,11 @@ void pageHeader(const char* title, const char* subtitle = nullptr);
 // Effective text scale (1.0 at the base font size), for scaling fixed widths.
 float uiScale();
 
+// Compact quantity control: a writable field with -/+ steps, a visible
+// "value / maximum" readout, and optional 1 / Half / All shortcuts. The value
+// is clamped to [1, maximum]. Returns true when the user changed it.
+bool amountInput(const char* id, int& amount, int maximum, bool quickButtons = true);
+
 void statBar(const char* label, double current, double maximum,
              const char* text = nullptr, const ImVec4& color = tokens::Jade500);
 
