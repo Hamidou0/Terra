@@ -628,6 +628,378 @@
                      {
                          "name":  "overlay_mud_b",
                          "file":  "overlay_mud_b.png"
+                     },
+                     {
+                         "name":  "terrain_path_a",
+                         "file":  "terrain_path_a.png"
+                     },
+                     {
+                         "name":  "terrain_path_b",
+                         "file":  "terrain_path_b.png"
+                     },
+                     {
+                         "name":  "terrain_path_c",
+                         "file":  "terrain_path_c.png"
+                     },
+                     {
+                         "name":  "terrain_water_a",
+                         "file":  "terrain_water_a.png"
+                     },
+                     {
+                         "name":  "terrain_water_b",
+                         "file":  "terrain_water_b.png"
+                     },
+                     {
+                         "name":  "terrain_water_c",
+                         "file":  "terrain_water_c.png"
+                     },
+                     {
+                         "name":  "terrain_forest_a",
+                         "file":  "terrain_forest_a.png"
+                     },
+                     {
+                         "name":  "terrain_forest_b",
+                         "file":  "terrain_forest_b.png"
+                     },
+                     {
+                         "name":  "terrain_forest_c",
+                         "file":  "terrain_forest_c.png"
+                     },
+                     {
+                         "name":  "terrain_rock_a",
+                         "file":  "terrain_rock_a.png"
+                     },
+                     {
+                         "name":  "terrain_rock_b",
+                         "file":  "terrain_rock_b.png"
+                     },
+                     {
+                         "name":  "terrain_rock_c",
+                         "file":  "terrain_rock_c.png"
+                     },
+                     {
+                         "name":  "terrain_lava_a",
+                         "file":  "terrain_lava_a.png"
+                     },
+                     {
+                         "name":  "terrain_lava_b",
+                         "file":  "terrain_lava_b.png"
+                     },
+                     {
+                         "name":  "terrain_lava_c",
+                         "file":  "terrain_lava_c.png"
+                     },
+                     {
+                         "name":  "terrain_cave_floor_a",
+                         "file":  "terrain_cave_floor_a.png"
+                     },
+                     {
+                         "name":  "terrain_cave_floor_b",
+                         "file":  "terrain_cave_floor_b.png"
+                     },
+                     {
+                         "name":  "terrain_cave_floor_c",
+                         "file":  "terrain_cave_floor_c.png"
+                     },
+                     {
+                         "name":  "terrain_mushroom_a",
+                         "file":  "terrain_mushroom_a.png"
+                     },
+                     {
+                         "name":  "terrain_mushroom_b",
+                         "file":  "terrain_mushroom_b.png"
+                     },
+                     {
+                         "name":  "terrain_mushroom_c",
+                         "file":  "terrain_mushroom_c.png"
+                     },
+                     {
+                         "name":  "terrain_crystal_a",
+                         "file":  "terrain_crystal_a.png"
+                     },
+                     {
+                         "name":  "terrain_crystal_b",
+                         "file":  "terrain_crystal_b.png"
+                     },
+                     {
+                         "name":  "terrain_crystal_c",
+                         "file":  "terrain_crystal_c.png"
+                     },
+                     {
+                         "name":  "terrain_sand_a",
+                         "file":  "terrain_sand_a.png"
+                     },
+                     {
+                         "name":  "terrain_sand_b",
+                         "file":  "terrain_sand_b.png"
+                     },
+                     {
+                         "name":  "terrain_sand_c",
+                         "file":  "terrain_sand_c.png"
+                     },
+                     {
+                         "name":  "terrain_snow_a",
+                         "file":  "terrain_snow_a.png"
+                     },
+                     {
+                         "name":  "terrain_snow_b",
+                         "file":  "terrain_snow_b.png"
+                     },
+                     {
+                         "name":  "terrain_snow_c",
+                         "file":  "terrain_snow_c.png"
+                     },
+                     {
+                         "name":  "terrain_ash_a",
+                         "file":  "terrain_ash_a.png"
+                     },
+                     {
+                         "name":  "terrain_ash_b",
+                         "file":  "terrain_ash_b.png"
+                     },
+                     {
+                         "name":  "terrain_ash_c",
+                         "file":  "terrain_ash_c.png"
+                     },
+                     {
+                         "name":  "terrain_bone_a",
+                         "file":  "terrain_bone_a.png"
+                     },
+                     {
+                         "name":  "terrain_bone_b",
+                         "file":  "terrain_bone_b.png"
+                     },
+                     {
+                         "name":  "terrain_bone_c",
+                         "file":  "terrain_bone_c.png"
+                     },
+                     {
+                         "name":  "terrain_cloud_a",
+                         "file":  "terrain_cloud_a.png"
+                     },
+                     {
+                         "name":  "terrain_cloud_b",
+                         "file":  "terrain_cloud_b.png"
+                     },
+                     {
+                         "name":  "terrain_cloud_c",
+                         "file":  "terrain_cloud_c.png"
+                     },
+                     {
+                         "name":  "terrain_ruins_a",
+                         "file":  "terrain_ruins_a.png"
+                     },
+                     {
+                         "name":  "terrain_ruins_b",
+                         "file":  "terrain_ruins_b.png"
+                     },
+                     {
+                         "name":  "terrain_ruins_c",
+                         "file":  "terrain_ruins_c.png"
+                     },
+                     {
+                         "name":  "terrain_exit_a",
+                         "file":  "terrain_exit_a.png"
+                     },
+                     {
+                         "name":  "terrain_exit_b",
+                         "file":  "terrain_exit_b.png"
+                     },
+                     {
+                         "name":  "terrain_exit_c",
+                         "file":  "terrain_exit_c.png"
+                     },
+                     {
+                         "name":  "terrain_cave_mouth_a",
+                         "file":  "terrain_cave_mouth_a.png"
+                     },
+                     {
+                         "name":  "terrain_cave_mouth_b",
+                         "file":  "terrain_cave_mouth_b.png"
+                     },
+                     {
+                         "name":  "terrain_cave_mouth_c",
+                         "file":  "terrain_cave_mouth_c.png"
+                     },
+                     {
+                         "name":  "terrain_peak_trail_a",
+                         "file":  "terrain_peak_trail_a.png"
+                     },
+                     {
+                         "name":  "terrain_peak_trail_b",
+                         "file":  "terrain_peak_trail_b.png"
+                     },
+                     {
+                         "name":  "terrain_peak_trail_c",
+                         "file":  "terrain_peak_trail_c.png"
+                     },
+                     {
+                         "name":  "terrain_flower_a",
+                         "file":  "terrain_flower_a.png"
+                     },
+                     {
+                         "name":  "terrain_flower_b",
+                         "file":  "terrain_flower_b.png"
+                     },
+                     {
+                         "name":  "terrain_flower_c",
+                         "file":  "terrain_flower_c.png"
+                     },
+                     {
+                         "name":  "terrain_field_a",
+                         "file":  "terrain_field_a.png"
+                     },
+                     {
+                         "name":  "terrain_field_b",
+                         "file":  "terrain_field_b.png"
+                     },
+                     {
+                         "name":  "terrain_field_c",
+                         "file":  "terrain_field_c.png"
+                     },
+                     {
+                         "name":  "terrain_garden_a",
+                         "file":  "terrain_garden_a.png"
+                     },
+                     {
+                         "name":  "terrain_garden_b",
+                         "file":  "terrain_garden_b.png"
+                     },
+                     {
+                         "name":  "terrain_garden_c",
+                         "file":  "terrain_garden_c.png"
+                     },
+                     {
+                         "name":  "terrain_resource_a",
+                         "file":  "terrain_resource_a.png"
+                     },
+                     {
+                         "name":  "terrain_resource_b",
+                         "file":  "terrain_resource_b.png"
+                     },
+                     {
+                         "name":  "terrain_resource_c",
+                         "file":  "terrain_resource_c.png"
+                     },
+                     {
+                         "name":  "terrain_hive_a",
+                         "file":  "terrain_hive_a.png"
+                     },
+                     {
+                         "name":  "terrain_hive_b",
+                         "file":  "terrain_hive_b.png"
+                     },
+                     {
+                         "name":  "terrain_hive_c",
+                         "file":  "terrain_hive_c.png"
+                     },
+                     {
+                         "name":  "terrain_camp_a",
+                         "file":  "terrain_camp_a.png"
+                     },
+                     {
+                         "name":  "terrain_camp_b",
+                         "file":  "terrain_camp_b.png"
+                     },
+                     {
+                         "name":  "terrain_camp_c",
+                         "file":  "terrain_camp_c.png"
+                     },
+                     {
+                         "name":  "terrain_waystation_a",
+                         "file":  "terrain_waystation_a.png"
+                     },
+                     {
+                         "name":  "terrain_waystation_b",
+                         "file":  "terrain_waystation_b.png"
+                     },
+                     {
+                         "name":  "terrain_waystation_c",
+                         "file":  "terrain_waystation_c.png"
+                     },
+                     {
+                         "name":  "sprite_tree_pine_a",
+                         "file":  "sprite_tree_pine_a.png"
+                     },
+                     {
+                         "name":  "sprite_tree_pine_b",
+                         "file":  "sprite_tree_pine_b.png"
+                     },
+                     {
+                         "name":  "sprite_tree_pine_c",
+                         "file":  "sprite_tree_pine_c.png"
+                     },
+                     {
+                         "name":  "sprite_tree_broadleaf_a",
+                         "file":  "sprite_tree_broadleaf_a.png"
+                     },
+                     {
+                         "name":  "sprite_tree_broadleaf_b",
+                         "file":  "sprite_tree_broadleaf_b.png"
+                     },
+                     {
+                         "name":  "sprite_tree_broadleaf_c",
+                         "file":  "sprite_tree_broadleaf_c.png"
+                     },
+                     {
+                         "name":  "sprite_tree_dead_a",
+                         "file":  "sprite_tree_dead_a.png"
+                     },
+                     {
+                         "name":  "sprite_tree_dead_b",
+                         "file":  "sprite_tree_dead_b.png"
+                     },
+                     {
+                         "name":  "sprite_rock_cluster_a",
+                         "file":  "sprite_rock_cluster_a.png"
+                     },
+                     {
+                         "name":  "sprite_rock_cluster_b",
+                         "file":  "sprite_rock_cluster_b.png"
+                     },
+                     {
+                         "name":  "sprite_rock_cluster_c",
+                         "file":  "sprite_rock_cluster_c.png"
+                     },
+                     {
+                         "name":  "sprite_crystal_cluster_a",
+                         "file":  "sprite_crystal_cluster_a.png"
+                     },
+                     {
+                         "name":  "sprite_crystal_cluster_b",
+                         "file":  "sprite_crystal_cluster_b.png"
+                     },
+                     {
+                         "name":  "sprite_crystal_cluster_c",
+                         "file":  "sprite_crystal_cluster_c.png"
+                     },
+                     {
+                         "name":  "sprite_mushroom_cluster_a",
+                         "file":  "sprite_mushroom_cluster_a.png"
+                     },
+                     {
+                         "name":  "sprite_mushroom_cluster_b",
+                         "file":  "sprite_mushroom_cluster_b.png"
+                     },
+                     {
+                         "name":  "sprite_mushroom_cluster_c",
+                         "file":  "sprite_mushroom_cluster_c.png"
+                     },
+                     {
+                         "name":  "sprite_cave_mouth_a",
+                         "file":  "sprite_cave_mouth_a.png"
+                     },
+                     {
+                         "name":  "sprite_cave_mouth_b",
+                         "file":  "sprite_cave_mouth_b.png"
+                     },
+                     {
+                         "name":  "sprite_peak_marker_a",
+                         "file":  "sprite_peak_marker_a.png"
+                     },
+                     {
+                         "name":  "sprite_peak_marker_b",
+                         "file":  "sprite_peak_marker_b.png"
                      }
                  ]
 }

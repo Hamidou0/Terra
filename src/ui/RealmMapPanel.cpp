@@ -52,6 +52,19 @@ BiomePalette biomePalette(const std::string& biomeId, const std::string& family)
     return {IM_COL32(54, 84, 58, 255), IM_COL32(150, 196, 140, 255)};
 }
 
+// Maps a biome hazard keyword onto a generated overlay texture. Hazards
+// without a matching overlay keep the plain red tint.
+const char* hazardOverlayId(const std::string& hazard) {
+    if (hazard == "lava" || hazard == "heat") return "lava";
+    if (hazard == "mud") return "mud";
+    if (hazard == "void" || hazard == "curse") return "void";
+    if (hazard == "cold") return "snow";
+    if (hazard == "drown") return "water";
+    if (hazard == "crystal_shards") return "crystal";
+    if (hazard == "smoke") return "ash";
+    return "";
+}
+
 ImU32 shade(ImU32 color, float factor, int alpha = 255) {
     const int r = static_cast<int>(((color >> IM_COL32_R_SHIFT) & 0xFF) * factor);
     const int g = static_cast<int>(((color >> IM_COL32_G_SHIFT) & 0xFF) * factor);
@@ -205,6 +218,21 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             } else {
                 draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                     toIm(quad[3]), IM_COL32(150, 40, 30, 40));
+                if (assets_ != nullptr && textures_) {
+                    if (const char* overlayId = hazardOverlayId(cell->hazard);
+                        overlayId[0] != '\0') {
+                        const std::string overlayName = visuals::overlayTextureName(
+                            overlayId, static_cast<unsigned>(x * 131 + y * 17));
+                        if (const ImTextureID texture =
+                                assets_->texture(overlayName.c_str());
+                            texture != 0)
+                            draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
+                                toIm(quad[2]), toIm(quad[3]),
+                                ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
+                                ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f),
+                                IM_COL32(255, 255, 255, 150));
+                    }
+                }
             }
             if (!cell->walkable) {
                 draw->AddLine(toIm(quad[0]), toIm(quad[2]),

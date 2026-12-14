@@ -57,6 +57,53 @@ const char* kindLabel(systems::WildsCellKind kind) {
     return "ground";
 }
 
+// Terrain-kind texture id for an authored wilds cell. Grass keeps the town
+// grass variants; every other kind has its own terrain_<id> tile set.
+const char* wildTerrainId(systems::WildsCellKind kind) {
+    switch (kind) {
+    case systems::WildsCellKind::Grass: return "";
+    case systems::WildsCellKind::Path: return "path";
+    case systems::WildsCellKind::Water: return "water";
+    case systems::WildsCellKind::Tree: return "forest";
+    case systems::WildsCellKind::Rock: return "rock";
+    case systems::WildsCellKind::Flower: return "flower";
+    case systems::WildsCellKind::Field: return "field";
+    case systems::WildsCellKind::Garden: return "garden";
+    case systems::WildsCellKind::Resource: return "resource";
+    case systems::WildsCellKind::Hive: return "hive";
+    case systems::WildsCellKind::Camp: return "camp";
+    case systems::WildsCellKind::Waystation: return "waystation";
+    case systems::WildsCellKind::Exit: return "exit";
+    }
+    return "";
+}
+
+bool drawWildGroundQuad(ImDrawList* draw, ImTextureID texture,
+                        const TownPoint quad[4], const std::string& textureName,
+                        int alpha) {
+    if (texture == 0) return false;
+    const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
+    const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
+    const float u0 = mirrorU ? 1.0f : 0.0f;
+    const float v0 = mirrorV ? 1.0f : 0.0f;
+    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+        toIm(quad[3]), ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
+        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
+        IM_COL32(255, 255, 255, alpha));
+    return true;
+}
+
+bool drawWildSpriteFooted(ImDrawList* draw, ImTextureID texture, ImVec2 feet,
+                          float widthPx, float heightPx) {
+    if (texture == 0) return false;
+    draw->AddImage(texture,
+        ImVec2(feet.x - widthPx * 0.5f, feet.y - heightPx),
+        ImVec2(feet.x + widthPx * 0.5f, feet.y),
+        ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f),
+        IM_COL32(255, 255, 255, 255));
+    return true;
+}
+
 const systems::WildsProp* propAt(const systems::WildsMap& map, int x, int y) {
     for (const auto& prop : map.props)
         if (prop.x == x && prop.y == y) return &prop;
@@ -181,33 +228,59 @@ void WildsMapPanel::drawMap(app::GameSession& session,
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), base);
             if (assets_ != nullptr) {
-                const char* textureBase = "ground_grass";
-                int variants = 4;
-                switch (cell->kind) {
-                case systems::WildsCellKind::Water:
-                    textureBase = "ground_water"; variants = 1; break;
-                case systems::WildsCellKind::Rock:
-                    textureBase = "ground_stone"; variants = 3; break;
-                case systems::WildsCellKind::Path:
-                case systems::WildsCellKind::Camp:
-                case systems::WildsCellKind::Waystation:
-                case systems::WildsCellKind::Exit:
-                    textureBase = "ground_dirt"; variants = 1; break;
-                default:
-                    textureBase = "ground_grass"; variants = 4; break;
+                const unsigned salt = static_cast<unsigned>(x * 53 + y * 29);
+                bool drawn = false;
+                if (const char* terrainId = wildTerrainId(cell->kind);
+                    terrainId[0] != '\0') {
+                    const std::string terrainName =
+                        visuals::terrainTextureName(terrainId, "", salt);
+                    drawn = drawWildGroundQuad(draw,
+                        assets_->texture(terrainName.c_str()), quad, terrainName, 220);
                 }
-                const std::string textureName = visuals::groundTextureName(
-                    textureBase, static_cast<unsigned>(x * 53 + y * 29), variants);
-                if (const ImTextureID texture = assets_->texture(textureName.c_str());
-                    texture != 0)
-                    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
-                        toIm(quad[2]), toIm(quad[3]),
-                        ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
-                        ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f),
-                        IM_COL32(255, 255, 255, 190));
+                if (!drawn) {
+                    const char* textureBase = "ground_grass";
+                    int variants = 4;
+                    switch (cell->kind) {
+                    case systems::WildsCellKind::Water:
+                        textureBase = "ground_water"; variants = 1; break;
+                    case systems::WildsCellKind::Rock:
+                        textureBase = "ground_stone"; variants = 3; break;
+                    case systems::WildsCellKind::Path:
+                    case systems::WildsCellKind::Camp:
+                    case systems::WildsCellKind::Waystation:
+                    case systems::WildsCellKind::Exit:
+                        textureBase = "ground_dirt"; variants = 1; break;
+                    default:
+                        textureBase = "ground_grass"; variants = 4; break;
+                    }
+                    const std::string textureName = visuals::groundTextureName(
+                        textureBase, salt, variants);
+                    drawWildGroundQuad(draw, assets_->texture(textureName.c_str()),
+                        quad, textureName, 190);
+                }
             }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
                 IM_COL32(20, 26, 22, 90), 1.0f);
+            if (assets_ != nullptr &&
+                (cell->kind == systems::WildsCellKind::Tree ||
+                 cell->kind == systems::WildsCellKind::Rock)) {
+                const unsigned salt = static_cast<unsigned>(x * 53 + y * 29);
+                std::string spriteId;
+                float spriteSize = 48.0f;
+                if (cell->kind == systems::WildsCellKind::Tree) {
+                    const float pick = visuals::hash01(map_.locationKind, salt);
+                    spriteId = pick < 0.4f ? "tree_pine"
+                        : pick < 0.8f ? "tree_broadleaf" : "tree_dead";
+                    spriteSize = 60.0f;
+                } else {
+                    spriteId = "rock_cluster";
+                }
+                const std::string name = visuals::spriteTextureName(spriteId, salt);
+                const ImVec2 feet = toIm(projection_.cellCenterScreen(x, y));
+                drawWildSpriteFooted(draw, assets_->texture(name.c_str()),
+                    ImVec2(feet.x, feet.y + 6.0f * zoom_),
+                    spriteSize * zoom_, spriteSize * zoom_);
+            }
         }
     }
 

@@ -69,6 +69,61 @@ const char* kindLabel(systems::LocalCellKind kind) {
     return "ground";
 }
 
+// Terrain-kind texture id for a cell. Grass keeps the biome ground; every
+// other kind has its own terrain_<id> tile set.
+const char* localTerrainId(systems::LocalCellKind kind) {
+    switch (kind) {
+    case systems::LocalCellKind::Grass: return "";
+    case systems::LocalCellKind::Path: return "path";
+    case systems::LocalCellKind::Water: return "water";
+    case systems::LocalCellKind::Tree: return "forest";
+    case systems::LocalCellKind::Rock: return "rock";
+    case systems::LocalCellKind::Lava: return "lava";
+    case systems::LocalCellKind::CaveFloor: return "cave_floor";
+    case systems::LocalCellKind::Mushroom: return "mushroom";
+    case systems::LocalCellKind::Crystal: return "crystal";
+    case systems::LocalCellKind::Sand: return "sand";
+    case systems::LocalCellKind::Snow: return "snow";
+    case systems::LocalCellKind::Ash: return "ash";
+    case systems::LocalCellKind::Bone: return "bone";
+    case systems::LocalCellKind::Cloud: return "cloud";
+    case systems::LocalCellKind::Ruins: return "ruins";
+    case systems::LocalCellKind::Exit: return "exit";
+    case systems::LocalCellKind::CaveMouth: return "cave_mouth";
+    case systems::LocalCellKind::PeakTrail: return "peak_trail";
+    }
+    return "";
+}
+
+// Draws one mirrored ground texture over a cell quad. Returns false when the
+// texture is missing so the caller can fall back to another layer.
+bool drawGroundQuad(ImDrawList* draw, ImTextureID texture,
+                    const TownPoint quad[4], const std::string& textureName,
+                    int alpha) {
+    if (texture == 0) return false;
+    const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
+    const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
+    const float u0 = mirrorU ? 1.0f : 0.0f;
+    const float v0 = mirrorV ? 1.0f : 0.0f;
+    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+        toIm(quad[3]), ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
+        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
+        IM_COL32(255, 255, 255, alpha));
+    return true;
+}
+
+// Draws a transparent object sprite anchored at its foot point.
+bool drawSpriteFooted(ImDrawList* draw, ImTextureID texture, ImVec2 feet,
+                      float widthPx, float heightPx) {
+    if (texture == 0) return false;
+    draw->AddImage(texture,
+        ImVec2(feet.x - widthPx * 0.5f, feet.y - heightPx),
+        ImVec2(feet.x + widthPx * 0.5f, feet.y),
+        ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f),
+        IM_COL32(255, 255, 255, 255));
+    return true;
+}
+
 std::size_t hashText(const std::string& text) {
     std::size_t value = 1469598103934665603ull;
     for (const unsigned char c : text) {
@@ -233,72 +288,112 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                 static_cast<int>(((color >> IM_COL32_B_SHIFT) & 0xFF) * 0.7f), 255);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), color);
+            const unsigned cellSalt = static_cast<unsigned>(x * 97 + y * 31);
+            const float clockTime = static_cast<float>(ImGui::GetTime());
+            const float phase = visuals::hash01(
+                area.id + ":" + std::to_string(x) + "," + std::to_string(y)) * 6.283185f;
             if (assets_ != nullptr) {
-                const std::string textureName = visuals::biomeTextureName(
-                    area.biomeId, static_cast<unsigned>(x * 97 + y * 31));
-                if (const ImTextureID texture = assets_->texture(textureName.c_str());
-                    texture != 0) {
-                    const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
-                    const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
-                    const float u0 = mirrorU ? 1.0f : 0.0f;
-                    const float v0 = mirrorV ? 1.0f : 0.0f;
-                    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
-                        toIm(quad[2]), toIm(quad[3]),
-                        ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-                        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
-                        IM_COL32(255, 255, 255, cell->walkable ? 190 : 120));                }
+                bool drawn = false;
+                if (const char* terrainId = localTerrainId(cell->kind);
+                    terrainId[0] != '\0') {
+                    const std::string terrainName =
+                        visuals::terrainTextureName(terrainId, area.biomeId, cellSalt);
+                    drawn = drawGroundQuad(draw,
+                        assets_->texture(terrainName.c_str()), quad, terrainName,
+                        cell->walkable ? 220 : 150);
+                    if (!drawn) {
+                        const std::string overlayName =
+                            visuals::overlayTextureName(terrainId, cellSalt);
+                        drawn = drawGroundQuad(draw,
+                            assets_->texture(overlayName.c_str()), quad, overlayName,
+                            cell->walkable ? 190 : 120);
+                    }
+                }
+                if (!drawn) {
+                    const std::string biomeName =
+                        visuals::biomeTextureName(area.biomeId, cellSalt);
+                    drawGroundQuad(draw, assets_->texture(biomeName.c_str()), quad,
+                        biomeName, cell->walkable ? 190 : 120);
+                }
             }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), IM_COL32(18, 22, 20, 70), 1.0f);
 
+            const auto drawObjectSprite = [&](const std::string& spriteId,
+                                              float widthPx, float heightPx) {
+                if (assets_ == nullptr) return false;
+                const std::string name =
+                    visuals::spriteTextureName(spriteId, cellSalt);
+                return drawSpriteFooted(draw, assets_->texture(name.c_str()),
+                    ImVec2(center.x, center.y + 6.0f * zoom_), widthPx, heightPx);
+            };
+
             if (cell->kind == systems::LocalCellKind::Tree) {
-                const float s = zoom_;
-                draw->AddTriangleFilled(
-                    ImVec2(center.x - 7.0f * s, center.y + 6.0f * s),
-                    ImVec2(center.x + 7.0f * s, center.y + 6.0f * s),
-                    ImVec2(center.x, center.y - 14.0f * s),
-                    IM_COL32(26, 46, 30, 235));
-                draw->AddRectFilled(ImVec2(center.x - 2.0f * s, center.y + 4.0f * s),
-                    ImVec2(center.x + 2.0f * s, center.y + 10.0f * s),
-                    IM_COL32(54, 42, 30, 235));
+                const float treePick = visuals::hash01(area.biomeId, cellSalt);
+                const std::string spriteId = treePick < 0.4f ? "tree_pine"
+                    : treePick < 0.8f ? "tree_broadleaf" : "tree_dead";
+                if (!drawObjectSprite(spriteId, 72.0f * zoom_, 72.0f * zoom_)) {
+                    const float s = zoom_;
+                    draw->AddTriangleFilled(
+                        ImVec2(center.x - 7.0f * s, center.y + 6.0f * s),
+                        ImVec2(center.x + 7.0f * s, center.y + 6.0f * s),
+                        ImVec2(center.x, center.y - 14.0f * s),
+                        IM_COL32(26, 46, 30, 235));
+                    draw->AddRectFilled(ImVec2(center.x - 2.0f * s, center.y + 4.0f * s),
+                        ImVec2(center.x + 2.0f * s, center.y + 10.0f * s),
+                        IM_COL32(54, 42, 30, 235));
+                }
             } else if (cell->kind == systems::LocalCellKind::Rock) {
-                const float s = zoom_;
-                draw->AddTriangleFilled(
-                    ImVec2(center.x - 12.0f * s, center.y + 7.0f * s),
-                    ImVec2(center.x + 12.0f * s, center.y + 7.0f * s),
-                    ImVec2(center.x + 1.0f * s, center.y - 12.0f * s),
-                    IM_COL32(116, 112, 104, 240));
+                if (!drawObjectSprite("rock_cluster", 54.0f * zoom_, 54.0f * zoom_)) {
+                    const float s = zoom_;
+                    draw->AddTriangleFilled(
+                        ImVec2(center.x - 12.0f * s, center.y + 7.0f * s),
+                        ImVec2(center.x + 12.0f * s, center.y + 7.0f * s),
+                        ImVec2(center.x + 1.0f * s, center.y - 12.0f * s),
+                        IM_COL32(116, 112, 104, 240));
+                }
             } else if (cell->kind == systems::LocalCellKind::Water) {
-                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                    toIm(quad[3]), IM_COL32(70, 118, 150, 80));
+                const ImVec2 quadIm[4] = {toIm(quad[0]), toIm(quad[1]),
+                    toIm(quad[2]), toIm(quad[3])};
+                visuals::waterShimmer(draw, quadIm, clockTime, phase,
+                    IM_COL32(190, 225, 255, 140));
             } else if (cell->kind == systems::LocalCellKind::Lava) {
-                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                    toIm(quad[3]), IM_COL32(240, 140, 60, 60));
+                visuals::flame(draw, ImVec2(center.x, center.y + 7.0f * zoom_),
+                    15.0f * zoom_, clockTime, phase, IM_COL32(230, 120, 50, 220),
+                    IM_COL32(250, 180, 80, 230), IM_COL32(255, 235, 170, 240));
             } else if (cell->kind == systems::LocalCellKind::Crystal) {
-                const float s = zoom_;
-                draw->AddTriangleFilled(
-                    ImVec2(center.x, center.y - 13.0f * s),
-                    ImVec2(center.x + 6.0f * s, center.y + 5.0f * s),
-                    ImVec2(center.x - 6.0f * s, center.y + 5.0f * s),
-                    IM_COL32(150, 220, 236, 220));
+                if (!drawObjectSprite("crystal_cluster", 48.0f * zoom_, 48.0f * zoom_)) {
+                    const float s = zoom_;
+                    draw->AddTriangleFilled(
+                        ImVec2(center.x, center.y - 13.0f * s),
+                        ImVec2(center.x + 6.0f * s, center.y + 5.0f * s),
+                        ImVec2(center.x - 6.0f * s, center.y + 5.0f * s),
+                        IM_COL32(150, 220, 236, 220));
+                }
             } else if (cell->kind == systems::LocalCellKind::Mushroom) {
-                draw->AddEllipseFilled(ImVec2(center.x, center.y - 2.0f * zoom_),
-                    ImVec2(7.0f * zoom_, 4.0f * zoom_),
-                    IM_COL32(168, 120, 180, 220), 0.0f, 12);
+                if (!drawObjectSprite("mushroom_cluster", 44.0f * zoom_, 44.0f * zoom_)) {
+                    draw->AddEllipseFilled(ImVec2(center.x, center.y - 2.0f * zoom_),
+                        ImVec2(7.0f * zoom_, 4.0f * zoom_),
+                        IM_COL32(168, 120, 180, 220), 0.0f, 12);
+                }
             } else if (cell->kind == systems::LocalCellKind::CaveMouth) {
-                draw->AddEllipseFilled(ImVec2(center.x, center.y + 2.0f * zoom_),
-                    ImVec2(11.0f * zoom_, 6.0f * zoom_),
-                    IM_COL32(10, 10, 12, 255), 0.0f, 16);
-                draw->AddEllipse(ImVec2(center.x, center.y + 2.0f * zoom_),
-                    ImVec2(11.0f * zoom_, 6.0f * zoom_),
-                    IM_COL32(196, 168, 96, 180), 0.0f, 16, 1.2f);
+                if (!drawObjectSprite("cave_mouth", 76.0f * zoom_, 72.0f * zoom_)) {
+                    draw->AddEllipseFilled(ImVec2(center.x, center.y + 2.0f * zoom_),
+                        ImVec2(11.0f * zoom_, 6.0f * zoom_),
+                        IM_COL32(10, 10, 12, 255), 0.0f, 16);
+                    draw->AddEllipse(ImVec2(center.x, center.y + 2.0f * zoom_),
+                        ImVec2(11.0f * zoom_, 6.0f * zoom_),
+                        IM_COL32(196, 168, 96, 180), 0.0f, 16, 1.2f);
+                }
             } else if (cell->kind == systems::LocalCellKind::PeakTrail) {
-                const float s = zoom_;
-                draw->AddTriangleFilled(
-                    ImVec2(center.x - 10.0f * s, center.y + 6.0f * s),
-                    ImVec2(center.x + 10.0f * s, center.y + 6.0f * s),
-                    ImVec2(center.x + 1.0f * s, center.y - 16.0f * s),
-                    IM_COL32(206, 214, 222, 230));
+                if (!drawObjectSprite("peak_marker", 44.0f * zoom_, 44.0f * zoom_)) {
+                    const float s = zoom_;
+                    draw->AddTriangleFilled(
+                        ImVec2(center.x - 10.0f * s, center.y + 6.0f * s),
+                        ImVec2(center.x + 10.0f * s, center.y + 6.0f * s),
+                        ImVec2(center.x + 1.0f * s, center.y - 16.0f * s),
+                        IM_COL32(206, 214, 222, 230));
+                }
             } else if (cell->kind == systems::LocalCellKind::Exit) {
                 draw->AddCircle(center, 7.0f * zoom_,
                     IM_COL32(232, 196, 110, 230), 16, 1.4f);

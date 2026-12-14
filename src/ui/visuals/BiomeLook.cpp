@@ -39,4 +39,22 @@ std::string overlayTextureName(const std::string& feature, unsigned salt) {
     return "overlay_" + feature + (variant == 0 ? "_a" : "_b");
 }
 
+std::string terrainTextureName(const std::string& terrainId,
+                               const std::string& biomeId, unsigned salt) {
+    if (!hasTextureId(terrainId)) return {};
+    const std::string key = terrainId + "|" + biomeId;
+    const int variant = static_cast<int>(hash01(key, salt) * 3.0f) % 3;
+    return "terrain_" + terrainId + "_" + kVariants[variant];
+}
+
+std::string spriteTextureName(const std::string& spriteId, unsigned salt) {
+    if (!hasTextureId(spriteId)) return {};
+    const int count = (spriteId == "cave_mouth" || spriteId == "peak_marker" ||
+                       spriteId == "tree_dead")
+        ? 2 : 3;
+    const int variant = static_cast<int>(
+        hash01("sprite_" + spriteId, salt) * static_cast<float>(count)) % count;
+    return "sprite_" + spriteId + "_" + kVariants[variant];
+}
+
 } // namespace terra::ui::visuals

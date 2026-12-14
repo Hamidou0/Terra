@@ -16,4 +16,15 @@ std::string groundTextureName(const std::string& base, unsigned salt,
 // Names used by the realm overlay when a cell carries a special feature.
 std::string overlayTextureName(const std::string& feature, unsigned salt);
 
+// Deterministic texture name for a terrain kind (trail, mushroom floor, lava,
+// ...). Returns terrain_<id>_a/b/c, mixing the biome id into the pick so the
+// same kind varies between biomes. Empty or invalid ids return "".
+std::string terrainTextureName(const std::string& terrainId,
+                               const std::string& biomeId, unsigned salt);
+
+// Deterministic texture name for an upright object sprite (tree, rock cluster,
+// mushroom cluster, ...). Returns sprite_<id>_a/b/c (cave mouths, dead trees,
+// and peak markers have two variants). Empty or invalid ids return "".
+std::string spriteTextureName(const std::string& spriteId, unsigned salt);
+
 } // namespace terra::ui::visuals
