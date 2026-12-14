@@ -1,7 +1,18 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-13 (world immersion, fantasy biomes, walkable regions, generated local wilderness)_
-_BRANCH: `Isometric-Implementation-v1` - Save schema: **v45** - Tests: **5,638 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-13 (textured ink-wash world visuals)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed**_
+
+## Textured ink-wash world visuals
+
+- `ui::Assets` now reads an optional `assets/ui/visuals.json` manifest (texture name, file, atlas columns/rows/frames/fps) and exposes frame UVs through `VisualFrame frame(name, index, timeSeconds)`. Every texture stays optional and falls back to the existing vector drawing.
+- Added nine generated world textures (grass, street, stone, water, roof tiles, plaster, wood, farm soil) plus `tools/generate_textures.ps1` to regenerate them deterministically. Textures are high-luminance and low-contrast so the game tints them with the palette.
+- New shared `ui::visuals` helpers: deterministic hashing, textured quads, animated flame, rising smoke, layered trees, robed figures, staged crop art, water shimmer, and flickering lanterns. Animation is driven by real time so it keeps moving while the world clock is paused.
+- Town exterior (`TownMapPanel`): terrain textures with tint variation, animated water, garden tufts, textured roofs and walls with tile courses and ridges, night-lit windows, doors with lanterns, and chimney smoke/fire on forge, tavern, and farm buildings.
+- Farms (`FarmPanel`): soil texture with moisture shading and procedural wheat/rice/spirit-rice crop art per growth stage, including ripe grain heads and spirit glow.
+- People: the player and NPC markers are now small robed figures with facing, walk bob, and role colors; names, tooltips, and the People Here list are unchanged.
+- Inventory rows gain a thin rarity accent underline for notable items.
+- Assets are threaded through `WorldScreen` to the town map and farm overlay; no save-schema change.
 
 ## World immersion, fantasy biomes, and generated local wilderness
 

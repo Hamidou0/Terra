@@ -1694,3 +1694,15 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - GameSession::environmentConditions() and skillEnvironmentFactor() expose the state; combatSkill() applies it to effective damage/defence, and sparring shows the environment multiplier.
 - Environment summaries now report Sun/Yang/Yin alongside biome, layer, time, and Qi.
 - Verification: 5,638 domain checks, ctest 1/1, UI smoke exit 0.
+
+## 208. Textured ink-wash world visuals
+
+- `ui::Assets` now loads an optional `assets/ui/visuals.json` manifest (name, file, atlas columns/rows/frames/fps) on top of the legacy fixed texture list, and exposes `has()`, `texture()`, and `VisualFrame frame(name, index, timeSeconds)` with atlas UVs. Missing files or malformed manifests fall back silently to vector drawing.
+- Generated nine tintable world textures (ground grass/street/stone/water, roof tiles, plaster, wood, farm soil) with `tools/generate_textures.ps1`; they are high-luminance and low-contrast so palette colors drive the final look.
+- Added shared `ui::visuals` drawing helpers: deterministic hashing, textured quads, animated flame, smoke, layered trees, robed figures, staged crop art, water shimmer, and flickering lanterns. Animation uses real time so it keeps running while the world clock is paused.
+- Town exterior: terrain textures, animated water, garden tufts, textured roofs/walls with tile courses and ridges, night-lit windows, doors with lanterns, and chimney smoke/fire for forge, tavern, and farm buildings.
+- Farms: soil texture with moisture shading plus procedural crop art per stage for wheat, rice, and spirit rice (ripe grain heads and spirit glow), behind the existing labels and bars.
+- People: player and NPC markers are robed figures with facing, walk bob, role colors, and a pulsing player aura while keeping names, tooltips, and the People Here list.
+- Inventory rows show a thin rarity accent underline for notable items.
+- `Assets` is threaded from `ImGuiSDLApp` through `WorldScreen` into `TownMapPanel` and `FarmPanel`. No save-schema change (v45).
+- Verification: ctest 1/1, UI smoke exit 0.
