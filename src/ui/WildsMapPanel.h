@@ -9,12 +9,15 @@
 
 namespace terra::ui {
 
+class Assets;
+
 // Walkable local wilderness scene. The generator is deterministic from the
 // location id, and the walk controller is transient: saving outdoors keeps the
 // location id, and loading rebuilds the map at its entrance.
 class WildsMapPanel {
 public:
-    void draw(app::GameSession& session, float width, float height);
+    void draw(app::GameSession& session, float width, float height,
+              const Assets* assets = nullptr);
 
 private:
     void resetFor(app::GameSession& session,
@@ -31,6 +34,7 @@ private:
     systems::WildsMap map_;
     systems::TownWalkController walk_;
     TownProjection projection_;
+    const Assets* assets_{nullptr};
     float zoom_{1.0f};
     TownPoint pan_{0.0f, 0.0f};
     bool fitPending_{true};

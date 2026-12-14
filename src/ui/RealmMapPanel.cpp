@@ -2,7 +2,10 @@
 
 #include "Theme.h"
 #include "components/Widgets.h"
+#include "theme/Assets.h"
 #include "theme/Tokens.h"
+#include "visuals/BiomeLook.h"
+#include "visuals/Visuals.h"
 
 #include <imgui.h>
 
@@ -80,7 +83,9 @@ std::string cellSummary(const app::GameSession& session, int x, int y) {
 
 } // namespace
 
-void RealmMapPanel::draw(app::GameSession& session, float width, float height) {
+void RealmMapPanel::draw(app::GameSession& session, float width, float height,
+                         const Assets* assets) {
+    assets_ = assets;
     const float inspectorWidth = std::min(360.0f * uiScale(), width * 0.36f);
     if (ImGui::BeginTable("##realm-layout", 2, ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("Atlas", ImGuiTableColumnFlags_WidthStretch);
@@ -177,6 +182,22 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             if (!cell->walkable) color = shade(color, 0.55f);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), color);
+            if (assets_ != nullptr) {
+                const std::string textureName = visuals::biomeTextureName(
+                    cell->biomeId, static_cast<unsigned>(x * 131 + y * 17));
+                const ImTextureID texture = assets_->texture(textureName.c_str());
+                if (texture != 0) {
+                    const bool mirrorU = visuals::hash01(textureName, 3u) > 0.5f;
+                    const bool mirrorV = visuals::hash01(textureName, 5u) > 0.5f;
+                    const float u0 = mirrorU ? 1.0f : 0.0f;
+                    const float v0 = mirrorV ? 1.0f : 0.0f;
+                    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
+                        toIm(quad[2]), toIm(quad[3]),
+                        ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
+                        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
+                        IM_COL32(255, 255, 255, cell->walkable ? 120 : 70));
+                }
+            }
             if (cell->hazard.empty()) {
                 if (((x + y) & 1) == 0)
                     draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),

@@ -1,7 +1,15 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-13 (NPC homes, organization chapters, richer tile textures)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **6,302 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-13 (living biomes texture pass)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed**_
+
+## Living biomes texture pass
+
+- Textures are now wired into the wilderness: `RealmMapPanel`, `LocalAreaPanel`, and `WildsMapPanel` receive `Assets` and overlay ground textures per cell, with flat-color fallback when a texture is missing.
+- The realm atlas and local wilderness use the cell's or area's biome id; authored wilds map cell kinds to grass/water/stone/dirt families.
+- `generate_textures.ps1` now reads `data/biomes.json` and derives a palette and motif per biome, painting grass, leaves, bamboo, blossom, fungus, rock, sand, water, marsh, ash, bone, crystal, magma, dream, snow, or void. It generates three variants for each of the 38 biomes (114 tiles) plus 24 terrain overlays, extra town grounds, and a second farm soil, for 157 textures total.
+- The script rewrites `assets/ui/visuals.json` from the generated files so the manifest cannot drift from the asset set.
+- Added `ui::visuals::biomeTextureName`, `groundTextureName`, and `overlayTextureName` for deterministic variant selection, with mirrored UVs per cell to break repetition.
 
 ## NPC homes, organization chapters, and richer tile textures
 

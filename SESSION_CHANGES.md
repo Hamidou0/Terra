@@ -1716,3 +1716,12 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Regenerated the texture set at 128 px with multiple variants (grass a/b/c, pavement a/b, rock a/b, dirt, water, roof tiles, plaster, wood, farm soil). Rendering now draws a palette fill followed by a lightly tinted texture overlay, with deterministic per-cell variant and mirrored-UV selection; roofs, walls, and farm beds use the same overlay approach.
 - Added a regression check that every town NPC has a resolvable home.
 - Verification: build succeeds, ctest 1/1 (6,302 checks), UI smoke exit 0.
+
+## 210. Living biomes texture pass
+
+- Wired `Assets` into `RealmMapPanel`, `LocalAreaPanel`, and `WildsMapPanel` through `WorldScreen`, so the wilderness draws ground textures instead of flat color (falling back to color when a texture is missing).
+- Realm atlas cells use their per-cell biome id, local wilderness uses the area biome id, and authored wilds map cell kinds to grass/water/stone/dirt texture families.
+- Reworked `tools/generate_textures.ps1` to read `data/biomes.json` and derive a palette and motif per biome, with 16 motif painters (grass, leaves, bamboo, blossom, fungus, rock, sand, water, marsh, ash, bone, crystal, magma, dream, snow, void). It generates 3 variants per biome (38 x 3 = 114), 24 terrain overlays, extra town grounds, and a second farm soil: 157 textures.
+- The script now rewrites `assets/ui/visuals.json` from the generated files so the manifest stays in sync.
+- Added `ui::visuals::biomeTextureName`, `groundTextureName`, and `overlayTextureName` for deterministic variant picking, with mirrored UVs per cell to reduce visible repetition.
+- Verification: build succeeds, ctest 1/1, UI smoke exit 0.

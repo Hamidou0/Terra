@@ -491,8 +491,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 : pick < 0.67f ? "ground_grass_b" : "ground_grass_c";
         else if (cell.kind == "water") textureName = "ground_water";
         else if (cell.kind == "building") textureName = "ground_dirt";
-        else textureName = pick > 0.5f ? "ground_street_b" : "ground_street";
-        const ImTextureID texture =
+        else textureName = pick > 0.5f ? "ground_street_b" : "ground_street";        const ImTextureID texture =
             assets != nullptr ? assets->texture(textureName) : 0;
         const ImVec2 quadIm[4] = {toIm(quad[0]), toIm(quad[1]),
             toIm(quad[2]), toIm(quad[3])};

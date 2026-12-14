@@ -2,7 +2,10 @@
 
 #include "Theme.h"
 #include "components/Widgets.h"
+#include "theme/Assets.h"
 #include "theme/Tokens.h"
+#include "visuals/BiomeLook.h"
+#include "visuals/Visuals.h"
 
 #include "systems/LocalAreaEngine.h"
 
@@ -91,7 +94,9 @@ systems::GridPoint visitorCell(const systems::LocalArea& area,
 
 } // namespace
 
-void LocalAreaPanel::draw(app::GameSession& session, float width, float height) {
+void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
+                          const Assets* assets) {
+    assets_ = assets;
     const auto& area = session.localArea();
     const std::string key = area.id;
     if (key != areaKey_) {
@@ -228,6 +233,22 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                 static_cast<int>(((color >> IM_COL32_B_SHIFT) & 0xFF) * 0.7f), 255);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), color);
+            if (assets_ != nullptr) {
+                const std::string textureName = visuals::biomeTextureName(
+                    area.biomeId, static_cast<unsigned>(x * 97 + y * 31));
+                if (const ImTextureID texture = assets_->texture(textureName.c_str());
+                    texture != 0) {
+                    const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
+                    const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
+                    const float u0 = mirrorU ? 1.0f : 0.0f;
+                    const float v0 = mirrorV ? 1.0f : 0.0f;
+                    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
+                        toIm(quad[2]), toIm(quad[3]),
+                        ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
+                        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
+                        IM_COL32(255, 255, 255, cell->walkable ? 115 : 65));
+                }
+            }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), IM_COL32(18, 22, 20, 70), 1.0f);
 

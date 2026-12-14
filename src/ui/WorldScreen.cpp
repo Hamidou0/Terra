@@ -355,17 +355,17 @@ void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
     const float height = std::max(180.0f, available.y - footer);
     switch (scene_) {
     case WorldScene::Realm:
-        realmMapPanel_.draw(session, available.x, height);
+        realmMapPanel_.draw(session, available.x, height, assets_);
         break;
     case WorldScene::Local: {
         if (session.state().inLocalArea) {
-            localAreaPanel_.draw(session, available.x, height);
+            localAreaPanel_.draw(session, available.x, height, assets_);
             break;
         }
         if (!session.state().currentLocationId.empty()) {
             const bool exploring = !session.state().activeSiteId.empty();
             const float mapHeight = exploring ? std::max(260.0f, height * 0.62f) : height;
-            wildsMapPanel_.draw(session, available.x, mapHeight);
+            wildsMapPanel_.draw(session, available.x, mapHeight, assets_);
             if (exploring) {
                 ImGui::Separator();
                 drawSiteExploration(session);

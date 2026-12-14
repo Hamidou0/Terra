@@ -2,7 +2,10 @@
 
 #include "Theme.h"
 #include "components/Widgets.h"
+#include "theme/Assets.h"
 #include "theme/Tokens.h"
+#include "visuals/BiomeLook.h"
+#include "visuals/Visuals.h"
 
 #include <imgui.h>
 
@@ -89,7 +92,9 @@ void WildsMapPanel::startWalkTo(const systems::GridPoint& target) {
     walk_.start(std::move(path));
 }
 
-void WildsMapPanel::draw(app::GameSession& session, float width, float height) {
+void WildsMapPanel::draw(app::GameSession& session, float width, float height,
+                         const Assets* assets) {
+    assets_ = assets;
     const auto& state = session.state();
     const auto* location = session.playerLocation();
     const auto* town = session.towns().town(state.currentTownId);
@@ -172,8 +177,35 @@ void WildsMapPanel::drawMap(app::GameSession& session,
             if (cell == nullptr) continue;
             TownPoint quad[4];
             projection_.cellQuadScreen(x, y, quad);
+            const ImU32 base = cellColor(cell->kind);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), cellColor(cell->kind));
+                toIm(quad[3]), base);
+            if (assets_ != nullptr) {
+                const char* textureBase = "ground_grass";
+                int variants = 4;
+                switch (cell->kind) {
+                case systems::WildsCellKind::Water:
+                    textureBase = "ground_water"; variants = 1; break;
+                case systems::WildsCellKind::Rock:
+                    textureBase = "ground_stone"; variants = 3; break;
+                case systems::WildsCellKind::Path:
+                case systems::WildsCellKind::Camp:
+                case systems::WildsCellKind::Waystation:
+                case systems::WildsCellKind::Exit:
+                    textureBase = "ground_dirt"; variants = 1; break;
+                default:
+                    textureBase = "ground_grass"; variants = 4; break;
+                }
+                const std::string textureName = visuals::groundTextureName(
+                    textureBase, static_cast<unsigned>(x * 53 + y * 29), variants);
+                if (const ImTextureID texture = assets_->texture(textureName.c_str());
+                    texture != 0)
+                    draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]),
+                        toIm(quad[2]), toIm(quad[3]),
+                        ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
+                        ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f),
+                        IM_COL32(255, 255, 255, 110));
+            }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
                 IM_COL32(20, 26, 22, 90), 1.0f);
         }
