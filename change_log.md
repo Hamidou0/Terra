@@ -1,7 +1,13 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (unified local view; atlas navigation from anywhere)_
+_Last updated: 2026-12-14 (town FPS: draw-command cuts, viewport culling, tick cap; mechanical file splits)_
 _BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **6,305 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Town FPS fixes + mechanical file splits
+
+- Town draw commands measured with the F3 overlay dropped from **1,055 to 296 per frame**. Main causes fixed: every textured quad also drew a redundant untextured fill first, which alternated null→texture per cell and broke ImGui batching in the SDL_Renderer backend (town ground now draws only the tinted texture, grouped by texture; walls/roofs/farm soil likewise, with windows/door details moved after the textured faces). All map panels (town, generated wilderness, authored wilds, realm atlas) now cull cells/buildings fully outside the canvas instead of building vertices/commands for them.
+- Simulation catch-up in the app loop is capped at 2 world-clock ticks per frame (backlog beyond one tick is dropped): after a hitch the game clock slips slightly instead of spiralling through accumulated hourly/daily burst work on the render thread. Simulation and rendering remain on the single main thread by design (deterministic seeded RNG and synchronous command results depend on it); the F3 overlay (renderer driver, FPS, frame ms, draw commands) is the tool for verifying steady-state frame cost.
+- Mechanical file splits (no behavior change): `GameSession.cpp` 10,793 → 9,388 lines by extracting `GameSessionWorld.cpp` (region/local-area/environment accessors + travel map nodes), `GameSessionDaily.cpp` (NPC location updates, employment, day rollover, minds, distant summaries, gossip spread, letters/requests), and `GameSessionInternal.h/.cpp` (shared helpers). `WorldScreen.cpp` 4,590 → 4,214 lines by extracting `WorldScreenNpc.cpp` (conversation window, gift picker) and `WorldScreenInternal.h/.cpp` (building/NPC/activity lookup helpers). `Tests.cpp` was deliberately not split yet — its blocks share locals declared in `main()` scope, so splitting needs a context-struct refactor rather than a mechanical move.
 
 ## Unified local view; world navigation from anywhere
 

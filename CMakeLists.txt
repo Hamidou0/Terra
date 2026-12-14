@@ -74,6 +74,9 @@ add_executable(TerraRPG
     src/app/GameSession.cpp
     src/app/GameSessionOrganization.cpp
     src/app/GameSessionSocial.cpp
+    src/app/GameSessionInternal.cpp
+    src/app/GameSessionWorld.cpp
+    src/app/GameSessionDaily.cpp
     src/ui/Theme.cpp
     src/ui/theme/Fonts.cpp
     src/ui/theme/Assets.cpp
@@ -94,6 +97,8 @@ add_executable(TerraRPG
     src/ui/CultivationScreen.cpp
     src/ui/SparringScreen.cpp
     src/ui/WorldScreen.cpp
+    src/ui/WorldScreenInternal.cpp
+    src/ui/WorldScreenNpc.cpp
     src/ui/TownMapPanel.cpp
     src/ui/FarmPanel.cpp
     src/ui/RealmMapPanel.cpp
@@ -120,6 +125,9 @@ add_executable(TerraTests
     src/app/GameSession.cpp
     src/app/GameSessionOrganization.cpp
     src/app/GameSessionSocial.cpp
+    src/app/GameSessionInternal.cpp
+    src/app/GameSessionWorld.cpp
+    src/app/GameSessionDaily.cpp
 )
 target_link_libraries(TerraTests PRIVATE TerraDomain)
 
