@@ -1,7 +1,14 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (per-kind wilderness terrain tiles and object sprites)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-14 (PNG support fixed in SDL3_image; test marks on grass/forest tiles)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed, 252 textures loaded**_
+
+## PNG loading fixed (textures now actually render) + diagnostic test marks
+
+- Root cause of "wilderness/town textures don't show": the vcpkg `sdl3-image` build had **no PNG support** (no libpng), so every `IMG_LoadTexture` failed with "Unsupported image format" and `Assets` silently fell back to flat/vector drawing. Verified with a standalone probe against the DLL before and after the fix.
+- `vcpkg.json` now requests the `png` feature of `sdl3-image` (pulls in `libpng`); reconfigure with `cmake --preset windows-msvc`. The loader now logs the resolved asset root, loaded count, and per-file failures (`[assets] loaded 252 textures from …` at startup).
+- With textures actually loading, town ground/roof/wall and farm soil surfaces switched back to palette-multiplication tinting (their textures are near-white by design), restoring the dark ink palette with texture modulation instead of a washed-out white overlay. Authored-wilds fallback grounds use the same multiplication.
+- Temporary diagnostic marks: magenta dashes + cyan dots stamped on all grass/forest tiles (34 files: `ground_grass*`, `terrain_forest_*`, and the verdant biome tiles) via `tools/add_test_marks.ps1`, so loading can be confirmed at a glance in town gardens, authored wilds, generated wilderness, and the atlas. Remove them with `tools/generate_textures.ps1` (note: that also regenerates any hand-edited tiles).
 
 ## Per-kind wilderness terrain tiles and object sprites
 

@@ -80,7 +80,7 @@ const char* wildTerrainId(systems::WildsCellKind kind) {
 
 bool drawWildGroundQuad(ImDrawList* draw, ImTextureID texture,
                         const TownPoint quad[4], const std::string& textureName,
-                        int alpha) {
+                        ImU32 tint) {
     if (texture == 0) return false;
     const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
     const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
@@ -88,8 +88,7 @@ bool drawWildGroundQuad(ImDrawList* draw, ImTextureID texture,
     const float v0 = mirrorV ? 1.0f : 0.0f;
     draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
         toIm(quad[3]), ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
-        IM_COL32(255, 255, 255, alpha));
+        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0), tint);
     return true;
 }
 
@@ -235,7 +234,8 @@ void WildsMapPanel::drawMap(app::GameSession& session,
                     const std::string terrainName =
                         visuals::terrainTextureName(terrainId, "", salt);
                     drawn = drawWildGroundQuad(draw,
-                        assets_->texture(terrainName.c_str()), quad, terrainName, 220);
+                        assets_->texture(terrainName.c_str()), quad, terrainName,
+                        IM_COL32(255, 255, 255, 220));
                 }
                 if (!drawn) {
                     const char* textureBase = "ground_grass";
@@ -256,7 +256,7 @@ void WildsMapPanel::drawMap(app::GameSession& session,
                     const std::string textureName = visuals::groundTextureName(
                         textureBase, salt, variants);
                     drawWildGroundQuad(draw, assets_->texture(textureName.c_str()),
-                        quad, textureName, 190);
+                        quad, textureName, base);
                 }
             }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),

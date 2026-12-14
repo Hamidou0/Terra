@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 
@@ -39,10 +40,15 @@ bool Assets::load(SDL_Renderer* renderer) {
         if (texture != nullptr) {
             textures_.emplace(name, texture);
             entries_.emplace(name, Entry{name});
+        } else {
+            std::printf("[assets] failed to load %s: %s\n",
+                path.string().c_str(), SDL_GetError());
         }
     }
 
     loadManifest(renderer);
+    std::printf("[assets] loaded %zu textures from %s\n", textures_.size(),
+        (assetRoot() / "ui").string().c_str());
     return true;
 }
 
@@ -84,6 +90,9 @@ void Assets::loadManifest(SDL_Renderer* renderer) {
         if (SDL_Texture* texture = IMG_LoadTexture(renderer, path.string().c_str());
             texture != nullptr) {
             textures_.emplace(name, texture);
+        } else {
+            std::printf("[assets] failed to load %s (%s): %s\n", name,
+                path.string().c_str(), SDL_GetError());
         }
     }
 }

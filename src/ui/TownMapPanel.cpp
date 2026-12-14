@@ -505,10 +505,9 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         const float v1 = mirrorV ? 0.0f : 1.0f;
         const ImVec2 uv[4] = {ImVec2(u0, v0), ImVec2(u1, v0),
             ImVec2(u1, v1), ImVec2(u0, v1)};
-        const float textureAlpha = cell.kind == "water" ? 0.45f
-            : cell.kind == "garden" ? 0.62f : 0.58f;
-        const ImU32 overlay = IM_COL32(255, 255, 255,
-            static_cast<int>(255.0f * textureAlpha));
+        // Town ground textures are near-white by design: multiply them by the
+        // palette color instead of overlaying them at white alpha.
+        const ImU32 overlay = tokens::toU32(color);
 
         if (view_ == TownViewMode::Flat) {
             drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
@@ -730,7 +729,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 if (wallTexture != 0)
                     drawList->AddImageQuad(wallTexture, wallIm[0], wallIm[1],
                         wallIm[2], wallIm[3], uv[0], uv[1], uv[2], uv[3],
-                        IM_COL32(255, 255, 255, 130));
+                        tokens::toU32(color));
                 if (!windows) return;
                 const ImVec2 glowCenter{(wallIm[0].x + wallIm[2].x) * 0.5f,
                     (wallIm[0].y + wallIm[2].y) * 0.5f};
@@ -790,7 +789,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             if (roofTexture != 0)
                 drawList->AddImageQuad(roofTexture, roofIm[0], roofIm[1],
                     roofIm[2], roofIm[3], uv[0], uv[1], uv[2], uv[3],
-                    IM_COL32(255, 255, 255, 165));
+                    tokens::toU32(roof));
             // Tile courses run parallel to the roof's north edge.
             for (int band = 1; band < 4; ++band) {
                 const float t = static_cast<float>(band) / 4.0f;
