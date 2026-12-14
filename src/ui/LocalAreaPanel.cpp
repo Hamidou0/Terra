@@ -13,11 +13,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <string>
 #include <vector>
 
 namespace terra::ui {
 namespace {
+
+bool debugWalk() {
+    static const bool enabled = SDL_getenv("TERRA_DEBUG_WALK") != nullptr;
+    return enabled;
+}
 
 ImVec2 toIm(TownPoint point) { return ImVec2(point.x, point.y); }
 
@@ -317,10 +323,11 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         const double secondsPerCell = std::max(0.12, 0.65 /
             std::max(0.1, session.townWalkSpeedMultiplier()));
         walk_.advance(ImGui::GetIO().DeltaTime, secondsPerCell);
+        const bool arrived = walk_.consumeArrival();
         const auto committed = walk_.state().committed;
-        if (walk_.active() &&
-            (committed.x != lastCommittedWalk_.x ||
-             committed.y != lastCommittedWalk_.y)) {
+        const bool committedChanged = committed.x != lastCommittedWalk_.x ||
+            committed.y != lastCommittedWalk_.y;
+        if ((walk_.active() || arrived) && committedChanged) {
             lastCommittedWalk_ = committed;
             if (committed.x != session.state().localPlayerX ||
                 committed.y != session.state().localPlayerY) {
@@ -329,6 +336,10 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                 step.gridX = committed.x;
                 step.gridY = committed.y;
                 const auto result = session.execute(step);
+                if (debugWalk())
+                    std::printf("[localwalk] step to (%d,%d) -> %d %s\n",
+                        committed.x, committed.y, result.success ? 1 : 0,
+                        result.message.c_str());
                 if (!result.success) {
                     walk_.cancel();
                     session.setStatus(result.message);
@@ -630,14 +641,32 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         selectedX_ = hoveredCell.x;
         selectedY_ = hoveredCell.y;
         const auto* cell = area.cell(selectedX_, selectedY_);
+        if (debugWalk())
+            std::printf("[localwalk] click (%d,%d) walkable=%d activity=%d "
+                "from=(%d,%d)\n", selectedX_, selectedY_,
+                cell != nullptr && cell->walkable ? 1 : 0,
+                session.state().activity.active ? 1 : 0,
+                session.state().localPlayerX, session.state().localPlayerY);
         if (cell != nullptr && cell->walkable && !session.state().activity.active) {
             std::vector<systems::GridPoint> path;
-            if (systems::LocalAreaEngine::path(area,
+            const bool found = systems::LocalAreaEngine::path(area,
                     {session.state().localPlayerX, session.state().localPlayerY},
-                    {selectedX_, selectedY_}, path) && path.size() >= 2) {
+                    {selectedX_, selectedY_}, path);
+            if (found && path.size() >= 2) {
                 lastCommittedWalk_ = {session.state().localPlayerX,
                                       session.state().localPlayerY};
                 walk_.start(std::move(path));
+                if (debugWalk())
+                    std::printf("[localwalk] start to (%d,%d) path=%zu\n",
+                        selectedX_, selectedY_, path.size());
+            } else if (debugWalk()) {
+                std::printf("[localwalk] no path (%d,%d)->(%d,%d) found=%d "
+                    "fromWalkable=%d toWalkable=%d\n",
+                    session.state().localPlayerX, session.state().localPlayerY,
+                    selectedX_, selectedY_, found ? 1 : 0,
+                    area.walkable(session.state().localPlayerX,
+                        session.state().localPlayerY) ? 1 : 0,
+                    area.walkable(selectedX_, selectedY_) ? 1 : 0);
             }
         }
     }
