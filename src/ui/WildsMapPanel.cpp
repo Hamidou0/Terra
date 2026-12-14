@@ -117,7 +117,18 @@ void WildsMapPanel::resetFor(app::GameSession& session,
     (void)town;
     locationId_ = location.id;
     map_ = systems::WildsMapEngine::generate(location, session.data());
-    walk_.start({map_.entrance});
+    {
+        // Resume at the persisted committed cell for this location when we
+        // have one; otherwise the entrance (first visit / stale save).
+        systems::GridPoint startCell = map_.entrance;
+        const auto& saved = session.state();
+        if (saved.wildsPlayerLocationId == location.id &&
+            saved.wildsPlayerX >= 0 && saved.wildsPlayerY >= 0 &&
+            map_.walkable(saved.wildsPlayerX, saved.wildsPlayerY))
+            startCell = {saved.wildsPlayerX, saved.wildsPlayerY};
+        walk_.start({startCell});
+        lastCommittedWalk_ = startCell;
+    }
     projection_ = TownProjection{};
     projection_.mode = TownViewMode::Isometric;
     projection_.tileWidth = 48.0f;
@@ -159,7 +170,7 @@ void WildsMapPanel::ensureTextureCache() {
                 terrainId[0] != '\0') {
                 entry.name = visuals::terrainTextureName(terrainId, "", salt);
                 texture = assets_ != nullptr ? assets_->texture(entry.name.c_str()) : 0;
-                entry.tint = IM_COL32(255, 255, 255, 220);
+                entry.tint = IM_COL32(255, 255, 255, 255);
             }
             if (texture == 0) {
                 const char* textureBase = "ground_grass";
@@ -202,6 +213,17 @@ void WildsMapPanel::ensureTextureCache() {
             }
         }
     }
+    groundOrder_.clear();
+    groundOrder_.reserve(cellTextures_.size());
+    for (std::size_t i = 0; i < cellTextures_.size(); ++i)
+        groundOrder_.push_back(static_cast<int>(i));
+    std::stable_sort(groundOrder_.begin(), groundOrder_.end(),
+        [this](int a, int b) {
+            return reinterpret_cast<std::uintptr_t>(
+                       cellTextures_[static_cast<std::size_t>(a)].texture) <
+                reinterpret_cast<std::uintptr_t>(
+                       cellTextures_[static_cast<std::size_t>(b)].texture);
+        });
     textureCacheLocationId_ = map_.locationId;
     textureCacheAssets_ = assets_;
 }
@@ -219,9 +241,19 @@ void WildsMapPanel::draw(app::GameSession& session, float width, float height,
     if (locationId_ != location->id || map_.locationId != location->id)
         resetFor(session, *location, *town);
 
-    const double secondsPerCell = 0.65 /
-        std::max(0.1, session.townWalkSpeedMultiplier());
+    // Floor the glide speed so high walk multipliers never make the marker
+    // effectively teleport between cells.
+    const double secondsPerCell = std::max(0.12, 0.65 /
+        std::max(0.1, session.townWalkSpeedMultiplier()));
     walk_.advance(ImGui::GetIO().DeltaTime, secondsPerCell);
+    {
+        const auto committed = walk_.state().committed;
+        if (committed.x != lastCommittedWalk_.x ||
+            committed.y != lastCommittedWalk_.y) {
+            lastCommittedWalk_ = committed;
+            session.setWildsPlayerCell(committed.x, committed.y);
+        }
+    }
 
     ImGui::TextColored(tokens::Gold500, "%s", location->name.c_str());
     ImGui::SameLine();
@@ -286,6 +318,46 @@ void WildsMapPanel::drawMap(app::GameSession& session,
         IM_COL32(18, 22, 20, 255), 6.0f);
 
     ensureTextureCache();
+    // Pass 1: ground only, grouped by texture. Terrain textures are opaque
+    // final-color tiles (tint white); fallback town grounds multiply by the
+    // cell color already stored in the cache tint.
+    if (map_.width > 0) {
+        for (int cellIndex : groundOrder_) {
+            const int cellX = cellIndex % map_.width;
+            const int cellY = cellIndex / map_.width;
+            const auto* cell = map_.cell(cellX, cellY);
+            if (cell == nullptr) continue;
+            TownPoint quad[4];
+            projection_.cellQuadScreen(cellX, cellY, quad);
+            {
+                const float margin = 70.0f * zoom_;
+                float minX = quad[0].x, maxX = quad[0].x;
+                float minY = quad[0].y, maxY = quad[0].y;
+                for (int i = 1; i < 4; ++i) {
+                    minX = std::min(minX, quad[i].x);
+                    maxX = std::max(maxX, quad[i].x);
+                    minY = std::min(minY, quad[i].y);
+                    maxY = std::max(maxY, quad[i].y);
+                }
+                if (maxX < canvasPos.x - margin ||
+                    minX > canvasPos.x + canvasSize.x + margin ||
+                    maxY < canvasPos.y - margin ||
+                    minY > canvasPos.y + canvasSize.y + margin)
+                    continue;
+            }
+            const CellTextureCache& cached =
+                cellTextures_[static_cast<std::size_t>(cellIndex)];
+            if (assets_ != nullptr && cached.texture != 0) {
+                drawWildGroundQuad(draw, cached.texture, quad, cached.name,
+                    cached.tint);
+            } else {
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), cellColor(cell->kind));
+            }
+        }
+    }
+
+    // Pass 2: outlines and sprites in row order.
     for (int y = 0; y < map_.height; ++y) {
         for (int x = 0; x < map_.width; ++x) {
             const auto* cell = map_.cell(x, y);
@@ -308,17 +380,10 @@ void WildsMapPanel::drawMap(app::GameSession& session,
                     minY > canvasPos.y + canvasSize.y + margin)
                     continue;
             }
-            const ImU32 base = cellColor(cell->kind);
-            draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), base);
             const std::size_t cellIndex =
                 static_cast<std::size_t>(y * map_.width + x);
             const CellTextureCache* cachedGround =
                 cellIndex < cellTextures_.size() ? &cellTextures_[cellIndex] : nullptr;
-            if (assets_ != nullptr && cachedGround != nullptr) {
-                drawWildGroundQuad(draw, cachedGround->texture, quad,
-                    cachedGround->name, cachedGround->tint);
-            }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
                 IM_COL32(20, 26, 22, 90), 1.0f);
             if (assets_ != nullptr && cachedGround != nullptr &&

@@ -734,6 +734,14 @@ void migrateV44ToV45(json& root) {
     }
 }
 
+void migrateV45ToV46(json& root) {
+    // Version 46 adds the authored-wilds committed walk cell.
+    if (!root.contains("wildsPlayerX")) root["wildsPlayerX"] = -1;
+    if (!root.contains("wildsPlayerY")) root["wildsPlayerY"] = -1;
+    if (!root.contains("wildsPlayerLocationId"))
+        root["wildsPlayerLocationId"] = "";
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -781,6 +789,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 42: migrateV42ToV43(root); break;
             case 43: migrateV43ToV44(root); break;
             case 44: migrateV44ToV45(root); break;
+            case 45: migrateV45ToV46(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -2179,6 +2188,9 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"localAreaLayer", state.localAreaLayer},
             {"localPlayerX", state.localPlayerX},
             {"localPlayerY", state.localPlayerY},
+            {"wildsPlayerX", state.wildsPlayerX},
+            {"wildsPlayerY", state.wildsPlayerY},
+            {"wildsPlayerLocationId", state.wildsPlayerLocationId},
             {"discoveryLastDay", state.discoveryLastDay},
             {"nodeHarvests", state.nodeHarvests},
             {"hiveLevels", state.hiveLevels},
@@ -2643,6 +2655,10 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.localAreaLayer = root.value("localAreaLayer", std::string{"surface"});
         loaded.localPlayerX = root.value("localPlayerX", 0);
         loaded.localPlayerY = root.value("localPlayerY", 0);
+        loaded.wildsPlayerX = root.value("wildsPlayerX", -1);
+        loaded.wildsPlayerY = root.value("wildsPlayerY", -1);
+        loaded.wildsPlayerLocationId =
+            root.value("wildsPlayerLocationId", std::string{});
         if (root.contains("discoveryLastDay"))
             loaded.discoveryLastDay = root.at("discoveryLastDay")
                 .get<std::unordered_map<std::string, long long>>();

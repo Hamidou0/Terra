@@ -1,7 +1,14 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (town FPS: draw-command cuts, viewport culling, tick cap; mechanical file splits)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **6,305 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-14 (wilderness two-pass grouped ground; unified gliding movement; save v46)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v46** - Tests: **6,305 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Wilderness rendering optimization + unified gliding movement
+
+- The generated-wilderness, authored-wilds, and realm-atlas panels now use the same two-pass ground rendering as town: pass 1 draws only textured quads grouped by texture (cached order, fill only as missing-texture fallback; unwalkable darkening and atlas Qi brightness folded into the quad tint), pass 2 draws outlines, sprites, water shimmer, lava flames, hazard tints, and marks in painter's order. This removes the fill→texture→outline alternation that broke ImGui batching in the SDL_Renderer backend.
+- Movement is unified on the transient real-time walk controller: generated wilderness now glides cell-to-cell like town/authored wilds (marker interpolated), with each committed cell written back through `WalkLocal` so clock minutes, encounter rolls, and attunement stay in the domain per step. Authored-wilds glide speed is floored at 0.12 s/cell so high walk multipliers no longer make it effectively teleport.
+- Authored-wilds position now persists: each committed cell is recorded via `setWildsPlayerCell` (location-keyed) in save schema **v46** (v45→v46 migration defaults to no saved cell), and re-entering a location resumes there instead of at the entrance when the saved cell is walkable. `WalkLocal`'s per-step cost/encounter logic is unchanged.
+- Verify in-game with **F3** in generated wilderness, authored wilds, and the atlas (draw commands should drop sharply vs. before); the smoke screenshots only cover the town view.
 
 ## Town FPS fixes + mechanical file splits
 

@@ -425,6 +425,12 @@ struct GameState {
     std::string localAreaLayer{"surface"};
     int localPlayerX{0};
     int localPlayerY{0};
+    // Authored-wilds committed walk cell (transient controller writes each
+    // cell it enters); valid only when wildsPlayerLocationId matches the
+    // current location.
+    int wildsPlayerX{-1};
+    int wildsPlayerY{-1};
+    std::string wildsPlayerLocationId;
     // Discover target key -> world day it was last attempted.
     std::unordered_map<std::string, long long> discoveryLastDay;
     // Gather node key ("location|item@day") -> hours harvested that day.

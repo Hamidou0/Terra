@@ -153,6 +153,17 @@ void RealmMapPanel::ensureTextureCache(const systems::WorldRegion& region,
             }
         }
     }
+    groundOrder_.clear();
+    groundOrder_.reserve(cellTextures_.size());
+    for (std::size_t i = 0; i < cellTextures_.size(); ++i)
+        groundOrder_.push_back(static_cast<int>(i));
+    std::stable_sort(groundOrder_.begin(), groundOrder_.end(),
+        [this](int a, int b) {
+            return reinterpret_cast<std::uintptr_t>(
+                       cellTextures_[static_cast<std::size_t>(a)].texture) <
+                reinterpret_cast<std::uintptr_t>(
+                       cellTextures_[static_cast<std::size_t>(b)].texture);
+        });
     textureCacheTownId_ = townId;
     textureCacheAssets_ = assets_;
     textureCacheWidth_ = region.width;
@@ -216,6 +227,66 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
         float distance{1.0e9f};
     } hoveredCell;
 
+    // Pass 1: ground only, grouped by texture. Textured cells draw opaque
+    // with the Qi/unwalkable shading folded into the tint; the palette fill
+    // remains only for missing textures and out-of-region cells.
+    if (region.width > 0) {
+        for (int cellIndex : groundOrder_) {
+            const int cellX = cellIndex % region.width;
+            const int cellY = cellIndex / region.width;
+            const auto* cell = region.cell(cellX, cellY);
+            if (cell == nullptr) continue;
+            TownPoint quad[4];
+            projection_.cellQuadScreen(cellX, cellY, quad);
+            {
+                float minX = quad[0].x, maxX = quad[0].x;
+                float minY = quad[0].y, maxY = quad[0].y;
+                for (int i = 1; i < 4; ++i) {
+                    minX = std::min(minX, quad[i].x);
+                    maxX = std::max(maxX, quad[i].x);
+                    minY = std::min(minY, quad[i].y);
+                    maxY = std::max(maxY, quad[i].y);
+                }
+                if (maxX < canvasPos.x || minX > canvasPos.x + canvasSize.x ||
+                    maxY < canvasPos.y || minY > canvasPos.y + canvasSize.y)
+                    continue;
+            }
+            if (!cell->inRegion) {
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), IM_COL32(20, 24, 22, 255));
+                continue;
+            }
+            const CellTextureCache* cached =
+                static_cast<std::size_t>(cellIndex) < cellTextures_.size()
+                    ? &cellTextures_[static_cast<std::size_t>(cellIndex)]
+                    : nullptr;
+            float factor = 1.0f;
+            if (qiOverlay_)
+                factor = 0.62f + 0.55f * static_cast<float>(cell->qi / maxQi);
+            if (!cell->walkable) factor *= 0.55f;
+            if (assets_ != nullptr && textures_ && cached != nullptr &&
+                cached->texture != 0) {
+                const float u0 = cached->mirrorU ? 1.0f : 0.0f;
+                const float v0 = cached->mirrorV ? 1.0f : 0.0f;
+                const int grey = std::clamp(static_cast<int>(255.0f * factor), 0, 255);
+                draw->AddImageQuad(cached->texture, toIm(quad[0]), toIm(quad[1]),
+                    toIm(quad[2]), toIm(quad[3]),
+                    ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
+                    ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
+                    IM_COL32(grey, grey, grey, 255));
+            } else {
+                const ImU32 base = cached != nullptr ? cached->paletteBase
+                    : biomePalette(cell->biomeId, [&]() {
+                          const auto* biome = session.data().biome(cell->biomeId);
+                          return biome != nullptr ? biome->family : std::string{};
+                      }()).base;
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), shade(base, factor));
+            }
+        }
+    }
+
+    // Pass 2: hazard tints, diagonals, outlines, and layer marks.
     for (int y = 0; y < region.height; ++y) {
         for (int x = 0; x < region.width; ++x) {
             const auto* cell = region.cell(x, y);
@@ -240,35 +311,10 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
                 static_cast<std::size_t>(y * region.width + x);
             const CellTextureCache* cached =
                 cellIndex < cellTextures_.size() ? &cellTextures_[cellIndex] : nullptr;
-            BiomePalette palette = cached != nullptr
-                ? BiomePalette{cached->paletteBase, 0}
-                : biomePalette(cell->biomeId, [&]() {
-                      const auto* biome = session.data().biome(cell->biomeId);
-                      return biome != nullptr ? biome->family : std::string{};
-                  }());
             if (!cell->inRegion) {
-                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                    toIm(quad[3]), IM_COL32(20, 24, 22, 255));
                 draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                     toIm(quad[3]), IM_COL32(40, 46, 40, 120), 1.0f);
                 continue;
-            }
-            float factor = 1.0f;
-            if (qiOverlay_)
-                factor = 0.62f + 0.55f * static_cast<float>(cell->qi / maxQi);
-            ImU32 color = shade(palette.base, factor);
-            if (!cell->walkable) color = shade(color, 0.55f);
-            draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), color);
-            if (assets_ != nullptr && textures_ && cached != nullptr &&
-                cached->texture != 0) {
-                const float u0 = cached->mirrorU ? 1.0f : 0.0f;
-                const float v0 = cached->mirrorV ? 1.0f : 0.0f;
-                draw->AddImageQuad(cached->texture, toIm(quad[0]), toIm(quad[1]),
-                    toIm(quad[2]), toIm(quad[3]),
-                    ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-                    ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
-                    IM_COL32(255, 255, 255, cell->walkable ? 190 : 120));
             }
             if (cell->hazard.empty()) {
                 if (((x + y) & 1) == 0)

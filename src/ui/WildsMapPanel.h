@@ -55,6 +55,8 @@ private:
     std::string textureCacheLocationId_;
     const Assets* textureCacheAssets_{nullptr};
     std::vector<CellTextureCache> cellTextures_;
+    std::vector<int> groundOrder_;
+    systems::GridPoint lastCommittedWalk_{-1, -1};
 };
 
 } // namespace terra::ui

@@ -99,7 +99,7 @@ const char* localTerrainId(systems::LocalCellKind kind) {
 // texture is missing so the caller can fall back to another layer.
 bool drawGroundQuad(ImDrawList* draw, ImTextureID texture,
                     const TownPoint quad[4], const std::string& textureName,
-                    int alpha) {
+                    ImU32 tint) {
     if (texture == 0) return false;
     const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
     const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
@@ -107,8 +107,7 @@ bool drawGroundQuad(ImDrawList* draw, ImTextureID texture,
     const float v0 = mirrorV ? 1.0f : 0.0f;
     draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
         toIm(quad[3]), ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
-        IM_COL32(255, 255, 255, alpha));
+        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0), tint);
     return true;
 }
 
@@ -172,7 +171,8 @@ void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
                 entry.name = visuals::terrainTextureName(
                     terrainId, area.biomeId, salt);
                 texture = assets_ != nullptr ? assets_->texture(entry.name.c_str()) : 0;
-                entry.alpha = cell->walkable ? 220 : 150;
+                entry.tint = cell->walkable ? IM_COL32(255, 255, 255, 255)
+                                            : IM_COL32(178, 178, 178, 255);
                 if (texture == 0) {
                     const std::string overlayName =
                         visuals::overlayTextureName(terrainId, salt);
@@ -181,14 +181,16 @@ void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
                     if (overlay != 0) {
                         entry.name = overlayName;
                         texture = overlay;
-                        entry.alpha = cell->walkable ? 190 : 120;
+                        entry.tint = cell->walkable ? IM_COL32(255, 255, 255, 255)
+                                                    : IM_COL32(178, 178, 178, 255);
                     }
                 }
             }
             if (texture == 0) {
                 entry.name = visuals::biomeTextureName(area.biomeId, salt);
                 texture = assets_ != nullptr ? assets_->texture(entry.name.c_str()) : 0;
-                entry.alpha = cell->walkable ? 190 : 120;
+            entry.tint = cell->walkable ? IM_COL32(255, 255, 255, 255)
+                                        : IM_COL32(178, 178, 178, 255);
             }
             entry.texture = texture;
 
@@ -215,6 +217,17 @@ void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
             }
         }
     }
+    groundOrder_.clear();
+    groundOrder_.reserve(cellTextures_.size());
+    for (std::size_t i = 0; i < cellTextures_.size(); ++i)
+        groundOrder_.push_back(static_cast<int>(i));
+    std::stable_sort(groundOrder_.begin(), groundOrder_.end(),
+        [this](int a, int b) {
+            return reinterpret_cast<std::uintptr_t>(
+                       cellTextures_[static_cast<std::size_t>(a)].texture) <
+                reinterpret_cast<std::uintptr_t>(
+                       cellTextures_[static_cast<std::size_t>(b)].texture);
+        });
     textureCacheAreaId_ = area.id;
     textureCacheAssets_ = assets_;
 }
@@ -229,6 +242,8 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
         fitPending_ = true;
         selectedX_ = -1;
         selectedY_ = -1;
+        walk_.cancel();
+        lastCommittedWalk_ = {-1, -1};
     }
 
     const auto* worldCell = session.currentWorldCell();
@@ -295,6 +310,35 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
 void LocalAreaPanel::drawMap(app::GameSession& session, float width, float height) {
     const auto& area = session.localArea();
     ensureTextureCache(area);
+    {
+        // Unified transient movement: glide in real time like town/authored
+        // wilds; each committed cell is written back through WalkLocal so
+        // clock minutes, encounters, and attunement stay in the domain.
+        const double secondsPerCell = std::max(0.12, 0.65 /
+            std::max(0.1, session.townWalkSpeedMultiplier()));
+        walk_.advance(ImGui::GetIO().DeltaTime, secondsPerCell);
+        const auto committed = walk_.state().committed;
+        if (walk_.active() &&
+            (committed.x != lastCommittedWalk_.x ||
+             committed.y != lastCommittedWalk_.y)) {
+            lastCommittedWalk_ = committed;
+            if (committed.x != session.state().localPlayerX ||
+                committed.y != session.state().localPlayerY) {
+                core::Command step;
+                step.type = core::CommandType::WalkLocal;
+                step.gridX = committed.x;
+                step.gridY = committed.y;
+                const auto result = session.execute(step);
+                if (!result.success) {
+                    walk_.cancel();
+                    session.setStatus(result.message);
+                }
+            }
+        }
+        if (!walk_.active())
+            lastCommittedWalk_ = {session.state().localPlayerX,
+                                  session.state().localPlayerY};
+    }
     ImGui::BeginChild("##local-map", ImVec2(width, std::max(260.0f, height - 6.0f)),
         ImGuiChildFlags_Borders);
     const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
@@ -342,6 +386,50 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         float distance{1.0e9f};
     } hoveredCell;
 
+    // Pass 1: ground only, grouped by texture (cached order). Textures are
+    // opaque final-color tiles; the flat fill is only the missing-texture
+    // fallback. Ground diamonds never overlap, so order is free here.
+    if (area.width > 0) {
+        for (int cellIndex : groundOrder_) {
+            const int cellX = cellIndex % area.width;
+            const int cellY = cellIndex / area.width;
+            const auto* cell = area.cell(cellX, cellY);
+            if (cell == nullptr) continue;
+            TownPoint quad[4];
+            projection_.cellQuadScreen(cellX, cellY, quad);
+            {
+                const float margin = 90.0f * zoom_;
+                float minX = quad[0].x, maxX = quad[0].x;
+                float minY = quad[0].y, maxY = quad[0].y;
+                for (int i = 1; i < 4; ++i) {
+                    minX = std::min(minX, quad[i].x);
+                    maxX = std::max(maxX, quad[i].x);
+                    minY = std::min(minY, quad[i].y);
+                    maxY = std::max(maxY, quad[i].y);
+                }
+                if (maxX < canvasPos.x - margin ||
+                    minX > canvasPos.x + canvasSize.x + margin ||
+                    maxY < canvasPos.y - margin ||
+                    minY > canvasPos.y + canvasSize.y + margin)
+                    continue;
+            }
+            const CellTextureCache& cached =
+                cellTextures_[static_cast<std::size_t>(cellIndex)];
+            if (assets_ != nullptr && cached.texture != 0) {
+                drawGroundQuad(draw, cached.texture, quad, cached.name, cached.tint);
+            } else {
+                ImU32 color = kindColor(cell->kind);
+                if (!cell->walkable) color = IM_COL32(
+                    static_cast<int>(((color >> IM_COL32_R_SHIFT) & 0xFF) * 0.7f),
+                    static_cast<int>(((color >> IM_COL32_G_SHIFT) & 0xFF) * 0.7f),
+                    static_cast<int>(((color >> IM_COL32_B_SHIFT) & 0xFF) * 0.7f), 255);
+                draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                    toIm(quad[3]), color);
+            }
+        }
+    }
+
+    // Pass 2: outlines, sprites, and animated features in painter's order.
     // Painter's order: far rows first so near tiles overlap correctly.
     const float clockTime = static_cast<float>(ImGui::GetTime());
     for (int sum = 0; sum <= area.width + area.height - 2; ++sum) {
@@ -371,22 +459,11 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                     continue;
             }
             const ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
-            ImU32 color = kindColor(cell->kind);
-            if (!cell->walkable) color = IM_COL32(
-                static_cast<int>(((color >> IM_COL32_R_SHIFT) & 0xFF) * 0.7f),
-                static_cast<int>(((color >> IM_COL32_G_SHIFT) & 0xFF) * 0.7f),
-                static_cast<int>(((color >> IM_COL32_B_SHIFT) & 0xFF) * 0.7f), 255);
-            draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), color);
             const std::size_t cellIndex =
                 static_cast<std::size_t>(y * area.width + x);
             const CellTextureCache* cachedGround =
                 cellIndex < cellTextures_.size() ? &cellTextures_[cellIndex] : nullptr;
             const float phase = cachedGround != nullptr ? cachedGround->phase : 0.0f;
-            if (assets_ != nullptr && cachedGround != nullptr) {
-                drawGroundQuad(draw, cachedGround->texture, quad, cachedGround->name,
-                    cachedGround->alpha);
-            }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), IM_COL32(18, 22, 20, 70), 1.0f);
 
@@ -507,8 +584,18 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     if (const auto* cell = area.cell(session.state().localPlayerX,
             session.state().localPlayerY)) {
         (void)cell;
-        const ImVec2 pos = toIm(projection_.cellCenterScreen(
-            session.state().localPlayerX, session.state().localPlayerY));
+        float visX = static_cast<float>(session.state().localPlayerX);
+        float visY = static_cast<float>(session.state().localPlayerY);
+        if (walk_.active()) {
+            const auto& walkState = walk_.state();
+            visX = static_cast<float>(walkState.visualFrom.x) +
+                static_cast<float>(walkState.visualTo.x - walkState.visualFrom.x) *
+                    static_cast<float>(walkState.stepProgress);
+            visY = static_cast<float>(walkState.visualFrom.y) +
+                static_cast<float>(walkState.visualTo.y - walkState.visualFrom.y) *
+                    static_cast<float>(walkState.stepProgress);
+        }
+        const ImVec2 pos = toIm(projection_.cellCenterWorld(visX, visY));
         const double now = ImGui::GetTime();
         const float pulse = 2.0f + static_cast<float>(std::sin(now * 2.0)) * 1.5f;
         draw->AddCircle(pos, 9.0f * zoom_ + pulse,
@@ -544,11 +631,14 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         selectedY_ = hoveredCell.y;
         const auto* cell = area.cell(selectedX_, selectedY_);
         if (cell != nullptr && cell->walkable && !session.state().activity.active) {
-            core::Command command;
-            command.type = core::CommandType::WalkLocal;
-            command.gridX = selectedX_;
-            command.gridY = selectedY_;
-            session.setStatus(session.execute(command).message);
+            std::vector<systems::GridPoint> path;
+            if (systems::LocalAreaEngine::path(area,
+                    {session.state().localPlayerX, session.state().localPlayerY},
+                    {selectedX_, selectedY_}, path) && path.size() >= 2) {
+                lastCommittedWalk_ = {session.state().localPlayerX,
+                                      session.state().localPlayerY};
+                walk_.start(std::move(path));
+            }
         }
     }
 

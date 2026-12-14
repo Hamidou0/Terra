@@ -54,6 +54,7 @@ private:
     int textureCacheWidth_{-1};
     int textureCacheHeight_{-1};
     std::vector<CellTextureCache> cellTextures_;
+    std::vector<int> groundOrder_;
 };
 
 } // namespace terra::ui

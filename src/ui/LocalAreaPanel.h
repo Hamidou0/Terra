@@ -2,6 +2,7 @@
 
 #include "TownProjection.h"
 #include "app/GameSession.h"
+#include "systems/TownWalkController.h"
 
 #include <imgui.h>
 
@@ -35,12 +36,17 @@ private:
         ImTextureID texture{0};
         ImTextureID sprite{0};
         std::string name;
-        int alpha{190};
+        ImU32 tint{IM_COL32(255, 255, 255, 255)};
         float phase{0.0f};
     };
 
     TownProjection projection_;
     const Assets* assets_{nullptr};
+    // Transient real-time walk, unified with town/authored movement: the
+    // committed cell is written back through WalkLocal one step at a time
+    // (clock minutes, encounters, attunement stay in the domain command).
+    systems::TownWalkController walk_;
+    systems::GridPoint lastCommittedWalk_{-1, -1};
     int selectedX_{-1};
     int selectedY_{-1};
     float zoom_{1.0f};
@@ -50,6 +56,7 @@ private:
     std::string textureCacheAreaId_;
     const Assets* textureCacheAssets_{nullptr};
     std::vector<CellTextureCache> cellTextures_;
+    std::vector<int> groundOrder_;
 };
 
 } // namespace terra::ui

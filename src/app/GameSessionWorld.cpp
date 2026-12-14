@@ -145,6 +145,13 @@ void GameSession::setLocalPlayerCell(int x, int y) {
     state_.localPlayerY = y;
 }
 
+void GameSession::setWildsPlayerCell(int x, int y) {
+    if (state_.currentLocationId.empty()) return;
+    state_.wildsPlayerX = x;
+    state_.wildsPlayerY = y;
+    state_.wildsPlayerLocationId = state_.currentLocationId;
+}
+
 void GameSession::enterTownRegion(const std::string& townId) {
     state_.worldRegionTownId = townId;
     state_.inLocalArea = false;
