@@ -1706,3 +1706,13 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Inventory rows show a thin rarity accent underline for notable items.
 - `Assets` is threaded from `ImGuiSDLApp` through `WorldScreen` into `TownMapPanel` and `FarmPanel`. No save-schema change (v45).
 - Verification: ctest 1/1, UI smoke exit 0.
+
+## 209. NPC homes, organization chapters, and richer tile textures
+
+- Added a `residence` service type to the building catalog, registry whitelist, town tiers, and interior/exterior mapping, with 4-5 residence buildings per town. Organization halls were added alongside them: Green River Clan Hall and Azure Cloud Shrine (Green River), Azure Cloud Outpost and Ember Forge Branch (Cloudstep), Ember Forge Outpost and Azure Cloud Chapter (Stonebridge). Existing city buildings remain the headquarters.
+- `TownBuildingDefinition` gained an optional `organizationId`, parsed from town data and reported as Headquarters/Chapter in the building detail panel.
+- `GameSession::assignNpcHomes` assigns households after town content loads: spouses share a home, children follow parents, and the rest are spread by a stable hash over the town's residences. Newborns in the town pulse inherit a parent's home.
+- The town map now spreads an NPC whose location cannot be resolved across walkable street cells instead of the plaza centre, and the People Here/"at home" paths keep working.
+- Regenerated the texture set at 128 px with multiple variants (grass a/b/c, pavement a/b, rock a/b, dirt, water, roof tiles, plaster, wood, farm soil). Rendering now draws a palette fill followed by a lightly tinted texture overlay, with deterministic per-cell variant and mirrored-UV selection; roofs, walls, and farm beds use the same overlay approach.
+- Added a regression check that every town NPC has a resolvable home.
+- Verification: build succeeds, ctest 1/1 (6,302 checks), UI smoke exit 0.

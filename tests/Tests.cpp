@@ -2422,6 +2422,20 @@ int main() {
                 if (!npc.jobId.empty() && npc.dailyWage > 0) wageSet = true;
             check(wageSet, "hired NPCs carry a contract wage");
 
+            // Homes must resolve to a real building so night markers and the
+            // "at home" state never fall back to the plaza centre.
+            std::size_t homeless = 0;
+            for (const auto& npc : npcSessionA.state().world.npcs) {
+                if (!npc.alive) continue;
+                const auto* homeTown = npcSessionA.towns().town(npc.settlementId);
+                bool resolved = false;
+                if (homeTown != nullptr)
+                    for (const auto& homeBuilding : homeTown->buildings)
+                        if (homeBuilding.id == npc.homeId) resolved = true;
+                if (!resolved) ++homeless;
+            }
+            check(homeless == 0, "every town NPC has a resolvable home");
+
             const auto employmentPath = (std::filesystem::temp_directory_path() /
                 "terra_v42_employment.json").string();
             std::string employmentError;

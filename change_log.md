@@ -1,7 +1,14 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-13 (textured ink-wash world visuals)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-13 (NPC homes, organization chapters, richer tile textures)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **6,302 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## NPC homes, organization chapters, and richer tile textures
+
+- Added a `residence` service type with 4-5 homes per town (farmhouse-style interiors) and organization halls: the Green River Clan Hall and Azure Cloud Shrine in Green River, the Azure Cloud Outpost and Ember Forge Branch in Cloudstep, and the Ember Forge Outpost and Azure Cloud Chapter in Stonebridge. The existing city buildings remain the organizations' headquarters, and town buildings carry an optional `organizationId` shown in the building detail panel.
+- Household assignment at town content load gives spouses a shared home, children their parents' home, and spreads everyone else deterministically across the town's residences. Newborn NPCs inherit a parent's home, and the town map spreads unresolved NPC locations across walkable streets instead of stacking them on the plaza.
+- Regenerated the world textures at 128 px with multiple variants (grass a/b/c, pavement a/b, rock a/b, dirt, water, roof tiles, plaster, wood, farm soil). Ground, roofs, walls, and farm beds now draw a palette fill plus a lightly tinted texture overlay, and each map cell picks its variant and mirrored UVs deterministically, so the texture detail is actually visible instead of being crushed by the dark palette tint.
+- Added a regression check that every town NPC's home resolves to a real building.
 
 ## Textured ink-wash world visuals
 

@@ -2,8 +2,13 @@
   "schemaVersion": 1,
   "textures": [
     { "name": "ground_grass", "file": "ground_grass.png" },
+    { "name": "ground_grass_b", "file": "ground_grass_b.png" },
+    { "name": "ground_grass_c", "file": "ground_grass_c.png" },
     { "name": "ground_street", "file": "ground_street.png" },
+    { "name": "ground_street_b", "file": "ground_street_b.png" },
     { "name": "ground_stone", "file": "ground_stone.png" },
+    { "name": "ground_stone_b", "file": "ground_stone_b.png" },
+    { "name": "ground_dirt", "file": "ground_dirt.png" },
     { "name": "ground_water", "file": "ground_water.png" },
     { "name": "roof_tiles", "file": "roof_tiles.png" },
     { "name": "wall_plaster", "file": "wall_plaster.png" },

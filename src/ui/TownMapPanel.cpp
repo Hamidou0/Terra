@@ -91,6 +91,7 @@ ImVec4 buildingRoofColor(const registry::TownBuildingDefinition& building) {
         if (building.exteriorKind == "tavern") return ImVec4{0.405f, 0.280f, 0.185f, 1.0f};
         if (building.exteriorKind == "clinic") return ImVec4{0.365f, 0.365f, 0.340f, 1.0f};
         if (building.exteriorKind == "arena") return ImVec4{0.330f, 0.300f, 0.295f, 1.0f};
+        if (building.exteriorKind == "house") return ImVec4{0.420f, 0.340f, 0.265f, 1.0f};
         return kBuilding;
     }();
     const float variation = static_cast<float>(hashText(building.id) % 100) / 1000.0f;
@@ -477,34 +478,53 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             color = ImVec4(color.x + 0.10f, color.y + 0.10f, color.z + 0.10f, 1.0f);
 
         const float clockTime = static_cast<float>(ImGui::GetTime());
-        const float phase = visuals::hash01(
-            cell.buildingId.empty() ? std::to_string(cell.gridX) + "," +
-                std::to_string(cell.gridY) : cell.buildingId) * 6.283185f;
+        const std::string cellKey = cell.buildingId.empty()
+            ? std::to_string(cell.gridX) + "," + std::to_string(cell.gridY)
+            : cell.buildingId;
+        const float phase = visuals::hash01(cellKey) * 6.283185f;
+        const float pick = visuals::hash01(cellKey, 7u);
         const char* textureName = "ground_street";
-        if (cell.kind == "plaza" || cell.kind == "gate") textureName = "ground_stone";
-        else if (cell.kind == "garden") textureName = "ground_grass";
+        if (cell.kind == "plaza" || cell.kind == "gate")
+            textureName = pick > 0.5f ? "ground_stone_b" : "ground_stone";
+        else if (cell.kind == "garden")
+            textureName = pick < 0.34f ? "ground_grass"
+                : pick < 0.67f ? "ground_grass_b" : "ground_grass_c";
         else if (cell.kind == "water") textureName = "ground_water";
-        else if (cell.kind == "building") textureName = "ground_stone";
+        else if (cell.kind == "building") textureName = "ground_dirt";
+        else textureName = pick > 0.5f ? "ground_street_b" : "ground_street";
         const ImTextureID texture =
             assets != nullptr ? assets->texture(textureName) : 0;
         const ImVec2 quadIm[4] = {toIm(quad[0]), toIm(quad[1]),
             toIm(quad[2]), toIm(quad[3])};
-        const ImVec2 uv[4] = {ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
-            ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f)};
+        // Mirror the UVs per cell so repeated variants do not read as one
+        // obvious stamp.
+        const bool mirrorU = visuals::hash01(cellKey, 11u) > 0.5f;
+        const bool mirrorV = visuals::hash01(cellKey, 13u) > 0.5f;
+        const float u0 = mirrorU ? 1.0f : 0.0f;
+        const float u1 = mirrorU ? 0.0f : 1.0f;
+        const float v0 = mirrorV ? 1.0f : 0.0f;
+        const float v1 = mirrorV ? 0.0f : 1.0f;
+        const ImVec2 uv[4] = {ImVec2(u0, v0), ImVec2(u1, v0),
+            ImVec2(u1, v1), ImVec2(u0, v1)};
+        const float textureAlpha = cell.kind == "water" ? 0.30f
+            : cell.kind == "garden" ? 0.42f : 0.38f;
+        const ImU32 overlay = IM_COL32(255, 255, 255,
+            static_cast<int>(255.0f * textureAlpha));
 
         if (view_ == TownViewMode::Flat) {
-            if (texture != 0) {
+            drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
+                tokens::toU32(color));
+            if (texture != 0)
                 drawList->AddImage(texture, toIm(quad[0]), toIm(quad[2]),
-                    ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), tokens::toU32(color));
-            } else {
-                drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
-                    tokens::toU32(color));
-            }
+                    ImVec2(u0, v0), ImVec2(u1, v1), overlay);
             drawList->AddRect(toIm(quad[0]), toIm(quad[2]),
                 tokens::toU32(kOutline));
         } else {
-            visuals::texturedQuad(drawList, texture, quadIm, uv,
-                tokens::toU32(color), tokens::toU32(color));
+            drawList->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
+                toIm(quad[3]), tokens::toU32(color));
+            if (texture != 0)
+                drawList->AddImageQuad(texture, quadIm[0], quadIm[1], quadIm[2],
+                    quadIm[3], uv[0], uv[1], uv[2], uv[3], overlay);
         }
 
         if (cell.kind == "water") {
@@ -527,6 +547,10 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     // several people stand at one door.
     std::map<std::pair<int, int>, int> occupancy;
     std::vector<NpcMarker> npcMarkers;
+    std::vector<std::pair<int, int>> walkableCells;
+    for (const auto& mapCell : town.mapCells)
+        if (isWalkableForUi(town, mapCell.gridX, mapCell.gridY))
+            walkableCells.emplace_back(mapCell.gridX, mapCell.gridY);
     for (const auto& npc : state.world.npcs) {
         if (!npc.alive || npc.settlementId != town.id) continue;
         int markerX = -1;
@@ -539,14 +563,16 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         if (spot != nullptr)
             systems::TownMapEngine::doorApproach(town, *spot, markerX, markerY);
         if (markerX < 0) {
-            markerX = town.mapWidth / 2;
-            markerY = town.mapHeight / 2;
-            for (const auto& mapCell : town.mapCells) {
-                if (mapCell.kind == "plaza") {
-                    markerX = mapCell.gridX;
-                    markerY = mapCell.gridY;
-                    break;
-                }
+            // Unknown location: spread across the streets by identity rather
+            // than piling everyone on the plaza.
+            if (!walkableCells.empty()) {
+                const std::size_t spread = static_cast<std::size_t>(
+                    hashText(npc.persistentId) % walkableCells.size());
+                markerX = walkableCells[spread].first;
+                markerY = walkableCells[spread].second;
+            } else {
+                markerX = town.mapWidth / 2;
+                markerY = town.mapHeight / 2;
             }
         }
         const int slot = occupancy[{markerX, markerY}]++;
@@ -700,8 +726,12 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                                       bool windows) {
                 const ImVec2 wallIm[4] = {toIm(wall[0]), toIm(wall[1]),
                     toIm(wall[2]), toIm(wall[3])};
-                visuals::texturedQuad(drawList, wallTexture, wallIm, uv,
-                    tokens::toU32(color), tokens::toU32(color));
+                drawList->AddQuadFilled(wallIm[0], wallIm[1], wallIm[2], wallIm[3],
+                    tokens::toU32(color));
+                if (wallTexture != 0)
+                    drawList->AddImageQuad(wallTexture, wallIm[0], wallIm[1],
+                        wallIm[2], wallIm[3], uv[0], uv[1], uv[2], uv[3],
+                        IM_COL32(255, 255, 255, 70));
                 if (!windows) return;
                 const ImVec2 glowCenter{(wallIm[0].x + wallIm[2].x) * 0.5f,
                     (wallIm[0].y + wallIm[2].y) * 0.5f};
@@ -756,8 +786,12 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
 
             const ImVec2 roofIm[4] = {toIm(top[0]), toIm(top[1]),
                 toIm(top[2]), toIm(top[3])};
-            visuals::texturedQuad(drawList, roofTexture, roofIm, uv,
-                tokens::toU32(roof), tokens::toU32(roof));
+            drawList->AddQuadFilled(roofIm[0], roofIm[1], roofIm[2], roofIm[3],
+                tokens::toU32(roof));
+            if (roofTexture != 0)
+                drawList->AddImageQuad(roofTexture, roofIm[0], roofIm[1],
+                    roofIm[2], roofIm[3], uv[0], uv[1], uv[2], uv[3],
+                    IM_COL32(255, 255, 255, 105));
             // Tile courses run parallel to the roof's north edge.
             for (int band = 1; band < 4; ++band) {
                 const float t = static_cast<float>(band) / 4.0f;

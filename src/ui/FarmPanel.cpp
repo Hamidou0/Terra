@@ -353,11 +353,11 @@ void FarmPanel::drawCell(app::GameSession& session, core::FarmState& farm,
     const bool selected = static_cast<std::size_t>(index) < selected_.size() &&
         selected_[static_cast<std::size_t>(index)] != 0;
     const ImU32 fill = stageColor(cell.stage);
+    draw->AddRectFilled(p0, p1, fill, 4.0f);
     const ImTextureID soil = assets_ != nullptr ? assets_->texture("farm_soil") : 0;
     if (soil != 0)
-        draw->AddImage(soil, p0, p1, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), fill);
-    else
-        draw->AddRectFilled(p0, p1, fill, 4.0f);
+        draw->AddImage(soil, p0, p1, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f),
+            IM_COL32(255, 255, 255, 110));
     draw->AddRect(p0, p1, selected ? tokens::toU32(tokens::Gold300)
                                   : tokens::toU32(tokens::withAlpha(tokens::Ink900, 0.8f)),
         4.0f, 0, selected ? 2.0f : 1.0f);

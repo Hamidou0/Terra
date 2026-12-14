@@ -984,6 +984,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.name = buildingJson.at("name").get<std::string>();
                 building.serviceType = buildingJson.at("serviceType").get<std::string>();
                 building.npcId = buildingJson.value("npcId", std::string{});
+                building.organizationId = buildingJson.value("organizationId", std::string{});
                 building.activityIds = stringArray(buildingJson, "activityIds");
                 building.fightingGroup = buildingJson.value("fightingGroup", std::string{});
                 building.marketClass = buildingJson.value("marketClass", std::string{"public_mortal"});
@@ -1020,7 +1021,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     building.serviceType != "exchange" && building.serviceType != "spirit_vendor" &&
                     building.serviceType != "market" && building.serviceType != "spirit_forge" &&
                     building.serviceType != "method_shop" &&
-                    building.serviceType != "spirit_market")
+                    building.serviceType != "spirit_market" &&
+                    building.serviceType != "residence" &&
+                    building.serviceType != "organization_hall")
                     throw std::runtime_error("Unknown town service type: " + building.serviceType);
                 if (building.mealPrice < 0.0 || building.mealHungerReduction < 0.0 ||
                     building.lodgingPrice < 0.0 || building.lodgingHours <= 0)
@@ -1817,6 +1820,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 if (service == "cultivation_chamber")
                     return std::string{"cultivation_chamber_interior"};
                 if (service == "spirit_forge") return std::string{"forge_interior"};
+                if (service == "residence") return std::string{"farmhouse_interior"};
+                if (service == "organization_hall") return std::string{"town_hall_interior"};
                 return std::string{"shop_interior"};
             };
             const auto exteriorForService = [](const std::string& service) {
@@ -1825,6 +1830,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 if (service == "training_arena") return std::string{"arena"};
                 if (service == "town_hall" || service == "mission_hall")
                     return std::string{"hall"};
+                if (service == "organization_hall") return std::string{"hall"};
+                if (service == "residence") return std::string{"house"};
                 if (service == "farm") return std::string{"farm"};
                 if (service == "library") return std::string{"library"};
                 return std::string{"shop"};

@@ -511,6 +511,8 @@ struct TownBuildingDefinition {
     // farm, mission_hall, town_hall, clinic, exchange, spirit_vendor, market
     std::string serviceType;
     std::string npcId;
+    // Organization whose headquarters or branch occupies this building.
+    std::string organizationId;
     // Optional town-specific activity offer. Merged with the building definition's
     // serviceActivityIds.
     std::vector<std::string> activityIds;

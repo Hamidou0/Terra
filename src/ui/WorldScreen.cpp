@@ -2092,6 +2092,15 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         availability);
     ImGui::TextColored(tokens::Gold500, "%s", building->name.c_str());
     ImGui::TextDisabled("%s", building->serviceType.c_str());
+    if (!building->organizationId.empty()) {
+        for (const auto& organization : session.data().organizations()) {
+            if (organization.id != building->organizationId) continue;
+            const bool headquarters = organization.headquartersBuildingId == building->id;
+            ImGui::TextColored(tokens::Jade300, "%s of %s",
+                headquarters ? "Headquarters" : "Chapter", organization.name.c_str());
+            break;
+        }
+    }
     if (definition) ImGui::TextWrapped("%s", definition->description.c_str());
     if (!available) ImGui::TextColored(tokens::Warning, "%s", availability.c_str());
 

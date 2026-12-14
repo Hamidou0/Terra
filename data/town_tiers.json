@@ -24,7 +24,9 @@
                                                   "farm",
                                                   "mission_hall",
                                                   "town_hall",
-                                                  "clinic"
+                                                  "clinic",
+                                                  "residence",
+                                                  "organization_hall"
                                               ],
                       "allowedStyleCategories":  [
                                                      "weapon",
@@ -73,7 +75,9 @@
                                                   "clinic",
                                                   "exchange",
                                                   "spirit_vendor",
-                                                  "market"
+                                                  "market",
+                                                  "residence",
+                                                  "organization_hall"
                                               ],
                       "allowedStyleCategories":  [
                                                      "weapon",
@@ -122,7 +126,9 @@
                                                   "clinic",
                                                   "exchange",
                                                   "spirit_vendor",
-                                                  "market"
+                                                  "market",
+                                                  "residence",
+                                                  "organization_hall"
                                               ],
                       "allowedStyleCategories":  [
                                                      "weapon",
@@ -176,7 +182,9 @@
                                                   "cultivation_chamber",
                                                   "spirit_forge",
                                                   "spirit_market",
-                                                  "method_shop"
+                                                  "method_shop",
+                                                  "residence",
+                                                  "organization_hall"
                                               ],
                       "allowedStyleCategories":  [
                                                      "weapon",

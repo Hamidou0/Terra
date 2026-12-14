@@ -11,6 +11,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
+#include <unordered_map>
 #include <map>
 #include <cmath>
 #include <exception>
@@ -6629,6 +6631,8 @@ void GameSession::ensureTownContent() {
         }
     }
 
+    assignNpcHomes();
+
     // Service succession (Phase M3): dead keepers are replaced by a resident.
     for (const auto& town : data_.towns()) {
         for (const auto& building : town.buildings) {
@@ -6661,6 +6665,54 @@ void GameSession::ensureTownContent() {
                     break;
                 }
             }
+        }
+    }
+}
+
+void GameSession::assignNpcHomes() {
+    // Households: spouses share a roof, children follow a parent, and everyone
+    // else is spread across the town's residences by a stable hash. This keeps
+    // the map readable instead of stacking a whole town on one doorstep.
+    const auto stableIndex = [](const std::string& id, std::size_t count) {
+        std::uint64_t hash = 1469598103934665603ull;
+        for (const unsigned char ch : id) {
+            hash ^= ch;
+            hash *= 1099511628211ull;
+        }
+        return count == 0 ? std::size_t{0} : static_cast<std::size_t>(hash % count);
+    };
+    for (const auto& town : data_.towns()) {
+        std::vector<std::string> homes;
+        for (const auto& building : town.buildings)
+            if (building.serviceType == "residence") homes.push_back(building.id);
+        if (homes.empty()) continue;
+
+        std::vector<core::Npc*> residents;
+        for (auto& npc : state_.world.npcs)
+            if (npc.alive && npc.settlementId == town.id) residents.push_back(&npc);
+        std::sort(residents.begin(), residents.end(),
+            [](const core::Npc* a, const core::Npc* b) {
+                return a->persistentId < b->persistentId;
+            });
+
+        std::unordered_map<std::string, std::string> household;
+        for (core::Npc* npc : residents) {
+            const std::string previousHome = npc->homeId;
+            std::string home;
+            const auto share = [&](const std::string& relativeId) {
+                const auto found = household.find(relativeId);
+                if (found != household.end()) home = found->second;
+            };
+            if (!npc->spouseId.empty()) share(npc->spouseId);
+            if (home.empty() && !npc->fatherId.empty()) share(npc->fatherId);
+            if (home.empty() && !npc->motherId.empty()) share(npc->motherId);
+            if (home.empty()) home = homes[stableIndex(npc->persistentId, homes.size())];
+            household[npc->persistentId] = home;
+            npc->homeId = home;
+            // Night schedules may already point at the old home; move them
+            // with the household so the map does not show a stale doorstep.
+            if (npc->currentLocationId.empty() || npc->currentLocationId == previousHome)
+                npc->currentLocationId = home;
         }
     }
 }

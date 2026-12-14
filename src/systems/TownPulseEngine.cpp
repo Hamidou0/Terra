@@ -376,7 +376,17 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             newborn.character = std::move(child);
             newborn.settlementId = town.id;
             newborn.occupation = "Child";
-            newborn.homeId = town.npcs.empty() ? std::string{} : town.npcs.front().homeId;
+            std::string inheritedHome;
+            for (const auto& npc : state.world.npcs) {
+                if (!motherId.empty() && npc.persistentId == motherId)
+                    inheritedHome = npc.homeId;
+                else if (inheritedHome.empty() && !fatherId.empty() && fatherId != "player" &&
+                         npc.persistentId == fatherId)
+                    inheritedHome = npc.homeId;
+            }
+            newborn.homeId = inheritedHome.empty()
+                ? (town.npcs.empty() ? std::string{} : town.npcs.front().homeId)
+                : inheritedHome;
             newborn.currentLocationId = newborn.homeId;
             newborn.lifeStage = "child";
             const std::string childName = newborn.character.name;

@@ -1,4 +1,4 @@
-﻿{
+{
     "schemaVersion":  1,
     "towns":  [
                   {
@@ -183,6 +183,44 @@
                                             "serviceType":  "clinic",
                                             "npcId":  "green_river_healer",
                                             "marketClass":  "service"
+                                        },
+                                        {
+                                            "id":  "riverside_home",
+                                            "buildingId":  "residence",
+                                            "name":  "Riverside Home",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "riverside_home_2",
+                                            "buildingId":  "residence",
+                                            "name":  "Riverside Cottage",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "riverside_home_3",
+                                            "buildingId":  "residence",
+                                            "name":  "Miller\u0027s House",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "riverside_home_4",
+                                            "buildingId":  "residence",
+                                            "name":  "Ferryman\u0027s House",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "green_river_clan_hall",
+                                            "buildingId":  "organization_hall",
+                                            "name":  "Green River Clan Hall",
+                                            "serviceType":  "organization_hall",
+                                            "organizationId":  "green_river_clan"
+                                        },
+                                        {
+                                            "id":  "azure_cloud_shrine",
+                                            "buildingId":  "organization_hall",
+                                            "name":  "Azure Cloud Sect Shrine",
+                                            "serviceType":  "organization_hall",
+                                            "organizationId":  "azure_cloud_sect"
                                         }
                                     ],
                       "npcs":  [
@@ -582,6 +620,38 @@
                                                                  "spice_blend",
                                                                  "backpack_hiking"
                                                              ]
+                                        },
+                                        {
+                                            "id":  "cliffside_home",
+                                            "buildingId":  "residence",
+                                            "name":  "Cliffside Home",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "cliffside_home_2",
+                                            "buildingId":  "residence",
+                                            "name":  "Cliffside Row House",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "cliffside_home_3",
+                                            "buildingId":  "residence",
+                                            "name":  "Market Lane House",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "azure_cloud_outpost",
+                                            "buildingId":  "organization_hall",
+                                            "name":  "Azure Cloud Sect Outpost",
+                                            "serviceType":  "organization_hall",
+                                            "organizationId":  "azure_cloud_sect"
+                                        },
+                                        {
+                                            "id":  "ember_forge_branch",
+                                            "buildingId":  "organization_hall",
+                                            "name":  "Ember Forge Guild Branch",
+                                            "serviceType":  "organization_hall",
+                                            "organizationId":  "ember_forge_guild"
                                         }
                                     ],
                       "npcs":  [
@@ -1084,6 +1154,36 @@
                                                                        "gold",
                                                                        "spirit_stones"
                                                                    ]
+                                        },
+                                        {
+                                            "id":  "azure_cultivator_home",
+                                            "buildingId":  "residence",
+                                            "name":  "Cultivator Residence",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "azure_cultivator_home_2",
+                                            "buildingId":  "residence",
+                                            "name":  "Jade Court Residence",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "azure_cultivator_home_3",
+                                            "buildingId":  "residence",
+                                            "name":  "Cloud Terrace Residence",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "azure_servant_home",
+                                            "buildingId":  "residence",
+                                            "name":  "Servants\u0027 Quarters",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "azure_servant_home_2",
+                                            "buildingId":  "residence",
+                                            "name":  "Servants\u0027 Annex",
+                                            "serviceType":  "residence"
                                         }
                                     ],
                       "npcs":  [
@@ -1630,6 +1730,38 @@
                                                                  "spice_blend",
                                                                  "backpack_hiking"
                                                              ]
+                                        },
+                                        {
+                                            "id":  "cliffside_home",
+                                            "buildingId":  "residence",
+                                            "name":  "Stonebridge Townhouse",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "cliffside_home_2",
+                                            "buildingId":  "residence",
+                                            "name":  "Artisan Row House",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "cliffside_home_3",
+                                            "buildingId":  "residence",
+                                            "name":  "Riverside Tenement",
+                                            "serviceType":  "residence"
+                                        },
+                                        {
+                                            "id":  "ember_forge_outpost",
+                                            "buildingId":  "organization_hall",
+                                            "name":  "Ember Forge Guild Outpost",
+                                            "serviceType":  "organization_hall",
+                                            "organizationId":  "ember_forge_guild"
+                                        },
+                                        {
+                                            "id":  "azure_cloud_chapter",
+                                            "buildingId":  "organization_hall",
+                                            "name":  "Azure Cloud Sect Chapter",
+                                            "serviceType":  "organization_hall",
+                                            "organizationId":  "azure_cloud_sect"
                                         }
                                     ],
                       "npcs":  [

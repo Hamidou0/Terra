@@ -470,6 +470,8 @@ private:
     bool sleepDeprived() const;
     bool maybeBeginSleepDeprivationNap(double hours);
     void ensureTownContent();
+    // Distributes NPCs across each town's residence buildings by household.
+    void assignNpcHomes();
     void ensureInventoryInstances();
     core::Character makeProfileEnemy(const registry::EnemyProfileDefinition& profile,
                                      int tier, unsigned seed);
