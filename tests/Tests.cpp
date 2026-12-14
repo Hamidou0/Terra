@@ -12159,6 +12159,30 @@ int main() {
             check(worldSession.execute(leave).success &&
                     !worldSession.state().inLocalArea,
                 "leaving the local map returns to the region");
+            // Atlas navigation works from inside either wilderness kind:
+            // walking to another region cell leaves implicitly.
+            terra::core::Command reenter;
+            reenter.type = terra::core::CommandType::EnterWorldCell;
+            check(worldSession.execute(reenter).success &&
+                    worldSession.state().inLocalArea,
+                "re-entering the local map for the atlas-leave check");
+            terra::core::Command walkOut;
+            walkOut.type = terra::core::CommandType::WalkWorld;
+            walkOut.gridX = sessionRegion.townX;
+            walkOut.gridY = sessionRegion.townY;
+            const auto walkedOut = worldSession.execute(walkOut);
+            check(walkedOut.success && !worldSession.state().inLocalArea,
+                "walking the regional map from inside generated wilderness "
+                "leaves it implicitly");
+            worldSession.state().currentLocationId = "green_river_forest";
+            terra::core::Command walkFromWilds;
+            walkFromWilds.type = terra::core::CommandType::WalkWorld;
+            walkFromWilds.gridX = sessionRegion.townX;
+            walkFromWilds.gridY = sessionRegion.townY;
+            check(worldSession.execute(walkFromWilds).success &&
+                    worldSession.state().currentLocationId.empty(),
+                "walking the regional map from an authored wilds location "
+                "leaves it implicitly");
         }
         if (caveCellFound) {
             worldSession.state().worldGridX = caveX;

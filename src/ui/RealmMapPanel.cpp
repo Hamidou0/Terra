@@ -467,10 +467,12 @@ void RealmMapPanel::drawInspector(app::GameSession& session) {
     }
 
     const bool here = state.worldGridX == selectedX_ && state.worldGridY == selectedY_ &&
-        !state.inLocalArea;
+        !state.inLocalArea && state.currentLocationId.empty();
+    const bool atCell = state.worldGridX == selectedX_ &&
+        state.worldGridY == selectedY_;
     const bool canWalk = cell->walkable && !state.activity.active &&
         !state.transit.active;
-    ImGui::BeginDisabled(!canWalk || here);
+    ImGui::BeginDisabled(!canWalk || atCell);
     if (ImGui::Button("Walk here##realm-walk", ImVec2(-1.0f, 0.0f))) {
         core::Command command;
         command.type = core::CommandType::WalkWorld;
@@ -479,19 +481,43 @@ void RealmMapPanel::drawInspector(app::GameSession& session) {
         session.setStatus(session.execute(command).message);
     }
     ImGui::EndDisabled();
-    ImGui::BeginDisabled(!here || state.activity.active);
-    if (ImGui::Button(cell->hasTown ? "Return to town##realm-enter"
-                                    : "Enter local wilderness##realm-enter",
-            ImVec2(-1.0f, 0.0f))) {
-        if (cell->hasTown && (!state.currentLocationId.empty() || state.inLocalArea)) {
+
+    // Enter/return is available from inside either local wilderness kind:
+    // at the town cell it returns to town, at a wilderness cell it enters
+    // (WalkWorld above implicitly leaves the current local map first).
+    std::string enterLabel;
+    bool canEnter = false;
+    bool enterReturnsToTown = false;
+    if (here) {
+        enterLabel = cell->hasTown ? "In town##realm-enter"
+                                   : "Enter local wilderness##realm-enter";
+        canEnter = !cell->hasTown && !state.activity.active &&
+            !state.transit.active;
+    } else if (atCell && cell->hasTown) {
+        enterLabel = "Return to town##realm-enter";
+        canEnter = !state.activity.active && !state.transit.active;
+        enterReturnsToTown = true;
+    } else if (atCell) {
+        enterLabel = "You are inside this place##realm-enter";
+    } else {
+        enterLabel = cell->hasTown ? "Return to town##realm-enter"
+                                   : "Enter local wilderness##realm-enter";
+    }
+    ImGui::BeginDisabled(!canEnter);
+    if (ImGui::Button(enterLabel.c_str(), ImVec2(-1.0f, 0.0f))) {
+        if (enterReturnsToTown) {
             if (state.inLocalArea) {
                 core::Command leave;
                 leave.type = core::CommandType::LeaveLocalArea;
                 session.execute(leave);
             }
-            core::Command command;
-            command.type = core::CommandType::LeaveLocation;
-            session.setStatus(session.execute(command).message);
+            if (!state.currentLocationId.empty()) {
+                core::Command command;
+                command.type = core::CommandType::LeaveLocation;
+                session.setStatus(session.execute(command).message);
+            } else {
+                session.setStatus("You return to town.");
+            }
         } else {
             core::Command command;
             command.type = core::CommandType::EnterWorldCell;
@@ -499,7 +525,7 @@ void RealmMapPanel::drawInspector(app::GameSession& session) {
         }
     }
     ImGui::EndDisabled();
-    if (!here && canWalk)
+    if (!atCell && canWalk)
         ImGui::TextDisabled("Walking costs time and may draw travel encounters.");
     ImGui::Separator();
     ImGui::TextDisabled("Border cells belong to neighbouring regions; use Routes for distant travel.");

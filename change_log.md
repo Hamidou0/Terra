@@ -1,7 +1,14 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (town map performance: vsync, grouped draws, cached static data)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-14 (unified local view; atlas navigation from anywhere)_
+_BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **6,305 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Unified local view; world navigation from anywhere
+
+- Town streets, generated wilderness (town-attached regional cells), and authored wilds now render under one Local view with a shared header: place name + kind/layer, a **World map** button (opens the regional atlas without changing game state), and a **Routes** button. The generated-wilderness panel's old "Leave to atlas" state-changing button is now "Exit wilderness" (explicit exit only; no longer needed for navigation).
+- `WalkWorld` no longer rejects while inside either wilderness kind ("Return to the regional map first" is gone): walking to another atlas cell implicitly leaves the local map, starting from the regional/authored cell underfoot (authored locations now sync the regional cursor on entry via `TravelToLocation`, which also clears stale local-area state — previously it could leave `inLocalArea` set).
+- The atlas inspector's Walk/Enter buttons work from inside a local map: Walk targets any cell (implicit leave), Enter on the current town cell returns to town, Enter on the current wilderness cell reports you are inside it, and entering a place from the atlas now snaps the view to the Local scene instead of stranding the player on the atlas.
+- Added domain checks: walking the regional map from inside generated wilderness and from an authored wilds location both leave implicitly and succeed.
 
 ## Town map performance (vsync, grouped texture draws, cached static data)
 

@@ -211,6 +211,19 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen,
         scene_ = automatic;
         lastAutoScene_ = automatic;
     }
+    // Entering a place from the atlas (generated wilderness or authored
+    // wilds) lands in the unified Local view instead of stranding the
+    // player on the atlas. Leaving a place (walking the region from
+    // inside) deliberately stays on the atlas for continued navigation.
+    {
+        const bool enteredLocal =
+            (!wasInLocalArea_ && session.state().inLocalArea) ||
+            (wasLocationId_.empty() && !session.state().currentLocationId.empty());
+        if (enteredLocal && automatic == WorldScene::Local)
+            scene_ = WorldScene::Local;
+        wasInLocalArea_ = session.state().inLocalArea;
+        wasLocationId_ = session.state().currentLocationId;
+    }
     if (session.state().pendingLoot.active && !lootWasActive_)
         lootOpen_ = true;
     lootWasActive_ = session.state().pendingLoot.active;
@@ -347,6 +360,41 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
         : scene_ == WorldScene::Interior ? "interior" : "road");
 }
 
+void WorldScreen::drawLocalHeader(app::GameSession& session) {
+    // Unified Local view chrome: town streets, generated wilderness, and
+    // authored wilds share the same place identity and world-navigation
+    // affordances, so the atlas is always one click away from wherever the
+    // player stands.
+    const auto& state = session.state();
+    std::string place;
+    std::string detail;
+    if (state.inLocalArea) {
+        const auto& area = session.localArea();
+        place = area.name;
+        detail = area.layer + " wilderness";
+    } else if (const auto* location = session.playerLocation()) {
+        place = location->name;
+        detail = location->kind;
+    } else if (const auto* town = session.towns().town(state.currentTownId)) {
+        place = town->name;
+        detail = "town streets";
+    } else {
+        place = state.currentTownId;
+        detail = "town streets";
+    }
+    ImGui::TextColored(tokens::Gold500, "%s", place.c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("| %s", detail.c_str());
+    ImGui::SameLine();
+    if (ImGui::SmallButton("World map##local-world-map"))
+        switchScene(WorldScene::Realm);
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Routes##local-routes")) {
+        routesOpen_ = true;
+        ledgerOpen_ = false;
+    }
+}
+
 void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const float footer = session.state().activity.active
@@ -358,13 +406,16 @@ void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
         realmMapPanel_.draw(session, available.x, height, assets_);
         break;
     case WorldScene::Local: {
+        drawLocalHeader(session);
+        const float localHeight = std::max(120.0f, height -
+            ImGui::GetFrameHeightWithSpacing() - ImGui::GetStyle().ItemSpacing.y);
         if (session.state().inLocalArea) {
-            localAreaPanel_.draw(session, available.x, height, assets_);
+            localAreaPanel_.draw(session, available.x, localHeight, assets_);
             break;
         }
         if (!session.state().currentLocationId.empty()) {
             const bool exploring = !session.state().activeSiteId.empty();
-            const float mapHeight = exploring ? std::max(260.0f, height * 0.62f) : height;
+            const float mapHeight = exploring ? std::max(260.0f, localHeight * 0.62f) : localHeight;
             wildsMapPanel_.draw(session, available.x, mapHeight, assets_);
             if (exploring) {
                 ImGui::Separator();

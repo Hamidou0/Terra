@@ -239,7 +239,7 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
     ImGui::TextDisabled("| %s", session.environmentSummary().c_str());
 
     ImGui::BeginDisabled(session.state().activity.active);
-    if (ImGui::SmallButton("Leave to atlas##local-leave")) {
+    if (ImGui::SmallButton("Exit wilderness##local-leave")) {
         core::Command command;
         command.type = core::CommandType::LeaveLocalArea;
         session.setStatus(session.execute(command).message);

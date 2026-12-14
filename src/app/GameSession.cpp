@@ -4191,6 +4191,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 space.hidden = false;
             }
             state_.currentLocationId = location->id;
+            state_.inLocalArea = false;
+            state_.localAreaLayer = "surface";
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int cumulativeMinutes = location->travelMinutes > 0
                 ? location->travelMinutes : std::max(0, location->travelHours) * 60;
@@ -4246,6 +4248,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                              location->id, location->kind, state_.currentTownId, "",
                              effectiveMinutes);
                 state_.currentLocationId.clear();
+                state_.inLocalArea = false;
+                state_.localAreaLayer = "surface";
                 result.success = true;
                 result.message = "Setting out for " + location->name + " (" +
                     formatDurationMinutes(effectiveMinutes) + " on foot).";
@@ -4275,6 +4279,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     state_.visitedLocationIds.end(), location->id) ==
                 state_.visitedLocationIds.end())
                 state_.visitedLocationIds.push_back(location->id);
+            {
+                // Keep the regional cursor on this location's cell so atlas
+                // navigation (WalkWorld) starts from the right ground.
+                const auto& region = worldRegion();
+                for (const auto& cell : region.cells)
+                    if (cell.locationId == location->id) {
+                        state_.worldGridX = cell.x;
+                        state_.worldGridY = cell.y;
+                        break;
+                    }
+            }
             if (location->kind == "waystation" && !location->routeToTownId.empty()) {
                 state_.roadSegmentFromTown = location->townId;
                 state_.roadSegmentToTown = location->routeToTownId;
@@ -5261,10 +5276,6 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Leave the building before walking the region.";
                 return result;
             }
-            if (!state_.currentLocationId.empty() || state_.inLocalArea) {
-                result.message = "Return to the regional map first.";
-                return result;
-            }
             if (state_.activity.active) {
                 if (state_.activity.kind == core::ActivityKind::Sleep) {
                     result.message = "You are asleep. Wake up before walking.";
@@ -5273,6 +5284,23 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 state_.activity = core::ActivityState{};
                 activityInterruptRequested_ = false;
                 activityInterruptReason_.clear();
+            }
+            // Atlas navigation works from inside either wilderness kind:
+            // walking the region leaves the local map implicitly, starting
+            // from the regional cell underfoot.
+            if (!state_.currentLocationId.empty()) {
+                const auto& region0 = worldRegion();
+                for (const auto& cell : region0.cells)
+                    if (cell.locationId == state_.currentLocationId) {
+                        state_.worldGridX = cell.x;
+                        state_.worldGridY = cell.y;
+                        break;
+                    }
+                state_.currentLocationId.clear();
+            }
+            if (state_.inLocalArea) {
+                state_.inLocalArea = false;
+                state_.localAreaLayer = "surface";
             }
             const auto& region = worldRegion();
             const systems::GridPoint from{state_.worldGridX, state_.worldGridY};

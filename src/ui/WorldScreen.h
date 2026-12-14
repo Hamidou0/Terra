@@ -31,6 +31,10 @@ private:
     WorldScene autoScene(const app::GameSession& session) const;
     void drawHud(app::GameSession& session, app::AppScreen& screen);
     void drawSceneToolbar(app::GameSession& session);
+    // Shared header for the unified Local view (town streets, generated
+    // wilderness, and authored wilds all render under the same chrome and
+    // world-navigation affordances).
+    void drawLocalHeader(app::GameSession& session);
     void drawScene(app::GameSession& session, app::AppScreen& screen);
     void drawLedger(app::GameSession& session);
     void drawDirectory(app::GameSession& session);
@@ -99,6 +103,8 @@ private:
     FarmPanel farmPanel_;
     WorldScene scene_{WorldScene::Local};
     WorldScene lastAutoScene_{WorldScene::Local};
+    bool wasInLocalArea_{false};
+    std::string wasLocationId_;
     bool ledgerOpen_{false};
     int ledgerTab_{0};
     bool selectLedgerTab_{false};
