@@ -182,7 +182,7 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
             if (!cell->walkable) color = shade(color, 0.55f);
             draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), color);
-            if (assets_ != nullptr) {
+            if (assets_ != nullptr && textures_) {
                 const std::string textureName = visuals::biomeTextureName(
                     cell->biomeId, static_cast<unsigned>(x * 131 + y * 17));
                 const ImTextureID texture = assets_->texture(textureName.c_str());
@@ -195,7 +195,7 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
                         toIm(quad[2]), toIm(quad[3]),
                         ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
                         ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
-                        IM_COL32(255, 255, 255, cell->walkable ? 120 : 70));
+                        IM_COL32(255, 255, 255, cell->walkable ? 190 : 120));
                 }
             }
             if (cell->hazard.empty()) {
@@ -340,12 +340,17 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
     ImGui::TextDisabled("Wheel: zoom | middle-drag: pan | click ground for region detail");
     ImGui::SameLine();
     ImGui::Checkbox("Qi overlay##realm", &qiOverlay_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Textures##realm", &textures_);
     ImGui::EndChild();
 }
 
 void RealmMapPanel::drawInspector(app::GameSession& session) {
     ImGui::BeginChild("##realm-inspector", ImVec2(0.0f, 0.0f),
         ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    if (assets_ != nullptr)
+        ImGui::TextDisabled("%d world textures loaded",
+            static_cast<int>(assets_->textureCount()));
     const auto& state = session.state();
     const auto& region = session.worldRegion();
 

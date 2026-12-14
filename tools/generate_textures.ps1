@@ -626,8 +626,8 @@ foreach ($biome in $biomesJson.biomes) {
     $base = Get-BiomeBase $biome.id $biome.family
     $motifName = Get-Motif $biome.id $biome.family
     $painter = $motifs[$motifName]
-    $accent = @((Clamp-Tone ($base[0] + 42)), (Clamp-Tone ($base[1] + 46)), (Clamp-Tone ($base[2] + 36)))
-    $shadow = @((Clamp-Tone ($base[0] - 34)), (Clamp-Tone ($base[1] - 32)), (Clamp-Tone ($base[2] - 30)))
+    $accent = @((Clamp-Tone ($base[0] + 58)), (Clamp-Tone ($base[1] + 60)), (Clamp-Tone ($base[2] + 48)))
+    $shadow = @((Clamp-Tone ($base[0] - 48)), (Clamp-Tone ($base[1] - 46)), (Clamp-Tone ($base[2] - 42)))
     foreach ($variant in $variantNames) {
         $canvas = New-Canvas $base[0] $base[1] $base[2]
         & $painter $canvas[1] $base $accent $shadow
@@ -653,8 +653,8 @@ $overlays = @(
 foreach ($overlay in $overlays) {
     $painter = $motifs[$overlay.motif]
     $base = $overlay.base
-    $accent = @((Clamp-Tone ($base[0] + 40)), (Clamp-Tone ($base[1] + 40)), (Clamp-Tone ($base[2] + 36)))
-    $shadow = @((Clamp-Tone ($base[0] - 36)), (Clamp-Tone ($base[1] - 34)), (Clamp-Tone ($base[2] - 30)))
+    $accent = @((Clamp-Tone ($base[0] + 55)), (Clamp-Tone ($base[1] + 55)), (Clamp-Tone ($base[2] + 48)))
+    $shadow = @((Clamp-Tone ($base[0] - 50)), (Clamp-Tone ($base[1] - 48)), (Clamp-Tone ($base[2] - 44)))
     foreach ($variant in @('a', 'b')) {
         $canvas = New-Canvas $base[0] $base[1] $base[2]
         & $painter $canvas[1] $base $accent $shadow

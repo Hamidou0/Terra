@@ -26,6 +26,7 @@ private:
     int selectedX_{-1};
     int selectedY_{-1};
     bool qiOverlay_{true};
+    bool textures_{true};
     const Assets* assets_{nullptr};
     float zoom_{1.0f};
     TownPoint pan_{0.0f, 0.0f};

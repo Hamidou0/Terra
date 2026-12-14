@@ -31,6 +31,7 @@ public:
 
     bool has(const char* name) const;
     ImTextureID texture(const char* name) const;
+    std::size_t textureCount() const;
 
     // Resolves one frame by index. When the entry declares an fps and more than
     // one frame, timeSeconds selects the frame cyclically.

@@ -357,7 +357,7 @@ void FarmPanel::drawCell(app::GameSession& session, core::FarmState& farm,
     const ImTextureID soil = assets_ != nullptr ? assets_->texture("farm_soil") : 0;
     if (soil != 0)
         draw->AddImage(soil, p0, p1, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f),
-            IM_COL32(255, 255, 255, 110));
+            IM_COL32(255, 255, 255, 165));
     draw->AddRect(p0, p1, selected ? tokens::toU32(tokens::Gold300)
                                   : tokens::toU32(tokens::withAlpha(tokens::Ink900, 0.8f)),
         4.0f, 0, selected ? 2.0f : 1.0f);

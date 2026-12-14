@@ -20,6 +20,7 @@ private:
     char renameBuffer_[64]{};
     std::string selectedStackId_;
     int inspectorTab_{0};
+    int dropAmount_{1};
     SplitPaneState split_;
 };
 

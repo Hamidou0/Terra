@@ -204,7 +204,7 @@ void WildsMapPanel::drawMap(app::GameSession& session,
                         toIm(quad[2]), toIm(quad[3]),
                         ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
                         ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f),
-                        IM_COL32(255, 255, 255, 110));
+                        IM_COL32(255, 255, 255, 190));
             }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]), toIm(quad[3]),
                 IM_COL32(20, 26, 22, 90), 1.0f);

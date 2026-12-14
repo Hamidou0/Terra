@@ -1,7 +1,15 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-13 (living biomes texture pass)_
+_Last updated: 2026-12-13 (loot/inventory amounts, stronger wilderness textures)_
 _BRANCH: `isometric-implementation-v2` - Save schema: **v45** (unchanged) - Tests: **ctest 1/1, UI smoke passed**_
+
+## Loot and inventory amounts, stronger wilderness textures
+
+- The loot panel now shows a take-amount field for every entry with more than one unit, including currency, and keeps the remainder in the pile; the pack side gained a per-row drop-amount field wired to `MoveToLoot`.
+- The inventory detail panel gained a drop-amount field plus Drop all for stackable items; dropping still deletes the item for now.
+- `RemoveItem` reports how many units were removed.
+- Biome textures were regenerated with stronger accent/shadow contrast, and the ground overlays in the realm atlas, local wilderness, wilds, town map, farm beds, roofs, and walls were raised in opacity so the detail is visible.
+- The realm atlas gained a Textures toggle and shows how many world textures are loaded.
 
 ## Living biomes texture pass
 

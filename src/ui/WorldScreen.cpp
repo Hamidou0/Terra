@@ -837,7 +837,7 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
                 command.amount = -1.0;
                 session.setStatus(session.execute(command).message);
             }
-            if (!entry.isCurrency && entry.quantity > 1 && entry.instanceId.empty()) {
+            if (entry.quantity > 1) {
                 ImGui::SameLine();
                 int& takeAmount = lootTakeAmounts_[entry.entryId];
                 takeAmount = std::clamp(takeAmount, 1, entry.quantity);
@@ -869,11 +869,24 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
             ImGui::Text("%s x%d", found == catalog.end() ? stack.itemId.c_str()
                 : found->second.name.c_str(), stack.quantity);
             ImGui::SameLine();
+            int dropAmount = 1;
+            if (stack.instanceId.empty()) {
+                int& stored = lootDropAmounts_[identifier];
+                if (stack.quantity > 1) {
+                    stored = std::clamp(stored, 1, stack.quantity);
+                    ImGui::SetNextItemWidth(64.0f);
+                    ImGui::InputInt(("##drop-amount-" + identifier).c_str(), &stored,
+                        1, 10);
+                    stored = std::clamp(stored, 1, stack.quantity);
+                    ImGui::SameLine();
+                }
+                dropAmount = std::clamp(stored, 1, std::max(1, stack.quantity));
+            }
             if (ImGui::SmallButton("Drop")) {
                 core::Command command;
                 command.type = core::CommandType::MoveToLoot;
                 command.targetId = identifier;
-                command.amount = 1.0;
+                command.amount = static_cast<double>(dropAmount);
                 session.setStatus(session.execute(command).message);
             }
             ImGui::PopID();

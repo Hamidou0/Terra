@@ -1725,3 +1725,12 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - The script now rewrites `assets/ui/visuals.json` from the generated files so the manifest stays in sync.
 - Added `ui::visuals::biomeTextureName`, `groundTextureName`, and `overlayTextureName` for deterministic variant picking, with mirrored UVs per cell to reduce visible repetition.
 - Verification: build succeeds, ctest 1/1, UI smoke exit 0.
+
+## 211. Loot and inventory amounts, stronger wilderness textures
+
+- Loot panel: the take-amount field now appears for every entry with quantity > 1, including currency (TakeLoot already supported partial currency takes); the pack side gained a per-row drop-amount field wired to MoveToLoot, which already honored amounts.
+- Inventory: the detail panel gained a drop-amount field and a Drop all shortcut for stackable items. Drop still deletes the item for now (RemoveItem), by request.
+- RemoveItem now reports the number of units removed.
+- Regenerated the 157 textures with stronger accent/shadow contrast and raised overlay opacity across the realm atlas, local wilderness, wilds, town map, farm beds, roofs, and walls.
+- The realm atlas gained a Textures toggle and an inspector line reporting how many world textures loaded.
+- Verification: build succeeds, ctest 1/1, UI smoke exit 0.

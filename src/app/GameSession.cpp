@@ -1096,7 +1096,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             result.success = true;
-            result.message = "Removed " + item->second.name + ".";
+            result.message = "Removed " + std::to_string(quantity) + " x " +
+                item->second.name + ".";
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }

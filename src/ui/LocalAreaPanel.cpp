@@ -246,8 +246,7 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                         toIm(quad[2]), toIm(quad[3]),
                         ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
                         ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
-                        IM_COL32(255, 255, 255, cell->walkable ? 115 : 65));
-                }
+                        IM_COL32(255, 255, 255, cell->walkable ? 190 : 120));                }
             }
             draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                 toIm(quad[3]), IM_COL32(18, 22, 20, 70), 1.0f);

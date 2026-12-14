@@ -108,6 +108,8 @@ ImTextureID Assets::texture(const char* name) const {
     return static_cast<ImTextureID>(reinterpret_cast<intptr_t>(found->second));
 }
 
+std::size_t Assets::textureCount() const { return textures_.size(); }
+
 VisualFrame Assets::frame(const char* name, int index, float timeSeconds) const {
     VisualFrame result;
     result.texture = texture(name);

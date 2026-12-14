@@ -507,8 +507,24 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                             }
                         }
                     }
+                    if (selected->quantity > 1 && selected->instanceId.empty()) {
+                        const int maximum = std::max(1, selected->quantity);
+                        ImGui::SetNextItemWidth(72.0f);
+                        ImGui::InputInt("##drop-amount", &dropAmount_, 1, 10);
+                        dropAmount_ = std::clamp(dropAmount_, 1, maximum);
+                        ImGui::SameLine();
+                    } else {
+                        dropAmount_ = 1;
+                    }
                     if (actionButton("Drop", ActionVariant::Danger))
                         toRemove = "drop:" + selectedIdentifier;
+                    if (selected->quantity > 1 && selected->instanceId.empty()) {
+                        ImGui::SameLine();
+                        if (actionButton("Drop all", ActionVariant::Danger)) {
+                            dropAmount_ = selected->quantity;
+                            toRemove = "drop:" + selectedIdentifier;
+                        }
+                    }
 
                     if (renameInstance_ == selectedIdentifier) {
                         ImGui::Separator();
@@ -776,9 +792,10 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             core::Command command;
             command.type = core::CommandType::RemoveItem;
             command.targetId = toRemove.substr(5);
-            command.amount = 1.0;
+            command.amount = static_cast<double>(std::max(1, dropAmount_));
             const auto result = session.execute(command);
             message = result.message;
+            dropAmount_ = 1;
         }
         session.setStatus(message);
     }
