@@ -3755,6 +3755,30 @@ int main() {
             }
         }
 
+        {
+            // Auto-bout damage persists: a brutal opponent leaves real
+            // injuries / anatomy integrity loss on the persistent character.
+            terra::app::GameSession bruteSession(data, fixture.items, fixture.balance);
+            bruteSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9603));
+            terra::core::Character brute = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 9604);
+            for (auto& [attrId, attr] : brute.attributes) {
+                (void)attrId;
+                attr.value *= 8.0;
+            }
+            brute.inventory.equipmentSlots.clear();
+            brute.name = "Brute Dummy";
+            int bruteRounds = 0;
+            bruteSession.runAutoBout(brute, bruteRounds);
+            bool damaged = !bruteSession.character().injuries.empty();
+            for (const auto& [nodeId, node] : bruteSession.character().anatomy.nodes) {
+                (void)nodeId;
+                if (node.integrity < node.maximumIntegrity - 1.0e-9) damaged = true;
+            }
+            check(damaged, "auto-bout damage persists as injuries or integrity loss");
+        }
+
         // 10-minute ticks: fractional activity progress, minute travel, saves.
         {
             terra::app::GameSession tickSession(data, fixture.items, fixture.balance);

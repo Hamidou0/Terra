@@ -7689,6 +7689,9 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         combat_.restoreStaminaAfterRound(playerCombatant, false);
         combat_.restoreStaminaAfterRound(opponentCombatant, false);
     }
+    // Damage taken in the bout persists: sync anatomy integrity/injuries
+    // from the combat copy (light scratches heal fully, deep wounds stick).
+    injuryEngine_.syncFromCombat(character(), playerCombatant);
     // Viper bites envenom: a survived fight can still leave poison behind.
     if (opponentCharacter.name == "Viper" && rounds > 0 && rng_.chance(0.35))
         injuryEngine_.inflictAilment(character(), "toxin", core::InjurySeverity::Severe,

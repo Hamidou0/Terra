@@ -903,6 +903,10 @@ void SparringScreen::finishExchange(app::GameSession& session) {
     logExchange();
     encounterOver_ = encounterOver_ || !player_.alive || !opponent_.alive;
     if (checkBoutEnd()) {
+        // Sync the final round's damage (injuries, anatomy integrity, armor
+        // durability) to the persistent character before resolving rewards;
+        // skipping this made the killing round's wounds vanish.
+        restoreAfterRound(session);
         awardStyleXp(session);
         if (duelActive_) {
             duelFinished_ = true;
