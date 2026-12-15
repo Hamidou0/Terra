@@ -1,5 +1,6 @@
 #include "LocalAreaPanel.h"
 
+#include "NpcMarkerHit.h"
 #include "Theme.h"
 #include "components/Widgets.h"
 #include "theme/Assets.h"
@@ -258,8 +259,10 @@ void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
 }
 
 void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
-                          const Assets* assets) {
+                          const Assets* assets, std::string& openNpcId) {
     assets_ = assets;
+    openNpcId.clear();
+    pendingOpenNpcId_.clear();
     const auto& area = session.localArea();
     const std::string key = area.id;
     if (key != areaKey_) {
@@ -370,6 +373,7 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
         drawInspector(session);
         ImGui::EndTable();
     }
+    if (!pendingOpenNpcId_.empty()) openNpcId = pendingOpenNpcId_;
 }
 
 void LocalAreaPanel::drawMap(app::GameSession& session, float width, float height) {
@@ -594,6 +598,7 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     }
 
     // Real simulated visitors.
+    std::vector<NpcHitCandidate> npcHitCandidates;
     const auto visitors = session.localAreaVisitors();
     int ordinal = 0;
     for (const auto* npc : visitors) {
@@ -607,6 +612,19 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         if (zoom_ >= 1.0f)
             draw->AddText(ImVec2(pos.x + 7.0f * zoom_, pos.y - 14.0f * zoom_),
                 IM_COL32(232, 224, 200, 235), npc->character.name.c_str());
+        npcHitCandidates.push_back(
+            {ImVec2(pos.x, pos.y + 1.0f * zoom_),
+             std::max(12.0f, 14.0f * zoom_), npc->persistentId,
+             static_cast<int>(npcHitCandidates.size())});
+    }
+    const int hoveredVisitorHit =
+        hovered ? pickNpcMarker(npcHitCandidates, ImGui::GetIO().MousePos) : -1;
+    if (hoveredVisitorHit >= 0) {
+        const auto& candidate =
+            npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)];
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        draw->AddCircle(candidate.center, candidate.radius + 3.0f,
+            IM_COL32(232, 184, 75, 255), 0, 1.8f);
     }
 
     // Ambient wildlife from the critters pack (deterministic per area).
@@ -661,7 +679,17 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             IM_COL32(232, 184, 75, 255), 2.0f);
     }
 
-    if (hovered) {
+    if (hovered && hoveredVisitorHit >= 0) {
+        const std::string& hoveredId =
+            npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)].npcId;
+        if (const auto* npc = session.findNpc(hoveredId); npc != nullptr) {
+            ImGui::BeginTooltip();
+            ImGui::Text("%s", npc->character.name.c_str());
+            ImGui::TextDisabled("%s", npc->occupation.c_str());
+            ImGui::TextDisabled("Click to talk");
+            ImGui::EndTooltip();
+        }
+    } else if (hovered) {
         int hoverX = -1;
         int hoverY = -1;
         if (projection_.screenToCell({mouse.x, mouse.y}, hoverX, hoverY) &&
@@ -680,7 +708,10 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         }
     }
 
-    if (clicked && hovered) {
+    if (clicked && hovered && hoveredVisitorHit >= 0) {
+        pendingOpenNpcId_ =
+            npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)].npcId;
+    } else if (clicked && hovered) {
         int cellX = -1;
         int cellY = -1;
         if (projection_.screenToCell({mouse.x, mouse.y}, cellX, cellY) &&
@@ -709,7 +740,7 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         }
     }
 
-    ImGui::TextDisabled("Click open ground to walk | WASD moves | wheel: zoom | middle-drag: pan");
+    ImGui::TextDisabled("Click open ground to walk | Click a person to talk | WASD moves | wheel: zoom | middle-drag: pan");
     ImGui::EndChild();
 }
 
@@ -774,9 +805,16 @@ void LocalAreaPanel::drawInspector(app::GameSession& session) {
     if (visitors.empty()) {
         ImGui::TextDisabled("No one else is out here.");
     } else {
-        for (const auto* npc : visitors)
-            ImGui::Text("%s%s", npc->character.name.c_str(),
-                npc->currentLocationId == area.id ? "" : " (nearby)");
+        for (const auto* npc : visitors) {
+            ImGui::PushID(npc->persistentId.c_str());
+            if (ImGui::SmallButton(npc->character.name.c_str()))
+                pendingOpenNpcId_ = npc->persistentId;
+            if (npc->currentLocationId != area.id) {
+                ImGui::SameLine();
+                ImGui::TextDisabled("(nearby)");
+            }
+            ImGui::PopID();
+        }
     }
 
     ImGui::Separator();

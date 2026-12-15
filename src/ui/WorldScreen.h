@@ -72,6 +72,9 @@ private:
     void drawGiftPicker(app::GameSession& session);
     // Living Towns: the conversation/detail window for one NPC.
     void drawNpcDetail(app::GameSession& session);
+    // Single entry point for opening an NPC's conversation from any panel
+    // (Directory, People list, interior Speak, map marker clicks).
+    void openNpcConversation(app::GameSession& session, const std::string& npcId);
     void appendConversation(app::GameSession& session, const std::string& topic,
                             const std::string& subjectId = "");
     void drawActivityOffer(app::GameSession& session, const std::string& activityId,

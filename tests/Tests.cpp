@@ -31,6 +31,8 @@
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 #include "systems/TownWalkController.h"
+#include "systems/PlacePopulation.h"
+#include "systems/TownLayoutEngine.h"
 #include "systems/TownPulseEngine.h"
 #include "systems/WildsMapEngine.h"
 #include "systems/WorldRegionEngine.h"
@@ -332,17 +334,61 @@ int main() {
                         approachX, approachY),
                     "building has street access: " + building.id);
             }
-            const int across = terra::systems::TownMapEngine::walkingMinutes(town, 0,
-                town.mapHeight / 2, town.mapWidth - 1, town.mapHeight / 2);
+            // Gates: 2..4, on the boundary, and connected through the plaza.
+            std::vector<terra::systems::GridPoint> gates;
+            bool hasPlaza = false;
+            bool hasDirt = false;
+            for (const auto& cell : town.mapCells) {
+                if (cell.kind == "gate") gates.push_back({cell.gridX, cell.gridY});
+                if (cell.kind == "plaza") hasPlaza = true;
+                if (cell.kind == "dirt") hasDirt = true;
+                check(cell.kind == "street" || cell.kind == "plaza" ||
+                          cell.kind == "gate" || cell.kind == "garden" ||
+                          cell.kind == "dirt" || cell.kind == "water" ||
+                          cell.kind == "building",
+                      "town cell kind is known: " + label);
+            }
+            check(gates.size() >= 2 && gates.size() <= 4,
+                "town has 2-4 gates: " + label);
+            check(hasPlaza, "town has a plaza: " + label);
+            check(hasDirt, "town filler includes dirt: " + label);
+            for (const auto& gate : gates)
+                check(gate.x == 0 || gate.y == 0 || gate.x == town.mapWidth - 1 ||
+                          gate.y == town.mapHeight - 1,
+                      "town gate is on the boundary: " + label);
+            const auto spawnCell = terra::systems::TownMapEngine::townSpawnCell(town);
+            check(terra::systems::TownMapEngine::walkable(town, spawnCell.x,
+                                                          spawnCell.y),
+                "town spawn cell is walkable: " + label);
+            // Canonical door approach is orthogonal, never a diagonal corner.
+            for (const auto& building : town.buildings) {
+                int approachX = -1;
+                int approachY = -1;
+                check(terra::systems::TownMapEngine::doorApproach(town, building,
+                        approachX, approachY),
+                    "building has street access: " + building.id);
+                const bool diagonal =
+                    (approachX == building.gridX - 1 ||
+                     approachX == building.gridX + building.width) &&
+                    (approachY == building.gridY - 1 ||
+                     approachY == building.gridY + building.height);
+                check(!diagonal, "door approach is not a diagonal corner: " +
+                                     building.id);
+            }
+            const int across = gates.size() >= 2
+                ? terra::systems::TownMapEngine::walkingMinutes(
+                      town, gates.front().x, gates.front().y, gates.back().x,
+                      gates.back().y)
+                : -1;
             check(across >= 0, "town gate to gate is walkable: " + label);
             std::vector<terra::systems::GridPoint> route;
-            check(terra::systems::TownMapEngine::walkingPath(town, 0,
-                    town.mapHeight / 2, town.mapWidth - 1, town.mapHeight / 2, route),
+            check(gates.size() >= 2 &&
+                    terra::systems::TownMapEngine::walkingPath(
+                        town, gates.front().x, gates.front().y, gates.back().x,
+                        gates.back().y, route),
                 "town route exists: " + label);
-            check(route.size() >= 2 &&
-                    route.front() == terra::systems::GridPoint{0, town.mapHeight / 2} &&
-                    route.back() == terra::systems::GridPoint{town.mapWidth - 1,
-                        town.mapHeight / 2},
+            check(route.size() >= 2 && route.front() == gates.front() &&
+                    route.back() == gates.back(),
                 "town route spans gate to gate: " + label);
             bool chainValid = true;
             bool chainWalkable = true;
@@ -357,6 +403,116 @@ int main() {
             check(chainWalkable, "town route stays on open ground: " + label);
             check(static_cast<int>(route.size()) - 1 == across,
                 "route length matches walking minutes: " + label);
+            // Generated layout is deterministic and needs no legacy fallback.
+            {
+                std::string profile;
+                check(terra::systems::TownLayoutEngine::fillerProfileFor(
+                          town, data.biomes(), profile),
+                      "town filler profile resolves: " + label);
+                terra::systems::TownLayoutContext context{
+                    data.towns(), data.biomes(), data.townTier(town.tierId), profile};
+                auto copyA = town;
+                auto copyB = town;
+                const auto resultA =
+                    terra::systems::TownLayoutEngine::generate(copyA, context);
+                const auto resultB =
+                    terra::systems::TownLayoutEngine::generate(copyB, context);
+                check(!resultA.usedFallback && !resultB.usedFallback,
+                      "town layout generated without fallback: " + label);
+                bool same = copyA.mapWidth == copyB.mapWidth &&
+                    copyA.mapHeight == copyB.mapHeight &&
+                    copyA.mapCells.size() == copyB.mapCells.size();
+                if (same) {
+                    for (std::size_t i = 0; i < copyA.mapCells.size() && same; ++i)
+                        same = copyA.mapCells[i].kind == copyB.mapCells[i].kind &&
+                            copyA.mapCells[i].buildingId ==
+                                copyB.mapCells[i].buildingId;
+                    for (std::size_t i = 0; i < copyA.buildings.size() && same; ++i)
+                        same = copyA.buildings[i].gridX == copyB.buildings[i].gridX &&
+                            copyA.buildings[i].gridY == copyB.buildings[i].gridY &&
+                            copyA.buildings[i].width == copyB.buildings[i].width &&
+                            copyA.buildings[i].height == copyB.buildings[i].height;
+                }
+                check(same, "town layout is deterministic: " + label);
+            }
+            // ASCII layout dump for visual review (ctest log).
+            {
+                std::printf("\n=== %s %dx%d ===\n", town.id.c_str(),
+                            town.mapWidth, town.mapHeight);
+                for (int y = 0; y < town.mapHeight; ++y) {
+                    std::string row;
+                    row.reserve(static_cast<std::size_t>(town.mapWidth));
+                    for (int x = 0; x < town.mapWidth; ++x) {
+                        const auto* cell =
+                            terra::systems::TownMapEngine::cellAt(town, x, y);
+                        char ch = '?';
+                        if (cell != nullptr) {
+                            if (cell->kind == "building") ch = '#';
+                            else if (cell->kind == "plaza") ch = 'P';
+                            else if (cell->kind == "gate") ch = 'G';
+                            else if (cell->kind == "garden") ch = 'g';
+                            else if (cell->kind == "dirt") ch = 'd';
+                            else if (cell->kind == "water") ch = 'w';
+                            else ch = '.';
+                        }
+                        row.push_back(ch);
+                    }
+                    std::printf("%s\n", row.c_str());
+                }
+            }
+        }
+
+        // PlacePopulation: slots are walkable, reachable, deterministic, and
+        // honor the preferred door anchor without sitting on the player.
+        {
+            const auto& town = data.towns().front();
+            const auto anchors =
+                terra::systems::TownLayoutEngine::buildNpcAnchors(town);
+            check(!anchors.empty(), "town NPC anchors are emitted");
+            terra::systems::LayoutGrid grid(town.mapWidth, town.mapHeight);
+            for (const auto& cell : town.mapCells) {
+                std::uint16_t mask = 0;
+                if (cell.kind == "building")
+                    mask = terra::systems::layoutFlag(terra::systems::LayoutFlag::Building);
+                else if (cell.kind == "water")
+                    mask = terra::systems::layoutFlag(terra::systems::LayoutFlag::Water);
+                else if (cell.kind == "plaza")
+                    mask = terra::systems::layoutFlag(terra::systems::LayoutFlag::Plaza);
+                else if (cell.kind == "gate")
+                    mask = terra::systems::layoutFlag(terra::systems::LayoutFlag::Gate) |
+                        terra::systems::layoutFlag(terra::systems::LayoutFlag::Road);
+                else if (cell.kind == "garden")
+                    mask = terra::systems::layoutFlag(terra::systems::LayoutFlag::Garden);
+                else if (cell.kind == "dirt")
+                    mask = terra::systems::layoutFlag(terra::systems::LayoutFlag::Dirt);
+                else
+                    mask = terra::systems::layoutFlag(terra::systems::LayoutFlag::Road);
+                grid.addFlags(cell.gridX, cell.gridY, mask);
+            }
+            const auto spawn =
+                terra::systems::TownMapEngine::townSpawnCell(town);
+            const std::vector<std::string> npcIds{"a_npc", "b_npc", "c_npc",
+                                                  "d_npc", "e_npc", "f_npc", "g_npc"};
+            const std::string preferredDoor = "door:" + town.buildings.front().id;
+            const auto preferred = [&preferredDoor](const std::string& npcId) {
+                return npcId == "a_npc" ? preferredDoor : std::string{};
+            };
+            const auto slots = terra::systems::bindNpcSlots(
+                grid, anchors, npcIds, town.id, spawn, preferred);
+            const auto slotsAgain = terra::systems::bindNpcSlots(
+                grid, anchors, npcIds, town.id, spawn, preferred);
+            check(slots.size() == npcIds.size(), "every NPC gets a slot");
+            bool slotsOk = slots.size() == slotsAgain.size();
+            for (std::size_t i = 0; slotsOk && i < slots.size(); ++i) {
+                slotsOk = grid.walkable(slots[i].cell.x, slots[i].cell.y) &&
+                    !(slots[i].cell.x == spawn.x && slots[i].cell.y == spawn.y) &&
+                    slots[i].cell == slotsAgain[i].cell;
+            }
+            check(slotsOk, "NPC slots are walkable, off the player, deterministic");
+            bool preferredOk = false;
+            for (const auto& slot : slots)
+                if (slot.npcId == "a_npc") preferredOk = slot.anchorId == preferredDoor;
+            check(preferredOk, "preferred NPC anchor is honored");
         }
 
         terra::systems::TownWalkController walk;
@@ -11570,6 +11726,8 @@ int main() {
                 terra::systems::TownMapEngine::space(walkSession.state(), walkTown->id);
             const int startX = startSpace.playerGridX;
             const int startY = startSpace.playerGridY;
+            check(terra::systems::TownMapEngine::walkable(*walkTown, startX, startY),
+                "new game spawn cell is walkable");
             int destX = -1;
             int destY = -1;
             std::vector<terra::systems::GridPoint> route;
@@ -11655,6 +11813,34 @@ int main() {
                     check(walkSession.load(loadMessage) &&
                             !walkSession.townWalk().active,
                         "loading clears the transient walk");
+                }
+
+                // A stale street position inside a footprint (layout changed
+                // since the save) is clamped to walkable ground on load.
+                {
+                    auto& staleSpace = terra::systems::TownMapEngine::space(
+                        walkSession.state(), walkTown->id);
+                    const int restoreX = staleSpace.playerGridX;
+                    const int restoreY = staleSpace.playerGridY;
+                    staleSpace.currentBuildingId.clear();
+                    staleSpace.playerGridX = walkTown->buildings.front().gridX;
+                    staleSpace.playerGridY = walkTown->buildings.front().gridY;
+                    TempDir clampDir("terra_town_clamp");
+                    walkSession.setSavePath((clampDir.path / "clamp.json").string());
+                    std::string clampSaveMessage;
+                    check(walkSession.save(clampSaveMessage), "stale-position save writes");
+                    staleSpace.playerGridX = restoreX;
+                    staleSpace.playerGridY = restoreY;
+                    terra::app::GameSession clampLoaded(data, fixture.items,
+                                                        fixture.balance);
+                    clampLoaded.setSavePath((clampDir.path / "clamp.json").string());
+                    std::string clampLoadMessage;
+                    check(clampLoaded.load(clampLoadMessage), "stale-position save loads");
+                    const auto& loadedSpace = clampLoaded.townSpace();
+                    check(terra::systems::TownMapEngine::walkable(
+                              *walkTown, loadedSpace.playerGridX,
+                              loadedSpace.playerGridY),
+                        "load clamps a stranded town position to walkable ground");
                 }
 
                 // Entering a far open building walks to the door first.

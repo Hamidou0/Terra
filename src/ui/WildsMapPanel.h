@@ -20,7 +20,7 @@ class Assets;
 class WildsMapPanel {
 public:
     void draw(app::GameSession& session, float width, float height,
-              const Assets* assets = nullptr);
+              const Assets* assets, std::string& openNpcId);
 
 private:
     void resetFor(app::GameSession& session,
@@ -58,6 +58,7 @@ private:
     std::vector<CellTextureCache> cellTextures_;
     std::vector<int> groundOrder_;
     systems::GridPoint lastCommittedWalk_{-1, -1};
+    std::string pendingOpenNpcId_;
 };
 
 } // namespace terra::ui

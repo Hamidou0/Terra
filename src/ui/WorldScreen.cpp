@@ -386,13 +386,17 @@ void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
         const float localHeight = std::max(120.0f, height -
             ImGui::GetFrameHeightWithSpacing() - ImGui::GetStyle().ItemSpacing.y);
         if (session.state().inLocalArea) {
-            localAreaPanel_.draw(session, available.x, localHeight, assets_);
+            std::string openNpcId;
+            localAreaPanel_.draw(session, available.x, localHeight, assets_, openNpcId);
+            if (!openNpcId.empty()) openNpcConversation(session, openNpcId);
             break;
         }
         if (!session.state().currentLocationId.empty()) {
             const bool exploring = !session.state().activeSiteId.empty();
             const float mapHeight = exploring ? std::max(260.0f, localHeight * 0.62f) : localHeight;
-            wildsMapPanel_.draw(session, available.x, mapHeight, assets_);
+            std::string openNpcId;
+            wildsMapPanel_.draw(session, available.x, mapHeight, assets_, openNpcId);
+            if (!openNpcId.empty()) openNpcConversation(session, openNpcId);
             if (exploring) {
                 ImGui::Separator();
                 drawSiteExploration(session);
@@ -524,10 +528,8 @@ void WorldScreen::drawDirectory(app::GameSession& session) {
         if (!npc.alive) continue;
         if (npc.settlementId != state.currentTownId) continue;
         ImGui::PushID(npc.persistentId.c_str());
-        if (ImGui::Selectable((npc.character.name + "  - " + npc.occupation).c_str())) {
-            selectedNpcId_ = npc.persistentId;
-            npcDetailOpen_ = true;
-        }
+        if (ImGui::Selectable((npc.character.name + "  - " + npc.occupation).c_str()))
+            openNpcConversation(session, npc.persistentId);
         ImGui::PopID();
     }
 }
@@ -1036,9 +1038,25 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     farmPanel_.draw(session, assets_);
 }
 
+void WorldScreen::openNpcConversation(app::GameSession& session,
+                                      const std::string& npcId) {
+    const auto* npc = session.findNpc(npcId);
+    if (npc == nullptr || !npc->alive) return;
+    selectedNpcId_ = npcId;
+    npcDetailOpen_ = true;
+    confirmAttack_ = false;
+    if (conversationNpcId_ != npcId) {
+        conversationNpcId_ = npcId;
+        conversationLog_.clear();
+    }
+}
+
 void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
                               float width, float height) {
-    townMapPanel_.draw(session, town, width, height, selectedBuildingId_, assets_);
+    std::string openNpcId;
+    townMapPanel_.draw(session, town, width, height, selectedBuildingId_, openNpcId,
+                       assets_);
+    if (!openNpcId.empty()) openNpcConversation(session, openNpcId);
 }
 
 void WorldScreen::drawInteriorView(app::GameSession& session, app::AppScreen& screen,
@@ -1090,15 +1108,8 @@ void WorldScreen::drawInteriorView(app::GameSession& session, app::AppScreen& sc
             ImGui::TextDisabled("- %s | %s", npc.occupation.c_str(),
                 session.npcPresence(npc).c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Speak")) {
-                selectedNpcId_ = npc.persistentId;
-                npcDetailOpen_ = true;
-                confirmAttack_ = false;
-                if (conversationNpcId_ != npc.persistentId) {
-                    conversationNpcId_ = npc.persistentId;
-                    conversationLog_.clear();
-                }
-            }
+            if (ImGui::SmallButton("Speak"))
+                openNpcConversation(session, npc.persistentId);
             ImGui::PopID();
         }
         if (!any) ImGui::TextDisabled("No one else is inside right now.");
@@ -2453,15 +2464,8 @@ void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::Tow
             ImGui::TextColored(tokens::Gold500, "%s", npc.request.accepted
                 ? "You are helping them with an errand."
                 : "They have an errand to ask of you.");
-        if (ImGui::SmallButton("Speak##open")) {
-            selectedNpcId_ = npc.persistentId;
-            npcDetailOpen_ = true;
-            confirmAttack_ = false;
-            if (conversationNpcId_ != npc.persistentId) {
-                conversationNpcId_ = npc.persistentId;
-                conversationLog_.clear();
-            }
-        }
+        if (ImGui::SmallButton("Speak##open"))
+            openNpcConversation(session, npc.persistentId);
         ImGui::SameLine();
         if (ImGui::SmallButton("Gift##open")) {
             pendingGiftNpcId_ = npc.persistentId;

@@ -23,7 +23,7 @@ class Assets;
 class LocalAreaPanel {
 public:
     void draw(app::GameSession& session, float width, float height,
-              const Assets* assets = nullptr);
+              const Assets* assets, std::string& openNpcId);
 
 private:
     void drawMap(app::GameSession& session, float width, float height);
@@ -52,6 +52,7 @@ private:
     // there). No per-step clock or attunement cost.
     systems::TownWalkController walk_;
     systems::GridPoint lastCommittedWalk_{-1, -1};
+    std::string pendingOpenNpcId_;
     int selectedX_{-1};
     int selectedY_{-1};
     float zoom_{1.0f};

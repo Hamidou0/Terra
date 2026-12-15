@@ -1,7 +1,15 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (pixel-art sprite packs standardized into assets/ui; branch isometric-v3)_
-_BRANCH: `isometric-v3` - Save schema: **v46** (unchanged) - Tests: **6,309 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-14 (place layout engine: generated towns, NPC anchors, click-to-talk; branch isometric-v3)_
+_BRANCH: `isometric-v3` - Save schema: **v46** (unchanged) - Tests: **10,159 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Place layout engine — generated towns with roads, zones, and NPC anchors
+
+- New shared primitives (`src/systems/PlaceLayout.*`): deterministic seeded grid, exhaustive candidate scoring, BFS distance fields, Prim MST, heading-state A* path carving, value-noise fields, reachability. `GridPoint` moved here (re-exported by `TownMapEngine.h`); `PlacePopulation` binds NPCs to layout anchors deterministically (preferred door → hash walk → spiral fan-out, never on the player cell, never two on one fan-out cell).
+- `TownLayoutEngine` generates every town (Green River's explicit map retired; its per-building hours migrated into `data/towns.json`, `town_maps.json` now empty): classification by service (shrine/farm/residence/major), footprint hierarchy by kind, tier size ladder, plaza + E/W baseline gates plus up to two travel-neighbor gates (max 4), majors placed exhaustively in a plaza ring, MST connector roads with loop edges, residences fronting roads, farm garden rows, value-noise garden/dirt filler (arid profile via optional `layoutBiome`), then validate-and-repair (street-adjacent orthogonal doors, plaza reachability of doors+gates). Legacy grid-lot layout retained inside the engine as last-resort fallback (no shipped town uses it — asserted in tests).
+- Canonical doors: `TownMapEngine::buildingDoorCells` is orthogonal-only, south midpoint first (matching the painted door); `doorApproach`, `EnterBuilding` adjacency, and registry validation all use it. New games spawn at `townSpawnCell` (plaza-adjacent street); `GameSession::load` and town entry clamp stranded positions to the nearest walkable cell (indoor saves untouched; `SaveManager` round-trip unchanged). Wander roll now uses `stableSeed` instead of `std::hash`.
+- Click-to-talk: `WorldScreen::openNpcConversation` is the single modal entry point (Directory/People/interior Speak refactored onto it). Town, authored-wilds, and generated-wilderness markers are clickable via shared screen-space hit-testing (`NpcMarkerHit.h`: generous circles, nearest wins) with hover highlight, hand cursor, "Click to talk" tooltips, and click consumption (no walk/building bleed-through); visitor inspector rows are clickable buttons on wilds/local panels. Town NPC stand cells now come from `PlacePopulation` anchors (doors/plaza/gates) instead of per-panel hashing. Town filler gains a real `dirt` kind (texture + tint).
+- Tests: gate/plaza/dirt/spawn/door invariants per town, generated-layout determinism + no-fallback proof, `PlacePopulation` slot checks, spawn walkable, load clamp with a stale-position save; ASCII layout dumps printed in the test log for review. 10,159 checks pass; town smoke screenshot shows the clustered generated Green River.
 
 ## Pixel-art resource replacement (Forest + Cave packs, all-biome coverage)
 

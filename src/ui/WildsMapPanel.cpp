@@ -1,5 +1,6 @@
 #include "WildsMapPanel.h"
 
+#include "NpcMarkerHit.h"
 #include "Theme.h"
 #include "components/Widgets.h"
 #include "theme/Assets.h"
@@ -235,8 +236,10 @@ void WildsMapPanel::ensureTextureCache() {
 }
 
 void WildsMapPanel::draw(app::GameSession& session, float width, float height,
-                         const Assets* assets) {
+                         const Assets* assets, std::string& openNpcId) {
     assets_ = assets;
+    openNpcId.clear();
+    pendingOpenNpcId_.clear();
     const auto& state = session.state();
     const auto* location = session.playerLocation();
     const auto* town = session.towns().town(state.currentTownId);
@@ -279,6 +282,7 @@ void WildsMapPanel::draw(app::GameSession& session, float width, float height,
         drawInspector(session, *location);
         ImGui::EndTable();
     }
+    if (!pendingOpenNpcId_.empty()) openNpcId = pendingOpenNpcId_;
 }
 
 void WildsMapPanel::drawMap(app::GameSession& session,
@@ -424,6 +428,7 @@ void WildsMapPanel::drawMap(app::GameSession& session,
     }
 
     // Real simulated visitors stand where the NPC schedule put them.
+    std::vector<NpcHitCandidate> npcHitCandidates;
     {
         std::vector<systems::GridPoint> freeCells;
         for (int y = 1; y < map_.height - 1; ++y)
@@ -450,6 +455,10 @@ void WildsMapPanel::drawMap(app::GameSession& session,
                     draw->AddText(ImVec2(pos.x + 7.0f * zoom_,
                             pos.y - 14.0f * zoom_),
                         IM_COL32(232, 224, 200, 235), npc->character.name.c_str());
+                npcHitCandidates.push_back(
+                    {ImVec2(pos.x, pos.y + 1.0f * zoom_),
+                     std::max(12.0f, 14.0f * zoom_), npc->persistentId,
+                     static_cast<int>(npcHitCandidates.size())});
             }
             // Ambient wildlife from the critters pack (deterministic per
             // location, like the simulated visitors above).
@@ -482,6 +491,16 @@ void WildsMapPanel::drawMap(app::GameSession& session,
         }
     }
 
+    const int hoveredVisitorHit =
+        hovered ? pickNpcMarker(npcHitCandidates, ImGui::GetIO().MousePos) : -1;
+    if (hoveredVisitorHit >= 0) {
+        const auto& candidate =
+            npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)];
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        draw->AddCircle(candidate.center, candidate.radius + 3.0f,
+            IM_COL32(232, 184, 75, 255), 0, 1.8f);
+    }
+
     const auto& walk = walk_.state();
     const float visX = static_cast<float>(walk.visualFrom.x) +
         (static_cast<float>(walk.visualTo.x - walk.visualFrom.x)) *
@@ -498,7 +517,17 @@ void WildsMapPanel::drawMap(app::GameSession& session,
 
     int hoverX = -1;
     int hoverY = -1;
-    if (hovered) {
+    if (hovered && hoveredVisitorHit >= 0) {
+        const std::string& hoveredId =
+            npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)].npcId;
+        if (const auto* npc = session.findNpc(hoveredId); npc != nullptr) {
+            ImGui::BeginTooltip();
+            ImGui::Text("%s", npc->character.name.c_str());
+            ImGui::TextDisabled("%s", npc->occupation.c_str());
+            ImGui::TextDisabled("Click to talk");
+            ImGui::EndTooltip();
+        }
+    } else if (hovered) {
         TownPoint cellPoint;
         if (projection_.screenToCell({ImGui::GetIO().MousePos.x,
                 ImGui::GetIO().MousePos.y}, hoverX, hoverY)) {
@@ -523,7 +552,10 @@ void WildsMapPanel::drawMap(app::GameSession& session,
         }
     }
 
-    if (clicked && hovered) {
+    if (clicked && hovered && hoveredVisitorHit >= 0) {
+        pendingOpenNpcId_ =
+            npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)].npcId;
+    } else if (clicked && hovered) {
         int cellX = -1;
         int cellY = -1;
         if (projection_.screenToCell({ImGui::GetIO().MousePos.x,
@@ -581,7 +613,7 @@ void WildsMapPanel::drawInspector(app::GameSession& session,
         }
         ImGui::TextDisabled("Leans: %s", lean.c_str());
     }
-    ImGui::TextDisabled("Click the ground to walk. WASD moves. Wheel zooms.");
+    ImGui::TextDisabled("Click the ground to walk. Click a person to talk. WASD moves. Wheel zooms.");
     ImGui::Separator();
 
     ImGui::TextColored(tokens::Success, "Visitors");
@@ -589,8 +621,14 @@ void WildsMapPanel::drawInspector(app::GameSession& session,
     if (visitors.empty()) {
         ImGui::TextDisabled("No one else is out here right now.");
     } else {
-        for (const auto* npc : visitors)
-            ImGui::Text("%s - %s", npc->character.name.c_str(), npc->occupation.c_str());
+        for (const auto* npc : visitors) {
+            ImGui::PushID(npc->persistentId.c_str());
+            if (ImGui::SmallButton(npc->character.name.c_str()))
+                pendingOpenNpcId_ = npc->persistentId;
+            ImGui::SameLine();
+            ImGui::TextDisabled("- %s", npc->occupation.c_str());
+            ImGui::PopID();
+        }
     }
     ImGui::Separator();
 

@@ -1,6 +1,8 @@
 ﻿#include "GameDataRegistry.h"
 
 #include "ItemRegistry.h"
+#include "systems/TownLayoutEngine.h"
+#include "systems/TownMapEngine.h"
 
 #include <algorithm>
 #include <cmath>
@@ -967,6 +969,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             town.wealthLevel = item.value("wealthLevel", std::string{"modest"});
             town.securityLevel = item.value("securityLevel", std::string{"militia"});
             town.ambientQi = item.value("ambientQi", 1.0);
+            town.layoutBiome = item.value("layoutBiome", std::string{});
             town.hasFormation = item.value("hasFormation", false);
             town.mapGX = item.value("mapGX", -1);
             town.mapGY = item.value("mapGY", -1);
@@ -983,6 +986,10 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.buildingId = buildingJson.at("buildingId").get<std::string>();
                 building.name = buildingJson.at("name").get<std::string>();
                 building.serviceType = buildingJson.at("serviceType").get<std::string>();
+                building.openHour = buildingJson.value("openHour", building.openHour);
+                building.closeHour = buildingJson.value("closeHour", building.closeHour);
+                building.exteriorKind =
+                    buildingJson.value("exteriorKind", building.exteriorKind);
                 building.npcId = buildingJson.value("npcId", std::string{});
                 building.organizationId = buildingJson.value("organizationId", std::string{});
                 building.activityIds = stringArray(buildingJson, "activityIds");
@@ -1864,12 +1871,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
 
                 const auto mapIt = explicitMaps.find(town.id);
-                bool authored = false;
+                bool generated = false;
                 if (mapIt != explicitMaps.end()) {
                     const json& mapJson = *mapIt->second;
                     town.mapWidth = std::max(6, mapJson.value("width", town.mapWidth));
                     town.mapHeight = std::max(6, mapJson.value("height", town.mapHeight));
-                    authored = true;
                     if (mapJson.contains("buildings")) {
                         for (const auto& placement : mapJson.at("buildings")) {
                             const std::string buildingId =
@@ -1934,38 +1940,31 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                         }
                     }
                 } else {
-                    // Deterministic layout: a grid of building lots on open
-                    // streets, sized to the building count.
-                    const int count = static_cast<int>(town.buildings.size());
-                    const int columns = std::clamp(
-                        static_cast<int>(std::ceil(std::sqrt(std::max(1, count)))), 2, 4);
-                    const int rows = (count + columns - 1) / columns;
-                    town.mapWidth = std::max(18, 4 + columns * 4);
-                    town.mapHeight = std::max(12, 4 + rows * 3);
-                    town.mapCells.clear();
-                    for (int y = 0; y < town.mapHeight; ++y)
-                        for (int x = 0; x < town.mapWidth; ++x)
-                            town.mapCells.push_back({x, y, "street", ""});
-                    int index = 0;
-                    for (int row = 0; row < rows; ++row) {
-                        for (int column = 0; column < columns && index < count;
-                             ++column, ++index) {
-                            auto& building = town.buildings[static_cast<std::size_t>(index)];
-                            building.gridX = 2 + column * 4;
-                            building.gridY = 2 + row * 3;
-                            building.width = 2;
-                            building.height = 2;
-                        }
-                    }
+                    std::string profile;
+                    if (!systems::TownLayoutEngine::fillerProfileFor(
+                            town, biomes, profile))
+                        throw std::runtime_error(
+                            "Town layoutBiome is unknown: " + town.layoutBiome +
+                            " (" + town.id + ")");
+                    const registry::TownTierDefinition* tierPtr = nullptr;
+                    for (const auto& candidate : townTiers_)
+                        if (candidate.id == town.tierId) tierPtr = &candidate;
+                    systems::TownLayoutContext context{towns, biomes, tierPtr, profile};
+                    const auto layoutResult =
+                        systems::TownLayoutEngine::generate(town, context);
+                    generated = !layoutResult.usedFallback;
                 }
-                // Gates on the east and west road, and a small plaza.
-                for (auto& cell : town.mapCells) {
-                    if ((cell.gridX == 0 || cell.gridX == town.mapWidth - 1) &&
-                        cell.gridY == town.mapHeight / 2)
-                        cell.kind = "gate";
-                    if (cell.gridX == town.mapWidth / 2 && cell.gridY == town.mapHeight / 2 &&
-                        cell.kind == "street")
-                        cell.kind = "plaza";
+                if (!generated) {
+                    // Gates on the east and west road, and a small plaza
+                    // (explicit maps and the engine's legacy fallback).
+                    for (auto& cell : town.mapCells) {
+                        if ((cell.gridX == 0 || cell.gridX == town.mapWidth - 1) &&
+                            cell.gridY == town.mapHeight / 2)
+                            cell.kind = "gate";
+                        if (cell.gridX == town.mapWidth / 2 && cell.gridY == town.mapHeight / 2 &&
+                            cell.kind == "street")
+                            cell.kind = "plaza";
+                    }
                 }
                 // Stamp building footprints last so placements always win.
                 for (const auto& building : town.buildings) {
@@ -1985,7 +1984,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                         }
                     }
                 }
-                // Every building needs a walkable neighbour to reach its door.
+                // Every building needs a walkable orthogonal door cell
+                // (canonical south-first approach; diagonals do not count).
                 for (auto& building : town.buildings) {
                     for (auto& door : building.doors) {
                         if (door.kind == "front") {
@@ -1993,26 +1993,13 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                             door.closeHour = building.closeHour;
                         }
                     }
-                    bool reachable = false;
-                    for (int y = building.gridY - 1; y <= building.gridY + building.height && !reachable; ++y) {
-                        for (int x = building.gridX - 1; x <= building.gridX + building.width && !reachable; ++x) {
-                            const bool edge = x == building.gridX - 1 ||
-                                x == building.gridX + building.width ||
-                                y == building.gridY - 1 || y == building.gridY + building.height;
-                            if (!edge) continue;
-                            if (x < 0 || y < 0 || x >= town.mapWidth || y >= town.mapHeight)
-                                continue;
-                            for (const auto& cell : town.mapCells)
-                                if (cell.gridX == x && cell.gridY == y &&
-                                    cell.kind != "building" && cell.kind != "water")
-                                    reachable = true;
-                        }
-                    }
-                    if (!reachable)
+                    int approachX = -1;
+                    int approachY = -1;
+                    if (!systems::TownMapEngine::doorApproach(town, building,
+                                                              approachX, approachY))
                         throw std::runtime_error("Town building has no street access: " +
                             building.id);
                 }
-                (void)authored;
             }
         }
         towns_ = std::move(towns);

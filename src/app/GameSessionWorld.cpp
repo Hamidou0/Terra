@@ -158,6 +158,18 @@ std::string GameSession::commitLocalWalkCell(int x, int y) {
     return {};
 }
 
+void GameSession::clampTownPlayerPosition(const registry::TownDefinition& town) {
+    auto& space = systems::TownMapEngine::space(state_, town.id);
+    if (!space.currentBuildingId.empty()) return;
+    if (systems::TownMapEngine::walkable(town, space.playerGridX,
+                                         space.playerGridY))
+        return;
+    const auto cell = systems::TownMapEngine::nearestWalkableCell(
+        town, space.playerGridX, space.playerGridY);
+    space.playerGridX = cell.x;
+    space.playerGridY = cell.y;
+}
+
 void GameSession::setWildsPlayerCell(int x, int y) {
     if (state_.currentLocationId.empty()) return;
     state_.wildsPlayerX = x;
@@ -177,6 +189,7 @@ void GameSession::enterTownRegion(const std::string& townId) {
     if (town != nullptr) {
         state_.worldGridX = town->mapGX;
         state_.worldGridY = town->mapGY;
+        clampTownPlayerPosition(*town);
     }
 }
 

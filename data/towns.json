@@ -31,6 +31,8 @@
                       "buildings":  [
                                         {
                                             "id":  "green_river_general",
+                                            "openHour":  7,
+                                            "closeHour":  20,
                                             "buildingId":  "general_store",
                                             "name":  "Green River General Store",
                                             "serviceType":  "general_store",
@@ -73,6 +75,8 @@
                                         },
                                         {
                                             "id":  "green_river_armory",
+                                            "openHour":  8,
+                                            "closeHour":  19,
                                             "buildingId":  "armorer",
                                             "name":  "Riverwatch Armorer",
                                             "serviceType":  "armorer",
@@ -90,6 +94,8 @@
                                         },
                                         {
                                             "id":  "green_river_forge",
+                                            "openHour":  7,
+                                            "closeHour":  19,
                                             "buildingId":  "weaponsmith",
                                             "name":  "River Forge",
                                             "serviceType":  "weaponsmith",
@@ -109,6 +115,8 @@
                                         },
                                         {
                                             "id":  "green_river_library",
+                                            "openHour":  8,
+                                            "closeHour":  18,
                                             "buildingId":  "library",
                                             "name":  "Village Archive",
                                             "serviceType":  "library",
@@ -125,6 +133,8 @@
                                         },
                                         {
                                             "id":  "green_river_tavern",
+                                            "openHour":  10,
+                                            "closeHour":  24,
                                             "buildingId":  "tavern",
                                             "name":  "The Willow Cup",
                                             "serviceType":  "tavern",
@@ -143,6 +153,8 @@
                                         },
                                         {
                                             "id":  "green_river_arena",
+                                            "openHour":  6,
+                                            "closeHour":  22,
                                             "buildingId":  "training_arena",
                                             "name":  "Green River Martial Hall",
                                             "serviceType":  "training_arena",
@@ -156,6 +168,8 @@
                                         },
                                         {
                                             "id":  "green_river_farm",
+                                            "openHour":  5,
+                                            "closeHour":  19,
                                             "buildingId":  "farm_plot",
                                             "name":  "Willow Field",
                                             "serviceType":  "farm",
@@ -170,6 +184,8 @@
                                         },
                                         {
                                             "id":  "green_river_town_hall",
+                                            "openHour":  8,
+                                            "closeHour":  18,
                                             "buildingId":  "town_hall",
                                             "name":  "Green River Town Hall",
                                             "serviceType":  "town_hall",
@@ -178,6 +194,8 @@
                                         },
                                         {
                                             "id":  "green_river_clinic",
+                                            "openHour":  7,
+                                            "closeHour":  21,
                                             "buildingId":  "clinic",
                                             "name":  "Green River Clinic",
                                             "serviceType":  "clinic",
@@ -186,30 +204,40 @@
                                         },
                                         {
                                             "id":  "riverside_home",
+                                            "openHour":  0,
+                                            "closeHour":  24,
                                             "buildingId":  "residence",
                                             "name":  "Riverside Home",
                                             "serviceType":  "residence"
                                         },
                                         {
                                             "id":  "riverside_home_2",
+                                            "openHour":  0,
+                                            "closeHour":  24,
                                             "buildingId":  "residence",
                                             "name":  "Riverside Cottage",
                                             "serviceType":  "residence"
                                         },
                                         {
                                             "id":  "riverside_home_3",
+                                            "openHour":  0,
+                                            "closeHour":  24,
                                             "buildingId":  "residence",
                                             "name":  "Miller\u0027s House",
                                             "serviceType":  "residence"
                                         },
                                         {
                                             "id":  "riverside_home_4",
+                                            "openHour":  0,
+                                            "closeHour":  24,
                                             "buildingId":  "residence",
                                             "name":  "Ferryman\u0027s House",
                                             "serviceType":  "residence"
                                         },
                                         {
                                             "id":  "green_river_clan_hall",
+                                            "openHour":  7,
+                                            "closeHour":  21,
                                             "buildingId":  "organization_hall",
                                             "name":  "Green River Clan Hall",
                                             "serviceType":  "organization_hall",
@@ -217,6 +245,8 @@
                                         },
                                         {
                                             "id":  "azure_cloud_shrine",
+                                            "openHour":  6,
+                                            "closeHour":  22,
                                             "buildingId":  "organization_hall",
                                             "name":  "Azure Cloud Sect Shrine",
                                             "serviceType":  "organization_hall",

@@ -7,6 +7,7 @@
 #include "systems/NpcSimulationEngine.h"
 #include "systems/NpcSocialEngine.h"
 #include "systems/OrganizationSystem.h"
+#include "systems/PlaceLayout.h"
 #include "systems/SocietyEngine.h"
 #include "systems/SaveManager.h"
 
@@ -46,9 +47,10 @@ void GameSession::updateNpcLocations() {
             // Some townsfolk wander into the local wilds instead of a venue.
             // Their location is real simulated state: the same marker drives
             // the visitor markers drawn on local maps.
-            const std::size_t roll = std::hash<std::string>{}(npc.persistentId +
-                ":wander:" + std::to_string(state_.world.day) + ":" +
-                std::to_string(hour));
+            const std::size_t roll = static_cast<std::size_t>(
+                systems::stableSeed(npc.persistentId + ":wander:" +
+                                     std::to_string(state_.world.day) + ":" +
+                                     std::to_string(hour)));
             if (roll % 100u < 18u) {
                 const auto& region = worldRegion();
                 const int span = 3;

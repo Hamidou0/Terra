@@ -96,22 +96,113 @@ const registry::TownBuildingDefinition* TownMapEngine::building(
     return nullptr;
 }
 
+std::vector<GridPoint> TownMapEngine::buildingDoorCells(
+    const registry::TownBuildingDefinition& building) {
+    std::vector<GridPoint> cells;
+    const auto add = [&cells](int x, int y) {
+        const GridPoint point{x, y};
+        if (std::find(cells.begin(), cells.end(), point) == cells.end())
+            cells.push_back(point);
+    };
+    const int gx = building.gridX;
+    const int gy = building.gridY;
+    const int gw = std::max(1, building.width);
+    const int gh = std::max(1, building.height);
+    const int midX = gx + gw / 2;
+    const int midY = gy + gh / 2;
+    // South face first, midpoint outward (painted door is the south midpoint).
+    // Outward steps stay within the footprint's x-range so corner (diagonal)
+    // cells are never emitted.
+    for (int d = 0; d < gw; ++d) {
+        if (midX - d >= gx) add(midX - d, gy + gh);
+        if (d > 0 && midX + d < gx + gw) add(midX + d, gy + gh);
+    }
+    add(gx + gw, midY); // east midpoint
+    add(gx - 1, midY);  // west midpoint
+    for (int d = 0; d < gw; ++d) {
+        if (midX - d >= gx) add(midX - d, gy - 1);
+        if (d > 0 && midX + d < gx + gw) add(midX + d, gy - 1);
+    }
+    // Remaining orthogonal perimeter cells (never diagonal corners).
+    for (int x = gx; x < gx + gw; ++x) {
+        add(x, gy - 1);
+        add(x, gy + gh);
+    }
+    for (int y = gy; y < gy + gh; ++y) {
+        add(gx - 1, y);
+        add(gx + gw, y);
+    }
+    return cells;
+}
+
+bool TownMapEngine::isDoorCell(const registry::TownBuildingDefinition& building,
+                               int x, int y) {
+    const std::vector<GridPoint> cells = buildingDoorCells(building);
+    return std::find(cells.begin(), cells.end(), GridPoint{x, y}) != cells.end();
+}
+
 bool TownMapEngine::doorApproach(const registry::TownDefinition& town,
                                  const registry::TownBuildingDefinition& building,
                                  int& x, int& y) {
-    for (int gy = building.gridY - 1; gy <= building.gridY + building.height; ++gy) {
-        for (int gx = building.gridX - 1; gx <= building.gridX + building.width; ++gx) {
-            const bool edge = gx == building.gridX - 1 ||
-                gx == building.gridX + building.width ||
-                gy == building.gridY - 1 || gy == building.gridY + building.height;
-            if (!edge) continue;
-            if (!walkable(town, gx, gy)) continue;
-            x = gx;
-            y = gy;
-            return true;
-        }
+    for (const auto& cell : buildingDoorCells(building)) {
+        if (!walkable(town, cell.x, cell.y)) continue;
+        x = cell.x;
+        y = cell.y;
+        return true;
     }
     return false;
+}
+
+GridPoint TownMapEngine::townSpawnCell(const registry::TownDefinition& town) {
+    // Prefer a street/gate cell orthogonally adjacent to the plaza, south
+    // side first (scan plaza perimeter neighbors in canonical side order).
+    std::vector<GridPoint> plazaCells;
+    for (const auto& cell : town.mapCells)
+        if (cell.kind == "plaza") plazaCells.push_back({cell.gridX, cell.gridY});
+    if (!plazaCells.empty()) {
+        int minX = town.mapWidth, maxX = -1, minY = town.mapHeight, maxY = -1;
+        for (const auto& cell : plazaCells) {
+            minX = std::min(minX, cell.x);
+            maxX = std::max(maxX, cell.x);
+            minY = std::min(minY, cell.y);
+            maxY = std::max(maxY, cell.y);
+        }
+        const auto streetAt = [&town](int x, int y) {
+            const auto* cell = cellAt(town, x, y);
+            return cell != nullptr &&
+                (cell->kind == "street" || cell->kind == "gate");
+        };
+        for (int x = minX; x <= maxX; ++x)
+            if (streetAt(x, maxY + 1)) return {x, maxY + 1};
+        for (int y = minY; y <= maxY; ++y) {
+            if (streetAt(minX - 1, y)) return {minX - 1, y};
+            if (streetAt(maxX + 1, y)) return {maxX + 1, y};
+        }
+        for (int x = minX; x <= maxX; ++x)
+            if (streetAt(x, minY - 1)) return {x, minY - 1};
+        return plazaCells.front();
+    }
+    for (const auto& cell : town.mapCells)
+        if (walkable(town, cell.gridX, cell.gridY))
+            return {cell.gridX, cell.gridY};
+    return {0, 0};
+}
+
+GridPoint TownMapEngine::nearestWalkableCell(const registry::TownDefinition& town,
+                                             int x, int y) {
+    if (walkable(town, x, y)) return {x, y};
+    const int cx = std::clamp(x, 0, std::max(0, town.mapWidth - 1));
+    const int cy = std::clamp(y, 0, std::max(0, town.mapHeight - 1));
+    const int maxRadius = std::max(town.mapWidth, town.mapHeight);
+    for (int radius = 1; radius <= maxRadius; ++radius) {
+        for (int dy = -radius; dy <= radius; ++dy) {
+            for (int dx = -radius; dx <= radius; ++dx) {
+                if (std::max(std::abs(dx), std::abs(dy)) != radius) continue;
+                if (walkable(town, cx + dx, cy + dy)) return {cx + dx, cy + dy};
+            }
+        }
+    }
+    return townSpawnCell(town);
 }
 
 const registry::TownInteriorDefinition* TownMapEngine::interior(

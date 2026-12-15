@@ -100,6 +100,12 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     state_.character.cultivation.qiRecoveryPerDay =
         cultivation_.calculateQiRecoveryPerDay(state_.character);
     ensureTownContent();
+    if (const auto* town = townEngine_.town(state_.currentTownId); town != nullptr) {
+        auto& space = systems::TownMapEngine::space(state_, town->id);
+        const auto spawn = systems::TownMapEngine::townSpawnCell(*town);
+        space.playerGridX = spawn.x;
+        space.playerGridY = spawn.y;
+    }
     updateNpcLocations();
     needsEngine_.refreshCondition(state_.character);
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
@@ -5614,18 +5620,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already inside " + building->name + ".";
                 return result;
             }
-            bool adjacent = false;
-            for (int y = building->gridY - 1;
-                 y <= building->gridY + building->height && !adjacent; ++y) {
-                for (int x = building->gridX - 1;
-                     x <= building->gridX + building->width && !adjacent; ++x) {
-                    const bool edge = x == building->gridX - 1 ||
-                        x == building->gridX + building->width ||
-                        y == building->gridY - 1 || y == building->gridY + building->height;
-                    if (edge && x == space.playerGridX && y == space.playerGridY)
-                        adjacent = true;
-                }
-            }
+            const bool adjacent = systems::TownMapEngine::isDoorCell(
+                *building, space.playerGridX, space.playerGridY);
             if (!adjacent) {
                 if (state_.activity.active) {
                     if (state_.activity.kind == core::ActivityKind::Sleep) {
@@ -9537,6 +9533,10 @@ bool GameSession::load(std::string& message) {
     refreshPools(state_.character);
     for (auto& npc : state_.world.npcs) refreshPools(npc.character);
     ensureTownContent();
+    for (const auto& town : data_.towns()) {
+        if (!state_.townSpace.contains(town.id)) continue;
+        clampTownPlayerPosition(town);
+    }
     updateNpcLocations();
     townWalk_.cancel();
     townWalkNotice_.clear();

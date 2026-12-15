@@ -27,7 +27,7 @@ class TownMapPanel {
 public:
     void draw(app::GameSession& session, const registry::TownDefinition& town,
               float width, float height, std::string& selectedBuildingId,
-              const Assets* assets = nullptr);
+              std::string& openNpcId, const Assets* assets = nullptr);
 
 private:
     struct GroundCellCache {
@@ -120,6 +120,7 @@ private:
     std::vector<NpcMarker> npcMarkersScratch_;
     std::vector<DrawItem> drawItemsScratch_;
     std::unordered_map<long long, int> occupancyScratch_;
+    std::unordered_map<std::string, systems::GridPoint> npcSlotCells_;
 };
 
 } // namespace terra::ui

@@ -498,7 +498,7 @@ struct TownInteriorDefinition {
 struct TownMapCellDefinition {
     int gridX{0};
     int gridY{0};
-    // street, building, gate, garden, water, plaza
+    // street, building, gate, garden, dirt, water, plaza
     std::string kind{"street"};
     std::string buildingId;
 };
@@ -636,6 +636,9 @@ struct TownDefinition {
     std::string wealthLevel{"modest"};
     std::string securityLevel{"militia"};
     double ambientQi{1.0};
+    // Optional biome id steering generated-layout filler (arid families fill
+    // with dirt instead of garden). Empty = verdant default.
+    std::string layoutBiome;
     std::vector<std::string> jobBoardActivityIds;
     std::unordered_map<std::string, int> travelHours;
     // Teleport formation pad present (Phase I): paid/member/token travel.

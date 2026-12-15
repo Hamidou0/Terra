@@ -1,6 +1,10 @@
 #include "TownMapPanel.h"
 
+#include "NpcMarkerHit.h"
 #include "components/Panel.h"
+#include "systems/PlaceLayout.h"
+#include "systems/PlacePopulation.h"
+#include "systems/TownLayoutEngine.h"
 #include "theme/Assets.h"
 #include "theme/Tokens.h"
 #include "visuals/Visuals.h"
@@ -30,6 +34,7 @@ const ImVec4 kGarden{0.165f, 0.300f, 0.185f, 1.0f};
 const ImVec4 kWater{0.135f, 0.235f, 0.375f, 1.0f};
 const ImVec4 kGate{0.355f, 0.292f, 0.205f, 1.0f};
 const ImVec4 kBuilding{0.335f, 0.228f, 0.198f, 1.0f};
+const ImVec4 kDirt{0.300f, 0.250f, 0.200f, 1.0f};
 const ImVec4 kOutline{0.095f, 0.098f, 0.108f, 1.0f};
 const ImVec4 kNamedNpc{0.650f, 0.780f, 0.920f, 1.0f};
 const ImVec4 kResidentNpc{0.480f, 0.580f, 0.680f, 1.0f};
@@ -184,6 +189,7 @@ void TownMapPanel::ensureCache(const registry::TownDefinition& town,
             textureName = pick < 0.34f ? "ground_grass"
                 : pick < 0.67f ? "ground_grass_b" : "ground_grass_c";
         else if (cell.kind == "water") textureName = "ground_water";
+        else if (cell.kind == "dirt") textureName = "ground_dirt";
         else if (cell.kind == "building") textureName = "ground_dirt";
         else textureName = pick > 0.5f ? "ground_street_b" : "ground_street";
 
@@ -264,7 +270,8 @@ std::pair<int, int> TownMapPanel::doorApproachFor(std::size_t buildingIndex) con
 
 void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinition& town,
                         float width, float height, std::string& selectedBuildingId,
-                        const Assets* assets) {
+                        std::string& openNpcId, const Assets* assets) {
+    openNpcId.clear();
     if (!beginPanel("world-town-map", "Town Map", ImVec2(width, height), false)) {
         endPanel();
         return;
@@ -548,6 +555,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         ImVec4 color = kStreet;
         if (cell.kind == "plaza") color = kPlaza;
         else if (cell.kind == "garden") color = kGarden;
+        else if (cell.kind == "dirt") color = kDirt;
         else if (cell.kind == "water") color = kWater;
         else if (cell.kind == "gate") color = kGate;
         else if (cell.kind == "building") {
@@ -637,26 +645,64 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         }
     }
 
-    // NPC markers share the old door-approach placement and fan out when
-    // several people stand at one door.
+    // NPC stand cells come from PlacePopulation anchors (building doors,
+    // plaza seats, gate posts); markers fan out when several people share a
+    // door cell.
     occupancyScratch_.clear();
     npcMarkersScratch_.clear();
     auto& npcMarkers = npcMarkersScratch_;
     const auto& walkableCells = walkableCellsCache_;
+    std::unordered_map<std::string, const core::Npc*> npcById;
+    {
+        npcSlotCells_.clear();
+        systems::LayoutGrid layoutGrid(town.mapWidth, town.mapHeight);
+        for (const auto& cell : town.mapCells) {
+            std::uint16_t mask = systems::layoutFlag(systems::LayoutFlag::Road);
+            if (cell.kind == "building")
+                mask = systems::layoutFlag(systems::LayoutFlag::Building);
+            else if (cell.kind == "water")
+                mask = systems::layoutFlag(systems::LayoutFlag::Water);
+            else if (cell.kind == "plaza")
+                mask = systems::layoutFlag(systems::LayoutFlag::Plaza);
+            else if (cell.kind == "gate")
+                mask = systems::layoutFlag(systems::LayoutFlag::Gate) |
+                    systems::layoutFlag(systems::LayoutFlag::Road);
+            else if (cell.kind == "garden")
+                mask = systems::layoutFlag(systems::LayoutFlag::Garden);
+            else if (cell.kind == "dirt")
+                mask = systems::layoutFlag(systems::LayoutFlag::Dirt);
+            layoutGrid.addFlags(cell.gridX, cell.gridY, mask);
+        }
+        std::vector<std::string> npcIds;
+        for (const auto& npc : state.world.npcs) {
+            if (!npc.alive || npc.settlementId != town.id) continue;
+            npcIds.push_back(npc.persistentId);
+            npcById.emplace(npc.persistentId, &npc);
+        }
+        const auto anchors = systems::TownLayoutEngine::buildNpcAnchors(town);
+        const auto slots = systems::bindNpcSlots(
+            layoutGrid, anchors, npcIds, town.id,
+            {space.playerGridX, space.playerGridY},
+            [&npcById, &town](const std::string& npcId) {
+                const auto found = npcById.find(npcId);
+                if (found == npcById.end()) return std::string{};
+                if (findBuilding(town, found->second->currentLocationId) != nullptr)
+                    return "door:" + found->second->currentLocationId;
+                if (findBuilding(town, found->second->homeId) != nullptr)
+                    return "door:" + found->second->homeId;
+                return std::string{};
+            });
+        for (const auto& slot : slots)
+            npcSlotCells_[slot.npcId] = slot.cell;
+    }
     for (const auto& npc : state.world.npcs) {
         if (!npc.alive || npc.settlementId != town.id) continue;
         int markerX = -1;
         int markerY = -1;
-        const registry::TownBuildingDefinition* spot =
-            findBuilding(town, npc.currentLocationId);
-        // Current locations can be outdoor ids that are not town buildings;
-        // fall back to the home door rather than piling everyone on the plaza.
-        if (spot == nullptr) spot = findBuilding(town, npc.homeId);
-        if (spot != nullptr) {
-            const auto [doorX, doorY] = doorApproachFor(
-                static_cast<std::size_t>(spot - town.buildings.data()));
-            markerX = doorX;
-            markerY = doorY;
+        if (const auto slotIt = npcSlotCells_.find(npc.persistentId);
+            slotIt != npcSlotCells_.end()) {
+            markerX = slotIt->second.x;
+            markerY = slotIt->second.y;
         }
         if (markerX < 0) {
             // Unknown location: spread across the streets by identity rather
@@ -789,7 +835,9 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         : std::max(2.8f, projection.tileWidth * zoom_ * 0.10f);
 
     const core::Npc* hoveredNpc = nullptr;
-    float hoveredNpcDistance = 1.0e9f;
+    std::vector<NpcHitCandidate> npcHitCandidates;
+    npcHitCandidates.reserve(npcMarkers.size());
+    int hitOrder = 0;
     const ImVec2 mousePosition = ImGui::GetIO().MousePos;
     const float clock = static_cast<float>(ImGui::GetTime());
 
@@ -1021,12 +1069,10 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                 named ? tokens::toU32(kNamedNpc) : tokens::toU32(kResidentNpc),
                 tokens::toU32(tokens::Gold700), IM_COL32(226, 200, 170, 255),
                 facing, bob, tokens::toU32(kOutline));
-            const float hoverDistance = std::hypot(mousePosition.x - x,
-                mousePosition.y - (y - figureHeight * 0.5f));
-            if (hoverDistance < figureHeight * 0.6f && hoverDistance < hoveredNpcDistance) {
-                hoveredNpcDistance = hoverDistance;
-                hoveredNpc = item.npc;
-            }
+            npcHitCandidates.push_back(
+                {ImVec2(x, y - figureHeight * 0.5f),
+                 std::max(12.0f, figureHeight * 0.6f),
+                 item.npc->persistentId, hitOrder++});
             if (zoom_ >= 0.8f && named) {
                 drawList->AddText(ImVec2(x + radius + 3.0f, y - 7.0f),
                     tokens::toU32(tokens::withAlpha(tokens::Paper100, 0.9f)),
@@ -1049,6 +1095,23 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             visuals::figure(drawList, toIm(screen), figureHeight,
                 tokens::toU32(tokens::Gold500), tokens::toU32(tokens::Paper100),
                 IM_COL32(232, 206, 176, 255), facing, bob, tokens::toU32(kOutline));
+        }
+    }
+
+    // NPC hit-test (screen space, generous circles): hover highlight and
+    // hand cursor; the click handler below consumes NPC clicks.
+    if (hovered) {
+        const int hitIndex = pickNpcMarker(npcHitCandidates, mousePosition);
+        if (hitIndex >= 0) {
+            const auto& candidate =
+                npcHitCandidates[static_cast<std::size_t>(hitIndex)];
+            for (const auto& npc : state.world.npcs)
+                if (npc.persistentId == candidate.npcId) hoveredNpc = &npc;
+            if (hoveredNpc != nullptr) {
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                drawList->AddCircle(candidate.center, candidate.radius + 3.0f,
+                    tokens::toU32(tokens::Gold500), 0, 1.8f);
+            }
         }
     }
 
@@ -1092,7 +1155,8 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
                     if (candidate.id == hoveredNpc->currentLocationId)
                         place = candidate.name;
             }
-            ImGui::SetTooltip("%s\n%s\n%s", hoveredNpc->character.name.c_str(),
+            ImGui::SetTooltip("%s\n%s\n%s\nClick to talk",
+                hoveredNpc->character.name.c_str(),
                 hoveredNpc->occupation.c_str(), place.c_str());
         } else if (hoverBuilding != nullptr) {
             ImGui::SetTooltip("%s\n%s | hours %d-%d", hoverBuilding->name.c_str(),
@@ -1123,10 +1187,13 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         }
     }
 
-    // Clicking a building selects it; clicking open ground starts/reroutes a
+    // Clicking an NPC opens their conversation (consuming the click);
+    // clicking a building selects it; clicking open ground starts/reroutes a
     // real-time walk.
     if (clicked) {
-        if (hoverBuilding != nullptr) {
+        if (hoveredNpc != nullptr) {
+            openNpcId = hoveredNpc->persistentId;
+        } else if (hoverBuilding != nullptr) {
             selectedBuildingId = hoverBuilding->id;
         } else if (groundX >= 0) {
             if (!isWalkableForUi(town, groundX, groundY)) {
@@ -1200,7 +1267,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
     ImGui::EndChild();
 
     ImGui::TextDisabled("Wheel: zoom  |  Right-drag: pan  |  WASD/arrows: walk  |  Esc: stop");
-    ImGui::TextDisabled("Gold: you  |  Blue: named townsfolk  |  Grey: residents  |  %s view",
+    ImGui::TextDisabled("Gold: you  |  Blue: named townsfolk  |  Grey: residents  |  Click a person to talk  |  %s view",
         view_ == TownViewMode::Flat ? "flat" : "isometric");
     ImGui::Separator();
     if (const auto* selected = findBuilding(town, selectedBuildingId)) {
