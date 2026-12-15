@@ -734,6 +734,12 @@ void migrateV44ToV45(json& root) {
     }
 }
 
+void migrateV46ToV47(json& root) {
+    // Version 47 adds background-populace and wild-beast kill tombstones.
+    if (!root.contains("backgroundNpcDead")) root["backgroundNpcDead"] = json::object();
+    if (!root.contains("wildBeastKills")) root["wildBeastKills"] = json::object();
+}
+
 void migrateV45ToV46(json& root) {
     // Version 46 adds the authored-wilds committed walk cell.
     if (!root.contains("wildsPlayerX")) root["wildsPlayerX"] = -1;
@@ -790,6 +796,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 43: migrateV43ToV44(root); break;
             case 44: migrateV44ToV45(root); break;
             case 45: migrateV45ToV46(root); break;
+            case 46: migrateV46ToV47(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -2191,6 +2198,24 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"wildsPlayerX", state.wildsPlayerX},
             {"wildsPlayerY", state.wildsPlayerY},
             {"wildsPlayerLocationId", state.wildsPlayerLocationId},
+            {"backgroundNpcDead", [&state] {
+                 json out = json::object();
+                 for (const auto& [key, inner] : state.backgroundNpcDead) {
+                     json innerJson = json::object();
+                     for (const auto& [id, day] : inner) innerJson[id] = day;
+                     out[key] = innerJson;
+                 }
+                 return out;
+             }()},
+            {"wildBeastKills", [&state] {
+                 json out = json::object();
+                 for (const auto& [key, inner] : state.wildBeastKills) {
+                     json innerJson = json::object();
+                     for (const auto& [id, day] : inner) innerJson[id] = day;
+                     out[key] = innerJson;
+                 }
+                 return out;
+             }()},
             {"discoveryLastDay", state.discoveryLastDay},
             {"nodeHarvests", state.nodeHarvests},
             {"hiveLevels", state.hiveLevels},
@@ -2659,6 +2684,18 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         loaded.wildsPlayerY = root.value("wildsPlayerY", -1);
         loaded.wildsPlayerLocationId =
             root.value("wildsPlayerLocationId", std::string{});
+        const auto loadTombstones = [&root](const char* key) {
+            std::unordered_map<std::string,
+                               std::unordered_map<std::string, long long>> out;
+            if (root.contains(key) && root.at(key).is_object())
+                for (const auto& [outer, innerJson] : root.at(key).items())
+                    if (innerJson.is_object())
+                        out[outer] = innerJson.get<
+                            std::unordered_map<std::string, long long>>();
+            return out;
+        };
+        loaded.backgroundNpcDead = loadTombstones("backgroundNpcDead");
+        loaded.wildBeastKills = loadTombstones("wildBeastKills");
         if (root.contains("discoveryLastDay"))
             loaded.discoveryLastDay = root.at("discoveryLastDay")
                 .get<std::unordered_map<std::string, long long>>();

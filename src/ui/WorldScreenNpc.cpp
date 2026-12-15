@@ -357,5 +357,143 @@ void WorldScreen::drawGiftPicker(app::GameSession& session) {
     endModal();
 }
 
+void WorldScreen::drawBackgroundNpcDetail(app::GameSession& session) {
+    if (!backgroundDetailOpen_) return;
+    const auto bg = session.findBackgroundNpc(selectedActorId_);
+    bool alive = false;
+    if (bg.has_value())
+        for (const auto& entry : session.backgroundNpcs(bg->townId))
+            if (entry.id == bg->id) alive = true;
+    if (!bg.has_value() || !alive) {
+        backgroundDetailOpen_ = false;
+        return;
+    }
+    const auto* town = session.towns().town(bg->townId);
+    const int hour = session.towns().currentHour(session.state());
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const ImVec2 modalSize(std::min(640.0f, viewport->WorkSize.x - 48.0f),
+        std::min(480.0f, viewport->WorkSize.y - 72.0f));
+    if (!beginModal("Conversation##bg-detail", backgroundDetailOpen_, modalSize))
+        return;
+    ImGui::TextColored(tokens::Gold500, "%s", bg->name.c_str());
+    {
+        const float closeWidth = ImGui::CalcTextSize("Close").x +
+            ImGui::GetStyle().FramePadding.x * 2.0f;
+        const float rightX = ImGui::GetWindowWidth() - closeWidth -
+            ImGui::GetStyle().WindowPadding.x;
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX(), rightX));
+        if (ImGui::Button("Close##bg-close-top")) backgroundDetailOpen_ = false;
+    }
+    std::string organizationName;
+    if (!bg->organizationId.empty())
+        for (const auto& org : session.data().organizations())
+            if (org.id == bg->organizationId) organizationName = org.name;
+    ImGui::TextDisabled("%s | %s%s", bg->occupation.c_str(),
+        organizationName.empty() ? "" : (organizationName + " | ").c_str(),
+        [&]() {
+            if (town == nullptr) return std::string{"in town"};
+            const std::string loc = systems::PopulaceEngine::locationAt(*bg, hour, *town);
+            for (const auto& building : town->buildings)
+                if (building.id == loc) return "at " + building.name;
+            return systems::PopulaceEngine::anchorKindAt(*bg, hour) == "gate"
+                ? std::string{"at the gate"}
+                : std::string{"in the square"};
+        }().c_str());
+    if (!organizationName.empty())
+        ImGui::TextDisabled("Organization: %s", organizationName.c_str());
+    ImGui::Separator();
+    if (!bg->flavorLine.empty()) ImGui::TextWrapped("%s", bg->flavorLine.c_str());
+    if (ImGui::SmallButton("Greet##bg-topic")) bgTopicIndex_ = 0;
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Ask about this place##bg-topic")) bgTopicIndex_ = 1;
+    if (!organizationName.empty()) {
+        ImGui::SameLine();
+        if (ImGui::SmallButton(("Ask about " + organizationName + "##bg-topic").c_str()))
+            bgTopicIndex_ = 2;
+    }
+    if (!bg->dialogueLines.empty())
+        ImGui::TextWrapped("%s", bg->dialogueLines[
+            static_cast<std::size_t>(bgTopicIndex_) % bg->dialogueLines.size()].c_str());
+    ImGui::Separator();
+    if (!bgConfirmAttack_) {
+        if (ImGui::Button("Attack...")) bgConfirmAttack_ = true;
+    } else {
+        ImGui::TextColored(tokens::Warning, "Attack %s? They will fight back.",
+            bg->name.c_str());
+        if (ImGui::Button("Attack for real")) {
+            core::Command command;
+            command.type = core::CommandType::AttackNpc;
+            command.targetId = bg->id;
+            session.setStatus(session.execute(command).message);
+            backgroundDetailOpen_ = false;
+            bgConfirmAttack_ = false;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel##bg-attack")) bgConfirmAttack_ = false;
+    }
+    ImGui::Separator();
+    if (ImGui::Button("Close", ImVec2(140.0f, 0.0f))) backgroundDetailOpen_ = false;
+    endModal();
+}
+
+void WorldScreen::drawBeastDetail(app::GameSession& session) {
+    if (!beastDetailOpen_) return;
+    const auto beast = session.findWildBeast(selectedActorId_);
+    bool alive = false;
+    if (beast.has_value())
+        for (const auto& entry : session.wildBeastsAt(beast->placeId))
+            if (entry.actorId == beast->actorId) alive = true;
+    if (!beast.has_value() || !alive) {
+        beastDetailOpen_ = false;
+        return;
+    }
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const ImVec2 modalSize(std::min(560.0f, viewport->WorkSize.x - 48.0f),
+        std::min(420.0f, viewport->WorkSize.y - 72.0f));
+    if (!beginModal("Beast##beast-detail", beastDetailOpen_, modalSize)) return;
+    ImGui::TextColored(tokens::Gold500, "%s", beast->name.c_str());
+    {
+        const float closeWidth = ImGui::CalcTextSize("Close").x +
+            ImGui::GetStyle().FramePadding.x * 2.0f;
+        const float rightX = ImGui::GetWindowWidth() - closeWidth -
+            ImGui::GetStyle().WindowPadding.x;
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX(), rightX));
+        if (ImGui::Button("Close##beast-close-top")) beastDetailOpen_ = false;
+    }
+    const std::string kindLabel =
+        beast->kind == "prey" ? "Prey" :
+        beast->kind == "spirit_beast" ? "Spirit Beast" : "Beast";
+    ImGui::TextDisabled("%s | Tier %d", kindLabel.c_str(), beast->tier);
+    if (!beast->description.empty()) ImGui::TextWrapped("%s", beast->description.c_str());
+    int packCount = 0;
+    for (const auto& entry : session.wildBeastsAt(beast->placeId))
+        if (entry.packId == beast->packId) ++packCount;
+    if (packCount > 1)
+        ImGui::TextDisabled("One of a pack of %d.", packCount);
+    if (beast->fleeChance >= 0.4f)
+        ImGui::TextDisabled("Skittish - it may bolt before a fight starts.");
+    else if (beast->aggression >= 0.7f)
+        ImGui::TextDisabled("It looks ready to charge.");
+    ImGui::Separator();
+    if (!beastConfirmAttack_) {
+        if (ImGui::Button("Attack")) beastConfirmAttack_ = true;
+    } else {
+        ImGui::TextColored(tokens::Warning, "Attack the %s?", beast->name.c_str());
+        if (ImGui::Button("Attack for real##beast")) {
+            core::Command command;
+            command.type = core::CommandType::AttackNpc;
+            command.targetId = beast->actorId;
+            session.setStatus(session.execute(command).message);
+            beastDetailOpen_ = false;
+            beastConfirmAttack_ = false;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel##beast-attack")) beastConfirmAttack_ = false;
+    }
+    ImGui::Separator();
+    if (ImGui::Button("Leave", ImVec2(140.0f, 0.0f))) beastDetailOpen_ = false;
+    endModal();
+}
+
 
 } // namespace terra::ui

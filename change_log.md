@@ -1,7 +1,17 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (place layout engine: generated towns, NPC anchors, click-to-talk; branch isometric-v3)_
-_BRANCH: `isometric-v3` - Save schema: **v46** (unchanged) - Tests: **10,159 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-15 (flat tiles, wider town spacing, faster walking, background populace, wild beasts; branch isometric-v3)_
+_BRANCH: `isometric-v3` - Save schema: **v47** - Tests: **14,833 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Town polish: flat tiles, spacing, speed, background populace, wild beasts
+
+- **Flat ground tiles**: `tools/standardize_sprites.py` now paints ground diamonds procedurally (solid tinted base + seeded speckle + tiny non-directional motifs — grass blades, ripples, pebbles, plank seams, crystal sparkles; no rims/side faces) instead of squeezing pack slices. All 200 ground-class textures (town grounds, 24 terrain kinds, 38 biomes) regenerated flat at 64×32 with the same palettes/tints and manifest flags. Also fixed the stag sprite crop (was two 32px frames; now one) and added badger + tinted spirit-beast critter sprites (ironhide boar, stormwolf, spirit stag, crag badger).
+- **Spacing**: generated towns now keep **two empty cells** between footprints (Chebyshev gap ≥3) as the default attempt tier — no per-building relax-to-touching; attempts walk the size ladder first (villages up to 34×24, cities 40×28) and only then relax to one empty cell, then the legacy fallback. Border margin 3 at gap 3, majors ring widened to [3..10].
+- **Speed**: `townSpace.minutesPerCell` is now a double, set to **0.5** in balance.json (max walk multiplier 2.5) — town walking is ~2× faster (0.5 s/cell at base) and ETA labels use the double value.
+- **More houses**: +4 residences per town (Green River 8, Cloudstep 7, Stonebridge 7, Azure 9), all placed by the layout engine.
+- **Background populace** (`data/populace.json` + `systems::PopulaceEngine`): deterministic lightweight townsfolk per town (tier counts + per-town overrides, xianxia name pools, 8 roles with workplaces/hours/org policies/dialogue). They are **not** full NPCs — no Character at rest, no tick AI — but they stand on shared `PlacePopulation` anchors (cached per town/hour/player cell in `TownMapPanel`), appear in People/interior lists, talk through a canned-topic modal (`drawBackgroundNpcDetail`), and are **attackable** through the existing pending-battle flow (`background_npc` kind): materialized deterministically, win = loot pile or wealth purse + 12 notoriety + org-member favor penalty + kill tombstone, lose = injury/gold loss.
+- **Wild beasts** (`systems::WildlifeEngine`): authored wilds and generated wilderness (non-cave) spawn deterministic real actors — packs of boar/wolf/stag/deer/badger plus tinted spirit variants — on reachable cells away from entrances. New species `badger` and `crag_badger` added across animals/enemies/loot tables; animals gained optional `sprite`/`tint`/`description` fields. Beasts render in place of the old decorative critters, are hoverable/clickable (inspector "Wildlife" lists too), inspectable in a modal, and attackable (`wild_beast` pending battle): win = profile loot + fame/bounty + kill tombstone, lose = injury. Track-only species still hunt via LookForTarget.
+- **Save v47**: `backgroundNpcDead` and `wildBeastKills` tombstone maps (migration defaults empty; respawn windows 7d/3d enforced at lookup). Actor ids are prefixed (`bg:`, `beast:`, real NPC ids) and `WorldScreen::openActor` dispatches to the right modal.
 
 ## Place layout engine — generated towns with roads, zones, and NPC anchors
 

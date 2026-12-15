@@ -252,7 +252,40 @@
                                             "serviceType":  "organization_hall",
                                             "organizationId":  "azure_cloud_sect"
                                         }
-                                    ],
+                                    ,
+                                  {
+                                      "id":  "riverside_home_5",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Willow Row Cottage",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "riverside_home_6",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Mill Lane House",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "riverside_home_7",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Ferry Cottage",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "riverside_home_8",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Orchard House",
+                                      "serviceType":  "residence"
+                                  }
+                              ],
                       "npcs":  [
                                    {
                                        "id":  "green_river_merchant",
@@ -683,7 +716,40 @@
                                             "serviceType":  "organization_hall",
                                             "organizationId":  "ember_forge_guild"
                                         }
-                                    ],
+                                    ,
+                                  {
+                                      "id":  "cliffside_home_4",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Terrace House",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "cliffside_home_5",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Slipway Cottage",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "cliffside_home_6",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Lantern House",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "cliffside_home_7",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Stepstone Home",
+                                      "serviceType":  "residence"
+                                  }
+                              ],
                       "npcs":  [
                                    {
                                        "id":  "cloudstep_merchant",
@@ -1215,7 +1281,40 @@
                                             "name":  "Servants\u0027 Annex",
                                             "serviceType":  "residence"
                                         }
-                                    ],
+                                    ,
+                                  {
+                                      "id":  "azure_cultivator_home_4",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Starwatch Residence",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "azure_cultivator_home_5",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Moonwell Residence",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "azure_servant_home_3",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Servants' Wing",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "azure_servant_home_4",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Attendant Quarters",
+                                      "serviceType":  "residence"
+                                  }
+                              ],
                       "npcs":  [
                                    {
                                        "id":  "azure_general_merchant",
@@ -1793,7 +1892,40 @@
                                             "serviceType":  "organization_hall",
                                             "organizationId":  "azure_cloud_sect"
                                         }
-                                    ],
+                                    ,
+                                  {
+                                      "id":  "cliffside_home_4",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Canal House",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "cliffside_home_5",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Market Row Home",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "cliffside_home_6",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Millstone Cottage",
+                                      "serviceType":  "residence"
+                                  },
+                                  {
+                                      "id":  "cliffside_home_7",
+                                      "openHour":  0,
+                                      "closeHour":  24,
+                                      "buildingId":  "residence",
+                                      "name":  "Watch Lane House",
+                                      "serviceType":  "residence"
+                                  }
+                              ],
                       "npcs":  [
                                    {
                                        "id":  "stonebridge_merchant",

@@ -50,6 +50,8 @@ add_library(TerraDomain STATIC
     src/systems/TownEngine.cpp
     src/systems/PlaceLayout.cpp
     src/systems/PlacePopulation.cpp
+    src/systems/PopulaceEngine.cpp
+    src/systems/WildlifeEngine.cpp
     src/systems/TownLayoutEngine.cpp
     src/systems/TownMapEngine.cpp
     src/systems/TownWalkController.cpp

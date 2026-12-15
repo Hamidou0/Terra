@@ -94,6 +94,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto animalsJson = readJson(dataDirectory + "/animals.json");
         const auto cookingJson = readJson(dataDirectory + "/cooking.json");
         const auto townMapsJson = readJson(dataDirectory + "/town_maps.json");
+        const auto populaceJson = readJson(dataDirectory + "/populace.json");
         const auto townInteriorsJson = readJson(dataDirectory + "/town_interiors.json");
 
         requireSchema(attributesJson, "attributes.json");
@@ -125,7 +126,59 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(animalsJson, "animals.json");
         requireSchema(cookingJson, "cooking.json");
         requireSchema(townMapsJson, "town_maps.json");
+        requireSchema(populaceJson, "populace.json");
         requireSchema(townInteriorsJson, "town_interiors.json");
+
+        {
+            PopulaceDefinition populace;
+            const auto& pools = populaceJson.at("namePools");
+            populace.givenNames = stringArray(pools, "givenNames");
+            populace.surnames = stringArray(pools, "surnames");
+            populace.epithets = stringArray(pools, "epithets");
+            for (const auto& item : populaceJson.at("roles")) {
+                PopulaceRoleDefinition role;
+                role.id = item.at("id").get<std::string>();
+                role.occupation = item.value("occupation", std::string{});
+                role.workplaceServices = stringArray(item, "workplaceServices");
+                role.workStartHour = item.value("workStartHour", role.workStartHour);
+                role.workEndHour = item.value("workEndHour", role.workEndHour);
+                role.leisureHint = item.value("leisureHint", role.leisureHint);
+                role.wealthMin = item.value("wealthMin", 0);
+                role.wealthMax = item.value("wealthMax", 0);
+                role.lootTableId = item.value("lootTableId", std::string{});
+                role.organizationPolicy =
+                    item.value("organizationPolicy", std::string{});
+                role.realmTier = item.value("realmTier", 0);
+                if (item.contains("combatStyleLevels"))
+                    for (const auto& [styleId, level] :
+                         item.at("combatStyleLevels").items())
+                        role.combatStyleLevels[styleId] = level.get<int>();
+                role.combatAiTier = item.value("combatAiTier", role.combatAiTier);
+                role.dialogueLines = stringArray(item, "dialogueLines");
+                populace.roles.push_back(std::move(role));
+            }
+            if (populaceJson.contains("tierDefaults"))
+                for (const auto& [tierId, counts] :
+                     populaceJson.at("tierDefaults").items())
+                    for (const auto& [roleId, count] : counts.items())
+                        populace.tierDefaults[tierId][roleId] = count.get<int>();
+            if (populaceJson.contains("townOverrides"))
+                for (const auto& [townId, overrideJson] :
+                     populaceJson.at("townOverrides").items()) {
+                    PopulaceTownOverride override;
+                    if (overrideJson.contains("counts"))
+                        for (const auto& [roleId, count] :
+                             overrideJson.at("counts").items())
+                            override.counts[roleId] = count.get<int>();
+                    if (overrideJson.contains("organizations"))
+                        for (const auto& [roleId, orgId] :
+                             overrideJson.at("organizations").items())
+                            override.organizations[roleId] =
+                                orgId.get<std::string>();
+                    populace.townOverrides[townId] = std::move(override);
+                }
+            populace_ = std::move(populace);
+        }
 
         averageHumanNumericValue_ = attributesJson.value("averageHumanNumericValue", 5.0);
 
@@ -1318,6 +1371,15 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 animal.profileId = item.value("profileId", std::string{});
                 requireKnown(enemyIds, animal.profileId, "animal enemy profile");
                 animal.tier = std::max(0, item.value("tier", 0));
+                animal.sprite = item.value("sprite", std::string{});
+                animal.description = item.value("description", std::string{});
+                if (item.contains("tint") && item.at("tint").is_array() &&
+                    item.at("tint").size() == 3) {
+                    for (int i = 0; i < 3; ++i)
+                        animal.tint[static_cast<std::size_t>(i)] = std::clamp(
+                            item.at("tint")[static_cast<std::size_t>(i)].get<float>(),
+                            0.0f, 4.0f);
+                }
                 animal.farmable = item.value("farmable", false);
                 animal.meatItemId = item.value("meatItemId", std::string{});
                 animal.produceItemId = item.value("produceItemId", std::string{});
@@ -2016,6 +2078,61 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         cookingRecipes_ = std::move(cookingRecipes);
         spiritualRootRules_ = std::move(rootRules);
         realms_ = std::move(realms);
+        {
+            std::set<std::string> organizationIds;
+            for (const auto& organization : organizations_)
+                organizationIds.insert(organization.id);
+            std::set<std::string> lootTableIds;
+            for (const auto& table : lootTables_) lootTableIds.insert(table.id);
+            std::set<std::string> knownServices{"residence", "farm"};
+            for (const auto& tier : townTiers_)
+                for (const auto& service : tier.allowedServiceTypes)
+                    knownServices.insert(service);
+            std::set<std::string> roleIds;
+            for (const auto& role : populace_.roles) {
+                requireUnique(roleIds, role.id, "populace role");
+                if (!role.lootTableId.empty() && !lootTableIds.count(role.lootTableId))
+                    throw std::runtime_error("Populace role references unknown loot table: " +
+                                             role.lootTableId);
+                if (!role.organizationPolicy.empty() &&
+                    role.organizationPolicy != "auto" &&
+                    !organizationIds.count(role.organizationPolicy))
+                    throw std::runtime_error(
+                        "Populace role references unknown organization: " +
+                        role.organizationPolicy);
+                for (const auto& service : role.workplaceServices)
+                    if (!knownServices.count(service))
+                        throw std::runtime_error(
+                            "Populace role references unknown service type: " + service);
+                if (role.workStartHour < 0 || role.workStartHour > 24 ||
+                    role.workEndHour < 0 || role.workEndHour > 24 ||
+                    role.wealthMin < 0 || role.wealthMax < role.wealthMin)
+                    throw std::runtime_error("Populace role has invalid numbers: " +
+                                             role.id);
+            }
+            for (const auto& [tierId, counts] : populace_.tierDefaults)
+                for (const auto& [roleId, count] : counts)
+                    if (!roleIds.count(roleId) || count < 0)
+                        throw std::runtime_error("Populace tierDefaults reference "
+                                                 "unknown role: " +
+                                                 roleId);
+            for (const auto& [townId, override] : populace_.townOverrides) {
+                (void)townId;
+                for (const auto& [roleId, count] : override.counts)
+                    if (!roleIds.count(roleId) || count < 0)
+                        throw std::runtime_error("Populace town override references "
+                                                 "unknown role: " +
+                                                 roleId);
+                for (const auto& [roleId, orgId] : override.organizations)
+                    if (!roleIds.count(roleId) ||
+                        (!orgId.empty() && orgId != "auto" &&
+                         !organizationIds.count(orgId)))
+                        throw std::runtime_error(
+                            "Populace town override references unknown "
+                            "organization: " +
+                            orgId);
+            }
+        }
         if (!crafting_.load(dataDirectory, error)) return false;
         return true;
     } catch (const std::exception& exception) {

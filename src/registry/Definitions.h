@@ -627,6 +627,40 @@ struct TownTierDefinition {
     TownExchangeDefinition exchange;
 };
 
+// Background populace (data/populace.json): lightweight townsfolk roles that
+// are generated deterministically per town and never persisted as full NPCs.
+struct PopulaceRoleDefinition {
+    std::string id;
+    std::string occupation;
+    std::vector<std::string> workplaceServices;
+    int workStartHour{8};
+    int workEndHour{16};
+    std::string leisureHint{"plaza"};
+    int wealthMin{0};
+    int wealthMax{0};
+    std::string lootTableId;
+    // "auto" = an organization present in the town, "" = none, else org id.
+    std::string organizationPolicy;
+    int realmTier{0};
+    std::unordered_map<std::string, int> combatStyleLevels;
+    std::string combatAiTier{"common"};
+    std::vector<std::string> dialogueLines;
+};
+
+struct PopulaceTownOverride {
+    std::unordered_map<std::string, int> counts;
+    std::unordered_map<std::string, std::string> organizations;
+};
+
+struct PopulaceDefinition {
+    std::vector<std::string> givenNames;
+    std::vector<std::string> surnames;
+    std::vector<std::string> epithets;
+    std::vector<PopulaceRoleDefinition> roles;
+    std::unordered_map<std::string, std::unordered_map<std::string, int>> tierDefaults;
+    std::unordered_map<std::string, PopulaceTownOverride> townOverrides;
+};
+
 struct TownDefinition {
     std::string id;
     std::string name;
@@ -846,6 +880,11 @@ struct AnimalDefinition {
     int price{0};
     std::string currency{"gold"};
     int breedDays{0};
+    // Map marker texture (empty = track-only species, never a map actor).
+    std::string sprite;
+    // RGB multiplier baked into spirit-variant sprites at import time.
+    std::array<float, 3> tint{1.0f, 1.0f, 1.0f};
+    std::string description;
     double seasonSpring{1.0};
     double seasonSummer{1.0};
     double seasonAutumn{1.0};

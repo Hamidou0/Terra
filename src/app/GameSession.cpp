@@ -1888,6 +1888,123 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::AttackNpc: {
+            if (command.targetId.rfind("bg:", 0) == 0) {
+                if (state_.activity.active) {
+                    result.message = state_.activity.kind == core::ActivityKind::Sleep
+                        ? "You are asleep. Wake up before fighting."
+                        : "You cannot attack while busy.";
+                    return result;
+                }
+                if (hasPendingBattle()) {
+                    result.message = "Finish the fight first.";
+                    return result;
+                }
+                const auto bg = findBackgroundNpc(command.targetId);
+                bool tombstoned = false;
+                if (bg.has_value()) {
+                    if (const auto it = state_.backgroundNpcDead.find(bg->townId);
+                        it != state_.backgroundNpcDead.end()) {
+                        if (const auto dayIt = it->second.find(bg->id);
+                            dayIt != it->second.end() &&
+                            state_.world.day - dayIt->second <
+                                systems::kBackgroundNpcRespawnDays)
+                            tombstoned = true;
+                    }
+                }
+                if (!bg.has_value() || tombstoned) {
+                    result.message = "That person cannot be found.";
+                    return result;
+                }
+                if (bg->townId != state_.currentTownId ||
+                    !state_.currentLocationId.empty() || state_.inLocalArea) {
+                    result.message = "You must face them in town.";
+                    return result;
+                }
+                core::Character opponent = materializeBackgroundOpponent(*bg);
+                if (!state_.autoResolveFights) {
+                    queuePendingBattle(opponent, "background_npc", bg->lootTableId);
+                    pendingBattle_.actorId = bg->id;
+                    pendingBattle_.placeId = bg->townId;
+                    result.success = true;
+                    result.message = "You square up against " + bg->name +
+                        ". Choose to fight yourself or auto-resolve.";
+                    return result;
+                }
+                int rounds = 0;
+                const bool won = runAutoBout(opponent, rounds);
+                result.success = won;
+                result.message = applyBackgroundNpcAttackOutcome(bg->id, won);
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (command.targetId.rfind("beast:", 0) == 0) {
+                if (state_.activity.active) {
+                    result.message = state_.activity.kind == core::ActivityKind::Sleep
+                        ? "You are asleep. Wake up before fighting."
+                        : "You cannot attack while busy.";
+                    return result;
+                }
+                if (hasPendingBattle()) {
+                    result.message = "Finish the fight first.";
+                    return result;
+                }
+                const auto beast = findWildBeast(command.targetId);
+                bool tombstoned = false;
+                if (beast.has_value()) {
+                    if (const auto it = state_.wildBeastKills.find(beast->placeId);
+                        it != state_.wildBeastKills.end()) {
+                        if (const auto dayIt = it->second.find(beast->actorId);
+                            dayIt != it->second.end() &&
+                            state_.world.day - dayIt->second <
+                                systems::kWildBeastRespawnDays)
+                            tombstoned = true;
+                    }
+                }
+                if (!beast.has_value() || tombstoned) {
+                    result.message = "That beast cannot be found.";
+                    return result;
+                }
+                const bool here =
+                    (state_.inLocalArea && beast->placeId == localArea().id) ||
+                    (!state_.inLocalArea && !state_.currentLocationId.empty() &&
+                     beast->placeId == state_.currentLocationId);
+                if (!here) {
+                    result.message = "That beast is not here.";
+                    return result;
+                }
+                const auto* profile = data_.enemy(beast->profileId);
+                if (profile == nullptr) {
+                    result.message = "Nothing answers your challenge.";
+                    return result;
+                }
+                core::Character opponent = makeProfileEnemy(
+                    *profile, beast->tier,
+                    static_cast<unsigned>(systems::LootEngine::seedFor(
+                        "beastfight|" + beast->actorId, state_.world.day, 0) &
+                        0xffffffffull));
+                const double aggressionScale = 0.7 + 0.6 * beast->aggression;
+                for (auto& [attrId, attr] : opponent.attributes) {
+                    (void)attrId;
+                    attr.value *= aggressionScale;
+                }
+                if (!state_.autoResolveFights) {
+                    queuePendingBattle(opponent, "wild_beast", profile->lootTableId);
+                    pendingBattle_.actorId = beast->actorId;
+                    pendingBattle_.placeId = beast->placeId;
+                    pendingBattle_.severity = beast->tier;
+                    result.success = true;
+                    result.message = "You square up against " + beast->name +
+                        ". Choose to fight yourself or auto-resolve.";
+                    return result;
+                }
+                int rounds = 0;
+                const bool won = runAutoBout(opponent, rounds);
+                result.success = won;
+                result.message =
+                    applyWildBeastAttackOutcome(beast->actorId, beast->placeId, won);
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
             auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
                 [&command](const core::Npc& entry) {
                     return entry.persistentId == command.targetId;
@@ -7158,6 +7275,104 @@ std::string GameSession::applyNpcAttackOutcome(const std::string& npcId, bool wo
     return victimName + " beats you down and takes " + std::to_string(goldLoss) + " gold.";
 }
 
+core::Character GameSession::materializeBackgroundOpponent(
+    const systems::BackgroundNpc& npc) {
+    core::Character opponent = generator().generate(
+        "human", "common_human", data_.backgrounds().front().id,
+        static_cast<unsigned>(systems::stableSeed("bg|" + npc.id) & 0xffffffffull));
+    opponent.name = npc.name;
+    const double scale = 1.0 + 0.15 * static_cast<double>(npc.realmTier);
+    for (auto& [attributeId, attributeState] : opponent.attributes) {
+        (void)attributeId;
+        attributeState.value *= scale;
+    }
+    opponent.cultivation.realmRank = npc.realmTier;
+    if (npc.realmTier >= 0 &&
+        npc.realmTier < static_cast<int>(data_.realms().size()))
+        opponent.cultivation.realmId =
+            data_.realms()[static_cast<std::size_t>(npc.realmTier)].id;
+    for (const auto& [styleId, level] : npc.combatStyleLevels)
+        opponent.combatStyles[styleId].experience =
+            std::max(opponent.combatStyles[styleId].experience, level * 20.0);
+    return opponent;
+}
+
+std::string GameSession::applyBackgroundNpcAttackOutcome(const std::string& bgId,
+                                                         bool won) {
+    const auto bg = findBackgroundNpc(bgId);
+    if (!bg.has_value()) return "They are gone.";
+    if (won) {
+        state_.backgroundNpcDead[bg->townId][bgId] = state_.world.day;
+        character().notoriety += 12;
+        std::string suffix;
+        if (!bg->lootTableId.empty() && data_.lootTable(bg->lootTableId) != nullptr) {
+            awardLootPile(bg->lootTableId, bg->name, "npc");
+            suffix = " Their possessions await in a loot pile.";
+        } else {
+            const int gold = rng_.rangeInt(std::max(0, bg->wealthMin),
+                                           std::max(bg->wealthMin, bg->wealthMax));
+            if (gold > 0) {
+                core::credit(character(), {gold, core::Currency::Gold});
+                suffix = " You take " + std::to_string(gold) + " gold.";
+            }
+        }
+        if (!bg->organizationId.empty()) {
+            // Single documented org consequence: the org's known members
+            // think less of you (-5 favor each).
+            for (const auto& member : state_.world.npcs)
+                if (member.alive &&
+                    systems::OrganizationSystem::membership(
+                        member.character, bg->organizationId) != nullptr)
+                    state_.npcFavor[member.persistentId] -= 5;
+        }
+        if (const auto* town = townEngine_.town(bg->townId); town != nullptr)
+            recordChronicle("danger",
+                            bg->name + " was killed by you in " + town->name + ".", 2);
+        return bg->name + " is dead. Notoriety rises." + suffix;
+    }
+    core::Injury injury;
+    injury.id = "bg_fight_injury_" + std::to_string(state_.world.day) + "_" +
+        std::to_string(character().injuries.size() + 1);
+    injury.type = "beaten";
+    injury.anatomyNode = "torso";
+    injury.severity = core::InjurySeverity::Minor;
+    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+    injury.totalHealingHours = balance_.injury.minorHealingHours;
+    injury.description = "Beaten by " + bg->name + ".";
+    character().injuries.push_back(std::move(injury));
+    const int goldLoss = std::max(0, character().goldCoins / 10);
+    if (goldLoss > 0) core::pay(character(), {goldLoss, core::Currency::Gold});
+    return bg->name + " beats you down and takes " + std::to_string(goldLoss) +
+        " gold.";
+}
+
+std::string GameSession::applyWildBeastAttackOutcome(const std::string& actorId,
+                                                     const std::string& placeId,
+                                                     bool won) {
+    const auto beast = findWildBeast(actorId);
+    if (!beast.has_value()) return "It is gone.";
+    if (won) {
+        state_.wildBeastKills[placeId][actorId] = state_.world.day;
+        if (const auto* profile = data_.enemy(beast->profileId); profile != nullptr)
+            awardLootPile(profile->lootTableId, beast->name, profile->kind);
+        if (beast->kind == "beast" || beast->kind == "spirit_beast") {
+            character().fame += 1;
+            state_.townPulse[state_.currentTownId].pendingBeastBounties += 1;
+        }
+        return beast->name + " is down. Its loot awaits.";
+    }
+    core::Injury injury;
+    injury.id = "beast_fight_injury";
+    injury.type = "beast_fight_injury";
+    injury.anatomyNode = "torso";
+    injury.severity = core::InjurySeverity::Minor;
+    injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+    injury.totalHealingHours = balance_.injury.minorHealingHours;
+    injury.description = "Hurt fighting " + beast->name + ".";
+    character().injuries.push_back(std::move(injury));
+    return beast->name + " drives you off, wounded.";
+}
+
 void GameSession::queuePendingBattle(core::Character opponent, const std::string& kind,
                                      const std::string& profileId,
                                      const std::string& npcId) {
@@ -7202,6 +7417,8 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
     const std::string townId = pendingBattle_.townId.empty()
         ? state_.currentTownId : pendingBattle_.townId;
     const std::string npcId = pendingBattle_.npcId;
+    const std::string actorId = pendingBattle_.actorId;
+    const std::string placeId = pendingBattle_.placeId;
     const std::string siteId = pendingBattle_.siteId;
     const int roomIndex = pendingBattle_.roomIndex;
     const bool darkPenalty = pendingBattle_.darkPenalty;
@@ -7213,6 +7430,16 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
     if (kind == "npc") {
         recordEvent(core::DomainEventType::World,
             applyNpcAttackOutcome(npcId, won));
+        return;
+    }
+    if (kind == "background_npc") {
+        recordEvent(core::DomainEventType::World,
+            applyBackgroundNpcAttackOutcome(actorId, won));
+        return;
+    }
+    if (kind == "wild_beast") {
+        recordEvent(core::DomainEventType::World,
+            applyWildBeastAttackOutcome(actorId, placeId, won));
         return;
     }
     if (kind == "pack") {

@@ -274,7 +274,7 @@ struct SocialBalance {
 
 struct TownSpaceBalance {
     // Walking inside town.
-    int minutesPerCell{1};
+    double minutesPerCell{1.0};
     // Real-time walk speed cap for high-realm characters. Town walking never
     // drops below the baseline, but the physical speedup is capped so the map
     // does not blur at high realms.

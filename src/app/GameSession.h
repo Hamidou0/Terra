@@ -33,10 +33,13 @@
 #include "systems/QuestEngine.h"
 #include "systems/TownPulseEngine.h"
 #include "systems/TownMapEngine.h"
+#include "systems/PopulaceEngine.h"
+#include "systems/WildlifeEngine.h"
 #include "systems/TownWalkController.h"
 #include "systems/InfiltrationEngine.h"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -93,6 +96,9 @@ struct PendingBattle {
     std::string profileId;
     std::string townId;
     std::string npcId;
+    // Map-actor context for background populace / wild beast battles.
+    std::string actorId;
+    std::string placeId;
     int severity{1};
     // Extra context for stateful encounters.
     std::string siteId;
@@ -297,6 +303,16 @@ public:
     void applyNpcMinds();
     void summarizeDistantNpcs();
     const core::Npc* findNpc(const std::string& npcId) const;
+    // Background populace: deterministic roster for a town minus tombstoned
+    // members inside their respawn window.
+    std::vector<systems::BackgroundNpc> backgroundNpcs(
+        const std::string& townId) const;
+    std::optional<systems::BackgroundNpc> findBackgroundNpc(
+        const std::string& bgId) const;
+    // Wild beasts for a place (authored location id or generated area id),
+    // minus tombstoned members inside their respawn window.
+    std::vector<systems::WildBeast> wildBeastsAt(const std::string& placeId) const;
+    std::optional<systems::WildBeast> findWildBeast(const std::string& actorId) const;
     bool hasCompass() const;
     bool hasSpyglass() const;
     int butcheryTier() const;
@@ -493,6 +509,13 @@ private:
                          const std::string& sourceName);
     // Shared post-fight consequences for attacking a townsperson.
     std::string applyNpcAttackOutcome(const std::string& npcId, bool won);
+    std::string applyBackgroundNpcAttackOutcome(const std::string& bgId, bool won);
+    std::string applyWildBeastAttackOutcome(const std::string& actorId,
+                                            const std::string& placeId, bool won);
+    core::Character materializeBackgroundOpponent(
+        const systems::BackgroundNpc& npc);
+    std::vector<systems::WildBeast> generateWildBeasts(
+        const std::string& placeId) const;
     // Wilderness transit (Phase U3): arrival resolution shared by instant
     // short legs and in-progress journeys.
     void arriveFromTransit();

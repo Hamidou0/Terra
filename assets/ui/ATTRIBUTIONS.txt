@@ -1,13 +1,16 @@
-Third-party pixel art used by Terra (see tools/standardize_sprites.py):
-- Forest Isometric Pack Free (KipperFalcon): CC0 1.0. Trees, sand/water tiles.
+Third-party pixel art used by Terra (see tools/standardize_sprites.py).
+Ground tiles (ground_*, terrain_*, biome_*) are procedurally generated flat
+64x32 diamonds; the packs supply trees/sprites/icons only.
+- Forest Isometric Pack Free (KipperFalcon): CC0 1.0. Trees and props.
 - 2D Isometric Cave tiles (KipperFalcon): CC0-style free pack (see pack README).
-  Cave flats, decorations, minerals.
+  Decorations, minerals, cave-mouth art.
 - Isometric Tileset (separated images): free pack as supplied by the project
-  owner. Dark cave / crystal flat tiles, stone slab.
+  owner. Stone slab sprite variants.
 - sprites_no_background: supplied by the project owner. Props, characters,
   broadleaf/rock/crystal/mushroom sprites, explicit item icons.
 - Animated RPG Icons Free version (Vivid Motion Assets): commercial license,
   in-game use; only trimmed static derivatives are shipped. Item icons.
-- Critters: free pack as supplied by the project owner. Boar/wolf/stag frames.
+- Critters: free pack as supplied by the project owner. Boar/wolf/stag/badger
+  frames (plus tinted spirit-beast variants).
 Raw packs stay in assets/sprites/ (git-ignored); only standardized derivatives
 under assets/ui/ are shipped.

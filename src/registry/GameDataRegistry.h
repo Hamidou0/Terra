@@ -71,6 +71,7 @@ public:
     const TechniqueDefinition* technique(const std::string& id) const;
     const CombatStyleDefinition* combatStyle(const std::string& id) const;
     const TownTierDefinition* townTier(const std::string& id) const;
+    const PopulaceDefinition& populace() const { return populace_; }
     const GradeDefinition* grade(const std::string& id) const;
     const RaceDefinition* race(const std::string& id) const;
     const ElementDefinition* element(const std::string& id) const;
@@ -110,6 +111,7 @@ private:
     SpiritualRootRules spiritualRootRules_;
     double averageHumanNumericValue_{5.0};
     std::vector<RealmDefinition> realms_;
+    PopulaceDefinition populace_;
     CraftingRegistry crafting_;
 };
 

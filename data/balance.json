@@ -628,8 +628,8 @@
                    "requestRewardGoldBase":  8
                },
     "townSpace":  {
-                      "minutesPerCell":  1,
-                      "maxWalkSpeedMultiplier":  2.0,
+                      "minutesPerCell":  0.5,
+                      "maxWalkSpeedMultiplier":  2.5,
                       "doorForceBase":  4,
                       "doorForcePerLock":  4,
                       "blastQiPerLock":  15,

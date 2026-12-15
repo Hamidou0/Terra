@@ -458,6 +458,13 @@ struct GameState {
     std::vector<LetterState> letters;
     // Physical-town state per town (doors, containers, alarm, trespass).
     std::unordered_map<std::string, TownSpaceState> townSpace;
+    // Background populace tombstones: townId -> bg id -> day killed (respawn
+    // window filters them out of deterministic rosters; see PopulaceEngine).
+    std::unordered_map<std::string, std::unordered_map<std::string, long long>>
+        backgroundNpcDead;
+    // Wild beast kill tombstones: placeId -> actor id -> day killed.
+    std::unordered_map<std::string, std::unordered_map<std::string, long long>>
+        wildBeastKills;
     // Per-town economic reserve that pays wages and receives living costs.
     std::unordered_map<std::string, long long> townTreasury;
     // Soft-consequence jail: world day the sentence ends (0 = free).

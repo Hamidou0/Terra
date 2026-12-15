@@ -223,6 +223,8 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen,
     drawRoutes(session);
     drawLootModal(session);
     if (npcDetailOpen_) drawNpcDetail(session);
+    else if (backgroundDetailOpen_) drawBackgroundNpcDetail(session);
+    else if (beastDetailOpen_) drawBeastDetail(session);
     ImGui::End();
 }
 
@@ -388,7 +390,7 @@ void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
         if (session.state().inLocalArea) {
             std::string openNpcId;
             localAreaPanel_.draw(session, available.x, localHeight, assets_, openNpcId);
-            if (!openNpcId.empty()) openNpcConversation(session, openNpcId);
+            if (!openNpcId.empty()) openActor(session, openNpcId);
             break;
         }
         if (!session.state().currentLocationId.empty()) {
@@ -396,7 +398,7 @@ void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
             const float mapHeight = exploring ? std::max(260.0f, localHeight * 0.62f) : localHeight;
             std::string openNpcId;
             wildsMapPanel_.draw(session, available.x, mapHeight, assets_, openNpcId);
-            if (!openNpcId.empty()) openNpcConversation(session, openNpcId);
+            if (!openNpcId.empty()) openActor(session, openNpcId);
             if (exploring) {
                 ImGui::Separator();
                 drawSiteExploration(session);
@@ -530,6 +532,12 @@ void WorldScreen::drawDirectory(app::GameSession& session) {
         ImGui::PushID(npc.persistentId.c_str());
         if (ImGui::Selectable((npc.character.name + "  - " + npc.occupation).c_str()))
             openNpcConversation(session, npc.persistentId);
+        ImGui::PopID();
+    }
+    for (const auto& bg : session.backgroundNpcs(state.currentTownId)) {
+        ImGui::PushID(bg.id.c_str());
+        if (ImGui::Selectable((bg.name + "  - " + bg.occupation).c_str()))
+            openActor(session, bg.id);
         ImGui::PopID();
     }
 }
@@ -1043,7 +1051,10 @@ void WorldScreen::openNpcConversation(app::GameSession& session,
     const auto* npc = session.findNpc(npcId);
     if (npc == nullptr || !npc->alive) return;
     selectedNpcId_ = npcId;
+    selectedActorId_ = npcId;
     npcDetailOpen_ = true;
+    backgroundDetailOpen_ = false;
+    beastDetailOpen_ = false;
     confirmAttack_ = false;
     if (conversationNpcId_ != npcId) {
         conversationNpcId_ = npcId;
@@ -1051,12 +1062,35 @@ void WorldScreen::openNpcConversation(app::GameSession& session,
     }
 }
 
+void WorldScreen::openActor(app::GameSession& session, const std::string& actorId) {
+    if (actorId.rfind("bg:", 0) == 0) {
+        if (!session.findBackgroundNpc(actorId).has_value()) return;
+        selectedActorId_ = actorId;
+        backgroundDetailOpen_ = true;
+        beastDetailOpen_ = false;
+        npcDetailOpen_ = false;
+        bgConfirmAttack_ = false;
+        bgTopicIndex_ = 0;
+        return;
+    }
+    if (actorId.rfind("beast:", 0) == 0) {
+        if (!session.findWildBeast(actorId).has_value()) return;
+        selectedActorId_ = actorId;
+        beastDetailOpen_ = true;
+        backgroundDetailOpen_ = false;
+        npcDetailOpen_ = false;
+        beastConfirmAttack_ = false;
+        return;
+    }
+    openNpcConversation(session, actorId);
+}
+
 void WorldScreen::drawTownMap(app::GameSession& session, const registry::TownDefinition& town,
                               float width, float height) {
     std::string openNpcId;
     townMapPanel_.draw(session, town, width, height, selectedBuildingId_, openNpcId,
                        assets_);
-    if (!openNpcId.empty()) openNpcConversation(session, openNpcId);
+    if (!openNpcId.empty()) openActor(session, openNpcId);
 }
 
 void WorldScreen::drawInteriorView(app::GameSession& session, app::AppScreen& screen,
@@ -1110,6 +1144,18 @@ void WorldScreen::drawInteriorView(app::GameSession& session, app::AppScreen& sc
             ImGui::SameLine();
             if (ImGui::SmallButton("Speak"))
                 openNpcConversation(session, npc.persistentId);
+            ImGui::PopID();
+        }
+        for (const auto& bg : session.backgroundNpcs(town.id)) {
+            if (systems::PopulaceEngine::locationAt(bg, hour, town) != building->id)
+                continue;
+            any = true;
+            ImGui::PushID(bg.id.c_str());
+            ImGui::Text("%s", bg.name.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("- %s", bg.occupation.c_str());
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Speak")) openActor(session, bg.id);
             ImGui::PopID();
         }
         if (!any) ImGui::TextDisabled("No one else is inside right now.");

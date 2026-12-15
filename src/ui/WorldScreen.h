@@ -72,6 +72,10 @@ private:
     void drawGiftPicker(app::GameSession& session);
     // Living Towns: the conversation/detail window for one NPC.
     void drawNpcDetail(app::GameSession& session);
+    void drawBackgroundNpcDetail(app::GameSession& session);
+    void drawBeastDetail(app::GameSession& session);
+    // Unified map-actor entry: dispatches prefixed ids (bg:/beast:/real NPC).
+    void openActor(app::GameSession& session, const std::string& actorId);
     // Single entry point for opening an NPC's conversation from any panel
     // (Directory, People list, interior Speak, map marker clicks).
     void openNpcConversation(app::GameSession& session, const std::string& npcId);
@@ -143,6 +147,12 @@ private:
     std::vector<std::string> conversationLog_;
     int aboutPersonIndex_{0};
     bool confirmAttack_{false};
+    std::string selectedActorId_;
+    bool backgroundDetailOpen_{false};
+    bool beastDetailOpen_{false};
+    bool bgConfirmAttack_{false};
+    bool beastConfirmAttack_{false};
+    int bgTopicIndex_{0};
 };
 
 } // namespace terra::ui

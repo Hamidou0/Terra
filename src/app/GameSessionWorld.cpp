@@ -8,6 +8,7 @@
 #include "systems/NpcSocialEngine.h"
 #include "systems/OrganizationSystem.h"
 #include "systems/SocietyEngine.h"
+#include "systems/WildsMapEngine.h"
 #include "systems/SaveManager.h"
 
 #include <algorithm>
@@ -168,6 +169,133 @@ void GameSession::clampTownPlayerPosition(const registry::TownDefinition& town) 
         town, space.playerGridX, space.playerGridY);
     space.playerGridX = cell.x;
     space.playerGridY = cell.y;
+}
+
+std::vector<systems::BackgroundNpc> GameSession::backgroundNpcs(
+    const std::string& townId) const {
+    const auto* town = townEngine_.town(townId);
+    if (town == nullptr) return {};
+    auto roster = systems::PopulaceEngine::generateForTown(*town, data_.populace(),
+                                                           &data_);
+    const auto killed = state_.backgroundNpcDead.find(townId);
+    if (killed == state_.backgroundNpcDead.end()) return roster;
+    std::vector<systems::BackgroundNpc> alive;
+    for (const auto& npc : roster) {
+        const auto it = killed->second.find(npc.id);
+        if (it != killed->second.end() &&
+            state_.world.day - it->second < systems::kBackgroundNpcRespawnDays)
+            continue;
+        alive.push_back(npc);
+    }
+    return alive;
+}
+
+std::optional<systems::BackgroundNpc> GameSession::findBackgroundNpc(
+    const std::string& bgId) const {
+    if (bgId.rfind("bg:", 0) != 0) return std::nullopt;
+    const std::string rest = bgId.substr(3);
+    const std::size_t split = rest.rfind(':');
+    if (split == std::string::npos) return std::nullopt;
+    const std::string townId = rest.substr(0, split);
+    const auto* town = townEngine_.town(townId);
+    if (town == nullptr) return std::nullopt;
+    for (const auto& npc : systems::PopulaceEngine::generateForTown(
+             *town, data_.populace(), &data_))
+        if (npc.id == bgId) return npc;
+    return std::nullopt;
+}
+
+std::vector<systems::WildBeast> GameSession::generateWildBeasts(
+    const std::string& placeId) const {
+    const auto eligibleFor = [this](const std::vector<std::string>& habitats,
+                                    double ambientQi) {
+        std::vector<const registry::AnimalDefinition*> eligible;
+        for (const auto& animal : data_.animals()) {
+            if (animal.sprite.empty()) continue;
+            if (data_.enemy(animal.profileId) == nullptr) continue;
+            if (ambientQi < animal.minAmbient) continue;
+            bool habitat = false;
+            for (const auto& kind : habitats)
+                if (std::find(animal.habitats.begin(), animal.habitats.end(), kind) !=
+                    animal.habitats.end())
+                    habitat = true;
+            if (habitat) eligible.push_back(&animal);
+        }
+        return eligible;
+    };
+
+    if (const auto* location = data_.location(placeId); location != nullptr) {
+        const auto map = systems::WildsMapEngine::generate(*location, data_);
+        systems::LayoutGrid grid(map.width, map.height);
+        for (int y = 0; y < map.height; ++y)
+            for (int x = 0; x < map.width; ++x) {
+                const auto* cell = map.cell(x, y);
+                if (cell == nullptr || !cell->walkable)
+                    grid.addFlags(x, y, systems::layoutFlag(systems::LayoutFlag::Structure));
+            }
+        for (const auto& prop : map.props)
+            grid.addFlags(prop.x, prop.y, systems::layoutFlag(systems::LayoutFlag::Prop));
+        core::SeededRng rng(systems::stableSeed(placeId + "|wildlife|v1"));
+        return systems::WildlifeEngine::generate(
+            grid, map.entrance, placeId,
+            eligibleFor({location->kind}, location->ambientQi), rng);
+    }
+
+    const auto& area = localArea();
+    if (area.id != placeId || area.layer == "cave") return {};
+    const auto* biome = data_.biome(area.biomeId);
+    if (biome == nullptr) return {};
+    std::vector<std::string> habitats;
+    if (biome->family == "verdant")
+        habitats = {"forest", "fields"};
+    else if (biome->family == "earth")
+        habitats = {"cliffside", "fields"};
+    else if (biome->family == "sky")
+        habitats = {"peak", "forest"};
+    else if (biome->family == "arcane")
+        habitats = {"spirit_spring", "forest"};
+    else
+        return {};
+    systems::LayoutGrid grid(area.width, area.height);
+    for (int y = 0; y < area.height; ++y)
+        for (int x = 0; x < area.width; ++x) {
+            const auto* cell = area.cell(x, y);
+            if (cell == nullptr || !cell->walkable)
+                grid.addFlags(x, y, systems::layoutFlag(systems::LayoutFlag::Structure));
+        }
+    for (const auto& prop : area.props)
+        grid.addFlags(prop.x, prop.y, systems::layoutFlag(systems::LayoutFlag::Prop));
+    core::SeededRng rng(systems::stableSeed(placeId + "|wildlife|v1"));
+    return systems::WildlifeEngine::generate(
+        grid, area.entrance, placeId, eligibleFor(habitats, biome->qiMaximum), rng);
+}
+
+std::vector<systems::WildBeast> GameSession::wildBeastsAt(
+    const std::string& placeId) const {
+    auto beasts = generateWildBeasts(placeId);
+    const auto killed = state_.wildBeastKills.find(placeId);
+    if (killed == state_.wildBeastKills.end()) return beasts;
+    std::vector<systems::WildBeast> alive;
+    for (const auto& beast : beasts) {
+        const auto it = killed->second.find(beast.actorId);
+        if (it != killed->second.end() &&
+            state_.world.day - it->second < systems::kWildBeastRespawnDays)
+            continue;
+        alive.push_back(beast);
+    }
+    return alive;
+}
+
+std::optional<systems::WildBeast> GameSession::findWildBeast(
+    const std::string& actorId) const {
+    if (actorId.rfind("beast:", 0) != 0) return std::nullopt;
+    const std::string rest = actorId.substr(6);
+    const std::size_t split = rest.rfind(':');
+    if (split == std::string::npos) return std::nullopt;
+    const std::string placeId = rest.substr(0, split);
+    for (const auto& beast : generateWildBeasts(placeId))
+        if (beast.actorId == actorId) return beast;
+    return std::nullopt;
 }
 
 void GameSession::setWildsPlayerCell(int x, int y) {

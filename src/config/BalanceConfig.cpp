@@ -884,7 +884,7 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             social.requestRewardGoldBase);
 
         const auto& townSpaceJson = section(root, "townSpace");
-        townSpace.minutesPerCell = readInt(townSpaceJson, "minutesPerCell",
+        townSpace.minutesPerCell = read(townSpaceJson, "minutesPerCell",
             townSpace.minutesPerCell);
         townSpace.maxWalkSpeedMultiplier = read(townSpaceJson,
             "maxWalkSpeedMultiplier", townSpace.maxWalkSpeedMultiplier);
@@ -934,7 +934,7 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             townSpace.jailDaysBase);
         townSpace.jailDaysPerAlarm = readInt(townSpaceJson, "jailDaysPerAlarm",
             townSpace.jailDaysPerAlarm);
-        if (townSpace.minutesPerCell <= 0 ||
+        if (townSpace.minutesPerCell <= 0.0 ||
             townSpace.maxWalkSpeedMultiplier < 1.0 ||
             townSpace.detectionIntervalMinutes <= 0 ||
             townSpace.suspicionSuspicious <= 0 ||

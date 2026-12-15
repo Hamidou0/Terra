@@ -13,15 +13,25 @@ Modes:
              assets/sprites/ are never modified.
 
 Canonical forms:
-    flat ground tile  64x32, alpha bbox stretched to fill, NEAREST, diamond UVs
+    flat ground tile  64x32 procedurally painted flat diamond (no source
+                      slice edges), NEAREST, diamond UVs
     world sprite      alpha bbox padded to a bottom-aligned square, NEAREST
     item icon         alpha bbox fitted into 64x64, LANCZOS (smooth icons)
+
+Ground tiles (ground_*, terrain_*, biome_*) are NOT taken from pack slices:
+the slice packs are modular cliff/pool sets whose rims and side faces read
+as directional edges on flat ground. Instead the flat painter below fills
+the diamond with a solid palette color plus seeded speckle and an optional
+tiny non-directional motif (grass blades, ripples, pebbles, plank seams,
+crystal sparkles), tinted per biome/kind from the tables further down.
 """
 
 import argparse
 import json
 import os
+import random
 import sys
+import zlib
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -67,7 +77,7 @@ def tinted(img, factors):
 
 
 def make_tile(source, out, tint=(1.0, 1.0, 1.0), flip=False):
-    """Flat diamond tile -> canonical 64x32 diamond canvas."""
+    """Legacy slice path (unused for ground now): crop + resize to 64x32."""
     img = trimmed(Image.open(source))
     if tint != (1.0, 1.0, 1.0):
         img = tinted(img, tint)
@@ -77,12 +87,78 @@ def make_tile(source, out, tint=(1.0, 1.0, 1.0), flip=False):
     img.save(out)
 
 
-def make_sprite(source, out, size=None, crop_box=None):
+def make_tile_flat(out, base_rgb, tint, flip, seed_name):
+    """Paint a flat 64x32 diamond: solid tinted base, seeded speckle, and an
+    optional tiny non-directional motif chosen by target-name keywords.
+    No borders, rims, corners, or face shading anywhere."""
+    rng = random.Random(zlib.crc32(seed_name.encode()))
+    base = tuple(max(0, min(255, int(c * t))) for c, t in zip(base_rgb, tint))
+    img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    px = img.load()
+
+    def shade(factor):
+        return tuple(max(0, min(255, int(c * factor))) for c in base) + (255,)
+
+    def inside(x, y):
+        return abs(x - 31.5) / 31.5 + abs(y - 15.5) / 15.5 <= 1.0
+
+    wood = "wood" in seed_name
+    for y in range(32):
+        for x in range(64):
+            if not inside(x, y):
+                continue
+            roll = rng.random()
+            if roll < 0.045:
+                color = shade(0.84)
+            elif roll < 0.09:
+                color = shade(1.13)
+            else:
+                color = shade(0.96 + rng.random() * 0.08)
+            if wood and y % 8 == 4:
+                color = shade(0.82)
+            px[x, y] = color
+
+    def plot(x, y, color):
+        if 0 <= x < 64 and 0 <= y < 32 and inside(x, y):
+            px[x, y] = color
+
+    if any(k in seed_name for k in ("water", "lake", "river", "mirror")):
+        for _ in range(2):
+            cx, cy = rng.randrange(18, 46), rng.randrange(10, 22)
+            for dx in range(-2, 3):
+                plot(cx + dx, cy, shade(1.35))
+    elif any(k in seed_name for k in ("grass", "forest", "garden", "flower",
+                                      "meadow", "bamboo", "grove", "field",
+                                      "verdant", "isles")):
+        for _ in range(3):
+            cx, cy = rng.randrange(14, 50), rng.randrange(13, 22)
+            plot(cx, cy, shade(1.3))
+            plot(cx - 1, cy - 1, shade(1.3))
+            plot(cx, cy - 2, shade(1.22))
+            plot(cx + 1, cy - 1, shade(1.22))
+    elif "crystal" in seed_name:
+        for _ in range(4):
+            plot(rng.randrange(14, 50), rng.randrange(9, 23), shade(1.45))
+    elif any(k in seed_name for k in ("stone", "plaza", "ruin", "rock", "peak",
+                                      "dirt", "path", "camp", "waystation",
+                                      "resource", "exit", "ash", "cinder")):
+        for _ in range(5):
+            cx, cy = rng.randrange(14, 50), rng.randrange(9, 23)
+            plot(cx, cy, shade(0.88))
+            plot(cx + 1, cy, shade(0.92))
+    if flip:
+        img = img.transpose(Image.FLIP_LEFT_RIGHT)
+    img.save(out)
+
+
+def make_sprite(source, out, size=None, crop_box=None, tint=(1.0, 1.0, 1.0)):
     """Upright sprite -> square canvas, bottom-aligned (feet on the canvas
     bottom edge so footed drawing anchors correctly)."""
     img = Image.open(source).convert("RGBA")
     if crop_box:
         img = img.crop(crop_box)
+    if tint != (1.0, 1.0, 1.0):
+        img = tinted(img, tint)
     img = trimmed(img)
     if size:
         scale = size / max(img.width, img.height)
@@ -239,7 +315,15 @@ SPRITES = {
     "sprite_peak_marker_a": (NOBG / "stone-pedestal-a.png", None),
     "sprite_critter_boar": (CRITTERS / "boar" / "boar_SE_idle_0.png", None),
     "sprite_critter_wolf": (CRITTERS / "wolf" / "wolf-idle.png", (0, 0, 64, 64)),
-    "sprite_critter_stag": (CRITTERS / "stag" / "critter_stag_SE_idle.png", (0, 0, 64, 41)),
+    # Stag strip frames are 32px wide (24 frames in 768px); crop one frame.
+    "sprite_critter_stag": (CRITTERS / "stag" / "critter_stag_SE_idle.png", (0, 0, 32, 41)),
+    # Badger strip frames are 42px wide (22 frames in 924px).
+    "sprite_critter_badger": (CRITTERS / "badger" / "critter_badger_SE_idle.png", (0, 0, 42, 32)),
+    # Tinted spirit-beast variants.
+    "sprite_critter_ironhide_boar": (CRITTERS / "boar" / "boar_SE_idle_0.png", None, (1.75, 1.28, 0.82)),
+    "sprite_critter_stormwolf": (CRITTERS / "wolf" / "wolf-idle.png", (0, 0, 64, 64), (0.75, 0.90, 1.30)),
+    "sprite_critter_spirit_stag": (CRITTERS / "stag" / "critter_stag_SE_idle.png", (0, 0, 32, 41), (0.65, 1.15, 1.05)),
+    "sprite_critter_crag_badger": (CRITTERS / "badger" / "critter_badger_SE_idle.png", (0, 0, 42, 32), (0.85, 0.85, 0.82)),
 }
 
 # Explicit item icons from the no-background set (name -> source).
@@ -273,17 +357,20 @@ ICON_CATEGORY_PREFIX = {
 }
 
 ATTRIBUTION = """\
-Third-party pixel art used by Terra (see tools/standardize_sprites.py):
-- Forest Isometric Pack Free (KipperFalcon): CC0 1.0. Trees, sand/water tiles.
+Third-party pixel art used by Terra (see tools/standardize_sprites.py).
+Ground tiles (ground_*, terrain_*, biome_*) are procedurally generated flat
+64x32 diamonds; the packs supply trees/sprites/icons only.
+- Forest Isometric Pack Free (KipperFalcon): CC0 1.0. Trees and props.
 - 2D Isometric Cave tiles (KipperFalcon): CC0-style free pack (see pack README).
-  Cave flats, decorations, minerals.
+  Decorations, minerals, cave-mouth art.
 - Isometric Tileset (separated images): free pack as supplied by the project
-  owner. Dark cave / crystal flat tiles, stone slab.
+  owner. Stone slab sprite variants.
 - sprites_no_background: supplied by the project owner. Props, characters,
   broadleaf/rock/crystal/mushroom sprites, explicit item icons.
 - Animated RPG Icons Free version (Vivid Motion Assets): commercial license,
   in-game use; only trimmed static derivatives are shipped. Item icons.
-- Critters: free pack as supplied by the project owner. Boar/wolf/stag frames.
+- Critters: free pack as supplied by the project owner. Boar/wolf/stag/badger
+  frames (plus tinted spirit-beast variants).
 Raw packs stay in assets/sprites/ (git-ignored); only standardized derivatives
 under assets/ui/ are shipped.
 """
@@ -364,14 +451,34 @@ def import_all():
             result.append((src, tuple(c * shade for c in tint), flip))
         return result
 
+    def flat_base_for(pool):
+        # Canonical base color per source pool; the flat painter ignores the
+        # slice pixels entirely (packs supply the palette, not the tile art).
+        if pool and pool[0] in WATER:
+            return (96, 168, 232)
+        if pool and pool[0] in CRYSTAL_L:
+            return (159, 216, 239)
+        if pool and pool[0] in CRYSTAL_D:
+            return (62, 123, 196)
+        if pool and pool[0] in DARK:
+            return (46, 60, 104)
+        if pool and pool[0] in BROWN:
+            return (140, 96, 64)
+        if pool and pool[0] in GREY:
+            return (142, 146, 153)
+        if pool and pool[0] in GREEN_FLAT:
+            return (96, 204, 96)
+        return (216, 200, 160)  # SAND base
+
     def tile_group(prefix, pool, tint, count=3, bare_first=False):
         suffixes = ["", "_b", "_c", "_d"][:count] if bare_first else ["_a", "_b", "_c", "_d"][:count]
+        base = flat_base_for(pool)
         for suffix, (src, t, flip) in zip(suffixes, variants(pool, tint, count)):
             name = prefix + suffix
             out = UI / f"{name}.png"
-            make_tile(src, out, t, flip)
+            make_tile_flat(out, base, t, flip, name)
             manifest[name] = {"diamond": True, "nearest": True}
-            report.append(f"tile {name} <- {src.name} tint={t} flip={flip}")
+            report.append(f"tile {name} flat base={base} tint={t} flip={flip}")
 
     for biome, (pool, tint) in BIOME_TILES.items():
         tile_group(f"biome_{biome}", pool, tint)
@@ -380,9 +487,11 @@ def import_all():
     for name, (pool, tint, count) in TOWN_TILES.items():
         tile_group(name, pool, tint, count, bare_first=True)
 
-    for name, (source, crop_box) in SPRITES.items():
+    for name, spec in SPRITES.items():
+        source, crop_box = spec[0], spec[1]
+        tint = spec[2] if len(spec) > 2 else (1.0, 1.0, 1.0)
         size = 64 if "critter" in name else None
-        make_sprite(source, UI / f"{name}.png", size=size, crop_box=crop_box)
+        make_sprite(source, UI / f"{name}.png", size=size, crop_box=crop_box, tint=tint)
         manifest[name] = {"nearest": True}
         report.append(f"sprite {name} <- {source.name}")
 

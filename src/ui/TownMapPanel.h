@@ -2,6 +2,7 @@
 
 #include "TownProjection.h"
 #include "app/GameSession.h"
+#include "systems/PopulaceEngine.h"
 #include "systems/TownMapEngine.h"
 
 #include <imgui.h>
@@ -49,6 +50,7 @@ private:
     };
     struct NpcMarker {
         const core::Npc* npc{nullptr};
+        const systems::BackgroundNpc* bg{nullptr};
         int cellX{0};
         int cellY{0};
         int slot{0};
@@ -61,6 +63,7 @@ private:
         int kind{0}; // 0 building cell, 1 npc, 2 player
         const registry::TownBuildingDefinition* building{nullptr};
         const core::Npc* npc{nullptr};
+        const systems::BackgroundNpc* bg{nullptr};
         int cellX{0};
         int cellY{0};
         int slot{0};
@@ -73,6 +76,20 @@ private:
 
     // Builds the static caches for one town/view/assets combination.
     void ensureCache(const registry::TownDefinition& town, const Assets* assets);
+    // Cached background-populace roster + bound NPC slots for one
+    // (town, hour, player cell) combination; rebuilt only when they change.
+    struct PopulationCache {
+        bool valid{false};
+        std::string townId;
+        int hour{-1};
+        systems::GridPoint playerCell{-1, -1};
+        std::vector<systems::BackgroundNpc> roster;
+        std::vector<systems::NpcSlot> slots;
+    };
+    void ensurePopulationCache(app::GameSession& session,
+                               const registry::TownDefinition& town, int hour,
+                               const core::TownSpaceState& space);
+    PopulationCache populationCache_;
     // Cached door approach for buildings[index], or {-1,-1} when none.
     std::pair<int, int> doorApproachFor(std::size_t buildingIndex) const;
 

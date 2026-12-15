@@ -1,4 +1,4 @@
-﻿{
+{
     "schemaVersion":  1,
     "lootTables":  [
                        {
@@ -544,5 +544,22 @@
                                          }
                                      ]
                        }
-                   ]
+                   ,
+                    {
+                        "id":  "badger",
+                        "rolls":  [
+                            {"itemId":  "beast_hide", "chance":  0.7},
+                            {"itemId":  "boar_meat", "chance":  0.6, "minQty":  1, "maxQty":  2},
+                            {"currency":  "gold", "chance":  0.4, "currencyMin":  5, "currencyMax":  15}
+                        ]
+                    },
+                    {
+                        "id":  "crag_badger",
+                        "rolls":  [
+                            {"itemId":  "beast_hide", "chance":  0.8, "minQty":  1, "maxQty":  2},
+                            {"itemId":  "spirit_stone_shard", "chance":  0.5, "minQty":  1, "maxQty":  2},
+                            {"itemId":  "boar_meat", "chance":  0.4, "minQty":  1, "maxQty":  2}
+                        ]
+                    }
+                ]
 }

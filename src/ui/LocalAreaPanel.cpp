@@ -617,6 +617,24 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
              std::max(12.0f, 14.0f * zoom_), npc->persistentId,
              static_cast<int>(npcHitCandidates.size())});
     }
+    // Real wild beasts (deterministic actors, attackable).
+    if (assets_ != nullptr) {
+        for (const auto& beast : session.wildBeastsAt(area.id)) {
+            const ImVec2 pos =
+                toIm(projection_.cellCenterScreen(beast.cell.x, beast.cell.y));
+            if (drawSpriteFooted(draw, assets_->texture(beast.sprite.c_str()),
+                    ImVec2(pos.x, pos.y + 6.0f * zoom_),
+                    54.0f * zoom_, 54.0f * zoom_) &&
+                zoom_ >= 1.0f)
+                draw->AddText(ImVec2(pos.x + 7.0f * zoom_, pos.y - 14.0f * zoom_),
+                    IM_COL32(232, 224, 200, 235), beast.name.c_str());
+            npcHitCandidates.push_back(
+                {ImVec2(pos.x, pos.y + 1.0f * zoom_),
+                 std::max(12.0f, 26.0f * zoom_), beast.actorId,
+                 static_cast<int>(npcHitCandidates.size())});
+        }
+    }
+
     const int hoveredVisitorHit =
         hovered ? pickNpcMarker(npcHitCandidates, ImGui::GetIO().MousePos) : -1;
     if (hoveredVisitorHit >= 0) {
@@ -625,28 +643,6 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         draw->AddCircle(candidate.center, candidate.radius + 3.0f,
             IM_COL32(232, 184, 75, 255), 0, 1.8f);
-    }
-
-    // Ambient wildlife from the critters pack (deterministic per area).
-    if (assets_ != nullptr) {
-        static const char* const kCritters[] = {
-            "sprite_critter_boar", "sprite_critter_wolf", "sprite_critter_stag"};
-        static const char* const kCritterNames[] = {
-            "wild boar", "wolf", "stag"};
-        for (int i = 0; i < 2; ++i) {
-            const systems::GridPoint cell = visitorCell(area,
-                "critter:" + area.id + ":" + std::to_string(i), i);
-            const ImVec2 pos = toIm(projection_.cellCenterScreen(cell.x, cell.y));
-            const int kind = static_cast<int>(
-                visuals::hash01(area.id, 97u + static_cast<unsigned>(i) * 13u) *
-                7919.0f) % 3;
-            if (drawSpriteFooted(draw, assets_->texture(kCritters[kind]),
-                    ImVec2(pos.x, pos.y + 6.0f * zoom_),
-                    54.0f * zoom_, 54.0f * zoom_) &&
-                zoom_ >= 1.0f)
-                draw->AddText(ImVec2(pos.x + 7.0f * zoom_, pos.y - 14.0f * zoom_),
-                    IM_COL32(232, 224, 200, 235), kCritterNames[kind]);
-        }
     }
 
     // Player marker: interpolated from the walk controller exactly like the
@@ -682,7 +678,14 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     if (hovered && hoveredVisitorHit >= 0) {
         const std::string& hoveredId =
             npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)].npcId;
-        if (const auto* npc = session.findNpc(hoveredId); npc != nullptr) {
+        if (const auto beast = session.findWildBeast(hoveredId);
+            beast.has_value()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("%s", beast->name.c_str());
+            ImGui::TextDisabled("%s | Tier %d", beast->kind.c_str(), beast->tier);
+            ImGui::TextDisabled("Click to inspect");
+            ImGui::EndTooltip();
+        } else if (const auto* npc = session.findNpc(hoveredId); npc != nullptr) {
             ImGui::BeginTooltip();
             ImGui::Text("%s", npc->character.name.c_str());
             ImGui::TextDisabled("%s", npc->occupation.c_str());
@@ -814,6 +817,24 @@ void LocalAreaPanel::drawInspector(app::GameSession& session) {
                 ImGui::TextDisabled("(nearby)");
             }
             ImGui::PopID();
+        }
+    }
+
+    ImGui::Separator();
+    ImGui::TextDisabled("Wildlife");
+    {
+        const auto beasts = session.wildBeastsAt(area.id);
+        if (beasts.empty()) {
+            ImGui::TextDisabled("No beasts about right now.");
+        } else {
+            for (const auto& beast : beasts) {
+                ImGui::PushID(beast.actorId.c_str());
+                if (ImGui::SmallButton(beast.name.c_str()))
+                    pendingOpenNpcId_ = beast.actorId;
+                ImGui::SameLine();
+                ImGui::TextDisabled("- %s Tier %d", beast.kind.c_str(), beast.tier);
+                ImGui::PopID();
+            }
         }
     }
 

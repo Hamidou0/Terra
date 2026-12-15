@@ -42,10 +42,10 @@ std::pair<int, int> footprintFor(const registry::TownDefinition& town,
 
 std::vector<std::pair<int, int>> sizeLadder(const std::string& tierId) {
     if (tierId == "mortal_village")
-        return {{22, 15}, {24, 17}, {26, 18}};
+        return {{24, 17}, {26, 18}, {28, 20}, {30, 22}, {32, 23}, {34, 24}};
     if (tierId == "small_town")
-        return {{26, 18}, {28, 20}, {30, 22}};
-    return {{30, 22}, {32, 23}, {34, 24}};
+        return {{28, 20}, {30, 22}, {32, 23}, {34, 24}, {36, 26}};
+    return {{34, 24}, {36, 26}, {38, 27}, {40, 28}};
 }
 
 std::pair<int, int> plazaSizeFor(const std::string& tierId) {
@@ -392,7 +392,9 @@ bool attemptLayout(const registry::TownDefinition& town, const TownLayoutContext
                               bool relaxedPlazaHard) -> bool {
         const int w = infos[static_cast<std::size_t>(index)].w;
         const int h = infos[static_cast<std::size_t>(index)].h;
-        for (int tierGap : {gapTier, 1}) {
+        // One spacing tier per attempt: gapTier is the Chebyshev rect gap
+        // (3 = two empty cells). No per-building relaxation to touching.
+        for (int tierGap : {gapTier}) {
             const std::vector<int> plazaField =
                 distanceField(grid, layoutFlag(LayoutFlag::Plaza), kBlocked);
             const std::vector<int> roadField = distanceField(
@@ -401,7 +403,7 @@ bool attemptLayout(const registry::TownDefinition& town, const TownLayoutContext
             const bool found = bestRectPosition(
                 grid, w, h,
                 [&](const LayoutRect& rect) {
-                    if (!rectInside(grid, rect, tierGap >= 2 ? 2 : 1)) return false;
+                    if (!rectInside(grid, rect, tierGap >= 3 ? 3 : 2)) return false;
                     if (!cellsFree(grid, rect)) return false;
                     if (!gapsOk(rect, placed, tierGap)) return false;
                     if (!relaxedPlazaHard && infos[static_cast<std::size_t>(index)].cls ==
@@ -454,8 +456,8 @@ bool attemptLayout(const registry::TownDefinition& town, const TownLayoutContext
                           const std::vector<int>& plazaField,
                           const std::vector<int>& roadField, bool relaxed) {
                     const int plazaDist = rectMinField(rect, plazaField, g);
-                    float score = bandPenalty(plazaDist, relaxed ? 1 : 2,
-                                              relaxed ? 99 : 7) * 25.0f;
+                    float score = bandPenalty(plazaDist, relaxed ? 1 : 3,
+                                              relaxed ? 99 : 10) * 25.0f;
                     if (!relaxed) score += static_cast<float>(ringMinField(rect, roadField, g)) * 1.0f;
                     return score + jitter(index, rect);
                 }, false);
@@ -623,7 +625,7 @@ bool attemptLayout(const registry::TownDefinition& town, const TownLayoutContext
         const std::vector<float> noise =
             valueNoiseField(grid, stableSeed(town.id + "|filler"), 4);
         const bool arid = context.fillerProfile == "arid";
-        const float gardenThreshold = arid ? 0.78f : 0.55f;
+        const float gardenThreshold = arid ? 0.78f : 0.45f;
         for (int y = 0; y < height; ++y) {
             for (int x = 0; x < width; ++x) {
                 if (grid.at(x, y) != 0) continue;
@@ -662,8 +664,8 @@ TownLayoutResult TownLayoutEngine::generate(registry::TownDefinition& town,
         footprints.push_back(footprintFor(town, building, classify(building)));
 
     const auto [plazaW, plazaH] = plazaSizeFor(town.tierId);
-    int targetArea = plazaW * plazaH * 2 + 48;
-    for (const auto& [w, h] : footprints) targetArea += (w + 2) * (h + 2);
+    int targetArea = plazaW * plazaH * 2 + 64;
+    for (const auto& [w, h] : footprints) targetArea += (w + 3) * (h + 3);
 
     const auto ladder = sizeLadder(town.tierId);
     int chosen = static_cast<int>(ladder.size()) - 1;
@@ -687,10 +689,12 @@ TownLayoutResult TownLayoutEngine::generate(registry::TownDefinition& town,
         attempts.push_back({sizeIdx, gap});
     };
     const int ladderSize = static_cast<int>(ladder.size());
+    addAttempt(chosen, 3, ladderSize);
+    addAttempt(chosen + 1, 3, ladderSize);
+    addAttempt(chosen + 2, 3, ladderSize);
+    addAttempt(chosen + 3, 3, ladderSize);
     addAttempt(chosen, 2, ladderSize);
     addAttempt(chosen + 1, 2, ladderSize);
-    addAttempt(chosen + 2, 1, ladderSize);
-    addAttempt(chosen, 1, ladderSize);
 
     TownLayoutContext effective = context;
     effective.fillerProfile = profile;

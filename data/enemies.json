@@ -1,4 +1,4 @@
-﻿{
+{
     "schemaVersion":  1,
     "enemies":  [
                     {
@@ -305,6 +305,27 @@
                                              "basic_offense"
                                          ],
                         "lootTableId":  "duck"
+                    }
+                ,
+                    {
+                        "id":  "badger",
+                        "name":  "Burrow Badger",
+                        "kind":  "beast",
+                        "tierMin":  0,
+                        "tierMax":  1,
+                        "attributeScale":  0.95,
+                        "techniqueIds":  ["basic_offense", "iron_fist"],
+                        "lootTableId":  "badger"
+                    },
+                    {
+                        "id":  "crag_badger",
+                        "name":  "Crag Badger",
+                        "kind":  "spirit_beast",
+                        "tierMin":  1,
+                        "tierMax":  2,
+                        "attributeScale":  1.15,
+                        "techniqueIds":  ["basic_offense", "iron_fist", "stone_guard"],
+                        "lootTableId":  "crag_badger"
                     }
                 ]
 }

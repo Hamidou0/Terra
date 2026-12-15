@@ -435,6 +435,29 @@ int main() {
                 }
                 check(same, "town layout is deterministic: " + label);
             }
+            // Wider spacing: at least two empty cells between footprints,
+            // seven-plus residences, larger ladder maps.
+            {
+                int minGap = 99;
+                for (std::size_t i = 0; i < town.buildings.size(); ++i) {
+                    for (std::size_t j = i + 1; j < town.buildings.size(); ++j) {
+                        const auto& a = town.buildings[i];
+                        const auto& b = town.buildings[j];
+                        minGap = std::min(minGap,
+                            terra::systems::rectCellGap(
+                                {a.gridX, a.gridY, a.width, a.height},
+                                {b.gridX, b.gridY, b.width, b.height}));
+                    }
+                }
+                check(minGap >= 3,
+                      "town buildings keep two-cell alleys: " + label);
+                int residences = 0;
+                for (const auto& building : town.buildings)
+                    if (building.serviceType == "residence") ++residences;
+                check(residences >= 7, "town has at least seven residences: " + label);
+                check(town.mapWidth >= 24 && town.mapHeight >= 17,
+                      "town map uses the larger ladder: " + label);
+            }
             // ASCII layout dump for visual review (ctest log).
             {
                 std::printf("\n=== %s %dx%d ===\n", town.id.c_str(),
@@ -513,6 +536,55 @@ int main() {
             for (const auto& slot : slots)
                 if (slot.npcId == "a_npc") preferredOk = slot.anchorId == preferredDoor;
             check(preferredOk, "preferred NPC anchor is honored");
+        }
+
+        // Background populace rosters: deterministic, unique names, real
+        // homes/workplaces.
+        {
+            checkNear(fixture.balance.townSpace.minutesPerCell, 0.5, 1.0e-9,
+                "town walking is half a minute per cell");
+            for (const auto& town : data.towns()) {
+                const auto roster = terra::systems::PopulaceEngine::generateForTown(
+                    town, data.populace(), &data);
+                check(!roster.empty(), "town populace roster generated: " + town.id);
+                std::set<std::string> ids;
+                std::set<std::string> names;
+                for (const auto& npcDef : town.npcs) names.insert(npcDef.name);
+                bool ok = true;
+                for (const auto& bg : roster) {
+                    if (!ids.insert(bg.id).second || !names.insert(bg.name).second)
+                        ok = false;
+                    if (!bg.homeId.empty()) {
+                        bool homeIsResidence = false;
+                        for (const auto& building : town.buildings)
+                            if (building.id == bg.homeId &&
+                                building.serviceType == "residence")
+                                homeIsResidence = true;
+                        if (!homeIsResidence) ok = false;
+                    }
+                    if (bg.workplaceKind == "building") {
+                        bool workplaceExists = false;
+                        for (const auto& building : town.buildings)
+                            if (building.id == bg.workplaceId) workplaceExists = true;
+                        if (!workplaceExists) ok = false;
+                    }
+                }
+                check(ok, "populace ids/names unique and homes valid: " + town.id);
+            }
+            const auto& green = data.towns().front();
+            const auto first =
+                terra::systems::PopulaceEngine::generateForTown(green, data.populace(),
+                                                                &data);
+            const auto second =
+                terra::systems::PopulaceEngine::generateForTown(green, data.populace(),
+                                                                &data);
+            bool deterministic = first.size() == second.size();
+            for (std::size_t i = 0; deterministic && i < first.size(); ++i)
+                deterministic = first[i].id == second[i].id &&
+                    first[i].name == second[i].name &&
+                    first[i].homeId == second[i].homeId &&
+                    first[i].workplaceId == second[i].workplaceId;
+            check(deterministic, "populace roster is deterministic");
         }
 
         terra::systems::TownWalkController walk;
@@ -7944,6 +8016,8 @@ int main() {
     savedSpace.suspicion = 4;
     savedSpace.hidden = true;
     state.townSpace["green_river_town"] = savedSpace;
+    state.backgroundNpcDead["green_river_town"]["bg:green_river_town:0"] = 41;
+    state.wildBeastKills["green_river_forest"]["beast:green_river_forest:0"] = 40;
     state.jailedUntilDay = 45;
     state.jailTownId = "green_river_town";
     state.townTreasury["green_river_town"] = 1234;
@@ -8035,6 +8109,12 @@ int main() {
         check(space.awareness == "suspicious" && space.suspicion == 4 && space.hidden,
             "loaded detection state");
     }
+    check(loaded.backgroundNpcDead["green_river_town"]
+                ["bg:green_river_town:0"] == 41,
+        "loaded background NPC tombstones");
+    check(loaded.wildBeastKills["green_river_forest"]
+                ["beast:green_river_forest:0"] == 40,
+        "loaded wild beast tombstones");
     check(loaded.jailedUntilDay == 45 && loaded.jailTownId == "green_river_town",
         "loaded jail state");
     check(loaded.townTreasury.contains("green_river_town") &&
@@ -11762,15 +11842,19 @@ int main() {
                 check(walkSession.state().world.day == dayBefore,
                     "walk command does not roll the day");
 
+                const double secondsPerCell =
+                    (walkSession.balance().townSpace.minutesPerCell / 60.0) *
+                    walkSession.balance().world.realSecondsPerGameHour /
+                    std::max(0.1, walkSession.townWalkSpeedMultiplier());
                 for (int step = 1; step < cells; ++step) {
-                    walkSession.updateTownWalk(1.0);
+                    walkSession.updateTownWalk(secondsPerCell);
                     check(walkSession.townWalk().active,
                         "walk stays active before the final cell");
                 }
                 check(walkSession.townSpace().playerGridX == route[route.size() - 2].x &&
                         walkSession.townSpace().playerGridY == route[route.size() - 2].y,
                     "walk commits cells in order");
-                walkSession.updateTownWalk(1.0);
+                walkSession.updateTownWalk(secondsPerCell);
                 check(!walkSession.townWalk().active,
                     "walk stops on arrival");
                 check(walkSession.townSpace().playerGridX == destX &&
@@ -11896,6 +11980,53 @@ int main() {
                         "auto-entry approached a real street cell");
                 }
             }
+        }
+    }
+
+    {
+        // Background populace + wild beasts are attackable map actors with
+        // tombstone persistence (auto-resolved here for determinism).
+        terra::app::GameSession actorSession(data, fixture.items, fixture.balance);
+        actorSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 99002));
+        actorSession.state().autoResolveFights = true;
+        const auto roster = actorSession.backgroundNpcs("green_river_town");
+        check(!roster.empty(), "background roster is alive in a new game");
+        if (!roster.empty()) {
+            const std::string& bgId = roster.front().id;
+            terra::core::Command attackBg;
+            attackBg.type = terra::core::CommandType::AttackNpc;
+            attackBg.targetId = bgId;
+            const auto bgResult = actorSession.execute(attackBg);
+            const bool tombstoned =
+                actorSession.state().backgroundNpcDead["green_river_town"]
+                    .contains(bgId);
+            bool stillThere = false;
+            for (const auto& entry : actorSession.backgroundNpcs("green_river_town"))
+                if (entry.id == bgId) stillThere = true;
+            check(bgResult.success == tombstoned && stillThere != tombstoned,
+                "background attack outcome matches tombstone state");
+        }
+        actorSession.state().currentLocationId = "green_river_forest";
+        const auto beasts = actorSession.wildBeastsAt("green_river_forest");
+        check(!beasts.empty(), "authored wilds spawns real beasts");
+        bool spritesOk = !beasts.empty();
+        for (const auto& beast : beasts)
+            if (beast.sprite.empty()) spritesOk = false;
+        check(spritesOk, "spawned beasts carry sprite names");
+        if (!beasts.empty()) {
+            terra::core::Command attackBeast;
+            attackBeast.type = terra::core::CommandType::AttackNpc;
+            attackBeast.targetId = beasts.front().actorId;
+            const auto beastResult = actorSession.execute(attackBeast);
+            const bool tombstoned =
+                actorSession.state().wildBeastKills["green_river_forest"]
+                    .contains(beasts.front().actorId);
+            bool stillThere = false;
+            for (const auto& entry : actorSession.wildBeastsAt("green_river_forest"))
+                if (entry.actorId == beasts.front().actorId) stillThere = true;
+            check(beastResult.success == tombstoned && stillThere != tombstoned,
+                "beast attack outcome matches tombstone state");
         }
     }
 
@@ -12177,8 +12308,8 @@ int main() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 46,
-            "save schema is v46");
+        check(terra::systems::SaveManager::SchemaVersion == 47,
+            "save schema is v47");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&

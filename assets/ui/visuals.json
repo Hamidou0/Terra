@@ -1360,13 +1360,38 @@
             "nearest": true
         },
         {
+            "name": "sprite_critter_badger",
+            "file": "sprite_critter_badger.png",
+            "nearest": true
+        },
+        {
             "name": "sprite_critter_boar",
             "file": "sprite_critter_boar.png",
             "nearest": true
         },
         {
+            "name": "sprite_critter_crag_badger",
+            "file": "sprite_critter_crag_badger.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_critter_ironhide_boar",
+            "file": "sprite_critter_ironhide_boar.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_critter_spirit_stag",
+            "file": "sprite_critter_spirit_stag.png",
+            "nearest": true
+        },
+        {
             "name": "sprite_critter_stag",
             "file": "sprite_critter_stag.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_critter_stormwolf",
+            "file": "sprite_critter_stormwolf.png",
             "nearest": true
         },
         {

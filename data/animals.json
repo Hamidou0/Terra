@@ -1,8 +1,10 @@
-﻿{
+{
     "schemaVersion":  1,
     "animals":  [
                     {
                         "id":  "deer",
+                        "sprite":  "sprite_critter_stag",
+                        "description":  "A timid grazer, quick to bolt at the first strange sound.",
                         "name":  "Deer",
                         "kind":  "prey",
                         "habitats":  [
@@ -24,6 +26,8 @@
                     },
                     {
                         "id":  "boar",
+                        "sprite":  "sprite_critter_boar",
+                        "description":  "A bristled bruiser that charges first and thinks second.",
                         "name":  "Wild Boar",
                         "kind":  "beast",
                         "habitats":  [
@@ -65,6 +69,8 @@
                     },
                     {
                         "id":  "wolf",
+                        "sprite":  "sprite_critter_wolf",
+                        "description":  "A lean pack hunter with a taste for stragglers.",
                         "name":  "Wolf",
                         "kind":  "beast",
                         "habitats":  [
@@ -121,6 +127,9 @@
                     },
                     {
                         "id":  "ironhide_boar",
+                        "sprite":  "sprite_critter_ironhide_boar",
+                        "tint":  [1.75, 1.28, 0.82],
+                        "description":  "Its hide rings like bronze when struck. Mostly.",
                         "name":  "Ironhide Boar",
                         "kind":  "spirit_beast",
                         "habitats":  [
@@ -176,6 +185,9 @@
                     },
                     {
                         "id":  "spirit_stag",
+                        "sprite":  "sprite_critter_spirit_stag",
+                        "tint":  [0.65, 1.15, 1.05],
+                        "description":  "Antlers wreathed in pale qi-sparks; packs fall silent around it.",
                         "name":  "Spirit Stag",
                         "kind":  "spirit_beast",
                         "habitats":  [
@@ -197,6 +209,9 @@
                     },
                     {
                         "id":  "stormwolf",
+                        "sprite":  "sprite_critter_stormwolf",
+                        "tint":  [0.75, 0.9, 1.3],
+                        "description":  "Storm-qi crackles in its grey-blue pelt.",
                         "name":  "Stormwolf",
                         "kind":  "spirit_beast",
                         "habitats":  [
@@ -337,6 +352,42 @@
                         "packMax":  4,
                         "profileId":  "duck",
                         "tier":  0
+                    }
+                ,
+                    {
+                        "id":  "badger",
+                        "name":  "Burrow Badger",
+                        "kind":  "beast",
+                        "habitats":  ["forest", "fields", "cliffside"],
+                        "minAmbient":  0,
+                        "huntChance":  0.4,
+                        "fleeChance":  0.1,
+                        "aggression":  0.7,
+                        "packMin":  1,
+                        "packMax":  2,
+                        "profileId":  "badger",
+                        "tier":  0,
+                        "sprite":  "sprite_critter_badger",
+                        "description":  "A low, stubborn burrower with jaws like a vice and a temper to match.",
+                        "seasonMultipliers":  {"autumn": 1.2}
+                    },
+                    {
+                        "id":  "crag_badger",
+                        "name":  "Crag Badger",
+                        "kind":  "spirit_beast",
+                        "habitats":  ["cliffside", "peak"],
+                        "minAmbient":  0.8,
+                        "huntChance":  0.35,
+                        "fleeChance":  0,
+                        "aggression":  0.9,
+                        "packMin":  1,
+                        "packMax":  2,
+                        "profileId":  "crag_badger",
+                        "tier":  1,
+                        "sprite":  "sprite_critter_crag_badger",
+                        "tint":  [0.85, 0.85, 0.82],
+                        "description":  "Stone-grey fur, claws that scale cliff faces, and no interest in backing down.",
+                        "seasonMultipliers":  {"winter": 1.1}
                     }
                 ]
 }

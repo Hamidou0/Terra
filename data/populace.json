@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "namePools": {
+    "givenNames": [
+      "Lian", "Mei", "Bao", "Zhen", "Shu", "Qing", "Hua", "Jian", "Ruo", "Tian",
+      "Xiu", "Lan", "Ming", "Yue", "Fen", "Kang", "Sui", "Ping", "An", "Rong",
+      "Tai", "Wen", "Xia", "Yan", "Zhi", "Chun", "Dong", "Feng", "Gui", "Hao",
+      "Jia", "Lin", "Ning", "Song", "Tao", "Wu"
+    ],
+    "surnames": [
+      "Luo", "Chen", "Wei", "Sun", "Zhao", "Qian", "Zhou", "Wu", "Zheng", "Wang",
+      "Li", "Zhang", "Liu", "Yang", "Huang", "Xu", "He", "Guo", "Ma", "Zhu",
+      "Hu", "Lin", "He", "Gao", "Liang", "Song", "Tang", "Han", "Feng", "Yu",
+      "Dong", "Xiao", "Cheng", "Cao", "Yuan", "Deng"
+    ],
+    "epithets": [
+      "the Patient", "the Grim", "the Cheerful", "the Quiet", "the Stubborn",
+      "Auntie", "Uncle", "the Young", "the Widow", "the Tireless"
+    ]
+  },
+  "roles": [
+    {
+      "id": "guard",
+      "occupation": "Town Guard",
+      "workplaceServices": ["town_hall", "organization_hall", "training_arena"],
+      "workStartHour": 6,
+      "workEndHour": 18,
+      "leisureHint": "plaza",
+      "wealthMin": 10,
+      "wealthMax": 40,
+      "lootTableId": "road_patrol",
+      "organizationPolicy": "auto",
+      "realmTier": 0,
+      "combatStyleLevels": {"sword": 1, "bare_fist": 1},
+      "combatAiTier": "trained",
+      "dialogueLines": [
+        "Patrols change at dusk. Keep out of trouble.",
+        "The gate watch saw you come in. Mind the curfew lamps.",
+        "Trouble usually starts at the tavern. Not always."
+      ]
+    },
+    {
+      "id": "teacher",
+      "occupation": "Teacher",
+      "workplaceServices": ["library", "training_arena", "organization_hall"],
+      "workStartHour": 8,
+      "workEndHour": 16,
+      "leisureHint": "plaza",
+      "wealthMin": 15,
+      "wealthMax": 60,
+      "lootTableId": "traveler",
+      "organizationPolicy": "auto",
+      "realmTier": 1,
+      "combatStyleLevels": {"sword": 2},
+      "combatAiTier": "trained",
+      "dialogueLines": [
+        "A steady stance saves a fight better than a sharp blade.",
+        "The library keeps copies of every manual worth stealing.",
+        "Children learn faster than disciples. Less pride to unlearn."
+      ]
+    },
+    {
+      "id": "disciple",
+      "occupation": "Sect Disciple",
+      "workplaceServices": ["cultivation_chamber", "training_arena", "organization_hall"],
+      "workStartHour": 6,
+      "workEndHour": 18,
+      "leisureHint": "plaza",
+      "wealthMin": 5,
+      "wealthMax": 30,
+      "lootTableId": "traveler",
+      "organizationPolicy": "auto",
+      "realmTier": 1,
+      "combatStyleLevels": {"sword": 1, "wind_step": 1},
+      "combatAiTier": "trained",
+      "dialogueLines": [
+        "My morning forms are done. The evening session waits.",
+        "Outer disciples sweep the hall. Inner disciples ignore us.",
+        "One day my core will form. Until then, chores."
+      ]
+    },
+    {
+      "id": "laborer",
+      "occupation": "Laborer",
+      "workplaceServices": ["farm", "market", "general_store"],
+      "workStartHour": 6,
+      "workEndHour": 18,
+      "leisureHint": "tavern",
+      "wealthMin": 2,
+      "wealthMax": 15,
+      "lootTableId": "",
+      "organizationPolicy": "",
+      "realmTier": 0,
+      "combatStyleLevels": {"bare_fist": 1},
+      "combatAiTier": "common",
+      "dialogueLines": [
+        "Hauling stone all morning. My back knows it.",
+        "The farm hands start before the mist lifts.",
+        "A copper a day keeps the landlord patient."
+      ]
+    },
+    {
+      "id": "merchant",
+      "occupation": "Merchant",
+      "workplaceServices": ["market", "general_store", "exchange"],
+      "workStartHour": 8,
+      "workEndHour": 20,
+      "leisureHint": "market",
+      "wealthMin": 80,
+      "wealthMax": 300,
+      "lootTableId": "merchant_caravan",
+      "organizationPolicy": "",
+      "realmTier": 0,
+      "combatStyleLevels": {"bare_fist": 1},
+      "combatAiTier": "common",
+      "dialogueLines": [
+        "Everything has a price. Even politeness, occasionally.",
+        "The caravan roads are safer than last season.",
+        "Buy low, sell high, sleep light."
+      ]
+    },
+    {
+      "id": "resident",
+      "occupation": "Resident",
+      "workplaceServices": [],
+      "workStartHour": 8,
+      "workEndHour": 16,
+      "leisureHint": "plaza",
+      "wealthMin": 5,
+      "wealthMax": 40,
+      "lootTableId": "traveler",
+      "organizationPolicy": "",
+      "realmTier": 0,
+      "combatStyleLevels": {},
+      "combatAiTier": "common",
+      "dialogueLines": [
+        "You look lost. The square is that way.",
+        "Rent went up again this year. What can you do?",
+        "My cousin swears the well water cures anything."
+      ]
+    },
+    {
+      "id": "child",
+      "occupation": "Child",
+      "workplaceServices": [],
+      "workStartHour": 8,
+      "workEndHour": 18,
+      "leisureHint": "plaza",
+      "wealthMin": 0,
+      "wealthMax": 2,
+      "lootTableId": "",
+      "organizationPolicy": "",
+      "realmTier": 0,
+      "combatStyleLevels": {},
+      "combatAiTier": "common",
+      "dialogueLines": [
+        "The guard chased us off the roofs again.",
+        "I saw a spirit deer by the fields once. For real!",
+        "Teacher says cultivators fly. I don't believe it."
+      ]
+    },
+    {
+      "id": "elder",
+      "occupation": "Elder",
+      "workplaceServices": ["library", "town_hall"],
+      "workStartHour": 8,
+      "workEndHour": 14,
+      "leisureHint": "plaza",
+      "wealthMin": 20,
+      "wealthMax": 80,
+      "lootTableId": "traveler",
+      "organizationPolicy": "",
+      "realmTier": 1,
+      "combatStyleLevels": {"bare_fist": 1},
+      "combatAiTier": "common",
+      "dialogueLines": [
+        "In my grandfather's time this street was mud.",
+        "Patience. The town has buried worse than you.",
+        "Ask the librarian. She writes everything down."
+      ]
+    }
+  ],
+  "tierDefaults": {
+    "mortal_village": {
+      "guard": 2, "teacher": 1, "disciple": 0, "laborer": 4,
+      "merchant": 1, "resident": 3, "child": 1, "elder": 0
+    },
+    "small_town": {
+      "guard": 3, "teacher": 1, "disciple": 1, "laborer": 3,
+      "merchant": 1, "resident": 4, "child": 2, "elder": 1
+    },
+    "mortal_city": {
+      "guard": 4, "teacher": 1, "disciple": 1, "laborer": 4,
+      "merchant": 2, "resident": 5, "child": 2, "elder": 1
+    },
+    "cultivator_city": {
+      "guard": 4, "teacher": 2, "disciple": 3, "laborer": 3,
+      "merchant": 2, "resident": 4, "child": 1, "elder": 1
+    }
+  },
+  "townOverrides": {
+    "green_river_town": {
+      "organizations": {"guard": "green_river_clan"}
+    },
+    "cloudstep_market": {
+      "organizations": {"guard": "auto", "disciple": "auto"}
+    },
+    "stonebridge_city": {
+      "organizations": {"guard": "auto"}
+    },
+    "azure_cloud_city": {
+      "counts": {"disciple": 4, "guard": 5},
+      "organizations": {
+        "guard": "auto",
+        "disciple": "azure_cloud_sect",
+        "merchant": "ember_forge_guild"
+      }
+    }
+  }
+}
