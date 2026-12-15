@@ -81,6 +81,8 @@ void Assets::loadManifest(SDL_Renderer* renderer) {
         entry.rows = std::max(1, item.value("rows", 1));
         entry.frames = std::max(1, item.value("frames", entry.columns * entry.rows));
         entry.fps = std::max(0.0f, item.value("fps", 0.0f));
+        entry.diamond = item.value("diamond", false);
+        entry.nearest = item.value("nearest", false);
         entries_[name] = entry;
 
         if (textures_.count(name) != 0) continue;
@@ -89,6 +91,8 @@ void Assets::loadManifest(SDL_Renderer* renderer) {
         if (renderer == nullptr) continue;
         if (SDL_Texture* texture = IMG_LoadTexture(renderer, path.string().c_str());
             texture != nullptr) {
+            if (entry.nearest)
+                SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
             textures_.emplace(name, texture);
         } else {
             std::printf("[assets] failed to load %s (%s): %s\n", name,
@@ -118,6 +122,12 @@ ImTextureID Assets::texture(const char* name) const {
 }
 
 std::size_t Assets::textureCount() const { return textures_.size(); }
+
+bool Assets::diamond(const char* name) const {
+    if (name == nullptr) return false;
+    const auto found = entries_.find(name);
+    return found != entries_.end() && found->second.diamond;
+}
 
 VisualFrame Assets::frame(const char* name, int index, float timeSeconds) const {
     VisualFrame result;

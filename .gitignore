@@ -1,3 +1,6 @@
+# Raw third-party sprite packs stay local; standardized derivatives ship
+# under assets/ui via tools/standardize_sprites.py.
+/assets/sprites/
 /build/
 /out/
 /vcpkg_installed/

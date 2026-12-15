@@ -304,7 +304,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 characterSheet.draw(session, screen);
                 break;
             case app::AppScreen::Inventory:
-                inventory.draw(session, screen);
+                inventory.draw(session, screen, &assets);
                 break;
             case app::AppScreen::Crafting:
                 crafting.draw(session, screen);

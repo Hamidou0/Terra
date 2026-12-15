@@ -5,8 +5,10 @@
 #include "components/Panel.h"
 #include "components/SplitPane.h"
 #include "components/Widgets.h"
+#include "theme/Assets.h"
 #include "theme/Fonts.h"
 #include "theme/Tokens.h"
+#include "visuals/BiomeLook.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -17,7 +19,9 @@
 
 namespace terra::ui {
 
-void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
+void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
+                           const Assets* assets) {
+    assets_ = assets;
     if (!session.hasCharacter()) {
         screen = app::AppScreen::MainMenu;
         return;
@@ -199,6 +203,15 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::TableNextColumn();
                 const std::string& rarityName = crafted ? crafted->rarity : item.rarity;
                 const auto rc = rarityColor(rarityName.c_str());
+                if (assets_ != nullptr) {
+                    const std::string iconName =
+                        visuals::itemIconName(stack.itemId, item.category);
+                    if (const ImTextureID icon = assets_->texture(iconName.c_str());
+                        icon != 0) {
+                        ImGui::Image(icon, ImVec2(24.0f, 24.0f));
+                        ImGui::SameLine();
+                    }
+                }
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(rc.r, rc.g, rc.b, 1.0f));
                 if (ImGui::Selectable(displayName.c_str(), rowKey == selectedStackId_,
                         ImGuiSelectableFlags_SpanAllColumns))

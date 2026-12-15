@@ -8,11 +8,15 @@
 
 namespace terra::ui {
 
+class Assets;
+
 class InventoryScreen {
 public:
-    void draw(app::GameSession& session, app::AppScreen& screen);
+    void draw(app::GameSession& session, app::AppScreen& screen,
+              const Assets* assets = nullptr);
 
 private:
+    const Assets* assets_{nullptr};
     int runeItemIndex_{0};
     int inventorySort_{0};
     ItemFilterState filter_;

@@ -1,7 +1,14 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-14 (generated wilderness uses the authored-walk model; save v46)_
-_BRANCH: `isometric-implementation-v2` - Save schema: **v46** (unchanged) - Tests: **6,309 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-14 (pixel-art sprite packs standardized into assets/ui; branch isometric-v3)_
+_BRANCH: `isometric-v3` - Save schema: **v46** (unchanged) - Tests: **6,309 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Pixel-art resource replacement (Forest + Cave packs, all-biome coverage)
+
+- New `tools/standardize_sprites.py` (census/contact/import modes) standardizes the packs in `assets/sprites/` (raw packs now git-ignored; only derivatives ship) into canonical names in `assets/ui/`: flat diamond tiles → 64×32 with inscribed-diamond UVs, upright sprites → alpha-trimmed bottom-aligned squares, item icons → 64×64. Slice packs were identified from numbered contact sheets (`build/audit/`): Forest flat sand/water slices, Cave flats/decorations/minerals, isometric-tileset dark-cave/crystal flats, Forest trees (pine + dead).
+- Coverage: all 38 biomes and 24 terrain kinds plus town grounds now resolve to pixel-art diamond tiles — direct thematic sources where the packs have them, and palette-tinted neutral flats for exotic biomes (lava, snow, bone, cloud, ash…), so future biomes without a mapping simply keep their generated fallback. 200 manifest entries carry the new `diamond` flag; 222 carry `nearest` (pixel-art scale mode, set via `SDL_SetTextureScaleMode` in `Assets`).
+- Rendering: ground passes in town/generated/authored/realm panels sample diamond tiles with edge-midpoint UVs (town diamond tiles draw at white tint instead of the near-white palette multiply, with the palette fill kept under transparent corners in flat view). World sprites replaced: pine/dead trees, broadleaf, rock/crystal/mushroom clusters, cave mouth (mine entrance/archway), peak marker; broadleaf picker variant count adjusted to 2. Critter idle frames (boar/wolf/stag) appear as ambient wildlife in generated/authored wilds. Item icons (118: animated-pack statics + explicit no-background matches) render in inventory and loot rows via `visuals::itemIconName` (exact matches, then category pools), falling back to text when absent. Walls/roofs/farm soil/overlays/paper keep their generated textures (no pack equivalents). Loader now reports 373 textures.
+- Attribution/licensing recorded in `assets/ui/ATTRIBUTIONS.txt`; cubes from the packs are intentionally not used as flat ground. Note `tools/generate_textures.ps1` still regenerates the old painted set into the same filenames — do not re-run it without re-running the import afterwards.
 
 ## Generated wilderness walking: authored-wilds model
 

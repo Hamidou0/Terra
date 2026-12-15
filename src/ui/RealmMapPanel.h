@@ -37,6 +37,7 @@ private:
         ImU32 paletteBase{0};
         bool mirrorU{false};
         bool mirrorV{false};
+        bool diamond{false};
     };
 
     TownProjection projection_;

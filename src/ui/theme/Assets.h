@@ -32,6 +32,9 @@ public:
     bool has(const char* name) const;
     ImTextureID texture(const char* name) const;
     std::size_t textureCount() const;
+    // True for pixel-art diamond ground tiles: draw with diamond UVs
+    // (edge-midpoint corners) instead of full-rectangle UVs.
+    bool diamond(const char* name) const;
 
     // Resolves one frame by index. When the entry declares an fps and more than
     // one frame, timeSeconds selects the frame cyclically.
@@ -44,6 +47,8 @@ private:
         int rows{1};
         int frames{1};
         float fps{0.0f};
+        bool diamond{false};
+        bool nearest{false};
     };
 
     void loadManifest(SDL_Renderer* renderer);

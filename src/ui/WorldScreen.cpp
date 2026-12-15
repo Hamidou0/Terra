@@ -6,8 +6,10 @@
 #include "components/Modal.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
+#include "theme/Assets.h"
 #include "theme/Fonts.h"
 #include "theme/Tokens.h"
+#include "visuals/BiomeLook.h"
 #include "systems/OrganizationSystem.h"
 #include <imgui.h>
 #include <algorithm>
@@ -852,6 +854,18 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
                 const auto rc = defIt2 == catalog.end()
                     ? RarityColors{0.88f, 0.86f, 0.80f}
                     : rarityColor(defIt2->second.rarity.c_str());
+                if (assets_ != nullptr) {
+                    const std::string iconName = entry.isCurrency
+                        ? std::string{"icon_coin_pouch"}
+                        : visuals::itemIconName(entry.itemId,
+                            defIt2 == catalog.end() ? std::string{}
+                                                    : defIt2->second.category);
+                    if (const ImTextureID icon = assets_->texture(iconName.c_str());
+                        icon != 0) {
+                        ImGui::Image(icon, ImVec2(20.0f, 20.0f));
+                        ImGui::SameLine();
+                    }
+                }
                 ImGui::TextColored(ImVec4(rc.r, rc.g, rc.b, 1.0f), "%s", label.c_str());
             }
             ImGui::SameLine();
@@ -888,6 +902,15 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
                 continue;
             const std::string identifier = stack.instanceId.empty() ? stack.itemId : stack.instanceId;
             ImGui::PushID(("pack" + identifier).c_str());
+            if (assets_ != nullptr && found != catalog.end()) {
+                const std::string iconName =
+                    visuals::itemIconName(stack.itemId, found->second.category);
+                if (const ImTextureID icon = assets_->texture(iconName.c_str());
+                    icon != 0) {
+                    ImGui::Image(icon, ImVec2(20.0f, 20.0f));
+                    ImGui::SameLine();
+                }
+            }
             ImGui::Text("%s x%d", found == catalog.end() ? stack.itemId.c_str()
                 : found->second.name.c_str(), stack.quantity);
             ImGui::SameLine();

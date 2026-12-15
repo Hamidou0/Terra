@@ -1,1005 +1,1911 @@
 {
-    "schemaVersion":  1,
-    "textures":  [
-                     {
-                         "name":  "ground_grass",
-                         "file":  "ground_grass.png"
-                     },
-                     {
-                         "name":  "ground_grass_b",
-                         "file":  "ground_grass_b.png"
-                     },
-                     {
-                         "name":  "ground_grass_c",
-                         "file":  "ground_grass_c.png"
-                     },
-                     {
-                         "name":  "ground_grass_d",
-                         "file":  "ground_grass_d.png"
-                     },
-                     {
-                         "name":  "ground_street",
-                         "file":  "ground_street.png"
-                     },
-                     {
-                         "name":  "ground_street_b",
-                         "file":  "ground_street_b.png"
-                     },
-                     {
-                         "name":  "ground_street_c",
-                         "file":  "ground_street_c.png"
-                     },
-                     {
-                         "name":  "ground_stone",
-                         "file":  "ground_stone.png"
-                     },
-                     {
-                         "name":  "ground_stone_b",
-                         "file":  "ground_stone_b.png"
-                     },
-                     {
-                         "name":  "ground_stone_c",
-                         "file":  "ground_stone_c.png"
-                     },
-                     {
-                         "name":  "ground_dirt",
-                         "file":  "ground_dirt.png"
-                     },
-                     {
-                         "name":  "ground_water",
-                         "file":  "ground_water.png"
-                     },
-                     {
-                         "name":  "roof_tiles",
-                         "file":  "roof_tiles.png"
-                     },
-                     {
-                         "name":  "wall_plaster",
-                         "file":  "wall_plaster.png"
-                     },
-                     {
-                         "name":  "wall_wood",
-                         "file":  "wall_wood.png"
-                     },
-                     {
-                         "name":  "farm_soil",
-                         "file":  "farm_soil.png"
-                     },
-                     {
-                         "name":  "farm_soil_b",
-                         "file":  "farm_soil_b.png"
-                     },
-                     {
-                         "name":  "ground_wood",
-                         "file":  "ground_wood.png"
-                     },
-                     {
-                         "name":  "ground_plaza",
-                         "file":  "ground_plaza.png"
-                     },
-                     {
-                         "name":  "biome_river_meadow_a",
-                         "file":  "biome_river_meadow_a.png"
-                     },
-                     {
-                         "name":  "biome_river_meadow_b",
-                         "file":  "biome_river_meadow_b.png"
-                     },
-                     {
-                         "name":  "biome_river_meadow_c",
-                         "file":  "biome_river_meadow_c.png"
-                     },
-                     {
-                         "name":  "biome_old_forest_a",
-                         "file":  "biome_old_forest_a.png"
-                     },
-                     {
-                         "name":  "biome_old_forest_b",
-                         "file":  "biome_old_forest_b.png"
-                     },
-                     {
-                         "name":  "biome_old_forest_c",
-                         "file":  "biome_old_forest_c.png"
-                     },
-                     {
-                         "name":  "biome_spirit_bamboo_a",
-                         "file":  "biome_spirit_bamboo_a.png"
-                     },
-                     {
-                         "name":  "biome_spirit_bamboo_b",
-                         "file":  "biome_spirit_bamboo_b.png"
-                     },
-                     {
-                         "name":  "biome_spirit_bamboo_c",
-                         "file":  "biome_spirit_bamboo_c.png"
-                     },
-                     {
-                         "name":  "biome_blossom_grove_a",
-                         "file":  "biome_blossom_grove_a.png"
-                     },
-                     {
-                         "name":  "biome_blossom_grove_b",
-                         "file":  "biome_blossom_grove_b.png"
-                     },
-                     {
-                         "name":  "biome_blossom_grove_c",
-                         "file":  "biome_blossom_grove_c.png"
-                     },
-                     {
-                         "name":  "biome_moonwell_glade_a",
-                         "file":  "biome_moonwell_glade_a.png"
-                     },
-                     {
-                         "name":  "biome_moonwell_glade_b",
-                         "file":  "biome_moonwell_glade_b.png"
-                     },
-                     {
-                         "name":  "biome_moonwell_glade_c",
-                         "file":  "biome_moonwell_glade_c.png"
-                     },
-                     {
-                         "name":  "biome_fungal_hollow_a",
-                         "file":  "biome_fungal_hollow_a.png"
-                     },
-                     {
-                         "name":  "biome_fungal_hollow_b",
-                         "file":  "biome_fungal_hollow_b.png"
-                     },
-                     {
-                         "name":  "biome_fungal_hollow_c",
-                         "file":  "biome_fungal_hollow_c.png"
-                     },
-                     {
-                         "name":  "biome_petrified_forest_a",
-                         "file":  "biome_petrified_forest_a.png"
-                     },
-                     {
-                         "name":  "biome_petrified_forest_b",
-                         "file":  "biome_petrified_forest_b.png"
-                     },
-                     {
-                         "name":  "biome_petrified_forest_c",
-                         "file":  "biome_petrified_forest_c.png"
-                     },
-                     {
-                         "name":  "biome_mirror_lake_a",
-                         "file":  "biome_mirror_lake_a.png"
-                     },
-                     {
-                         "name":  "biome_mirror_lake_b",
-                         "file":  "biome_mirror_lake_b.png"
-                     },
-                     {
-                         "name":  "biome_mirror_lake_c",
-                         "file":  "biome_mirror_lake_c.png"
-                     },
-                     {
-                         "name":  "biome_reed_marsh_a",
-                         "file":  "biome_reed_marsh_a.png"
-                     },
-                     {
-                         "name":  "biome_reed_marsh_b",
-                         "file":  "biome_reed_marsh_b.png"
-                     },
-                     {
-                         "name":  "biome_reed_marsh_c",
-                         "file":  "biome_reed_marsh_c.png"
-                     },
-                     {
-                         "name":  "biome_blood_marsh_a",
-                         "file":  "biome_blood_marsh_a.png"
-                     },
-                     {
-                         "name":  "biome_blood_marsh_b",
-                         "file":  "biome_blood_marsh_b.png"
-                     },
-                     {
-                         "name":  "biome_blood_marsh_c",
-                         "file":  "biome_blood_marsh_c.png"
-                     },
-                     {
-                         "name":  "biome_geyser_basin_a",
-                         "file":  "biome_geyser_basin_a.png"
-                     },
-                     {
-                         "name":  "biome_geyser_basin_b",
-                         "file":  "biome_geyser_basin_b.png"
-                     },
-                     {
-                         "name":  "biome_geyser_basin_c",
-                         "file":  "biome_geyser_basin_c.png"
-                     },
-                     {
-                         "name":  "biome_salt_flats_a",
-                         "file":  "biome_salt_flats_a.png"
-                     },
-                     {
-                         "name":  "biome_salt_flats_b",
-                         "file":  "biome_salt_flats_b.png"
-                     },
-                     {
-                         "name":  "biome_salt_flats_c",
-                         "file":  "biome_salt_flats_c.png"
-                     },
-                     {
-                         "name":  "biome_cloud_terrace_a",
-                         "file":  "biome_cloud_terrace_a.png"
-                     },
-                     {
-                         "name":  "biome_cloud_terrace_b",
-                         "file":  "biome_cloud_terrace_b.png"
-                     },
-                     {
-                         "name":  "biome_cloud_terrace_c",
-                         "file":  "biome_cloud_terrace_c.png"
-                     },
-                     {
-                         "name":  "biome_mountain_pass_a",
-                         "file":  "biome_mountain_pass_a.png"
-                     },
-                     {
-                         "name":  "biome_mountain_pass_b",
-                         "file":  "biome_mountain_pass_b.png"
-                     },
-                     {
-                         "name":  "biome_mountain_pass_c",
-                         "file":  "biome_mountain_pass_c.png"
-                     },
-                     {
-                         "name":  "biome_thunder_crest_a",
-                         "file":  "biome_thunder_crest_a.png"
-                     },
-                     {
-                         "name":  "biome_thunder_crest_b",
-                         "file":  "biome_thunder_crest_b.png"
-                     },
-                     {
-                         "name":  "biome_thunder_crest_c",
-                         "file":  "biome_thunder_crest_c.png"
-                     },
-                     {
-                         "name":  "biome_moonlit_summit_a",
-                         "file":  "biome_moonlit_summit_a.png"
-                     },
-                     {
-                         "name":  "biome_moonlit_summit_b",
-                         "file":  "biome_moonlit_summit_b.png"
-                     },
-                     {
-                         "name":  "biome_moonlit_summit_c",
-                         "file":  "biome_moonlit_summit_c.png"
-                     },
-                     {
-                         "name":  "biome_floating_isles_a",
-                         "file":  "biome_floating_isles_a.png"
-                     },
-                     {
-                         "name":  "biome_floating_isles_b",
-                         "file":  "biome_floating_isles_b.png"
-                     },
-                     {
-                         "name":  "biome_floating_isles_c",
-                         "file":  "biome_floating_isles_c.png"
-                     },
-                     {
-                         "name":  "biome_singing_dunes_a",
-                         "file":  "biome_singing_dunes_a.png"
-                     },
-                     {
-                         "name":  "biome_singing_dunes_b",
-                         "file":  "biome_singing_dunes_b.png"
-                     },
-                     {
-                         "name":  "biome_singing_dunes_c",
-                         "file":  "biome_singing_dunes_c.png"
-                     },
-                     {
-                         "name":  "biome_meteor_scar_a",
-                         "file":  "biome_meteor_scar_a.png"
-                     },
-                     {
-                         "name":  "biome_meteor_scar_b",
-                         "file":  "biome_meteor_scar_b.png"
-                     },
-                     {
-                         "name":  "biome_meteor_scar_c",
-                         "file":  "biome_meteor_scar_c.png"
-                     },
-                     {
-                         "name":  "biome_obsidian_caldera_a",
-                         "file":  "biome_obsidian_caldera_a.png"
-                     },
-                     {
-                         "name":  "biome_obsidian_caldera_b",
-                         "file":  "biome_obsidian_caldera_b.png"
-                     },
-                     {
-                         "name":  "biome_obsidian_caldera_c",
-                         "file":  "biome_obsidian_caldera_c.png"
-                     },
-                     {
-                         "name":  "biome_cinder_forest_a",
-                         "file":  "biome_cinder_forest_a.png"
-                     },
-                     {
-                         "name":  "biome_cinder_forest_b",
-                         "file":  "biome_cinder_forest_b.png"
-                     },
-                     {
-                         "name":  "biome_cinder_forest_c",
-                         "file":  "biome_cinder_forest_c.png"
-                     },
-                     {
-                         "name":  "biome_ashen_battlefield_a",
-                         "file":  "biome_ashen_battlefield_a.png"
-                     },
-                     {
-                         "name":  "biome_ashen_battlefield_b",
-                         "file":  "biome_ashen_battlefield_b.png"
-                     },
-                     {
-                         "name":  "biome_ashen_battlefield_c",
-                         "file":  "biome_ashen_battlefield_c.png"
-                     },
-                     {
-                         "name":  "biome_demon_forge_a",
-                         "file":  "biome_demon_forge_a.png"
-                     },
-                     {
-                         "name":  "biome_demon_forge_b",
-                         "file":  "biome_demon_forge_b.png"
-                     },
-                     {
-                         "name":  "biome_demon_forge_c",
-                         "file":  "biome_demon_forge_c.png"
-                     },
-                     {
-                         "name":  "biome_bone_fields_a",
-                         "file":  "biome_bone_fields_a.png"
-                     },
-                     {
-                         "name":  "biome_bone_fields_b",
-                         "file":  "biome_bone_fields_b.png"
-                     },
-                     {
-                         "name":  "biome_bone_fields_c",
-                         "file":  "biome_bone_fields_c.png"
-                     },
-                     {
-                         "name":  "biome_dream_mist_a",
-                         "file":  "biome_dream_mist_a.png"
-                     },
-                     {
-                         "name":  "biome_dream_mist_b",
-                         "file":  "biome_dream_mist_b.png"
-                     },
-                     {
-                         "name":  "biome_dream_mist_c",
-                         "file":  "biome_dream_mist_c.png"
-                     },
-                     {
-                         "name":  "biome_crystal_flats_a",
-                         "file":  "biome_crystal_flats_a.png"
-                     },
-                     {
-                         "name":  "biome_crystal_flats_b",
-                         "file":  "biome_crystal_flats_b.png"
-                     },
-                     {
-                         "name":  "biome_crystal_flats_c",
-                         "file":  "biome_crystal_flats_c.png"
-                     },
-                     {
-                         "name":  "biome_time_lost_ruins_a",
-                         "file":  "biome_time_lost_ruins_a.png"
-                     },
-                     {
-                         "name":  "biome_time_lost_ruins_b",
-                         "file":  "biome_time_lost_ruins_b.png"
-                     },
-                     {
-                         "name":  "biome_time_lost_ruins_c",
-                         "file":  "biome_time_lost_ruins_c.png"
-                     },
-                     {
-                         "name":  "biome_worldroot_hollow_a",
-                         "file":  "biome_worldroot_hollow_a.png"
-                     },
-                     {
-                         "name":  "biome_worldroot_hollow_b",
-                         "file":  "biome_worldroot_hollow_b.png"
-                     },
-                     {
-                         "name":  "biome_worldroot_hollow_c",
-                         "file":  "biome_worldroot_hollow_c.png"
-                     },
-                     {
-                         "name":  "biome_crystal_cavern_a",
-                         "file":  "biome_crystal_cavern_a.png"
-                     },
-                     {
-                         "name":  "biome_crystal_cavern_b",
-                         "file":  "biome_crystal_cavern_b.png"
-                     },
-                     {
-                         "name":  "biome_crystal_cavern_c",
-                         "file":  "biome_crystal_cavern_c.png"
-                     },
-                     {
-                         "name":  "biome_magma_chamber_a",
-                         "file":  "biome_magma_chamber_a.png"
-                     },
-                     {
-                         "name":  "biome_magma_chamber_b",
-                         "file":  "biome_magma_chamber_b.png"
-                     },
-                     {
-                         "name":  "biome_magma_chamber_c",
-                         "file":  "biome_magma_chamber_c.png"
-                     },
-                     {
-                         "name":  "biome_fungal_cavern_a",
-                         "file":  "biome_fungal_cavern_a.png"
-                     },
-                     {
-                         "name":  "biome_fungal_cavern_b",
-                         "file":  "biome_fungal_cavern_b.png"
-                     },
-                     {
-                         "name":  "biome_fungal_cavern_c",
-                         "file":  "biome_fungal_cavern_c.png"
-                     },
-                     {
-                         "name":  "biome_abandoned_mine_a",
-                         "file":  "biome_abandoned_mine_a.png"
-                     },
-                     {
-                         "name":  "biome_abandoned_mine_b",
-                         "file":  "biome_abandoned_mine_b.png"
-                     },
-                     {
-                         "name":  "biome_abandoned_mine_c",
-                         "file":  "biome_abandoned_mine_c.png"
-                     },
-                     {
-                         "name":  "biome_bone_catacombs_a",
-                         "file":  "biome_bone_catacombs_a.png"
-                     },
-                     {
-                         "name":  "biome_bone_catacombs_b",
-                         "file":  "biome_bone_catacombs_b.png"
-                     },
-                     {
-                         "name":  "biome_bone_catacombs_c",
-                         "file":  "biome_bone_catacombs_c.png"
-                     },
-                     {
-                         "name":  "biome_underground_river_a",
-                         "file":  "biome_underground_river_a.png"
-                     },
-                     {
-                         "name":  "biome_underground_river_b",
-                         "file":  "biome_underground_river_b.png"
-                     },
-                     {
-                         "name":  "biome_underground_river_c",
-                         "file":  "biome_underground_river_c.png"
-                     },
-                     {
-                         "name":  "biome_root_cavern_a",
-                         "file":  "biome_root_cavern_a.png"
-                     },
-                     {
-                         "name":  "biome_root_cavern_b",
-                         "file":  "biome_root_cavern_b.png"
-                     },
-                     {
-                         "name":  "biome_root_cavern_c",
-                         "file":  "biome_root_cavern_c.png"
-                     },
-                     {
-                         "name":  "biome_sealed_vault_a",
-                         "file":  "biome_sealed_vault_a.png"
-                     },
-                     {
-                         "name":  "biome_sealed_vault_b",
-                         "file":  "biome_sealed_vault_b.png"
-                     },
-                     {
-                         "name":  "biome_sealed_vault_c",
-                         "file":  "biome_sealed_vault_c.png"
-                     },
-                     {
-                         "name":  "biome_sky_shrine_a",
-                         "file":  "biome_sky_shrine_a.png"
-                     },
-                     {
-                         "name":  "biome_sky_shrine_b",
-                         "file":  "biome_sky_shrine_b.png"
-                     },
-                     {
-                         "name":  "biome_sky_shrine_c",
-                         "file":  "biome_sky_shrine_c.png"
-                     },
-                     {
-                         "name":  "biome_aurora_ridge_a",
-                         "file":  "biome_aurora_ridge_a.png"
-                     },
-                     {
-                         "name":  "biome_aurora_ridge_b",
-                         "file":  "biome_aurora_ridge_b.png"
-                     },
-                     {
-                         "name":  "biome_aurora_ridge_c",
-                         "file":  "biome_aurora_ridge_c.png"
-                     },
-                     {
-                         "name":  "overlay_water_a",
-                         "file":  "overlay_water_a.png"
-                     },
-                     {
-                         "name":  "overlay_water_b",
-                         "file":  "overlay_water_b.png"
-                     },
-                     {
-                         "name":  "overlay_lava_a",
-                         "file":  "overlay_lava_a.png"
-                     },
-                     {
-                         "name":  "overlay_lava_b",
-                         "file":  "overlay_lava_b.png"
-                     },
-                     {
-                         "name":  "overlay_snow_a",
-                         "file":  "overlay_snow_a.png"
-                     },
-                     {
-                         "name":  "overlay_snow_b",
-                         "file":  "overlay_snow_b.png"
-                     },
-                     {
-                         "name":  "overlay_sand_a",
-                         "file":  "overlay_sand_a.png"
-                     },
-                     {
-                         "name":  "overlay_sand_b",
-                         "file":  "overlay_sand_b.png"
-                     },
-                     {
-                         "name":  "overlay_marsh_a",
-                         "file":  "overlay_marsh_a.png"
-                     },
-                     {
-                         "name":  "overlay_marsh_b",
-                         "file":  "overlay_marsh_b.png"
-                     },
-                     {
-                         "name":  "overlay_crystal_a",
-                         "file":  "overlay_crystal_a.png"
-                     },
-                     {
-                         "name":  "overlay_crystal_b",
-                         "file":  "overlay_crystal_b.png"
-                     },
-                     {
-                         "name":  "overlay_ash_a",
-                         "file":  "overlay_ash_a.png"
-                     },
-                     {
-                         "name":  "overlay_ash_b",
-                         "file":  "overlay_ash_b.png"
-                     },
-                     {
-                         "name":  "overlay_bone_a",
-                         "file":  "overlay_bone_a.png"
-                     },
-                     {
-                         "name":  "overlay_bone_b",
-                         "file":  "overlay_bone_b.png"
-                     },
-                     {
-                         "name":  "overlay_void_a",
-                         "file":  "overlay_void_a.png"
-                     },
-                     {
-                         "name":  "overlay_void_b",
-                         "file":  "overlay_void_b.png"
-                     },
-                     {
-                         "name":  "overlay_dream_a",
-                         "file":  "overlay_dream_a.png"
-                     },
-                     {
-                         "name":  "overlay_dream_b",
-                         "file":  "overlay_dream_b.png"
-                     },
-                     {
-                         "name":  "overlay_ice_a",
-                         "file":  "overlay_ice_a.png"
-                     },
-                     {
-                         "name":  "overlay_ice_b",
-                         "file":  "overlay_ice_b.png"
-                     },
-                     {
-                         "name":  "overlay_mud_a",
-                         "file":  "overlay_mud_a.png"
-                     },
-                     {
-                         "name":  "overlay_mud_b",
-                         "file":  "overlay_mud_b.png"
-                     },
-                     {
-                         "name":  "terrain_path_a",
-                         "file":  "terrain_path_a.png"
-                     },
-                     {
-                         "name":  "terrain_path_b",
-                         "file":  "terrain_path_b.png"
-                     },
-                     {
-                         "name":  "terrain_path_c",
-                         "file":  "terrain_path_c.png"
-                     },
-                     {
-                         "name":  "terrain_water_a",
-                         "file":  "terrain_water_a.png"
-                     },
-                     {
-                         "name":  "terrain_water_b",
-                         "file":  "terrain_water_b.png"
-                     },
-                     {
-                         "name":  "terrain_water_c",
-                         "file":  "terrain_water_c.png"
-                     },
-                     {
-                         "name":  "terrain_forest_a",
-                         "file":  "terrain_forest_a.png"
-                     },
-                     {
-                         "name":  "terrain_forest_b",
-                         "file":  "terrain_forest_b.png"
-                     },
-                     {
-                         "name":  "terrain_forest_c",
-                         "file":  "terrain_forest_c.png"
-                     },
-                     {
-                         "name":  "terrain_rock_a",
-                         "file":  "terrain_rock_a.png"
-                     },
-                     {
-                         "name":  "terrain_rock_b",
-                         "file":  "terrain_rock_b.png"
-                     },
-                     {
-                         "name":  "terrain_rock_c",
-                         "file":  "terrain_rock_c.png"
-                     },
-                     {
-                         "name":  "terrain_lava_a",
-                         "file":  "terrain_lava_a.png"
-                     },
-                     {
-                         "name":  "terrain_lava_b",
-                         "file":  "terrain_lava_b.png"
-                     },
-                     {
-                         "name":  "terrain_lava_c",
-                         "file":  "terrain_lava_c.png"
-                     },
-                     {
-                         "name":  "terrain_cave_floor_a",
-                         "file":  "terrain_cave_floor_a.png"
-                     },
-                     {
-                         "name":  "terrain_cave_floor_b",
-                         "file":  "terrain_cave_floor_b.png"
-                     },
-                     {
-                         "name":  "terrain_cave_floor_c",
-                         "file":  "terrain_cave_floor_c.png"
-                     },
-                     {
-                         "name":  "terrain_mushroom_a",
-                         "file":  "terrain_mushroom_a.png"
-                     },
-                     {
-                         "name":  "terrain_mushroom_b",
-                         "file":  "terrain_mushroom_b.png"
-                     },
-                     {
-                         "name":  "terrain_mushroom_c",
-                         "file":  "terrain_mushroom_c.png"
-                     },
-                     {
-                         "name":  "terrain_crystal_a",
-                         "file":  "terrain_crystal_a.png"
-                     },
-                     {
-                         "name":  "terrain_crystal_b",
-                         "file":  "terrain_crystal_b.png"
-                     },
-                     {
-                         "name":  "terrain_crystal_c",
-                         "file":  "terrain_crystal_c.png"
-                     },
-                     {
-                         "name":  "terrain_sand_a",
-                         "file":  "terrain_sand_a.png"
-                     },
-                     {
-                         "name":  "terrain_sand_b",
-                         "file":  "terrain_sand_b.png"
-                     },
-                     {
-                         "name":  "terrain_sand_c",
-                         "file":  "terrain_sand_c.png"
-                     },
-                     {
-                         "name":  "terrain_snow_a",
-                         "file":  "terrain_snow_a.png"
-                     },
-                     {
-                         "name":  "terrain_snow_b",
-                         "file":  "terrain_snow_b.png"
-                     },
-                     {
-                         "name":  "terrain_snow_c",
-                         "file":  "terrain_snow_c.png"
-                     },
-                     {
-                         "name":  "terrain_ash_a",
-                         "file":  "terrain_ash_a.png"
-                     },
-                     {
-                         "name":  "terrain_ash_b",
-                         "file":  "terrain_ash_b.png"
-                     },
-                     {
-                         "name":  "terrain_ash_c",
-                         "file":  "terrain_ash_c.png"
-                     },
-                     {
-                         "name":  "terrain_bone_a",
-                         "file":  "terrain_bone_a.png"
-                     },
-                     {
-                         "name":  "terrain_bone_b",
-                         "file":  "terrain_bone_b.png"
-                     },
-                     {
-                         "name":  "terrain_bone_c",
-                         "file":  "terrain_bone_c.png"
-                     },
-                     {
-                         "name":  "terrain_cloud_a",
-                         "file":  "terrain_cloud_a.png"
-                     },
-                     {
-                         "name":  "terrain_cloud_b",
-                         "file":  "terrain_cloud_b.png"
-                     },
-                     {
-                         "name":  "terrain_cloud_c",
-                         "file":  "terrain_cloud_c.png"
-                     },
-                     {
-                         "name":  "terrain_ruins_a",
-                         "file":  "terrain_ruins_a.png"
-                     },
-                     {
-                         "name":  "terrain_ruins_b",
-                         "file":  "terrain_ruins_b.png"
-                     },
-                     {
-                         "name":  "terrain_ruins_c",
-                         "file":  "terrain_ruins_c.png"
-                     },
-                     {
-                         "name":  "terrain_exit_a",
-                         "file":  "terrain_exit_a.png"
-                     },
-                     {
-                         "name":  "terrain_exit_b",
-                         "file":  "terrain_exit_b.png"
-                     },
-                     {
-                         "name":  "terrain_exit_c",
-                         "file":  "terrain_exit_c.png"
-                     },
-                     {
-                         "name":  "terrain_cave_mouth_a",
-                         "file":  "terrain_cave_mouth_a.png"
-                     },
-                     {
-                         "name":  "terrain_cave_mouth_b",
-                         "file":  "terrain_cave_mouth_b.png"
-                     },
-                     {
-                         "name":  "terrain_cave_mouth_c",
-                         "file":  "terrain_cave_mouth_c.png"
-                     },
-                     {
-                         "name":  "terrain_peak_trail_a",
-                         "file":  "terrain_peak_trail_a.png"
-                     },
-                     {
-                         "name":  "terrain_peak_trail_b",
-                         "file":  "terrain_peak_trail_b.png"
-                     },
-                     {
-                         "name":  "terrain_peak_trail_c",
-                         "file":  "terrain_peak_trail_c.png"
-                     },
-                     {
-                         "name":  "terrain_flower_a",
-                         "file":  "terrain_flower_a.png"
-                     },
-                     {
-                         "name":  "terrain_flower_b",
-                         "file":  "terrain_flower_b.png"
-                     },
-                     {
-                         "name":  "terrain_flower_c",
-                         "file":  "terrain_flower_c.png"
-                     },
-                     {
-                         "name":  "terrain_field_a",
-                         "file":  "terrain_field_a.png"
-                     },
-                     {
-                         "name":  "terrain_field_b",
-                         "file":  "terrain_field_b.png"
-                     },
-                     {
-                         "name":  "terrain_field_c",
-                         "file":  "terrain_field_c.png"
-                     },
-                     {
-                         "name":  "terrain_garden_a",
-                         "file":  "terrain_garden_a.png"
-                     },
-                     {
-                         "name":  "terrain_garden_b",
-                         "file":  "terrain_garden_b.png"
-                     },
-                     {
-                         "name":  "terrain_garden_c",
-                         "file":  "terrain_garden_c.png"
-                     },
-                     {
-                         "name":  "terrain_resource_a",
-                         "file":  "terrain_resource_a.png"
-                     },
-                     {
-                         "name":  "terrain_resource_b",
-                         "file":  "terrain_resource_b.png"
-                     },
-                     {
-                         "name":  "terrain_resource_c",
-                         "file":  "terrain_resource_c.png"
-                     },
-                     {
-                         "name":  "terrain_hive_a",
-                         "file":  "terrain_hive_a.png"
-                     },
-                     {
-                         "name":  "terrain_hive_b",
-                         "file":  "terrain_hive_b.png"
-                     },
-                     {
-                         "name":  "terrain_hive_c",
-                         "file":  "terrain_hive_c.png"
-                     },
-                     {
-                         "name":  "terrain_camp_a",
-                         "file":  "terrain_camp_a.png"
-                     },
-                     {
-                         "name":  "terrain_camp_b",
-                         "file":  "terrain_camp_b.png"
-                     },
-                     {
-                         "name":  "terrain_camp_c",
-                         "file":  "terrain_camp_c.png"
-                     },
-                     {
-                         "name":  "terrain_waystation_a",
-                         "file":  "terrain_waystation_a.png"
-                     },
-                     {
-                         "name":  "terrain_waystation_b",
-                         "file":  "terrain_waystation_b.png"
-                     },
-                     {
-                         "name":  "terrain_waystation_c",
-                         "file":  "terrain_waystation_c.png"
-                     },
-                     {
-                         "name":  "sprite_tree_pine_a",
-                         "file":  "sprite_tree_pine_a.png"
-                     },
-                     {
-                         "name":  "sprite_tree_pine_b",
-                         "file":  "sprite_tree_pine_b.png"
-                     },
-                     {
-                         "name":  "sprite_tree_pine_c",
-                         "file":  "sprite_tree_pine_c.png"
-                     },
-                     {
-                         "name":  "sprite_tree_broadleaf_a",
-                         "file":  "sprite_tree_broadleaf_a.png"
-                     },
-                     {
-                         "name":  "sprite_tree_broadleaf_b",
-                         "file":  "sprite_tree_broadleaf_b.png"
-                     },
-                     {
-                         "name":  "sprite_tree_broadleaf_c",
-                         "file":  "sprite_tree_broadleaf_c.png"
-                     },
-                     {
-                         "name":  "sprite_tree_dead_a",
-                         "file":  "sprite_tree_dead_a.png"
-                     },
-                     {
-                         "name":  "sprite_tree_dead_b",
-                         "file":  "sprite_tree_dead_b.png"
-                     },
-                     {
-                         "name":  "sprite_rock_cluster_a",
-                         "file":  "sprite_rock_cluster_a.png"
-                     },
-                     {
-                         "name":  "sprite_rock_cluster_b",
-                         "file":  "sprite_rock_cluster_b.png"
-                     },
-                     {
-                         "name":  "sprite_rock_cluster_c",
-                         "file":  "sprite_rock_cluster_c.png"
-                     },
-                     {
-                         "name":  "sprite_crystal_cluster_a",
-                         "file":  "sprite_crystal_cluster_a.png"
-                     },
-                     {
-                         "name":  "sprite_crystal_cluster_b",
-                         "file":  "sprite_crystal_cluster_b.png"
-                     },
-                     {
-                         "name":  "sprite_crystal_cluster_c",
-                         "file":  "sprite_crystal_cluster_c.png"
-                     },
-                     {
-                         "name":  "sprite_mushroom_cluster_a",
-                         "file":  "sprite_mushroom_cluster_a.png"
-                     },
-                     {
-                         "name":  "sprite_mushroom_cluster_b",
-                         "file":  "sprite_mushroom_cluster_b.png"
-                     },
-                     {
-                         "name":  "sprite_mushroom_cluster_c",
-                         "file":  "sprite_mushroom_cluster_c.png"
-                     },
-                     {
-                         "name":  "sprite_cave_mouth_a",
-                         "file":  "sprite_cave_mouth_a.png"
-                     },
-                     {
-                         "name":  "sprite_cave_mouth_b",
-                         "file":  "sprite_cave_mouth_b.png"
-                     },
-                     {
-                         "name":  "sprite_peak_marker_a",
-                         "file":  "sprite_peak_marker_a.png"
-                     },
-                     {
-                         "name":  "sprite_peak_marker_b",
-                         "file":  "sprite_peak_marker_b.png"
-                     }
-                 ]
+    "schemaVersion": 1,
+    "textures": [
+        {
+            "name": "biome_abandoned_mine_a",
+            "file": "biome_abandoned_mine_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_abandoned_mine_b",
+            "file": "biome_abandoned_mine_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_abandoned_mine_c",
+            "file": "biome_abandoned_mine_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_ashen_battlefield_a",
+            "file": "biome_ashen_battlefield_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_ashen_battlefield_b",
+            "file": "biome_ashen_battlefield_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_ashen_battlefield_c",
+            "file": "biome_ashen_battlefield_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_aurora_ridge_a",
+            "file": "biome_aurora_ridge_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_aurora_ridge_b",
+            "file": "biome_aurora_ridge_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_aurora_ridge_c",
+            "file": "biome_aurora_ridge_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_blood_marsh_a",
+            "file": "biome_blood_marsh_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_blood_marsh_b",
+            "file": "biome_blood_marsh_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_blood_marsh_c",
+            "file": "biome_blood_marsh_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_blossom_grove_a",
+            "file": "biome_blossom_grove_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_blossom_grove_b",
+            "file": "biome_blossom_grove_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_blossom_grove_c",
+            "file": "biome_blossom_grove_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_bone_catacombs_a",
+            "file": "biome_bone_catacombs_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_bone_catacombs_b",
+            "file": "biome_bone_catacombs_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_bone_catacombs_c",
+            "file": "biome_bone_catacombs_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_bone_fields_a",
+            "file": "biome_bone_fields_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_bone_fields_b",
+            "file": "biome_bone_fields_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_bone_fields_c",
+            "file": "biome_bone_fields_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_cinder_forest_a",
+            "file": "biome_cinder_forest_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_cinder_forest_b",
+            "file": "biome_cinder_forest_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_cinder_forest_c",
+            "file": "biome_cinder_forest_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_cloud_terrace_a",
+            "file": "biome_cloud_terrace_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_cloud_terrace_b",
+            "file": "biome_cloud_terrace_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_cloud_terrace_c",
+            "file": "biome_cloud_terrace_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_crystal_cavern_a",
+            "file": "biome_crystal_cavern_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_crystal_cavern_b",
+            "file": "biome_crystal_cavern_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_crystal_cavern_c",
+            "file": "biome_crystal_cavern_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_crystal_flats_a",
+            "file": "biome_crystal_flats_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_crystal_flats_b",
+            "file": "biome_crystal_flats_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_crystal_flats_c",
+            "file": "biome_crystal_flats_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_demon_forge_a",
+            "file": "biome_demon_forge_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_demon_forge_b",
+            "file": "biome_demon_forge_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_demon_forge_c",
+            "file": "biome_demon_forge_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_dream_mist_a",
+            "file": "biome_dream_mist_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_dream_mist_b",
+            "file": "biome_dream_mist_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_dream_mist_c",
+            "file": "biome_dream_mist_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_floating_isles_a",
+            "file": "biome_floating_isles_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_floating_isles_b",
+            "file": "biome_floating_isles_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_floating_isles_c",
+            "file": "biome_floating_isles_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_fungal_cavern_a",
+            "file": "biome_fungal_cavern_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_fungal_cavern_b",
+            "file": "biome_fungal_cavern_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_fungal_cavern_c",
+            "file": "biome_fungal_cavern_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_fungal_hollow_a",
+            "file": "biome_fungal_hollow_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_fungal_hollow_b",
+            "file": "biome_fungal_hollow_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_fungal_hollow_c",
+            "file": "biome_fungal_hollow_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_geyser_basin_a",
+            "file": "biome_geyser_basin_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_geyser_basin_b",
+            "file": "biome_geyser_basin_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_geyser_basin_c",
+            "file": "biome_geyser_basin_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_magma_chamber_a",
+            "file": "biome_magma_chamber_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_magma_chamber_b",
+            "file": "biome_magma_chamber_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_magma_chamber_c",
+            "file": "biome_magma_chamber_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_meteor_scar_a",
+            "file": "biome_meteor_scar_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_meteor_scar_b",
+            "file": "biome_meteor_scar_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_meteor_scar_c",
+            "file": "biome_meteor_scar_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_mirror_lake_a",
+            "file": "biome_mirror_lake_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_mirror_lake_b",
+            "file": "biome_mirror_lake_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_mirror_lake_c",
+            "file": "biome_mirror_lake_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_moonlit_summit_a",
+            "file": "biome_moonlit_summit_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_moonlit_summit_b",
+            "file": "biome_moonlit_summit_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_moonlit_summit_c",
+            "file": "biome_moonlit_summit_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_moonwell_glade_a",
+            "file": "biome_moonwell_glade_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_moonwell_glade_b",
+            "file": "biome_moonwell_glade_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_moonwell_glade_c",
+            "file": "biome_moonwell_glade_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_mountain_pass_a",
+            "file": "biome_mountain_pass_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_mountain_pass_b",
+            "file": "biome_mountain_pass_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_mountain_pass_c",
+            "file": "biome_mountain_pass_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_obsidian_caldera_a",
+            "file": "biome_obsidian_caldera_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_obsidian_caldera_b",
+            "file": "biome_obsidian_caldera_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_obsidian_caldera_c",
+            "file": "biome_obsidian_caldera_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_old_forest_a",
+            "file": "biome_old_forest_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_old_forest_b",
+            "file": "biome_old_forest_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_old_forest_c",
+            "file": "biome_old_forest_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_petrified_forest_a",
+            "file": "biome_petrified_forest_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_petrified_forest_b",
+            "file": "biome_petrified_forest_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_petrified_forest_c",
+            "file": "biome_petrified_forest_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_reed_marsh_a",
+            "file": "biome_reed_marsh_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_reed_marsh_b",
+            "file": "biome_reed_marsh_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_reed_marsh_c",
+            "file": "biome_reed_marsh_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_river_meadow_a",
+            "file": "biome_river_meadow_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_river_meadow_b",
+            "file": "biome_river_meadow_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_river_meadow_c",
+            "file": "biome_river_meadow_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_root_cavern_a",
+            "file": "biome_root_cavern_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_root_cavern_b",
+            "file": "biome_root_cavern_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_root_cavern_c",
+            "file": "biome_root_cavern_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_salt_flats_a",
+            "file": "biome_salt_flats_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_salt_flats_b",
+            "file": "biome_salt_flats_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_salt_flats_c",
+            "file": "biome_salt_flats_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_sealed_vault_a",
+            "file": "biome_sealed_vault_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_sealed_vault_b",
+            "file": "biome_sealed_vault_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_sealed_vault_c",
+            "file": "biome_sealed_vault_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_singing_dunes_a",
+            "file": "biome_singing_dunes_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_singing_dunes_b",
+            "file": "biome_singing_dunes_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_singing_dunes_c",
+            "file": "biome_singing_dunes_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_sky_shrine_a",
+            "file": "biome_sky_shrine_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_sky_shrine_b",
+            "file": "biome_sky_shrine_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_sky_shrine_c",
+            "file": "biome_sky_shrine_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_spirit_bamboo_a",
+            "file": "biome_spirit_bamboo_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_spirit_bamboo_b",
+            "file": "biome_spirit_bamboo_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_spirit_bamboo_c",
+            "file": "biome_spirit_bamboo_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_thunder_crest_a",
+            "file": "biome_thunder_crest_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_thunder_crest_b",
+            "file": "biome_thunder_crest_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_thunder_crest_c",
+            "file": "biome_thunder_crest_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_time_lost_ruins_a",
+            "file": "biome_time_lost_ruins_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_time_lost_ruins_b",
+            "file": "biome_time_lost_ruins_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_time_lost_ruins_c",
+            "file": "biome_time_lost_ruins_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_underground_river_a",
+            "file": "biome_underground_river_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_underground_river_b",
+            "file": "biome_underground_river_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_underground_river_c",
+            "file": "biome_underground_river_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_worldroot_hollow_a",
+            "file": "biome_worldroot_hollow_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_worldroot_hollow_b",
+            "file": "biome_worldroot_hollow_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "biome_worldroot_hollow_c",
+            "file": "biome_worldroot_hollow_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "farm_soil",
+            "file": "farm_soil.png"
+        },
+        {
+            "name": "farm_soil_b",
+            "file": "farm_soil_b.png"
+        },
+        {
+            "name": "ground_dirt",
+            "file": "ground_dirt.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_grass",
+            "file": "ground_grass.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_grass_b",
+            "file": "ground_grass_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_grass_c",
+            "file": "ground_grass_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_grass_d",
+            "file": "ground_grass_d.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_plaza",
+            "file": "ground_plaza.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_stone",
+            "file": "ground_stone.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_stone_b",
+            "file": "ground_stone_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_stone_c",
+            "file": "ground_stone_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_street",
+            "file": "ground_street.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_street_b",
+            "file": "ground_street_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_street_c",
+            "file": "ground_street_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_water",
+            "file": "ground_water.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "ground_wood",
+            "file": "ground_wood.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "icon_anvil",
+            "file": "icon_anvil.png"
+        },
+        {
+            "name": "icon_armor_cryo_plate",
+            "file": "icon_armor_cryo_plate.png"
+        },
+        {
+            "name": "icon_armor_crystal_robes",
+            "file": "icon_armor_crystal_robes.png"
+        },
+        {
+            "name": "icon_armor_dragon_scale",
+            "file": "icon_armor_dragon_scale.png"
+        },
+        {
+            "name": "icon_armor_electro_suit",
+            "file": "icon_armor_electro_suit.png"
+        },
+        {
+            "name": "icon_armor_griffin_plate",
+            "file": "icon_armor_griffin_plate.png"
+        },
+        {
+            "name": "icon_armor_hero_plate",
+            "file": "icon_armor_hero_plate.png"
+        },
+        {
+            "name": "icon_armor_jaguar_knight",
+            "file": "icon_armor_jaguar_knight.png"
+        },
+        {
+            "name": "icon_armor_khan_horde",
+            "file": "icon_armor_khan_horde.png"
+        },
+        {
+            "name": "icon_armor_kraken_shell",
+            "file": "icon_armor_kraken_shell.png"
+        },
+        {
+            "name": "icon_armor_plague_coat",
+            "file": "icon_armor_plague_coat.png"
+        },
+        {
+            "name": "icon_armor_pyro_robe",
+            "file": "icon_armor_pyro_robe.png"
+        },
+        {
+            "name": "icon_armor_shadow_suit",
+            "file": "icon_armor_shadow_suit.png"
+        },
+        {
+            "name": "icon_armor_shogun_daimyo",
+            "file": "icon_armor_shogun_daimyo.png"
+        },
+        {
+            "name": "icon_armor_solar_plate",
+            "file": "icon_armor_solar_plate.png"
+        },
+        {
+            "name": "icon_armor_void_robes",
+            "file": "icon_armor_void_robes.png"
+        },
+        {
+            "name": "icon_bow_alchemy",
+            "file": "icon_bow_alchemy.png"
+        },
+        {
+            "name": "icon_bow_autumn",
+            "file": "icon_bow_autumn.png"
+        },
+        {
+            "name": "icon_bow_compound",
+            "file": "icon_bow_compound.png"
+        },
+        {
+            "name": "icon_bow_dwarven",
+            "file": "icon_bow_dwarven.png"
+        },
+        {
+            "name": "icon_bow_elven",
+            "file": "icon_bow_elven.png"
+        },
+        {
+            "name": "icon_bow_hand",
+            "file": "icon_bow_hand.png"
+        },
+        {
+            "name": "icon_bow_kraken",
+            "file": "icon_bow_kraken.png"
+        },
+        {
+            "name": "icon_bow_orc",
+            "file": "icon_bow_orc.png"
+        },
+        {
+            "name": "icon_bow_phoenix",
+            "file": "icon_bow_phoenix.png"
+        },
+        {
+            "name": "icon_bow_repeater",
+            "file": "icon_bow_repeater.png"
+        },
+        {
+            "name": "icon_bow_split",
+            "file": "icon_bow_split.png"
+        },
+        {
+            "name": "icon_bow_starlight",
+            "file": "icon_bow_starlight.png"
+        },
+        {
+            "name": "icon_bow_storm",
+            "file": "icon_bow_storm.png"
+        },
+        {
+            "name": "icon_bow_wisp",
+            "file": "icon_bow_wisp.png"
+        },
+        {
+            "name": "icon_cauldron",
+            "file": "icon_cauldron.png"
+        },
+        {
+            "name": "icon_coin_pouch",
+            "file": "icon_coin_pouch.png"
+        },
+        {
+            "name": "icon_dark_steel_ingot",
+            "file": "icon_dark_steel_ingot.png"
+        },
+        {
+            "name": "icon_dimeritium_ingot",
+            "file": "icon_dimeritium_ingot.png"
+        },
+        {
+            "name": "icon_fire_potion",
+            "file": "icon_fire_potion.png"
+        },
+        {
+            "name": "icon_gem_sack_green",
+            "file": "icon_gem_sack_green.png"
+        },
+        {
+            "name": "icon_gem_sack_red",
+            "file": "icon_gem_sack_red.png"
+        },
+        {
+            "name": "icon_gold_coins",
+            "file": "icon_gold_coins.png"
+        },
+        {
+            "name": "icon_gold_ore",
+            "file": "icon_gold_ore.png"
+        },
+        {
+            "name": "icon_health_potion",
+            "file": "icon_health_potion.png"
+        },
+        {
+            "name": "icon_heavy_crypt",
+            "file": "icon_heavy_crypt.png"
+        },
+        {
+            "name": "icon_heavy_drill",
+            "file": "icon_heavy_drill.png"
+        },
+        {
+            "name": "icon_heavy_fang",
+            "file": "icon_heavy_fang.png"
+        },
+        {
+            "name": "icon_heavy_guandao",
+            "file": "icon_heavy_guandao.png"
+        },
+        {
+            "name": "icon_heavy_halberd",
+            "file": "icon_heavy_halberd.png"
+        },
+        {
+            "name": "icon_heavy_hydra",
+            "file": "icon_heavy_hydra.png"
+        },
+        {
+            "name": "icon_heavy_reactor",
+            "file": "icon_heavy_reactor.png"
+        },
+        {
+            "name": "icon_heavy_roman",
+            "file": "icon_heavy_roman.png"
+        },
+        {
+            "name": "icon_heavy_ruin",
+            "file": "icon_heavy_ruin.png"
+        },
+        {
+            "name": "icon_ice_potion",
+            "file": "icon_ice_potion.png"
+        },
+        {
+            "name": "icon_iron_ore",
+            "file": "icon_iron_ore.png"
+        },
+        {
+            "name": "icon_iron_sword",
+            "file": "icon_iron_sword.png"
+        },
+        {
+            "name": "icon_mana_potion",
+            "file": "icon_mana_potion.png"
+        },
+        {
+            "name": "icon_meteorite_ore",
+            "file": "icon_meteorite_ore.png"
+        },
+        {
+            "name": "icon_poison_potion",
+            "file": "icon_poison_potion.png"
+        },
+        {
+            "name": "icon_potion_brown",
+            "file": "icon_potion_brown.png"
+        },
+        {
+            "name": "icon_potion_green",
+            "file": "icon_potion_green.png"
+        },
+        {
+            "name": "icon_potion_purple",
+            "file": "icon_potion_purple.png"
+        },
+        {
+            "name": "icon_potion_red",
+            "file": "icon_potion_red.png"
+        },
+        {
+            "name": "icon_potion_yellow",
+            "file": "icon_potion_yellow.png"
+        },
+        {
+            "name": "icon_shield_arcane",
+            "file": "icon_shield_arcane.png"
+        },
+        {
+            "name": "icon_shield_astral",
+            "file": "icon_shield_astral.png"
+        },
+        {
+            "name": "icon_shield_beholder",
+            "file": "icon_shield_beholder.png"
+        },
+        {
+            "name": "icon_shield_celestial",
+            "file": "icon_shield_celestial.png"
+        },
+        {
+            "name": "icon_shield_cryo",
+            "file": "icon_shield_cryo.png"
+        },
+        {
+            "name": "icon_shield_dragon",
+            "file": "icon_shield_dragon.png"
+        },
+        {
+            "name": "icon_shield_ice",
+            "file": "icon_shield_ice.png"
+        },
+        {
+            "name": "icon_shield_infernal",
+            "file": "icon_shield_infernal.png"
+        },
+        {
+            "name": "icon_shield_nature",
+            "file": "icon_shield_nature.png"
+        },
+        {
+            "name": "icon_shield_paladin",
+            "file": "icon_shield_paladin.png"
+        },
+        {
+            "name": "icon_shield_ribcage",
+            "file": "icon_shield_ribcage.png"
+        },
+        {
+            "name": "icon_shield_scarab",
+            "file": "icon_shield_scarab.png"
+        },
+        {
+            "name": "icon_shield_scarab_2",
+            "file": "icon_shield_scarab_2.png"
+        },
+        {
+            "name": "icon_shield_storm",
+            "file": "icon_shield_storm.png"
+        },
+        {
+            "name": "icon_shield_watcher",
+            "file": "icon_shield_watcher.png"
+        },
+        {
+            "name": "icon_silver_ore",
+            "file": "icon_silver_ore.png"
+        },
+        {
+            "name": "icon_spellbook_blue",
+            "file": "icon_spellbook_blue.png"
+        },
+        {
+            "name": "icon_spellbook_purple",
+            "file": "icon_spellbook_purple.png"
+        },
+        {
+            "name": "icon_spellbook_red",
+            "file": "icon_spellbook_red.png"
+        },
+        {
+            "name": "icon_staff_anchor",
+            "file": "icon_staff_anchor.png"
+        },
+        {
+            "name": "icon_staff_aurora",
+            "file": "icon_staff_aurora.png"
+        },
+        {
+            "name": "icon_staff_blood",
+            "file": "icon_staff_blood.png"
+        },
+        {
+            "name": "icon_staff_chrono",
+            "file": "icon_staff_chrono.png"
+        },
+        {
+            "name": "icon_staff_cryo",
+            "file": "icon_staff_cryo.png"
+        },
+        {
+            "name": "icon_staff_cyber",
+            "file": "icon_staff_cyber.png"
+        },
+        {
+            "name": "icon_staff_divine",
+            "file": "icon_staff_divine.png"
+        },
+        {
+            "name": "icon_staff_eldritch",
+            "file": "icon_staff_eldritch.png"
+        },
+        {
+            "name": "icon_staff_nova",
+            "file": "icon_staff_nova.png"
+        },
+        {
+            "name": "icon_staff_oracle",
+            "file": "icon_staff_oracle.png"
+        },
+        {
+            "name": "icon_staff_pyro",
+            "file": "icon_staff_pyro.png"
+        },
+        {
+            "name": "icon_staff_storm",
+            "file": "icon_staff_storm.png"
+        },
+        {
+            "name": "icon_staff_void",
+            "file": "icon_staff_void.png"
+        },
+        {
+            "name": "icon_staff_voltage",
+            "file": "icon_staff_voltage.png"
+        },
+        {
+            "name": "icon_staff_vulcan",
+            "file": "icon_staff_vulcan.png"
+        },
+        {
+            "name": "icon_stamina_potion",
+            "file": "icon_stamina_potion.png"
+        },
+        {
+            "name": "icon_storage_ring",
+            "file": "icon_storage_ring.png"
+        },
+        {
+            "name": "icon_sword_adamantite",
+            "file": "icon_sword_adamantite.png"
+        },
+        {
+            "name": "icon_sword_astral",
+            "file": "icon_sword_astral.png"
+        },
+        {
+            "name": "icon_sword_blood",
+            "file": "icon_sword_blood.png"
+        },
+        {
+            "name": "icon_sword_chrono",
+            "file": "icon_sword_chrono.png"
+        },
+        {
+            "name": "icon_sword_dragon",
+            "file": "icon_sword_dragon.png"
+        },
+        {
+            "name": "icon_sword_eventide",
+            "file": "icon_sword_eventide.png"
+        },
+        {
+            "name": "icon_sword_flesh",
+            "file": "icon_sword_flesh.png"
+        },
+        {
+            "name": "icon_sword_ice",
+            "file": "icon_sword_ice.png"
+        },
+        {
+            "name": "icon_sword_kraken",
+            "file": "icon_sword_kraken.png"
+        },
+        {
+            "name": "icon_sword_lightning",
+            "file": "icon_sword_lightning.png"
+        },
+        {
+            "name": "icon_sword_lunaris",
+            "file": "icon_sword_lunaris.png"
+        },
+        {
+            "name": "icon_sword_mithril",
+            "file": "icon_sword_mithril.png"
+        },
+        {
+            "name": "icon_sword_nature",
+            "file": "icon_sword_nature.png"
+        },
+        {
+            "name": "icon_sword_nature_2",
+            "file": "icon_sword_nature_2.png"
+        },
+        {
+            "name": "icon_sword_nebula",
+            "file": "icon_sword_nebula.png"
+        },
+        {
+            "name": "icon_sword_orichalcum",
+            "file": "icon_sword_orichalcum.png"
+        },
+        {
+            "name": "icon_sword_phase",
+            "file": "icon_sword_phase.png"
+        },
+        {
+            "name": "icon_sword_prism",
+            "file": "icon_sword_prism.png"
+        },
+        {
+            "name": "icon_sword_solarion",
+            "file": "icon_sword_solarion.png"
+        },
+        {
+            "name": "icon_sword_spider",
+            "file": "icon_sword_spider.png"
+        },
+        {
+            "name": "icon_sword_storm",
+            "file": "icon_sword_storm.png"
+        },
+        {
+            "name": "icon_wooden_sword",
+            "file": "icon_wooden_sword.png"
+        },
+        {
+            "name": "overlay_ash_a",
+            "file": "overlay_ash_a.png"
+        },
+        {
+            "name": "overlay_ash_b",
+            "file": "overlay_ash_b.png"
+        },
+        {
+            "name": "overlay_bone_a",
+            "file": "overlay_bone_a.png"
+        },
+        {
+            "name": "overlay_bone_b",
+            "file": "overlay_bone_b.png"
+        },
+        {
+            "name": "overlay_crystal_a",
+            "file": "overlay_crystal_a.png"
+        },
+        {
+            "name": "overlay_crystal_b",
+            "file": "overlay_crystal_b.png"
+        },
+        {
+            "name": "overlay_dream_a",
+            "file": "overlay_dream_a.png"
+        },
+        {
+            "name": "overlay_dream_b",
+            "file": "overlay_dream_b.png"
+        },
+        {
+            "name": "overlay_ice_a",
+            "file": "overlay_ice_a.png"
+        },
+        {
+            "name": "overlay_ice_b",
+            "file": "overlay_ice_b.png"
+        },
+        {
+            "name": "overlay_lava_a",
+            "file": "overlay_lava_a.png"
+        },
+        {
+            "name": "overlay_lava_b",
+            "file": "overlay_lava_b.png"
+        },
+        {
+            "name": "overlay_marsh_a",
+            "file": "overlay_marsh_a.png"
+        },
+        {
+            "name": "overlay_marsh_b",
+            "file": "overlay_marsh_b.png"
+        },
+        {
+            "name": "overlay_mud_a",
+            "file": "overlay_mud_a.png"
+        },
+        {
+            "name": "overlay_mud_b",
+            "file": "overlay_mud_b.png"
+        },
+        {
+            "name": "overlay_sand_a",
+            "file": "overlay_sand_a.png"
+        },
+        {
+            "name": "overlay_sand_b",
+            "file": "overlay_sand_b.png"
+        },
+        {
+            "name": "overlay_snow_a",
+            "file": "overlay_snow_a.png"
+        },
+        {
+            "name": "overlay_snow_b",
+            "file": "overlay_snow_b.png"
+        },
+        {
+            "name": "overlay_void_a",
+            "file": "overlay_void_a.png"
+        },
+        {
+            "name": "overlay_void_b",
+            "file": "overlay_void_b.png"
+        },
+        {
+            "name": "overlay_water_a",
+            "file": "overlay_water_a.png"
+        },
+        {
+            "name": "overlay_water_b",
+            "file": "overlay_water_b.png"
+        },
+        {
+            "name": "roof_tiles",
+            "file": "roof_tiles.png"
+        },
+        {
+            "name": "sprite_cave_mouth_a",
+            "file": "sprite_cave_mouth_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_cave_mouth_b",
+            "file": "sprite_cave_mouth_b.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_critter_boar",
+            "file": "sprite_critter_boar.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_critter_stag",
+            "file": "sprite_critter_stag.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_critter_wolf",
+            "file": "sprite_critter_wolf.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_crystal_cluster_a",
+            "file": "sprite_crystal_cluster_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_crystal_cluster_b",
+            "file": "sprite_crystal_cluster_b.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_crystal_cluster_c",
+            "file": "sprite_crystal_cluster_c.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_mushroom_cluster_a",
+            "file": "sprite_mushroom_cluster_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_mushroom_cluster_b",
+            "file": "sprite_mushroom_cluster_b.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_mushroom_cluster_c",
+            "file": "sprite_mushroom_cluster_c.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_peak_marker_a",
+            "file": "sprite_peak_marker_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_peak_marker_b",
+            "file": "sprite_peak_marker_b.png"
+        },
+        {
+            "name": "sprite_rock_cluster_a",
+            "file": "sprite_rock_cluster_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_rock_cluster_b",
+            "file": "sprite_rock_cluster_b.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_rock_cluster_c",
+            "file": "sprite_rock_cluster_c.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_tree_broadleaf_a",
+            "file": "sprite_tree_broadleaf_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_tree_broadleaf_b",
+            "file": "sprite_tree_broadleaf_b.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_tree_broadleaf_c",
+            "file": "sprite_tree_broadleaf_c.png"
+        },
+        {
+            "name": "sprite_tree_dead_a",
+            "file": "sprite_tree_dead_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_tree_dead_b",
+            "file": "sprite_tree_dead_b.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_tree_pine_a",
+            "file": "sprite_tree_pine_a.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_tree_pine_b",
+            "file": "sprite_tree_pine_b.png",
+            "nearest": true
+        },
+        {
+            "name": "sprite_tree_pine_c",
+            "file": "sprite_tree_pine_c.png",
+            "nearest": true
+        },
+        {
+            "name": "terrain_ash_a",
+            "file": "terrain_ash_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_ash_b",
+            "file": "terrain_ash_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_ash_c",
+            "file": "terrain_ash_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_bone_a",
+            "file": "terrain_bone_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_bone_b",
+            "file": "terrain_bone_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_bone_c",
+            "file": "terrain_bone_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_camp_a",
+            "file": "terrain_camp_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_camp_b",
+            "file": "terrain_camp_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_camp_c",
+            "file": "terrain_camp_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cave_floor_a",
+            "file": "terrain_cave_floor_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cave_floor_b",
+            "file": "terrain_cave_floor_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cave_floor_c",
+            "file": "terrain_cave_floor_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cave_mouth_a",
+            "file": "terrain_cave_mouth_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cave_mouth_b",
+            "file": "terrain_cave_mouth_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cave_mouth_c",
+            "file": "terrain_cave_mouth_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cloud_a",
+            "file": "terrain_cloud_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cloud_b",
+            "file": "terrain_cloud_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_cloud_c",
+            "file": "terrain_cloud_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_crystal_a",
+            "file": "terrain_crystal_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_crystal_b",
+            "file": "terrain_crystal_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_crystal_c",
+            "file": "terrain_crystal_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_exit_a",
+            "file": "terrain_exit_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_exit_b",
+            "file": "terrain_exit_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_exit_c",
+            "file": "terrain_exit_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_field_a",
+            "file": "terrain_field_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_field_b",
+            "file": "terrain_field_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_field_c",
+            "file": "terrain_field_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_flower_a",
+            "file": "terrain_flower_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_flower_b",
+            "file": "terrain_flower_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_flower_c",
+            "file": "terrain_flower_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_forest_a",
+            "file": "terrain_forest_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_forest_b",
+            "file": "terrain_forest_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_forest_c",
+            "file": "terrain_forest_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_garden_a",
+            "file": "terrain_garden_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_garden_b",
+            "file": "terrain_garden_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_garden_c",
+            "file": "terrain_garden_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_hive_a",
+            "file": "terrain_hive_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_hive_b",
+            "file": "terrain_hive_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_hive_c",
+            "file": "terrain_hive_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_lava_a",
+            "file": "terrain_lava_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_lava_b",
+            "file": "terrain_lava_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_lava_c",
+            "file": "terrain_lava_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_mushroom_a",
+            "file": "terrain_mushroom_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_mushroom_b",
+            "file": "terrain_mushroom_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_mushroom_c",
+            "file": "terrain_mushroom_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_path_a",
+            "file": "terrain_path_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_path_b",
+            "file": "terrain_path_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_path_c",
+            "file": "terrain_path_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_peak_trail_a",
+            "file": "terrain_peak_trail_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_peak_trail_b",
+            "file": "terrain_peak_trail_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_peak_trail_c",
+            "file": "terrain_peak_trail_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_resource_a",
+            "file": "terrain_resource_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_resource_b",
+            "file": "terrain_resource_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_resource_c",
+            "file": "terrain_resource_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_rock_a",
+            "file": "terrain_rock_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_rock_b",
+            "file": "terrain_rock_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_rock_c",
+            "file": "terrain_rock_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_ruins_a",
+            "file": "terrain_ruins_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_ruins_b",
+            "file": "terrain_ruins_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_ruins_c",
+            "file": "terrain_ruins_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_sand_a",
+            "file": "terrain_sand_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_sand_b",
+            "file": "terrain_sand_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_sand_c",
+            "file": "terrain_sand_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_snow_a",
+            "file": "terrain_snow_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_snow_b",
+            "file": "terrain_snow_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_snow_c",
+            "file": "terrain_snow_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_water_a",
+            "file": "terrain_water_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_water_b",
+            "file": "terrain_water_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_water_c",
+            "file": "terrain_water_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_waystation_a",
+            "file": "terrain_waystation_a.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_waystation_b",
+            "file": "terrain_waystation_b.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "terrain_waystation_c",
+            "file": "terrain_waystation_c.png",
+            "diamond": true,
+            "nearest": true
+        },
+        {
+            "name": "wall_plaster",
+            "file": "wall_plaster.png"
+        },
+        {
+            "name": "wall_wood",
+            "file": "wall_wood.png"
+        }
+    ]
 }

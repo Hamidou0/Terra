@@ -99,15 +99,23 @@ const char* localTerrainId(systems::LocalCellKind kind) {
 // texture is missing so the caller can fall back to another layer.
 bool drawGroundQuad(ImDrawList* draw, ImTextureID texture,
                     const TownPoint quad[4], const std::string& textureName,
-                    ImU32 tint) {
+                    ImU32 tint, bool diamond = false) {
     if (texture == 0) return false;
     const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
     const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
-    const float u0 = mirrorU ? 1.0f : 0.0f;
-    const float v0 = mirrorV ? 1.0f : 0.0f;
+    // Quad vertices are top/right/bottom/left. Diamond tiles sample the
+    // inscribed diamond (edge-midpoint UVs); full-bleed tiles sample the
+    // whole rectangle.
+    const ImVec2 uvTop = diamond ? ImVec2(0.5f, mirrorV ? 1.0f : 0.0f)
+                                 : ImVec2(mirrorU ? 1.0f : 0.0f, mirrorV ? 1.0f : 0.0f);
+    const ImVec2 uvRight = diamond ? ImVec2(mirrorU ? 0.0f : 1.0f, 0.5f)
+                                   : ImVec2(mirrorU ? 0.0f : 1.0f, mirrorV ? 1.0f : 0.0f);
+    const ImVec2 uvBottom = diamond ? ImVec2(0.5f, mirrorV ? 0.0f : 1.0f)
+                                    : ImVec2(mirrorU ? 0.0f : 1.0f, mirrorV ? 0.0f : 1.0f);
+    const ImVec2 uvLeft = diamond ? ImVec2(mirrorU ? 1.0f : 0.0f, 0.5f)
+                                  : ImVec2(mirrorU ? 1.0f : 0.0f, mirrorV ? 0.0f : 1.0f);
     draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-        toIm(quad[3]), ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0), tint);
+        toIm(quad[3]), uvTop, uvRight, uvBottom, uvLeft, tint);
     return true;
 }
 
@@ -209,6 +217,7 @@ void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
                                         : IM_COL32(178, 178, 178, 255);
             }
             entry.texture = texture;
+            entry.diamond = assets_ != nullptr && assets_->diamond(entry.name.c_str());
 
             const char* spriteId = "";
             switch (cell->kind) {
@@ -438,7 +447,8 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             const CellTextureCache& cached =
                 cellTextures_[static_cast<std::size_t>(cellIndex)];
             if (assets_ != nullptr && cached.texture != 0) {
-                drawGroundQuad(draw, cached.texture, quad, cached.name, cached.tint);
+                drawGroundQuad(draw, cached.texture, quad, cached.name, cached.tint,
+                    cached.diamond);
             } else {
                 ImU32 color = kindColor(cell->kind);
                 if (!cell->walkable) color = IM_COL32(
@@ -597,6 +607,28 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         if (zoom_ >= 1.0f)
             draw->AddText(ImVec2(pos.x + 7.0f * zoom_, pos.y - 14.0f * zoom_),
                 IM_COL32(232, 224, 200, 235), npc->character.name.c_str());
+    }
+
+    // Ambient wildlife from the critters pack (deterministic per area).
+    if (assets_ != nullptr) {
+        static const char* const kCritters[] = {
+            "sprite_critter_boar", "sprite_critter_wolf", "sprite_critter_stag"};
+        static const char* const kCritterNames[] = {
+            "wild boar", "wolf", "stag"};
+        for (int i = 0; i < 2; ++i) {
+            const systems::GridPoint cell = visitorCell(area,
+                "critter:" + area.id + ":" + std::to_string(i), i);
+            const ImVec2 pos = toIm(projection_.cellCenterScreen(cell.x, cell.y));
+            const int kind = static_cast<int>(
+                visuals::hash01(area.id, 97u + static_cast<unsigned>(i) * 13u) *
+                7919.0f) % 3;
+            if (drawSpriteFooted(draw, assets_->texture(kCritters[kind]),
+                    ImVec2(pos.x, pos.y + 6.0f * zoom_),
+                    54.0f * zoom_, 54.0f * zoom_) &&
+                zoom_ >= 1.0f)
+                draw->AddText(ImVec2(pos.x + 7.0f * zoom_, pos.y - 14.0f * zoom_),
+                    IM_COL32(232, 224, 200, 235), kCritterNames[kind]);
+        }
     }
 
     // Player marker: interpolated from the walk controller exactly like the

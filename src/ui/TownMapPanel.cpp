@@ -190,6 +190,7 @@ void TownMapPanel::ensureCache(const registry::TownDefinition& town,
         GroundCellCache& cached = groundCache_[i];
         cached.textureName = textureName;
         cached.texture = assets != nullptr ? assets->texture(textureName) : 0;
+        cached.diamond = assets != nullptr && assets->diamond(textureName);
         cached.phase = visuals::hash01(cellKey) * 6.283185f;
         cached.mirrorU = visuals::hash01(cellKey, 11u) > 0.5f;
         cached.mirrorV = visuals::hash01(cellKey, 13u) > 0.5f;
@@ -572,24 +573,39 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         const ImVec2 uv[4] = {ImVec2(u0, v0), ImVec2(u1, v0),
             ImVec2(u1, v1), ImVec2(u0, v1)};
         // Town ground textures are near-white by design: multiply them by the
-        // palette color instead of overlaying them at white alpha.
-        const ImU32 overlay = tokens::toU32(color);
+        // palette color instead of overlaying them at white alpha. Diamond
+        // pixel tiles carry final colors, so they draw at white tint with
+        // inscribed-diamond UVs (hover/selection outlines still apply).
+        const ImU32 overlay = cached.diamond
+            ? IM_COL32(255, 255, 255, 255)
+            : tokens::toU32(color);
+        const ImVec2 diamondUv[4] = {
+            ImVec2(0.5f, v0), ImVec2(u1, 0.5f),
+            ImVec2(0.5f, v1), ImVec2(u0, 0.5f)};
 
         if (view_ == TownViewMode::Flat) {
             // Textured quad replaces the fill (opaque multiply tint); the
             // fill underneath only broke texture batching and cost a draw
             // command per cell. Outlines are drawn in a second pass below so
-            // consecutive same-texture cells batch into one command.
-            if (texture != 0)
+            // consecutive same-texture cells batch into one command. Diamond
+            // tiles keep the palette fill under their transparent corners.
+            if (texture != 0) {
+                if (cached.diamond)
+                    drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
+                        tokens::toU32(color));
                 drawList->AddImage(texture, toIm(quad[0]), toIm(quad[2]),
                     ImVec2(u0, v0), ImVec2(u1, v1), overlay);
-            else
+            } else
                 drawList->AddRectFilled(toIm(quad[0]), toIm(quad[2]),
                     tokens::toU32(color));
         } else {
             if (texture != 0)
                 drawList->AddImageQuad(texture, quadIm[0], quadIm[1], quadIm[2],
-                    quadIm[3], uv[0], uv[1], uv[2], uv[3], overlay);
+                    quadIm[3],
+                    cached.diamond ? diamondUv[0] : uv[0],
+                    cached.diamond ? diamondUv[1] : uv[1],
+                    cached.diamond ? diamondUv[2] : uv[2],
+                    cached.diamond ? diamondUv[3] : uv[3], overlay);
             else
                 drawList->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                     toIm(quad[3]), tokens::toU32(color));

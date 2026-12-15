@@ -24,7 +24,13 @@ std::string terrainTextureName(const std::string& terrainId,
 
 // Deterministic texture name for an upright object sprite (tree, rock cluster,
 // mushroom cluster, ...). Returns sprite_<id>_a/b/c (cave mouths, dead trees,
-// and peak markers have two variants). Empty or invalid ids return "".
+// peak markers, and broadleaf trees have two variants). Empty or invalid ids
+// return "".
 std::string spriteTextureName(const std::string& spriteId, unsigned salt);
+
+// Item icon texture name for an inventory/loot row: exact matches first, then
+// a category pool picked deterministically by item id. Returns "" when the
+// item has no icon (callers fall back to text).
+std::string itemIconName(const std::string& itemId, const std::string& category);
 
 } // namespace terra::ui::visuals

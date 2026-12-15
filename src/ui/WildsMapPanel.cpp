@@ -80,15 +80,20 @@ const char* wildTerrainId(systems::WildsCellKind kind) {
 
 bool drawWildGroundQuad(ImDrawList* draw, ImTextureID texture,
                         const TownPoint quad[4], const std::string& textureName,
-                        ImU32 tint) {
+                        ImU32 tint, bool diamond = false) {
     if (texture == 0) return false;
     const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
     const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
-    const float u0 = mirrorU ? 1.0f : 0.0f;
-    const float v0 = mirrorV ? 1.0f : 0.0f;
+    const ImVec2 uvTop = diamond ? ImVec2(0.5f, mirrorV ? 1.0f : 0.0f)
+                                 : ImVec2(mirrorU ? 1.0f : 0.0f, mirrorV ? 1.0f : 0.0f);
+    const ImVec2 uvRight = diamond ? ImVec2(mirrorU ? 0.0f : 1.0f, 0.5f)
+                                   : ImVec2(mirrorU ? 0.0f : 1.0f, mirrorV ? 1.0f : 0.0f);
+    const ImVec2 uvBottom = diamond ? ImVec2(0.5f, mirrorV ? 0.0f : 1.0f)
+                                    : ImVec2(mirrorU ? 0.0f : 1.0f, mirrorV ? 0.0f : 1.0f);
+    const ImVec2 uvLeft = diamond ? ImVec2(mirrorU ? 1.0f : 0.0f, 0.5f)
+                                  : ImVec2(mirrorU ? 1.0f : 0.0f, mirrorV ? 0.0f : 1.0f);
     draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-        toIm(quad[3]), ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-        ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0), tint);
+        toIm(quad[3]), uvTop, uvRight, uvBottom, uvLeft, tint);
     return true;
 }
 
@@ -193,6 +198,7 @@ void WildsMapPanel::ensureTextureCache() {
                 entry.tint = cellColor(cell->kind);
             }
             entry.texture = texture;
+            entry.diamond = assets_ != nullptr && assets_->diamond(entry.name.c_str());
 
             if (cell->kind == systems::WildsCellKind::Tree ||
                 cell->kind == systems::WildsCellKind::Rock) {
@@ -349,7 +355,7 @@ void WildsMapPanel::drawMap(app::GameSession& session,
                 cellTextures_[static_cast<std::size_t>(cellIndex)];
             if (assets_ != nullptr && cached.texture != 0) {
                 drawWildGroundQuad(draw, cached.texture, quad, cached.name,
-                    cached.tint);
+                    cached.tint, cached.diamond);
             } else {
                 draw->AddQuadFilled(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
                     toIm(quad[3]), cellColor(cell->kind));
@@ -444,6 +450,34 @@ void WildsMapPanel::drawMap(app::GameSession& session,
                     draw->AddText(ImVec2(pos.x + 7.0f * zoom_,
                             pos.y - 14.0f * zoom_),
                         IM_COL32(232, 224, 200, 235), npc->character.name.c_str());
+            }
+            // Ambient wildlife from the critters pack (deterministic per
+            // location, like the simulated visitors above).
+            if (assets_ != nullptr) {
+                static const char* const kCritters[] = {
+                    "sprite_critter_boar", "sprite_critter_wolf",
+                    "sprite_critter_stag"};
+                static const char* const kCritterNames[] = {
+                    "wild boar", "wolf", "stag"};
+                for (int i = 0; i < 2; ++i) {
+                    const float pick = visuals::hash01(map_.locationId,
+                        97u + static_cast<unsigned>(i) * 13u);
+                    const int kind = static_cast<int>(pick * 7919.0f) % 3;
+                    const float cellPick = visuals::hash01(map_.locationId,
+                        57u + static_cast<unsigned>(i) * 29u);
+                    const auto cell = freeCells[static_cast<std::size_t>(
+                        cellPick * 104729.0f) % freeCells.size()];
+                    const TownPoint pos =
+                        projection_.cellCenterScreen(cell.x, cell.y);
+                    if (drawWildSpriteFooted(draw,
+                            assets_->texture(kCritters[kind]),
+                            ImVec2(pos.x, pos.y + 6.0f * zoom_),
+                            52.0f * zoom_, 52.0f * zoom_) &&
+                        zoom_ >= 1.0f)
+                        draw->AddText(ImVec2(pos.x + 7.0f * zoom_,
+                                pos.y - 14.0f * zoom_),
+                            IM_COL32(232, 224, 200, 235), kCritterNames[kind]);
+                }
             }
         }
     }

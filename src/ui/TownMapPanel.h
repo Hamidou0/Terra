@@ -37,6 +37,7 @@ private:
         float tuftShift[2]{0.0f, 0.0f};
         bool mirrorU{false};
         bool mirrorV{false};
+        bool diamond{false};
     };
     struct BuildingCellCache {
         const registry::TownBuildingDefinition* building{nullptr};

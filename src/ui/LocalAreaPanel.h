@@ -41,6 +41,7 @@ private:
         std::string name;
         ImU32 tint{IM_COL32(255, 255, 255, 255)};
         float phase{0.0f};
+        bool diamond{false};
     };
 
     TownProjection projection_;

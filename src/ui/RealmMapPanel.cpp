@@ -144,6 +144,7 @@ void RealmMapPanel::ensureTextureCache(const systems::WorldRegion& region,
                 assets_ != nullptr ? assets_->texture(entry.name.c_str()) : 0;
             entry.mirrorU = visuals::hash01(entry.name, 3u) > 0.5f;
             entry.mirrorV = visuals::hash01(entry.name, 5u) > 0.5f;
+            entry.diamond = assets_ != nullptr && assets_->diamond(entry.name.c_str());
             if (const char* overlayId = hazardOverlayId(cell->hazard);
                 overlayId[0] != '\0') {
                 const std::string overlayName = visuals::overlayTextureName(
@@ -269,10 +270,21 @@ void RealmMapPanel::drawMap(app::GameSession& session, float width, float height
                 const float u0 = cached->mirrorU ? 1.0f : 0.0f;
                 const float v0 = cached->mirrorV ? 1.0f : 0.0f;
                 const int grey = std::clamp(static_cast<int>(255.0f * factor), 0, 255);
+                const ImVec2 uvTop = cached->diamond
+                    ? ImVec2(0.5f, v0)
+                    : ImVec2(u0, v0);
+                const ImVec2 uvRight = cached->diamond
+                    ? ImVec2(1.0f - u0, 0.5f)
+                    : ImVec2(1.0f - u0, v0);
+                const ImVec2 uvBottom = cached->diamond
+                    ? ImVec2(0.5f, 1.0f - v0)
+                    : ImVec2(1.0f - u0, 1.0f - v0);
+                const ImVec2 uvLeft = cached->diamond
+                    ? ImVec2(u0, 0.5f)
+                    : ImVec2(u0, 1.0f - v0);
                 draw->AddImageQuad(cached->texture, toIm(quad[0]), toIm(quad[1]),
                     toIm(quad[2]), toIm(quad[3]),
-                    ImVec2(u0, v0), ImVec2(1.0f - u0, v0),
-                    ImVec2(1.0f - u0, 1.0f - v0), ImVec2(u0, 1.0f - v0),
+                    uvTop, uvRight, uvBottom, uvLeft,
                     IM_COL32(grey, grey, grey, 255));
             } else {
                 const ImU32 base = cached != nullptr ? cached->paletteBase
