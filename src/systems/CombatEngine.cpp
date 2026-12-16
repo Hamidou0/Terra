@@ -402,8 +402,8 @@ double CombatEngine::parryChance(const terra::core::Combatant& defender,
 void CombatEngine::onAttackLanded(terra::core::Combatant& attacker, terra::core::Combatant& defender) {
     const double attackerBefore = attacker.momentum;
     const double defenderBefore = defender.momentum;
-    attacker.momentum = std::max(0.0, attacker.momentum - balance_.combat.momentumAttackDecay +
-        balance_.combat.momentumAttackerGain);
+    // Landing an attack spends the attacker's momentum back to zero.
+    attacker.momentum = 0.0;
     defender.momentum = std::max(0.0, defender.momentum - balance_.combat.momentumDefenseLoss);
     const auto trackFlip = [this](terra::core::Combatant& fighter, double delta) {
         if (delta == 0.0) return;

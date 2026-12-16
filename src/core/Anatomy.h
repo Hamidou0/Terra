@@ -90,14 +90,16 @@ struct AnatomyState {
     // Presentation-only mean of a physical attribute across present
     // physical parts; -1 when the attribute is not a physical summary.
     double presentationAttribute(const std::string& attributeId) const {
+        // Dismembered parts contribute zero output and zero health pool.
         if (attributeId == "strength" || attributeId == "dexterity") {
             double total = 0.0;
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
                 if (node.soulNode) continue;
-                total += attributeId == "strength" ? node.strengthOutput
-                                                   : node.dexterityOutput;
+                if (!node.dismembered)
+                    total += attributeId == "strength" ? node.strengthOutput
+                                                       : node.dexterityOutput;
                 ++count;
             }
             if (count == 0 || total <= 0.0) return -1.0;
@@ -109,7 +111,7 @@ struct AnatomyState {
             for (const auto& [id, node] : nodes) {
                 (void)id;
                 if (node.soulNode) continue;
-                total += node.maximumIntegrity;
+                if (!node.dismembered) total += node.maximumIntegrity;
                 ++count;
             }
             if (count == 0) return -1.0;
@@ -121,7 +123,8 @@ struct AnatomyState {
             for (const auto& [id, node] : nodes) {
                 (void)id;
                 if (node.soulNode) continue;
-                total += (node.strengthOutput + node.dexterityOutput) * 0.5;
+                if (!node.dismembered)
+                    total += (node.strengthOutput + node.dexterityOutput) * 0.5;
                 ++count;
             }
             if (count == 0 || total <= 0.0) return -1.0;

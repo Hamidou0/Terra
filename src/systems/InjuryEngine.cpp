@@ -12,6 +12,12 @@ InjuryEngine::InjuryEngine(const registry::GameDataRegistry& data,
 void InjuryEngine::syncFromCombat(core::Character& character,
                                   const core::Combatant& combatant) const {
     for (auto& [id, node] : character.anatomy.nodes) {
+        // Dismembered parts are permanently lost: no combat sync or healing
+        // ever restores them, and they produce no further injuries.
+        if (node.dismembered) {
+            node.integrity = 0.0;
+            continue;
+        }
         const auto health = combatant.anatomyHealth.find(id);
         if (health == combatant.anatomyHealth.end()) continue;
         const double maximum = std::max(0.001, node.maximumIntegrity);
@@ -66,9 +72,8 @@ int InjuryEngine::advanceHours(core::Character& character, double hours) const {
         injury.healingHoursRemaining = std::max(0.0, injury.healingHoursRemaining - hours);
         if (injury.healingHoursRemaining > 0.0) continue;
         const auto node = character.anatomy.nodes.find(injury.anatomyNode);
-        if (node != character.anatomy.nodes.end()) {
+        if (node != character.anatomy.nodes.end() && !node->second.dismembered) {
             node->second.integrity = node->second.maximumIntegrity;
-            node->second.dismembered = false;
         }
         ++healed;
     }

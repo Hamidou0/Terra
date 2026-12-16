@@ -5375,11 +5375,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are on the road; arrive or camp first.";
                 return result;
             }
-            if (const auto& space = systems::TownMapEngine::space(state_,
-                    state_.currentTownId); !space.currentBuildingId.empty()) {
-                result.message = "Leave the building before walking the region.";
-                return result;
-            }
+            std::string leaveNote;
+            if (!systems::TownMapEngine::space(state_, state_.currentTownId)
+                     .currentBuildingId.empty())
+                leaveNote = leaveBuildingInternal();
             if (state_.activity.active) {
                 if (state_.activity.kind == core::ActivityKind::Sleep) {
                     result.message = "You are asleep. Wake up before walking.";
@@ -5451,7 +5450,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             advanceHours(minutes / 60.0);
             result.success = true;
-            result.message = "You cross the " + currentBiomeName() + " to (" +
+            result.message = (leaveNote.empty() ? std::string{} : leaveNote + " ") +
+                "You cross the " + currentBiomeName() + " to (" +
                 std::to_string(state_.worldGridX) + "," +
                 std::to_string(state_.worldGridY) + ") in " +
                 formatDurationMinutes(static_cast<int>(std::lround(minutes))) + ".";
@@ -5460,11 +5460,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::EnterWorldCell: {
-            if (const auto& space = systems::TownMapEngine::space(state_,
-                    state_.currentTownId); !space.currentBuildingId.empty()) {
-                result.message = "Leave the building before entering the wilds.";
-                return result;
-            }
+            // Atlas entry from indoors steps out of the building first.
+            leaveBuildingInternal();
             const auto& region = worldRegion();
             const auto* cell = region.cell(state_.worldGridX, state_.worldGridY);
             if (cell == nullptr || !cell->inRegion) {
@@ -5826,24 +5823,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already out on the street.";
                 return result;
             }
-            const bool confronted =
-                space.awareness == "confronted" || space.awareness == "hostile";
-            if (confronted) {
-                space.alarmLevel += 1;
-                space.alarmUntilDay = std::max(space.alarmUntilDay,
-                    state_.world.day + balance_.townSpace.alarmDecayDays);
-                result.message = "You push back out the door; shouts follow you into the street.";
-            } else {
-                result.message = "You step back out into the street.";
-            }
-            space.currentBuildingId.clear();
-            space.currentRoomId.clear();
-            space.trespass = false;
-            space.trespassBuildingId.clear();
-            space.hidden = false;
-            space.awareness = "unaware";
-            space.suspicion = 0;
-            advanceHours(1.0 / 60.0);
+            result.message = leaveBuildingInternal();
             result.success = true;
             return result;
         }

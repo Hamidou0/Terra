@@ -352,6 +352,31 @@ bool GameSession::setSelectedTravelSkill(const std::string& skillId,
     return true;
 }
 
+std::string GameSession::leaveBuildingInternal() {
+    auto& space = systems::TownMapEngine::space(state_, state_.currentTownId);
+    if (space.currentBuildingId.empty()) return {};
+    const bool confronted =
+        space.awareness == "confronted" || space.awareness == "hostile";
+    std::string message;
+    if (confronted) {
+        space.alarmLevel += 1;
+        space.alarmUntilDay = std::max(space.alarmUntilDay,
+                                       state_.world.day + balance_.townSpace.alarmDecayDays);
+        message = "You push back out the door; shouts follow you into the street.";
+    } else {
+        message = "You step back out into the street.";
+    }
+    space.currentBuildingId.clear();
+    space.currentRoomId.clear();
+    space.trespass = false;
+    space.trespassBuildingId.clear();
+    space.hidden = false;
+    space.awareness = "unaware";
+    space.suspicion = 0;
+    advanceHours(1.0 / 60.0);
+    return message;
+}
+
 void GameSession::setWildsPlayerCell(int x, int y) {
     if (state_.currentLocationId.empty()) return;
     state_.wildsPlayerX = x;

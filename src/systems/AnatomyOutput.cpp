@@ -39,7 +39,7 @@ std::pair<double, double> methodMultipliers(
 std::vector<std::string> presentPhysicalNodes(const core::Character& character) {
     std::vector<std::string> ids;
     for (const auto& [id, node] : character.anatomy.nodes)
-        if (!node.soulNode) ids.push_back(id);
+        if (!node.soulNode && !node.dismembered) ids.push_back(id);
     std::sort(ids.begin(), ids.end());
     return ids;
 }
@@ -57,12 +57,14 @@ double partCondition(const core::AnatomyNodeState& node) {
 
 double partStrengthOutput(const core::Character& character,
                           const core::AnatomyNodeState& node) {
+    if (node.dismembered) return 0.0;
     if (node.strengthOutput > 0.0) return node.strengthOutput;
     return storedAttribute(character, "strength");
 }
 
 double partDexterityOutput(const core::Character& character,
                            const core::AnatomyNodeState& node) {
+    if (node.dismembered) return 0.0;
     if (node.dexterityOutput > 0.0) return node.dexterityOutput;
     return storedAttribute(character, "dexterity");
 }
@@ -172,7 +174,9 @@ double meanCombatantOutput(const core::Combatant& combatant, bool strength) {
             if (combatant.anatomySoulNodes.contains(id) &&
                 combatant.anatomySoulNodes.at(id))
                 continue;
-            total += value;
+            if (!(combatant.anatomyDismembered.contains(id) &&
+                  combatant.anatomyDismembered.at(id)))
+                total += value;
             ++count;
         }
         if (count > 0) return total / static_cast<double>(count);

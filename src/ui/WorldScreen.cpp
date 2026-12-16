@@ -324,6 +324,10 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
     ImGui::SameLine();
     sceneButton("Local##scene", WorldScene::Local,
         !state.transit.active && session.townSpace().currentBuildingId.empty());
+    if (!session.townSpace().currentBuildingId.empty()) {
+        ImGui::SameLine();
+        sceneButton("Building##scene", WorldScene::Interior, true);
+    }
     ImGui::SameLine();
     if (ImGui::Button("Routes##scene")) {
         routesOpen_ = true;

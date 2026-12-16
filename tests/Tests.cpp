@@ -1639,6 +1639,30 @@ int main() {
             check(injured.injuries.empty(), "healed injuries are removed");
             checkNear(injured.anatomy.nodes[node.id].integrity, node.maximumIntegrity, 1.0e-9,
                 "healing restores anatomy integrity");
+
+            // Dismemberment is permanent: zero output, never heals back.
+            {
+                auto& arm = injured.anatomy.nodes["right_arm"];
+                terra::core::Combatant armCombatant =
+                    injuryDerived.makeCombatant(injured, "ArmCheck");
+                armCombatant.anatomyHealth["right_arm"] = 0.0;
+                injuries.syncFromCombat(injured, armCombatant);
+                check(arm.dismembered && arm.integrity == 0.0,
+                    "zero-integrity part becomes dismembered");
+                check(terra::systems::partStrengthOutput(injured, arm) == 0.0 &&
+                          terra::systems::partDexterityOutput(injured, arm) == 0.0,
+                    "dismembered part output is zero");
+                for (const auto& injury : injured.injuries)
+                    if (injury.anatomyNode == "right_arm")
+                        injuries.treat(injured, injury.id);
+                injuries.advanceHours(injured, 10000.0);
+                check(arm.dismembered && arm.integrity == 0.0,
+                    "dismembered parts do not heal");
+                const auto weighted = terra::systems::weightedOutput(
+                    injured, {{"right_arm", 1.0}}, {{"right_arm", 1.0}});
+                check(weighted.strength == 0.0 && weighted.dexterity == 0.0,
+                    "dismembered arm contributes no weighted output");
+            }
         }
 
         auto injuryPenaltyCharacter = generator.generate("human", "common_human",
@@ -7996,7 +8020,7 @@ int main() {
     const auto landed = combat.resolveAttack(attacker, defender, terra::core::CombatAction::Attack,
         10.0, 0.0, 1.0);
     check(landed.succeeded, "landed attack reports success");
-    checkNear(attacker.momentum, 1.5, 1e-9, "landed attack nets -0.5 attacker momentum");
+    checkNear(attacker.momentum, 0.0, 1e-9, "landed attack resets attacker momentum to zero");
     checkNear(defender.momentum, 1.5, 1e-9, "failed defense loses 0.5 defender momentum");
 
     attacker.momentum = 0.0;
@@ -12071,6 +12095,39 @@ int main() {
                               *walkTown, loadedSpace.playerGridX,
                               loadedSpace.playerGridY),
                         "load clamps a stranded town position to walkable ground");
+                }
+
+                // Atlas walking from indoors steps out of the building
+                // implicitly instead of stranding the player.
+                {
+                    auto& indoorSpace = terra::systems::TownMapEngine::space(
+                        walkSession.state(), walkTown->id);
+                    indoorSpace.currentBuildingId = walkTown->buildings.front().id;
+                    indoorSpace.currentRoomId = "shopfront";
+                    const auto& region = walkSession.worldRegion();
+                    int targetX = -1;
+                    int targetY = -1;
+                    for (const auto& cell : region.cells) {
+                        if (cell.inRegion && cell.walkable && !cell.hasTown &&
+                            std::abs(cell.x - region.townX) +
+                                    std::abs(cell.y - region.townY) ==
+                                1) {
+                            targetX = cell.x;
+                            targetY = cell.y;
+                            break;
+                        }
+                    }
+                    check(targetX >= 0, "a walkable region neighbor cell exists");
+                    if (targetX >= 0) {
+                        terra::core::Command atlasWalk;
+                        atlasWalk.type = terra::core::CommandType::WalkWorld;
+                        atlasWalk.gridX = targetX;
+                        atlasWalk.gridY = targetY;
+                        const auto atlasResult = walkSession.execute(atlasWalk);
+                        check(atlasResult.success &&
+                                  walkSession.townSpace().currentBuildingId.empty(),
+                            "atlas walk implicitly leaves the building");
+                    }
                 }
 
                 // Entering a far open building walks to the door first.

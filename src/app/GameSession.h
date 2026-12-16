@@ -237,6 +237,9 @@ public:
     // Snaps the player's town-space cell to the nearest walkable cell when a
     // layout change stranded it (indoor positions are left alone).
     void clampTownPlayerPosition(const registry::TownDefinition& town);
+    // Steps out of the current building (alarm consequences included);
+    // returns the leave message, or "" when not indoors.
+    std::string leaveBuildingInternal();
     // Travel skill selection (persisted): running/flying/movement arts.
     bool setSelectedTravelSkill(const std::string& skillId, std::string& message);
     void ensureTravelSkills();
