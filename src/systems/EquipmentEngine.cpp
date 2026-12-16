@@ -1,6 +1,9 @@
 #include "EquipmentEngine.h"
 
+#include "systems/AnatomyOutput.h"
+
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 namespace terra::systems {
@@ -11,6 +14,57 @@ bool isEquipmentCategory(const std::string& category) {
 
 bool stackMatches(const core::InventoryStack& stack, const std::string& identifier) {
     return stack.instanceId == identifier || stack.itemId == identifier;
+}
+
+bool containsWord(const std::string& text, const char* word) {
+    return text.find(word) != std::string::npos;
+}
+
+// Weighted part-output profile for a weapon (plan v4 §3.2: one output model
+// replaces the old scalingAttribute + anatomyCondition duplication).
+struct WeaponProfile {
+    std::unordered_map<std::string, double> strengthWeights;
+    std::unordered_map<std::string, double> dexterityWeights;
+    double strengthShare{0.5};
+    double dexterityShare{0.5};
+};
+
+WeaponProfile weaponProfileFor(const core::ItemDefinition& item) {
+    std::string key = item.combatStyleId + " " + item.name;
+    std::transform(key.begin(), key.end(), key.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (containsWord(key, "bow") || containsWord(key, "crossbow"))
+        return {{{"right_arm", 0.30}, {"torso", 0.30}, {"left_arm", 0.20},
+                 {"left_leg", 0.10}, {"right_leg", 0.10}},
+                {{"right_arm", 0.45}, {"left_arm", 0.20}, {"left_leg", 0.175},
+                 {"right_leg", 0.175}},
+                0.25, 0.75};
+    if (containsWord(key, "spear") || containsWord(key, "polearm") ||
+        containsWord(key, "lance") || containsWord(key, "halberd"))
+        return {{{"right_arm", 0.30}, {"left_arm", 0.30}, {"torso", 0.25},
+                 {"left_leg", 0.075}, {"right_leg", 0.075}},
+                {{"right_arm", 0.25}, {"left_arm", 0.25}, {"torso", 0.20},
+                 {"left_leg", 0.15}, {"right_leg", 0.15}},
+                0.5, 0.5};
+    if (containsWord(key, "dagger") || containsWord(key, "short"))
+        return {{{"right_arm", 0.45}, {"left_arm", 0.20}, {"torso", 0.20},
+                 {"left_leg", 0.075}, {"right_leg", 0.075}},
+                {{"right_arm", 0.50}, {"left_arm", 0.30}, {"torso", 0.10},
+                 {"left_leg", 0.05}, {"right_leg", 0.05}},
+                0.3, 0.7};
+    if (containsWord(key, "axe") || containsWord(key, "hammer") ||
+        containsWord(key, "mace") || containsWord(key, "club"))
+        return {{{"right_arm", 0.50}, {"left_arm", 0.20}, {"torso", 0.20},
+                 {"left_leg", 0.05}, {"right_leg", 0.05}},
+                {{"right_arm", 0.40}, {"left_arm", 0.20}, {"torso", 0.20},
+                 {"left_leg", 0.10}, {"right_leg", 0.10}},
+                0.8, 0.2};
+    // Swords/blades and everything else: arm-led with torso/leg support.
+    return {{{"right_arm", 0.45}, {"torso", 0.20}, {"left_arm", 0.10},
+             {"left_leg", 0.125}, {"right_leg", 0.125}},
+            {{"right_arm", 0.60}, {"left_arm", 0.10}, {"torso", 0.10},
+             {"left_leg", 0.10}, {"right_leg", 0.10}},
+            0.35, 0.65};
 }
 }
 
@@ -272,10 +326,17 @@ double EquipmentEngine::effectiveWeaponPhysical(const core::Character& character
                                                 const core::ItemDefinition& item) const {
     const auto evaluation = evaluate(character, item);
     if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) return 0.0;
-    double multiplier = evaluation.multiplier * anatomyCondition(character, item);
-    if (!item.scalingAttribute.empty()) {
-        multiplier *= 1.0 + std::max(0.0,
-            core::effectiveAttributeValue(character, item.scalingAttribute)) * item.scalingPerPoint;
+    double multiplier = evaluation.multiplier;
+    {
+        const auto profile = weaponProfileFor(item);
+        const auto weighted =
+            weightedOutput(character, profile.strengthWeights, profile.dexterityWeights);
+        const double shareSum = profile.strengthShare + profile.dexterityShare;
+        const double factor = shareSum > 0.0
+            ? (profile.strengthShare / shareSum * weighted.strength +
+               profile.dexterityShare / shareSum * weighted.dexterity) / 5.0
+            : 1.0;
+        multiplier *= std::max(0.0, factor);
     }
     if (!item.elementId.empty()) {
         const auto affinity = character.affinities.find(item.elementId);
@@ -290,11 +351,7 @@ double EquipmentEngine::effectiveWeaponSoul(const core::Character& character,
                                             const core::ItemDefinition& item) const {
     const auto evaluation = evaluate(character, item);
     if (evaluation.effectiveness == EquipmentEffectiveness::Unusable) return 0.0;
-    double multiplier = evaluation.multiplier * anatomyCondition(character, item);
-    if (!item.scalingAttribute.empty()) {
-        multiplier *= 1.0 + std::max(0.0,
-            core::effectiveAttributeValue(character, item.scalingAttribute)) * item.scalingPerPoint;
-    }
+    double multiplier = evaluation.multiplier;
     if (!item.elementId.empty()) {
         const auto affinity = character.affinities.find(item.elementId);
         if (affinity != character.affinities.end())
@@ -456,7 +513,6 @@ core::CombatSkill EquipmentEngine::applyWeapon(const core::Character& character,
             "% integrity.";
         return skill;
     }
-    skill.anatomyCondition = std::min(skill.anatomyCondition, condition);
     skill.physicalDamage += effectiveWeaponPhysical(character, *weapon);
     skill.soulDamage += effectiveWeaponSoul(character, *weapon);
     return skill;

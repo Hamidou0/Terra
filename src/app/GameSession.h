@@ -237,6 +237,9 @@ public:
     // Snaps the player's town-space cell to the nearest walkable cell when a
     // layout change stranded it (indoor positions are left alone).
     void clampTownPlayerPosition(const registry::TownDefinition& town);
+    // Travel skill selection (persisted): running/flying/movement arts.
+    bool setSelectedTravelSkill(const std::string& skillId, std::string& message);
+    void ensureTravelSkills();
     // Records the committed cell of the authored-wilds walk controller.
     void setWildsPlayerCell(int x, int y);
     // Re-centres the regional world map on a town after long-distance travel.

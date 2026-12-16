@@ -149,7 +149,7 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
             learningInsightFactor(balance_, character);
         gain.experienceApplied = gain.rawExperience * multiplier;
         gain.valueGained = cultivation_.trainAttribute(character, attributeId,
-            gain.rawExperience, multiplier);
+            gain.rawExperience, multiplier, technique->bodyXpShares);
         character.attributeCreationXp[attributeId] += gain.rawExperience;
         result.gains.push_back(std::move(gain));
     }
@@ -202,7 +202,7 @@ AttributeProgressionResult AttributeProgressionEngine::estimateRates(
 
 AttributeProgressionResult AttributeProgressionEngine::trainRates(
     core::Character& character, const std::unordered_map<std::string, double>& rates,
-    double hours) {
+    double hours, const std::unordered_map<std::string, double>& bodyXpShares) {
     AttributeProgressionResult result;
     if (!std::isfinite(hours) || hours <= 0.0) {
         result.message = "Choose a positive duration.";
@@ -221,7 +221,7 @@ AttributeProgressionResult AttributeProgressionEngine::trainRates(
             learningInsightFactor(balance_, character);
         gain.experienceApplied = gain.rawExperience * multiplier;
         gain.valueGained = cultivation_.trainAttribute(character, attributeId,
-            gain.rawExperience, multiplier);
+            gain.rawExperience, multiplier, bodyXpShares);
         character.attributeCreationXp[attributeId] += gain.rawExperience;
         result.gains.push_back(std::move(gain));
     }
@@ -277,7 +277,7 @@ AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
                 learningInsightFactor(balance_, character);
             gain.experienceApplied = gain.rawExperience * multiplier;
             gain.valueGained = cultivation_.trainAttribute(character, attributeId,
-                gain.rawExperience, multiplier);
+                gain.rawExperience, multiplier, technique->bodyXpShares);
             character.attributeCreationXp[attributeId] += gain.rawExperience;
             combatHoursByAttribute_[attributeId] = creditedBefore + credited;
         }

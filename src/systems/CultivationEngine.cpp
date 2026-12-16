@@ -1,5 +1,7 @@
 ﻿#include "CultivationEngine.h"
 
+#include "systems/AnatomyOutput.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -764,10 +766,38 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
     const double appliedCoreAttributeMultiplier =
         major ? std::max(0.0, destinationRealm->coreAttributeMultiplier) : 1.0;
     if (major) {
+        bool partsScaled = false;
         for (auto& [attributeId, attributeState] : character.attributes) {
-            (void)attributeId;
+            const bool physical = attributeId == "strength" ||
+                attributeId == "dexterity" || attributeId == "constitution" ||
+                attributeId == "physical_stamina";
+            if (physical && !character.anatomy.nodes.empty()) {
+                // Scale part outputs/health once instead; the stored global
+                // is a presentation mean refreshed below.
+                if (!partsScaled) {
+                    partsScaled = true;
+                    for (auto& [nodeId, node] : character.anatomy.nodes) {
+                        (void)nodeId;
+                        if (node.soulNode) continue;
+                        if (node.strengthOutput <= 0.0)
+                            node.strengthOutput = attributeState.value;
+                        if (node.dexterityOutput <= 0.0)
+                            node.dexterityOutput = attributeState.value;
+                        node.strengthOutput *= appliedCoreAttributeMultiplier;
+                        node.dexterityOutput *= appliedCoreAttributeMultiplier;
+                        node.healthTraining =
+                            ((1.0 + node.healthTraining * 0.004) *
+                                 appliedCoreAttributeMultiplier -
+                             1.0) /
+                            0.004;
+                    }
+                    recomputePartMaxima(character);
+                }
+                continue;
+            }
             attributeState.value *= appliedCoreAttributeMultiplier;
         }
+        refreshPresentationAttributes(character);
         for (auto& [methodId, values] : character.cultivationMethodAttributeValues) {
             (void)methodId;
             for (auto& [attributeId, value] : values) {
@@ -793,6 +823,16 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
                 multiplier = std::max(0.0, configured->second);
         }
         const double adjustedGain = totalAttributeGain * multiplier;
+        if ((attributeId == "strength" || attributeId == "dexterity" ||
+             attributeId == "constitution" || attributeId == "physical_stamina") &&
+            !character.anatomy.nodes.empty()) {
+            // Physical breakthrough gains distribute to parts (even split;
+            // stage baseAttributeShare is folded into adjustedGain's caller
+            // share below via the method-value split being skipped).
+            awardPhysicalValue(character, attributeId,
+                               adjustedGain * destination.baseAttributeShare, {}, data_);
+            continue;
+        }
         const double baseGain = adjustedGain * destination.baseAttributeShare;
         attributeState.value += baseGain;
         if (!activeMethodId.empty())
@@ -1097,8 +1137,22 @@ const terra::registry::RealmStageDefinition* CultivationEngine::nextStage(
 
 double CultivationEngine::trainAttribute(terra::core::Character& character, const std::string& attributeId,
                                          double experience, double gradeGrowthMultiplier) const {
+    return trainAttribute(character, attributeId, experience, gradeGrowthMultiplier, {});
+}
+
+double CultivationEngine::trainAttribute(
+    terra::core::Character& character, const std::string& attributeId, double experience,
+    double gradeGrowthMultiplier,
+    const std::unordered_map<std::string, double>& bodyXpShares) const {
     const auto found = character.attributes.find(attributeId);
     if (found == character.attributes.end() || experience <= 0.0 || gradeGrowthMultiplier <= 0.0) return 0.0;
+    // Physical channels route to anatomy parts (explicit shares or even
+    // split); global physical attributes are presentation means of parts.
+    if ((attributeId == "strength" || attributeId == "dexterity" ||
+         attributeId == "constitution" || attributeId == "physical_stamina") &&
+        !character.anatomy.nodes.empty())
+        return awardPhysicalXp(character, attributeId,
+                               experience * gradeGrowthMultiplier, bodyXpShares, data_);
     auto& state = found->second;
     const double previousValue = state.value;
     const auto* grade = data_.grade(state.potentialGrade);

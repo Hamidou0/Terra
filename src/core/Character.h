@@ -121,6 +121,8 @@ struct Character {
     AncestryState ancestry;
     SocialProfile society;
     std::vector<std::string> learnedCombatSkills;
+    // Persisted travel-mode selection (running/flying/movement art id).
+    std::string selectedTravelSkillId;
     std::unordered_map<std::string, TechniqueMasteryState> techniqueMastery;
     std::unordered_map<std::string, CombatStyleState> combatStyles;
     // Technique-creation meters keyed by attribute id / element id.
@@ -152,6 +154,12 @@ struct Character {
 inline double effectiveAttributeValue(const Character& character, const std::string& attributeId) {
     const auto base = character.attributes.find(attributeId);
     double value = base == character.attributes.end() ? 0.0 : base->second.value;
+    // Global physical attributes are presentation-only means of anatomy-part
+    // outputs (plan v4 §3.1); gameplay should query weighted part outputs.
+    if (!character.anatomy.nodes.empty()) {
+        const double presented = character.anatomy.presentationAttribute(attributeId);
+        if (presented >= 0.0) value = presented;
+    }
     for (const auto& method : character.cultivation.methods) {
         if (!method.activelyCultivated) continue;
         const auto methodValues = character.cultivationMethodAttributeValues.find(method.id);

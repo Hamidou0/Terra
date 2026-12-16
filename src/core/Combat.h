@@ -52,6 +52,12 @@ struct Combatant {
     std::unordered_map<std::string, bool> anatomyInternal;
     std::unordered_map<std::string, bool> anatomyProtectedByTorso;
     std::unordered_map<std::string, std::string> anatomyNames;
+    // v4 anatomy-output model: vitality weights + per-part outputs (live
+    // combat copies; owners sync from these after each exchange).
+    std::unordered_map<std::string, double> anatomyVitality;
+    std::unordered_map<std::string, double> anatomyStrengthOutputs;
+    std::unordered_map<std::string, double> anatomyDexterityOutputs;
+    std::unordered_map<std::string, bool> anatomyDismembered;
     std::unordered_map<std::string, double> activeTargetingBonuses;
     // Relative combat strength used by perception/concealment checks.
     double powerRating{0.0};

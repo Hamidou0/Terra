@@ -283,8 +283,17 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         state.category = definition->category;
         state.weight = definition->weight;
         state.soulNode = definition->soulNode;
-        state.integrity = 100.0;
-        state.maximumIntegrity = 100.0;
+        state.integrity = 50.0;
+        state.maximumIntegrity = 50.0;
+        state.vitality = core::anatomyVitalityFor(definition->id);
+        if (!definition->soulNode) {
+            const auto strIt = character.attributes.find("strength");
+            const auto dexIt = character.attributes.find("dexterity");
+            state.strengthOutput =
+                strIt == character.attributes.end() ? 0.0 : strIt->second.value;
+            state.dexterityOutput =
+                dexIt == character.attributes.end() ? 0.0 : dexIt->second.value;
+        }
         state.efficiency = 1.0;
         state.effects = definition->effects;
         character.anatomy.nodes.emplace(state.id, std::move(state));

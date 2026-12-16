@@ -92,12 +92,49 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 ImGui::TableNextColumn();
 
                 beginPanel("overview-vitals", "Vitals", ImVec2(0.0f, line * 9.0f), true);
-                statBar("Physical HP", derived.maximumPhysicalHp, derived.maximumPhysicalHp,
-                    nullptr, tokens::Jade500);
+                statBar("Physical HP",
+                    derived.maximumPhysicalHp * character.anatomy.physicalHealthFraction(),
+                    derived.maximumPhysicalHp, nullptr, tokens::Jade500);
                 statBar("Soul HP", derived.maximumSoulHp, derived.maximumSoulHp,
                     nullptr, tokens::Jade300);
                 statBar("Stamina", derived.physicalStamina, derived.physicalStamina,
                     nullptr, tokens::Warning);
+                ImGui::Separator();
+                ImGui::TextDisabled("Travel mode");
+                {
+                    std::vector<std::string> travelIds{""};
+                    std::vector<std::string> travelLabelStrings{"Walking pace"};
+                    for (const auto& skillId : character.learnedCombatSkills) {
+                        const auto resolved =
+                            session.progression().resolveTechnique(character, skillId);
+                        if (!resolved.has_value()) continue;
+                        if (!resolved->travelCapable &&
+                            resolved->travelSpeedFactor >= 1.0)
+                            continue;
+                        travelIds.push_back(skillId);
+                        travelLabelStrings.push_back(resolved->name);
+                    }
+                    std::vector<const char*> travelLabels;
+                    for (const auto& label : travelLabelStrings)
+                        travelLabels.push_back(label.c_str());
+                    int travelIndex = 0;
+                    for (int i = 0; i < static_cast<int>(travelIds.size()); ++i)
+                        if (travelIds[static_cast<std::size_t>(i)] ==
+                            character.selectedTravelSkillId)
+                            travelIndex = i;
+                    ImGui::SetNextItemWidth(200.0f);
+                    if (ImGui::Combo("##travel-skill", &travelIndex,
+                                     travelLabels.data(),
+                                     static_cast<int>(travelLabels.size()))) {
+                        std::string message;
+                        session.setSelectedTravelSkill(
+                            travelIds[static_cast<std::size_t>(travelIndex)], message);
+                        session.setStatus(message);
+                    }
+                    ImGui::TextDisabled("Travel factor x%.2f%s",
+                        session.movementTravelFactor(),
+                        session.hasMount() ? " (mount overrides)" : "");
+                }
                 ImGui::Spacing();
                 if (ImGui::BeginTable("overview-combat", 4,
                         ImGuiTableFlags_SizingStretchProp)) {
@@ -950,18 +987,20 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::TableSetupColumn("Node");
                 ImGui::TableSetupColumn("Category");
-                ImGui::TableSetupColumn("Weight");
                 ImGui::TableSetupColumn("Integrity");
-                ImGui::TableSetupColumn("Soul");
+                ImGui::TableSetupColumn("Str / Dex output");
+                ImGui::TableSetupColumn("Status");
                 ImGui::TableHeadersRow();
                 for (const auto& [id, node] : character.anatomy.nodes) {
                     (void)id;
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(node.name.c_str());
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(node.category.c_str());
-                    ImGui::TableNextColumn(); ImGui::Text("%.2f", node.weight);
                     ImGui::TableNextColumn(); ImGui::Text("%.0f / %.0f", node.integrity, node.maximumIntegrity);
-                    ImGui::TableNextColumn(); ImGui::TextUnformatted(node.soulNode ? "yes" : "no");
+                    ImGui::TableNextColumn(); ImGui::Text("%.1f / %.1f",
+                        node.strengthOutput, node.dexterityOutput);
+                    ImGui::TableNextColumn(); ImGui::TextUnformatted(
+                        node.soulNode ? "soul" : (node.dismembered ? "dismembered" : "-"));
                 }
                 ImGui::EndTable();
             }

@@ -59,7 +59,8 @@ public:
     // Generic activity XP application using a rate map.
     AttributeProgressionResult trainRates(core::Character& character,
                                           const std::unordered_map<std::string, double>& rates,
-                                          double hours);
+                                          double hours,
+                                          const std::unordered_map<std::string, double>& bodyXpShares = {});
     AttributeProgressionResult estimateRates(const core::Character& character,
                                              const std::unordered_map<std::string, double>& rates,
                                              double hours) const;

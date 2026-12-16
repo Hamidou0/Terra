@@ -734,6 +734,14 @@ void migrateV44ToV45(json& root) {
     }
 }
 
+void migrateV47ToV48(json& root) {
+    // Version 48 is the anatomy-output scheme: new per-node fields default
+    // sensibly (vitality table, zero outputs fall back to stored globals),
+    // so no data conversion is required beyond ensuring the containers.
+    if (!root.contains("backgroundNpcDead")) root["backgroundNpcDead"] = json::object();
+    if (!root.contains("wildBeastKills")) root["wildBeastKills"] = json::object();
+}
+
 void migrateV46ToV47(json& root) {
     // Version 47 adds background-populace and wild-beast kill tombstones.
     if (!root.contains("backgroundNpcDead")) root["backgroundNpcDead"] = json::object();
@@ -797,6 +805,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 44: migrateV44ToV45(root); break;
             case 45: migrateV45ToV46(root); break;
             case 46: migrateV46ToV47(root); break;
+            case 47: migrateV47ToV48(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1355,7 +1364,10 @@ core::CraftingState craftingFromJson(const json& source) {
 json toJson(const core::AnatomyNodeState& node) {
     return {{"id", node.id}, {"name", node.name}, {"category", node.category}, {"weight", node.weight},
             {"soulNode", node.soulNode}, {"integrity", node.integrity}, {"maximumIntegrity", node.maximumIntegrity},
-            {"efficiency", node.efficiency}, {"effects", node.effects}};
+            {"efficiency", node.efficiency}, {"effects", node.effects},
+            {"vitality", node.vitality}, {"strengthOutput", node.strengthOutput},
+            {"dexterityOutput", node.dexterityOutput}, {"healthTraining", node.healthTraining},
+            {"dismembered", node.dismembered}};
 }
 
 core::AnatomyNodeState anatomyNodeFromJson(const json& source) {
@@ -1368,6 +1380,11 @@ core::AnatomyNodeState anatomyNodeFromJson(const json& source) {
     node.integrity = source.value("integrity", 100.0);
     node.maximumIntegrity = source.value("maximumIntegrity", 100.0);
     node.efficiency = source.value("efficiency", 1.0);
+    node.vitality = source.value("vitality", 0.0);
+    node.strengthOutput = source.value("strengthOutput", 0.0);
+    node.dexterityOutput = source.value("dexterityOutput", 0.0);
+    node.healthTraining = source.value("healthTraining", 0.0);
+    node.dismembered = source.value("dismembered", false);
     if (source.contains("effects"))
         node.effects = source.at("effects").get<std::unordered_map<std::string, double>>();
     return node;
@@ -1599,6 +1616,7 @@ json toJson(const core::Character& character) {
         {"ancestry", toJson(character.ancestry)},
         {"society", toJson(character.society)},
         {"learnedCombatSkills", character.learnedCombatSkills},
+        {"selectedTravelSkillId", character.selectedTravelSkillId},
         {"rememberedKnowledge", character.rememberedKnowledge},
         {"legacyCount", character.legacyCount}
     };
@@ -1716,6 +1734,8 @@ core::Character characterFromJson(const json& source) {
     if (source.contains("society")) character.society = socialFromJson(source.at("society"));
     if (source.contains("learnedCombatSkills"))
         character.learnedCombatSkills = source.at("learnedCombatSkills").get<std::vector<std::string>>();
+    character.selectedTravelSkillId =
+        source.value("selectedTravelSkillId", std::string{});
     if (source.contains("techniqueMastery")) {
         for (const auto& [id, masteryJson] : source.at("techniqueMastery").items()) {
             auto mastery = techniqueMasteryFromJson(masteryJson);
@@ -2027,7 +2047,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"cumulativeMinutes", state.transit.cumulativeMinutes},
                 {"totalMinutes", state.transit.totalMinutes},
                 {"traveledMinutes", state.transit.traveledMinutes},
-                {"encounterCarryHours", state.transit.encounterCarryHours}}},
+                {"encounterCarryHours", state.transit.encounterCarryHours},
+                {"travelSkillId", state.transit.travelSkillId}}},
             {"visitedLocationIds", state.visitedLocationIds},
             {"deathPending", state.deathPending},
             {"deathCause", state.deathCause},
@@ -2334,6 +2355,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             loaded.transit.traveledMinutes = transit.value("traveledMinutes", 0);
             loaded.transit.encounterCarryHours =
                 transit.value("encounterCarryHours", 0.0);
+            loaded.transit.travelSkillId =
+                transit.value("travelSkillId", std::string{});
         }
         if (root.contains("visitedLocationIds"))
             loaded.visitedLocationIds = root.at("visitedLocationIds")

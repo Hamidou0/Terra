@@ -361,7 +361,7 @@
                       "repairValueDivisor":  20.0
                   },
     "injury":  {
-                   "injuryThresholdFraction":  0.5,
+                   "injuryThresholdFraction":  0.95,
                    "criticalThresholdFraction":  0.25,
                    "severeThresholdFraction":  0.10,
                    "minorHealingHours":  24.0,

@@ -106,6 +106,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
         space.playerGridX = spawn.x;
         space.playerGridY = spawn.y;
     }
+    ensureTravelSkills();
     updateNpcLocations();
     needsEngine_.refreshCondition(state_.character);
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
@@ -7662,7 +7663,20 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         return combatant.physicalHp <= 0.0 || combatant.soulHp <= 0.0 || !combatant.alive;
     };
     rounds = 0;
+    const auto syncOwnerAnatomy = [](core::Character& owner,
+                                     const core::Combatant& combatant) {
+        for (auto& [nodeId, node] : owner.anatomy.nodes) {
+            if (const auto found = combatant.anatomyHealth.find(nodeId);
+                found != combatant.anatomyHealth.end()) {
+                node.integrity = std::clamp(found->second, 0.0, node.maximumIntegrity);
+                node.dismembered = node.integrity <= 0.0;
+            }
+        }
+    };
     for (; rounds < 25; ++rounds) {
+        // Live anatomy: skill output this round reflects wounds taken so far.
+        syncOwnerAnatomy(playerCopy, playerCombatant);
+        syncOwnerAnatomy(opponentCharacter, opponentCombatant);
         const bool playerFirst = playerCombatant.speed >= opponentCombatant.speed;
         auto& first = playerFirst ? playerCombatant : opponentCombatant;
         auto& second = playerFirst ? opponentCombatant : playerCombatant;
@@ -9213,24 +9227,71 @@ double GameSession::townWalkSpeedMultiplier() const {
 
 double GameSession::movementTravelFactor() const {
     if (!hasCharacter()) return 1.0;
+    // Mounts override on-foot travel skills entirely (no leg-damage bypass
+    // stacking): callers multiply by mountTravelFactor() separately.
+    if (hasMount()) return 1.0;
+    const auto effectiveFor = [this](const registry::TechniqueDefinition& tech) {
+        const auto stateIt = character().techniqueMastery.find(tech.id);
+        const int level = stateIt == character().techniqueMastery.end()
+            ? 0 : stateIt->second.masteryLevel;
+        const double masteryBoost = 1.0 + level * balance_.technique.masterySpeedPerLevel;
+        return std::clamp(1.0 - (1.0 - tech.travelSpeedFactor) * masteryBoost, 0.25, 1.0);
+    };
+    const auto nodeCondition = [this](const char* nodeId) {
+        const auto found = character().anatomy.nodes.find(nodeId);
+        if (found == character().anatomy.nodes.end()) return 0.0;
+        return std::clamp(found->second.integrity /
+                              std::max(0.001, found->second.maximumIntegrity),
+                          0.0, 1.0);
+    };
+    // Persisted selection wins when usable; legs/wings condition taxes it.
+    const std::string& selected = character().selectedTravelSkillId;
+    if (!selected.empty()) {
+        if (const auto resolved =
+                techniqueProgression_.resolveTechnique(character(), selected);
+            resolved.has_value() && resolved->travelCapable &&
+            techniqueProgression_.skillAvailability(character(), *resolved).usable) {
+            double factor = effectiveFor(*resolved);
+            if (selected == "flying") {
+                const double wings = nodeCondition("wings");
+                if (wings >= 0.35) {
+                    factor *= 1.0 + (1.0 - wings) * 0.8;
+                    return std::clamp(factor, 0.25, 1.0);
+                }
+            } else {
+                double legs = 1.0;
+                bool anyLeg = false;
+                for (const char* legId : {"left_leg", "right_leg"}) {
+                    if (character().anatomy.nodes.contains(legId)) {
+                        legs = anyLeg ? std::min(legs, nodeCondition(legId))
+                                      : nodeCondition(legId);
+                        anyLeg = true;
+                    }
+                }
+                if (anyLeg) factor *= 1.0 + (1.0 - legs) * 0.6;
+                return std::clamp(factor, 0.25, 1.0);
+            }
+        }
+    }
     double best = 1.0;
     for (const auto& skillId : character().learnedCombatSkills) {
         const auto resolved = techniqueProgression_.resolveTechnique(character(), skillId);
         if (!resolved || resolved->travelSpeedFactor >= 1.0) continue;
         if (!techniqueProgression_.skillAvailability(character(), *resolved).usable) continue;
-        const auto stateIt = character().techniqueMastery.find(resolved->id);
-        const int level = stateIt == character().techniqueMastery.end()
-            ? 0 : stateIt->second.masteryLevel;
-        const double masteryBoost = 1.0 + level * balance_.technique.masterySpeedPerLevel;
-        const double effective = std::clamp(
-            1.0 - (1.0 - resolved->travelSpeedFactor) * masteryBoost, 0.25, 1.0);
-        best = std::min(best, effective);
+        best = std::min(best, effectiveFor(*resolved));
     }
     return best;
 }
 
 double GameSession::movementTravelDivineSenseCost(double minutes) const {
     if (!hasCharacter() || minutes <= 0.0 || movementTravelFactor() >= 1.0) return 0.0;
+    if (!character().selectedTravelSkillId.empty()) {
+        if (const auto resolved = techniqueProgression_.resolveTechnique(
+                character(), character().selectedTravelSkillId);
+            resolved.has_value() && resolved->travelCapable &&
+            techniqueProgression_.skillAvailability(character(), *resolved).usable)
+            return resolved->divineSenseCost * (minutes / 60.0);
+    }
     double bestCostPerHour = 0.0;
     bool any = false;
     for (const auto& skillId : character().learnedCombatSkills) {
@@ -9423,6 +9484,21 @@ void GameSession::startTransit(const std::string& fromId, const std::string& fro
     transit.townId = townId;
     transit.finalTownId = finalTownId;
     transit.totalMinutes = std::max(1, totalMinutes);
+    {
+        const std::string& selected = character().selectedTravelSkillId;
+        if (!selected.empty()) {
+            if (const auto resolved =
+                    techniqueProgression_.resolveTechnique(character(), selected);
+                resolved.has_value() && resolved->travelCapable &&
+                techniqueProgression_.skillAvailability(character(), *resolved).usable)
+                transit.travelSkillId = selected;
+        }
+        if (transit.travelSkillId.empty() &&
+            std::find(character().learnedCombatSkills.begin(),
+                      character().learnedCombatSkills.end(), "running") !=
+                character().learnedCombatSkills.end())
+            transit.travelSkillId = "running";
+    }
     // Route bookkeeping for stop interrupts on town journeys.
     const bool townJourney = !finalTownId.empty();
     transit.routeFromTownId = townJourney && !state_.roadSegmentFromTown.empty()
@@ -9767,6 +9843,7 @@ bool GameSession::load(std::string& message) {
         if (!state_.townSpace.contains(town.id)) continue;
         clampTownPlayerPosition(town);
     }
+    ensureTravelSkills();
     updateNpcLocations();
     townWalk_.cancel();
     townWalkNotice_.clear();

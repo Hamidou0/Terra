@@ -1,6 +1,7 @@
 #include "ActivityEngine.h"
 
 #include "BodySpeed.h"
+#include "systems/AnatomyOutput.h"
 
 #include <algorithm>
 #include <cmath>
@@ -125,7 +126,15 @@ double ActivityEngine::jobEfficiency(const core::Character& character,
         attributeId = activity.attributeIds.front();
     if (attributeId.empty()) return 1.0;
     const double baseline = std::max(0.01, balance_.activity.jobAttributeBaseline);
-    const double attribute = core::effectiveAttributeValue(character, attributeId);
+    double attribute = core::effectiveAttributeValue(character, attributeId);
+    // Physical governing attributes read weighted part outputs, not globals.
+    if (attributeId == "strength")
+        attribute = weightedOutput(character, carryStrengthWeights(), {}).strength;
+    else if (attributeId == "dexterity")
+        attribute = weightedOutput(character, {},
+                                   {{"right_arm", 0.30}, {"left_arm", 0.20},
+                                    {"left_leg", 0.25}, {"right_leg", 0.25}})
+                        .dexterity;
     return std::clamp(attribute / baseline, balance_.activity.jobEfficiencyMinimum,
         balance_.activity.jobEfficiencyMaximum);
 }
@@ -239,7 +248,8 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             state.completedWork += workHours;
         }
         const auto training = progression_.trainRates(character, found->attributeXpPerHour,
-            std::max(0.0, workHours * std::clamp(state.trainingXpMultiplier, 0.0, 5.0)));
+            std::max(0.0, workHours * std::clamp(state.trainingXpMultiplier, 0.0, 5.0)),
+            found->bodyXpShares);
         result.success = true;
         result.message = found->name + " for 1 h";
         if (training.success) result.message += ": " + AttributeProgressionEngine::formatGains(training);

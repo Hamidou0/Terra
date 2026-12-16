@@ -33,7 +33,8 @@ double NeedsEngine::enduranceHours(const core::Character& character) const {
     return std::max(1.0, (balance_.needs.enduranceBaseHours +
                          physStamina * balance_.needs.endurancePerPhysicalStamina +
                          constitution * balance_.needs.endurancePerConstitution) *
-                        realmMultiplier);
+                        realmMultiplier *
+                        (0.6 + 0.4 * character.anatomy.physicalHealthFraction()));
 }
 
 double NeedsEngine::sleepDebtFatigueMultiplier(const core::Character& character) const {

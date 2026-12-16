@@ -157,6 +157,14 @@ struct MethodDefinition {
     std::string grade;
     std::string description;
     std::unordered_map<std::string, double> attributeGrowthMultipliers;
+    // v4 gain multipliers: XP awards to named global attributes and named
+    // body parts (soul parts validated/stored; applied from the soul phase).
+    struct GainMultipliers {
+        std::unordered_map<std::string, double> globalAttributes;
+        std::unordered_map<std::string, double> bodyParts;
+        std::unordered_map<std::string, double> soulParts;
+    };
+    GainMultipliers gainMultipliers;
     double qiCapacityMultiplier{1.0};
     double qiRecoveryMultiplier{1.0};
     double lifespanMultiplier{1.0};
@@ -225,6 +233,16 @@ struct TechniqueDefinition {
     // apply to successful combat uses, which are credited as one hour each.
     // Keyed by core attribute ID.
     std::unordered_map<std::string, double> attributeXpPerHour;
+    // v4 weighted part outputs: damage = base * (strengthShare*S +
+    // dexterityShare*D) where S/D are weighted sums over listed parts only.
+    // Multiplicative S*D is deferred for future legendary skills.
+    std::unordered_map<std::string, double> strengthWeights;
+    std::unordered_map<std::string, double> dexterityWeights;
+    double strengthShare{0.0};
+    double dexterityShare{0.0};
+    // Physical-XP routing shares over anatomy parts (empty = even split).
+    std::unordered_map<std::string, double> bodyXpShares;
+    bool travelCapable{false};
     // Limb/soul-node dependencies for using the technique in combat. This is
     // separate from requirements.anatomyNodes, which are learning prerequisites.
     std::vector<std::string> combatAnatomyNodes;
@@ -367,6 +385,8 @@ struct ActivityDefinition {
     std::vector<std::string> attributeIds;
     // Attribute XP rates for one hour of this activity.
     std::unordered_map<std::string, double> attributeXpPerHour;
+    // Physical-XP routing shares over anatomy parts (empty = even split).
+    std::unordered_map<std::string, double> bodyXpShares;
     double baseHours{1.0};
     // Daily labor ("daily") is one speed-scaled shift per day. A "contract"
     // job has fixed shift hours and pays a salary unaffected by speed.

@@ -12,7 +12,6 @@
                       "targetingHitChance":  0.15,
                       "targetingSpeedMultiplier":  0.65,
                       "effects":  {
-                                      "physicalHp":  -0.90,
                                       "attackSpeed":  -0.15
                                   }
                   },
@@ -40,7 +39,7 @@
                       "targetingDamageMultiplier":  1.50,
                       "targetingSpeedMultiplier":  0.60,
                       "effects":  {
-                                      "physicalHp":  -0.80
+                                      
                                   }
                   },
                   {
@@ -54,7 +53,6 @@
                       "targetingDamageMultiplier":  1.20,
                       "targetingSpeedMultiplier":  0.70,
                       "effects":  {
-                                      "physicalHp":  -0.40,
                                       "movementSpeed":  -0.20
                                   }
                   },
@@ -69,8 +67,7 @@
                       "targetingDamageMultiplier":  1.20,
                       "targetingSpeedMultiplier":  0.75,
                       "effects":  {
-                                      "qiRecovery":  -0.30,
-                                      "physicalHp":  -0.10
+                                      "qiRecovery":  -0.30
                                   }
                   },
                   {
@@ -197,7 +194,7 @@
                       "targetingDamageMultiplier":  0.95,
                       "targetingSpeedMultiplier":  0.95,
                       "effects":  {
-                                      "physicalHp":  -0.05
+                                      
                                   },
                       "specialParryBonus":  0.15
                   },

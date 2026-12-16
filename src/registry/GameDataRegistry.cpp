@@ -529,6 +529,32 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     throw std::runtime_error("Method multiplier must be non-negative: " + method.id + "/" + attributeId);
                 method.attributeGrowthMultipliers.emplace(attributeId, multiplier.get<double>());
             }
+            if (item.contains("gainMultipliers")) {
+                const auto& gains = item.at("gainMultipliers");
+                std::set<std::string> anatomyIds;
+                for (const auto& node : anatomyNodes) anatomyIds.insert(node.id);
+                const auto readGainMap = [&](const char* key,
+                                             std::unordered_map<std::string, double>& out,
+                                             bool anatomyKeys) {
+                    if (!gains.contains(key)) return;
+                    for (const auto& [gainId, multiplier] : gains.at(key).items()) {
+                        if (anatomyKeys)
+                            requireKnown(anatomyIds, gainId, "gain multiplier anatomy node");
+                        else
+                            requireKnown(attributeIds, gainId, "gain multiplier attribute");
+                        const double value = multiplier.get<double>();
+                        if (value <= 0.0 || !std::isfinite(value))
+                            throw std::runtime_error(
+                                "Method gain multiplier must be finite and positive: " +
+                                method.id + "/" + gainId);
+                        out.emplace(gainId, value);
+                    }
+                };
+                readGainMap("globalAttributes",
+                            method.gainMultipliers.globalAttributes, false);
+                readGainMap("bodyParts", method.gainMultipliers.bodyParts, true);
+                readGainMap("soulParts", method.gainMultipliers.soulParts, true);
+            }
             method.qiCapacityMultiplier = optionalDouble(item, "qiCapacityMultiplier", 1.0);
             method.qiRecoveryMultiplier = optionalDouble(item, "qiRecoveryMultiplier", 1.0);
             method.lifespanMultiplier = optionalDouble(item, "lifespanMultiplier", 1.0);
@@ -646,6 +672,36 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                             technique.id + " / " + attributeId);
                     technique.attributeXpPerHour.emplace(attributeId, value);
                 }
+            }
+            {
+                std::set<std::string> anatomyIds;
+                for (const auto& node : anatomyNodes) anatomyIds.insert(node.id);
+                const auto readWeights = [&](const char* key,
+                                             std::unordered_map<std::string, double>& out) {
+                    if (!item.contains(key)) return;
+                    if (!item.at(key).is_object())
+                        throw std::runtime_error(std::string{"Technique "} + key +
+                                                 " must be an object: " + technique.id);
+                    for (const auto& [nodeId, weight] : item.at(key).items()) {
+                        requireKnown(anatomyIds, nodeId, "technique anatomy weight");
+                        const double value = weight.get<double>();
+                        if (value < 0.0 || !std::isfinite(value))
+                            throw std::runtime_error(
+                                "Technique anatomy weight must be non-negative: " +
+                                technique.id + " / " + nodeId);
+                        out.emplace(nodeId, value);
+                    }
+                };
+                readWeights("strengthWeights", technique.strengthWeights);
+                readWeights("dexterityWeights", technique.dexterityWeights);
+                readWeights("bodyXpShares", technique.bodyXpShares);
+                technique.strengthShare = optionalDouble(item, "strengthShare", 0.0);
+                technique.dexterityShare = optionalDouble(item, "dexterityShare", 0.0);
+                technique.travelCapable = item.value("travelCapable", false);
+                if (technique.strengthShare < 0.0 || technique.dexterityShare < 0.0 ||
+                    technique.strengthShare + technique.dexterityShare > 1.001)
+                    throw std::runtime_error("Technique output shares are invalid: " +
+                                             technique.id);
             }
             if (item.contains("cooldown"))
                 throw std::runtime_error("Techniques have no cooldown model: " + technique.id);
@@ -843,6 +899,22 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                         throw std::runtime_error("Activity attribute XP rate must be non-negative: " +
                             activity.id + " / " + attributeId);
                     activity.attributeXpPerHour.emplace(attributeId, value);
+                }
+            }
+            if (item.contains("bodyXpShares")) {
+                std::set<std::string> anatomyIds;
+                for (const auto& node : anatomyNodes) anatomyIds.insert(node.id);
+                if (!item.at("bodyXpShares").is_object())
+                    throw std::runtime_error("Activity bodyXpShares must be an object: " +
+                                             activity.id);
+                for (const auto& [nodeId, share] : item.at("bodyXpShares").items()) {
+                    requireKnown(anatomyIds, nodeId, "activity body XP share");
+                    const double value = share.get<double>();
+                    if (value < 0.0 || !std::isfinite(value))
+                        throw std::runtime_error(
+                            "Activity body XP share must be non-negative: " + activity.id +
+                            " / " + nodeId);
+                    activity.bodyXpShares.emplace(nodeId, value);
                 }
             }
             if (!activity.governingAttribute.empty() &&

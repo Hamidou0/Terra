@@ -1,5 +1,7 @@
 #include "BodySpeed.h"
 
+#include "systems/AnatomyOutput.h"
+
 #include "config/BalanceConfig.h"
 #include "core/Character.h"
 #include "registry/GameDataRegistry.h"
@@ -12,11 +14,17 @@ namespace terra::systems {
 double bodySpeedFactor(const core::Character& character,
                        const config::BalanceConfig& balance) {
     const double baseline = std::max(0.01, balance.activity.jobAttributeBaseline);
+    // Locomotion reads weighted part outputs: legs-led dexterity, carry
+    // strength, and the constitution presentation mean (mean part max HP).
+    const double legDexterity = weightedOutput(
+        character, {},
+        {{"left_leg", 0.30}, {"right_leg", 0.30}, {"left_arm", 0.15},
+         {"right_arm", 0.15}, {"torso", 0.10}}).dexterity;
+    const double carryStrength =
+        weightedOutput(character, carryStrengthWeights(), {}).strength;
     const double score =
-        (core::effectiveAttributeValue(character, "dexterity") *
-                balance.character.speedDexterityWeight +
-            core::effectiveAttributeValue(character, "strength") *
-                balance.character.speedStrengthWeight +
+        (legDexterity * balance.character.speedDexterityWeight +
+            carryStrength * balance.character.speedStrengthWeight +
             core::effectiveAttributeValue(character, "constitution") *
                 balance.character.speedConstitutionWeight) /
         baseline;

@@ -53,11 +53,11 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
         ? 1.0 : character.anatomy.efficiency(true);
     const double floor = std::clamp(balance.derived.anatomyFloor, 0.0, 1.0);
 
+    // Physical HP is an adapter scale for the anatomy-derived physical%
+    // (plan v4 §2.1): no anatomy-efficiency or physicalHp-effect scaling.
     double maximumPhysicalHp = balance.derived.physicalHpBase +
         constitution * balance.derived.physicalHpConstitution +
         strength * balance.derived.physicalHpStrength;
-    maximumPhysicalHp *= std::max(floor, physicalEfficiency);
-    maximumPhysicalHp *= std::max(0.0, 1.0 + character.anatomy.effect("physicalHp", false));
 
     double maximumSoulHp = balance.derived.soulHpBase +
         essence * balance.derived.soulHpEssence +
@@ -70,7 +70,30 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
 
     double bodyDefense = constitution * balance.derived.bodyDefenseConstitution +
         strength * balance.derived.bodyDefenseStrength;
-    bodyDefense *= std::max(floor, physicalEfficiency);
+    {
+        // Weighted torso/arms/legs condition replaces the old efficiency fold.
+        double weighted = 0.0;
+        double totalWeight = 0.0;
+        const auto addCondition = [&character, &weighted, &totalWeight](
+                                      const char* nodeId, double weight) {
+            const auto found = character.anatomy.nodes.find(nodeId);
+            if (found == character.anatomy.nodes.end()) return;
+            const double condition = std::clamp(
+                found->second.integrity /
+                    std::max(0.001, found->second.maximumIntegrity),
+                0.0, 1.0);
+            weighted += weight * condition;
+            totalWeight += weight;
+        };
+        addCondition("torso", 0.5);
+        addCondition("left_arm", 0.125);
+        addCondition("right_arm", 0.125);
+        addCondition("left_leg", 0.125);
+        addCondition("right_leg", 0.125);
+        const double condition =
+            totalWeight > 0.0 ? weighted / totalWeight : 1.0;
+        bodyDefense *= std::max(floor, condition);
+    }
     bodyDefense *= std::max(0.0, 1.0 + character.anatomy.effect("bodyDefense", false));
     stats.bodyDefense = std::max(0.0, bodyDefense);
 
@@ -84,9 +107,24 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
         (dexterity * balance.derived.attackSpeedDexterity + insight * balance.derived.attackSpeedInsight) *
         std::max(0.0, 1.0 + character.anatomy.effect("attackSpeed", false)));
 
+    double legsCondition = 1.0;
+    {
+        double total = 0.0;
+        int count = 0;
+        for (const char* legId : {"left_leg", "right_leg"}) {
+            const auto found = character.anatomy.nodes.find(legId);
+            if (found == character.anatomy.nodes.end()) continue;
+            total += std::clamp(found->second.integrity /
+                                    std::max(0.001, found->second.maximumIntegrity),
+                                0.0, 1.0);
+            ++count;
+        }
+        if (count > 0) legsCondition = total / static_cast<double>(count);
+    }
     stats.movementSpeed = std::max(0.1,
         (dexterity * balance.derived.movementDexterity + strength * balance.derived.movementStrength) *
         std::max(0.0, character.movementMultiplier) *
+        (0.55 + 0.45 * legsCondition) *
         std::max(0.0, 1.0 + character.anatomy.effect("movementSpeed", false)));
 
     stats.qiPower = std::max(0.0, qiControl * balance.derived.qiPowerQiControl +
@@ -174,6 +212,16 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomyWeights[id] = node.weight;
         combatant.anatomySoulNodes[id] = node.soulNode;
         combatant.anatomyNames[id] = node.name;
+        combatant.anatomyVitality[id] =
+            node.vitality > 0.0 ? node.vitality : core::anatomyVitalityFor(id);
+        combatant.anatomyStrengthOutputs[id] =
+            node.strengthOutput > 0.0 ? node.strengthOutput
+                                      : attribute(character, "strength");
+        combatant.anatomyDexterityOutputs[id] =
+            node.dexterityOutput > 0.0 ? node.dexterityOutput
+                                       : attribute(character, "dexterity");
+        combatant.anatomyDismembered[id] =
+            node.dismembered || node.integrity <= 0.0;
         if (const auto* definition = data_.anatomyNode(id)) {
             combatant.anatomyCritical[id] = definition->critical;
             combatant.anatomyInternal[id] = definition->internal;
@@ -203,6 +251,13 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomyTargetDamageMultiplier = {{"head", 1.2}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetHitChance = {{"head", 0.15}, {"torso", 0.20}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetSpeedMultiplier = {{"head", 0.65}, {"torso", 0.75}, {"arm", 1.0}, {"leg", 1.0}};
+        for (const auto& [id, health] : combatant.anatomyHealth) {
+            (void)health;
+            combatant.anatomyVitality[id] = core::anatomyVitalityFor(id);
+            combatant.anatomyStrengthOutputs[id] = combatant.strength;
+            combatant.anatomyDexterityOutputs[id] = combatant.dexterity;
+            combatant.anatomyDismembered[id] = false;
+        }
     }
     for (const auto& [elementId, affinity] : character.affinities)
         combatant.elementalResistance[elementId] = affinity.resistance;

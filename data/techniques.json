@@ -1,8 +1,13 @@
-{
+﻿{
     "schemaVersion":  1,
     "techniques":  [
                        {
                            "id":  "basic_offense",
+                           "strengthWeights":  {"right_arm": 0.75, "torso": 0.15, "left_leg": 0.05, "right_leg": 0.05},
+                           "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.2, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.7,
+                           "dexterityShare":  0.3,
+                           "bodyXpShares":  {"right_arm": 0.5, "left_arm": 0.15, "torso": 0.2, "left_leg": 0.075, "right_leg": 0.075},
                            "name":  "Basic Punch",
                            "role":  "offense",
                            "combatStyleId":  "bare_fist",
@@ -36,6 +41,11 @@
                        },
                        {
                            "id":  "basic_defensive",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Basic Defense",
                            "role":  "defense",
                            "combatStyleId":  "bare_fist",
@@ -69,6 +79,11 @@
                        },
                        {
                            "id":  "iron_strike",
+                           "strengthWeights":  {"right_arm": 0.45, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.125, "right_leg": 0.125},
+                           "dexterityWeights":  {"right_arm": 0.6, "left_arm": 0.1, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.35,
+                           "dexterityShare":  0.65,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.15, "torso": 0.2, "left_leg": 0.125, "right_leg": 0.125},
                            "name":  "Iron Strike",
                            "role":  "offense",
                            "combatStyleId":  "sword",
@@ -102,6 +117,11 @@
                        },
                        {
                            "id":  "rising_spear",
+                           "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
+                           "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Rising Spear",
                            "role":  "offense",
                            "combatStyleId":  "spear",
@@ -133,6 +153,11 @@
                        },
                        {
                            "id":  "flame_palm",
+                           "strengthWeights":  {"right_arm": 0.5, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.1, "right_leg": 0.1},
+                           "dexterityWeights":  {"right_arm": 0.45, "left_arm": 0.15, "torso": 0.15, "left_leg": 0.125, "right_leg": 0.125},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.15, "torso": 0.25, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Flame Palm",
                            "role":  "offense",
                            "combatStyleId":  "fire",
@@ -189,6 +214,11 @@
                        },
                        {
                            "id":  "shadow_cut",
+                           "strengthWeights":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.3, "torso": 0.1, "left_leg": 0.05, "right_leg": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Shadow-Cut",
                            "role":  "offense",
                            "combatStyleId":  "dagger",
@@ -248,6 +278,11 @@
                        },
                        {
                            "id":  "thunder_lance",
+                           "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
+                           "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Thunder Lance",
                            "role":  "offense",
                            "combatStyleId":  "lightning",
@@ -305,6 +340,11 @@
                        },
                        {
                            "id":  "stone_guard",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Stone Guard",
                            "role":  "defense",
                            "description":  "Brace behind a layer of earth Qi.",
@@ -357,6 +397,11 @@
                        },
                        {
                            "id":  "water_veil",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Water Veil",
                            "role":  "defense",
                            "combatStyleId":  "water",
@@ -413,6 +458,11 @@
                        },
                        {
                            "id":  "soul_lantern",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Soul Lantern",
                            "role":  "defense",
                            "description":  "A ward against attacks on the soul.",
@@ -466,6 +516,11 @@
                        },
                        {
                            "id":  "wind_step",
+                           "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
+                           "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"left_leg": 0.425, "right_leg": 0.425, "torso": 0.1, "left_arm": 0.025, "right_arm": 0.025},
                            "name":  "Wind Step",
                            "role":  "defense",
                            "description":  "A defensive movement technique.",
@@ -500,6 +555,11 @@
                        },
                        {
                            "id":  "mirror_aegis",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Mirror Aegis",
                            "role":  "defense",
                            "description":  "Reflect a portion of incoming force.",
@@ -552,6 +612,11 @@
                        },
                        {
                            "id":  "do_nothing",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Do Nothing",
                            "role":  "defense",
                            "description":  "Stand still and rely only on natural body defense and worn armor.",
@@ -567,6 +632,11 @@
                        },
                        {
                            "id":  "iron_fist",
+                           "strengthWeights":  {"right_arm": 0.75, "torso": 0.15, "left_leg": 0.05, "right_leg": 0.05},
+                           "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.2, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.7,
+                           "dexterityShare":  0.3,
+                           "bodyXpShares":  {"right_arm": 0.5, "left_arm": 0.15, "torso": 0.2, "left_leg": 0.075, "right_leg": 0.075},
                            "name":  "Iron Fist",
                            "role":  "offense",
                            "combatStyleId":  "bare_fist",
@@ -602,6 +672,11 @@
                        },
                        {
                            "id":  "flowing_counter",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Flowing Counter",
                            "role":  "defense",
                            "combatStyleId":  "bare_fist",
@@ -636,6 +711,11 @@
                        },
                        {
                            "id":  "sword_cleave",
+                           "strengthWeights":  {"right_arm": 0.45, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.125, "right_leg": 0.125},
+                           "dexterityWeights":  {"right_arm": 0.6, "left_arm": 0.1, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.35,
+                           "dexterityShare":  0.65,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.15, "torso": 0.2, "left_leg": 0.125, "right_leg": 0.125},
                            "name":  "Sword Cleave",
                            "role":  "offense",
                            "combatStyleId":  "sword",
@@ -671,6 +751,11 @@
                        },
                        {
                            "id":  "sword_guard",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Sword Guard",
                            "role":  "defense",
                            "combatStyleId":  "sword",
@@ -706,6 +791,11 @@
                        },
                        {
                            "id":  "spear_sweep",
+                           "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
+                           "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Spear Sweep",
                            "role":  "offense",
                            "combatStyleId":  "spear",
@@ -743,6 +833,11 @@
                        },
                        {
                            "id":  "piercing_dragon",
+                           "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
+                           "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Piercing Dragon",
                            "role":  "offense",
                            "combatStyleId":  "spear",
@@ -780,6 +875,11 @@
                        },
                        {
                            "id":  "dagger_feint",
+                           "strengthWeights":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.3, "torso": 0.1, "left_leg": 0.05, "right_leg": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Dagger Feint",
                            "role":  "offense",
                            "combatStyleId":  "dagger",
@@ -816,6 +916,11 @@
                        },
                        {
                            "id":  "shadow_execution",
+                           "strengthWeights":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.3, "torso": 0.1, "left_leg": 0.05, "right_leg": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Shadow Execution",
                            "role":  "offense",
                            "combatStyleId":  "dagger",
@@ -874,6 +979,11 @@
                        },
                        {
                            "id":  "fire_serpent_palm",
+                           "strengthWeights":  {"right_arm": 0.5, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.1, "right_leg": 0.1},
+                           "dexterityWeights":  {"right_arm": 0.45, "left_arm": 0.15, "torso": 0.15, "left_leg": 0.125, "right_leg": 0.125},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.15, "torso": 0.25, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Fire Serpent Palm",
                            "role":  "offense",
                            "combatStyleId":  "fire",
@@ -931,6 +1041,11 @@
                        },
                        {
                            "id":  "blazing_soul",
+                           "strengthWeights":  {"right_arm": 0.5, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.1, "right_leg": 0.1},
+                           "dexterityWeights":  {"right_arm": 0.45, "left_arm": 0.15, "torso": 0.15, "left_leg": 0.125, "right_leg": 0.125},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.4, "left_arm": 0.15, "torso": 0.25, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Blazing Soul",
                            "role":  "offense",
                            "combatStyleId":  "fire",
@@ -988,6 +1103,11 @@
                        },
                        {
                            "id":  "flowing_water_guard",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Flowing Water Guard",
                            "role":  "defense",
                            "combatStyleId":  "water",
@@ -1044,6 +1164,11 @@
                        },
                        {
                            "id":  "tidal_redirection",
+                           "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
+                           "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.3, "left_leg": 0.05, "right_leg": 0.05},
                            "name":  "Tidal Redirection",
                            "role":  "defense",
                            "combatStyleId":  "water",
@@ -1101,6 +1226,11 @@
                        },
                        {
                            "id":  "thunder_step",
+                           "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
+                           "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"left_leg": 0.425, "right_leg": 0.425, "torso": 0.1, "left_arm": 0.025, "right_arm": 0.025},
                            "name":  "Thunder Step",
                            "role":  "defense",
                            "combatStyleId":  "lightning",
@@ -1139,6 +1269,11 @@
                        },
                        {
                            "id":  "heavenly_lance",
+                           "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
+                           "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
+                           "strengthShare":  0.5,
+                           "dexterityShare":  0.5,
+                           "bodyXpShares":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "name":  "Heavenly Lance",
                            "role":  "offense",
                            "combatStyleId":  "lightning",
@@ -1196,6 +1331,11 @@
                        },
                        {
                            "id":  "push_ups",
+                           "strengthWeights":  {"torso": 0.6, "right_arm": 0.15, "left_arm": 0.15, "left_leg": 0.05, "right_leg": 0.05},
+                           "dexterityWeights":  {"torso": 0.6, "right_arm": 0.15, "left_arm": 0.15, "left_leg": 0.05, "right_leg": 0.05},
+                           "strengthShare":  0.6,
+                           "dexterityShare":  0.4,
+                           "bodyXpShares":  {"torso": 0.85, "right_arm": 0.05, "left_arm": 0.05, "left_leg": 0.025, "right_leg": 0.025},
                            "name":  "Push-Ups",
                            "role":  "training",
                            "description":  "Deliberate bodyweight training that builds strength and physical stamina without a fight.",
@@ -1210,6 +1350,12 @@
                        },
                        {
                            "id":  "cloud_stride",
+                           "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
+                           "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"left_leg": 0.425, "right_leg": 0.425, "torso": 0.1, "left_arm": 0.025, "right_arm": 0.025},
+                           "travelCapable":  true,
                            "name":  "Cloud Stride",
                            "role":  "movement",
                            "description":  "Glide over the ground as if walking on mist; quickens travel and retreats.",
@@ -1244,6 +1390,12 @@
                        },
                        {
                            "id":  "gale_rush",
+                           "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
+                           "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"left_leg": 0.425, "right_leg": 0.425, "torso": 0.1, "left_arm": 0.025, "right_arm": 0.025},
+                           "travelCapable":  true,
                            "name":  "Gale Rush",
                            "role":  "movement",
                            "description":  "A headlong gust-driven dash that crosses ground fast but leaves you open.",
@@ -1279,6 +1431,12 @@
                        },
                        {
                            "id":  "phantom_trail",
+                           "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
+                           "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
+                           "strengthShare":  0.3,
+                           "dexterityShare":  0.7,
+                           "bodyXpShares":  {"left_leg": 0.425, "right_leg": 0.425, "torso": 0.1, "left_arm": 0.025, "right_arm": 0.025},
+                           "travelCapable":  true,
                            "name":  "Phantom Trail",
                            "role":  "movement",
                            "description":  "Steps dissolve into drifting mist; concealment and speed cost Divine Sense.",
@@ -1313,5 +1471,112 @@
                                                       "physical_stamina":  0.2
                                                   }
                        }
-                   ]
+                   ,
+{
+                    "id": "running",
+                    "name": "Running",
+                    "role": "movement",
+                    "description": "Ordinary long-distance running. Legs carry you; no qi required.",
+                    "elementId": "",
+                    "qiCost": 0.0,
+                    "staminaCost": 5.0,
+                    "speed": 1.5,
+                    "physicalDefense": 0.0,
+                    "soulDefense": 0.0,
+                    "rank": 1,
+                    "requirements": {
+                                        "attributes": {},
+                                        "elements": [],
+                                        "anatomy": []
+                    },
+                    "attributeXpPerHour": {
+                                        "dexterity": 0.8,
+                                        "physical_stamina": 0.4
+                    },
+                    "travelSpeedFactor": 0.8,
+                    "combatSpeedBonus": 0.3,
+                    "travelCapable": true,
+                    "strengthWeights": {
+                                        "left_leg": 0.4,
+                                        "right_leg": 0.4,
+                                        "torso": 0.15,
+                                        "left_arm": 0.025,
+                                        "right_arm": 0.025
+                    },
+                    "dexterityWeights": {
+                                        "left_leg": 0.45,
+                                        "right_leg": 0.45,
+                                        "torso": 0.05,
+                                        "left_arm": 0.025,
+                                        "right_arm": 0.025
+                    },
+                    "strengthShare": 0.3,
+                    "dexterityShare": 0.7,
+                    "bodyXpShares": {
+                                        "left_leg": 0.425,
+                                        "right_leg": 0.425,
+                                        "torso": 0.1,
+                                        "left_arm": 0.025,
+                                        "right_arm": 0.025
+                    },
+                    "combatAnatomyNodes": [
+                                        "left_leg",
+                                        "right_leg"
+                    ]
+},
+{
+                    "id": "flying",
+                    "name": "Flight",
+                    "role": "movement",
+                    "description": "Winged flight. Requires healthy wings; severe wing damage grounds you.",
+                    "elementId": "",
+                    "qiCost": 0.0,
+                    "staminaCost": 5.0,
+                    "speed": 1.5,
+                    "physicalDefense": 0.0,
+                    "soulDefense": 0.0,
+                    "rank": 1,
+                    "requirements": {
+                                        "attributes": {},
+                                        "elements": [],
+                                        "anatomy": []
+                    },
+                    "combatAnatomy": [
+                                        "left_leg",
+                                        "right_leg"
+                    ],
+                    "attributeXpPerHour": {
+                                        "dexterity": 0.8,
+                                        "physical_stamina": 0.3
+                    },
+                    "travelSpeedFactor": 0.45,
+                    "combatSpeedBonus": 0.3,
+                    "travelCapable": true,
+                    "strengthWeights": {
+                                        "wings": 0.55,
+                                        "left_leg": 0.15,
+                                        "right_leg": 0.15,
+                                        "torso": 0.15
+                    },
+                    "dexterityWeights": {
+                                        "wings": 0.7,
+                                        "left_leg": 0.1,
+                                        "right_leg": 0.1,
+                                        "torso": 0.05,
+                                        "left_arm": 0.025,
+                                        "right_arm": 0.025
+                    },
+                    "strengthShare": 0.3,
+                    "dexterityShare": 0.7,
+                    "bodyXpShares": {
+                                        "wings": 0.7,
+                                        "left_leg": 0.075,
+                                        "right_leg": 0.075,
+                                        "torso": 0.15
+                    },
+                    "combatAnatomyNodes": [
+                                        "wings"
+                    ]
+}
+                ]
 }

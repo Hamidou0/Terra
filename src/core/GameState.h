@@ -244,6 +244,7 @@ struct TransitState {
     int totalMinutes{0};
     int traveledMinutes{0};
     double encounterCarryHours{0.0};
+    std::string travelSkillId;
 };
 
 struct DiscoveredSiteState {

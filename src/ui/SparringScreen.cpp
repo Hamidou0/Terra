@@ -250,6 +250,17 @@ void SparringScreen::reset(app::GameSession& session) {
         opponent_ = session.derived().makeCombatant(session.character(), "Sparring Partner");
     }
     opponent_.anatomyHealth = opponent_.anatomyMaximumHealth;
+    if (duelActive_ && opponentCharacter_ != nullptr) {
+        // Owner anatomy follows the full-health reset (live output plan v4).
+        // The duel opponent is a session-owned copy, safe to mutate; practice
+        // trainers keep their persistent anatomy untouched.
+        auto* mutableOpponent = const_cast<core::Character*>(opponentCharacter_);
+        for (auto& [nodeId, node] : mutableOpponent->anatomy.nodes) {
+            (void)nodeId;
+            node.integrity = node.maximumIntegrity;
+            node.dismembered = false;
+        }
+    }
     session.equipment().applyArmor(session.character(), player_);
     if (opponentCharacter_) session.equipment().applyArmor(*opponentCharacter_, opponent_);
     // Trainers are normalized against the player's current combat scale so the
@@ -844,10 +855,11 @@ void SparringScreen::resolvePhase2(app::GameSession& session) {
 }
 
 void SparringScreen::logExchange() {
-    const double takenPlayer = std::max(0.0, exchangeHpPlayer_ - player_.physicalHp);
-    const double takenSoulPlayer = std::max(0.0, exchangeSoulPlayer_ - player_.soulHp);
-    const double takenOpponent = std::max(0.0, exchangeHpOpponent_ - opponent_.physicalHp);
-    const double takenSoulOpponent = std::max(0.0, exchangeSoulOpponent_ - opponent_.soulHp);
+    // Raw applied damage from CombatResults (plan v4 §14), not HP-pool deltas.
+    const double takenPlayer = rawDealtPhysicalOpponent_;
+    const double takenSoulPlayer = rawDealtSoulOpponent_;
+    const double takenOpponent = rawDealtPhysicalPlayer_;
+    const double takenSoulOpponent = rawDealtSoulPlayer_;
 
     std::string rawPlayer;
     std::string rawOpponent;
@@ -886,6 +898,17 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
         player_.pendingArmorDurabilityLoss = 0;
     }
     session.injuries().syncFromCombat(session.character(), player_);
+    if (duelActive_ && opponentCharacter_ != nullptr) {
+        // Keep the duel opponent owner's anatomy live for next round's skills.
+        auto* mutableOpponent = const_cast<core::Character*>(opponentCharacter_);
+        for (auto& [nodeId, node] : mutableOpponent->anatomy.nodes) {
+            if (const auto found = opponent_.anatomyHealth.find(nodeId);
+                found != opponent_.anatomyHealth.end()) {
+                node.integrity = std::clamp(found->second, 0.0, node.maximumIntegrity);
+                node.dismembered = node.integrity <= 0.0;
+            }
+        }
+    }
 }
 
 bool SparringScreen::checkBoutEnd() {

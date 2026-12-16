@@ -87,6 +87,11 @@ public:
     const terra::registry::RealmDefinition* currentRealm(const terra::core::CultivationState& state) const;
     double trainAttribute(terra::core::Character& character, const std::string& attributeId,
                           double experience, double gradeGrowthMultiplier) const;
+    // As above with explicit body-part XP shares (physical channels only;
+    // empty shares fall back to an even split across present physical parts).
+    double trainAttribute(terra::core::Character& character, const std::string& attributeId,
+                          double experience, double gradeGrowthMultiplier,
+                          const std::unordered_map<std::string, double>& bodyXpShares) const;
 
 private:
     const terra::core::CultivationMethodState* activeMethod(

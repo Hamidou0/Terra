@@ -1,8 +1,9 @@
-{
+﻿{
     "schemaVersion":  1,
     "methods":  [
                     {
                         "id":  "azure_breath",
+                        "gainMultipliers":  {"globalAttributes":  {"qi_control": 1.15, "spiritual_essence": 1.1}, "bodyParts":  {"lungs": 1.25, "meridians": 1.15}, "soulParts":  {"soul_sea": 1.1}},
                         "name":  "Azure Breath Method",
                         "grade":  "C",
                         "description":  "A steady breathing method that smooths Qi circulation and recovery.",
@@ -68,6 +69,7 @@
                     },
                     {
                         "id":  "stone_body",
+                        "gainMultipliers":  {"globalAttributes":  {"constitution": 1.2, "strength": 1.1}, "bodyParts":  {"torso": 1.25, "right_arm": 1.1, "left_arm": 1.1}},
                         "name":  "Stone Body Refinement",
                         "grade":  "C",
                         "description":  "Tempering the flesh and bones without relying on a Spiritual Root.",
@@ -133,6 +135,7 @@
                     },
                     {
                         "id":  "ember_cycle",
+                        "gainMultipliers":  {"globalAttributes":  {"spiritual_essence": 1.15}, "bodyParts":  {"lower_dantian": 1.2}},
                         "name":  "Ember Cycle Art",
                         "grade":  "B",
                         "description":  "Draws ambient fire-aspected Qi through the meridians in a slow cycle.",
@@ -207,6 +210,7 @@
                     },
                     {
                         "id":  "moonlit_script",
+                        "gainMultipliers":  {"globalAttributes":  {"insight": 1.15}, "bodyParts":  {"central_dantian": 1.25}, "soulParts":  {"soul_sea": 1.15}},
                         "name":  "Moonlit Script",
                         "grade":  "B",
                         "description":  "A scholarly method that refines Divine Sense through recitation and observation.",
@@ -276,6 +280,7 @@
                     },
                     {
                         "id":  "void_step",
+                        "gainMultipliers":  {"globalAttributes":  {"dexterity": 1.2}, "bodyParts":  {"left_leg": 1.25, "right_leg": 1.25, "meridians": 1.1}},
                         "name":  "Void Step Scripture",
                         "grade":  "A",
                         "description":  "A spatial movement method that folds short distances and sharpens reaction speed.",
@@ -340,6 +345,7 @@
                     },
                     {
                         "id":  "astral_light",
+                        "gainMultipliers":  {"globalAttributes":  {"divine_sense": 1.15}, "bodyParts":  {"central_dantian": 1.15}, "soulParts":  {"soul_sea": 1.1}},
                         "name":  "Astral Light Canon",
                         "grade":  "A",
                         "description":  "Condenses starlight into a luminous foundation that strengthens the soul.",
@@ -407,6 +413,7 @@
                     },
                     {
                         "id":  "world_root",
+                        "gainMultipliers":  {"globalAttributes":  {"constitution": 1.15}, "bodyParts":  {"torso": 1.15, "left_leg": 1.1, "right_leg": 1.1}},
                         "name":  "World-Root Eternal Method",
                         "grade":  "S",
                         "description":  "A legendary method said to root the cultivator in the world itself.",
@@ -483,6 +490,7 @@
                     },
                     {
                         "id":  "crimson_caldera",
+                        "gainMultipliers":  {"globalAttributes":  {"strength": 1.15}, "bodyParts":  {"right_arm": 1.15, "torso": 1.1}},
                         "name":  "Crimson Caldera Scripture",
                         "grade":  "B",
                         "description":  "Draws molten earth-Qi up through the legs and refines it in the lower dantian. Best practised on volcanic ground, dangerous anywhere else.",
@@ -563,6 +571,7 @@
                     },
                     {
                         "id":  "tidal_mirror",
+                        "gainMultipliers":  {"globalAttributes":  {"dexterity": 1.1}, "bodyParts":  {"left_arm": 1.15, "right_arm": 1.15}},
                         "name":  "Tidal Mirror Scripture",
                         "grade":  "B",
                         "description":  "Still-water meditation that mirrors the sky in the dantian. Powerful beside lakes and in reed marsh, feeble in volcanic wastes.",
@@ -717,6 +726,7 @@
                     },
                     {
                         "id":  "bone_lotus",
+                        "gainMultipliers":  {"globalAttributes":  {"constitution": 1.1}, "bodyParts":  {"heart": 1.15, "torso": 1.1}},
                         "name":  "Bone Lotus Art",
                         "grade":  "A",
                         "description":  "A forbidden funerary art that flowers death-Qi into a pale lotus in the soul sea. Strong in catacombs, battlefields, and blood marsh.",

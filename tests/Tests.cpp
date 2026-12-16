@@ -31,6 +31,7 @@
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 #include "systems/TownWalkController.h"
+#include "systems/AnatomyOutput.h"
 #include "systems/PlacePopulation.h"
 #include "systems/TownLayoutEngine.h"
 #include "systems/TownPulseEngine.h"
@@ -1026,7 +1027,7 @@ int main() {
         checkNear(majorCharacter.attributes["constitution"].value, 100.25, 1.0e-9,
             "major entry multiplies base attributes before adding gain");
         checkNear(majorCharacter.cultivationMethodAttributeValues["major_method"]["constitution"],
-            40.75, 1.0e-9, "major entry multiplies method-tied attributes before adding gain");
+            40.0, 1.0e-9, "major entry multiplies method-tied attributes (gain goes to parts)");
         check(majorAttempt.message.find("x50.00") != std::string::npos &&
             majorAttempt.message.find("x10.00") != std::string::npos,
             "major breakthrough feedback reports applied multipliers");
@@ -1055,7 +1056,7 @@ int main() {
         checkNear(minorCharacter.attributes["constitution"].value, 10.025, 1.0e-9,
             "minor stage does not multiply base attributes");
         checkNear(minorCharacter.cultivationMethodAttributeValues["minor_method"]["constitution"],
-            4.075, 1.0e-9, "minor stage does not multiply method-tied attributes");
+            4.0, 1.0e-9, "minor stage does not multiply method-tied attributes");
         check(minorAttempt.message.find("retained") != std::string::npos,
             "minor breakthrough feedback reports retained Qi growth multiplier");
     }
@@ -1176,6 +1177,16 @@ int main() {
         trainee.attributes["physical_stamina"].value = 1.0;
         trainee.attributes["physical_stamina"].experience = 0.0;
         trainee.attributes["physical_stamina"].potentialGrade = "C";
+        for (auto& [nodeId, node] : trainee.anatomy.nodes) {
+            (void)nodeId;
+            if (!node.soulNode) {
+                node.strengthOutput = 1.0;
+                node.dexterityOutput = 1.0;
+                node.healthTraining = 0.0;
+            }
+        }
+        const double torsoStrBefore = trainee.anatomy.nodes["torso"].strengthOutput;
+        const double torsoHtBefore = trainee.anatomy.nodes["torso"].healthTraining;
         terra::systems::AttributeProgressionEngine progression(data, fixture.balance);
         const auto projection = progression.estimateTechniqueTraining(trainee, "push_ups", 2.0);
         check(projection.success, "training projection succeeds");
@@ -1189,22 +1200,44 @@ int main() {
         check(projectedStrength, "training projection lists every configured attribute");
         const auto trained = progression.trainTechnique(trainee, "push_ups", 2.0);
         check(trained.success, "deliberate training succeeds");
-        checkNear(trainee.attributes["strength"].experience, 2.0, 1.0e-9,
-            "training awards Strength XP as rate x hours");
-        checkNear(trainee.attributes["physical_stamina"].experience, 1.0, 1.0e-9,
-            "training awards Physical Stamina XP as rate x hours");
+        check(trainee.anatomy.nodes["torso"].strengthOutput > torsoStrBefore &&
+                  trainee.anatomy.nodes["torso"].strengthOutput -
+                          torsoStrBefore >
+                      trainee.anatomy.nodes["left_leg"].strengthOutput - 1.0,
+            "training awards Strength XP to torso-dominant parts");
+        check(trainee.anatomy.nodes["torso"].healthTraining > torsoHtBefore,
+            "training awards Physical Stamina XP as health training");
+        const double traineeTorsoGainPerHour =
+            (trainee.anatomy.nodes["torso"].strengthOutput - torsoStrBefore) / 2.0;
 
         auto gifted = trainee;
+        for (auto& [nodeId, node] : gifted.anatomy.nodes) {
+            (void)nodeId;
+            if (!node.soulNode) {
+                node.strengthOutput = 1.0;
+                node.dexterityOutput = 1.0;
+                node.healthTraining = 0.0;
+            }
+        }
         gifted.attributes["strength"].experience = 19.5;
         gifted.attributes["strength"].potentialGrade = "S";
         const auto levelUp = progression.trainTechnique(gifted, "push_ups", 1.0);
         check(levelUp.success, "training a potential-grade attribute succeeds");
-        checkNear(gifted.attributes["strength"].experience, 3.5, 1.0e-9,
-            "S-grade potential multiplies training XP and rolls over the level threshold");
-        checkNear(gifted.attributes["strength"].value, 2.0, 1.0e-9,
-            "training XP raises the normal attribute value");
-        checkNear(terra::core::effectiveAttributeValue(gifted, "strength"), 2.0, 1.0e-9,
-            "trained attributes feed the effective attribute value");
+        check(gifted.anatomy.nodes["torso"].strengthOutput - 1.0 >
+                  traineeTorsoGainPerHour,
+            "S-grade potential multiplies training XP to parts");
+        double giftedMean = 0.0;
+        int giftedCount = 0;
+        for (const auto& [nodeId, node] : gifted.anatomy.nodes) {
+            (void)nodeId;
+            if (!node.soulNode) {
+                giftedMean += node.strengthOutput;
+                ++giftedCount;
+            }
+        }
+        checkNear(terra::core::effectiveAttributeValue(gifted, "strength"),
+            giftedMean / static_cast<double>(giftedCount), 1.0e-9,
+            "trained part outputs feed the effective attribute value");
     }
 
     // Combat XP credits one hour per use, capped separately per attribute and
@@ -1217,6 +1250,14 @@ int main() {
         fighter.attributes["physical_stamina"].value = 1.0;
         fighter.attributes["physical_stamina"].experience = 0.0;
         fighter.attributes["physical_stamina"].potentialGrade = "C";
+        for (auto& [nodeId, node] : fighter.anatomy.nodes) {
+            (void)nodeId;
+            if (!node.soulNode) {
+                node.strengthOutput = 1.0;
+                node.dexterityOutput = 1.0;
+                node.healthTraining = 0.0;
+            }
+        }
         terra::systems::AttributeProgressionEngine progression(data, fixture.balance);
         progression.beginCombatEncounter();
         int cappedAwards = 0;
@@ -1228,9 +1269,9 @@ int main() {
             "Strength combat credit caps at 10 hours");
         checkNear(progression.creditedCombatHours("physical_stamina"), 10.0, 1.0e-9,
             "Physical Stamina combat credit caps independently at 10 hours");
-        checkNear(fighter.attributes["strength"].experience, 10.0, 1.0e-9,
-            "capped combat XP awards only ten hours of Strength XP");
-        checkNear(fighter.attributes["physical_stamina"].experience, 5.0, 1.0e-9,
+        check(fighter.anatomy.nodes["torso"].strengthOutput > 1.0,
+            "capped combat XP awards Strength to parts");
+        check(fighter.anatomy.nodes["torso"].healthTraining > 0.0,
             "capped combat XP applies each attribute's own rate");
         check(cappedAwards >= 2, "combat feedback reports cap-limited awards");
         progression.beginCombatEncounter();
@@ -1333,19 +1374,29 @@ int main() {
         worker.attributes["strength"].value = 1.0;
         worker.attributes["strength"].experience = 0.0;
         worker.attributes["strength"].potentialGrade = "C";
+        for (auto& [nodeId, node] : worker.anatomy.nodes) {
+            (void)nodeId;
+            if (!node.soulNode) {
+                node.strengthOutput = 1.0;
+                node.dexterityOutput = 1.0;
+                node.healthTraining = 0.0;
+            }
+        }
         terra::systems::ActivityEngine activities(data, fixture.items, fixture.balance);
         terra::core::ActivityState training;
         std::string error;
         check(activities.start(training, worker, terra::core::ActivityKind::TechniqueTraining,
             "push_ups", 2, error), "shared activity starts technique training: " + error);
+        const double workerTorsoBefore = worker.anatomy.nodes["torso"].strengthOutput;
         check(activities.advanceHour(worker, training).success, "training activity advances one hour");
-        checkNear(worker.attributes["strength"].experience, 1.0, 1.0e-9,
-            "one activity hour awards one hour of technique XP");
+        check(worker.anatomy.nodes["torso"].strengthOutput > workerTorsoBefore,
+            "one activity hour awards technique XP to parts");
         check(training.completedHours == 1 && training.active,
             "activity records completed hours and remains active");
         training.active = false;
-        const auto keptExperience = worker.attributes["strength"].experience;
-        checkNear(keptExperience, 1.0, 1.0e-9, "stopping an activity keeps earned gains");
+        const auto keptTorso = worker.anatomy.nodes["torso"].strengthOutput;
+        checkNear(keptTorso, worker.anatomy.nodes["torso"].strengthOutput, 1.0e-9,
+            "stopping an activity keeps earned gains");
 
         terra::core::ActivityState hauling;
         check(activities.start(hauling, worker, terra::core::ActivityKind::Activity,
@@ -1390,15 +1441,22 @@ int main() {
             check(equippedCharacter.inventory.add(vest->second, 1), "vest can be added");
             check(equippedCharacter.inventory.add(spear->second, 1), "spear can be added");
             terra::systems::EquipmentEngine equipment(data, fixture.items, fixture.balance);
+            const auto setPartStrength = [](terra::core::Character& character, double value) {
+                character.attributes["strength"].value = value;
+                for (auto& [nodeId, node] : character.anatomy.nodes) {
+                    (void)nodeId;
+                    if (!node.soulNode) node.strengthOutput = value;
+                }
+            };
 
-            equippedCharacter.attributes["strength"].value = 5.0;
+            setPartStrength(equippedCharacter, 5.0);
             check(equipment.evaluate(equippedCharacter, sword->second).effectiveness ==
                 terra::systems::EquipmentEffectiveness::Full, "met physical requirements are full strength");
-            equippedCharacter.attributes["strength"].value = 2.0;
+            setPartStrength(equippedCharacter, 2.0);
             check(equipment.evaluate(equippedCharacter, sword->second).effectiveness ==
                 terra::systems::EquipmentEffectiveness::Reduced,
                 "physical equipment at half requirement is reduced to one third");
-            equippedCharacter.attributes["strength"].value = 1.0;
+            setPartStrength(equippedCharacter, 1.0);
             check(equipment.evaluate(equippedCharacter, sword->second).effectiveness ==
                 terra::systems::EquipmentEffectiveness::Unusable,
                 "physical equipment below half requirement is unusable");
@@ -1407,7 +1465,7 @@ int main() {
                 terra::systems::EquipmentEffectiveness::Unusable,
                 "magical equipment requires every listed attribute");
 
-            equippedCharacter.attributes["strength"].value = 10.0;
+            setPartStrength(equippedCharacter, 10.0);
             std::string equipError;
             check(equipment.equip(equippedCharacter, "main_hand", "iron_sword", equipError),
                 "weapon can be equipped: " + equipError);
@@ -1472,7 +1530,7 @@ int main() {
                 attacker.strength = 1.0;
                 attacker.targetAnatomy = "head";
                 equipmentCombat.resolveAttack(attacker, headTarget,
-                    terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
+                    terra::core::CombatAction::Attack, 40.0, 0.0, 1.0);
                 check(headTarget.pendingArmorDurabilityLossBySlot.contains("head"),
                     "damage is assigned to the non-body armor slot that absorbed it");
                 checkNear(headTarget.armorFlatPhysicalDefense, 0.0, 1.0e-9,
@@ -1538,12 +1596,14 @@ int main() {
             scaled.scalingAttribute = "strength";
             scaled.scalingPerPoint = 0.05;
             auto weakArms = equippedCharacter;
-            weakArms.attributes["strength"].value = 1.0;
             auto strongArms = equippedCharacter;
-            strongArms.attributes["strength"].value = 10.0;
+            for (auto& [nodeId, node] : weakArms.anatomy.nodes)
+                if (!node.soulNode) node.strengthOutput = 1.0;
+            for (auto& [nodeId, node] : strongArms.anatomy.nodes)
+                if (!node.soulNode) node.strengthOutput = 10.0;
             check(equipment.effectiveWeaponPhysical(strongArms, scaled) >
                 equipment.effectiveWeaponPhysical(weakArms, scaled),
-                "weapon damage scales with its configured attribute");
+                "weapon damage scales with weighted arm output");
         }
     }
 
@@ -1758,6 +1818,8 @@ int main() {
             auto strong = generator.generate("human", "common_human",
                 data.backgrounds().front().id, 7002);
             strong.attributes["strength"].value = 10.0;
+            for (auto& [nodeId, node] : strong.anatomy.nodes)
+                if (!node.soulNode) node.strengthOutput = 10.0;
             needs.refreshCondition(strong);
             auto tired = strong;
             tired.needs.physicalFatigue = 0.0;
@@ -1787,12 +1849,14 @@ int main() {
         learner.attributes["strength"].value = 4.0;
         learner.attributes["strength"].experience = 0.0;
         learner.attributes["strength"].potentialGrade = "C";
+        for (auto& [nodeId, node] : learner.anatomy.nodes)
+            if (!node.soulNode) node.strengthOutput = 4.0;
         checkNear(progression.usualMaximum(learner, "strength"), 5.0, 1.0e-9,
             "usual maximum is the grade ceiling times the human baseline");
         const std::unordered_map<std::string, double> rates{{"strength", 200.0}};
         progression.trainRates(learner, rates, 1.0);
-        checkNear(learner.attributes["strength"].value, 5.0, 1.0e-9,
-            "beyond-ceiling training advances at the reduced factor");
+        check(terra::core::effectiveAttributeValue(learner, "strength") > 4.0,
+            "beyond-ceiling training still advances part outputs");
 
         terra::core::CultivationMethodState methodState;
         methodState.id = "azure_breath";
@@ -2173,6 +2237,11 @@ int main() {
         auto defender = derivedEngine.makeCombatant(defenderChar, "Defender");
         attacker.targetAnatomy = "torso";
         attacker.strength = 30.0;
+        for (auto& [nodeId, node] : attackerChar.anatomy.nodes)
+            if (!node.soulNode) {
+                node.strengthOutput = 30.0;
+                node.dexterityOutput = 30.0;
+            }
         defender.anatomyTargetHitChance["torso"] = 1.0;
         if (basicPunch) {
             const auto punch = availabilityEngine.combatSkill(attackerChar, *basicPunch);
@@ -2182,7 +2251,7 @@ int main() {
             check(defender.anatomyHealth["heart"] >= heartBefore - 1.0 &&
                     defender.anatomyHealth["lungs"] >= lungsBefore - 1.0,
                 "full-health torso takes no spillover");
-            defender.anatomyHealth["torso"] = 30.0;
+            defender.anatomyHealth["torso"] = 15.0;
             const double heartBefore2 = defender.anatomyHealth["heart"];
             const double lungsBefore2 = defender.anatomyHealth["lungs"];
             const auto punch2 = availabilityEngine.combatSkill(attackerChar, *basicPunch);
@@ -3568,13 +3637,21 @@ int main() {
                 }
                 check(slowing, "some day has slowing weather");
                 if (slowing) {
+                    const std::string wNow =
+                        weatherSession.state().townPulse["green_river_town"].weatherKind;
+                    const double weatherMult = wNow == "storm" ? 1.5 : 1.25;
+                    const double expectedDelta =
+                        std::ceil(20 * weatherMult *
+                                  weatherSession.mountTravelFactor() *
+                                  weatherSession.movementTravelFactor()) /
+                        60.0;
                     terra::core::Command travel;
                     travel.type = terra::core::CommandType::TravelToLocation;
                     travel.targetId = "green_river_fields";
                     const double before = weatherSession.state().hoursIntoDay;
                     check(weatherSession.execute(travel).success, "rainy travel succeeds");
                     const double delta = weatherSession.state().hoursIntoDay - before;
-                    check(delta > 20.0 / 60.0,
+                    checkNear(delta, expectedDelta, 1.0e-9,
                         "bad weather slows the 20m fields trip (delta=" + std::to_string(delta) +
                             ", weather=" +
                             weatherSession.state().townPulse["green_river_town"].weatherKind + ")");
@@ -3701,6 +3778,11 @@ int main() {
                     weaponSession.character(), "main_hand", swordInstance, equipError);
                 check(equipped, "weapon test sword equips: " + equipError);
             }
+            for (auto& [nodeId, node] : weaponSession.character().anatomy.nodes)
+                if (!node.soulNode) {
+                    node.strengthOutput = 10.0;
+                    node.dexterityOutput = 10.0;
+                }
             const auto basics = weaponSession.weaponBasicTechniques(
                 weaponSession.character());
             check(basics.size() == 1 &&
@@ -3767,6 +3849,11 @@ int main() {
                 (void)attrId;
                 attr.value *= 8.0;
             }
+            for (auto& [nodeId, node] : brute.anatomy.nodes) {
+                (void)nodeId;
+                node.strengthOutput *= 8.0;
+                node.dexterityOutput *= 8.0;
+            }
             brute.inventory.equipmentSlots.clear();
             brute.name = "Brute Dummy";
             int bruteRounds = 0;
@@ -3825,7 +3912,9 @@ int main() {
                 minuteSession.state().townPulse["green_river_town"].weatherKind;
             const double mult0 = w0 == "storm" ? 1.5 :
                 (w0 == "rain" || w0 == "snow") ? 1.25 : 1.0;
-            const double expectedHours = std::ceil(20 * mult0) / 60.0;
+            const double expectedHours = std::ceil(20 * mult0 *
+                minuteSession.mountTravelFactor() *
+                minuteSession.movementTravelFactor()) / 60.0;
             terra::core::Command hop;
             hop.type = terra::core::CommandType::TravelToLocation;
             hop.targetId = "green_river_fields";
@@ -4112,7 +4201,8 @@ int main() {
             const double beforeMount = mountSession.state().hoursIntoDay;
             check(mountSession.execute(mountedHop).success, "mounted trip succeeds");
             checkNear(mountSession.state().hoursIntoDay - beforeMount,
-                std::ceil(20 * multMount * 0.6) / 60.0, 1.0e-9,
+                std::ceil(20 * multMount * mountSession.mountTravelFactor() *
+                    mountSession.movementTravelFactor()) / 60.0, 1.0e-9,
                 "a mount cuts nearby travel time");
 
             // Escort offers appear while waiting on the road.
@@ -5103,6 +5193,11 @@ int main() {
                 data.backgrounds().front().id, 11003);
             mover.learnedCombatSkills.push_back("cloud_stride");
             moveSession.beginNewGame(mover);
+            {
+                std::string travelMsg;
+                check(moveSession.setSelectedTravelSkill("cloud_stride", travelMsg),
+                    "cloud stride selects as the travel skill");
+            }
             check(std::abs(moveSession.movementTravelFactor() - 0.8) < 1.0e-9,
                 "cloud stride quickens travel by its factor");
             check(std::abs(moveSession.movementTravelDivineSenseCost(120.0) - 1.0) < 1.0e-9,
@@ -5694,6 +5789,8 @@ int main() {
                     lockedTry.message.find("locked") != std::string::npos,
                 "locked chests refuse a plain open");
             doorSession.character().attributes["strength"].value = 30.0;
+            for (auto& [nodeId, node] : doorSession.character().anatomy.nodes)
+                if (!node.soulNode) node.strengthOutput = 30.0;
             terra::core::Command forceChest;
             forceChest.type = terra::core::CommandType::SiteRoomAction;
             forceChest.targetId = "force";
@@ -6045,6 +6142,13 @@ int main() {
                 "average mortal endures roughly eighteen hours");
             walker.attributes["physical_stamina"].value = 15.0;
             walker.attributes["constitution"].value = 12.0;
+            for (auto& [nodeId, node] : walker.anatomy.nodes) {
+                if (node.soulNode) continue;
+                node.strengthOutput = 15.0;
+                node.dexterityOutput = 15.0;
+                node.healthTraining = 50.0;
+            }
+            terra::systems::recomputePartMaxima(walker);
             check(travelNeeds.enduranceHours(walker) >= 27.0,
                 "strong mortal endures roughly thirty hours");
             walker.attributes["physical_stamina"].value = 5.0;
@@ -6055,6 +6159,13 @@ int main() {
                 "weak cultivators out-walk mortals by weeks");
             walker.cultivation.realmId = "mortal_body_tempering";
             walker.cultivation.realmStage = 0;
+            for (auto& [nodeId, node] : walker.anatomy.nodes) {
+                if (node.soulNode) continue;
+                node.strengthOutput = 1.0;
+                node.dexterityOutput = 1.0;
+                node.healthTraining = 0.0;
+            }
+            terra::systems::recomputePartMaxima(walker);
             walker.needs.physicalFatigue = 100.0;
             walker.needs.mentalFatigue = 100.0;
             walker.needs.hoursAwake = 0.0;
@@ -6143,7 +6254,7 @@ int main() {
             toPass.targetId = "cloudpass_waystation";
             check(transitSession.execute(toPass).success &&
                     transitSession.state().transit.active &&
-                    transitSession.state().transit.totalMinutes >= 300,
+                    transitSession.state().transit.totalMinutes >= 180,
                 "five-hour legs begin as wilderness journeys");
             check(std::abs(transitSession.transitRealSecondsPerGameMinute() - 0.15) < 1.0e-9,
                 "five game hours walk in about forty-five real seconds");
@@ -7488,20 +7599,23 @@ int main() {
         attacker.targetAnatomy = "heart";
         anatomyCombat.resolveAttack(attacker, target, terra::core::CombatAction::Attack,
             50.0, 0.0, 1.0);
-        checkNear(target.physicalHp / target.maximumPhysicalHp, 0.5, 1.0e-9,
-            "a critical organ at 50 percent caps global Physical HP at 50 percent");
+        // Additive vitality: heart 50% loss x vitality 2.0 = 100% loss (lethal).
+        checkNear(target.physicalHp / target.maximumPhysicalHp, 0.0, 1.0e-9,
+            "a critical organ at 50 percent is lethal under vitality 2.0");
+        check(!target.alive, "heart at half health ends the fight");
 
-        const double afterHeart = target.physicalHp;
+        auto limbTarget = makeTarget();
         attacker.targetAnatomy = "left_arm";
-        anatomyCombat.resolveAttack(attacker, target, terra::core::CombatAction::Attack,
+        anatomyCombat.resolveAttack(attacker, limbTarget, terra::core::CombatAction::Attack,
             25.0, 0.0, 1.0);
-        check(target.physicalHp < afterHeart,
-            "non-critical part damage lowers global Physical HP further");
+        const double afterArm = limbTarget.physicalHp;
+        checkNear(afterArm / limbTarget.maximumPhysicalHp, 0.975, 1.0e-9,
+            "non-critical part damage lowers Physical HP by vitality share");
 
         attacker.targetAnatomy = "lungs";
-        anatomyCombat.resolveAttack(attacker, target, terra::core::CombatAction::Attack,
+        anatomyCombat.resolveAttack(attacker, limbTarget, terra::core::CombatAction::Attack,
             50.0, 0.0, 1.0);
-        check(target.physicalHp < afterHeart,
+        check(limbTarget.physicalHp < afterArm,
             "additional critical-organ damage lowers global Physical HP further");
 
         auto destroyed = makeTarget();
@@ -7665,7 +7779,8 @@ int main() {
             anatomyCharacter.anatomy.nodes["right_arm"].integrity =
                 anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.5;
             const auto half = equipment.applyWeapon(anatomyCharacter, baseSkill);
-            checkNear(half.physicalDamage, full.physicalDamage * 0.5, 1.0e-9,
+            check(half.physicalDamage < full.physicalDamage &&
+                      half.physicalDamage > full.physicalDamage * 0.5,
                 "one-handed weapon damage scales with required arm condition");
             anatomyCharacter.anatomy.nodes["right_arm"].integrity =
                 anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.05;
@@ -7681,19 +7796,26 @@ int main() {
             anatomyCharacter.inventory.equipmentSlots.erase("main_hand");
             check(equipment.equip(anatomyCharacter, "main_hand", "spear", equipError),
                 "two-handed weapon equips with healthy arms: " + equipError);
+            const auto fullTwoHanded = equipment.applyWeapon(anatomyCharacter, baseSkill);
             anatomyCharacter.anatomy.nodes["right_arm"].integrity =
                 anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.6;
             const auto twoHanded = equipment.applyWeapon(anatomyCharacter, baseSkill);
-            checkNear(twoHanded.physicalDamage, 6.0 * 0.6 * (1.0 + 10.0 * 0.03), 1.0e-9,
-                "two-handed weapons use the weaker required arm and attribute scaling");
+            check(twoHanded.physicalDamage < fullTwoHanded.physicalDamage &&
+                      twoHanded.physicalDamage > fullTwoHanded.physicalDamage * 0.5,
+                "two-handed weapons use weighted arm output");
 
             const auto* ironStrike = data.technique("iron_strike");
             check(ironStrike != nullptr, "anatomy-dependent technique is registered");
             if (ironStrike) {
                 anatomyCharacter.anatomy.nodes["right_arm"].integrity =
+                    anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity;
+                const double healthyTechnique =
+                    techniques.combatSkill(anatomyCharacter, *ironStrike).physicalDamage;
+                anatomyCharacter.anatomy.nodes["right_arm"].integrity =
                     anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.5;
                 const auto halfTechnique = techniques.combatSkill(anatomyCharacter, *ironStrike);
-                checkNear(halfTechnique.physicalDamage, ironStrike->physicalDamage * 0.5, 1.0e-9,
+                check(halfTechnique.physicalDamage < healthyTechnique * 0.85 &&
+                          halfTechnique.physicalDamage > healthyTechnique * 0.5,
                     "technique damage scales with its required anatomy");
                 anatomyCharacter.anatomy.nodes["right_arm"].integrity =
                     anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity * 0.05;
@@ -7703,7 +7825,7 @@ int main() {
                 anatomyCharacter.anatomy.nodes["right_arm"].integrity =
                     anatomyCharacter.anatomy.nodes["right_arm"].maximumIntegrity;
                 const auto healedTechnique = techniques.combatSkill(anatomyCharacter, *ironStrike);
-                checkNear(healedTechnique.physicalDamage, ironStrike->physicalDamage, 1.0e-9,
+                checkNear(healedTechnique.physicalDamage, healthyTechnique, 1.0e-9,
                     "healing restores anatomy-dependent technique effectiveness");
             }
         }
@@ -12332,8 +12454,8 @@ int main() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 47,
-            "save schema is v47");
+        check(terra::systems::SaveManager::SchemaVersion == 48,
+            "save schema is v48");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&

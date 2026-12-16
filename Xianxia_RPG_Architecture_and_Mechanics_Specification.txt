@@ -637,3 +637,14 @@ Sunlight, Yang/Yin, and environment-aware combat skills.
 - Techniques may define terrain, layers, time, and Sun/Yang/Yin affinities. Thirteen combat skills scale effective damage or defence with the environment: Flame Palm, Fire Serpent Palm, Blazing Soul, Shadow-Cut, Shadow Execution, Soul Lantern, Water Veil, Flowing Water Guard, Tidal Redirection, Thunder Lance, Heavenly Lance, Mirror Aegis, and Stone Guard.
 - GameSession exposes environmentConditions() and skillEnvironmentFactor(); combatSkill() applies the factor, and environment summaries and sparring previews display it.
 - Verification: 5,638 domain checks, ctest 1/1, UI smoke exit 0.
+
+---
+Addendum (2026-12-15, anatomy v4): Physical health is derived from anatomy
+part integrity (vitality-weighted), global physical attributes are
+presentation-only means of part outputs, and combat damage uses additive
+weighted part outputs (strengthShare*S + dexterityShare*D). The
+multiplicative Strength x Dexterity mode is DEFERRED for a future small set
+of legendary skills; the extension point is TechniqueDefinition's
+strength/dexterity weight maps plus shares in TechniqueProgressionEngine::
+combatSkill. Soul nodes keep direct soulHp mechanics until the soul phase.
+Save schema v48 (anatomy-output scheme; v47->v48 migration defaults only).

@@ -298,6 +298,60 @@ std::optional<systems::WildBeast> GameSession::findWildBeast(
     return std::nullopt;
 }
 
+void GameSession::ensureTravelSkills() {
+    if (!hasCharacter()) return;
+    auto& skills = character().learnedCombatSkills;
+    const auto has = [&skills](const char* id) {
+        return std::find(skills.begin(), skills.end(), id) != skills.end();
+    };
+    if (data_.technique("running") != nullptr && !has("running"))
+        skills.push_back("running");
+    const auto wings = character().anatomy.nodes.find("wings");
+    if (data_.technique("flying") != nullptr && wings != character().anatomy.nodes.end() &&
+        !wings->second.dismembered &&
+        wings->second.integrity >= 0.35 * wings->second.maximumIntegrity &&
+        !has("flying"))
+        skills.push_back("flying");
+    if (character().selectedTravelSkillId.empty() && has("running"))
+        character().selectedTravelSkillId = "running";
+}
+
+bool GameSession::setSelectedTravelSkill(const std::string& skillId,
+                                         std::string& message) {
+    if (!hasCharacter()) {
+        message = "No character.";
+        return false;
+    }
+    ensureTravelSkills();
+    if (skillId.empty()) {
+        character().selectedTravelSkillId.clear();
+        message = "Travel mode: walking pace.";
+        return true;
+    }
+    const auto resolved = techniqueProgression_.resolveTechnique(character(), skillId);
+    if (!resolved.has_value()) {
+        message = "Unknown travel skill.";
+        return false;
+    }
+    const auto& skills = character().learnedCombatSkills;
+    const bool learned = std::find(skills.begin(), skills.end(), skillId) != skills.end();
+    if (!learned || (!resolved->travelCapable && resolved->travelSpeedFactor >= 1.0)) {
+        message = skillId + " is not a usable travel skill you know.";
+        return false;
+    }
+    if (skillId == "flying") {
+        const auto wings = character().anatomy.nodes.find("wings");
+        if (wings == character().anatomy.nodes.end() || wings->second.dismembered ||
+            wings->second.integrity < 0.35 * wings->second.maximumIntegrity) {
+            message = "Your wings are too damaged to fly.";
+            return false;
+        }
+    }
+    character().selectedTravelSkillId = skillId;
+    message = "Travel mode: " + resolved->name + ".";
+    return true;
+}
+
 void GameSession::setWildsPlayerCell(int x, int y) {
     if (state_.currentLocationId.empty()) return;
     state_.wildsPlayerX = x;

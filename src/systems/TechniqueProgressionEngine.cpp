@@ -1,6 +1,7 @@
 #include "TechniqueProgressionEngine.h"
 
 #include "registry/ItemRegistry.h"
+#include "systems/AnatomyOutput.h"
 
 #include <algorithm>
 #include <cctype>
@@ -176,7 +177,42 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
             }
         }
     }
-    const bool anatomyUsable = anatomyCondition >= balance_.injury.minimumLimbCondition;
+    bool anatomyUsable = anatomyCondition >= balance_.injury.minimumLimbCondition;
+    // Weighted part output (additive plan v4 §3.2): condition applies once
+    // per part inside the weighted sums; the old min-anatomyCondition
+    // multiplier is gone. Multiplicative S*D is deferred for legendary
+    // skills.
+    const WeightedOutput weighted = weightedOutput(
+        character, technique.strengthWeights, technique.dexterityWeights);
+    double outputFactor = 1.0;
+    if (!technique.strengthWeights.empty() || !technique.dexterityWeights.empty()) {
+        double shareS = technique.strengthShare;
+        double shareD = technique.dexterityShare;
+        if (shareS + shareD <= 0.0) {
+            shareS = 1.0;
+            shareD = 0.0;
+        }
+        const double shareSum = shareS + shareD;
+        outputFactor = std::max(0.0, (shareS / shareSum * weighted.strength +
+                                     shareD / shareSum * weighted.dexterity) /
+                                        5.0);
+        const auto checkWeightedGate = [&](const std::unordered_map<std::string, double>& weights) {
+            for (const auto& [nodeId, weight] : weights) {
+                if (weight < 0.2) continue;
+                const auto node = character.anatomy.nodes.find(nodeId);
+                const double condition = node == character.anatomy.nodes.end()
+                    ? 0.0
+                    : std::clamp(node->second.integrity /
+                            std::max(0.001, node->second.maximumIntegrity), 0.0, 1.0);
+                if (condition < balance_.injury.minimumLimbCondition) {
+                    anatomyUsable = false;
+                    blockedNode = nodeId;
+                }
+            }
+        };
+        checkWeightedGate(technique.strengthWeights);
+        checkWeightedGate(technique.dexterityWeights);
+    }
 
     core::CombatSkill skill;
     skill.id = technique.id;
@@ -184,10 +220,10 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     skill.elementId = technique.elementId;
     skill.targetingBonuses = technique.targetingBonuses;
     skill.defensive = technique.role == "defense" || technique.role == "movement";
-    skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier * anatomyCondition;
-    skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier * anatomyCondition;
-    skill.physicalDefense = technique.physicalDefense * statMultiplier * elementMultiplier * anatomyCondition;
-    skill.soulDefense = technique.soulDefense * statMultiplier * elementMultiplier * anatomyCondition;
+    skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier * outputFactor;
+    skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier;
+    skill.physicalDefense = technique.physicalDefense * statMultiplier * elementMultiplier * outputFactor;
+    skill.soulDefense = technique.soulDefense * statMultiplier * elementMultiplier;
     skill.qiCost = technique.qiCost * qiCostMultiplier;
     skill.staminaCost = technique.staminaCost;
     skill.divineSenseCost = technique.divineSenseCost;

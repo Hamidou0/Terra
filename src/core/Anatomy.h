@@ -16,7 +16,30 @@ struct AnatomyNodeState {
     double maximumIntegrity{100.0};
     double efficiency{1.0};
     std::unordered_map<std::string, double> effects;
+    // v48 anatomy model: vitality weight for the physical-health formula,
+    // per-part strength/dexterity output (presentation globals are means of
+    // physical parts), accumulated health training, dismemberment at 0 HP.
+    double vitality{0.0};
+    double strengthOutput{0.0};
+    double dexterityOutput{0.0};
+    double healthTraining{0.0};
+    bool dismembered{false};
 };
+
+// Fixed vitality table for the physical-health formula (plan v4 §2.1).
+// Soul nodes return 0: they are excluded from physical health entirely.
+inline double anatomyVitalityFor(const std::string& id) {
+    if (id == "heart") return 2.0;
+    if (id == "head" || id == "lungs" || id == "lower_dantian") return 1.0;
+    if (id == "torso") return 0.5;
+    if (id == "central_dantian" || id == "meridians") return 0.25;
+    if (id == "left_arm" || id == "right_arm") return 0.1;
+    if (id == "left_leg" || id == "right_leg") return 0.15;
+    if (id == "tail") return 0.05;
+    if (id == "wings" || id == "horns") return 0.1;
+    if (id == "soul_sea" || id == "third_eye") return 0.0;
+    return 0.25;
+}
 
 struct AnatomyState {
     std::unordered_map<std::string, AnatomyNodeState> nodes;
@@ -44,6 +67,67 @@ struct AnatomyState {
                 ? node.integrity / node.maximumIntegrity : 0.0);
         }
         return weighted / total;
+    }
+
+    // physical% = clamp(1 - sum over physical nodes of lostFraction_i *
+    // vitality_i). Heart at <=50% is lethal (vitality 2.0).
+    double physicalHealthFraction() const {
+        double loss = 0.0;
+        bool any = false;
+        for (const auto& [id, node] : nodes) {
+            if (node.soulNode) continue;
+            any = true;
+            const double maximum = std::max(0.001, node.maximumIntegrity);
+            const double fraction = std::clamp(
+                1.0 - node.integrity / maximum, 0.0, 1.0);
+            loss += fraction * (node.vitality > 0.0 ? node.vitality
+                                                     : anatomyVitalityFor(id));
+        }
+        if (!any) return 1.0;
+        return std::clamp(1.0 - loss, 0.0, 1.0);
+    }
+
+    // Presentation-only mean of a physical attribute across present
+    // physical parts; -1 when the attribute is not a physical summary.
+    double presentationAttribute(const std::string& attributeId) const {
+        if (attributeId == "strength" || attributeId == "dexterity") {
+            double total = 0.0;
+            int count = 0;
+            for (const auto& [id, node] : nodes) {
+                (void)id;
+                if (node.soulNode) continue;
+                total += attributeId == "strength" ? node.strengthOutput
+                                                   : node.dexterityOutput;
+                ++count;
+            }
+            if (count == 0 || total <= 0.0) return -1.0;
+            return total / static_cast<double>(count);
+        }
+        if (attributeId == "constitution") {
+            double total = 0.0;
+            int count = 0;
+            for (const auto& [id, node] : nodes) {
+                (void)id;
+                if (node.soulNode) continue;
+                total += node.maximumIntegrity;
+                ++count;
+            }
+            if (count == 0) return -1.0;
+            return (total / static_cast<double>(count)) / 5.0;
+        }
+        if (attributeId == "physical_stamina") {
+            double total = 0.0;
+            int count = 0;
+            for (const auto& [id, node] : nodes) {
+                (void)id;
+                if (node.soulNode) continue;
+                total += (node.strengthOutput + node.dexterityOutput) * 0.5;
+                ++count;
+            }
+            if (count == 0 || total <= 0.0) return -1.0;
+            return total / static_cast<double>(count);
+        }
+        return -1.0;
     }
 
     double effect(const std::string& stat, bool soulNodes = false) const {

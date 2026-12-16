@@ -1,7 +1,15 @@
 ﻿# Terra — Latest Change Log
 
-_Last updated: 2026-12-15 (flat tiles, wider town spacing, faster walking, background populace, wild beasts; branch isometric-v3)_
-_BRANCH: `isometric-v3` - Save schema: **v47** - Tests: **14,833 deterministic checks passed, ctest 1/1, UI smoke passed**_
+_Last updated: 2026-12-15 (anatomy physical health v4: part outputs, weighted combat, travel skills; branch isometric-v3)_
+_BRANCH: `isometric-v3` - Save schema: **v48** - Tests: **14,819 deterministic checks passed, ctest 1/1, UI smoke passed**_
+
+## Anatomy physical health v4 — part HP, weighted outputs, travel skills
+
+- Physical health is now derived from anatomy: `physical% = clamp(1 − Σ lostFraction_i × vitality_i)` (heart 2.0 lethal at ≤50%, torso 0.5, arms 0.1, legs 0.15…), baseline part HP 50 growing with per-part health training. The old critical-product × body-average HP formula is gone; `DerivedStats` HP is now just an adapter scale. Injury threshold raised to 0.95 (sub-95% damage persists), 0-HP parts become **dismembered** and are skipped/redirected by targeting (healing restores them).
+- Every body part carries `strengthOutput`/`dexterityOutput`; global Strength/Dexterity/Constitution/Stamina are **presentation-only means** of parts. Combat damage uses additive weighted part output per skill/weapon (`base × (strengthShare·S + dexterityShare·D)`, condition applied once per part) — flat `+strength`, min-anatomyCondition scaling, and weapon scaling-attribute duplication removed. Lockpicking/door-force/stealth/carry/body-speed/job checks read explicit weighted profiles. **Deferred:** multiplicative S×D for future legendary skills (note only, per plan).
+- Physical XP routes to parts (explicit `bodyXpShares` on techniques/activities, even split otherwise); methods gained data-driven **gain multipliers** for global attributes, body parts, and (stored for later) soul parts. Breakthrough gains distribute to parts.
+- Travel: persisted selectable travel skill with auto-learned **running** and wing-gated **flying** (legs/wings condition taxes speed), mounts override on-foot skills, transit records the chosen skill, character sheet has a travel-mode selector and an outputs/dismembered anatomy tab. Duel/auto-bout owners sync anatomy every exchange so wounds affect subsequent attacks; sparring logs now report raw applied damage.
+- Save schema **v48** (anatomy output fields, travel selection; defaults-only migration from v47).
 
 ## Town polish: flat tiles, spacing, speed, background populace, wild beasts
 

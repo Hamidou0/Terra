@@ -1,6 +1,7 @@
 #include "InfiltrationEngine.h"
 
 #include "NeedsEngine.h"
+#include "systems/AnatomyOutput.h"
 #include "UtilitySkillEngine.h"
 
 #include <algorithm>
@@ -136,7 +137,11 @@ DoorResult InfiltrationEngine::tryOpen(core::GameState& state, const std::string
     const double requirement = balance_.townSpace.doorForceBase +
         balance_.townSpace.doorForcePerLock * door.lockLevel;
     if (method == "force") {
-        if (core::effectiveAttributeValue(character, "strength") >= requirement) {
+        // Door forcing uses the carry-profile weighted strength (arms/torso/
+        // legs), not the global presentation mean.
+        const double forceStrength =
+            weightedOutput(character, carryStrengthWeights(), {}).strength;
+        if (forceStrength >= requirement) {
             doorEntry.open = true;
             result.opened = true;
             result.noisy = true;
@@ -160,7 +165,8 @@ DoorResult InfiltrationEngine::tryOpen(core::GameState& state, const std::string
         return result;
     }
     if (method == "silent") {
-        const double score = core::effectiveAttributeValue(character, "dexterity") +
+        const double score =
+            weightedOutput(character, {}, lockpickDexterityWeights()).dexterity +
             utility.level(character, "lock_breaking") * 2.0 +
             utility.level(character, "stealth");
         const bool senses = needs.spendDivineSense(
@@ -185,7 +191,7 @@ double InfiltrationEngine::concealment(const core::GameState& state,
                                        const core::Character& character,
                                        UtilitySkillEngine& utility) const {
     const int hour = static_cast<int>(std::fmod(state.hoursIntoDay, 24.0));
-    double score = core::effectiveAttributeValue(character, "dexterity") *
+    double score = weightedOutput(character, {}, stealthDexterityWeights()).dexterity *
             balance_.townSpace.concealmentDexterityWeight +
         utility.level(character, "stealth") * balance_.townSpace.concealmentStealthWeight +
         utility.level(character, "illusion") * 1.0;

@@ -1,5 +1,7 @@
 #include "IntentReadEngine.h"
 
+#include "systems/AnatomyOutput.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -13,11 +15,12 @@ IntentRead IntentReadEngine::read(const core::Character& observer,
     const double observerScore =
         core::effectiveAttributeValue(observer, "insight") * combat.intentInsightWeight +
         core::effectiveAttributeValue(observer, "divine_sense") * combat.intentDivineSenseWeight +
-        core::effectiveAttributeValue(observer, "dexterity") * combat.intentDexterityWeight +
+        weightedOutput(observer, {}, stealthDexterityWeights()).dexterity *
+            combat.intentDexterityWeight +
         core::effectiveAttributeValue(observer, "qi_control") * combat.intentQiControlWeight +
         core::effectiveAttributeValue(observer, "spiritual_essence") *
             combat.intentEssenceWeight;
-    double concealment = target.dexterity * combat.intentTargetDexterityWeight +
+    double concealment = meanCombatantOutput(target, false) * combat.intentTargetDexterityWeight +
         target.speed * combat.intentTargetSpeedWeight +
         target.powerRating * combat.intentTargetPowerWeight;
     concealment = std::max(1.0, concealment);

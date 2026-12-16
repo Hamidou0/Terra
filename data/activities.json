@@ -1,4 +1,4 @@
-{
+﻿{
   "schemaVersion": 1,
   "activities": [
     {
@@ -84,6 +84,7 @@
     },
     {
       "id": "farming",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Farmhand Work",
       "category": "job",
@@ -108,6 +109,7 @@
     },
     {
       "id": "plant_tending",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Tend Another's Plants",
       "category": "job",
@@ -132,6 +134,7 @@
     },
     {
       "id": "hauling",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Haul Goods",
       "category": "job",
       "description": "Carry cargo for merchants and settlements.",
@@ -154,6 +157,7 @@
     },
     {
       "id": "guarding",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Guard Duty",
       "category": "job",
       "description": "Protect people, goods, or a site.",
@@ -184,6 +188,7 @@
     },
     {
       "id": "ring_fighting",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Ring Fighting",
       "category": "job",
       "description": "Fight in settlement rings for coin and local fame.",
@@ -228,6 +233,7 @@
     },
     {
       "id": "mill_work",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Mill Work",
       "category": "job",
       "description": "Carry grain, turn the mill, and load flour sacks.",
@@ -253,6 +259,7 @@
     },
     {
       "id": "woodcutting",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Woodcutting",
       "category": "job",
@@ -277,6 +284,7 @@
     },
     {
       "id": "mining",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Ore Hauling",
       "category": "job",
@@ -301,6 +309,7 @@
     },
     {
       "id": "construction",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Construction Work",
       "category": "job",
       "description": "Carry stone, raise beams, and repair roads and walls.",
@@ -323,6 +332,7 @@
     },
     {
       "id": "courier",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Courier Run",
       "category": "job",
       "description": "Carry messages and small parcels across town or along the road.",
@@ -348,6 +358,7 @@
     },
     {
       "id": "dock_work",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Dock Work",
       "category": "job",
       "description": "Unload cargo, tie lines, and move goods through the docks.",
@@ -373,6 +384,7 @@
     },
     {
       "id": "caravan_guard",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Caravan Guard",
       "category": "job",
       "description": "Escort merchant wagons along the trade roads.",
@@ -395,6 +407,7 @@
     },
     {
       "id": "market_porter",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Market Porter",
       "category": "job",
       "description": "Move crates, stock, and purchases through the market district.",
@@ -439,6 +452,7 @@
     },
     {
       "id": "city_watch",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "City Watch",
       "category": "job",
       "description": "Patrol streets, check gates, and keep the peace.",
@@ -464,6 +478,7 @@
     },
     {
       "id": "herb_gathering",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Gather Spirit Herbs",
       "category": "job",
@@ -492,6 +507,7 @@
     },
     {
       "id": "fishing",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Fishing Work",
       "category": "job",
@@ -516,6 +532,7 @@
     },
     {
       "id": "beast_culling",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Cull Spirit Beasts",
       "category": "job",
@@ -544,6 +561,7 @@
     },
     {
       "id": "escort_mission",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Escort a Cultivator",
       "category": "job",
       "description": "Provide a second set of eyes and hands on a cultivator's journey.",
@@ -571,6 +589,7 @@
     },
     {
       "id": "alchemy_assistant",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Assist the Alchemists",
       "category": "job",
       "description": "Grind herbs, tend cauldrons, and clean tools for the alchemy pavilion.",
@@ -601,6 +620,7 @@
     },
     {
       "id": "forge_assistant",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Assist the Spirit Forge",
       "category": "job",
       "description": "Keep the forge hot, sort spirit ores, and finish mundane forge work.",
@@ -631,6 +651,7 @@
     },
     {
       "id": "sect_patrol",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Sect Patrol",
       "category": "job",
       "description": "Walk the sect's outer paths and report intruders or beast signs.",
@@ -661,6 +682,7 @@
     },
     {
       "id": "formation_cleaning",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "name": "Clean Formation Lines",
       "category": "job",
       "description": "Wipe dust, replace chalk, and maintain the city's minor formation lines.",
@@ -691,6 +713,7 @@
     },
     {
       "id": "spirit_beast_material",
+      "bodyXpShares":  {"torso": 0.3, "right_arm": 0.25, "left_arm": 0.15, "left_leg": 0.15, "right_leg": 0.15},
       "gathering": true,
       "name": "Retrieve Spirit-Beast Material",
       "category": "job",

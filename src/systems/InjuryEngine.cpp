@@ -17,10 +17,12 @@ void InjuryEngine::syncFromCombat(core::Character& character,
         const double maximum = std::max(0.001, node.maximumIntegrity);
         const double fraction = std::clamp(health->second / maximum, 0.0, 1.0);
         node.integrity = std::clamp(health->second, 0.0, node.maximumIntegrity);
+        node.dismembered = node.integrity <= 0.0;
         if (fraction >= balance_.injury.injuryThresholdFraction) {
             // Light scratches recover fully between exchanges and do not
             // become persistent injuries.
             node.integrity = node.maximumIntegrity;
+            node.dismembered = false;
             continue;
         }
 
@@ -64,7 +66,10 @@ int InjuryEngine::advanceHours(core::Character& character, double hours) const {
         injury.healingHoursRemaining = std::max(0.0, injury.healingHoursRemaining - hours);
         if (injury.healingHoursRemaining > 0.0) continue;
         const auto node = character.anatomy.nodes.find(injury.anatomyNode);
-        if (node != character.anatomy.nodes.end()) node->second.integrity = node->second.maximumIntegrity;
+        if (node != character.anatomy.nodes.end()) {
+            node->second.integrity = node->second.maximumIntegrity;
+            node->second.dismembered = false;
+        }
         ++healed;
     }
     character.injuries.erase(std::remove_if(character.injuries.begin(), character.injuries.end(),
