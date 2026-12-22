@@ -92,4 +92,30 @@ void combatForecastPanel(const char* id, const CombatForecast& forecast) {
     endPanel();
 }
 
+void combatLogLine(const std::string& text, CombatLogStyle style) {
+    switch (style) {
+    case CombatLogStyle::Header:
+        ImGui::TextColored(tokens::Gold500, "%s", text.c_str());
+        break;
+    case CombatLogStyle::Failure:
+        ImGui::TextColored(tokens::Cinnabar, "%s", text.c_str());
+        break;
+    case CombatLogStyle::VerboseTitle:
+        ImGui::Spacing();
+        ImGui::TextColored(tokens::Gold300, "%s", text.c_str());
+        break;
+    case CombatLogStyle::VerboseBody:
+        ImGui::Indent(14.0f);
+        ImGui::PushStyleColor(ImGuiCol_Text, tokens::Paper300);
+        ImGui::TextWrapped("%s", text.c_str());
+        ImGui::PopStyleColor();
+        ImGui::Unindent(14.0f);
+        break;
+    case CombatLogStyle::Normal:
+    default:
+        ImGui::TextWrapped("%s", text.c_str());
+        break;
+    }
+}
+
 } // namespace terra::ui

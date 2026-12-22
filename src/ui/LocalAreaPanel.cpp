@@ -1,5 +1,6 @@
 #include "LocalAreaPanel.h"
 
+#include "GroundTileUv.h"
 #include "NpcMarkerHit.h"
 #include "Theme.h"
 #include "components/Widgets.h"
@@ -32,6 +33,7 @@ ImU32 kindColor(systems::LocalCellKind kind) {
     case systems::LocalCellKind::Lava: return IM_COL32(196, 78, 38, 255);
     case systems::LocalCellKind::CaveFloor: return IM_COL32(60, 56, 52, 255);
     case systems::LocalCellKind::Mushroom: return IM_COL32(96, 72, 108, 255);
+    case systems::LocalCellKind::Flower: return IM_COL32(92, 120, 68, 255);
     case systems::LocalCellKind::Crystal: return IM_COL32(78, 118, 138, 255);
     case systems::LocalCellKind::Sand: return IM_COL32(140, 124, 88, 255);
     case systems::LocalCellKind::Snow: return IM_COL32(178, 186, 190, 255);
@@ -56,6 +58,7 @@ const char* kindLabel(systems::LocalCellKind kind) {
     case systems::LocalCellKind::Lava: return "lava";
     case systems::LocalCellKind::CaveFloor: return "cave floor";
     case systems::LocalCellKind::Mushroom: return "mushrooms";
+    case systems::LocalCellKind::Flower: return "flowers";
     case systems::LocalCellKind::Crystal: return "crystals";
     case systems::LocalCellKind::Sand: return "sand";
     case systems::LocalCellKind::Snow: return "snow";
@@ -82,6 +85,7 @@ const char* localTerrainId(systems::LocalCellKind kind) {
     case systems::LocalCellKind::Lava: return "lava";
     case systems::LocalCellKind::CaveFloor: return "cave_floor";
     case systems::LocalCellKind::Mushroom: return "mushroom";
+    case systems::LocalCellKind::Flower: return "flower";
     case systems::LocalCellKind::Crystal: return "crystal";
     case systems::LocalCellKind::Sand: return "sand";
     case systems::LocalCellKind::Snow: return "snow";
@@ -99,21 +103,19 @@ const char* localTerrainId(systems::LocalCellKind kind) {
 // Draws one mirrored ground texture over a cell quad. Returns false when the
 // texture is missing so the caller can fall back to another layer.
 bool drawGroundQuad(ImDrawList* draw, ImTextureID texture,
-                    const TownPoint quad[4], const std::string& textureName,
-                    ImU32 tint, bool diamond = false) {
+                    const TownPoint quad[4], ImU32 tint, bool diamond,
+                    bool mirrorU, bool mirrorV) {
     if (texture == 0) return false;
-    const bool mirrorU = visuals::hash01(textureName, 7u) > 0.5f;
-    const bool mirrorV = visuals::hash01(textureName, 9u) > 0.5f;
     // Quad vertices are top/right/bottom/left. Diamond tiles sample the
     // inscribed diamond (edge-midpoint UVs); full-bleed tiles sample the
     // whole rectangle.
-    const ImVec2 uvTop = diamond ? ImVec2(0.5f, mirrorV ? 1.0f : 0.0f)
+    const ImVec2 uvTop = diamond ? diamondGroundUv(0, mirrorU, mirrorV)
                                  : ImVec2(mirrorU ? 1.0f : 0.0f, mirrorV ? 1.0f : 0.0f);
-    const ImVec2 uvRight = diamond ? ImVec2(mirrorU ? 0.0f : 1.0f, 0.5f)
+    const ImVec2 uvRight = diamond ? diamondGroundUv(1, mirrorU, mirrorV)
                                    : ImVec2(mirrorU ? 0.0f : 1.0f, mirrorV ? 1.0f : 0.0f);
-    const ImVec2 uvBottom = diamond ? ImVec2(0.5f, mirrorV ? 0.0f : 1.0f)
+    const ImVec2 uvBottom = diamond ? diamondGroundUv(2, mirrorU, mirrorV)
                                     : ImVec2(mirrorU ? 0.0f : 1.0f, mirrorV ? 0.0f : 1.0f);
-    const ImVec2 uvLeft = diamond ? ImVec2(mirrorU ? 1.0f : 0.0f, 0.5f)
+    const ImVec2 uvLeft = diamond ? diamondGroundUv(3, mirrorU, mirrorV)
                                   : ImVec2(mirrorU ? 1.0f : 0.0f, mirrorV ? 0.0f : 1.0f);
     draw->AddImageQuad(texture, toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
         toIm(quad[3]), uvTop, uvRight, uvBottom, uvLeft, tint);
@@ -144,11 +146,8 @@ std::size_t hashText(const std::string& text) {
 // Deterministic visitor placement: same NPC, same area, same cell until their
 // simulated location changes.
 systems::GridPoint visitorCell(const systems::LocalArea& area,
+                               const std::vector<systems::GridPoint>& walkable,
                                const std::string& npcId, int ordinal) {
-    std::vector<systems::GridPoint> walkable;
-    for (int y = 0; y < area.height; ++y)
-        for (int x = 0; x < area.width; ++x)
-            if (area.walkable(x, y)) walkable.push_back({x, y});
     if (walkable.empty()) return area.entrance;
     const std::size_t index = (hashText(npcId) + static_cast<std::size_t>(ordinal) * 7u) %
         walkable.size();
@@ -164,6 +163,7 @@ systems::GridPoint LocalAreaPanel::playerCell() const {
 void LocalAreaPanel::startWalkTo(app::GameSession& session,
                                  const systems::GridPoint& target) {
     if (session.state().activity.active || session.hasPendingBattle()) return;
+    session.cancelPendingAttackApproach();
     const auto& area = session.localArea();
     const systems::GridPoint from = playerCell();
     if (!area.walkable(from.x, from.y)) return;
@@ -171,6 +171,7 @@ void LocalAreaPanel::startWalkTo(app::GameSession& session,
     if (!systems::LocalAreaEngine::path(area, from, target, path)) return;
     if (path.size() < 2) return;
     walk_.start(std::move(path));
+    followPlayer_ = true;
 }
 
 void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
@@ -219,6 +220,8 @@ void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
             }
             entry.texture = texture;
             entry.diamond = assets_ != nullptr && assets_->diamond(entry.name.c_str());
+            entry.mirrorU = visuals::hash01(entry.name, 7u) > 0.5f;
+            entry.mirrorV = visuals::hash01(entry.name, 9u) > 0.5f;
 
             const char* spriteId = "";
             switch (cell->kind) {
@@ -254,8 +257,36 @@ void LocalAreaPanel::ensureTextureCache(const systems::LocalArea& area) {
                 reinterpret_cast<std::uintptr_t>(
                        cellTextures_[static_cast<std::size_t>(b)].texture);
         });
+    walkableCells_.clear();
+    for (int y = 0; y < area.height; ++y)
+        for (int x = 0; x < area.width; ++x)
+            if (area.walkable(x, y)) walkableCells_.push_back({x, y});
     textureCacheAreaId_ = area.id;
     textureCacheAssets_ = assets_;
+}
+
+void LocalAreaPanel::refreshPopulationCache(app::GameSession& session,
+                                            const std::string& areaId) {
+    visitors_ = session.localAreaVisitors();
+    const auto& state = session.state();
+    std::size_t killCount = 0;
+    long long killStamp = 0;
+    if (const auto it = state.wildBeastKills.find(areaId);
+        it != state.wildBeastKills.end()) {
+        killCount = it->second.size();
+        for (const auto& [actorId, day] : it->second) {
+            (void)actorId;
+            killStamp += day;
+        }
+    }
+    if (beastsAreaId_ == areaId && beastsDay_ == state.world.day &&
+        beastsKillCount_ == killCount && beastsKillStamp_ == killStamp)
+        return;
+    beastsAreaId_ = areaId;
+    beastsDay_ = state.world.day;
+    beastsKillCount_ = killCount;
+    beastsKillStamp_ = killStamp;
+    beasts_ = session.wildBeastsAt(areaId);
 }
 
 void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
@@ -268,6 +299,7 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
     if (key != areaKey_) {
         areaKey_ = key;
         fitPending_ = true;
+        followPlayer_ = true;
         selectedX_ = -1;
         selectedY_ = -1;
         // Authored-wilds model: seed the transient controller at the
@@ -283,6 +315,19 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
             session.setLocalPlayerCell(startCell.x, startCell.y);
         walk_.start({startCell});
         lastCommittedWalk_ = startCell;
+        startedAttackApproachSerial_ = 0;
+        session.cancelPendingAttackApproach();
+    }
+    {
+        std::vector<systems::GridPoint> approachPath;
+        std::uint64_t approachSerial = 0;
+        if (session.pendingWildernessAttackPath(approachPath, approachSerial) &&
+            approachSerial != startedAttackApproachSerial_) {
+            startedAttackApproachSerial_ = approachSerial;
+            walk_.start(std::move(approachPath));
+            followPlayer_ = true;
+            lastCommittedWalk_ = walk_.state().committed;
+        }
     }
 
     // Floor the glide speed so high walk multipliers never make the marker
@@ -309,10 +354,18 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
                     stopCell = area.entrance;
                 walk_.start({stopCell});
                 lastCommittedWalk_ = stopCell;
+                session.cancelPendingAttackApproach();
                 session.setStatus(encounter);
             }
         }
     }
+    if (walk_.consumeArrival() && session.hasPendingAttackApproach()) {
+        const std::string approachMessage =
+            session.completePendingWildernessAttackApproach();
+        if (!approachMessage.empty()) session.setStatus(approachMessage);
+    }
+
+    refreshPopulationCache(session, area.id);
 
     const auto* worldCell = session.currentWorldCell();
     ImGui::TextColored(tokens::Gold500, "%s", area.name.c_str());
@@ -321,7 +374,7 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
     ImGui::SameLine();
     ImGui::TextDisabled("| %s", session.environmentSummary().c_str());
 
-    ImGui::BeginDisabled(session.state().activity.active);
+    ImGui::BeginDisabled(session.state().activity.active || session.sparringBoutActive());
     if (ImGui::SmallButton("Exit wilderness##local-leave")) {
         core::Command command;
         command.type = core::CommandType::LeaveLocalArea;
@@ -379,6 +432,21 @@ void LocalAreaPanel::draw(app::GameSession& session, float width, float height,
 void LocalAreaPanel::drawMap(app::GameSession& session, float width, float height) {
     const auto& area = session.localArea();
     ensureTextureCache(area);
+    const float frameDt = std::clamp(static_cast<float>(ImGui::GetIO().DeltaTime),
+        0.0f, 0.5f);
+    session.advanceWildernessMotion(frameDt);
+    {
+        std::vector<systems::WildernessMoverSeed> seeds;
+        seeds.reserve(visitors_.size());
+        int ordinal = 0;
+        for (const auto* npc : visitors_) {
+            const systems::GridPoint cell = visitorCell(
+                area, walkableCells_, npc->persistentId, ordinal++);
+            seeds.push_back({npc->persistentId, cell, 1.95});
+        }
+        visitorMotion_.sync(session.currentWildernessArea(), seeds);
+        visitorMotion_.advance(frameDt);
+    }
     ImGui::BeginChild("##local-map", ImVec2(width, std::max(260.0f, height - 6.0f)),
         ImGuiChildFlags_Borders);
     const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
@@ -393,16 +461,39 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     projection_.mode = TownViewMode::Isometric;
     projection_.tileWidth = 64.0f;
     projection_.tileHeight = 32.0f;
-    const float worldWidth = static_cast<float>(area.width + area.height) *
-        projection_.tileWidth * 0.5f;
-    const float worldHeight = static_cast<float>(area.width + area.height) *
-        projection_.tileHeight * 0.5f;
+    const auto playerGridVisual = [this]() {
+        const auto& walkState = walk_.state();
+        return TownPoint{
+            static_cast<float>(walkState.visualFrom.x) +
+                static_cast<float>(walkState.visualTo.x - walkState.visualFrom.x) *
+                    static_cast<float>(walkState.stepProgress),
+            static_cast<float>(walkState.visualFrom.y) +
+                static_cast<float>(walkState.visualTo.y - walkState.visualFrom.y) *
+                    static_cast<float>(walkState.stepProgress)};
+    };
+    const auto centerOnPlayer = [&](bool snap) {
+        const TownPoint visual = playerGridVisual();
+        const TownPoint world = projection_.cellCenterWorld(visual.x, visual.y);
+        const float targetX = canvasSize.x * 0.5f - world.x * zoom_;
+        const float targetY = canvasSize.y * 0.5f - world.y * zoom_;
+        if (snap) {
+            pan_.x = targetX;
+            pan_.y = targetY;
+        } else {
+            pan_.x += (targetX - pan_.x) * 0.24f;
+            pan_.y += (targetY - pan_.y) * 0.24f;
+        }
+    };
     if (fitPending_) {
-        zoom_ = std::clamp(std::min(
-            (canvasSize.x - 40.0f) / std::max(1.0f, worldWidth),
-            (canvasSize.y - 40.0f) / std::max(1.0f, worldHeight)),
-            0.35f, 2.0f);
-        pan_ = {canvasSize.x * 0.5f, 20.0f * zoom_};
+        // Start at a playable local zoom centered on the avatar rather than
+        // shrinking the whole map into the viewport. The wheel still zooms out.
+        zoom_ = std::clamp(std::min(canvasSize.x / 1100.0f,
+                                    canvasSize.y / 700.0f), 0.55f, 1.0f);
+        followPlayer_ = true;
+        projection_.origin = {canvasPos.x, canvasPos.y};
+        projection_.zoom = zoom_;
+        projection_.pan = pan_;
+        centerOnPlayer(true);
         fitPending_ = false;
     }
     if (hovered && ImGui::GetIO().MouseWheel != 0.0f)
@@ -410,16 +501,36 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
         pan_.x += ImGui::GetIO().MouseDelta.x;
         pan_.y += ImGui::GetIO().MouseDelta.y;
+        followPlayer_ = false;
     }
     projection_.origin = {canvasPos.x, canvasPos.y};
-    projection_.pan = pan_;
     projection_.zoom = zoom_;
+    projection_.pan = pan_;
+    if (followPlayer_) centerOnPlayer(false);
+    // Keep the interpolated player visible; if the camera is in free-look the
+    // manual pan stays untouched until walking/resume recenters it.
+    projection_.pan = pan_;
 
     draw->AddRectFilled(canvasPos,
         ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
         IM_COL32(12, 15, 14, 255), 6.0f);
 
     const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const auto visiblePropAt = [&area, &session](int x, int y) -> const systems::LocalProp* {
+        for (const auto& prop : area.props) {
+            if (prop.x != x || prop.y != y) continue;
+            if (prop.hidden && !session.isResourceRevealed(prop.nodeId)) continue;
+            return &prop;
+        }
+        return nullptr;
+    };
+    const auto resourceKindText = [](const std::string& kind) -> const char* {
+        if (kind == "mine") return "ore";
+        if (kind == "fish") return "fishing spot";
+        if (kind == "hive") return "beehive";
+        if (kind == "mushroom") return "mushroom";
+        return "herb";
+    };
 
     // Pass 1: ground only, grouped by texture (cached order). Textures are
     // opaque final-color tiles; the flat fill is only the missing-texture
@@ -451,8 +562,8 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             const CellTextureCache& cached =
                 cellTextures_[static_cast<std::size_t>(cellIndex)];
             if (assets_ != nullptr && cached.texture != 0) {
-                drawGroundQuad(draw, cached.texture, quad, cached.name, cached.tint,
-                    cached.diamond);
+                drawGroundQuad(draw, cached.texture, quad, cached.tint,
+                    cached.diamond, cached.mirrorU, cached.mirrorV);
             } else {
                 ImU32 color = kindColor(cell->kind);
                 if (!cell->walkable) color = IM_COL32(
@@ -465,21 +576,26 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         }
     }
 
-    // Pass 2: outlines, sprites, and animated features in painter's order.
-    // Painter's order: far rows first so near tiles overlap correctly.
+    // Pass 2: collect visible cells once in painter's order (far rows first).
+    // Outlines, ground effects, and object sprites are then emitted in
+    // separate batches so sprites do not split the solid outline batch on
+    // every tree/rock cell.
     const float clockTime = static_cast<float>(ImGui::GetTime());
-    for (int sum = 0; sum <= area.width + area.height - 2; ++sum) {
-        for (int x = 0; x < area.width; ++x) {
-            const int y = sum - x;
-            if (y < 0 || y >= area.height) continue;
-            const auto* cell = area.cell(x, y);
-            if (cell == nullptr) continue;
-            TownPoint quad[4];
-            projection_.cellQuadScreen(x, y, quad);
-            {
-                // Viewport culling (with margin for tall sprites above the
-                // cell): off-screen cells build no vertices or commands.
-                const float margin = 90.0f * zoom_;
+    auto& visibleCells = visibleCellsScratch_;
+    visibleCells.clear();
+    if (visibleCells.capacity() < area.cells.size())
+        visibleCells.reserve(area.cells.size());
+    {
+        const float margin = 90.0f * zoom_;
+        const float canvasRight = canvasPos.x + canvasSize.x + margin;
+        const float canvasBottom = canvasPos.y + canvasSize.y + margin;
+        for (int sum = 0; sum <= area.width + area.height - 2; ++sum) {
+            for (int x = 0; x < area.width; ++x) {
+                const int y = sum - x;
+                if (y < 0 || y >= area.height) continue;
+                if (area.cell(x, y) == nullptr) continue;
+                TownPoint quad[4];
+                projection_.cellQuadScreen(x, y, quad);
                 float minX = quad[0].x, maxX = quad[0].x;
                 float minY = quad[0].y, maxY = quad[0].y;
                 for (int i = 1; i < 4; ++i) {
@@ -488,122 +604,171 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                     minY = std::min(minY, quad[i].y);
                     maxY = std::max(maxY, quad[i].y);
                 }
-                if (maxX < canvasPos.x - margin ||
-                    minX > canvasPos.x + canvasSize.x + margin ||
-                    maxY < canvasPos.y - margin ||
-                    minY > canvasPos.y + canvasSize.y + margin)
+                if (maxX < canvasPos.x - margin || minX > canvasRight ||
+                    maxY < canvasPos.y - margin || minY > canvasBottom)
                     continue;
+                visibleCells.push_back(y * area.width + x);
             }
-            const ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
-            const std::size_t cellIndex =
-                static_cast<std::size_t>(y * area.width + x);
-            const CellTextureCache* cachedGround =
-                cellIndex < cellTextures_.size() ? &cellTextures_[cellIndex] : nullptr;
-            const float phase = cachedGround != nullptr ? cachedGround->phase : 0.0f;
-            draw->AddQuad(toIm(quad[0]), toIm(quad[1]), toIm(quad[2]),
-                toIm(quad[3]), IM_COL32(18, 22, 20, 70), 1.0f);
-
-            const auto drawObjectSprite = [&](float widthPx, float heightPx) {
-                return drawSpriteFooted(draw,
-                    cachedGround != nullptr ? cachedGround->sprite : 0,
-                    ImVec2(center.x, center.y + 6.0f * zoom_), widthPx, heightPx);
-            };
-
-            if (cell->kind == systems::LocalCellKind::Tree) {
-                if (!drawObjectSprite(72.0f * zoom_, 72.0f * zoom_)) {
-                    const float s = zoom_;
-                    draw->AddTriangleFilled(
-                        ImVec2(center.x - 7.0f * s, center.y + 6.0f * s),
-                        ImVec2(center.x + 7.0f * s, center.y + 6.0f * s),
-                        ImVec2(center.x, center.y - 14.0f * s),
-                        IM_COL32(26, 46, 30, 235));
-                    draw->AddRectFilled(ImVec2(center.x - 2.0f * s, center.y + 4.0f * s),
-                        ImVec2(center.x + 2.0f * s, center.y + 10.0f * s),
-                        IM_COL32(54, 42, 30, 235));
-                }
-            } else if (cell->kind == systems::LocalCellKind::Rock) {
-                if (!drawObjectSprite(54.0f * zoom_, 54.0f * zoom_)) {
-                    const float s = zoom_;
-                    draw->AddTriangleFilled(
-                        ImVec2(center.x - 12.0f * s, center.y + 7.0f * s),
-                        ImVec2(center.x + 12.0f * s, center.y + 7.0f * s),
-                        ImVec2(center.x + 1.0f * s, center.y - 12.0f * s),
-                        IM_COL32(116, 112, 104, 240));
-                }
-            } else if (cell->kind == systems::LocalCellKind::Water) {
-                const ImVec2 quadIm[4] = {toIm(quad[0]), toIm(quad[1]),
-                    toIm(quad[2]), toIm(quad[3])};
-                visuals::waterShimmer(draw, quadIm, clockTime, phase,
-                    IM_COL32(190, 225, 255, 140));
-            } else if (cell->kind == systems::LocalCellKind::Lava) {
-                visuals::flame(draw, ImVec2(center.x, center.y + 7.0f * zoom_),
-                    15.0f * zoom_, clockTime, phase, IM_COL32(230, 120, 50, 220),
-                    IM_COL32(250, 180, 80, 230), IM_COL32(255, 235, 170, 240));
-            } else if (cell->kind == systems::LocalCellKind::Crystal) {
-                if (!drawObjectSprite(48.0f * zoom_, 48.0f * zoom_)) {
-                    const float s = zoom_;
-                    draw->AddTriangleFilled(
-                        ImVec2(center.x, center.y - 13.0f * s),
-                        ImVec2(center.x + 6.0f * s, center.y + 5.0f * s),
-                        ImVec2(center.x - 6.0f * s, center.y + 5.0f * s),
-                        IM_COL32(150, 220, 236, 220));
-                }
-            } else if (cell->kind == systems::LocalCellKind::Mushroom) {
-                if (!drawObjectSprite(44.0f * zoom_, 44.0f * zoom_)) {
-                    draw->AddEllipseFilled(ImVec2(center.x, center.y - 2.0f * zoom_),
-                        ImVec2(7.0f * zoom_, 4.0f * zoom_),
-                        IM_COL32(168, 120, 180, 220), 0.0f, 12);
-                }
-            } else if (cell->kind == systems::LocalCellKind::CaveMouth) {
-                if (!drawObjectSprite(76.0f * zoom_, 72.0f * zoom_)) {
-                    draw->AddEllipseFilled(ImVec2(center.x, center.y + 2.0f * zoom_),
-                        ImVec2(11.0f * zoom_, 6.0f * zoom_),
-                        IM_COL32(10, 10, 12, 255), 0.0f, 16);
-                    draw->AddEllipse(ImVec2(center.x, center.y + 2.0f * zoom_),
-                        ImVec2(11.0f * zoom_, 6.0f * zoom_),
-                        IM_COL32(196, 168, 96, 180), 0.0f, 16, 1.2f);
-                }
-            } else if (cell->kind == systems::LocalCellKind::PeakTrail) {
-                if (!drawObjectSprite(44.0f * zoom_, 44.0f * zoom_)) {
-                    const float s = zoom_;
-                    draw->AddTriangleFilled(
-                        ImVec2(center.x - 10.0f * s, center.y + 6.0f * s),
-                        ImVec2(center.x + 10.0f * s, center.y + 6.0f * s),
-                        ImVec2(center.x + 1.0f * s, center.y - 16.0f * s),
-                        IM_COL32(206, 214, 222, 230));
-                }
-            } else if (cell->kind == systems::LocalCellKind::Exit) {
-                draw->AddCircle(center, 7.0f * zoom_,
-                    IM_COL32(232, 196, 110, 230), 16, 1.4f);
+        }
+    }
+    // Ground-level animated effects and exit markers: one solid batch.
+    for (int cellIndex : visibleCells) {
+        const std::size_t index = static_cast<std::size_t>(cellIndex);
+        if (index >= cellTextures_.size() || area.cells.empty()) continue;
+        const int x = cellIndex % area.width;
+        const int y = cellIndex / area.width;
+        const auto* cell = area.cell(x, y);
+        if (cell == nullptr) continue;
+        const ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
+        const float phase = cellTextures_[index].phase;
+        if (cell->kind == systems::LocalCellKind::Water) {
+            TownPoint quad[4];
+            projection_.cellQuadScreen(x, y, quad);
+            const ImVec2 quadIm[4] = {toIm(quad[0]), toIm(quad[1]),
+                toIm(quad[2]), toIm(quad[3])};
+            visuals::waterShimmer(draw, quadIm, clockTime, phase,
+                IM_COL32(190, 225, 255, 140));
+        } else if (cell->kind == systems::LocalCellKind::Lava) {
+            visuals::flame(draw, ImVec2(center.x, center.y + 7.0f * zoom_),
+                15.0f * zoom_, clockTime, phase, IM_COL32(230, 120, 50, 220),
+                IM_COL32(250, 180, 80, 230), IM_COL32(255, 235, 170, 240));
+        } else if (cell->kind == systems::LocalCellKind::Exit) {
+            draw->AddCircle(center, 7.0f * zoom_,
+                IM_COL32(232, 196, 110, 230), 16, 1.4f);
+        }
+    }
+    // Object sprites (or vector fallbacks when a sprite is missing), kept in
+    // painter's order so overlapping trees/rocks layer correctly.
+    for (int cellIndex : visibleCells) {
+        const std::size_t index = static_cast<std::size_t>(cellIndex);
+        if (index >= cellTextures_.size() || area.cells.empty()) continue;
+        const int x = cellIndex % area.width;
+        const int y = cellIndex / area.width;
+        const auto* cell = area.cell(x, y);
+        if (cell == nullptr) continue;
+        const ImVec2 center = toIm(projection_.cellCenterScreen(x, y));
+        const CellTextureCache& cached = cellTextures_[index];
+        const float s = zoom_;
+        const auto drawObjectSprite = [&](float widthPx, float heightPx) {
+            return drawSpriteFooted(draw, cached.sprite,
+                ImVec2(center.x, center.y + 6.0f * s), widthPx, heightPx);
+        };
+        switch (cell->kind) {
+        case systems::LocalCellKind::Tree:
+            if (!drawObjectSprite(72.0f * s, 72.0f * s)) {
+                draw->AddTriangleFilled(
+                    ImVec2(center.x - 7.0f * s, center.y + 6.0f * s),
+                    ImVec2(center.x + 7.0f * s, center.y + 6.0f * s),
+                    ImVec2(center.x, center.y - 14.0f * s),
+                    IM_COL32(26, 46, 30, 235));
+                draw->AddRectFilled(ImVec2(center.x - 2.0f * s, center.y + 4.0f * s),
+                    ImVec2(center.x + 2.0f * s, center.y + 10.0f * s),
+                    IM_COL32(54, 42, 30, 235));
             }
-
+            break;
+        case systems::LocalCellKind::Rock:
+            if (!drawObjectSprite(54.0f * s, 54.0f * s)) {
+                draw->AddTriangleFilled(
+                    ImVec2(center.x - 12.0f * s, center.y + 7.0f * s),
+                    ImVec2(center.x + 12.0f * s, center.y + 7.0f * s),
+                    ImVec2(center.x + 1.0f * s, center.y - 12.0f * s),
+                    IM_COL32(116, 112, 104, 240));
+            }
+            break;
+        case systems::LocalCellKind::Crystal:
+            if (!drawObjectSprite(48.0f * s, 48.0f * s)) {
+                draw->AddTriangleFilled(
+                    ImVec2(center.x, center.y - 13.0f * s),
+                    ImVec2(center.x + 6.0f * s, center.y + 5.0f * s),
+                    ImVec2(center.x - 6.0f * s, center.y + 5.0f * s),
+                    IM_COL32(150, 220, 236, 220));
+            }
+            break;
+        case systems::LocalCellKind::Mushroom:
+            if (!drawObjectSprite(44.0f * s, 44.0f * s)) {
+                draw->AddEllipseFilled(ImVec2(center.x, center.y - 2.0f * s),
+                    ImVec2(7.0f * s, 4.0f * s),
+                    IM_COL32(168, 120, 180, 220), 0.0f, 12);
+            }
+            break;
+        case systems::LocalCellKind::CaveMouth:
+            if (!drawObjectSprite(76.0f * s, 72.0f * s)) {
+                draw->AddEllipseFilled(ImVec2(center.x, center.y + 2.0f * s),
+                    ImVec2(11.0f * s, 6.0f * s),
+                    IM_COL32(10, 10, 12, 255), 0.0f, 16);
+                draw->AddEllipse(ImVec2(center.x, center.y + 2.0f * s),
+                    ImVec2(11.0f * s, 6.0f * s),
+                    IM_COL32(196, 168, 96, 180), 0.0f, 16, 1.2f);
+            }
+            break;
+        case systems::LocalCellKind::PeakTrail:
+            if (!drawObjectSprite(44.0f * s, 44.0f * s)) {
+                draw->AddTriangleFilled(
+                    ImVec2(center.x - 10.0f * s, center.y + 6.0f * s),
+                    ImVec2(center.x + 10.0f * s, center.y + 6.0f * s),
+                    ImVec2(center.x + 1.0f * s, center.y - 16.0f * s),
+                    IM_COL32(206, 214, 222, 230));
+            }
+            break;
+        default:
+            break;
         }
     }
 
-    // Resource props.
+    // Resource props (hidden nodes stay absent from draw/hit state until a
+    // Divine Sense scan reveals them for this visit).
     for (const auto& prop : area.props) {
+        if (prop.hidden && !session.isResourceRevealed(prop.nodeId)) continue;
         const ImVec2 pos = toIm(projection_.cellCenterScreen(prop.x, prop.y));
         const float s = zoom_;
-        const ImU32 color = prop.kind == "mine" ? IM_COL32(196, 174, 110, 240)
-            : prop.kind == "fish" ? IM_COL32(120, 196, 220, 240)
-            : prop.kind == "hive" ? IM_COL32(220, 170, 80, 240)
-            : IM_COL32(150, 208, 130, 240);
-        draw->AddQuadFilled(ImVec2(pos.x, pos.y - 6.0f * s),
-            ImVec2(pos.x + 6.0f * s, pos.y), ImVec2(pos.x, pos.y + 6.0f * s),
-            ImVec2(pos.x - 6.0f * s, pos.y), color);
-        if (zoom_ >= 1.0f) {
-            draw->AddText(ImVec2(pos.x + 8.0f * s, pos.y - 13.0f * s),
-                IM_COL32(228, 222, 200, 230), prop.itemId.c_str());
+        if (prop.kind == "mushroom") {
+            const auto* under = area.cell(prop.x, prop.y);
+            // Terrain mushroom cells already draw their own object sprite.
+            if (under != nullptr && under->kind == systems::LocalCellKind::Mushroom)
+                continue;
+            const std::string spriteName = visuals::spriteTextureName(
+                "mushroom_cluster", static_cast<unsigned>(prop.x * 97 + prop.y * 31));
+            const ImTextureID tex = assets_ != nullptr
+                ? assets_->texture(spriteName.c_str()) : 0;
+            if (!drawSpriteFooted(draw, tex, ImVec2(pos.x, pos.y + 6.0f * s),
+                    44.0f * s, 44.0f * s)) {
+                draw->AddQuadFilled(ImVec2(pos.x, pos.y - 6.0f * s),
+                    ImVec2(pos.x + 6.0f * s, pos.y), ImVec2(pos.x, pos.y + 6.0f * s),
+                    ImVec2(pos.x - 6.0f * s, pos.y), IM_COL32(168, 120, 180, 240));
+            }
+        } else {
+            const ImU32 color = prop.kind == "mine" ? IM_COL32(196, 174, 110, 240)
+                : prop.kind == "fish" ? IM_COL32(120, 196, 220, 240)
+                : prop.kind == "hive" ? IM_COL32(220, 170, 80, 240)
+                : IM_COL32(150, 208, 130, 240);
+            draw->AddQuadFilled(ImVec2(pos.x, pos.y - 6.0f * s),
+                ImVec2(pos.x + 6.0f * s, pos.y), ImVec2(pos.x, pos.y + 6.0f * s),
+                ImVec2(pos.x - 6.0f * s, pos.y), color);
+            if (zoom_ >= 1.0f) {
+                draw->AddText(ImVec2(pos.x + 8.0f * s, pos.y - 13.0f * s),
+                    IM_COL32(228, 222, 200, 230), prop.itemId.c_str());
+            }
         }
     }
 
     // Real simulated visitors.
-    std::vector<NpcHitCandidate> npcHitCandidates;
-    const auto visitors = session.localAreaVisitors();
+    auto& npcHitCandidates = npcHitCandidatesScratch_;
+    npcHitCandidates.clear();
+    if (npcHitCandidates.capacity() < visitors_.size() + beasts_.size())
+        npcHitCandidates.reserve(visitors_.size() + beasts_.size());
     int ordinal = 0;
-    for (const auto* npc : visitors) {
-        const systems::GridPoint cell = visitorCell(area, npc->persistentId, ordinal++);
-        const ImVec2 pos = toIm(projection_.cellCenterScreen(cell.x, cell.y));
+    for (const auto* npc : visitors_) {
+        const systems::GridPoint cell =
+            visitorCell(area, walkableCells_, npc->persistentId, ordinal++);
+        double visualX = static_cast<double>(cell.x);
+        double visualY = static_cast<double>(cell.y);
+        if (!visitorMotion_.visualPosition(npc->persistentId, visualX, visualY)) {
+            visualX = static_cast<double>(cell.x);
+            visualY = static_cast<double>(cell.y);
+        }
+        const TownPoint gridPoint = projection_.cellCenterWorld(
+            static_cast<float>(visualX), static_cast<float>(visualY));
+        const ImVec2 pos = toIm(projection_.worldToScreen(gridPoint));
         draw->AddCircleFilled(ImVec2(pos.x, pos.y - 4.0f * zoom_), 4.0f * zoom_,
             IM_COL32(214, 190, 130, 245), 12);
         draw->AddRectFilled(ImVec2(pos.x - 3.0f * zoom_, pos.y - 1.0f * zoom_),
@@ -617,11 +782,19 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
              std::max(12.0f, 14.0f * zoom_), npc->persistentId,
              static_cast<int>(npcHitCandidates.size())});
     }
-    // Real wild beasts (deterministic actors, attackable).
+    // Real wild beasts (deterministic actors, attackable); cached per area/day
+    // and refreshed when the kill set changes.
     if (assets_ != nullptr) {
-        for (const auto& beast : session.wildBeastsAt(area.id)) {
-            const ImVec2 pos =
-                toIm(projection_.cellCenterScreen(beast.cell.x, beast.cell.y));
+        for (const auto& beast : beasts_) {
+            double visualX = static_cast<double>(beast.cell.x);
+            double visualY = static_cast<double>(beast.cell.y);
+            if (!session.wildernessActorVisualPosition(beast.actorId, visualX, visualY)) {
+                visualX = static_cast<double>(beast.cell.x);
+                visualY = static_cast<double>(beast.cell.y);
+            }
+            const TownPoint gridPoint = projection_.cellCenterWorld(
+                static_cast<float>(visualX), static_cast<float>(visualY));
+            const ImVec2 pos = toIm(projection_.worldToScreen(gridPoint));
             if (drawSpriteFooted(draw, assets_->texture(beast.sprite.c_str()),
                     ImVec2(pos.x, pos.y + 6.0f * zoom_),
                     54.0f * zoom_, 54.0f * zoom_) &&
@@ -649,14 +822,8 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     // authored wilds (cellCenterWorld goes through worldToScreen so pan,
     // zoom, and the canvas origin all apply).
     {
-        const auto& walkState = walk_.state();
-        const float visX = static_cast<float>(walkState.visualFrom.x) +
-            static_cast<float>(walkState.visualTo.x - walkState.visualFrom.x) *
-                static_cast<float>(walkState.stepProgress);
-        const float visY = static_cast<float>(walkState.visualFrom.y) +
-            static_cast<float>(walkState.visualTo.y - walkState.visualFrom.y) *
-                static_cast<float>(walkState.stepProgress);
-        const TownPoint playerWorld = projection_.cellCenterWorld(visX, visY);
+        const TownPoint visual = playerGridVisual();
+        const TownPoint playerWorld = projection_.cellCenterWorld(visual.x, visual.y);
         const ImVec2 pos = toIm(projection_.worldToScreen(playerWorld));
         const double now = ImGui::GetTime();
         const float pulse = 2.0f + static_cast<float>(std::sin(now * 2.0)) * 1.5f;
@@ -678,11 +845,18 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
     if (hovered && hoveredVisitorHit >= 0) {
         const std::string& hoveredId =
             npcHitCandidates[static_cast<std::size_t>(hoveredVisitorHit)].npcId;
-        if (const auto beast = session.findWildBeast(hoveredId);
-            beast.has_value()) {
+        const systems::WildBeast* hoveredBeast = nullptr;
+        for (const auto& beast : beasts_) {
+            if (beast.actorId == hoveredId) {
+                hoveredBeast = &beast;
+                break;
+            }
+        }
+        if (hoveredBeast != nullptr) {
             ImGui::BeginTooltip();
-            ImGui::Text("%s", beast->name.c_str());
-            ImGui::TextDisabled("%s | Tier %d", beast->kind.c_str(), beast->tier);
+            ImGui::Text("%s", hoveredBeast->name.c_str());
+            ImGui::TextDisabled("%s | Tier %d", hoveredBeast->kind.c_str(),
+                hoveredBeast->tier);
             ImGui::TextDisabled("Click to inspect");
             ImGui::EndTooltip();
         } else if (const auto* npc = session.findNpc(hoveredId); npc != nullptr) {
@@ -699,13 +873,29 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
             hoverX >= 0 && hoverY >= 0 && hoverX < area.width &&
             hoverY < area.height) {
             const auto* cell = area.cell(hoverX, hoverY);
-            if (cell != nullptr) {
+            const auto* prop = visiblePropAt(hoverX, hoverY);
+            if (prop != nullptr) {
+                const auto item = session.items().items().find(prop->itemId);
+                const int distance = std::abs(playerCell().x - prop->x) +
+                    std::abs(playerCell().y - prop->y);
+                ImGui::BeginTooltip();
+                ImGui::Text("%s", item == session.items().items().end()
+                    ? prop->itemId.c_str() : item->second.name.c_str());
+                ImGui::TextDisabled("%s%s", resourceKindText(prop->kind),
+                    prop->hidden ? " | revealed" : "");
+                if (distance <= 1) ImGui::TextDisabled("Click to gather");
+                else ImGui::TextDisabled("Walk closer to gather");
+                ImGui::EndTooltip();
+            } else if (cell != nullptr) {
                 ImGui::BeginTooltip();
                 ImGui::Text("%s", kindLabel(cell->kind));
                 ImGui::TextDisabled("Qi %.2f%s%s", cell->qi,
                     cell->element.empty() ? "" : " | ",
                     cell->element.empty() ? "" : cell->element.c_str());
                 if (!cell->walkable) ImGui::TextDisabled("Impassable");
+                if (cell->kind == systems::LocalCellKind::Water &&
+                    session.canFishAtWater())
+                    ImGui::TextDisabled("Click to fish here");
                 ImGui::EndTooltip();
             }
         }
@@ -719,10 +909,37 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
         int cellY = -1;
         if (projection_.screenToCell({mouse.x, mouse.y}, cellX, cellY) &&
             cellX >= 0 && cellY >= 0 && cellX < area.width &&
-            cellY < area.height && area.walkable(cellX, cellY)) {
-            selectedX_ = cellX;
-            selectedY_ = cellY;
-            startWalkTo(session, {cellX, cellY});
+            cellY < area.height) {
+            bool handled = false;
+            const auto* prop = visiblePropAt(cellX, cellY);
+            if (prop != nullptr) {
+                const int distance = std::abs(playerCell().x - prop->x) +
+                    std::abs(playerCell().y - prop->y);
+                if (distance <= 1) {
+                    if (session.state().activity.active) {
+                        session.setStatus("Stop the current activity first.");
+                    } else {
+                        std::string gatherMessage;
+                        session.gatherWorldResource(prop->nodeId, gatherMessage);
+                        session.setStatus(gatherMessage);
+                    }
+                    handled = true;
+                }
+            }
+            const auto* cell = area.cell(cellX, cellY);
+            if (!handled && cell != nullptr &&
+                cell->kind == systems::LocalCellKind::Water &&
+                session.canFishAtWater()) {
+                std::string fishMessage;
+                session.fishAtWater(fishMessage);
+                session.setStatus(fishMessage);
+                handled = true;
+            }
+            if (!handled && area.walkable(cellX, cellY)) {
+                selectedX_ = cellX;
+                selectedY_ = cellY;
+                startWalkTo(session, {cellX, cellY});
+            }
         }
     }
     if (hovered && !ImGui::GetIO().WantTextInput) {
@@ -736,14 +953,15 @@ void LocalAreaPanel::drawMap(app::GameSession& session, float width, float heigh
                  ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false)) dx = -1;
         else if (ImGui::IsKeyPressed(ImGuiKey_D, false) ||
                  ImGui::IsKeyPressed(ImGuiKey_RightArrow, false)) dx = 1;
-        if ((dx != 0 || dy != 0) && !walk_.active()) {
+        if ((dx != 0 || dy != 0) &&
+            (!walk_.active() || session.hasPendingAttackApproach())) {
             const auto player = playerCell();
             if (area.walkable(player.x + dx, player.y + dy))
                 startWalkTo(session, {player.x + dx, player.y + dy});
         }
     }
 
-    ImGui::TextDisabled("Click open ground to walk | Click a person to talk | WASD moves | wheel: zoom | middle-drag: pan");
+    ImGui::TextDisabled("Click open ground to walk | Click a person to talk | WASD moves | wheel: zoom | middle-drag: look (walk to recenter)");
     ImGui::EndChild();
 }
 
@@ -770,6 +988,7 @@ void LocalAreaPanel::drawInspector(app::GameSession& session) {
     const systems::LocalProp* nearest = nullptr;
     int nearestDistance = 999;
     for (const auto& prop : area.props) {
+        if (prop.hidden && !session.isResourceRevealed(prop.nodeId)) continue;
         const int distance = std::abs(prop.x - session.state().localPlayerX) +
             std::abs(prop.y - session.state().localPlayerY);
         if (distance < nearestDistance) {
@@ -778,33 +997,94 @@ void LocalAreaPanel::drawInspector(app::GameSession& session) {
         }
     }
     ImGui::TextDisabled("Resources");
-    if (area.props.empty()) {
-        ImGui::TextDisabled("This ground offers nothing to gather.");
-    } else {
-        for (const auto& prop : area.props) {
-            const int distance = std::abs(prop.x - session.state().localPlayerX) +
-                std::abs(prop.y - session.state().localPlayerY);
-            if (distance > 6) continue;
-            ImGui::Text("%s %s%s", prop.kind == "mine" ? "[ore]"
-                : prop.kind == "fish" ? "[water]" : prop.kind == "hive" ? "[hive]"
-                : "[herb]", prop.itemId.c_str(),
-                distance <= 1 ? " (in reach)" : "");
+    bool anyVisibleResource = false;
+    for (const auto& prop : area.props) {
+        if (prop.hidden && !session.isResourceRevealed(prop.nodeId)) continue;
+        const int distance = std::abs(prop.x - session.state().localPlayerX) +
+            std::abs(prop.y - session.state().localPlayerY);
+        if (distance > 6) continue;
+        anyVisibleResource = true;
+        ImGui::Text("%s %s%s%s", prop.kind == "mine" ? "[ore]"
+            : prop.kind == "fish" ? "[water]" : prop.kind == "hive" ? "[hive]"
+            : prop.kind == "mushroom" ? "[mushroom]" : "[herb]", prop.itemId.c_str(),
+            prop.hidden ? " (revealed)" : "",
+            distance <= 1 ? " (in reach)" : "");
+        if (distance <= 1) {
+            ImGui::SameLine();
+            ImGui::PushID(prop.nodeId.c_str());
+            ImGui::BeginDisabled(session.state().activity.active);
+            if (ImGui::SmallButton("Gather")) {
+                std::string gatherMessage;
+                session.gatherWorldResource(prop.nodeId, gatherMessage);
+                session.setStatus(gatherMessage);
+            }
+            ImGui::EndDisabled();
+            ImGui::PopID();
         }
     }
-    ImGui::BeginDisabled(nearest == nullptr || nearestDistance > 1 ||
-        session.state().activity.active);
-    if (ImGui::Button("Gather from reach##local-gather", ImVec2(-1.0f, 0.0f))) {
-        core::Command command;
-        command.type = core::CommandType::ScavengeLocal;
-        session.setStatus(session.execute(command).message);
+    if (!anyVisibleResource) ImGui::TextDisabled("This ground offers nothing visible to gather.");
+    if (session.canFishAtWater()) {
+        ImGui::BeginDisabled(session.state().activity.active);
+        if (ImGui::Button("Fish here (2h)##local-fish", ImVec2(-1.0f, 0.0f))) {
+            std::string fishMessage;
+            session.fishAtWater(fishMessage);
+            session.setStatus(fishMessage);
+        }
+        ImGui::EndDisabled();
+    } else {
+        ImGui::TextDisabled("Stand beside water to fish.");
+    }
+    ImGui::BeginDisabled(session.state().activity.active);
+    if (ImGui::Button("Scan with Divine Sense##local-scan", ImVec2(-1.0f, 0.0f))) {
+        std::string scanMessage;
+        session.divineSenseScan(scanMessage);
+        session.setStatus(scanMessage);
     }
     ImGui::EndDisabled();
     if (nearest == nullptr || nearestDistance > 1)
-        ImGui::TextDisabled("Walk next to a resource to gather it.");
+        ImGui::TextDisabled("Walk next to a resource to gather it, or scan for hidden nodes.");
+
+    ImGui::Separator();
+    ImGui::TextDisabled("Fire");
+    {
+        const bool locked = session.state().activity.active ||
+            session.sparringBoutActive();
+        ImGui::BeginDisabled(locked);
+        if (ImGui::Button("Make camp (light a fire)##local-camp", ImVec2(-1.0f, 0.0f))) {
+            std::string campMessage;
+            session.makeCamp(campMessage);
+            session.setStatus(campMessage);
+        }
+        ImGui::EndDisabled();
+        if (session.character().inventory.stackFor("tinderbox") == nullptr)
+            ImGui::TextDisabled("A tinderbox is needed to light a fire.");
+        else if (!session.nearbyFireId().empty())
+            ImGui::TextDisabled("A %s is within reach.", session.nearbyFireName().c_str());
+    }
+
+    ImGui::Separator();
+    ImGui::TextDisabled("Lairs");
+    if (session.hasWildernessArea()) {
+        const auto& wilderness = session.currentWildernessArea();
+        if (wilderness.lairs.empty()) ImGui::TextDisabled("No lairs in this area.");
+        for (const auto& lair : wilderness.lairs) {
+            ImGui::PushID(lair.id.c_str());
+            ImGui::Text("%s (%d,%d)", lair.name.c_str(), lair.x, lair.y);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Assault")) {
+                std::string assaultMessage;
+                session.assaultWildernessLair(lair.id, assaultMessage);
+                session.setStatus(assaultMessage);
+            }
+            ImGui::PopID();
+        }
+    } else {
+        ImGui::TextDisabled("No lairs in this area.");
+    }
 
     ImGui::Separator();
     ImGui::TextDisabled("Visitors");
-    const auto visitors = session.localAreaVisitors();
+    const auto& visitors = visitors_;
     if (visitors.empty()) {
         ImGui::TextDisabled("No one else is out here.");
     } else {
@@ -823,7 +1103,7 @@ void LocalAreaPanel::drawInspector(app::GameSession& session) {
     ImGui::Separator();
     ImGui::TextDisabled("Wildlife");
     {
-        const auto beasts = session.wildBeastsAt(area.id);
+        const auto& beasts = beasts_;
         if (beasts.empty()) {
             ImGui::TextDisabled("No beasts about right now.");
         } else {

@@ -48,6 +48,8 @@ private:
         std::string text;
         bool failure{false};
         bool header{false};
+        bool verboseTitle{false};
+        bool verboseBody{false};
     };
 
     struct FloatingText {
@@ -84,10 +86,12 @@ private:
     void awardCombatXp(app::GameSession& session, const core::Combatant& user,
                        const ActionOption* action, bool connected);
     void finishExchange(app::GameSession& session);
-    void logExchange();
+    void logExchange(app::GameSession& session);
     void restoreAfterRound(app::GameSession& session);
     bool checkBoutEnd();
     void log(const std::string& message, bool failure = false, bool header = false);
+    void logVerboseBlock(const std::string& detail);
+    void logExchangeState(app::GameSession& session);
     static std::string attackOutcome(const core::CombatResult& result);
 
     bool initialized_{false};
@@ -146,6 +150,7 @@ private:
     double rawDealtSoulOpponent_{0.0};
     bool showRawDamage_{false};
     std::vector<LogLine> log_;
+    std::vector<std::string> pendingVerbose_;
     bool scrollLog_{true};
     std::vector<FloatingText> floatingTexts_;
     float flashPlayer_{0.0f};

@@ -122,6 +122,25 @@
                       "hungerReduction":  1,
                       "ailmentCureTag":  "heavenly_medicine",
                       "currency":  "spirit_stones"
+                  },
+                  {
+                      "id":  "gold_coin",
+                      "name":  "Gold Coin",
+                      "category":  "currency",
+                      "description":  "A stamped coin accepted as gold in every mortal market. Coins are carried as a stackable item and spent directly from your gold balance.",
+                      "stackLimit":  1000000000,
+                      "weight":  0.0,
+                      "value":  1,
+                      "tier":  0,
+                      "rarity":  "common",
+                      "shopEligible":  false,
+                      "fire":  {
+                                   "result":  "gold_coin",
+                                   "lowerMinutes":  0,
+                                   "upperMinutes":  1440,
+                                   "material":  "metallic"
+                               },
+                      "currency":  "gold"
                   }
               ]
 }

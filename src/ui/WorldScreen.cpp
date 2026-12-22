@@ -225,6 +225,7 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen,
     if (npcDetailOpen_) drawNpcDetail(session);
     else if (backgroundDetailOpen_) drawBackgroundNpcDetail(session);
     else if (beastDetailOpen_) drawBeastDetail(session);
+    firePanel_.draw(session);
     ImGui::End();
 }
 
@@ -239,6 +240,7 @@ void WorldScreen::drawHud(app::GameSession& session, app::AppScreen& screen) {
     static const char* seasons[] = {"Spring", "Summer", "Autumn", "Winter"};
     const long long dayOfYear = ((state.world.day % 360) + 360) % 360;
     const int season = static_cast<int>(dayOfYear / 90);
+    const long long displayDay = state.world.day + 1;
 
     std::string breadcrumb = "Realm";
     if (town != nullptr) breadcrumb += " > " + town->name;
@@ -250,7 +252,7 @@ void WorldScreen::drawHud(app::GameSession& session, app::AppScreen& screen) {
     ImGui::TextColored(tokens::Gold500, "%s", breadcrumb.c_str());
     ImGui::SameLine();
     ImGui::TextDisabled("| Day %lld %02d:%02d | %s | %s | Age %d",
-        state.world.day, hour, minute, seasons[season],
+        displayDay, hour, minute, seasons[season],
         [&state, &session]() {
             if (!state.currentLocationId.empty()) {
                 if (const auto* location = session.playerLocation())
@@ -332,6 +334,12 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
     if (ImGui::Button("Routes##scene")) {
         routesOpen_ = true;
         ledgerOpen_ = false;
+    }
+    if (!session.nearbyFireId().empty()) {
+        ImGui::SameLine();
+        const std::string fireLabel = "Tend " + session.nearbyFireName() +
+            "##scene-fire";
+        if (ImGui::Button(fireLabel.c_str())) firePanel_.open();
     }
     ImGui::SameLine();
     ImGui::TextDisabled("| %s",
@@ -646,8 +654,9 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
     {
         static const char* seasonNames[] = {"Spring", "Summer", "Autumn", "Winter"};
         const long long dayOfYear = ((state.world.day % 360) + 360) % 360;
+        const long long displayDay = state.world.day + 1;
         ImGui::TextDisabled("Day %lld %02d:%02d (%s) | Age %d | %d townsfolk",
-            state.world.day, clockHour, clockMinute, seasonNames[dayOfYear / 90],
+            displayDay, clockHour, clockMinute, seasonNames[dayOfYear / 90],
             character.age, static_cast<int>(state.world.npcs.size()));
         const char* phaseName = clockHour < 5 ? "Night" : clockHour < 7 ? "Dawn"
             : clockHour < 17 ? "Day" : clockHour < 20 ? "Dusk" : "Night";
@@ -721,6 +730,10 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
         bool autoResolve = session.state().autoResolveFights;
         if (ImGui::Checkbox("Auto-resolve all fights", &autoResolve))
             session.state().autoResolveFights = autoResolve;
+        ImGui::SameLine();
+        ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Show detailed damage, defense, reaction, armor, momentum, and state calculations when fighting manually.");
         ImGui::Separator();
     }
     if (session.state().witnessPursuit.active) {
@@ -994,8 +1007,6 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     if (ImGui::Button("Map view")) townMapView_ = true;
     ImGui::SameLine();
     if (ImGui::Button("List view")) townMapView_ = false;
-    ImGui::SameLine();
-    ImGui::TextDisabled("| click a building to select it, or a street to walk");
 
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const float trailing = ImGui::GetFrameHeightWithSpacing() +
@@ -1010,34 +1021,14 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     (void)detailWidth;
     if (townMapView_) {
         drawTownMap(session, *town, available.x, height);
-        if (const auto* selected = findTownBuilding(*town, selectedBuildingId_);
-            selected != nullptr && selected->serviceType == "farm") {
-            if (ImGui::Button(("Open farm##map-" + selected->id).c_str()))
-                farmPanel_.open(selected->id);
-        }
-        if (ImGui::CollapsingHeader("People here##town-map")) {
-            for (const auto& npc : state.world.npcs) {
-                if (!npc.alive || npc.settlementId != town->id) continue;
-                std::string place = "elsewhere";
-                if (!npc.currentLocationId.empty()) {
-                    for (const auto& candidate : town->buildings)
-                        if (candidate.id == npc.currentLocationId)
-                            place = candidate.name;
-                    if (place == "elsewhere" && npc.currentLocationId == npc.homeId)
-                        place = "at home";
-                }
-                ImGui::BulletText("%s - %s (%s)", npc.character.name.c_str(),
-                    npc.occupation.c_str(), place.c_str());
-            }
-        }
         farmPanel_.draw(session, assets_);
         return;
     }
     if (ImGui::BeginTable("##town-columns", 3,
             ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerV)) {
-        ImGui::TableSetupColumn("Buildings", ImGuiTableColumnFlags_WidthFixed, listWidth);
-        ImGui::TableSetupColumn("Service", ImGuiTableColumnFlags_WidthStretch, 1.5f);
-        ImGui::TableSetupColumn("People", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, listWidth);
+        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch, 1.5f);
+        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         drawBuildingList(session, *town, 0.0f, height);
@@ -1590,7 +1581,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                 shop.buildingId.c_str(), shop.goldEarned);
             std::vector<std::string> itemIds;
             for (const auto& stack : session.character().inventory.stacks) {
-                if (stack.quantity <= 0) continue;
+                if (stack.quantity <= 0 || stack.itemId == core::GoldCoinItemId) continue;
                 if (std::find(itemIds.begin(), itemIds.end(), stack.itemId) == itemIds.end())
                     itemIds.push_back(stack.itemId);
             }
@@ -2154,7 +2145,7 @@ void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDe
 
 void WorldScreen::drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
                                    float width, float height) {
-    beginPanel("world-town-buildings", "Buildings", ImVec2(width, height), true);
+    beginPanel("world-town-buildings", nullptr, ImVec2(width, height), true);
     for (const auto& building : town.buildings) {
         std::string availability;
         const bool open = session.towns().serviceAvailable(session.state(), town, building.id,
@@ -2195,7 +2186,7 @@ void WorldScreen::drawBuildingList(app::GameSession& session, const registry::To
 void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& screen,
                                      const registry::TownDefinition& town, float width,
                                      float height) {
-    beginPanel("world-town-detail", "Service", ImVec2(width, height), true);
+    beginPanel("world-town-detail", nullptr, ImVec2(width, height), true);
     const auto* building = findTownBuilding(town, selectedBuildingId_);
     if (!building) {
         ImGui::TextDisabled("Select a building to inspect its services.");
@@ -2496,7 +2487,7 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
 
 void WorldScreen::drawPeoplePanel(app::GameSession& session, const registry::TownDefinition& town,
                                   float height) {
-    beginPanel("world-town-people", "People here", ImVec2(0.0f, height), true);
+    beginPanel("world-town-people", nullptr, ImVec2(0.0f, height), true);
     const auto& state = session.state();
     int shown = 0;
     for (const auto& npc : state.world.npcs) {
@@ -2887,6 +2878,7 @@ void WorldScreen::drawShopServices(app::GameSession& session,
     sellAmount_ = std::clamp(sellAmount_, 1, 999);
     std::vector<const core::InventoryStack*> stacks;
     for (const auto& stack : character.inventory.stacks) {
+        if (stack.itemId == core::GoldCoinItemId) continue;
         const auto item = session.items().items().find(stack.itemId);
         if (item == session.items().items().end() ||
             !itemMatchesFilter(sellFilter_, item->second)) continue;
@@ -3459,68 +3451,16 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
             ImGui::EndDisabled();
             disabledTooltip("You are already here or busy with another activity.");
             if (isHere) {
-                for (const auto& resource : location.resources) {
-                    const auto itemIt = session.items().items().find(resource.itemId);
-                    const std::string itemName = itemIt == session.items().items().end()
-                        ? resource.itemId : itemIt->second.name;
-                    ImGui::BeginDisabled(state.activity.active);
-                    if (ImGui::Button(("Gather " + itemName + " (2h)##" + location.id +
-                            resource.itemId).c_str())) {
-                        core::Command command;
-                        command.type = core::CommandType::BeginActivity;
-                        command.activityKind = core::ActivityKind::Gather;
-                        command.targetId = location.id + "|" + resource.itemId;
-                        command.locationId = location.id;
-                        command.amount = 2.0;
-                        const auto result = session.execute(command);
-                        session.setStatus(result.message);
-                    }
-                    ImGui::EndDisabled();
-                    disabledTooltip("Stop the current activity first.");
-                    if (resource.hive) {
-                        ImGui::SameLine();
-                        if (ImGui::Button(("Tend bees##" + location.id).c_str())) {
-                            core::Command command;
-                            command.type = core::CommandType::TendHive;
-                            command.targetId = location.id;
-                            const auto result = session.execute(command);
-                            session.setStatus(result.message);
-                        }
-                    }
+                ImGui::TextDisabled("Resources, roaming actors and lairs are "
+                    "interacted with on the wilderness map, not through menu buttons.");
+                ImGui::BeginDisabled(state.activity.active);
+                if (ImGui::Button(("Scan with Divine Sense##routes-scan-" + location.id).c_str())) {
+                    std::string scanMessage;
+                    session.divineSenseScan(scanMessage);
+                    session.setStatus(scanMessage);
                 }
-                ImGui::SameLine();
-                if (location.kind == "forest" || location.kind == "fields" ||
-                    location.kind == "cliffside" || location.kind == "peak" ||
-                    location.kind == "spirit_spring") {
-                    for (const auto& [label, kindId] : std::vector<std::pair<const char*, const char*>>{
-                             {"Look for bandits (2h)", "bandit"},
-                             {"Look for beasts (2h)", "beast"}}) {
-                        if (ImGui::Button((std::string(label) + "##" + location.id).c_str())) {
-                            core::Command command;
-                            command.type = core::CommandType::LookForTarget;
-                            command.targetId = kindId;
-                            const auto result = session.execute(command);
-                            session.setStatus(result.message);
-                        }
-                        ImGui::SameLine();
-                    }
-                    for (const auto& animal : session.data().animals()) {
-                        if (animal.profileId.empty()) continue;
-                        if (std::find(animal.habitats.begin(), animal.habitats.end(),
-                                location.kind) == animal.habitats.end())
-                            continue;
-                        if (location.ambientQi < animal.minAmbient - 1.0e-9) continue;
-                        if (ImGui::Button(("Look for " + animal.name + " (2h)##" +
-                                location.id + animal.id).c_str())) {
-                            core::Command command;
-                            command.type = core::CommandType::LookForTarget;
-                            command.targetId = animal.id;
-                            const auto result = session.execute(command);
-                            session.setStatus(result.message);
-                        }
-                        ImGui::SameLine();
-                    }
-                }
+                ImGui::EndDisabled();
+                disabledTooltip("Stop the current activity first.");
                 for (const auto& recipe : session.data().cookingRecipes()) {
                     bool hasInputs = true;
                     for (const auto& input : recipe.inputs) {

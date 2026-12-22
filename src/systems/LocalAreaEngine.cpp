@@ -1,5 +1,7 @@
 #include "LocalAreaEngine.h"
 
+#include "systems/WildernessEngine.h"
+
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -99,181 +101,78 @@ LocalArea LocalAreaEngine::generate(const registry::GameDataRegistry& data,
                                     const std::string& layer, std::uint64_t seed,
                                     const std::string& parentCaveBiome,
                                     const std::string& parentPeakBiome) {
-    LocalArea area;
-    area.townId = townId;
-    area.worldX = worldX;
-    area.worldY = worldY;
-    area.biomeId = biomeId;
-    area.layer = layer;
-    area.id = "local:" + townId + ":" + std::to_string(worldX) + ":" +
-        std::to_string(worldY) + ":" + layer;
-    const auto* biome = data.biome(biomeId);
-    const std::string name = biome != nullptr ? biome->name : "Wilderness";
-    area.name = layer == "cave" ? "Cave beneath " + name
-        : layer == "peak" ? "Peak above " + name : name;
-    area.width = layer == "surface" ? 16 : 14;
-    area.height = layer == "surface" ? 11 : 9;
-    area.entrance = {area.width / 2, area.height - 2};
-    area.canDescend = layer == "surface" && biome != nullptr && biome->caveAccess;
-    area.canClimb = layer == "surface" && biome != nullptr && biome->peakAccess;
-    area.caveBiome = parentCaveBiome.empty()
-        ? (biome != nullptr && !biome->caveBiome.empty()
-            ? biome->caveBiome : "crystal_cavern")
-        : parentCaveBiome;
-    area.peakBiome = parentPeakBiome.empty()
-        ? (biome != nullptr && !biome->peakBiome.empty()
-            ? biome->peakBiome : "moonlit_summit")
-        : parentPeakBiome;
-
-    const std::string family = biome != nullptr ? biome->family : "verdant";
-    const double qiMin = biome != nullptr ? biome->qiMinimum : 0.2;
-    const double qiMax = biome != nullptr ? biome->qiMaximum : 0.6;
-    const std::string* element = biome != nullptr
-        ? strongestElement(biome->elements) : nullptr;
-    const double elementWeight = element != nullptr
-        ? biome->elements.at(*element) : 0.0;
-
-    area.cells.assign(static_cast<std::size_t>(area.width) *
-        static_cast<std::size_t>(area.height), LocalCell{});
-    for (int y = 0; y < area.height; ++y) {
-        for (int x = 0; x < area.width; ++x) {
-            const std::uint64_t cellSeed = mix(seed ^
-                (static_cast<std::uint64_t>(x) * 73856093ull) ^
-                (static_cast<std::uint64_t>(y) * 19349663ull));
+    (void)seed; // Unified areas derive terrain from their stable area identity.
+    const auto spec = WildernessEngine::specForLocal(data, townId, worldX,
+        worldY, biomeId, layer, parentCaveBiome, parentPeakBiome);
+    const auto area = WildernessEngine::generate(data, spec);
+    LocalArea local;
+    local.id = area.id;
+    local.townId = townId;
+    local.worldX = worldX;
+    local.worldY = worldY;
+    local.biomeId = biomeId;
+    local.layer = area.layer;
+    local.name = area.name;
+    local.width = area.width;
+    local.height = area.height;
+    local.entrance = area.entrance;
+    local.canDescend = area.canDescend;
+    local.canClimb = area.canClimb;
+    local.caveBiome = area.caveBiome;
+    local.peakBiome = area.peakBiome;
+    local.cells.assign(static_cast<std::size_t>(local.width) *
+        static_cast<std::size_t>(local.height), LocalCell{});
+    for (int y = 0; y < local.height; ++y) {
+        for (int x = 0; x < local.width; ++x) {
+            const auto* source = area.cell(x, y);
+            if (source == nullptr) continue;
             LocalCell cell;
-            const bool border = x == 0 || y == 0 || x == area.width - 1 ||
-                y == area.height - 1;
-            if (border) {
-                cell.kind = family == "cave" ? LocalCellKind::Rock
-                    : family == "peak" ? LocalCellKind::Rock
-                    : LocalCellKind::Tree;
-                cell.walkable = false;
-            } else {
-                cell.kind = familyKind(family, unit(cellSeed));
-                cell.walkable = !blocksMovement(cell.kind);
-                if (family == "cave" && cell.kind == LocalCellKind::CaveFloor)
-                    cell.walkable = true;
-                if ((family == "water" || family == "verdant") &&
-                    cell.kind == LocalCellKind::Mushroom)
-                    cell.walkable = true;
+            cell.walkable = source->walkable;
+            cell.qi = source->qi;
+            cell.element = source->element;
+            cell.elementWeight = source->elementWeight;
+            switch (source->kind) {
+            case WildernessCellKind::Grass: cell.kind = LocalCellKind::Grass; break;
+            case WildernessCellKind::Path: cell.kind = LocalCellKind::Path; break;
+            case WildernessCellKind::Water: cell.kind = LocalCellKind::Water; break;
+            case WildernessCellKind::Tree: cell.kind = LocalCellKind::Tree; break;
+            case WildernessCellKind::Rock: cell.kind = LocalCellKind::Rock; break;
+            case WildernessCellKind::Flower: cell.kind = LocalCellKind::Flower; break;
+            case WildernessCellKind::Field: cell.kind = LocalCellKind::Grass; break;
+            case WildernessCellKind::Garden: cell.kind = LocalCellKind::Grass; break;
+            case WildernessCellKind::Resource: cell.kind = LocalCellKind::Path; break;
+            case WildernessCellKind::Hive: cell.kind = LocalCellKind::Path; break;
+            case WildernessCellKind::Camp: cell.kind = LocalCellKind::Path; break;
+            case WildernessCellKind::Waystation: cell.kind = LocalCellKind::Path; break;
+            case WildernessCellKind::Exit: cell.kind = LocalCellKind::Exit; break;
+            case WildernessCellKind::Lava: cell.kind = LocalCellKind::Lava; break;
+            case WildernessCellKind::CaveFloor: cell.kind = LocalCellKind::CaveFloor; break;
+            case WildernessCellKind::Mushroom: cell.kind = LocalCellKind::Mushroom; break;
+            case WildernessCellKind::Crystal: cell.kind = LocalCellKind::Crystal; break;
+            case WildernessCellKind::Sand: cell.kind = LocalCellKind::Sand; break;
+            case WildernessCellKind::Snow: cell.kind = LocalCellKind::Snow; break;
+            case WildernessCellKind::Ash: cell.kind = LocalCellKind::Ash; break;
+            case WildernessCellKind::Bone: cell.kind = LocalCellKind::Bone; break;
+            case WildernessCellKind::Cloud: cell.kind = LocalCellKind::Cloud; break;
+            case WildernessCellKind::Ruins: cell.kind = LocalCellKind::Ruins; break;
+            case WildernessCellKind::CaveMouth: cell.kind = LocalCellKind::CaveMouth; break;
+            case WildernessCellKind::PeakTrail: cell.kind = LocalCellKind::PeakTrail; break;
             }
-            cell.qi = qiMin + unit(cellSeed ^ 0x1234ull) * (qiMax - qiMin);
-            if (element != nullptr) {
-                cell.element = *element;
-                cell.elementWeight = elementWeight *
-                    (0.75 + unit(cellSeed ^ 0x5678ull) * 0.5);
-            }
-            if (auto* target = area.cell(x, y); target != nullptr) *target = cell;
+            *local.cell(x, y) = cell;
         }
     }
-
-    // Winding path from the entrance toward the far side.
-    int pathX = area.entrance.x;
-    for (int y = area.entrance.y; y >= 2; --y) {
-        if (auto* cell = area.cell(pathX, y); cell != nullptr) {
-            cell->kind = LocalCellKind::Path;
-            cell->walkable = true;
-        }
-        if (y % 3 == 0) {
-            pathX += unit(mix(seed ^ static_cast<std::uint64_t>(y))) < 0.5 ? 1 : -1;
-            pathX = std::clamp(pathX, 2, area.width - 3);
-            if (auto* cell = area.cell(pathX, y); cell != nullptr) {
-                cell->kind = LocalCellKind::Path;
-                cell->walkable = true;
-            }
-        }
+    for (const auto& node : area.resources) {
+        LocalProp prop;
+        prop.nodeId = node.nodeId;
+        prop.itemId = node.itemId;
+        prop.label = node.label;
+        prop.kind = node.kind;
+        prop.x = node.x;
+        prop.y = node.y;
+        prop.hidden = node.hidden;
+        local.props.push_back(std::move(prop));
     }
-    if (auto* entrance = area.cell(area.entrance.x, area.entrance.y);
-        entrance != nullptr) {
-        entrance->kind = LocalCellKind::Exit;
-        entrance->walkable = true;
-    }
-    const int topX = std::clamp(area.entrance.x + 2, 2, area.width - 3);
-    for (int y = area.entrance.y - 1; y >= 2; --y) {
-        if (auto* cell = area.cell(topX, y); cell != nullptr) {
-            cell->kind = LocalCellKind::Path;
-            cell->walkable = true;
-        }
-    }
-    if (area.canDescend) {
-        if (auto* cell = area.cell(topX, 2); cell != nullptr) {
-            cell->kind = LocalCellKind::CaveMouth;
-            cell->walkable = true;
-        }
-    }
-    if (area.canClimb) {
-        const int peakX = std::clamp(topX + (area.canDescend ? 3 : 0),
-            2, area.width - 3);
-        for (int x = std::min(topX, peakX); x <= std::max(topX, peakX); ++x) {
-            if (auto* cell = area.cell(x, 2); cell != nullptr) {
-                cell->kind = LocalCellKind::Path;
-                cell->walkable = true;
-            }
-        }
-        if (auto* cell = area.cell(peakX, 2); cell != nullptr) {
-            cell->kind = LocalCellKind::PeakTrail;
-            cell->walkable = true;
-        }
-    }
-
-    std::vector<GridPoint> freeCells;
-    for (int y = 2; y < area.height - 1; ++y) {
-        for (int x = 1; x < area.width - 1; ++x) {
-            const auto* cell = area.cell(x, y);
-            if (cell == nullptr || !cell->walkable) continue;
-            if (cell->kind == LocalCellKind::Exit ||
-                cell->kind == LocalCellKind::CaveMouth ||
-                cell->kind == LocalCellKind::PeakTrail)
-                continue;
-            freeCells.push_back({x, y});
-        }
-    }
-    std::sort(freeCells.begin(), freeCells.end(),
-        [](const GridPoint& a, const GridPoint& b) {
-            return a.y != b.y ? a.y < b.y : a.x < b.x;
-        });
-    std::vector<char> propTaken(freeCells.size(), 0);
-    std::size_t freeIndex = 0;
-    if (biome != nullptr) {
-        int propOrdinal = 0;
-        for (const auto& itemId : biome->resources) {
-            if (freeCells.empty()) break;
-            std::size_t index = (mix(seed ^
-                static_cast<std::uint64_t>(std::hash<std::string>{}(itemId)) ^
-                static_cast<std::uint64_t>(propOrdinal) * 0x9E3779B9ull)) %
-                freeCells.size();
-            for (std::size_t probe = 0; probe < freeCells.size(); ++probe) {
-                if (!propTaken[index]) break;
-                index = (index + 1) % freeCells.size();
-            }
-            if (propTaken[index]) break;
-            propTaken[index] = 1;
-            ++propOrdinal;
-            const GridPoint point = freeCells[index];
-            LocalProp prop;
-            prop.itemId = itemId;
-            prop.label = itemId;
-            prop.x = point.x;
-            prop.y = point.y;
-            if (itemId.find("ore") != std::string::npos ||
-                itemId.find("crystal") != std::string::npos ||
-                itemId == "magicite_core" || itemId == "starforged_ore" ||
-                itemId == "slag")
-                prop.kind = "mine";
-            else if (itemId.find("fish") != std::string::npos ||
-                     itemId == "freshwater_pearl")
-                prop.kind = "fish";
-            else if (itemId == "honey")
-                prop.kind = "hive";
-            area.props.push_back(std::move(prop));
-            if (auto* cell = area.cell(point.x, point.y); cell != nullptr) {
-                cell->qi *= 1.25;
-                cell->kind = LocalCellKind::Path;
-                cell->walkable = true;
-            }
-        }
-    }
-    return area;
+    return local;
 }
 
 bool LocalAreaEngine::path(const LocalArea& area, GridPoint from, GridPoint to,

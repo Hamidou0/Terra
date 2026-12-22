@@ -215,7 +215,9 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
             core::Command command;
             command.type = core::CommandType::AttackNpc;
             command.targetId = npcId;
-            session.setStatus(session.execute(command).message);
+            const auto attackResult = session.execute(command);
+            session.setStatus(attackResult.message);
+            if (attackResult.success) npcDetailOpen_ = false;
             confirmAttack_ = false;
         }
         ImGui::SameLine();

@@ -364,6 +364,45 @@ struct PlayerJobState {
     int standing{50};
 };
 
+// Compact persisted wilderness director record per visited area. Terrain and
+// transient actors are never stored here; only aggregate pressures, cleared
+// lairs and sparse harvested-node timestamps persist.
+struct WildernessDirectorState {
+    long long lastSimulatedDay{-1};
+    double banditPressure{1.0};
+    double beastPressure{1.0};
+    double travellerTraffic{1.0};
+    double resourcePressure{1.0};
+    std::vector<std::string> clearedLairIds;
+    // Stable terrain-derived resource node id -> world day last harvested.
+    std::unordered_map<std::string, long long> harvestedResourceNodes;
+};
+
+// One batch of items left in a lit fire. The player chooses duration at
+// placement; the batch resolves automatically when due (or early on demand).
+struct FireBatchState {
+    std::string id;
+    std::string itemId;
+    int quantity{1};
+    double placedAtMinutes{0.0};
+    double durationMinutes{0.0};
+    bool resolved{false};
+    std::string resultItemId;
+    int resultQuantity{0};
+};
+
+// A persistent lit fire in the world: a player campfire keyed by wilderness
+// area/cell, or a fixed town hearth keyed by town+building.
+struct FireState {
+    std::string id;
+    std::string areaKey;
+    std::string kind{"camp"}; // camp, hearth
+    int x{0};
+    int y{0};
+    bool lit{true};
+    std::vector<FireBatchState> batches;
+};
+
 struct GameState {
     bool hasCharacter{false};
     // Master Mode games keep their origination flag so sandbox controls remain
@@ -466,6 +505,11 @@ struct GameState {
     // Wild beast kill tombstones: placeId -> actor id -> day killed.
     std::unordered_map<std::string, std::unordered_map<std::string, long long>>
         wildBeastKills;
+    // areaId -> compact wilderness director state. Runtime hidden-node reveal
+    // sets are deliberately NOT persisted.
+    std::unordered_map<std::string, WildernessDirectorState> wildernessDirectors;
+    // Persistent lit fires (campfires, hearths) with active/ready batches.
+    std::vector<FireState> fires;
     // Per-town economic reserve that pays wages and receives living costs.
     std::unordered_map<std::string, long long> townTreasury;
     // Soft-consequence jail: world day the sentence ends (0 = free).

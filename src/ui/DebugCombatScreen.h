@@ -46,6 +46,8 @@ private:
         std::string text;
         bool failure{false};
         bool header{false};
+        bool verboseTitle{false};
+        bool verboseBody{false};
     };
 
     void ensureInitialized(app::GameSession& session);
@@ -78,7 +80,9 @@ private:
     void awardCombatXp(app::GameSession& session, const core::Combatant& user,
                        const ActionOption* action, bool connected);
     void finishExchange(app::GameSession& session);
-    void logExchange();
+    void logExchange(app::GameSession& session);
+    void logVerboseBlock(const std::string& detail);
+    void logExchangeState(app::GameSession& session);
     void log(const std::string& line, bool failure = false, bool header = false);
     void scrollToBottom();
     static std::string attackOutcome(const core::CombatResult& result);
@@ -124,6 +128,7 @@ private:
     bool showRawDamage_{false};
     bool scrollLog_{false};
     std::vector<LogLine> logLines_;
+    std::vector<std::string> pendingVerbose_;
     char nameA_[64]{"Fighter A"};
     char nameB_[64]{"Fighter B"};
     char targetA_[32]{"torso"};

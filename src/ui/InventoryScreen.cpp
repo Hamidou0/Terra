@@ -9,6 +9,7 @@
 #include "theme/Fonts.h"
 #include "theme/Tokens.h"
 #include "visuals/BiomeLook.h"
+#include "systems/FireSystem.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -378,6 +379,28 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                 if (ImGui::BeginTabItem("Item")) {
                     if (!selectedItem->description.empty())
                         ImGui::TextWrapped("%s", selectedItem->description.c_str());
+                    if (selectedItem->hungerReduction > 0.0)
+                        ImGui::TextDisabled("Food: hunger -%.0f", selectedItem->hungerReduction);
+                    if (selectedItem->qiRecoveryPercent > 0.0)
+                        ImGui::TextDisabled("Qi recovery: %.1f%% of maximum Qi",
+                            selectedItem->qiRecoveryPercent);
+                    if (!selectedItem->foodXp.empty()) {
+                        std::string xpText;
+                        for (const auto& [attributeId, amount] : selectedItem->foodXp) {
+                            if (!xpText.empty()) xpText += ", ";
+                            xpText += attributeId + " " + std::to_string(amount);
+                        }
+                        ImGui::TextDisabled("Nourishment XP: %s", xpText.c_str());
+                    }
+                    if (!selectedItem->fireResultItemId.empty()) {
+                        const auto fireResult = catalog.find(selectedItem->fireResultItemId);
+                        ImGui::TextDisabled("Fire: %d-%d min -> %s | overburn -> %s",
+                            selectedItem->fireLowerMinutes, selectedItem->fireUpperMinutes,
+                            fireResult == catalog.end()
+                                ? selectedItem->fireResultItemId.c_str()
+                                : fireResult->second.name.c_str(),
+                            terra::systems::FireSystem::scrapItemId(*selectedItem).c_str());
+                    }
                     if (!selectedItem->attributeRequirements.empty()) {
                         for (const auto& [attributeId, value] : selectedItem->attributeRequirements)
                             ImGui::TextDisabled("%s requires %.1f", attributeId.c_str(), value);
@@ -426,6 +449,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                         ImGui::TextDisabled("Equipped in %s", equippedSlot.c_str());
 
                     ImGui::Separator();
+                    if (selectedItem->hungerReduction > 0.0) {
+                        if (actionButton("Eat", ActionVariant::Primary))
+                            toRemove = "eat:" + selected->itemId;
+                        ImGui::SameLine();
+                    }
                     if (!selectedItem->grantedSkillId.empty()) {
                         if (actionButton("Study manual", ActionVariant::Primary))
                             toRemove = "study:" + selected->itemId;
@@ -788,6 +816,12 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
             core::Command command;
             command.type = core::CommandType::StudyManual;
             command.targetId = toRemove.substr(12);
+            const auto result = session.execute(command);
+            message = result.message;
+        } else if (toRemove.rfind("eat:", 0) == 0) {
+            core::Command command;
+            command.type = core::CommandType::Eat;
+            command.targetId = toRemove.substr(4);
             const auto result = session.execute(command);
             message = result.message;
         } else if (toRemove.rfind("method:", 0) == 0) {

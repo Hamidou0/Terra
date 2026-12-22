@@ -17,6 +17,8 @@
 #include "systems/DerivedStatsEngine.h"
 #include "systems/EquipmentEngine.h"
 #include "systems/FarmSystem.h"
+#include "systems/FireSystem.h"
+#include "systems/WildernessMotion.h"
 #include "systems/InjuryEngine.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
@@ -38,11 +40,14 @@
 #include "systems/WildsMapEngine.h"
 #include "systems/WorldRegionEngine.h"
 #include "systems/LocalAreaEngine.h"
+#include "systems/WildernessEngine.h"
+#include "systems/WildernessDirector.h"
 #include "ui/TownProjection.h"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -87,12 +92,12 @@ struct Fixture {
             std::cerr << "Item load failed: " << error << '\n';
             return false;
         }
-        if (!data.validateItemReferences(items, error)) {
-            std::cerr << "Item references failed: " << error << '\n';
-            return false;
-        }
         if (!balance.load(std::string(TERRA_DATA_DIR) + "/balance.json", error)) {
             std::cerr << "Balance load failed: " << error << '\n';
+            return false;
+        }
+        if (!data.validateItemReferences(items, error, &balance)) {
+            std::cerr << "Item references failed: " << error << '\n';
             return false;
         }
         return true;
@@ -272,6 +277,72 @@ int main() {
         if (found == fixture.items.items().end()) return false;
         return character.inventory.add(found->second, quantity);
     };
+    const auto placeTownPlayerAdjacentTo =
+        [](terra::app::GameSession& session, const std::string& actorId) {
+            terra::systems::GridPoint target;
+            if (!session.actorAttackCell(actorId, target)) return false;
+            const auto* town = session.towns().town(session.state().currentTownId);
+            if (town == nullptr) return false;
+            auto& space = terra::systems::TownMapEngine::space(
+                session.state(), town->id);
+            static constexpr int dx[4] = {1, -1, 0, 0};
+            static constexpr int dy[4] = {0, 0, 1, -1};
+            for (int dir = 0; dir < 4; ++dir) {
+                const int x = target.x + dx[dir];
+                const int y = target.y + dy[dir];
+                if (!terra::systems::TownMapEngine::walkable(*town, x, y)) continue;
+                space.playerGridX = x;
+                space.playerGridY = y;
+                return true;
+            }
+            return false;
+        };
+    const auto placeWildernessPlayerAdjacentTo =
+        [](terra::app::GameSession& session, const std::string& actorId) {
+            terra::systems::GridPoint target;
+            if (!session.actorAttackCell(actorId, target)) return false;
+            const auto& area = session.currentWildernessArea();
+            static constexpr int dx[4] = {1, -1, 0, 0};
+            static constexpr int dy[4] = {0, 0, 1, -1};
+            for (int dir = 0; dir < 4; ++dir) {
+                const int x = target.x + dx[dir];
+                const int y = target.y + dy[dir];
+                if (!area.walkable(x, y) || !area.reachable(x, y)) continue;
+                if (session.state().inLocalArea) {
+                    session.state().localPlayerX = x;
+                    session.state().localPlayerY = y;
+                } else {
+                    session.state().wildsPlayerX = x;
+                    session.state().wildsPlayerY = y;
+                    session.state().wildsPlayerLocationId =
+                        session.state().currentLocationId;
+                }
+                return true;
+            }
+            return false;
+        };
+    const auto placeLocalPlayerAdjacentToCell =
+        [](terra::app::GameSession& session, int targetX, int targetY) {
+            const auto& area = session.currentWildernessArea();
+            static constexpr int dx[4] = {1, -1, 0, 0};
+            static constexpr int dy[4] = {0, 0, 1, -1};
+            for (int dir = 0; dir < 4; ++dir) {
+                const int x = targetX + dx[dir];
+                const int y = targetY + dy[dir];
+                if (!area.walkable(x, y) || !area.reachable(x, y)) continue;
+                if (session.state().inLocalArea) {
+                    session.state().localPlayerX = x;
+                    session.state().localPlayerY = y;
+                } else {
+                    session.state().wildsPlayerX = x;
+                    session.state().wildsPlayerY = y;
+                    session.state().wildsPlayerLocationId =
+                        session.state().currentLocationId;
+                }
+                return true;
+            }
+            return false;
+        };
     // Drives an active wilderness transit to arrival (handling camps/sleep
     // and re-departing after waystation stop interrupts).
     const auto finishTransit = [](terra::app::GameSession& session) {
@@ -1009,6 +1080,17 @@ int main() {
         majorCharacter.cultivation.methods.push_back(majorMethod);
         check(majorCharacter.attributes.contains("constitution"), "constitution attribute exists");
         majorCharacter.attributes["constitution"].value = 10.0;
+        double majorConstitutionMean = 0.0;
+        int majorConstitutionParts = 0;
+        for (const auto& [nodeId, node] : majorCharacter.anatomy.nodes) {
+            (void)nodeId;
+            if (node.soulNode || node.secondary) continue;
+            majorConstitutionMean += node.maximumIntegrity;
+            ++majorConstitutionParts;
+        }
+        majorConstitutionMean = majorConstitutionParts > 0
+            ? (majorConstitutionMean / static_cast<double>(majorConstitutionParts)) / 5.0
+            : 10.0;
         majorCharacter.cultivationMethodAttributeValues["major_method"]["constitution"] = 4.0;
         const terra::registry::RealmStageDefinition* destinationStage = nullptr;
         for (const auto& realm : data.realms())
@@ -1024,7 +1106,8 @@ int main() {
             "major entry uses the effective realm threshold without multiplying stored max Qi");
         checkNear(majorCharacter.cultivation.lastBreakthroughQiCost, 6000.0, 1.0e-9,
             "major entry cost uses the 100x tier and stage floor");
-        checkNear(majorCharacter.attributes["constitution"].value, 100.25, 1.0e-9,
+        checkNear(majorCharacter.attributes["constitution"].value,
+            majorConstitutionMean * 10.0 + 0.25 * (majorConstitutionMean / 10.0), 1.0e-9,
             "major entry multiplies base attributes before adding gain");
         checkNear(majorCharacter.cultivationMethodAttributeValues["major_method"]["constitution"],
             40.0, 1.0e-9, "major entry multiplies method-tied attributes (gain goes to parts)");
@@ -1050,10 +1133,22 @@ int main() {
         minorCharacter.cultivation.methods.push_back(minorMethod);
         check(minorCharacter.attributes.contains("constitution"), "constitution attribute exists");
         minorCharacter.attributes["constitution"].value = 10.0;
+        double minorConstitutionMean = 0.0;
+        int minorConstitutionParts = 0;
+        for (const auto& [nodeId, node] : minorCharacter.anatomy.nodes) {
+            (void)nodeId;
+            if (node.soulNode || node.secondary) continue;
+            minorConstitutionMean += node.maximumIntegrity;
+            ++minorConstitutionParts;
+        }
+        minorConstitutionMean = minorConstitutionParts > 0
+            ? (minorConstitutionMean / static_cast<double>(minorConstitutionParts)) / 5.0
+            : 10.0;
         minorCharacter.cultivationMethodAttributeValues["minor_method"]["constitution"] = 4.0;
         const auto minorAttempt = cultivation.attemptBreakthrough(minorCharacter, minorCharacter.cultivation);
         check(minorAttempt.success, "guaranteed minor breakthrough succeeds");
-        checkNear(minorCharacter.attributes["constitution"].value, 10.025, 1.0e-9,
+        checkNear(minorCharacter.attributes["constitution"].value,
+            minorConstitutionMean + 0.025 * (minorConstitutionMean / 10.0), 1.0e-9,
             "minor stage does not multiply base attributes");
         checkNear(minorCharacter.cultivationMethodAttributeValues["minor_method"]["constitution"],
             4.0, 1.0e-9, "minor stage does not multiply method-tied attributes");
@@ -1230,7 +1325,7 @@ int main() {
         int giftedCount = 0;
         for (const auto& [nodeId, node] : gifted.anatomy.nodes) {
             (void)nodeId;
-            if (!node.soulNode) {
+            if (!node.soulNode && !node.secondary) {
                 giftedMean += node.strengthOutput;
                 ++giftedCount;
             }
@@ -4469,23 +4564,36 @@ int main() {
                 data.backgrounds().front().id, 9991));
             check(addItemToCharacter(cookSession.character(), "venison", 2),
                 "cook test venison packed");
-            terra::core::Command cookVenison;
-            cookVenison.type = terra::core::CommandType::CookRecipe;
-            cookVenison.targetId = "cook_venison";
-            check(!cookSession.execute(cookVenison).success,
-                "cooking needs a campfire (with tinderbox) or kitchen");
+            check(addItemToCharacter(cookSession.character(), "salt", 1),
+                "cook test salt packed");
+            terra::core::Command cookSaltedTest;
+            cookSaltedTest.type = terra::core::CommandType::CookRecipe;
+            cookSaltedTest.targetId = "cook_salted_venison";
+            check(!cookSession.execute(cookSaltedTest).success,
+                "cooking needs a lit campfire or kitchen");
             check(addItemToCharacter(cookSession.character(), "tinderbox", 1),
                 "tinderbox packed");
             cookSession.state().currentLocationId = "green_river_forest";
+            check(!cookSession.execute(cookSaltedTest).success,
+                "a tinderbox alone does not provide a lit cooking fire");
+            std::string cookCampMessage;
+            check(cookSession.makeCamp(cookCampMessage),
+                "tinderbox lights a campfire in the wilds");
+            cookSession.character().cookingExperience = 60.0;
+            const auto* saltedTestRecipe = data.cookingRecipe("cook_salted_venison");
+            check(saltedTestRecipe != nullptr, "composite campfire recipe exists");
             const double hoursBeforeCook = cookSession.state().hoursIntoDay;
-            check(cookSession.execute(cookVenison).success, "campfire cooking succeeds");
-            checkNear(cookSession.state().hoursIntoDay - hoursBeforeCook,
-                (20.0 / 60.0) / cookSession.physicalLaborSpeed(),
-                1.0e-9, "cooking scales its recipe minutes by physical labor speed");
-            check(cookSession.character().inventory.stackFor("cooked_venison") != nullptr &&
+            check(cookSession.execute(cookSaltedTest).success, "campfire cooking succeeds");
+            check(saltedTestRecipe != nullptr, "composite campfire recipe resolved");
+            if (saltedTestRecipe != nullptr)
+                checkNear(cookSession.state().hoursIntoDay - hoursBeforeCook,
+                    (static_cast<double>(saltedTestRecipe->minutes) / 60.0) /
+                        cookSession.physicalLaborSpeed(),
+                    1.0e-9, "cooking scales its recipe minutes by physical labor speed");
+            check(cookSession.character().inventory.stackFor("salted_venison") != nullptr &&
                     cookSession.character().inventory.stackFor("venison") != nullptr,
                 "cooked dish produced, one venison consumed");
-            check(cookSession.character().cookingExperience > 0.0,
+            check(cookSession.character().cookingExperience > 60.0,
                 "cooking grants experience");
 
             // Kitchen-gated spirit hotpot: level gate, then buff lifecycle.
@@ -4840,6 +4948,11 @@ int main() {
             ecoSession.state().currentLocationId = "green_river_forest";
             check(addItemToCharacter(ecoSession.character(), "tinderbox", 1),
                 "ecology tinderbox packed");
+            {
+                std::string ecoCampMessage;
+                check(ecoSession.makeCamp(ecoCampMessage),
+                    "ecology campfire is lit for composite cooking");
+            }
             check(addItemToCharacter(ecoSession.character(), "egg", 3),
                 "eggs packed");
             check(addItemToCharacter(ecoSession.character(), "goat_milk", 2),
@@ -4883,16 +4996,24 @@ int main() {
                 data.backgrounds().front().id, 10041));
             check(addItemToCharacter(gearSession.character(), "venison", 1),
                 "gear test venison packed");
+            check(addItemToCharacter(gearSession.character(), "salt", 1),
+                "gear test salt packed");
             gearSession.state().currentLocationId = "green_river_forest";
-            terra::core::Command cookVenison;
-            cookVenison.type = terra::core::CommandType::CookRecipe;
-            cookVenison.targetId = "cook_venison";
-            check(!gearSession.execute(cookVenison).success,
-                "campfire cooking needs a tinderbox");
+            terra::core::Command cookGear;
+            cookGear.type = terra::core::CommandType::CookRecipe;
+            cookGear.targetId = "cook_salted_venison";
+            check(!gearSession.execute(cookGear).success,
+                "campfire cooking needs a lit fire");
+            std::string gearCampMessage;
+            check(!gearSession.makeCamp(gearCampMessage),
+                "making camp needs a tinderbox");
             check(addItemToCharacter(gearSession.character(), "tinderbox", 1),
                 "tinderbox packed");
-            check(gearSession.execute(cookVenison).success,
-                "tinderbox enables campfire cooking");
+            check(gearSession.makeCamp(gearCampMessage),
+                "tinderbox enables making camp");
+            gearSession.character().cookingExperience = 60.0;
+            check(gearSession.execute(cookGear).success,
+                "lit campfire enables cooking");
             // Field repair outdoors only, consumes a whetstone.
             check(addItemToCharacter(gearSession.character(), "iron_sword", 1),
                 "repair test sword packed");
@@ -5086,6 +5207,11 @@ int main() {
             preserveSession.character().cookingExperience = 120.0;
             check(addItemToCharacter(preserveSession.character(), "tinderbox", 1),
                 "preserve test tinderbox packed");
+            {
+                std::string preserveCampMessage;
+                check(preserveSession.makeCamp(preserveCampMessage),
+                    "preserve test campfire lit");
+            }
             check(addItemToCharacter(preserveSession.character(), "venison", 1),
                 "venison packed");
             check(addItemToCharacter(preserveSession.character(), "salt", 1),
@@ -5637,6 +5763,8 @@ int main() {
                 npc.character.goldCoins = 77;
                 addItemToCharacter(npc.character, "healing_pill", 3);
             }
+            check(placeTownPlayerAdjacentTo(npcInteraction, merchantId),
+                "named attack test stands within one square");
             terra::core::Command attackNamed;
             attackNamed.type = terra::core::CommandType::AttackNpc;
             attackNamed.targetId = merchantId;
@@ -5683,6 +5811,8 @@ int main() {
             backgroundNpc.occupation = "Fisher";
             npcInteraction.state().world.npcs.push_back(backgroundNpc);
             npcInteraction.state().pendingLoot = {};
+            check(placeTownPlayerAdjacentTo(npcInteraction, "born_test_bg"),
+                "background attack test stands within one square");
             terra::core::Command attackBackground;
             attackBackground.type = terra::core::CommandType::AttackNpc;
             attackBackground.targetId = "born_test_bg";
@@ -5962,7 +6092,7 @@ int main() {
             check(poisedHit.physicalDamage < freshHit.physicalDamage,
                 "poise blunts the next landed hit");
             combatJ.resolveAttack(atk, def, terra::core::CombatAction::Endure, 100.0, 0.0, 1.0, "");
-            check(def.momentumFlipStreak >= 1 && def.consecutiveDefenses == 0,
+            check(atk.momentumFlipStreak >= 1 && def.consecutiveDefenses == 0,
                 "a landed hit flips momentum and breaks poise");
             // Predictive-lite AI: Genius reads an offensive last technique.
             terra::core::CombatSkill fastOffense;
@@ -6535,7 +6665,8 @@ int main() {
                 terra::core::Command murder;
                 murder.type = terra::core::CommandType::AttackNpc;
                 murder.targetId = couple[0];
-                check(grudgeSession.execute(murder).success, "spouse slain");
+                check(placeTownPlayerAdjacentTo(grudgeSession, couple[0]) &&
+                      grudgeSession.execute(murder).success, "spouse slain");
             }
             check(couple.size() == 2 &&
                     grudgeSession.state().npcFavor[couple[1]] <= -20,
@@ -8032,9 +8163,10 @@ int main() {
     check(!blocked.succeeded, "fully mitigated attack reports no success");
     check(blocked.attackConnected, "offensive technique still counts as a hit at zero damage");
     check(!blocked.defenseApplied, "natural defense is not a defensive technique use");
-    checkNear(attacker.momentum, 0.0, 1e-9, "mitigated attack does not drain attacker momentum");
-    checkNear(defender.momentum, fixture.balance.combat.momentumDefenseGain, 1e-9,
-        "successful natural defense gains defender momentum");
+    checkNear(attacker.momentum, fixture.balance.combat.momentumAttackerGain, 1e-9,
+        "mitigated attack builds attacker momentum");
+    checkNear(defender.momentum, 0.0, 1e-9,
+        "fully defended blow grants the defender no momentum");
 
     // Technique-versus-technique exchanges flag both participants exactly once.
     {
@@ -12197,6 +12329,8 @@ int main() {
         check(!roster.empty(), "background roster is alive in a new game");
         if (!roster.empty()) {
             const std::string& bgId = roster.front().id;
+            check(placeTownPlayerAdjacentTo(actorSession, bgId),
+                "background actor attack test stands within one square");
             terra::core::Command attackBg;
             attackBg.type = terra::core::CommandType::AttackNpc;
             attackBg.targetId = bgId;
@@ -12218,6 +12352,8 @@ int main() {
             if (beast.sprite.empty()) spritesOk = false;
         check(spritesOk, "spawned beasts carry sprite names");
         if (!beasts.empty()) {
+            check(placeWildernessPlayerAdjacentTo(actorSession, beasts.front().actorId),
+                "beast attack test stands within one square");
             terra::core::Command attackBeast;
             attackBeast.type = terra::core::CommandType::AttackNpc;
             attackBeast.targetId = beasts.front().actorId;
@@ -12511,8 +12647,8 @@ int main() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 48,
-            "save schema is v48");
+        check(terra::systems::SaveManager::SchemaVersion == 50,
+            "save schema is v50");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&
@@ -12911,6 +13047,2798 @@ int main() {
             terra::core::CombatAction::Attack, 12.0, 0.0, 1.0, "");
         check(!hit.anatomyNode.empty(), "combat result exposes the anatomy node");
         check(hit.targetMultiplier > 0.0, "combat result exposes the target multiplier");
+    }
+
+
+    // --- Unified wilderness, anatomy senses, Soul Sea and Parry/Evade ---
+    {
+        // Data-driven anatomy: Head 40, Eyes/Ears 5 with slower growth and
+        // secondary protection under Head.
+        auto anatomyChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77001);
+        check(anatomyChar.anatomy.nodes.contains("head") &&
+              anatomyChar.anatomy.nodes.contains("eyes") &&
+              anatomyChar.anatomy.nodes.contains("ears"),
+            "generated characters have Head, Eyes, and Ears");
+        const auto& headNode = anatomyChar.anatomy.nodes.at("head");
+        const auto& eyesNode = anatomyChar.anatomy.nodes.at("eyes");
+        const auto& earsNode = anatomyChar.anatomy.nodes.at("ears");
+        checkNear(headNode.maximumIntegrity, 40.0, 1.0e-9,
+            "Head/skull base health is 40");
+        checkNear(eyesNode.maximumIntegrity, 5.0, 1.0e-9,
+            "Eyes base health is 5");
+        checkNear(earsNode.maximumIntegrity, 5.0, 1.0e-9,
+            "Ears base health is 5");
+        check(eyesNode.secondary && earsNode.secondary && !headNode.secondary,
+            "Eyes/Ears are secondary parts and Head is primary");
+        check(eyesNode.healthGrowthRate > 0.0 &&
+              eyesNode.healthGrowthRate < headNode.healthGrowthRate,
+            "sensory parts grow slower than normal parts");
+        check(data.anatomyNode("eyes") != nullptr &&
+              data.anatomyNode("eyes")->protectedBy == "head" &&
+              data.anatomyNode("heart")->protectedBy == "torso" &&
+              !data.anatomyNode("torso")->dismemberable &&
+              data.anatomyNode("left_arm")->dismemberable,
+            "generic protectedBy and limb-only dismemberable metadata parse");
+
+        // Secondary parts receive reduced health training and stay out of
+        // physical HP/presentation dilution.
+        auto sensoryTrain = anatomyChar;
+        sensoryTrain.cultivation.methods.clear();
+        const double torsoMaxBefore = sensoryTrain.anatomy.nodes.at("torso").maximumIntegrity;
+        const double eyesMaxBefore = sensoryTrain.anatomy.nodes.at("eyes").maximumIntegrity;
+        terra::systems::awardPhysicalXp(sensoryTrain, "constitution", 10.0, {}, data);
+        check(sensoryTrain.anatomy.nodes.at("eyes").maximumIntegrity > eyesMaxBefore &&
+              sensoryTrain.anatomy.nodes.at("torso").maximumIntegrity > torsoMaxBefore,
+            "Constitution training reaches both primary parts and eyes");
+        const double primaryHealthGrowth =
+            sensoryTrain.anatomy.nodes.at("torso").maximumIntegrity - torsoMaxBefore;
+        const double sensoryHealthGrowth =
+            sensoryTrain.anatomy.nodes.at("eyes").maximumIntegrity - eyesMaxBefore;
+        check(sensoryHealthGrowth > 0.0 && sensoryHealthGrowth < primaryHealthGrowth,
+            "Eyes gain less health training than primary parts");
+
+        // Perception effective values and sensory gating.
+        auto senseChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77002);
+        senseChar.cultivation.methods.clear();
+        const double visualBase = terra::systems::effectiveVisualPerception(senseChar);
+        const double auditoryBase = terra::systems::effectiveAuditoryPerception(senseChar);
+        check(visualBase > 0.0 && auditoryBase > 0.0,
+            "effective visual/auditory perception starts positive");
+        senseChar.anatomy.nodes["eyes"].integrity = 0.0;
+        senseChar.anatomy.nodes["eyes"].destroyed = true;
+        checkNear(terra::systems::effectiveVisualPerception(senseChar), 0.0, 1.0e-9,
+            "destroyed eyes zero visual perception");
+        checkNear(terra::systems::effectiveAuditoryPerception(senseChar),
+            auditoryBase, 1.0e-9, "destroyed eyes leave auditory perception intact");
+        senseChar.anatomy.nodes["eyes"].integrity = 5.0;
+        senseChar.anatomy.nodes["eyes"].destroyed = false;
+        senseChar.anatomy.nodes["ears"].integrity = 0.0;
+        senseChar.anatomy.nodes["ears"].destroyed = true;
+        checkNear(terra::systems::effectiveAuditoryPerception(senseChar), 0.0, 1.0e-9,
+            "destroyed ears zero auditory perception");
+        check(terra::systems::effectiveVisualPerception(senseChar) > 0.0,
+            "destroyed ears leave visual perception intact");
+
+        // Internal channel training + shared methodMultipliers soulParts path.
+        auto channelChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77003);
+        channelChar.cultivation.methods.clear();
+        terra::core::CultivationMethodState soulMethod;
+        soulMethod.id = "azure_breath";
+        soulMethod.activelyCultivated = true;
+        channelChar.cultivation.methods.push_back(soulMethod);
+        const double visualBefore = channelChar.anatomy.nodes["head"].visualOutput;
+        const double visualGain = terra::systems::awardAnatomyChannelXp(
+            channelChar, "visual_perception", 1.0, data);
+        checkNear(visualGain, 1.0, 1.0e-9,
+            "method soulParts do not change Head visual gain");
+        checkNear(channelChar.anatomy.nodes["head"].visualOutput,
+            visualBefore + visualGain, 1.0e-9,
+            "visual XP trains Head visualOutput");
+        const double soulBefore = channelChar.anatomy.nodes["soul_sea"].soulOutput;
+        const double soulGain = terra::systems::awardAnatomyChannelXp(
+            channelChar, "soul_sea", 1.0, data);
+        checkNear(soulGain, 1.1, 1.0e-9,
+            "active method soulParts multiplier scales Soul Sea gain");
+        checkNear(channelChar.anatomy.nodes["soul_sea"].soulOutput,
+            soulBefore + 1.1, 1.0e-9,
+            "Soul Sea XP raises soulOutput");
+        channelChar.cultivation.methods.clear();
+        terra::core::CultivationMethodState physicalMethod;
+        physicalMethod.id = "stone_body";
+        physicalMethod.activelyCultivated = true;
+        channelChar.cultivation.methods.push_back(physicalMethod);
+        checkNear(terra::systems::awardAnatomyChannelXp(
+            channelChar, "soul_sea", 1.0, data), 1.0, 1.0e-9,
+            "method without soulParts leaves Soul Sea gain unchanged");
+
+        // Soul Sea weighted output baseline and exclusion from physical XP.
+        auto baselineSoulChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77003);
+        baselineSoulChar.cultivation.methods.clear();
+        const auto soulWeighted = terra::systems::weightedOutput(baselineSoulChar, {}, {},
+            &data.technique("soul_ward")->soulWeights);
+        checkNear(soulWeighted.soul, 5.0, 1.0e-9,
+            "Soul Sea baseline weighted output is 5");
+
+        // Major breakthrough scales visual/auditory head outputs and Soul Sea
+        // output once.
+        auto breakChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77004);
+        breakChar.cultivation.realmId = "spatial_tempering";
+        breakChar.cultivation.realmStage = 3;
+        breakChar.cultivation.currentQi = 6000.0;
+        breakChar.cultivation.maximumQi = 6000.0;
+        breakChar.cultivation.lastBreakthroughQiCost = 1.0;
+        breakChar.cultivation.pendingBreakthroughReduction = 1000.0;
+        breakChar.lawComprehension["space"] = 100.0;
+        breakChar.lawComprehension["time"] = 100.0;
+        breakChar.cultivation.methods.clear();
+        terra::core::CultivationMethodState breakMethod;
+        breakMethod.id = "major_method";
+        breakMethod.activelyCultivated = true;
+        breakMethod.talentMultiplier = 1.0;
+        breakChar.cultivation.methods.push_back(breakMethod);
+        breakChar.anatomy.nodes["head"].visualOutput = 5.0;
+        breakChar.anatomy.nodes["head"].auditoryOutput = 5.0;
+        breakChar.anatomy.nodes["soul_sea"].soulOutput = 5.0;
+        terra::systems::CultivationEngine breakCultivation(data, fixture.balance);
+        const auto breakAttempt = breakCultivation.attemptBreakthrough(
+            breakChar, breakChar.cultivation);
+        check(breakAttempt.success, "major breakthrough for sensory/soul scaling succeeds");
+        checkNear(breakChar.anatomy.nodes["head"].visualOutput, 50.0, 1.0e-9,
+            "major breakthrough scales Head visual output once");
+        checkNear(breakChar.anatomy.nodes["head"].auditoryOutput, 50.0, 1.0e-9,
+            "major breakthrough scales Head auditory output once");
+        checkNear(breakChar.anatomy.nodes["soul_sea"].soulOutput, 50.0, 1.0e-9,
+            "major breakthrough scales Soul Sea output once");
+
+        // Combat region aimability, spillover and destroyed/dismembered split.
+        terra::systems::CombatEngine combat(fixture.balance);
+        const auto makeTestDefender = [&combat]() {
+            (void)combat;
+            terra::core::Combatant d;
+            d.name = "Test Dummy";
+            d.alive = true;
+            d.physicalHp = d.maximumPhysicalHp = 100.0;
+            d.soulHp = d.maximumSoulHp = 100.0;
+            d.bodyDefense = 0.0;
+            d.soulDefense = 0.0;
+            d.anatomyHealth = {{"torso", 100.0}, {"head", 40.0},
+                {"heart", 100.0}, {"lungs", 100.0}, {"eyes", 100.0}, {"ears", 100.0},
+                {"left_arm", 100.0}, {"right_arm", 100.0}, {"left_leg", 100.0},
+                {"right_leg", 100.0}};
+            d.anatomyMaximumHealth = d.anatomyHealth;
+            d.anatomySoulNodes.clear();
+            for (const auto& [id, value] : d.anatomyHealth) {
+                (void)value;
+                d.anatomySoulNodes[id] = false;
+            }
+            d.anatomyRegion = {{"torso", true}, {"head", true}};
+            d.anatomyProtectedBy = {{"heart", "torso"}, {"lungs", "torso"},
+                {"eyes", "head"}, {"ears", "head"}};
+            d.anatomyDismemberable = {{"left_arm", true}, {"right_arm", true},
+                {"left_leg", true}, {"right_leg", true}};
+            for (const auto& [id, value] : d.anatomyProtectedBy) {
+                (void)value;
+                d.anatomyDismembered[id] = false;
+                d.anatomyDestroyed[id] = false;
+            }
+            d.anatomyDismembered["torso"] = false;
+            d.anatomyDestroyed["torso"] = false;
+            d.anatomyNames = {{"torso", "Torso"}, {"head", "Head"},
+                {"heart", "Heart"}, {"lungs", "Lungs"}, {"eyes", "Eyes"},
+                {"ears", "Ears"}, {"left_arm", "Left Arm"}, {"right_arm", "Right Arm"},
+                {"left_leg", "Left Leg"}, {"right_leg", "Right Leg"}};
+            d.anatomyTargetDamageMultiplier = {{"torso", 1.0}, {"head", 1.0},
+                {"heart", 1.0}, {"lungs", 1.0}, {"eyes", 1.0}, {"ears", 1.0},
+                {"left_arm", 1.0}, {"right_arm", 1.0}, {"left_leg", 1.0},
+                {"right_leg", 1.0}};
+            d.anatomyTargetHitChance = d.anatomyTargetDamageMultiplier;
+            d.anatomyTargetingFactor = d.anatomyTargetDamageMultiplier;
+            return d;
+        };
+        const auto makeTestAttacker = [](const std::string& target) {
+            terra::core::Combatant a;
+            a.name = "Striker";
+            a.alive = true;
+            a.physicalHp = a.maximumPhysicalHp = 100.0;
+            a.soulHp = a.maximumSoulHp = 100.0;
+            a.speed = 5.0;
+            a.strength = 5.0;
+            a.dexterity = 5.0;
+            a.targetAnatomy = target;
+            a.activeTargetingBonuses[target] = 1.0;
+            a.anatomyHealth = {{"torso", 100.0}, {"head", 100.0}};
+            a.anatomyMaximumHealth = a.anatomyHealth;
+            return a;
+        };
+        {
+            auto defender = makeTestDefender();
+            defender.anatomyHealth["torso"] = 0.0;
+            defender.anatomyMaximumHealth["torso"] = 100.0;
+            combat.seedRandom(4242);
+            auto attacker = makeTestAttacker("torso");
+            check(combat.isAimableAnatomyTarget(defender, "torso"),
+                "zero-health torso remains aimable");
+            check(!combat.validAnatomyTarget(defender, "torso"),
+                "zero-health torso is not a directly valid target");
+            check(combat.deterministicAnatomyTarget(defender) == "head",
+                "accessible fallback prefers an alive region, never a protected child");
+            const auto hit = combat.resolveReaction(defender, attacker,
+                terra::core::CombatAction::Endure, 20.0, 0.0);
+            check(hit.message.find("Invalid target") == std::string::npos &&
+                  hit.physicalDamage > 15.0,
+                "zero-torso Do Nothing resolves with real damage instead of early rejection");
+            const double organLost = (100.0 - defender.anatomyHealth["heart"]) +
+                (100.0 - defender.anatomyHealth["lungs"]);
+            check(hit.spillAmount > 0.0 && organLost > 0.0 &&
+                  std::abs(organLost - hit.spillAmount) < 1.0e-9,
+                "zero-health torso routes guaranteed spill into a viable organ");
+        }
+        {
+            auto defender = makeTestDefender();
+            defender.anatomyHealth["torso"] = 0.0;
+            defender.anatomyMaximumHealth["torso"] = 100.0;
+            defender.anatomyHealth["heart"] = 0.0;
+            defender.anatomyDestroyed["heart"] = true;
+            combat.seedRandom(99);
+            auto attacker = makeTestAttacker("torso");
+            const auto hit = combat.resolveReaction(defender, attacker,
+                terra::core::CombatAction::Endure, 20.0, 0.0);
+            check(hit.spillAmount > 0.0 && hit.spillNode == "lungs",
+                "destroyed spill children are skipped");
+            check(defender.anatomyDestroyed["heart"] &&
+                  !defender.anatomyDismembered["heart"],
+                "destroyed organs stay destroyed, never dismembered");
+        }
+        {
+            auto defender = makeTestDefender();
+            defender.anatomyHealth["head"] = 0.0;
+            defender.anatomyMaximumHealth["head"] = 40.0;
+            combat.seedRandom(7);
+            auto attacker = makeTestAttacker("head");
+            const auto hit = combat.resolveReaction(defender, attacker,
+                terra::core::CombatAction::Endure, 10.0, 0.0);
+            const double sensoryLost = (100.0 - defender.anatomyHealth["eyes"]) +
+                (100.0 - defender.anatomyHealth["ears"]);
+            checkNear(hit.spillAmount, 4.0, 1.0e-9,
+                "head spill at zero skull uses the 40% maximum fraction");
+            check(hit.spillNode == "eyes" || hit.spillNode == "ears",
+                "head spill selects an eye or ear target");
+            checkNear(sensoryLost, hit.spillAmount, 1.0e-9,
+                "head spill wounds only eyes/ears");
+        }
+        {
+            auto defender = makeTestDefender();
+            defender.anatomyHealth["left_arm"] = 1.0;
+            defender.anatomyTargetHitChance["left_arm"] = 1.0;
+            combat.seedRandom(3);
+            auto attacker = makeTestAttacker("left_arm");
+            combat.resolveReaction(defender, attacker,
+                terra::core::CombatAction::Endure, 10.0, 0.0);
+            check(defender.anatomyDismembered["left_arm"] &&
+                  !defender.anatomyDestroyed["left_arm"],
+                "limbs are marked dismembered at zero health");
+            auto organTarget = makeTestDefender();
+            organTarget.anatomyHealth["heart"] = 1.0;
+            organTarget.anatomyTargetHitChance["heart"] = 1.0;
+            organTarget.anatomyHealth["torso"] = 0.0;
+            combat.seedRandom(4);
+            auto organAttacker = makeTestAttacker("heart");
+            combat.resolveReaction(organTarget, organAttacker,
+                terra::core::CombatAction::Endure, 10.0, 0.0);
+            check(organTarget.anatomyDestroyed["heart"] &&
+                  !organTarget.anatomyDismembered["heart"],
+                "non-limb zero-health parts use destroyed instead of dismembered");
+        }
+
+        // Parry/Evade data, combatSkill ratings, contest math and fallbacks.
+        const auto* basicParry = data.technique("basic_parry");
+        const auto* basicEvade = data.technique("basic_evade");
+        const auto* soulWard = data.technique("soul_ward");
+        const auto* spiritStep = data.technique("spirit_step");
+        check(basicParry != nullptr && basicEvade != nullptr &&
+              soulWard != nullptr && spiritStep != nullptr,
+            "basic and soul Parry/Evade techniques load");
+        check(basicParry != nullptr && basicEvade != nullptr &&
+              basicParry->defenseKind == "parry" &&
+              basicParry->physicalParry > 0.0 &&
+              basicEvade->defenseKind == "evade" &&
+              basicEvade->physicalEvade > 0.0,
+            "Basic Parry/Evade have explicit reaction subtypes and ratings");
+        check(data.technique("iron_strike")->physicalParry == 0.0 &&
+              data.technique("iron_strike")->soulEvade == 0.0,
+            "pre-existing techniques default new reaction fields to zero");
+        auto reactionChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77005);
+        terra::systems::TechniqueProgressionEngine techProg(data, fixture.balance);
+        const auto parrySkill = techProg.combatSkill(reactionChar, *basicParry);
+        const auto evadeSkill = techProg.combatSkill(reactionChar, *basicEvade);
+        const auto soulParrySkill = techProg.combatSkill(reactionChar, *soulWard);
+        check(parrySkill.physicalParry > 0.0 && parrySkill.soulParry == 0.0 &&
+              evadeSkill.physicalEvade > 0.0 &&
+              soulParrySkill.soulParry > 0.0 &&
+              soulParrySkill.physicalParry == 0.0,
+            "combatSkill separates physical and soul reaction ratings");
+        checkNear(combat.reactionContestChance(5.0, 5.0, 0.1, 0.9), 0.5, 1.0e-9,
+            "equal rating and pressure give contest midpoint");
+        check(combat.reactionContestChance(8.0, 5.0, 0.0, 0.8) >
+              combat.reactionContestChance(5.0, 5.0, 0.0, 0.8) &&
+              combat.reactionContestChance(5.0, 8.0, 0.0, 0.8) <
+              combat.reactionContestChance(5.0, 5.0, 0.0, 0.8),
+            "contest chance rises with rating and falls with attacker pressure");
+        check(combat.reactionContestChance(1000.0, 1.0, 0.1, 0.7) <= 0.7 + 1.0e-9 &&
+              combat.reactionContestChance(0.001, 5.0, 0.1, 0.7) >= 0.1 - 1.0e-9,
+            "contest chance respects configured floor and cap");
+        auto previewDefChar = reactionChar;
+        auto previewAttChar = reactionChar;
+        terra::systems::DerivedStatsEngine previewDerived(data, fixture.balance);
+        auto previewDef = previewDerived.makeCombatant(previewDefChar, "Def");
+        auto previewAtt = previewDerived.makeCombatant(previewAttChar, "Att");
+        previewDef.alive = previewAtt.alive = true;
+        const auto previewTrained = combat.previewReaction(previewDef, previewAtt,
+            terra::core::CombatAction::Parry, 10.0, 0.0, &parrySkill);
+        const auto previewUntrained = combat.previewReaction(previewDef, previewAtt,
+            terra::core::CombatAction::Parry, 10.0, 0.0, nullptr);
+        check(previewTrained.usesTechnique && previewTrained.physicalRating > 0.0 &&
+              previewTrained.physicalChance > previewUntrained.physicalChance,
+            "Basic Parry is stronger than weak untrained fallback");
+        auto strongerDef = previewDef;
+        strongerDef.strength = 999.0;
+        strongerDef.dexterity = 999.0;
+        const auto previewStrong = combat.previewReaction(strongerDef, previewAtt,
+            terra::core::CombatAction::Parry, 10.0, 0.0, nullptr);
+        checkNear(previewStrong.physicalChance, previewUntrained.physicalChance, 1.0e-9,
+            "untrained fallback has no stat-scaling rating curve");
+        const auto previewNoSoul = combat.previewReaction(previewDef, previewAtt,
+            terra::core::CombatAction::Parry, 0.0, 10.0, &parrySkill);
+        check(previewNoSoul.soulActive && previewNoSoul.soulRating == 0.0 &&
+              previewNoSoul.soulChance == 0.0,
+            "soul components have no untrained Parry fallback");
+        const auto guardSkill = techProg.combatSkill(reactionChar,
+            *data.technique("basic_defensive"));
+        const auto previewGuardAsParry = combat.previewReaction(previewDef, previewAtt,
+            terra::core::CombatAction::Parry, 10.0, 0.0, &guardSkill);
+        check(!previewGuardAsParry.usesTechnique,
+            "guard techniques cannot be consumed as Parry reactions");
+        const auto quickWithParry = combat.useQuickDefense(previewDef, previewAtt,
+            parrySkill, 10.0, 0.0);
+        check(quickWithParry.message.find("Quick Defense") != std::string::npos,
+            "Parry techniques cannot be used for Quick Defense");
+        // Attacker pressure monotonicity and Soul Sea-based soul pressure.
+        auto fasterAtt = previewAtt;
+        fasterAtt.speed *= 1.5;
+        const auto previewEvadeSlow = combat.previewReaction(previewDef, previewAtt,
+            terra::core::CombatAction::Evade, 10.0, 0.0, &evadeSkill);
+        const auto previewEvadeFast = combat.previewReaction(previewDef, fasterAtt,
+            terra::core::CombatAction::Evade, 10.0, 0.0, &evadeSkill);
+        check(previewEvadeFast.physicalChance < previewEvadeSlow.physicalChance,
+            "faster attackers lower physical Evade chance");
+        auto tankyAtt = previewAtt;
+        tankyAtt.soulDefense = 9999.0;
+        const auto previewSoulBase = combat.previewReaction(previewDef, previewAtt,
+            terra::core::CombatAction::Parry, 0.0, 10.0, &soulParrySkill);
+        const auto previewSoulTank = combat.previewReaction(previewDef, tankyAtt,
+            terra::core::CombatAction::Parry, 0.0, 10.0, &soulParrySkill);
+        checkNear(previewSoulBase.soulPressure, previewSoulTank.soulPressure, 1.0e-9,
+            "soul reaction pressure ignores attacker derived soulDefense");
+        auto strongSoulAtt = previewAtt;
+        if (strongSoulAtt.anatomySoulOutputs.contains("soul_sea"))
+            strongSoulAtt.anatomySoulOutputs["soul_sea"] *= 2.0;
+        const auto previewSoulStrong = combat.previewReaction(previewDef, strongSoulAtt,
+            terra::core::CombatAction::Parry, 0.0, 10.0, &soulParrySkill);
+        check(previewSoulStrong.soulPressure > previewSoulBase.soulPressure,
+            "attacker Soul Sea output raises soul reaction pressure");
+        // Targeted hit isolation.
+        const double hitBefore = combat.targetedHitChance(previewAtt, previewDef, "torso");
+        auto sensoryDef = previewDef;
+        sensoryDef.anatomyVisualOutputs["head"] = 999.0;
+        sensoryDef.anatomyAuditoryOutputs["head"] = 999.0;
+        sensoryDef.anatomySoulOutputs["soul_sea"] = 999.0;
+        checkNear(combat.targetedHitChance(previewAtt, sensoryDef, "torso"), hitBefore,
+            1.0e-9, "perception and Soul Sea ratings do not change targeted hit chance");
+
+        // Reaction XP routes through the existing combat-technique hook and
+        // generalized channel router, including mastery.
+        auto xpChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77006);
+        xpChar.cultivation.methods.clear();
+        xpChar.learnedCombatSkills.push_back("basic_parry");
+        terra::core::TechniqueMasteryState parryMastery;
+        parryMastery.techniqueId = "basic_parry";
+        parryMastery.rank = 1;
+        parryMastery.sourceRank = 1;
+        xpChar.techniqueMastery["basic_parry"] = parryMastery;
+        terra::systems::AttributeProgressionEngine reactProg(data, fixture.balance);
+        reactProg.beginCombatEncounter();
+        const double headVisualPre = xpChar.anatomy.nodes["head"].visualOutput;
+        const double headAuditoryPre = xpChar.anatomy.nodes["head"].auditoryOutput;
+        const auto xpAward = reactProg.awardCombatTechnique(xpChar, "basic_parry");
+        bool sawVisualGain = false;
+        bool sawAuditoryGain = false;
+        for (const auto& gain : xpAward.gains) {
+            if (gain.attributeId == "visual_perception" && gain.creditedHours > 0.0)
+                sawVisualGain = true;
+            if (gain.attributeId == "auditory_perception" && gain.creditedHours > 0.0)
+                sawAuditoryGain = true;
+        }
+        check(xpAward.success && sawVisualGain && sawAuditoryGain,
+            "reaction defense XP credits visual and auditory channels");
+        check(xpChar.anatomy.nodes["head"].visualOutput > headVisualPre &&
+              xpChar.anatomy.nodes["head"].auditoryOutput > headAuditoryPre,
+            "reaction XP raises Head sensory outputs");
+        check(xpChar.techniqueMastery["basic_parry"].masteryExperience > 0.0,
+            "reaction use credits technique mastery through the existing hook");
+
+        // Basic Parry/Evade are learnable common sources but not auto-granted.
+        auto noviceChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 77007);
+        check(std::find(noviceChar.learnedCombatSkills.begin(),
+                noviceChar.learnedCombatSkills.end(), "basic_parry") ==
+                noviceChar.learnedCombatSkills.end() &&
+              std::find(noviceChar.learnedCombatSkills.begin(),
+                noviceChar.learnedCombatSkills.end(), "basic_evade") ==
+                noviceChar.learnedCombatSkills.end(),
+            "Basic Parry/Evade are not auto-granted");
+        const auto* forest = data.location("green_river_forest");
+        check(forest != nullptr && !data.towns().empty(),
+            "village and forest fixtures exist for acquisition and cutover tests");
+
+        // Unified wilderness terrain/director model.
+        auto specA = terra::systems::WildernessEngine::specForLocal(data,
+            "green_river_town", 3, 14, "old_forest", "surface");
+        auto specB = specA;
+        const auto areaA = terra::systems::WildernessEngine::generate(data, specA);
+        const auto areaA2 = terra::systems::WildernessEngine::generate(data, specA);
+        const auto areaB = terra::systems::WildernessEngine::generate(data, specB,
+            areaA.seed ^ 0xABCDEFULL);
+        check(areaA.id == areaA2.id && areaA.seed == areaA2.seed &&
+              areaA.width == areaA2.width && areaA.height == areaA2.height &&
+              areaA.cells.size() == areaA2.cells.size(),
+            "unified wilderness is deterministic for one area identity");
+        bool sameTerrain = true;
+        for (std::size_t i = 0; i < areaA.cells.size(); ++i)
+            if (areaA.cells[i].kind != areaA2.cells[i].kind ||
+                areaA.cells[i].walkable != areaA2.cells[i].walkable)
+                sameTerrain = false;
+        check(sameTerrain, "same area seed reconstructs identical terrain cells");
+        bool differentTerrain = false;
+        for (std::size_t i = 0; i < areaA.cells.size() && i < areaB.cells.size(); ++i)
+            if (areaA.cells[i].kind != areaB.cells[i].kind) {
+                differentTerrain = true;
+                break;
+            }
+        check(differentTerrain, "different seeds produce different terrain");
+        check(areaA.width >= 48 && areaA.height >= 32 &&
+              areaA.walkable(areaA.entrance.x, areaA.entrance.y) &&
+              areaA.reachable(areaA.entrance.x, areaA.entrance.y),
+            "unified surface wilderness uses large reachable dimensions");
+        auto unknownSpec = specA;
+        unknownSpec.id = "wilds:unknown_kind_test";
+        unknownSpec.locationId.clear();
+        unknownSpec.templateKind = "mystery_biome";
+        unknownSpec.biomeId = "does_not_exist";
+        const auto unknownArea = terra::systems::WildernessEngine::generate(data, unknownSpec);
+        check(unknownArea.width > 0 && unknownArea.height > 0 &&
+              unknownArea.cells.size() ==
+                static_cast<std::size_t>(unknownArea.width) * unknownArea.height,
+            "unknown area kind falls back to a safe default size");
+        const auto caveSpec = terra::systems::WildernessEngine::specForLocal(data,
+            "green_river_town", 3, 14, "fungal_cavern", "cave");
+        const auto caveArea = terra::systems::WildernessEngine::generate(data, caveSpec);
+        check(caveArea.layer == "cave" && caveArea.width > 0 && caveArea.height > 0 &&
+              caveArea.seed != areaA.seed,
+            "layer is part of unified area identity and terrain seed");
+
+        // Stable resource node identity, hidden flags and director availability.
+        bool hasHidden = false;
+        bool hasVisible = false;
+        bool nodeMatch = false;
+        for (const auto& node : areaA.resources) {
+            if (node.hidden) hasHidden = true;
+            else hasVisible = true;
+            if (node.nodeId == terra::systems::WildernessEngine::resourceNodeId(
+                    areaA.id, node.x, node.y, node.itemId) && !node.nodeId.empty())
+                nodeMatch = true;
+        }
+        check(hasVisible && hasHidden,
+            "unified areas place visible and hidden resource nodes");
+        check(nodeMatch, "resource node IDs derive from hash(area, cell, resource)");
+        const auto* hiddenNode = [&]() -> const terra::systems::WildernessResourceNode* {
+            for (const auto& node : areaA.resources) if (node.hidden) return &node;
+            return nullptr;
+        }();
+        check(hiddenNode != nullptr &&
+              std::find(hiddenNode->revealChannels.begin(),
+                  hiddenNode->revealChannels.end(), "divine") !=
+                  hiddenNode->revealChannels.end() &&
+              std::find(hiddenNode->revealChannels.begin(),
+                  hiddenNode->revealChannels.end(), "soul") !=
+                  hiddenNode->revealChannels.end(),
+            "hidden nodes reserve divine and future soul reveal channels");
+        const auto areaAOtherDay = terra::systems::WildernessEngine::generate(data, specA);
+        check(hiddenNode != nullptr && areaAOtherDay.resources.size() == areaA.resources.size() &&
+              areaAOtherDay.resources.front().nodeId == areaA.resources.front().nodeId,
+            "resource node identities stay stable across regeneration/day resampling");
+
+        // Director formula monotonicity/determinism and placement.
+        terra::core::WildernessDirectorState baselineDirector;
+        terra::systems::WildernessPopulationContext ctx;
+        ctx.day = 10;
+        ctx.hoursIntoDay = 12.0;
+        ctx.ambientQi = 0.5;
+        const auto baseCounts = terra::systems::WildernessDirector::expectedCounts(
+            areaA, data.biome(areaA.biomeId), ctx, baselineDirector);
+        auto suppressedCtx = ctx;
+        suppressedCtx.banditSuppressed = true;
+        const auto suppressedCounts = terra::systems::WildernessDirector::expectedCounts(
+            areaA, data.biome(areaA.biomeId), suppressedCtx, baselineDirector);
+        check(suppressedCounts.bandits < baseCounts.bandits,
+            "bandit suppression monotonically lowers expected bandits");
+        auto lowered = baselineDirector;
+        lowered.banditPressure = 0.3;
+        const auto loweredCounts = terra::systems::WildernessDirector::expectedCounts(
+            areaA, data.biome(areaA.biomeId), ctx, lowered);
+        check(loweredCounts.bandits < baseCounts.bandits,
+            "bandit kills/pressure lower expected bandits");
+        auto cleared = baselineDirector;
+        terra::systems::WildernessDirector::recordLairCleared(cleared,
+            areaA.lairs.empty() ? std::string{"lair:none"} : areaA.lairs.front().id);
+        const auto clearedCounts = terra::systems::WildernessDirector::expectedCounts(
+            areaA, data.biome(areaA.biomeId), ctx, cleared);
+        check(clearedCounts.bandits < baseCounts.bandits,
+            "cleared lair lowers future bandit population");
+        auto festivalCtx = ctx;
+        festivalCtx.townEventKind = "festival";
+        const auto festivalCounts = terra::systems::WildernessDirector::expectedCounts(
+            areaA, data.biome(areaA.biomeId), festivalCtx, baselineDirector);
+        check(festivalCounts.travellers > baseCounts.travellers,
+            "festival raises expected traveller traffic");
+        auto beastCtx = ctx;
+        beastCtx.townEventKind = "beast";
+        const auto beastEventCounts = terra::systems::WildernessDirector::expectedCounts(
+            areaA, data.biome(areaA.biomeId), beastCtx, baselineDirector);
+        check(beastEventCounts.beasts > baseCounts.beasts,
+            "beast event raises expected beasts");
+        const auto actorsA = terra::systems::WildernessDirector::placeActors(areaA, data,
+            ctx, baselineDirector);
+        const auto actorsA2 = terra::systems::WildernessDirector::placeActors(areaA, data,
+            ctx, baselineDirector);
+        bool actorsDeterministic = actorsA.size() == actorsA2.size();
+        for (std::size_t i = 0; i < actorsA.size() && actorsDeterministic; ++i)
+            if (actorsA[i].id != actorsA2[i].id || actorsA[i].x != actorsA2[i].x ||
+                actorsA[i].y != actorsA2[i].y)
+                actorsDeterministic = false;
+        check(actorsDeterministic, "actor placement is deterministic for seed/day/director");
+        bool hasBanditActor = false;
+        for (const auto& actor : actorsA)
+            if (actor.kind == "bandit") hasBanditActor = true;
+        check(hasBanditActor, "director places bandit actors");
+        check(terra::systems::WildernessDirector::placeActors(areaA, data,
+                ctx, cleared).size() < actorsA.size(),
+            "clearing a lair reduces placed actors");
+
+        // Harvest timestamps/regrowth and stable IDs.
+        terra::core::WildernessDirectorState harvestDirector;
+        const auto& visibleNode = [&]() -> const terra::systems::WildernessResourceNode& {
+            for (const auto& node : areaA.resources) if (!node.hidden) return node;
+            return areaA.resources.front();
+        }();
+        check(terra::systems::WildernessDirector::resourceAvailable(harvestDirector,
+                visibleNode, 5),
+            "unharvested resource node is available");
+        terra::systems::WildernessDirector::recordHarvest(harvestDirector,
+            visibleNode.nodeId, 5);
+        check(!terra::systems::WildernessDirector::resourceAvailable(harvestDirector,
+                visibleNode, 5) &&
+              terra::systems::WildernessDirector::resourceAvailable(harvestDirector,
+                visibleNode, 5 + visibleNode.regrowDays),
+            "harvested resource node depletes and regrows after its regrow period");
+        check(harvestDirector.harvestedResourceNodes.contains(visibleNode.nodeId),
+            "harvest records are keyed by stable terrain-derived node ID");
+        auto advancedDirector = baselineDirector;
+        advancedDirector.banditPressure = 0.5;
+        advancedDirector.lastSimulatedDay = 1;
+        terra::systems::WildernessDirector::advanceToDay(advancedDirector, 10);
+        check(advancedDirector.lastSimulatedDay == 10 &&
+              advancedDirector.banditPressure > 0.5 &&
+              advancedDirector.banditPressure < 1.0,
+            "director pressures relax toward baseline across elapsed days");
+        const std::string clearedLairId = areaA.lairs.empty()
+            ? std::string{} : areaA.lairs.front().id;
+        auto persistentDirector = baselineDirector;
+        if (!clearedLairId.empty())
+            terra::systems::WildernessDirector::recordLairCleared(
+                persistentDirector, clearedLairId);
+        terra::systems::WildernessDirector::advanceToDay(persistentDirector, 30);
+        check(clearedLairId.empty() ||
+              terra::systems::WildernessDirector::isLairCleared(
+                  persistentDirector, clearedLairId),
+            "cleared lairs persist across director day updates");
+
+        // Dedicated world interactions: scan, reveal reset, harvest, bandit
+        // route and lair clearing with town objective notification.
+        terra::app::GameSession wildSession(data, fixture.items, fixture.balance);
+        wildSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 96101));
+        if (!wildSession.state().inLocalArea &&
+            wildSession.state().currentLocationId.empty()) {
+            for (int y = 0; y < wildSession.worldRegion().height && !wildSession.hasWildernessArea(); ++y) {
+                for (int x = 0; x < wildSession.worldRegion().width && !wildSession.hasWildernessArea(); ++x) {
+                    const auto* regionCell = wildSession.worldRegion().cell(x, y);
+                    if (regionCell == nullptr || !regionCell->inRegion ||
+                        !regionCell->walkable || regionCell->hasTown)
+                        continue;
+                    wildSession.state().worldGridX = x;
+                    wildSession.state().worldGridY = y;
+                    wildSession.state().inLocalArea = true;
+                    wildSession.state().currentLocationId.clear();
+                    wildSession.state().localAreaTownId = wildSession.state().currentTownId;
+                    wildSession.state().localAreaX = x;
+                    wildSession.state().localAreaY = y;
+                    wildSession.state().localAreaBiomeId = regionCell->biomeId;
+                    wildSession.state().localAreaLayer = "surface";
+                    break;
+                }
+            }
+        }
+        if (wildSession.hasWildernessArea()) {
+            const auto& wildArea = wildSession.currentWildernessArea();
+            wildSession.clearWildernessReveal();
+            auto hiddenScan = std::find_if(wildArea.resources.begin(), wildArea.resources.end(),
+                [](const auto& node) { return node.hidden; });
+            check(hiddenScan != wildArea.resources.end(),
+                "session wilderness has a hidden node for scanning");
+            if (hiddenScan != wildArea.resources.end()) {
+                const std::string hiddenId = hiddenScan->nodeId;
+                wildSession.setLocalPlayerCell(hiddenScan->x, hiddenScan->y);
+                check(!wildSession.isResourceRevealed(hiddenId),
+                    "hidden nodes start unrevealed and absent from interaction");
+                std::string hiddenGatherMsg;
+                check(!wildSession.gatherWorldResource(hiddenId, hiddenGatherMsg),
+                    "hidden node cannot be gathered before reveal");
+                const double dsBefore = wildSession.character().divineSense.current;
+                std::string scanMsg;
+                const bool scanOk = wildSession.divineSenseScan(scanMsg);
+                check(scanOk && wildSession.isResourceRevealed(hiddenId),
+                    "Divine Sense scan reveals eligible hidden nodes");
+                checkNear(wildSession.character().divineSense.current,
+                    dsBefore - 1.0, 1.0e-9,
+                    "Divine Sense scan spends the configured pool cost");
+                const double dsAfterScan = wildSession.character().divineSense.current;
+                wildSession.character().divineSense.current = 0.0;
+                std::string dryMsg;
+                check(!wildSession.divineSenseScan(dryMsg) &&
+                      wildSession.character().divineSense.current == 0.0,
+                    "insufficient Divine Sense blocks scanning without spending");
+                wildSession.character().divineSense.current = dsAfterScan;
+                std::string gatherMsg;
+                const bool gathered = wildSession.gatherWorldResource(hiddenId, gatherMsg);
+                check(gathered, "revealed hidden node can be harvested by world interaction");
+                const auto& dir = wildSession.state().wildernessDirectors[wildArea.id];
+                check(dir.harvestedResourceNodes.contains(hiddenId),
+                    "world interaction records harvest under the stable node ID");
+                const auto hiddenNodeIt = std::find_if(wildArea.resources.begin(),
+                    wildArea.resources.end(), [&hiddenId](const auto& node) {
+                        return node.nodeId == hiddenId;
+                    });
+                check(hiddenNodeIt != wildArea.resources.end() &&
+                      !terra::systems::WildernessDirector::resourceAvailable(
+                          dir, *hiddenNodeIt, wildSession.state().world.day),
+                    "gathered node depletes for the day");
+                terra::core::Command leave;
+                leave.type = terra::core::CommandType::LeaveLocalArea;
+                if (wildSession.state().inLocalArea) {
+                    wildSession.execute(leave);
+                    check(!wildSession.isResourceRevealed(hiddenId),
+                        "leaving the area clears runtime hidden-node discovery");
+                }
+            }
+            // Re-enter local area and test actor/lair routes.
+            wildSession.state().inLocalArea = true;
+            wildSession.state().currentLocationId.clear();
+            wildSession.state().localAreaLayer = "surface";
+            const auto& againArea = wildSession.currentWildernessArea();
+            std::vector<terra::systems::WildernessActor> liveActors =
+                wildSession.currentWildernessActors();
+            auto banditIt = std::find_if(liveActors.begin(), liveActors.end(),
+                [](const auto& actor) { return actor.kind == "bandit"; });
+            check(banditIt != liveActors.end(),
+                "session exposes director-placed bandit actors");
+            if (banditIt != liveActors.end()) {
+                check(placeLocalPlayerAdjacentToCell(wildSession,
+                          banditIt->x, banditIt->y),
+                    "bandit encounter test stands within one square");
+                std::string banditMsg;
+                const bool queued = wildSession.beginWildernessBanditEncounter(
+                    banditIt->id, banditMsg);
+                check(queued && wildSession.pendingBattle().kind == "wild_bandit" &&
+                      wildSession.pendingBattle().actorId == banditIt->id,
+                    "bandit actors use the dedicated wilderness pending-battle route");
+                const double pressureBefore =
+                    wildSession.state().wildernessDirectors[againArea.id].banditPressure;
+                const int banditBountiesBefore =
+                    wildSession.state().townPulse[againArea.townId].pendingBanditBounties;
+                wildSession.resolvePendingBattle(true, 1);
+                check(wildSession.state().wildernessDirectors[againArea.id].banditPressure <
+                      pressureBefore,
+                    "defeating a wilderness bandit lowers director pressure");
+                check(wildSession.state().townPulse[againArea.townId].pendingBanditBounties ==
+                      banditBountiesBefore + 1,
+                    "bandit defeat records a bandit bounty, not a beast kill");
+            }
+            if (!againArea.lairs.empty()) {
+                const auto& lair = againArea.lairs.front();
+                const int beastBountiesBefore =
+                    wildSession.state().townPulse[againArea.townId].pendingBeastBounties;
+                const int banditBountiesBefore =
+                    wildSession.state().townPulse[againArea.townId].pendingBanditBounties;
+                const std::string clearMsg = wildSession.clearWildernessLair(lair.id);
+                check(!clearMsg.empty() &&
+                      terra::systems::WildernessDirector::isLairCleared(
+                          wildSession.state().wildernessDirectors[againArea.id], lair.id),
+                    "clearing a lair persists in director state");
+                check(wildSession.state().townPulse[againArea.townId].pendingBanditBounties >
+                          banditBountiesBefore &&
+                      wildSession.state().townPulse[againArea.townId].pendingBeastBounties ==
+                          beastBountiesBefore,
+                    "lair clear notifies the town bounty board without faking beast kills");
+            }
+            // Proximity encounter: stepping onto a hostile actor queues its battle.
+            if (wildSession.hasPendingBattle())
+                wildSession.resolvePendingBattle(false, 1);
+            liveActors = wildSession.currentWildernessActors();
+            auto adjacentActor = std::find_if(liveActors.begin(), liveActors.end(),
+                [](const auto& actor) { return actor.hostile; });
+            if (adjacentActor != liveActors.end() && wildSession.state().inLocalArea) {
+                std::string encounter = wildSession.commitLocalWalkCell(
+                    adjacentActor->x, adjacentActor->y);
+                check(!encounter.empty() && wildSession.hasPendingBattle(),
+                    "walking onto a hostile actor triggers a proximity encounter");
+                if (wildSession.hasPendingBattle())
+                    wildSession.resolvePendingBattle(false, 1);
+            }
+        }
+
+        // Activity cutover equivalence: world interaction gathers an authored
+        // node through the same activity/provenance path and rewards.
+        terra::app::GameSession cutoverSession(data, fixture.items, fixture.balance);
+        cutoverSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 96102));
+        terra::core::Command goCutover;
+        goCutover.type = terra::core::CommandType::TravelToLocation;
+        goCutover.targetId = "green_river_forest";
+        check(cutoverSession.execute(goCutover).success,
+            "travel to forest works for world interaction cutover");
+        if (cutoverSession.hasWildernessArea()) {
+            const auto& cutArea = cutoverSession.currentWildernessArea();
+            const terra::systems::WildernessResourceNode* cutNode = nullptr;
+            for (const auto& node : cutArea.resources) {
+                if (node.hidden || node.kind == "hive") continue;
+                const bool configured = std::any_of(forest->resources.begin(),
+                    forest->resources.end(), [&node](const auto& resource) {
+                        return resource.itemId == node.itemId;
+                    });
+                if (!configured) continue;
+                if (cutNode == nullptr || node.itemId == "timber") {
+                    cutNode = &node;
+                    if (node.itemId == "timber") break;
+                }
+            }
+            check(cutNode != nullptr, "authored forest exposes configured resource nodes");
+            if (cutNode != nullptr) {
+                cutoverSession.setWildsPlayerCell(cutNode->x, cutNode->y);
+                std::string cutGatherMsg;
+                const bool started = cutoverSession.gatherWorldResource(
+                    cutNode->nodeId, cutGatherMsg);
+                check(started && cutoverSession.state().activity.active &&
+                      cutoverSession.state().activity.kind ==
+                          terra::core::ActivityKind::Gather &&
+                      cutoverSession.state().activity.locationId == forest->id,
+                    "world resource interaction starts the existing Gather activity with origin location");
+                check(cutoverSession.state().wildernessDirectors[cutArea.id]
+                          .harvestedResourceNodes.contains(cutNode->nodeId),
+                    "authored world gather records stable node harvest provenance");
+                terra::core::Command advanceCut;
+                advanceCut.type = terra::core::CommandType::AdvanceActivity;
+                advanceCut.amount = 2.0;
+                cutoverSession.execute(advanceCut);
+                check(cutoverSession.state().pendingLoot.active,
+                    "world gather yields loot through the existing activity pipeline");
+            }
+        }
+
+        // Save/load persists director state, never reveal, and clamps wilds/local
+        // positions after map dimension changes. v48 saves migrate new anatomy.
+        {
+            TempFile saveFile("terra_v49_wilderness");
+            auto saveState = cutoverSession.state();
+            saveState.inLocalArea = false;
+            saveState.currentLocationId = "green_river_forest";
+            saveState.wildsPlayerLocationId = "green_river_forest";
+            saveState.wildsPlayerX = 99999;
+            saveState.wildsPlayerY = 99999;
+            terra::core::WildernessDirectorState savedDirector;
+            savedDirector.lastSimulatedDay = 4;
+            savedDirector.banditPressure = 0.6;
+            savedDirector.beastPressure = 1.4;
+            savedDirector.travellerTraffic = 1.2;
+            savedDirector.clearedLairIds.push_back("lair:saved:0");
+            savedDirector.harvestedResourceNodes["node_saved"] = 3;
+            saveState.wildernessDirectors["wilds:green_river_forest:green_river_town"] = savedDirector;
+            std::string saveError;
+            check(terra::systems::SaveManager::save(saveState, saveFile.string(), saveError),
+                "wilderness save succeeds: " + saveError);
+            std::ifstream input(saveFile.path);
+            json root;
+            input >> root;
+            check(!root.contains("revealedResourceIds") && !root.contains("revealedNodes") &&
+                  root.contains("wildernessDirectors"),
+                "runtime reveal state is never serialized");
+            terra::core::GameState loadedState;
+            std::string loadError;
+            check(terra::systems::SaveManager::load(loadedState, saveFile.string(), loadError),
+                "wilderness save loads: " + loadError);
+            const auto loadedDir = loadedState.wildernessDirectors.find(
+                "wilds:green_river_forest:green_river_town");
+            check(loadedDir != loadedState.wildernessDirectors.end() &&
+                  loadedDir->second.lastSimulatedDay == 4 &&
+                  std::abs(loadedDir->second.banditPressure - 0.6) < 1.0e-9 &&
+                  loadedDir->second.clearedLairIds.size() == 1 &&
+                  loadedDir->second.harvestedResourceNodes.contains("node_saved"),
+                "director pressures, cleared lairs and harvest timestamps survive save/load");
+            // Load through a session so the position clamp runs.
+            terra::app::GameSession clampedSession(data, fixture.items, fixture.balance);
+            clampedSession.setSavePath(saveFile.string());
+            std::string loadMsg;
+            const bool loadedSession = clampedSession.load(loadMsg);
+            check(loadedSession, "session loads saved wilderness positions: " + loadMsg);
+            if (loadedSession) {
+                const auto& clampedArea = clampedSession.currentWildernessArea();
+                check(clampedSession.state().wildsPlayerX >= 0 &&
+                      clampedSession.state().wildsPlayerY >= 0 &&
+                      clampedSession.state().wildsPlayerX < clampedArea.width &&
+                      clampedSession.state().wildsPlayerY < clampedArea.height &&
+                      clampedArea.walkable(clampedSession.state().wildsPlayerX,
+                          clampedSession.state().wildsPlayerY),
+                    "out-of-bounds saved wilds/local position clamps to walkable ground");
+                check(!clampedSession.isResourceRevealed("any_node"),
+                    "loaded session begins with no hidden-node discovery");
+            }
+
+            // v48-shaped anatomy migration.
+            json legacy = root;
+            legacy["schemaVersion"] = 48;
+            legacy.erase("wildernessDirectors");
+            auto& legacyAnatomy = legacy["character"]["anatomy"];
+            if (legacyAnatomy.contains("head")) {
+                legacyAnatomy["head"]["maximumIntegrity"] = 50.0;
+                legacyAnatomy["head"]["integrity"] = 25.0;
+                legacyAnatomy["head"].erase("baseHealth");
+                legacyAnatomy["head"].erase("healthGrowthRate");
+                legacyAnatomy["head"].erase("secondary");
+                legacyAnatomy["head"].erase("destroyed");
+                legacyAnatomy["head"].erase("visualOutput");
+                legacyAnatomy["head"].erase("auditoryOutput");
+                legacyAnatomy["head"].erase("soulOutput");
+                legacyAnatomy["head"]["dismembered"] = true;
+            }
+            if (legacyAnatomy.contains("heart")) {
+                legacyAnatomy["heart"]["dismembered"] = true;
+                legacyAnatomy["heart"]["integrity"] = 0.0;
+            }
+            if (legacyAnatomy.contains("left_arm")) {
+                legacyAnatomy["left_arm"]["dismembered"] = true;
+                legacyAnatomy["left_arm"]["integrity"] = 0.0;
+            }
+            if (legacyAnatomy.contains("soul_sea")) {
+                legacyAnatomy["soul_sea"].erase("soulOutput");
+                legacyAnatomy["soul_sea"].erase("baseHealth");
+                legacyAnatomy["soul_sea"].erase("healthGrowthRate");
+            }
+            legacyAnatomy.erase("eyes");
+            legacyAnatomy.erase("ears");
+            legacy["wildBeastKills"] = json::object();
+            const auto legacyPath = saveFile.path.parent_path() /
+                ("legacy_v48_" + saveFile.path.filename().string());
+            {
+                std::ofstream output(legacyPath);
+                output << legacy.dump(2);
+            }
+            terra::core::GameState migratedState;
+            std::string migrateError;
+            const bool migrated = terra::systems::SaveManager::load(
+                migratedState, legacyPath.string(), migrateError);
+            check(migrated, "v48-shaped save migrates to v49: " + migrateError);
+            if (migrated) {
+                const auto& mHead = migratedState.character.anatomy.nodes["head"];
+                checkNear(mHead.maximumIntegrity, 40.0, 1.0e-9,
+                    "v48 Head max health migrates to 40");
+                checkNear(mHead.integrity, 20.0, 1.0e-9,
+                    "v48 Head condition fraction is preserved on the 40-health pool");
+                check(!mHead.dismembered && !mHead.destroyed,
+                    "v48 region dismembered flag clears on migration");
+                checkNear(mHead.visualOutput, 5.0, 1.0e-9,
+                    "v48 save defaults Head visual output to baseline");
+                checkNear(mHead.auditoryOutput, 5.0, 1.0e-9,
+                    "v48 save defaults Head auditory output to baseline");
+                check(migratedState.character.anatomy.nodes.contains("eyes") &&
+                      migratedState.character.anatomy.nodes.contains("ears") &&
+                      migratedState.character.anatomy.nodes["eyes"].secondary &&
+                      migratedState.character.anatomy.nodes["ears"].secondary,
+                    "v48 save gains alive secondary Eyes/Ears nodes");
+                check(migratedState.character.anatomy.nodes["heart"].destroyed &&
+                      !migratedState.character.anatomy.nodes["heart"].dismembered,
+                    "v48 non-limb dismembered mark converts to destroyed");
+                check(migratedState.character.anatomy.nodes["left_arm"].dismembered,
+                    "v48 limb dismemberment persists");
+                checkNear(migratedState.character.anatomy.nodes["soul_sea"].soulOutput,
+                    5.0, 1.0e-9, "v48 save defaults Soul Sea output to baseline");
+                check(migratedState.wildernessDirectors.empty(),
+                    "old saves start with baseline empty director state");
+            }
+            std::error_code ignored;
+            std::filesystem::remove(legacyPath, ignored);
+        }
+    }
+
+    // Literal golden parity snapshot for every pre-existing data technique.
+    {
+        const std::set<std::string> addedTechniques = {
+            "basic_parry", "basic_evade", "soul_ward", "spirit_step",
+            "divine_sense_scan"};
+        auto snapshotCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 88001);
+        snapshotCharacter.cultivation.methods.clear();
+        terra::systems::TechniqueProgressionEngine goldenProg(data, fixture.balance);
+        json snapshot = json::array();
+        for (const auto& technique : data.techniques()) {
+            if (addedTechniques.contains(technique.id)) continue;
+            const auto skill = goldenProg.combatSkill(snapshotCharacter, technique);
+            json bonuses = json::object();
+            for (const auto& [nodeId, bonus] : skill.targetingBonuses)
+                bonuses[nodeId] = bonus;
+            snapshot.push_back({
+                {"id", technique.id},
+                {"physicalDamage", skill.physicalDamage},
+                {"soulDamage", skill.soulDamage},
+                {"physicalDefense", skill.physicalDefense},
+                {"soulDefense", skill.soulDefense},
+                {"physicalParry", skill.physicalParry},
+                {"soulParry", skill.soulParry},
+                {"physicalEvade", skill.physicalEvade},
+                {"soulEvade", skill.soulEvade},
+                {"speed", skill.speed},
+                {"qiCost", skill.qiCost},
+                {"staminaCost", skill.staminaCost},
+                {"divineSenseCost", skill.divineSenseCost},
+                {"defenseKind", skill.defenseKind},
+                {"anatomyUsable", skill.anatomyUsable},
+                {"anatomyCondition", skill.anatomyCondition},
+                {"targetingBonuses", bonuses}
+            });
+        }
+        if (const char* dumpPath = std::getenv("TERRA_DUMP_TECHNIQUE_GOLDEN")) {
+            std::ofstream output(dumpPath);
+            output << snapshot.dump(2);
+        } else {
+            const auto fixturePath = std::filesystem::path(TERRA_DATA_DIR)
+                .parent_path() / "tests" / "technique_golden.json";
+            std::ifstream input(fixturePath);
+            json golden;
+            if (input) input >> golden;
+            check(golden.is_array() && golden.size() == snapshot.size(),
+                "golden technique fixture covers every pre-existing technique");
+            std::map<std::string, const json*> goldenById;
+            if (golden.is_array()) {
+                for (const auto& entry : golden)
+                    goldenById[entry.value("id", std::string{})] = &entry;
+            }
+            for (const auto& current : snapshot) {
+                const std::string id = current.value("id", std::string{});
+                const auto found = goldenById.find(id);
+                check(found != goldenById.end(),
+                    "golden fixture contains pre-existing technique: " + id);
+                if (found == goldenById.end()) continue;
+                const json& expected = *found->second;
+                const bool newFieldsZero =
+                    current.value("physicalParry", 0.0) == 0.0 &&
+                    current.value("soulParry", 0.0) == 0.0 &&
+                    current.value("physicalEvade", 0.0) == 0.0 &&
+                    current.value("soulEvade", 0.0) == 0.0;
+                check(newFieldsZero,
+                    "pre-existing technique keeps zero Parry/Evade fields: " + id);
+                bool same = true;
+                for (const char* field : {"physicalDamage", "soulDamage",
+                        "physicalDefense", "soulDefense", "physicalParry",
+                        "soulParry", "physicalEvade", "soulEvade", "speed",
+                        "qiCost", "staminaCost", "divineSenseCost",
+                        "anatomyCondition"}) {
+                    same = same && std::abs(current.value(field, 0.0) -
+                        expected.value(field, 0.0)) <= 1.0e-9;
+                }
+                same = same && current.value("defenseKind", std::string{}) ==
+                        expected.value("defenseKind", std::string{}) &&
+                    current.value("anatomyUsable", false) ==
+                        expected.value("anatomyUsable", false) &&
+                    current.value("targetingBonuses", json::object()) ==
+                        expected.value("targetingBonuses", json::object());
+                check(same, "golden combatSkill parity for pre-existing technique: " + id);
+            }
+        }
+    }
+
+
+    // AI reaction subtype selection, hybrid contests and reaction XP gating.
+    {
+        auto aiChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 89001);
+        terra::systems::TechniqueProgressionEngine aiProg(data, fixture.balance);
+        std::vector<terra::core::CombatSkill> reactionSkills;
+        reactionSkills.push_back(aiProg.combatSkill(aiChar, *data.technique("basic_parry")));
+        reactionSkills.push_back(aiProg.combatSkill(aiChar, *data.technique("basic_evade")));
+        reactionSkills.push_back(aiProg.combatSkill(aiChar, *data.technique("basic_defensive")));
+        const auto* bestParry = terra::systems::CombatAIEngine::bestReactionSkill(
+            reactionSkills, "parry");
+        const auto* bestEvade = terra::systems::CombatAIEngine::bestReactionSkill(
+            reactionSkills, "evade");
+        check(bestParry != nullptr && bestParry->defenseKind == "parry" &&
+              bestParry->id == "basic_parry" && bestEvade != nullptr &&
+              bestEvade->defenseKind == "evade" && bestEvade->id == "basic_evade",
+            "AI reaction selector picks matching learned Parry/Evade techniques");
+        std::vector<terra::core::CombatSkill> guardOnly;
+        guardOnly.push_back(aiProg.combatSkill(aiChar, *data.technique("basic_parry")));
+        const auto guardChoice = terra::systems::CombatAIEngine::chooseAction(
+            guardOnly, terra::core::CombatAITier::Trained, 100.0, 100.0);
+        check(!guardChoice.valid,
+            "AI guard selection never consumes a Parry technique as a guard");
+
+        terra::systems::CombatEngine aiCombat(fixture.balance);
+        terra::systems::DerivedStatsEngine aiDerived(data, fixture.balance);
+        auto reactionAttChar = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 89002);
+        terra::systems::CombatEngine combat2(fixture.balance);
+        aiChar.cultivation.currentQi = 1000.0;
+        aiChar.cultivation.maximumQi = 1000.0;
+        aiChar.currentPhysicalStamina = 1000.0;
+        auto hybridDef = aiDerived.makeCombatant(aiChar, "Hybrid Defender");
+        auto hybridAtt = aiDerived.makeCombatant(reactionAttChar, "Hybrid Attacker");
+        hybridDef.alive = hybridAtt.alive = true;
+        hybridDef.soulDefense = 0.0;
+        hybridDef.bodyDefense = 0.0;
+        hybridAtt.soulDefense = 0.0;
+        auto soulSkill = aiProg.combatSkill(aiChar, *data.technique("soul_ward"));
+        const auto hybridPreview = aiCombat.previewReaction(hybridDef, hybridAtt,
+            terra::core::CombatAction::Parry, 10.0, 10.0, &soulSkill);
+        check(hybridPreview.physicalActive && hybridPreview.soulActive &&
+              hybridPreview.physicalRating == 0.0 &&
+              hybridPreview.physicalChance > 0.0 &&
+              hybridPreview.soulRating > 0.0 && hybridPreview.soulChance > 0.0,
+            "hybrid Parry preview falls back weakly on physical and contests soul with the learned field");
+        combat2.seedRandom(17);
+        const double momentumBefore = hybridDef.momentum;
+        const auto hybridResult = combat2.reactToAttack(hybridDef, hybridAtt,
+            terra::core::CombatAction::Parry, 10.0, 10.0, &soulSkill);
+        const double momentumGain = hybridDef.momentum - momentumBefore;
+        check(momentumGain <= fixture.balance.combat.parryMomentumGain + 1.0e-9 &&
+              (momentumGain >= -fixture.balance.combat.momentumDefenseLoss - 1.0e-9),
+            "hybrid Parry settles momentum once per reaction without double-granting");
+        check(hybridResult.defenseApplied,
+            "soul component with a learned technique marks defenseApplied for the XP hook");
+        auto physicalOnlyGuard = aiCombat.previewReaction(hybridDef, hybridAtt,
+            terra::core::CombatAction::Parry, 10.0, 0.0, &soulSkill);
+        check(physicalOnlyGuard.physicalRating == 0.0 &&
+              !physicalOnlyGuard.soulActive,
+            "unmatched physical component has no learned rating and no soul contest");
+        auto physicalFallbackDef = aiDerived.makeCombatant(aiChar, "Physical Fallback");
+        auto physicalFallbackAtt = aiDerived.makeCombatant(reactionAttChar, "Physical Attacker");
+        physicalFallbackDef.alive = physicalFallbackAtt.alive = true;
+        combat2.seedRandom(29);
+        const auto physicalOnlyResult = combat2.reactToAttack(physicalFallbackDef,
+            physicalFallbackAtt, terra::core::CombatAction::Parry, 10.0, 0.0, &soulSkill);
+        check(!physicalOnlyResult.defenseApplied,
+            "unmatched physical component does not mark defenseApplied or mint technique mastery");
+
+        // Offensive skill through the reaction path honors the chosen learned
+        // technique and untrained fallback labels.
+        auto autoOwner = aiChar;
+        auto targetChar = reactionAttChar;
+        autoOwner.cultivation.currentQi = 1000.0;
+        autoOwner.cultivation.maximumQi = 1000.0;
+        autoOwner.currentPhysicalStamina = 1000.0;
+        targetChar.cultivation.currentQi = 1000.0;
+        targetChar.cultivation.maximumQi = 1000.0;
+        targetChar.currentPhysicalStamina = 1000.0;
+        auto autoAtt = aiDerived.makeCombatant(autoOwner, "Auto Attacker");
+        auto autoDef = aiDerived.makeCombatant(targetChar, "Auto Defender");
+        autoAtt.alive = autoDef.alive = true;
+        auto attackSkill = aiProg.combatSkill(autoOwner, *data.technique("iron_strike"));
+        combat2.seedRandom(23);
+        const auto trainedResult = combat2.useOffensiveSkillWithReaction(
+            autoAtt, autoDef, attackSkill, terra::core::CombatAction::Parry, &*bestParry);
+        check(trainedResult.message.find("Basic Parry") != std::string::npos ||
+              trainedResult.message.find("parry") != std::string::npos,
+            "auto-bout offensive reaction path resolves the learned reaction technique");
+    }
+
+    // Fire/food, wilderness motion, sparring locks, mushroom/flower terrain,
+    // and shoreline fishing (schema v50).
+    {
+        // ---------- Fire profiles, scraps, Qi cooking/refining, balance ----------
+        const auto& catalog = fixture.items.items();
+        check(catalog.contains("organic_scraps") && catalog.contains("metallic_scraps") &&
+              catalog.contains("qi_organic_scraps") &&
+              catalog.contains("qi_metallic_scraps"),
+            "four scrap classes exist for organic/metallic and Qi-infused burns");
+        check(catalog.contains("iron_ingot") && catalog.contains("copper_ingot") &&
+              catalog.contains("starforged_ingot"),
+            "fire refinement produces ingots and a Qi-infused ingot");
+        bool allFireProfiles = true;
+        for (const auto& [itemId, item] : catalog) {
+            (void)itemId;
+            if (item.fireResultItemId.empty() ||
+                !catalog.contains(item.fireResultItemId) ||
+                (item.fireMaterial != "organic" && item.fireMaterial != "metallic") ||
+                item.fireLowerMinutes < 0 ||
+                item.fireUpperMinutes < item.fireLowerMinutes)
+                allFireProfiles = false;
+        }
+        check(allFireProfiles, "every authored and generated item has a valid fire profile");
+
+        const auto& venisonDef = catalog.at("venison");
+        check(venisonDef.fireResultItemId == "cooked_venison" &&
+              venisonDef.fireLowerMinutes == 8 && venisonDef.fireUpperMinutes == 20,
+            "raw venison profiles to cooked venison across its safe window");
+        const auto under = terra::systems::FireSystem::classify(venisonDef, 2, 7.99);
+        const auto atLower = terra::systems::FireSystem::classify(venisonDef, 2, 8.0);
+        const auto atUpper = terra::systems::FireSystem::classify(venisonDef, 2, 20.0);
+        const auto over = terra::systems::FireSystem::classify(venisonDef, 2, 20.01);
+        check(under.underdone && under.resultItemId == "venison" && under.quantity == 2 &&
+              !under.destroyed,
+            "below the lower threshold the item is unchanged");
+        check(atLower.transformed && atLower.resultItemId == "cooked_venison" &&
+              atLower.quantity == 2,
+            "the lower threshold is inclusive and transforms the item");
+        check(atUpper.transformed && atUpper.resultItemId == "cooked_venison",
+            "the upper threshold is inclusive and still succeeds");
+        check(over.destroyed && over.resultItemId == "organic_scraps" &&
+              over.quantity == 2 && !over.transformed,
+            "past the upper threshold the item is destroyed into organic scraps");
+
+        const auto stagMeatDef = catalog.at("spirit_stag_meat");
+        const auto qiCookedDef = catalog.at("qi_cooked_spirit_stag_meat");
+        check(stagMeatDef.qiInfused &&
+              stagMeatDef.fireResultItemId == "qi_cooked_spirit_stag_meat" &&
+              qiCookedDef.qiInfused && qiCookedDef.qiRecoveryPercent > 0.0 &&
+              !qiCookedDef.foodXp.empty(),
+            "Qi meat cooks into a Qi-infused dish with Qi recovery and XP");
+        const auto qiBurn = terra::systems::FireSystem::classify(stagMeatDef, 1, 999.0);
+        check(qiBurn.destroyed && qiBurn.resultItemId == "qi_organic_scraps",
+            "over-burned Qi organic items leave Qi-tainted organic scraps");
+        const auto starOre = catalog.at("starforged_ore");
+        const auto starRefined = terra::systems::FireSystem::classify(starOre, 1, 20.0);
+        const auto starBurn = terra::systems::FireSystem::classify(starOre, 1, 999.0);
+        check(starOre.fireResultItemId == "starforged_ingot" &&
+              starRefined.transformed && starRefined.resultItemId == "starforged_ingot" &&
+              catalog.at("starforged_ingot").qiInfused,
+            "Qi-infused ore refines into a Qi-infused ingot");
+        check(starBurn.destroyed && starBurn.resultItemId == "qi_metallic_scraps",
+            "over-burned Qi metallic items leave Qi-tainted metallic scraps");
+        const auto ironBurn = terra::systems::FireSystem::classify(
+            catalog.at("iron_ore"), 1, 999.0);
+        check(ironBurn.destroyed && ironBurn.resultItemId == "metallic_scraps",
+            "over-burned ordinary metal leaves ordinary metallic scraps");
+
+        const auto normalCooked = catalog.at("cooked_venison");
+        const auto qiCookedCarp = catalog.at("qi_cooked_spirit_carp");
+        double normalXp = 0.0;
+        double qiXp = 0.0;
+        double tier2QiXp = 0.0;
+        for (const auto& [attr, amount] : normalCooked.foodXp) { (void)attr; normalXp += amount; }
+        for (const auto& [attr, amount] : qiCookedCarp.foodXp) { (void)attr; qiXp += amount; }
+        for (const auto& [attr, amount] : qiCookedDef.foodXp) { (void)attr; tier2QiXp += amount; }
+        check(normalCooked.qiRecoveryPercent == 0.0 && normalXp > 0.0,
+            "normal cooked meat grants only a small physical XP pool");
+        check(qiCookedCarp.qiRecoveryPercent > 0.0 && qiXp > normalXp * 3.0,
+            "Qi cooked meat grants substantially more benefit than normal cooked meat");
+        check(tier2QiXp > qiXp &&
+              qiCookedDef.qiRecoveryPercent > qiCookedCarp.qiRecoveryPercent,
+            "higher-tier beast Qi meat gives stronger XP and Qi recovery");
+        bool foodCapOk = true;
+        for (const auto& [itemId, item] : catalog) {
+            if (item.foodXp.empty() && item.qiRecoveryPercent <= 0.0) continue;
+            double xpTotal = 0.0;
+            for (const auto& [attr, amount] : item.foodXp) { (void)attr; xpTotal += amount; }
+            const double benefit = item.qiRecoveryPercent +
+                fixture.balance.food.xpBenefitWeight * xpTotal;
+            const std::size_t tierIndex = static_cast<std::size_t>(std::clamp(
+                item.tier, 0, static_cast<int>(
+                    fixture.balance.food.pillBenefitByTier.size()) - 1));
+            const double cap = fixture.balance.food.maxCookedMeatBenefitOfPill *
+                fixture.balance.food.pillBenefitByTier[tierIndex];
+            if (benefit > cap + 1.0e-9) {
+                foodCapOk = false;
+                std::cerr << "food cap exceeded: " << itemId << " benefit " << benefit
+                          << " cap " << cap << '\n';
+            }
+        }
+        check(foodCapOk, "cooked meat benefits stay under the same-tier pill balance cap");
+
+        for (const char* retired : {"cook_venison", "cook_boar", "cook_rabbit",
+                 "cook_wolf", "cook_pheasant", "cook_fish", "cook_ironhide",
+                 "cook_thunder_hare", "cook_stormwolf"})
+            check(data.cookingRecipe(retired) == nullptr,
+                std::string("simple recipe retired: ") + retired);
+        check(data.cookingRecipe("cook_boar_stew") != nullptr &&
+              data.cookingRecipe("cook_salted_venison") != nullptr &&
+              data.cookingRecipe("cook_omelette") != nullptr,
+            "composite cooking recipes remain after simple recipes retire");
+
+        // ---------- Fire timer behavior and persistence (v50) ----------
+        {
+            terra::app::GameSession fireSession(data, fixture.items, fixture.balance);
+            fireSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 97101));
+            fireSession.state().currentLocationId = "green_river_forest";
+            fireSession.state().activity = {};
+            check(addItemToCharacter(fireSession.character(), "tinderbox", 1),
+                "fire test tinderbox packed");
+            check(addItemToCharacter(fireSession.character(), "venison", 6),
+                "fire test venison packed");
+            check(addItemToCharacter(fireSession.character(), "spirit_stag_meat", 2),
+                "fire test Qi meat packed");
+            check(addItemToCharacter(fireSession.character(), "iron_ore", 1),
+                "fire test ore packed");
+            check(addItemToCharacter(fireSession.character(), "starforged_ore", 1),
+                "fire test Qi ore packed");
+            std::string fireMessage;
+            check(fireSession.makeCamp(fireMessage),
+                "tinderbox makes camp and lights a fire");
+            const std::string campFireId = fireSession.nearbyFireId();
+            check(!campFireId.empty() && fireSession.nearbyFireName() == "Campfire" &&
+                  fireSession.fireState(campFireId) != nullptr,
+                "new campfire is lit, nearby, and persistent");
+            check(!fireSession.nearbyFireId().empty() &&
+                  fireSession.makeCamp(fireMessage),
+                "making camp at the same spot reuses the existing fire");
+
+            // Underdone early pull uses actual elapsed time, not planned duration.
+            check(fireSession.addItemToFire(campFireId, "venison", 2, 15, fireMessage),
+                "venison batch placed in fire");
+            check(fireSession.character().inventory.stackFor("venison")->quantity == 4,
+                "placing a batch removes items from the pack");
+            fireSession.advanceHours(4.0 / 60.0, false);
+            const terra::core::FireState* afterFour = fireSession.fireState(campFireId);
+            check(afterFour != nullptr && afterFour->batches.size() == 1 &&
+                  !afterFour->batches.front().resolved,
+                "batch stays in the fire before its planned time");
+            const std::string firstBatchId = afterFour->batches.front().id;
+            check(fireSession.resolveFireBatchEarly(campFireId, firstBatchId, fireMessage),
+                "early removal resolves the batch");
+            const terra::core::FireState* underState = fireSession.fireState(campFireId);
+            check(underState != nullptr && underState->batches.front().resolved &&
+                  underState->batches.front().resultItemId == "venison" &&
+                  underState->batches.front().resultQuantity == 2,
+                "early pull before the lower threshold returns the raw item");
+            check(fireSession.collectFireBatch(campFireId, firstBatchId, fireMessage) &&
+                  fireSession.character().inventory.stackFor("venison")->quantity == 6,
+                "underdone raw item can be collected back");
+            check(!fireSession.resolveFireBatchEarly(campFireId, firstBatchId, fireMessage),
+                "resolved batch cannot be re-resolved");
+
+            // Pull inside the window produces the cooked result.
+            check(fireSession.addItemToFire(campFireId, "venison", 1, 15, fireMessage),
+                "second venison batch placed");
+            fireSession.advanceHours(10.0 / 60.0, false);
+            const std::string secondBatchId =
+                fireSession.fireState(campFireId)->batches.front().id;
+            check(fireSession.resolveFireBatchEarly(campFireId, secondBatchId, fireMessage),
+                "mid-window early removal resolves");
+            check(fireSession.fireState(campFireId)->batches.front().resultItemId ==
+                  "cooked_venison",
+                "early pull inside the window yields cooked venison");
+            check(fireSession.collectFireBatch(campFireId, secondBatchId, fireMessage) &&
+                  fireSession.character().inventory.stackFor("cooked_venison") != nullptr,
+                "cooked result can be collected");
+
+            // Deliberately choosing an over-upper duration destroys to scraps.
+            check(fireSession.addItemToFire(campFireId, "venison", 1, 30, fireMessage),
+                "overlong venison batch placed");
+            fireSession.advanceHours(25.0 / 60.0, false);
+            const std::string thirdBatchId =
+                fireSession.fireState(campFireId)->batches.front().id;
+            check(fireSession.resolveFireBatchEarly(campFireId, thirdBatchId, fireMessage),
+                "early removal past the upper bound resolves");
+            check(fireSession.fireState(campFireId)->batches.front().resultItemId ==
+                  "organic_scraps",
+                "pulling past the upper threshold destroys the item into scraps");
+            check(fireSession.collectFireBatch(campFireId, thirdBatchId, fireMessage) &&
+                  fireSession.character().inventory.stackFor("organic_scraps") != nullptr,
+                "scraps can be collected");
+
+            // Automatic pull at the planned duration resolves on time.
+            check(fireSession.addItemToFire(campFireId, "spirit_stag_meat", 1, 18,
+                fireMessage), "Qi meat batch placed");
+            fireSession.advanceHours(20.0 / 60.0, false);
+            const terra::core::FireState* autoQi = fireSession.fireState(campFireId);
+            check(autoQi != nullptr && autoQi->batches.size() == 1 &&
+                  autoQi->batches.front().resolved &&
+                  autoQi->batches.front().resultItemId == "qi_cooked_spirit_stag_meat",
+                "auto-pull produces Qi cooked meat at the planned time");
+            check(fireSession.collectFireBatch(campFireId, autoQi->batches.front().id,
+                fireMessage), "auto-resolved Qi meat collected");
+
+            // Late tick uses planned duration: choosing 15m stays safe even if
+            // world time advances well past the window.
+            check(fireSession.addItemToFire(campFireId, "iron_ore", 1, 15, fireMessage),
+                "ore batch placed with planned 15m");
+            fireSession.advanceHours(30.0 / 60.0, false);
+            const terra::core::FireState* autoOre = fireSession.fireState(campFireId);
+            check(autoOre != nullptr && autoOre->batches.size() == 1 &&
+                  autoOre->batches.front().resolved &&
+                  autoOre->batches.front().resultItemId == "iron_ingot",
+                "auto-pull classifies by planned duration, not delayed tick time");
+            check(fireSession.collectFireBatch(campFireId, autoOre->batches.front().id,
+                fireMessage) &&
+                  fireSession.character().inventory.stackFor("iron_ingot") != nullptr,
+                "refined ingot collected");
+
+            check(fireSession.addItemToFire(campFireId, "starforged_ore", 1, 40,
+                fireMessage), "Qi ore batch placed overlong");
+            fireSession.advanceHours(40.0 / 60.0, false);
+            const terra::core::FireState* autoQiOre = fireSession.fireState(campFireId);
+            check(autoQiOre != nullptr && autoQiOre->batches.size() == 1 &&
+                  autoQiOre->batches.front().resultItemId == "qi_metallic_scraps",
+                "planned over-upper duration auto-resolves to Qi metallic scraps");
+            check(fireSession.collectFireBatch(campFireId, autoQiOre->batches.front().id,
+                fireMessage) &&
+                  fireSession.character().inventory.stackFor("qi_metallic_scraps") != nullptr,
+                "Qi metallic scraps collected");
+
+            // Persist fire + active batch, then resolve after load.
+            check(fireSession.addItemToFire(campFireId, "venison", 1, 15, fireMessage),
+                "venison batch placed before save");
+            TempDir fireSaveDir("terra_fires");
+            const std::string fireSavePath = (fireSaveDir.path / "save.json").string();
+            fireSession.setSavePath(fireSavePath);
+            std::string fireSaveMsg;
+            check(fireSession.save(fireSaveMsg), "fire state saves: " + fireSaveMsg);
+            terra::app::GameSession fireLoaded(data, fixture.items, fixture.balance);
+            fireLoaded.setSavePath(fireSavePath);
+            std::string fireLoadMsg;
+            const bool fireLoadedOk = fireLoaded.load(fireLoadMsg);
+            check(fireLoadedOk, "fire state loads: " + fireLoadMsg);
+            if (fireLoadedOk) {
+                const terra::core::FireState* loadedFire = fireLoaded.fireState(campFireId);
+                check(loadedFire != nullptr && loadedFire->lit &&
+                      loadedFire->batches.size() == 1 &&
+                      !loadedFire->batches.front().resolved,
+                    "lit fire and active batch survive save/load");
+                fireLoaded.advanceHours(15.0 / 60.0, false);
+                const terra::core::FireState* resolvedFire = fireLoaded.fireState(campFireId);
+                check(resolvedFire != nullptr && resolvedFire->batches.size() == 1 &&
+                      resolvedFire->batches.front().resolved &&
+                      resolvedFire->batches.front().resultItemId == "cooked_venison",
+                    "loaded batch auto-resolves at its absolute planned time");
+                check(fireLoaded.collectFireBatch(campFireId,
+                        resolvedFire->batches.front().id, fireMessage) &&
+                      fireLoaded.character().inventory.stackFor("cooked_venison") != nullptr,
+                    "loaded fire result can be collected");
+            }
+            // v50 migration shape: old saves start with an empty fire list.
+            {
+                std::ifstream inFile(fireSavePath);
+                json oldRoot;
+                inFile >> oldRoot;
+                oldRoot["schemaVersion"] = 49;
+                oldRoot.erase("fires");
+                const auto migratedFirePath = fireSaveDir.path / "v49.json";
+                { std::ofstream out(migratedFirePath); out << oldRoot.dump(2); }
+                terra::core::GameState migratedFireState;
+                std::string migrateFireError;
+                check(terra::systems::SaveManager::load(migratedFireState,
+                          migratedFirePath.string(), migrateFireError) &&
+                      migratedFireState.fires.empty(),
+                    "v49 saves migrate to v50 with an empty fire list");
+            }
+        }
+
+        // ---------- Eating Qi meat: hunger gate, Qi recovery, even anatomy XP ----------
+        {
+            terra::app::GameSession mealSession(data, fixture.items, fixture.balance);
+            mealSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 97102));
+            auto& mealChar = mealSession.character();
+            check(addItemToCharacter(mealChar, "qi_cooked_spirit_stag_meat", 2) &&
+                  addItemToCharacter(mealChar, "cooked_venison", 1),
+                "meal test foods packed");
+            mealChar.needs.hunger = 80.0;
+            mealChar.cultivation.maximumQi = 100.0;
+            mealChar.cultivation.currentQi = 10.0;
+            std::vector<std::string> primaryNodes;
+            std::unordered_map<std::string, std::pair<double, double>> beforeOutputs;
+            std::unordered_map<std::string, double> beforeHealth;
+            for (const auto& [nodeId, node] : mealChar.anatomy.nodes) {
+                if (node.soulNode || node.secondary || node.incapacitated()) continue;
+                primaryNodes.push_back(nodeId);
+                beforeOutputs[nodeId] = {node.strengthOutput, node.dexterityOutput};
+                beforeHealth[nodeId] = node.healthTraining;
+            }
+            terra::core::Command eatQi;
+            eatQi.type = terra::core::CommandType::Eat;
+            eatQi.targetId = "qi_cooked_spirit_stag_meat";
+            const auto qiMeal = mealSession.execute(eatQi);
+            check(qiMeal.success && mealChar.needs.hunger < 20.0,
+                "eating Qi cooked meat feeds the character");
+            checkNear(mealChar.cultivation.currentQi, 17.0, 1.0e-6,
+                "Qi cooked meat restores its configured percent of maximum Qi");
+            bool evenStrength = true;
+            bool evenDexterity = true;
+            bool allGained = true;
+            bool healthGained = true;
+            double firstStrengthGain = -1.0;
+            double firstDexterityGain = -1.0;
+            double firstHealthGain = -1.0;
+            for (const auto& nodeId : primaryNodes) {
+                const auto& node = mealChar.anatomy.nodes.at(nodeId);
+                const double sGain = node.strengthOutput - beforeOutputs[nodeId].first;
+                const double dGain = node.dexterityOutput - beforeOutputs[nodeId].second;
+                const double hGain = node.healthTraining - beforeHealth[nodeId];
+                if (sGain <= 0.0 || dGain <= 0.0) allGained = false;
+                if (hGain <= 0.0) healthGained = false;
+                if (firstStrengthGain < 0.0) firstStrengthGain = sGain;
+                if (firstDexterityGain < 0.0) firstDexterityGain = dGain;
+                if (firstHealthGain < 0.0) firstHealthGain = hGain;
+                if (std::abs(sGain - firstStrengthGain) > 1.0e-9) evenStrength = false;
+                if (std::abs(dGain - firstDexterityGain) > 1.0e-9) evenDexterity = false;
+                if (std::abs(hGain - firstHealthGain) > 1.0e-9) healthGained = false;
+            }
+            check(!primaryNodes.empty() && allGained && evenStrength && evenDexterity &&
+                  healthGained,
+                "meat anatomy XP is spread evenly across all present primary physical nodes");
+
+            // At near-full hunger the serving does not unlock Qi/XP bonuses.
+            mealChar.needs.hunger = 4.0;
+            mealChar.cultivation.currentQi = 10.0;
+            const auto savedStrength = mealChar.anatomy.nodes.at(primaryNodes.front())
+                .strengthOutput;
+            terra::core::Command eatAtFull;
+            eatAtFull.type = terra::core::CommandType::Eat;
+            eatAtFull.targetId = "qi_cooked_spirit_stag_meat";
+            const auto fullMeal = mealSession.execute(eatAtFull);
+            check(fullMeal.success && mealChar.needs.hunger == 0.0 &&
+                  std::abs(mealChar.cultivation.currentQi - 10.0) < 1.0e-9 &&
+                  std::abs(mealChar.anatomy.nodes.at(primaryNodes.front()).strengthOutput -
+                           savedStrength) < 1.0e-12,
+                "special food effects require a meaningful hunger reduction");
+
+            // Normal cooked meat gives much less XP than Qi cooked meat, using
+            // the same character so grade/insight multipliers match.
+            mealChar.needs.hunger = 80.0;
+            mealChar.cultivation.currentQi = 10.0;
+            const double normalBefore = mealChar.anatomy.nodes["torso"].strengthOutput;
+            terra::core::Command eatNormal;
+            eatNormal.type = terra::core::CommandType::Eat;
+            eatNormal.targetId = "cooked_venison";
+            check(mealSession.execute(eatNormal).success,
+                "normal cooked meat can be eaten");
+            const double normalGain =
+                mealChar.anatomy.nodes["torso"].strengthOutput - normalBefore;
+            check(normalGain > 0.0 && firstStrengthGain > normalGain * 3.0 &&
+                  std::abs(mealChar.cultivation.currentQi - 10.0) < 1.0e-9,
+                "Qi cooked meat grants far more anatomy XP and Qi than normal cooked meat");
+        }
+
+        // ---------- Sparring navigation lock ----------
+        {
+            terra::app::GameSession lockSession(data, fixture.items, fixture.balance);
+            lockSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 97104));
+            lockSession.state().currentLocationId = "green_river_forest";
+            lockSession.setSparringBoutActive(true);
+            check(lockSession.sparringBoutActive(),
+                "sparring bout lock activates while a bout is unresolved");
+            terra::core::Command leaveLocation;
+            leaveLocation.type = terra::core::CommandType::LeaveLocation;
+            terra::core::Command travelTown;
+            travelTown.type = terra::core::CommandType::TravelToTown;
+            travelTown.locationId = "green_river_town";
+            terra::core::Command travelLoc;
+            travelLoc.type = terra::core::CommandType::TravelToLocation;
+            travelLoc.targetId = "green_river_fields";
+            terra::core::Command enterCell;
+            enterCell.type = terra::core::CommandType::EnterWorldCell;
+            enterCell.gridX = 1;
+            enterCell.gridY = 1;
+            const auto leaveResult = lockSession.execute(leaveLocation);
+            const auto townResult = lockSession.execute(travelTown);
+            const auto locResult = lockSession.execute(travelLoc);
+            const auto cellResult = lockSession.execute(enterCell);
+            check(!leaveResult.success &&
+                  leaveResult.message.find("bout") != std::string::npos,
+                "wilderness exit is rejected during a sparring bout");
+            check(!townResult.success && !locResult.success && !cellResult.success,
+                "all travel destinations are locked during a sparring bout");
+            lockSession.state().inLocalArea = true;
+            terra::core::Command leaveLocal;
+            leaveLocal.type = terra::core::CommandType::LeaveLocalArea;
+            const auto localResult = lockSession.execute(leaveLocal);
+            check(!localResult.success && lockSession.state().inLocalArea,
+                "local wilderness exit command is locked during a bout");
+            lockSession.clearSparringSetup();
+            check(!lockSession.sparringBoutActive(),
+                "clearing sparring setup releases the navigation lock");
+            check(lockSession.execute(leaveLocal).success &&
+                  !lockSession.state().inLocalArea,
+                "unlocked session can execute wilderness exit normally");
+        }
+
+        // ---------- Wilderness motion and mushroom/flower terrain ----------
+        {
+            const auto motionSpec = terra::systems::WildernessEngine::specForLocal(data,
+                "green_river_town", 3, 14, "old_forest", "surface");
+            const auto motionArea = terra::systems::WildernessEngine::generate(data,
+                motionSpec);
+            std::vector<terra::systems::GridPoint> roamCells;
+            for (int y = 1; y < motionArea.height - 1; ++y)
+                for (int x = 1; x < motionArea.width - 1; ++x)
+                    if (motionArea.walkable(x, y) && motionArea.reachable(x, y))
+                        roamCells.push_back({x, y});
+            check(roamCells.size() > 4, "wilderness has walkable reachable cells for roaming");
+            if (roamCells.size() > 4) {
+                std::vector<terra::systems::WildernessMoverSeed> seeds{
+                    {"mover:one", roamCells.front(), 1.0},
+                    {"mover:two", roamCells.back(), 1.3}};
+                terra::systems::WildernessMotion motionA;
+                terra::systems::WildernessMotion motionB;
+                motionA.sync(motionArea, seeds);
+                motionB.sync(motionArea, seeds);
+                for (int i = 0; i < 120; ++i) {
+                    motionA.advance(0.25);
+                    motionB.advance(0.25);
+                }
+                double ax = 0.0, ay = 0.0, bx = 0.0, by = 0.0;
+                const bool posA = motionA.visualPosition("mover:one", ax, ay);
+                const bool posB = motionB.visualPosition("mover:one", bx, by);
+                check(posA && posB && std::abs(ax - bx) < 1.0e-12 &&
+                      std::abs(ay - by) < 1.0e-12,
+                    "wilderness motion is deterministic for the same area and seeds");
+                const auto liveCell = motionA.nearestCell("mover:one");
+                check(motionArea.walkable(liveCell.x, liveCell.y) &&
+                      motionArea.reachable(liveCell.x, liveCell.y),
+                    "roaming movers stay on reachable walkable cells");
+                double startX = static_cast<double>(roamCells.front().x);
+                double startY = static_cast<double>(roamCells.front().y);
+                check(std::abs(ax - startX) > 1.0e-6 || std::abs(ay - startY) > 1.0e-6,
+                    "wilderness movers visibly leave their seeded cells");
+                double tx = 0.0, ty = 0.0;
+                check(motionA.visualPosition("mover:two", tx, ty) &&
+                      std::abs(tx) < motionArea.width + 1.0 &&
+                      std::abs(ty) < motionArea.height + 1.0,
+                    "wilderness visual positions remain inside the map bounds");
+
+                // Session integration: advance and read the roaming position.
+                terra::app::GameSession roamSession(data, fixture.items, fixture.balance);
+                roamSession.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 97105));
+                roamSession.state().currentLocationId = "green_river_forest";
+                const auto roster = roamSession.currentWildernessActors();
+                bool sawVisualMovement = false;
+                if (!roster.empty()) {
+                    for (int i = 0; i < 80; ++i)
+                        roamSession.advanceWildernessMotion(0.25);
+                    double vx = 0.0, vy = 0.0;
+                    const bool hasVisual = roamSession.wildernessActorVisualPosition(
+                        roster.front().id, vx, vy);
+                    sawVisualMovement = hasVisual &&
+                        (std::abs(vx - roster.front().x) > 1.0e-6 ||
+                         std::abs(vy - roster.front().y) > 1.0e-6);
+                }
+                check(sawVisualMovement,
+                    "session wilderness actors advance and expose interpolated positions");
+            }
+
+            const auto localArea = terra::systems::LocalAreaEngine::generate(data,
+                "green_river_town", 3, 14, "old_forest", "surface", 0);
+            bool localMapsKinds = true;
+            bool sawWildFlower = false;
+            bool sawWildMushroom = false;
+            bool sawLocalFlower = false;
+            bool sawLocalMushroom = false;
+            int mushroomTerrainCells = 0;
+            bool mushroomNodesValid = true;
+            std::unordered_map<std::string, int> nodeIdsSeen;
+            for (int y = 0; y < motionArea.height; ++y) {
+                for (int x = 0; x < motionArea.width; ++x) {
+                    const auto* wildCell = motionArea.cell(x, y);
+                    const auto* localCell = localArea.cell(x, y);
+                    if (wildCell == nullptr || localCell == nullptr) continue;
+                    if (wildCell->kind == terra::systems::WildernessCellKind::Flower) {
+                        sawWildFlower = true;
+                        if (localCell->kind != terra::systems::LocalCellKind::Flower)
+                            localMapsKinds = false;
+                    }
+                    if (wildCell->kind == terra::systems::WildernessCellKind::Mushroom) {
+                        sawWildMushroom = true;
+                        if (localCell->kind != terra::systems::LocalCellKind::Mushroom)
+                            localMapsKinds = false;
+                        if (motionArea.reachable(x, y) && motionArea.walkable(x, y)) {
+                            ++mushroomTerrainCells;
+                            const std::string expectedId =
+                                terra::systems::WildernessEngine::resourceNodeId(
+                                    motionArea.id, x, y, "mushroom");
+                            const auto node = std::find_if(motionArea.resources.begin(),
+                                motionArea.resources.end(),
+                                [&expectedId](const auto& entry) {
+                                    return entry.nodeId == expectedId;
+                                });
+                            if (node == motionArea.resources.end() ||
+                                node->itemId != "mushroom" ||
+                                node->kind != "mushroom" || node->hidden ||
+                                node->x != x || node->y != y)
+                                mushroomNodesValid = false;
+                        }
+                    }
+                    if (localCell->kind == terra::systems::LocalCellKind::Flower)
+                        sawLocalFlower = true;
+                    if (localCell->kind == terra::systems::LocalCellKind::Mushroom)
+                        sawLocalMushroom = true;
+                }
+            }
+            for (const auto& node : motionArea.resources) {
+                if (nodeIdsSeen.contains(node.nodeId)) mushroomNodesValid = false;
+                nodeIdsSeen[node.nodeId] += 1;
+            }
+            check(sawWildFlower && sawLocalFlower && localMapsKinds,
+                "wilderness and local maps map Flower terrain to Flower sprites");
+            check(sawWildMushroom && sawLocalMushroom && localMapsKinds,
+                "wilderness and local maps map Mushroom terrain to Mushroom sprites");
+            check(mushroomTerrainCells > 0 && mushroomNodesValid,
+                "reachable mushroom terrain cells have stable gatherable mushroom nodes without duplicates");
+            bool localPropsMirrorNodes = localArea.props.size() == motionArea.resources.size();
+            for (const auto& node : motionArea.resources) {
+                const auto prop = std::find_if(localArea.props.begin(), localArea.props.end(),
+                    [&node](const auto& entry) { return entry.nodeId == node.nodeId; });
+                if (prop == localArea.props.end() || prop->itemId != node.itemId ||
+                    prop->hidden != node.hidden)
+                    localPropsMirrorNodes = false;
+            }
+            check(localPropsMirrorNodes,
+                "local area props mirror resource nodes including mushroom terrain clusters");
+            const auto* forestLocation = data.location("green_river_forest");
+            const auto forestArea = terra::systems::WildernessEngine::generate(data,
+                terra::systems::WildernessEngine::specForLocation(*forestLocation, data));
+            const auto wildsMap = terra::systems::WildsMapEngine::generate(
+                *forestLocation, data);
+            bool wildsMushroomMapping = forestArea.width == wildsMap.width &&
+                forestArea.height == wildsMap.height;
+            int wildsMushroomCells = 0;
+            for (int y = 0; y < wildsMap.height; ++y)
+                for (int x = 0; x < wildsMap.width; ++x) {
+                    const auto* cell = wildsMap.cell(x, y);
+                    const auto* wildCell = forestArea.cell(x, y);
+                    if (cell == nullptr || wildCell == nullptr) continue;
+                    if (cell->kind == terra::systems::WildsCellKind::Mushroom) {
+                        ++wildsMushroomCells;
+                        if (wildCell->kind != terra::systems::WildernessCellKind::Mushroom)
+                            wildsMushroomMapping = false;
+                    }
+                }
+            check(wildsMushroomMapping && wildsMushroomCells > 0,
+                "authored wilds map preserves mushroom terrain mapping");
+
+            // Click/gather path for a mushroom node in a local area.
+            terra::app::GameSession terrainSession(data, fixture.items, fixture.balance);
+            terrainSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 97106));
+            terrainSession.state().inLocalArea = true;
+            terrainSession.state().currentLocationId.clear();
+            terrainSession.state().localAreaTownId = terrainSession.state().currentTownId;
+            terrainSession.state().localAreaX = 3;
+            terrainSession.state().localAreaY = 14;
+            terrainSession.state().localAreaBiomeId = "old_forest";
+            terrainSession.state().localAreaLayer = "surface";
+            const auto& terrainArea = terrainSession.currentWildernessArea();
+            const auto* mushroomProp = [&]() -> const terra::systems::LocalProp* {
+                for (const auto& prop : terrainSession.localArea().props) {
+                    if (prop.itemId != "mushroom" || prop.hidden) continue;
+                    const auto* under = terrainSession.localArea().cell(prop.x, prop.y);
+                    if (under != nullptr &&
+                        under->kind == terra::systems::LocalCellKind::Mushroom)
+                        return &prop;
+                }
+                return nullptr;
+            }();
+            check(mushroomProp != nullptr,
+                "local mushroom terrain exposes a visible interactive mushroom prop");
+            if (mushroomProp != nullptr) {
+                int standX = mushroomProp->x;
+                int standY = mushroomProp->y;
+                const int dx[4] = {1, -1, 0, 0};
+                const int dy[4] = {0, 0, 1, -1};
+                for (int i = 0; i < 4; ++i) {
+                    const int nx = mushroomProp->x + dx[i];
+                    const int ny = mushroomProp->y + dy[i];
+                    if (terrainSession.localArea().walkable(nx, ny)) {
+                        standX = nx;
+                        standY = ny;
+                        break;
+                    }
+                }
+                terrainSession.setLocalPlayerCell(standX, standY);
+                std::string mushroomMessage;
+                const bool gathered = terrainSession.gatherWorldResource(
+                    mushroomProp->nodeId, mushroomMessage);
+                bool mushroomLoot = false;
+                for (const auto& entry : terrainSession.state().pendingLoot.entries)
+                    if (entry.itemId == "mushroom" && entry.quantity > 0)
+                        mushroomLoot = true;
+                check(gathered && mushroomLoot,
+                    "mushroom node on local terrain can be gathered into the loot pile");
+                check(terrainSession.state().wildernessDirectors[terrainArea.id]
+                          .harvestedResourceNodes.contains(mushroomProp->nodeId),
+                    "mushroom harvest records depletion under its stable node ID");
+            }
+
+            // ---------- Fishing beside a water tile ----------
+            terra::app::GameSession fishSession(data, fixture.items, fixture.balance);
+            fishSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 97107));
+            fishSession.state().inLocalArea = true;
+            fishSession.state().currentLocationId.clear();
+            fishSession.state().localAreaTownId = fishSession.state().currentTownId;
+            fishSession.state().localAreaX = 4;
+            fishSession.state().localAreaY = 15;
+            fishSession.state().localAreaBiomeId = "mirror_lake";
+            fishSession.state().localAreaLayer = "surface";
+            const auto& fishArea = fishSession.localArea();
+            for (auto& [nodeId, node] : fishSession.character().anatomy.nodes) {
+                (void)nodeId;
+                if (!node.soulNode && !node.secondary)
+                    node.dexterityOutput = 50.0;
+            }
+            bool foundShore = false;
+            int fishX = -1;
+            int fishY = -1;
+            for (int y = 0; y < fishArea.height && !foundShore; ++y) {
+                for (int x = 0; x < fishArea.width && !foundShore; ++x) {
+                    const auto* cell = fishArea.cell(x, y);
+                    if (cell == nullptr ||
+                        cell->kind != terra::systems::LocalCellKind::Water) continue;
+                    const int dx[4] = {1, -1, 0, 0};
+                    const int dy[4] = {0, 0, 1, -1};
+                    for (int i = 0; i < 4; ++i) {
+                        const int nx = x + dx[i];
+                        const int ny = y + dy[i];
+                        if (!fishArea.walkable(nx, ny)) continue;
+                        foundShore = true;
+                        fishX = nx;
+                        fishY = ny;
+                        break;
+                    }
+                }
+            }
+            check(foundShore, "water biome generates a walkable shoreline");
+            if (foundShore) {
+                fishSession.setLocalPlayerCell(fishX, fishY);
+                const auto* standCell = fishArea.cell(fishX, fishY);
+                check(standCell != nullptr &&
+                      standCell->kind != terra::systems::LocalCellKind::Water,
+                    "fishing stand cell is dry ground");
+                check(fishSession.canFishAtWater(),
+                    "fishing is available while adjacent to a water tile");
+                const double hoursBeforeFish = fishSession.state().hoursIntoDay;
+                const long long dayBeforeFish = fishSession.state().world.day;
+                std::string fishMessage;
+                const bool fished = fishSession.fishAtWater(fishMessage);
+                bool fishLoot = false;
+                for (const auto& entry : fishSession.state().pendingLoot.entries)
+                    if (entry.itemId == "fresh_fish" && entry.quantity > 0)
+                        fishLoot = true;
+                check(fished && fishLoot,
+                    "fishing from an adjacent water tile yields fish through the gather pipeline");
+                const double elapsedFish = fishSession.state().hoursIntoDay -
+                    hoursBeforeFish;
+                check(elapsedFish >= 1.0 || fishSession.state().world.day > dayBeforeFish,
+                    "fishing advances world time");
+                // Stepping away removes shoreline fishing availability.
+                int farX = 0;
+                int farY = 0;
+                bool foundFar = false;
+                for (int y = 0; y < fishArea.height && !foundFar; ++y)
+                    for (int x = 0; x < fishArea.width && !foundFar; ++x) {
+                        if (!fishArea.walkable(x, y)) continue;
+                        bool adjacentWater = false;
+                        const int dx[4] = {1, -1, 0, 0};
+                        const int dy[4] = {0, 0, 1, -1};
+                        for (int i = 0; i < 4; ++i) {
+                            const auto* c = fishArea.cell(x + dx[i], y + dy[i]);
+                            if (c != nullptr &&
+                                c->kind == terra::systems::LocalCellKind::Water)
+                                adjacentWater = true;
+                        }
+                        if (!adjacentWater) { farX = x; farY = y; foundFar = true; }
+                    }
+                if (foundFar) {
+                    fishSession.setLocalPlayerCell(farX, farY);
+                    check(!fishSession.canFishAtWater(),
+                        "fishing is unavailable away from the shoreline");
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Attack proximity/approach, offensive momentum, River Meadows rivers.
+    // ---------------------------------------------------------------------
+    {
+        // ---- Town named NPC: out-of-range attack walks adjacent first ----
+        terra::app::GameSession townApproach(data, fixture.items, fixture.balance);
+        townApproach.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 98101));
+        townApproach.state().autoResolveFights = false;
+        const auto* approachTown = townApproach.towns().town(
+            townApproach.state().currentTownId);
+        std::string namedTargetId;
+        for (const auto& npc : townApproach.state().world.npcs) {
+            if (npc.alive && npc.settlementId == townApproach.state().currentTownId) {
+                namedTargetId = npc.persistentId;
+                break;
+            }
+        }
+        terra::systems::GridPoint namedCell;
+        const bool haveNamedCell =
+            !namedTargetId.empty() &&
+            townApproach.actorAttackCell(namedTargetId, namedCell);
+        check(haveNamedCell, "attack targeting resolves the named NPC stand cell");
+        int farX = -1;
+        int farY = -1;
+        if (approachTown != nullptr && haveNamedCell) {
+            for (int y = 0; y < approachTown->mapHeight && farX < 0; ++y) {
+                for (int x = 0; x < approachTown->mapWidth && farX < 0; ++x) {
+                    if (!terra::systems::TownMapEngine::walkable(*approachTown, x, y))
+                        continue;
+                    if (std::abs(x - namedCell.x) + std::abs(y - namedCell.y) <= 2)
+                        continue;
+                    farX = x;
+                    farY = y;
+                }
+            }
+        }
+        check(farX >= 0, "town attack test finds a distant street cell");
+        if (farX >= 0 && haveNamedCell) {
+            auto& space = terra::systems::TownMapEngine::space(
+                townApproach.state(), approachTown->id);
+            space.playerGridX = farX;
+            space.playerGridY = farY;
+            check(!townApproach.isActorWithinAttackRange(namedTargetId),
+                "distant town NPC is outside attack range");
+            terra::core::Command attack;
+            attack.type = terra::core::CommandType::AttackNpc;
+            attack.targetId = namedTargetId;
+            const auto started = townApproach.execute(attack);
+            check(started.success && townApproach.hasPendingAttackApproach() &&
+                  townApproach.townWalk().active,
+                "pressing attack from range starts a walk toward the NPC");
+            check(!townApproach.pendingBattle().active &&
+                  townApproach.findNpc(namedTargetId) != nullptr &&
+                  townApproach.findNpc(namedTargetId)->alive,
+                "no blow or battle occurs before reaching one square");
+            townApproach.cancelPendingAttackApproach();
+            townApproach.cancelTownWalk();
+            check(!townApproach.hasPendingAttackApproach(),
+                "cancelling clears the queued attack approach");
+            check(townApproach.execute(attack).success &&
+                  townApproach.hasPendingAttackApproach(),
+                "attack can be re-queued after cancellation");
+            int guard = 0;
+            while (townApproach.townWalk().active && guard++ < 1000)
+                townApproach.updateTownWalk(0.5);
+            check(!townApproach.hasPendingAttackApproach() &&
+                  townApproach.pendingBattle().active &&
+                  townApproach.pendingBattle().kind == "npc",
+                "town walk-to-attack starts the battle on arrival");
+        }
+
+        // ---- Town background NPC: same approach behavior ----
+        terra::app::GameSession bgApproach(data, fixture.items, fixture.balance);
+        bgApproach.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 98102));
+        bgApproach.state().autoResolveFights = false;
+        const auto bgRoster = bgApproach.backgroundNpcs("green_river_town");
+        const std::string bgId = bgRoster.empty() ? std::string{} : bgRoster.front().id;
+        terra::systems::GridPoint bgCell;
+        const bool haveBgCell = !bgId.empty() && bgApproach.actorAttackCell(bgId, bgCell);
+        check(haveBgCell, "attack targeting resolves the background NPC stand cell");
+        int bgFarX = -1;
+        int bgFarY = -1;
+        const auto* bgTown = bgApproach.towns().town("green_river_town");
+        if (bgTown != nullptr && haveBgCell) {
+            for (int y = 0; y < bgTown->mapHeight && bgFarX < 0; ++y) {
+                for (int x = 0; x < bgTown->mapWidth && bgFarX < 0; ++x) {
+                    if (!terra::systems::TownMapEngine::walkable(*bgTown, x, y))
+                        continue;
+                    if (std::abs(x - bgCell.x) + std::abs(y - bgCell.y) <= 2)
+                        continue;
+                    bgFarX = x;
+                    bgFarY = y;
+                }
+            }
+        }
+        if (bgTown != nullptr && bgFarX >= 0 && haveBgCell) {
+            auto& space = terra::systems::TownMapEngine::space(
+                bgApproach.state(), bgTown->id);
+            space.playerGridX = bgFarX;
+            space.playerGridY = bgFarY;
+            terra::core::Command attack;
+            attack.type = terra::core::CommandType::AttackNpc;
+            attack.targetId = bgId;
+            check(bgApproach.execute(attack).success &&
+                  bgApproach.hasPendingAttackApproach(),
+                "background NPC range attack starts an approach walk");
+            int guard = 0;
+            while (bgApproach.townWalk().active && guard++ < 1000)
+                bgApproach.updateTownWalk(0.5);
+            check(bgApproach.pendingBattle().active &&
+                  bgApproach.pendingBattle().kind == "background_npc",
+                "background NPC battle begins only on arrival");
+        }
+
+        // ---- Local-area beast: approach path, then battle on adjacency ----
+        terra::app::GameSession localApproach(data, fixture.items, fixture.balance);
+        localApproach.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 98103));
+        localApproach.state().autoResolveFights = false;
+        localApproach.state().inLocalArea = true;
+        localApproach.state().currentLocationId.clear();
+        localApproach.state().localAreaTownId = localApproach.state().currentTownId;
+        localApproach.state().localAreaX = 4;
+        localApproach.state().localAreaY = 15;
+        localApproach.state().localAreaBiomeId = "old_forest";
+        localApproach.state().localAreaLayer = "surface";
+        const auto& localWildArea = localApproach.currentWildernessArea();
+        localApproach.setLocalPlayerCell(localWildArea.entrance.x,
+                                         localWildArea.entrance.y);
+        const auto localBeasts = localApproach.wildBeastsAt(localApproach.localArea().id);
+        const terra::systems::WildBeast* localTarget = nullptr;
+        for (const auto& beast : localBeasts) {
+            if (std::abs(beast.cell.x - localWildArea.entrance.x) +
+                std::abs(beast.cell.y - localWildArea.entrance.y) > 2) {
+                localTarget = &beast;
+                break;
+            }
+        }
+        check(localTarget != nullptr, "local area exposes a distant attackable beast");
+        if (localTarget != nullptr) {
+            terra::systems::GridPoint beastCell;
+            check(localApproach.actorAttackCell(localTarget->actorId, beastCell) &&
+                  beastCell == localTarget->cell,
+                "local beast attack cell matches its map cell");
+            check(!localApproach.isActorWithinAttackRange(localTarget->actorId),
+                "distant local beast is outside attack range");
+            terra::core::Command attack;
+            attack.type = terra::core::CommandType::AttackNpc;
+            attack.targetId = localTarget->actorId;
+            const auto started = localApproach.execute(attack);
+            check(started.success && localApproach.hasPendingAttackApproach(),
+                "local beast range attack queues an approach");
+            std::vector<terra::systems::GridPoint> approachPath;
+            std::uint64_t approachSerial = 0;
+            const bool hasPath = localApproach.pendingWildernessAttackPath(
+                approachPath, approachSerial);
+            check(hasPath && approachPath.size() >= 2,
+                "local beast approach returns a walkable path");
+            if (hasPath && !approachPath.empty()) {
+                const auto dest = approachPath.back();
+                check(std::abs(dest.x - localTarget->cell.x) +
+                      std::abs(dest.y - localTarget->cell.y) <= 1,
+                    "local approach destination is within one square of the beast");
+                localApproach.setLocalPlayerCell(dest.x, dest.y);
+                const std::string arrivalMessage =
+                    localApproach.completePendingWildernessAttackApproach();
+                check(localApproach.pendingBattle().active &&
+                      localApproach.pendingBattle().kind == "wild_beast" &&
+                      !localApproach.hasPendingAttackApproach(),
+                    "local beast battle starts after the approach arrives: " + arrivalMessage);
+            }
+        }
+
+        // ---- Authored wilds beast: same auto-approach ----
+        terra::app::GameSession wildsApproach(data, fixture.items, fixture.balance);
+        wildsApproach.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 98104));
+        wildsApproach.state().autoResolveFights = false;
+        wildsApproach.state().currentLocationId = "green_river_forest";
+        wildsApproach.state().inLocalArea = false;
+        const auto& wildArea = wildsApproach.currentWildernessArea();
+        wildsApproach.setWildsPlayerCell(wildArea.entrance.x, wildArea.entrance.y);
+        const auto wildBeasts = wildsApproach.wildBeastsAt("green_river_forest");
+        const terra::systems::WildBeast* wildTarget = nullptr;
+        for (const auto& beast : wildBeasts) {
+            if (std::abs(beast.cell.x - wildArea.entrance.x) +
+                std::abs(beast.cell.y - wildArea.entrance.y) > 2) {
+                wildTarget = &beast;
+                break;
+            }
+        }
+        check(wildTarget != nullptr, "authored wilds exposes a distant attackable beast");
+        if (wildTarget != nullptr) {
+            terra::core::Command attack;
+            attack.type = terra::core::CommandType::AttackNpc;
+            attack.targetId = wildTarget->actorId;
+            check(wildsApproach.execute(attack).success &&
+                  wildsApproach.hasPendingAttackApproach(),
+                "wilds beast range attack queues an approach");
+            std::vector<terra::systems::GridPoint> approachPath;
+            std::uint64_t approachSerial = 0;
+            const bool hasPath = wildsApproach.pendingWildernessAttackPath(
+                approachPath, approachSerial);
+            check(hasPath && approachPath.size() >= 2,
+                "wilds beast approach returns a walkable path");
+            if (hasPath && !approachPath.empty()) {
+                wildsApproach.setWildsPlayerCell(approachPath.back().x,
+                                                 approachPath.back().y);
+                const std::string arrivalMessage =
+                    wildsApproach.completePendingWildernessAttackApproach();
+                check(wildsApproach.pendingBattle().active &&
+                      wildsApproach.pendingBattle().kind == "wild_beast",
+                    "wilds beast battle starts on arrival: " + arrivalMessage);
+            }
+        }
+
+        // ---- Wilderness bandit direct engagement is also proximity-gated ----
+        terra::app::GameSession banditApproach(data, fixture.items, fixture.balance);
+        banditApproach.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 98105));
+        banditApproach.state().inLocalArea = true;
+        banditApproach.state().currentLocationId.clear();
+        banditApproach.state().localAreaTownId = banditApproach.state().currentTownId;
+        banditApproach.state().localAreaX = 5;
+        banditApproach.state().localAreaY = 16;
+        banditApproach.state().localAreaBiomeId = "old_forest";
+        banditApproach.state().localAreaLayer = "surface";
+        const auto& banditArea = banditApproach.currentWildernessArea();
+        banditApproach.setLocalPlayerCell(banditArea.entrance.x,
+                                          banditArea.entrance.y);
+        terra::systems::WildernessActor banditTarget;
+        bool haveBandit = false;
+        for (const auto& actor : banditApproach.currentWildernessActors()) {
+            if (actor.kind != "bandit") continue;
+            if (std::abs(actor.x - banditArea.entrance.x) +
+                std::abs(actor.y - banditArea.entrance.y) <= 2) continue;
+            banditTarget = actor;
+            haveBandit = true;
+            break;
+        }
+        check(haveBandit, "bandit proximity test finds a distant bandit");
+        if (haveBandit) {
+            std::string farMessage;
+            check(!banditApproach.beginWildernessBanditEncounter(
+                      banditTarget.id, farMessage) &&
+                  farMessage.find("within one square") != std::string::npos &&
+                  !banditApproach.pendingBattle().active,
+                "distant bandit cannot be engaged without walking adjacent");
+            check(placeLocalPlayerAdjacentToCell(banditApproach,
+                      banditTarget.x, banditTarget.y),
+                "bandit proximity test can stand adjacent");
+            std::string nearMessage;
+            check(banditApproach.beginWildernessBanditEncounter(
+                      banditTarget.id, nearMessage) &&
+                  banditApproach.pendingBattle().kind == "wild_bandit",
+                "adjacent bandit can be engaged");
+        }
+    }
+
+    {
+        // ---- Offensive momentum on misses/full defenses ----
+        terra::systems::CombatEngine combat(fixture.balance);
+        const double attackerGain = fixture.balance.combat.momentumAttackerGain;
+        const double defenseGain = fixture.balance.combat.momentumDefenseGain;
+        auto makeFighter = [](const std::string& name) {
+            terra::core::Combatant fighter;
+            fighter.name = name;
+            fighter.physicalHp = fighter.maximumPhysicalHp = 10000.0;
+            fighter.soulHp = fighter.maximumSoulHp = 10000.0;
+            fighter.physicalStamina = fighter.maximumPhysicalStamina = 10000.0;
+            fighter.strength = 5.0;
+            fighter.dexterity = 5.0;
+            fighter.bodyDefense = 0.0;
+            fighter.soulDefense = 0.0;
+            return fighter;
+        };
+        {
+            double atkQi = 1000.0;
+            double defQi = 1000.0;
+            auto atk = makeFighter("Attacker");
+            auto def = makeFighter("Defender");
+            atk.sharedCurrentQi = &atkQi;
+            def.sharedCurrentQi = &defQi;
+            def.bodyDefense = 1.0e6;
+            def.soulDefense = 1.0e6;
+            for (int miss = 0; miss < 3; ++miss) {
+                const auto result = combat.resolveAttack(atk, def,
+                    terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
+                check(result.missed, "fully mitigated attack reports a miss");
+                checkNear(atk.momentum, (miss + 1) * attackerGain, 1e-9,
+                    "each missed/full-blocked attack builds attacker momentum");
+                checkNear(def.momentum, 0.0, 1e-9,
+                    "fully defended attacks give the defender no momentum");
+            }
+            check(def.consecutiveDefenses == 3,
+                "fully defended attacks still build defender poise");
+            def.momentum = 2.0;
+            atk.momentum = 0.0;
+            atk.lastMomentumDelta = 0.0;
+            atk.momentumFlipStreak = 0;
+            combat.resolveAttack(atk, def, terra::core::CombatAction::Attack,
+                10.0, 0.0, 1.0);
+            checkNear(atk.momentum, attackerGain, 1e-9,
+                "miss still grants attacker momentum when defender had momentum");
+            checkNear(def.momentum, 2.0, 1e-9,
+                "a miss leaves existing defender momentum unchanged");
+        }
+        {
+            double aQi = 1000.0;
+            double dQi = 1000.0;
+            auto atk = makeFighter("Technique Attacker");
+            auto def = makeFighter("Technique Defender");
+            atk.sharedCurrentQi = &aQi;
+            def.sharedCurrentQi = &dQi;
+            atk.strength = 1.0;
+            def.bodyDefense = 1.0e6;
+            def.soulDefense = 1.0e6;
+            terra::core::CombatSkill offense;
+            offense.name = "Test Strike";
+            offense.physicalDamage = 10.0;
+            terra::core::CombatSkill guard;
+            guard.name = "Test Guard";
+            guard.defensive = true;
+            guard.defenseKind = "guard";
+            guard.physicalDefense = 10.0;
+            guard.soulDefense = 10.0;
+            const auto exchange = combat.resolveAttackAgainstDefense(
+                atk, def, offense, guard, 1.0);
+            check(exchange.physicalDamage + exchange.soulDamage <= 0.0 &&
+                  exchange.defenseApplied,
+                "technique-vs-guard fully absorbs the blow");
+            checkNear(atk.momentum, attackerGain, 1e-9,
+                "fully guarded technique-vs-defense builds attacker momentum");
+            checkNear(def.momentum, 0.0, 1e-9,
+                "fully guarded technique-vs-defense gives defender no momentum");
+        }
+        {
+            double aQi = 1000.0;
+            double dQi = 1000.0;
+            auto atk = makeFighter("Defensive Attacker");
+            auto def = makeFighter("Defensive Defender");
+            atk.sharedCurrentQi = &aQi;
+            def.sharedCurrentQi = &dQi;
+            terra::core::CombatSkill guard;
+            guard.name = "Test Guard";
+            guard.defensive = true;
+            guard.defenseKind = "guard";
+            guard.physicalDefense = 10.0;
+            guard.soulDefense = 10.0;
+            const auto mitigated = combat.useDefensiveSkill(
+                def, atk, guard, 0.0, 0.0);
+            check(mitigated.physicalDamage + mitigated.soulDamage <= 0.0,
+                "defensive skill fully mitigates the incoming blow");
+            checkNear(atk.momentum, attackerGain, 1e-9,
+                "fully mitigated defensive skill builds attacker momentum");
+            checkNear(def.momentum, 0.0, 1e-9,
+                "defensive skill that fully defends gains no defender momentum");
+        }
+        {
+            double aQi = 1000.0;
+            double dQi = 1000.0;
+            auto atk = makeFighter("Quick Attacker");
+            auto def = makeFighter("Quick Defender");
+            atk.sharedCurrentQi = &aQi;
+            def.sharedCurrentQi = &dQi;
+            atk.dexterity = 1.0;
+            def.dexterity = 100.0;
+            def.bodyDefense = 1.0e6;
+            def.soulDefense = 1.0e6;
+            terra::core::CombatSkill guard;
+            guard.name = "Quick Guard";
+            guard.defensive = true;
+            guard.defenseKind = "guard";
+            guard.physicalDefense = 10.0;
+            guard.quickDefenseAttributeRequirement = 0.5;
+            const auto quickFull = combat.useQuickDefense(def, atk, guard, 10.0, 0.0);
+            check(quickFull.succeeded && quickFull.physicalDamage <= 0.0,
+                "quick defense can fully hold the blow");
+            checkNear(atk.momentum, attackerGain, 1e-9,
+                "fully held quick defense builds attacker momentum");
+            checkNear(def.momentum, 0.0, 1e-9,
+                "fully held quick defense gives defender no momentum");
+
+            double partialAtkQi = 1000.0;
+            double partialDefQi = 1000.0;
+            auto pun = makeFighter("Partial Attacker");
+            auto pdef = makeFighter("Partial Defender");
+            pun.sharedCurrentQi = &partialAtkQi;
+            pdef.sharedCurrentQi = &partialDefQi;
+            pun.dexterity = 1.0;
+            pdef.dexterity = 100.0;
+            const auto quickPartial = combat.useQuickDefense(pdef, pun, guard, 10.0, 0.0);
+            check(quickPartial.succeeded && quickPartial.physicalDamage > 0.0,
+                "quick defense can partially defend while damage gets through");
+            checkNear(pdef.momentum, defenseGain, 1e-9,
+                "partial quick defense still grants defender momentum");
+            checkNear(pun.momentum, 0.0, 1e-9,
+                "partial quick defense does not grant attacker momentum");
+        }
+        {
+            auto fullReaction = [&](terra::core::CombatAction reaction,
+                                    const std::string& label) {
+                bool found = false;
+                for (int seed = 1; seed <= 200 && !found; ++seed) {
+                    double aQi = 1000.0;
+                    double dQi = 1000.0;
+                    auto atk = makeFighter("Reaction Attacker");
+                    auto def = makeFighter("Reaction Defender");
+                    atk.sharedCurrentQi = &aQi;
+                    def.sharedCurrentQi = &dQi;
+                    atk.dexterity = 1.0;
+                    atk.strength = 1.0;
+                    def.dexterity = 100.0;
+                    def.strength = 100.0;
+                    def.bodyDefense = 1.0e6;
+                    def.soulDefense = 1.0e6;
+                    combat.seedRandom(static_cast<unsigned>(seed));
+                    const auto reactionResult = combat.reactToAttack(
+                        def, atk, reaction, 10.0, 0.0, nullptr);
+                    if (!reactionResult.succeeded) continue;
+                    found = true;
+                    checkNear(atk.momentum, attackerGain, 1e-9,
+                        "full " + label + " gives the attacker momentum");
+                    checkNear(def.momentum, 0.0, 1e-9,
+                        "full " + label + " gives the defender no momentum");
+                }
+                check(found, "full " + label + " outcome was sampled");
+            };
+            fullReaction(terra::core::CombatAction::Parry, "parry");
+            fullReaction(terra::core::CombatAction::Evade, "evade");
+        }
+    }
+
+    {
+        // ---- River Meadows carries an actual continuous river ----
+        const auto* riverBiome = data.biome("river_meadow");
+        check(riverBiome != nullptr && riverBiome->river,
+            "River Meadows biome is configured as a river biome");
+        const std::array<std::pair<int, int>, 3> riverCells{{{3, 14}, {7, 9}, {12, 18}}};
+        for (const auto& [cx, cy] : riverCells) {
+            const auto spec = terra::systems::WildernessEngine::specForLocal(
+                data, "green_river_town", cx, cy, "river_meadow", "surface");
+            const auto area = terra::systems::WildernessEngine::generate(data, spec);
+            int waterCount = 0;
+            int topWater = 0;
+            int bottomWater = 0;
+            int minWaterX = area.width;
+            int maxWaterX = -1;
+            for (int y = 0; y < area.height; ++y) {
+                for (int x = 0; x < area.width; ++x) {
+                    const auto* cell = area.cell(x, y);
+                    if (cell == nullptr ||
+                        cell->kind != terra::systems::WildernessCellKind::Water)
+                        continue;
+                    ++waterCount;
+                    if (y == 0) ++topWater;
+                    if (y == area.height - 1) ++bottomWater;
+                    minWaterX = std::min(minWaterX, x);
+                    maxWaterX = std::max(maxWaterX, x);
+                }
+            }
+            check(waterCount >= area.height * 2,
+                "River Meadows map contains a river-sized water corridor");
+            check(topWater > 0 && bottomWater > 0,
+                "River Meadows river reaches both map edges");
+            int leftBankReachable = 0;
+            int rightBankReachable = 0;
+            for (int y = 0; y < area.height; ++y) {
+                for (int x = 0; x < area.width; ++x) {
+                    if (!area.walkable(x, y) || !area.reachable(x, y)) continue;
+                    if (x < minWaterX) ++leftBankReachable;
+                    if (x > maxWaterX) ++rightBankReachable;
+                }
+            }
+            check(leftBankReachable > 0 && rightBankReachable > 0,
+                "both river banks are reachable through a crossing");
+            check(area.reachable(area.entrance.x, area.entrance.y),
+                "River Meadows entrance stays reachable");
+        }
+        for (const char* locationId : {"green_river_fields", "green_river_riverbank"}) {
+            const auto* location = data.location(locationId);
+            check(location != nullptr, std::string("authored river location exists: ") +
+                locationId);
+            if (location == nullptr) continue;
+            const auto spec = terra::systems::WildernessEngine::specForLocation(
+                *location, data);
+            const auto area = terra::systems::WildernessEngine::generate(data, spec);
+            int waterCount = 0;
+            for (const auto& cell : area.cells)
+                if (cell.kind == terra::systems::WildernessCellKind::Water)
+                    ++waterCount;
+            check(waterCount > 0,
+                std::string("authored River Meadows location has river water: ") +
+                locationId);
+        }
+        const auto riverLocal = terra::systems::LocalAreaEngine::generate(
+            data, "green_river_town", 3, 14, "river_meadow", "surface", 12345);
+        int localWater = 0;
+        for (const auto& cell : riverLocal.cells)
+            if (cell.kind == terra::systems::LocalCellKind::Water) ++localWater;
+        check(localWater > 0,
+            "local River Meadows map converts river cells to local water");
+
+        terra::app::GameSession riverSession(data, fixture.items, fixture.balance);
+        riverSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 98106));
+        riverSession.state().inLocalArea = true;
+        riverSession.state().currentLocationId.clear();
+        riverSession.state().localAreaTownId = riverSession.state().currentTownId;
+        riverSession.state().localAreaX = 3;
+        riverSession.state().localAreaY = 14;
+        riverSession.state().localAreaBiomeId = "river_meadow";
+        riverSession.state().localAreaLayer = "surface";
+        const auto& riverArea = riverSession.localArea();
+        bool riverShore = false;
+        int riverX = -1;
+        int riverY = -1;
+        for (int y = 0; y < riverArea.height && !riverShore; ++y) {
+            for (int x = 0; x < riverArea.width && !riverShore; ++x) {
+                const auto* cell = riverArea.cell(x, y);
+                if (cell == nullptr ||
+                    cell->kind != terra::systems::LocalCellKind::Water) continue;
+                static constexpr int dx[4] = {1, -1, 0, 0};
+                static constexpr int dy[4] = {0, 0, 1, -1};
+                for (int dir = 0; dir < 4; ++dir) {
+                    const int nx = x + dx[dir];
+                    const int ny = y + dy[dir];
+                    if (!riverArea.walkable(nx, ny)) continue;
+                    riverShore = true;
+                    riverX = nx;
+                    riverY = ny;
+                    break;
+                }
+            }
+        }
+        check(riverShore, "local River Meadows river has a walkable shore");
+        if (riverShore) {
+            riverSession.setLocalPlayerCell(riverX, riverY);
+            check(riverSession.canFishAtWater(),
+                "shoreline fishing is available on a River Meadows riverbank");
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Gold coin item, Master Mode grant synchronization, and persistence
+    // ---------------------------------------------------------------------
+    {
+        const auto goldIt = fixture.items.items().find("gold_coin");
+        check(goldIt != fixture.items.items().end(), "gold_coin is a registered catalog item");
+        if (goldIt != fixture.items.items().end()) {
+            const auto& gold = goldIt->second;
+            check(gold.name == "Gold Coin" && gold.category == "currency",
+                "gold_coin uses the currency item category");
+            check(gold.value == 1 && gold.currency == terra::core::Currency::Gold,
+                "gold_coin is valued at one gold");
+            check(gold.stackLimit >= 1000000000 && gold.weight == 0.0,
+                "gold_coin stacks large amounts at zero weight");
+            check(!gold.shopEligible && gold.fireResultItemId == "gold_coin",
+                "gold_coin is not shop stock and is inert in fire profiles");
+        }
+
+        terra::core::Character coinCharacter;
+        terra::core::credit(coinCharacter, {1234, terra::core::Currency::Gold});
+        check(coinCharacter.goldCoins == 1234 &&
+                inventoryQuantity(coinCharacter, "gold_coin") == 1234,
+            "crediting gold materializes a matching gold_coin stack");
+        check(coinCharacter.inventory.stacks.size() == 1 &&
+                coinCharacter.inventory.stacks.front().itemId == "gold_coin",
+            "gold coins occupy one stackable inventory row");
+        check(terra::core::pay(coinCharacter, {234, terra::core::Currency::Gold}),
+            "gold can be paid from the inventory-backed purse");
+        check(coinCharacter.goldCoins == 1000 &&
+                inventoryQuantity(coinCharacter, "gold_coin") == 1000,
+            "paying gold updates the gold_coin stack");
+        check(!terra::core::pay(coinCharacter, {5000, terra::core::Currency::Gold}) &&
+                coinCharacter.goldCoins == 1000 &&
+                inventoryQuantity(coinCharacter, "gold_coin") == 1000,
+            "failed payment leaves both gold representations unchanged");
+        terra::core::setGoldCoins(coinCharacter, 100000000);
+        check(coinCharacter.goldCoins == 100000000 &&
+                inventoryQuantity(coinCharacter, "gold_coin") == 100000000 &&
+                coinCharacter.inventory.stacks.size() == 1,
+            "Master Mode gold grant stores the full amount as one gold_coin stack");
+        terra::core::Character grantDraft;
+        if (goldIt != fixture.items.items().end()) {
+            check(grantDraft.inventory.add(goldIt->second, 250),
+                "gold_coin can be added to a draft inventory");
+            terra::core::syncGoldCoinsFromInventory(grantDraft);
+            check(grantDraft.goldCoins == 250,
+                "adding the gold_coin item updates the draft gold balance");
+        }
+
+        terra::app::GameSession coinSession(data, fixture.items, fixture.balance);
+        coinSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 61515));
+        check(coinSession.character().goldCoins == 0 &&
+                inventoryQuantity(coinSession.character(), "gold_coin") == 0,
+            "a fresh character starts without a gold_coin stack");
+        terra::core::Command addCoins;
+        addCoins.type = terra::core::CommandType::AddItem;
+        addCoins.targetId = "gold_coin";
+        addCoins.amount = 50;
+        check(coinSession.execute(addCoins).success &&
+                coinSession.character().goldCoins == 50 &&
+                inventoryQuantity(coinSession.character(), "gold_coin") == 50,
+            "AddItem gold_coin grants spendable gold");
+        terra::core::Command removeCoins;
+        removeCoins.type = terra::core::CommandType::RemoveItem;
+        removeCoins.targetId = "gold_coin";
+        removeCoins.amount = 20;
+        check(coinSession.execute(removeCoins).success &&
+                coinSession.character().goldCoins == 30 &&
+                inventoryQuantity(coinSession.character(), "gold_coin") == 30,
+            "RemoveItem gold_coin removes spendable gold");
+        terra::core::Command dropCoins;
+        dropCoins.type = terra::core::CommandType::MoveToLoot;
+        dropCoins.targetId = "gold_coin";
+        dropCoins.amount = 10;
+        check(coinSession.execute(dropCoins).success &&
+                coinSession.character().goldCoins == 20 &&
+                inventoryQuantity(coinSession.character(), "gold_coin") == 20,
+            "dropping gold_coin reduces both the stack and gold balance");
+        const auto& droppedPile = coinSession.state().pendingLoot;
+        check(droppedPile.active && droppedPile.entries.size() == 1 &&
+                droppedPile.entries.front().isCurrency &&
+                droppedPile.entries.front().currency == terra::core::Currency::Gold &&
+                droppedPile.entries.front().quantity == 10,
+            "dropped gold coins become a currency loot entry");
+        if (droppedPile.entries.size() == 1) {
+            terra::core::Command takeCoins;
+            takeCoins.type = terra::core::CommandType::TakeLoot;
+            takeCoins.targetId = droppedPile.entries.front().entryId;
+            takeCoins.amount = -1.0;
+            check(coinSession.execute(takeCoins).success &&
+                    coinSession.character().goldCoins == 30 &&
+                    inventoryQuantity(coinSession.character(), "gold_coin") == 30,
+                "taking dropped gold returns it to the gold_coin stack");
+        }
+        if (const auto* town = coinSession.towns().town("green_river_town")) {
+            for (const auto& building : town->buildings) {
+                if (building.serviceType != "general_store" &&
+                    building.serviceType != "market") continue;
+                std::string reason;
+                if (goldIt != fixture.items.items().end())
+                    check(!coinSession.towns().buysCategory(building, goldIt->second, &reason),
+                        "merchants reject gold_coin as trade stock");
+                break;
+            }
+        }
+        const auto coinSavePath = (std::filesystem::temp_directory_path() /
+            "terra_gold_coin_save.json").string();
+        std::error_code ignoredCoins;
+        {
+            terra::core::GameState saveState;
+            saveState.hasCharacter = true;
+            saveState.character = coinSession.character();
+            terra::core::setGoldCoins(saveState.character, 1234);
+            std::string saveError;
+            check(terra::systems::SaveManager::save(saveState, coinSavePath, saveError),
+                "gold_coin state saves: " + saveError);
+            terra::core::GameState loaded;
+            std::string loadError;
+            check(terra::systems::SaveManager::load(loaded, coinSavePath, loadError),
+                "gold_coin state loads: " + loadError);
+            check(loaded.character.goldCoins == 1234 &&
+                    inventoryQuantity(loaded.character, "gold_coin") == 1234,
+                "save/load preserves the synchronized gold_coin stack");
+        }
+        {
+            terra::core::GameState legacyGold;
+            legacyGold.hasCharacter = true;
+            legacyGold.character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 61516);
+            legacyGold.character.inventory.stacks.erase(
+                std::remove_if(legacyGold.character.inventory.stacks.begin(),
+                    legacyGold.character.inventory.stacks.end(),
+                    [](const terra::core::InventoryStack& stack) {
+                        return stack.itemId == "gold_coin";
+                    }),
+                legacyGold.character.inventory.stacks.end());
+            legacyGold.character.goldCoins = 77;
+            std::string saveError;
+            check(terra::systems::SaveManager::save(legacyGold, coinSavePath, saveError),
+                "legacy purse-only gold state saves: " + saveError);
+            terra::core::GameState loaded;
+            std::string loadError;
+            check(terra::systems::SaveManager::load(loaded, coinSavePath, loadError),
+                "legacy purse-only gold state loads: " + loadError);
+            check(loaded.character.goldCoins == 77 &&
+                    inventoryQuantity(loaded.character, "gold_coin") == 77 &&
+                    loaded.character.inventory.stackFor("gold_coin") != nullptr,
+                "loading legacy gold creates the matching gold_coin inventory stack");
+        }
+        std::filesystem::remove(coinSavePath, ignoredCoins);
+    }
+
+    // ---------------------------------------------------------------------
+    // Attack Through / normalized combat outputs
+    // ---------------------------------------------------------------------
+    {
+        terra::systems::CombatEngine combat(fixture.balance);
+        const auto makeFighter = [](const std::string& name, double speed, double strength) {
+            terra::core::Combatant fighter;
+            fighter.name = name;
+            fighter.speed = speed;
+            fighter.strength = strength;
+            fighter.anatomyStrengthOutputs["torso"] = strength;
+            fighter.anatomyStrengthOutputs["head"] = strength;
+            return fighter;
+        };
+        auto faster = makeFighter("Faster", 10.0, 10.0);
+        auto slower = makeFighter("Slower", 9.0, 5.0);
+        check(combat.slowerAttackDamageScale(faster, slower) <= 0.0,
+            "stagger fully interrupts a much weaker slower counterattack");
+        terra::systems::ensureCombatantMeanOutputAtLeast(slower, faster, true, 0.9);
+        checkNear(terra::systems::meanCombatantOutput(slower, true), 9.0, 1.0e-9,
+            "normalizing combat output raises the anatomy strength mean");
+        check(combat.slowerAttackDamageScale(faster, slower) > 0.0 &&
+                combat.slowerAttackDamageScale(faster, slower) <=
+                    fixture.balance.combat.staggerMaximumScale,
+            "normalized slower fighter attacks through with scaled damage instead of full stagger");
+
+        terra::core::Combatant edited;
+        edited.strength = 3.0;
+        edited.anatomyStrengthOutputs["torso"] = 3.0;
+        edited.anatomyStrengthOutputs["head"] = 3.0;
+        terra::systems::setCombatantMeanOutput(edited, true, 12.0);
+        checkNear(terra::systems::meanCombatantOutput(edited, true), 12.0, 1.0e-9,
+            "Debug Combat strength edits rescale anatomy output maps");
+        checkNear(edited.strength, 12.0, 1.0e-9,
+            "Debug Combat strength edits update the scalar stat");
+
+        terra::core::Combatant atk;
+        atk.momentum = 2.0;
+        terra::core::Combatant def;
+        def.bodyDefense = 5.0;
+        const auto normal = combat.resolveAttack(atk, def,
+            terra::core::CombatAction::Attack, 10.0, 0.0, 1.0);
+        terra::core::Combatant defEndure;
+        defEndure.bodyDefense = 5.0;
+        const auto endured = combat.reactToAttack(defEndure, atk,
+            terra::core::CombatAction::Endure, 10.0, 0.0, nullptr);
+        check(normal.physicalDamage > endured.physicalDamage + 0.1,
+            "Attack Through's unanswered incoming hit keeps normal attack momentum scaling instead of Endure");
+    }
+
+    // ---------------------------------------------------------------------
+    // Verbose combat log detail blocks
+    // ---------------------------------------------------------------------
+    {
+        terra::systems::CombatEngine combat(fixture.balance);
+        const auto makeFighter = [](const std::string& name) {
+            terra::core::Combatant fighter;
+            fighter.name = name;
+            fighter.bodyDefense = 5.0;
+            fighter.soulDefense = 5.0;
+            fighter.strength = 10.0;
+            fighter.dexterity = 10.0;
+            fighter.anatomyHealth = {{"torso", 100.0}, {"head", 100.0},
+                {"left_arm", 100.0}, {"right_arm", 100.0}};
+            fighter.anatomyMaximumHealth = fighter.anatomyHealth;
+            fighter.anatomySoulNodes = {{"torso", false}, {"head", false},
+                {"left_arm", false}, {"right_arm", false}};
+            fighter.anatomyCritical = {{"torso", false}, {"head", true},
+                {"left_arm", false}, {"right_arm", false}};
+            fighter.anatomyTargetDamageMultiplier = {{"torso", 1.0}, {"head", 1.2},
+                {"left_arm", 1.0}, {"right_arm", 1.0}};
+            fighter.anatomyTargetHitChance = {{"torso", 1.0}, {"head", 1.0},
+                {"left_arm", 1.0}, {"right_arm", 1.0}};
+            fighter.anatomyNames = {{"torso", "Torso"}, {"head", "Head"},
+                {"left_arm", "Left Arm"}, {"right_arm", "Right Arm"}};
+            return fighter;
+        };
+        const auto countNewlines = [](const std::string& text) {
+            return static_cast<int>(std::count(text.begin(), text.end(), '\n'));
+        };
+
+        terra::core::Combatant atk = makeFighter("Attacker");
+        terra::core::Combatant def = makeFighter("Defender");
+        atk.momentum = 2.0;
+        def.elementalResistance["fire"] = 0.5;
+        terra::core::CombatArmorLayer armor;
+        armor.slot = "torso";
+        armor.durability = 10;
+        armor.maximumDurability = 10;
+        armor.physicalReductionPercent = 0.2;
+        armor.physicalAbsorptionCap = 3.0;
+        armor.soulReductionPercent = 0.1;
+        armor.soulAbsorptionCap = 2.0;
+        armor.physicalFlatDefense = 2.0;
+        armor.soulFlatDefense = 1.0;
+        def.armorLayers.push_back(armor);
+        def.armorFlatPhysicalDefense = 2.0;
+        def.armorFlatSoulDefense = 1.0;
+        const auto verboseAttack = combat.resolveAttack(atk, def,
+            terra::core::CombatAction::Attack, 30.0, 10.0, 0.75, "fire");
+        check(verboseAttack.detail.rfind("Attack: Attacker -> Defender", 0) == 0,
+            "verbose attack detail starts with a clear section heading");
+        check(countNewlines(verboseAttack.detail) >= 10,
+            "verbose attack detail is formatted as a multi-line block");
+        check(verboseAttack.detail.find("Scaling: action x0.75 * momentum x") != std::string::npos,
+            "verbose attack detail separates action scale and momentum");
+        check(verboseAttack.detail.find("Defense: body 5.00 + armor 2.00") != std::string::npos,
+            "verbose attack detail breaks down physical defense sources");
+        check(verboseAttack.detail.find("Element: fire (resistance") != std::string::npos,
+            "verbose attack detail reports elemental resistance");
+        check(verboseAttack.detail.find("Target: Torso (damage x1.00)") != std::string::npos,
+            "verbose attack detail names the resolved target");
+        check(verboseAttack.detail.find("Pre-armor:") != std::string::npos &&
+              verboseAttack.detail.find("Armor: physical") != std::string::npos &&
+              verboseAttack.detail.find("Durability: -") != std::string::npos &&
+              verboseAttack.detail.find("Applied:") != std::string::npos,
+            "verbose attack detail includes armor and applied damage lines");
+        check(verboseAttack.detail.find("Momentum: Attacker") != std::string::npos &&
+              verboseAttack.detail.find("Poise: Attacker") != std::string::npos,
+            "verbose attack detail shows momentum and poise changes");
+
+        {
+            double aQi = 1000.0;
+            double dQi = 1000.0;
+            terra::core::Combatant techniqueAtk = makeFighter("Technique Attacker");
+            terra::core::Combatant guardDef = makeFighter("Guard Defender");
+            techniqueAtk.sharedCurrentQi = &aQi;
+            guardDef.sharedCurrentQi = &dQi;
+            terra::core::CombatSkill offense;
+            offense.name = "Test Strike";
+            offense.physicalDamage = 30.0;
+            offense.qiCost = 1.0;
+            terra::core::CombatSkill guard;
+            guard.name = "Test Guard";
+            guard.defensive = true;
+            guard.defenseKind = "guard";
+            guard.physicalDefense = 4.0;
+            guard.soulDefense = 2.0;
+            guard.staminaCost = 1.0;
+            const auto guarded = combat.resolveAttackAgainstDefense(
+                techniqueAtk, guardDef, offense, guard, 0.8);
+            check(guarded.detail.rfind("Attack vs Defense: Technique Attacker -> Guard Defender [Test Guard]", 0) == 0,
+                "verbose attack-vs-defense detail names both techniques");
+            check(guarded.detail.find("Costs: Test Strike - Qi 1.00 | Test Guard - stamina 1.0") != std::string::npos,
+                "verbose attack-vs-defense detail reports resource costs");
+            check(guarded.detail.find("+ technique 4.00") != std::string::npos,
+                "verbose attack-vs-defense detail includes the guard technique defense");
+        }
+
+        {
+            double dQi = 1000.0;
+            terra::core::Combatant reactionAtk = makeFighter("Reaction Attacker");
+            reactionAtk.dexterity = 1.0;
+            reactionAtk.strength = 1.0;
+            terra::core::Combatant reactionDef = makeFighter("Reaction Defender");
+            reactionDef.dexterity = 100.0;
+            reactionDef.strength = 100.0;
+            reactionDef.sharedCurrentQi = &dQi;
+            terra::core::CombatSkill parrySkill;
+            parrySkill.name = "Cloud Parry";
+            parrySkill.defensive = true;
+            parrySkill.defenseKind = "parry";
+            parrySkill.physicalParry = 8.0;
+            parrySkill.soulParry = 2.0;
+            combat.seedRandom(7);
+            const auto parried = combat.reactToAttack(reactionDef, reactionAtk,
+                terra::core::CombatAction::Parry, 12.0, 4.0, &parrySkill);
+            check(parried.detail.rfind("Reaction (Parry): Reaction Defender vs Reaction Attacker [Cloud Parry]", 0) == 0,
+                "verbose reaction detail names the parry reaction and technique");
+            check(parried.detail.find("Reaction: Cloud Parry (parry, cost none)") != std::string::npos,
+                "verbose reaction detail reports reaction type and cost");
+            check(parried.detail.find("Physical contest: rating 8.00 vs pressure") != std::string::npos &&
+                  parried.detail.find("Soul contest: rating 2.00 vs pressure") != std::string::npos,
+                "verbose reaction detail shows per-component rating, pressure, and chance");
+            check(parried.detail.find(" -> SUCCESS") != std::string::npos ||
+                  parried.detail.find(" -> FAIL") != std::string::npos,
+                "verbose reaction detail records the reaction roll");
+            check(parried.detail.find("Damage fraction:") != std::string::npos &&
+                  parried.detail.find("Post-defense:") != std::string::npos,
+                "verbose reaction detail includes damage fraction and post-defense values");
+        }
+
+        {
+            terra::core::Combatant endureAtk = makeFighter("Endure Attacker");
+            terra::core::Combatant endureDef = makeFighter("Endure Defender");
+            const auto endured = combat.reactToAttack(endureDef, endureAtk,
+                terra::core::CombatAction::Endure, 10.0, 0.0, nullptr);
+            check(endured.detail.rfind("Reaction (Endure): Endure Defender vs Endure Attacker", 0) == 0,
+                "verbose Endure detail has a reaction heading");
+            check(endured.detail.find("Reaction: Endure -> basic defense against the full incoming attack") != std::string::npos,
+                "verbose Endure detail explains the basic-defense fallback");
+            check(endured.detail.find("Defense: body 5.00") != std::string::npos &&
+                  endured.detail.find("Momentum: Endure Attacker") != std::string::npos,
+                "verbose Endure detail includes defense breakdown and momentum updates");
+        }
+
+        {
+            double aQi = 1000.0;
+            double dQi = 1000.0;
+            terra::core::Combatant quickAtk = makeFighter("Quick Attacker");
+            quickAtk.sharedCurrentQi = &aQi;
+            quickAtk.dexterity = 1.0;
+            terra::core::Combatant quickDef = makeFighter("Quick Defender");
+            quickDef.sharedCurrentQi = &dQi;
+            quickDef.dexterity = 100.0;
+            quickDef.bodyDefense = 20.0;
+            quickDef.soulDefense = 20.0;
+            terra::core::CombatSkill quickGuard;
+            quickGuard.name = "Quick Guard";
+            quickGuard.defensive = true;
+            quickGuard.defenseKind = "guard";
+            quickGuard.physicalDefense = 10.0;
+            quickGuard.quickDefenseAttributeRequirement = 0.5;
+            const auto quickSuccess = combat.useQuickDefense(quickDef, quickAtk, quickGuard, 20.0, 0.0);
+            check(quickSuccess.detail.rfind("Quick Defense: Quick Defender vs Quick Attacker [Quick Guard]", 0) == 0,
+                "verbose Quick Defense detail has a section heading");
+            check(quickSuccess.detail.find("Dexterity check:") != std::string::npos &&
+                  quickSuccess.detail.find("-> PASSED") != std::string::npos &&
+                  quickSuccess.detail.find("Effectiveness:") != std::string::npos,
+                "verbose Quick Defense detail reports the Dexterity check and effectiveness");
+
+            double failAtkQi = 1000.0;
+            double failDefQi = 1000.0;
+            terra::core::Combatant failAtk = makeFighter("Fail Quick Attacker");
+            failAtk.sharedCurrentQi = &failAtkQi;
+            failAtk.dexterity = 100.0;
+            terra::core::Combatant failDef = makeFighter("Fail Quick Defender");
+            failDef.sharedCurrentQi = &failDefQi;
+            failDef.dexterity = 1.0;
+            const auto quickFailed = combat.useQuickDefense(failDef, failAtk, quickGuard, 20.0, 0.0);
+            check(quickFailed.detail.rfind("Quick Defense: Fail Quick Defender vs Fail Quick Attacker [Quick Guard]", 0) == 0,
+                "verbose failed Quick Defense detail keeps the Quick Defense heading");
+            check(quickFailed.detail.find("-> FAILED (fell back to basic defense)") != std::string::npos &&
+                  quickFailed.detail.find("Incoming:") != std::string::npos,
+                "verbose failed Quick Defense detail explains the fallback and basic defense");
+        }
+
+        {
+            terra::core::Combatant tooFastRunner = makeFighter("Swift Runner");
+            tooFastRunner.speed = 100.0;
+            terra::core::Combatant slowPursuer = makeFighter("Slow Pursuer");
+            slowPursuer.speed = 5.0;
+            combat.seedRandom(11);
+            const auto escaped = combat.resolveFleeCatch(tooFastRunner, slowPursuer);
+            check(escaped.playerEscaped &&
+                  escaped.detail.rfind("Flee Catch: Slow Pursuer -> Swift Runner", 0) == 0 &&
+                  escaped.detail.find("-> not possible (runner is too fast)") != std::string::npos,
+                "verbose flee detail explains an uncatchable runner");
+
+            bool caughtFound = false;
+            for (int seed = 1; seed <= 200 && !caughtFound; ++seed) {
+                terra::core::Combatant runner = makeFighter("Runner");
+                runner.speed = 5.0;
+                terra::core::Combatant pursuer = makeFighter("Pursuer");
+                pursuer.speed = 20.0;
+                combat.seedRandom(static_cast<unsigned>(seed));
+                const auto caught = combat.resolveFleeCatch(runner, pursuer);
+                if (caught.playerEscaped) continue;
+                caughtFound = true;
+                check(caught.detail.rfind("Flee Catch: Pursuer -> Runner", 0) == 0 &&
+                      caught.detail.find("Catch: chance") != std::string::npos &&
+                      caught.detail.find("-> SUCCEEDED") != std::string::npos,
+                    "verbose flee detail reports catch chance and success");
+                check(caught.detail.find("Critical hit:") != std::string::npos &&
+                      caught.detail.find("Armor: physical") != std::string::npos &&
+                      caught.detail.find("Applied:") != std::string::npos,
+                    "verbose flee detail includes critical-hit math and damage application");
+            }
+            check(caughtFound, "verbose flee catch outcome was sampled");
+        }
     }
 
     if (failures == 0) {

@@ -45,6 +45,14 @@ public:
     ActivityStepResult advanceHour(core::Character& character, core::ActivityState& state,
                                    double ambientQiDensity = 1.0,
                                    double elementalFactor = 1.0);
+    // One- hour gather computation using an explicit resource profile. Used by
+    // normal nodes and by shoreline fishing so both share the same yield,
+    // tool, weather/depletion, realm-speed, injury, and loot rules.
+    ActivityStepResult gatherHour(core::Character& character, core::ActivityState& state,
+                                  const std::string& itemId,
+                                  const registry::ResourceNodeDefinition& resource,
+                                  double ambientQiDensity = 1.0,
+                                  double elementalFactor = 1.0);
     // Work speed for a job: governing attribute / configured baseline, clamped.
     double jobEfficiency(const core::Character& character,
                          const registry::ActivityDefinition& activity) const;

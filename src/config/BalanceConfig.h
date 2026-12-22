@@ -589,7 +589,25 @@ struct CombatBalance {
     double torsoSpilloverMinFraction{0.15};
     double torsoSpilloverMaxFraction{0.60};
     double torsoSpilloverChanceScale{0.50};
+    // Head spillover: hits on Head/skull wound eyes/ears behind it.
+    double headSpilloverThreshold{0.40};
+    double headSpilloverMinFraction{0.05};
+    double headSpilloverMaxFraction{0.40};
+    double headSpilloverChanceScale{0.50};
     double internalExposureChanceScale{0.80};
+    // Trained Parry/Evade rating contests (logistic in log rating ratio).
+    double trainedParryChanceFloor{0.0};
+    double trainedParryChanceCap{0.60};
+    double trainedEvadeChanceFloor{0.0};
+    double trainedEvadeChanceCap{0.80};
+    double reactionLogisticK{1.0};
+    double reactionParrySpeedWeight{0.5};
+    double reactionSoulPressureSoulWeight{0.5};
+    double baselinePhysicalDamage{10.0};
+    double baselineSoulDamage{10.0};
+    // Weak untrained physical fallbacks (fixed, no stat scaling).
+    double untrainedParryChance{0.05};
+    double untrainedEvadeChance{0.10};
     // Momentum flip streaks and consecutive-defense poise.
     double momentumFlipBonusPerStreak{0.05};
     int momentumFlipMaxStreak{5};
@@ -675,6 +693,17 @@ struct FarmBalance {
     double batchConfirmationHours{8.0};
 };
 
+// Cooked-meat nourishment limits and validation anchors. Food benefit is
+// scored as Qi recovery percent plus xpBenefitWeight * total granted XP;
+// cooked meat must stay below maxCookedMeatBenefitOfPill of the same-tier
+// alchemical pill reference.
+struct FoodBalance {
+    double nourishingHungerThreshold{5.0};
+    double maxCookedMeatBenefitOfPill{0.25};
+    double xpBenefitWeight{0.5};
+    std::vector<double> pillBenefitByTier{20.0, 35.0, 55.0, 90.0, 140.0};
+};
+
 struct BalanceConfig {
     CharacterBalance character;
     CultivationBalance cultivation;
@@ -696,6 +725,7 @@ struct BalanceConfig {
     SocialBalance social;
     TownSpaceBalance townSpace;
     SocietyBalance society;
+    FoodBalance food;
 
     bool load(const std::string& path, std::string& error);
 };

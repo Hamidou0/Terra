@@ -77,6 +77,8 @@ void CharacterCreationScreen::startFresh(bool masterMode) {
     father_ = core::ParentProfile{};
     draft_ = core::Character{};
     message_.clear();
+    masterGoldGrant_ = 1000;
+    masterItemAddQuantity_ = 1;
     std::snprintf(name_, sizeof(name_), "New Cultivator");
 }
 
@@ -94,6 +96,10 @@ void CharacterCreationScreen::ensureInitialized(app::GameSession& session) {
     }
     backgroundIndex_ = 0;
     templateIndex_ = 0;
+    const auto& realms = session.data().realms();
+    masterRealmIndex_ = realms.empty() ? 0 : static_cast<int>(realms.size()) - 1;
+    masterRealmStage_ = realms.empty() || realms.back().stages.empty()
+        ? 0 : static_cast<int>(realms.back().stages.size()) - 1;
     regenerate(session, false);
 }
 
@@ -147,6 +153,7 @@ void CharacterCreationScreen::regenerate(app::GameSession& session, bool consume
             ? generator.generateFromParents(mother_, father_, background.id, rerolls)
             : generator.generate(race.id, subrace.id, background.id, rerolls);
         draft_.name = name_;
+        core::syncGoldCoinsToInventory(draft_);
         message_ = "Rolled a new profile.";
     } catch (const std::exception& exception) {
         message_ = std::string("Generation failed: ") + exception.what();
@@ -185,28 +192,45 @@ void CharacterCreationScreen::applyMaxedBuild(app::GameSession& session) {
     draft_.cultivation.qiRecoveryValue = std::max(draft_.cultivation.qiRecoveryValue, 100.0);
     draft_.divineSense.maximum = std::max(draft_.divineSense.maximum, 100000.0);
     draft_.divineSense.current = draft_.divineSense.maximum;
+
+    const auto attributeValue = [this](const char* id) {
+        const auto found = draft_.attributes.find(id);
+        return found == draft_.attributes.end() ? 0.0 : found->second.value;
+    };
+    const double strength = attributeValue("strength");
+    const double dexterity = attributeValue("dexterity");
+    const double constitution = attributeValue("constitution");
     for (auto& [nodeId, node] : draft_.anatomy.nodes) {
         (void)nodeId;
+        if (!node.soulNode) {
+            node.strengthOutput = strength;
+            node.dexterityOutput = dexterity;
+            if (constitution > 0.0)
+                node.maximumIntegrity = std::max(node.maximumIntegrity, constitution * 5.0);
+        }
         node.integrity = node.maximumIntegrity;
+        node.dismembered = false;
     }
     draft_.age = 20;
     draft_.maximumLifespan = std::max(draft_.maximumLifespan, 1000000);
-    draft_.goldCoins = 100000000;
+    core::setGoldCoins(draft_, 100000000);
     draft_.spiritStones = 100000000;
 
-    // The realm registry's final entry is Dao Ancestor (law mastery), the
-    // closest configured realm to "dao integration".
     if (!data.realms().empty()) {
-        const auto& realm = data.realms().back();
+        masterRealmIndex_ = std::clamp(masterRealmIndex_, 0,
+            static_cast<int>(data.realms().size()) - 1);
+        const auto& realm = data.realms()[static_cast<std::size_t>(masterRealmIndex_)];
+        masterRealmStage_ = realm.stages.empty() ? 0
+            : std::clamp(masterRealmStage_, 0, static_cast<int>(realm.stages.size()) - 1);
         draft_.cultivation.realmId = realm.id;
-        draft_.cultivation.realmStage = static_cast<int>(realm.stages.size()) - 1;
-        draft_.cultivation.realmRank = static_cast<int>(data.realms().size()) - 1;
-        if (!realm.stages.empty()) {
-            const auto& finalStage = realm.stages.back();
+        draft_.cultivation.realmStage = masterRealmStage_;
+        draft_.cultivation.realmRank = masterRealmIndex_;
+        if (static_cast<std::size_t>(masterRealmStage_) < realm.stages.size()) {
+            const auto& stage = realm.stages[static_cast<std::size_t>(masterRealmStage_)];
             draft_.cultivation.maximumQi = std::max(draft_.cultivation.maximumQi,
-                finalStage.qiThreshold * 1.5);
+                stage.qiThreshold * 1.5);
             draft_.cultivation.currentQi = draft_.cultivation.maximumQi;
-            draft_.cultivation.lastBreakthroughQiCost = finalStage.breakthroughQiCost;
+            draft_.cultivation.lastBreakthroughQiCost = stage.breakthroughQiCost;
         }
     }
 
@@ -248,21 +272,99 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
         catalogWeight += item.weight;
     }
     draft_.inventory.maximumWeight = std::max(draft_.inventory.maximumWeight, catalogWeight + 100.0);
+    const auto addToDraft = [this](const core::ItemDefinition& item, int quantity) {
+        if (quantity <= 0) return false;
+        if (item.id == core::GoldCoinItemId) {
+            core::credit(draft_, {quantity, core::Currency::Gold});
+            return true;
+        }
+        // Master Mode grants ignore encumbrance, including bulk quantities.
+        const double needed = draft_.inventory.carriedWeight + item.weight * quantity + 100.0;
+        draft_.inventory.maximumWeight = std::max(draft_.inventory.maximumWeight, needed);
+        return draft_.inventory.add(item, quantity);
+    };
 
     ImGui::Separator();
     ImGui::TextColored(tokens::Gold500, "Master Mode");
     ImGui::TextDisabled("Edit the draft before beginning. Changing race, background, or lineage rerolls and "
                         "overwrites these edits.");
     ImGui::Spacing();
+    if (ImGui::CollapsingHeader("Gold coins", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Text("Current gold: %d  |  Carried Gold Coin items: %d  |  Spirit stones: %d",
+            draft_.goldCoins, core::goldCoinCount(draft_), draft_.spiritStones);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::InputInt("Gold coins to grant", &masterGoldGrant_, 100, 1000);
+        masterGoldGrant_ = std::clamp(masterGoldGrant_, 0, core::GoldCoinStackLimit);
+        ImGui::BeginDisabled(masterGoldGrant_ <= 0);
+        if (ImGui::Button("Grant gold")) {
+            core::credit(draft_, {masterGoldGrant_, core::Currency::Gold});
+            message_ = "Granted " + std::to_string(masterGoldGrant_) + " gold coins.";
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Grant 1,000 gold")) {
+            core::credit(draft_, {1000, core::Currency::Gold});
+            message_ = "Granted 1,000 gold coins.";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Grant 100,000 gold")) {
+            core::credit(draft_, {100000, core::Currency::Gold});
+            message_ = "Granted 100,000 gold coins.";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Set 1,000,000 gold")) {
+            core::setGoldCoins(draft_, 1000000);
+            message_ = "Set gold to 1,000,000 coins.";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Clear gold")) {
+            core::setGoldCoins(draft_, 0);
+            message_ = "Cleared gold coins.";
+        }
+        ImGui::TextDisabled("Gold is carried as a stackable Gold Coin item in the pack and spent automatically.");
+    }
+    if (!data.realms().empty()) {
+        masterRealmIndex_ = std::clamp(masterRealmIndex_, 0,
+            static_cast<int>(data.realms().size()) - 1);
+
+        std::vector<const char*> realmNames;
+        realmNames.reserve(data.realms().size());
+        for (const auto& configuredRealm : data.realms())
+            realmNames.push_back(configuredRealm.name.c_str());
+        if (ImGui::Combo("Cultivator realm", &masterRealmIndex_, realmNames.data(),
+                static_cast<int>(realmNames.size()))) {
+            const auto& selectedRealm = data.realms()[static_cast<std::size_t>(masterRealmIndex_)];
+            masterRealmStage_ = selectedRealm.stages.empty() ? 0
+                : static_cast<int>(selectedRealm.stages.size()) - 1;
+        }
+        const auto& realm = data.realms()[static_cast<std::size_t>(masterRealmIndex_)];
+        masterRealmStage_ = realm.stages.empty() ? 0
+            : std::clamp(masterRealmStage_, 0, static_cast<int>(realm.stages.size()) - 1);
+        if (!realm.stages.empty()) {
+            std::vector<const char*> stageNames;
+            stageNames.reserve(realm.stages.size());
+            for (const auto& stage : realm.stages)
+                stageNames.push_back(stage.name.c_str());
+            ImGui::Combo("Realm stage", &masterRealmStage_, stageNames.data(),
+                static_cast<int>(stageNames.size()));
+        } else {
+            ImGui::TextDisabled("Selected realm has no stages.");
+        }
+    } else {
+        ImGui::TextDisabled("No realms are configured.");
+    }
     if (actionButton("Create fully realized cultivator", ActionVariant::Primary,
             ImVec2(0.0f, 0.0f))) {
         applyMaxedBuild(session);
-        message_ = "Created a fully realized cultivator: S-grade attributes, Dao Ancestor realm, "
+        const std::string realmName = data.realms().empty() ? "no configured realm"
+            : data.realms()[static_cast<std::size_t>(std::clamp(masterRealmIndex_, 0,
+                static_cast<int>(data.realms().size()) - 1))].name;
+        message_ = "Created a fully realized cultivator: S-grade attributes, " + realmName + " realm, "
             "100,000,000 gold and spirit stones, armor, sword, cauldron, forge tools, and every "
             "method and technique.";
     }
     ImGui::SameLine();
-    ImGui::TextDisabled("S-grade everything, Dao Ancestor cultivation, wealth, equipment, and all "
+    ImGui::TextDisabled("S-grade everything, selected cultivation realm, wealth, equipment, and all "
                         "methods/techniques.");
     ImGui::Spacing();
 
@@ -437,11 +539,17 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
         ImGui::TextDisabled("Showing %d of %d items", static_cast<int>(catalog.size()),
             static_cast<int>(session.items().items().size()));
         ImGui::SameLine();
-        if (ImGui::Button(("Add all filtered (" + std::to_string(catalog.size()) + ")").c_str())) {
+        ImGui::SetNextItemWidth(110.0f);
+        ImGui::InputInt("Amount##master-item-add-qty", &masterItemAddQuantity_, 1, 10);
+        masterItemAddQuantity_ = std::clamp(masterItemAddQuantity_, 1, 1000000);
+        ImGui::SameLine();
+        if (ImGui::Button(("Add " + std::to_string(masterItemAddQuantity_) +
+                " of each filtered (" + std::to_string(catalog.size()) + ")").c_str())) {
             int added = 0;
             for (const auto* item : catalog)
-                if (draft_.inventory.add(*item, 1)) ++added;
-            message_ = "Added " + std::to_string(added) + " filtered item(s) to the pack.";
+                if (addToDraft(*item, masterItemAddQuantity_)) ++added;
+            message_ = "Added " + std::to_string(masterItemAddQuantity_) + "x each of " +
+                std::to_string(added) + " filtered item(s) to the pack.";
         }
         ImGui::SameLine();
         ImGui::TextDisabled("Carry weight is uncapped in Master Mode.");
@@ -465,11 +573,13 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(item->category.c_str());
                     ImGui::TableNextColumn(); ImGui::Text("%d", owned);
                     ImGui::TableNextColumn();
-                    if (ImGui::Button("Add")) {
-                        if (draft_.inventory.add(*item, 1))
-                            message_ = "Added " + item->name + ".";
+                    const std::string addLabel = "Add x" + std::to_string(masterItemAddQuantity_);
+                    if (ImGui::Button(addLabel.c_str())) {
+                        if (addToDraft(*item, masterItemAddQuantity_))
+                            message_ = "Added " + std::to_string(masterItemAddQuantity_) +
+                                "x " + item->name + ".";
                         else
-                            message_ = "Could not add " + item->name + ". Raise the carry weight.";
+                            message_ = "Could not add " + item->name + ".";
                     }
                     ImGui::PopID();
                 }
@@ -729,6 +839,7 @@ void CharacterCreationScreen::draw(app::GameSession& session, app::AppScreen& sc
         const std::string templateId = templates.empty()
             ? "frontier" : templates[static_cast<std::size_t>(templateIndex_)].id;
         draft_.name = name_;
+        core::syncGoldCoinsToInventory(draft_);
         session.beginNewGame(draft_, templateId, masterMode_, hardcore_ && !masterMode_);
         session.setStatus(masterMode_
             ? "The Master Mode journey begins with your edited character."

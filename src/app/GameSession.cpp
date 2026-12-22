@@ -64,6 +64,7 @@ void GameSession::resetForNewGame() {
     unreadWorldEvents_ = 0;
     status_.clear();
     sparringSetup_ = SparringSetup{};
+    sparringBoutActive_ = false;
     activityInterruptRequested_ = false;
     activityInterruptReason_.clear();
     townWalk_.cancel();
@@ -79,6 +80,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     events_.clear();
     unreadWorldEvents_ = 0;
     sparringSetup_ = SparringSetup{};
+    sparringBoutActive_ = false;
     townWalk_.cancel();
     townWalkNotice_.clear();
     progression_.beginCombatEncounter();
@@ -88,6 +90,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     state_.worldTemplateId = worldTemplateId;
     state_.crafting.evaluatorVersion = data_.crafting().balance().evaluatorVersion;
     state_.character = std::move(character);
+    core::syncGoldCoinsToInventory(state_.character);
     for (auto& method : state_.character.cultivation.methods) {
         if (method.talentMultiplier <= 0.0) {
             const auto* definition = data_.method(method.id);
@@ -637,6 +640,16 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         result.message = "No character is loaded.";
         return result;
     }
+    // Reconcile gold before running the command (so setup code that assigns
+    // goldCoins directly still sees its coins in the pack) and afterwards (so
+    // commands that add/remove the gold_coin stack directly update the purse).
+    if (state_.hasCharacter) core::syncGoldCoinsToInventory(state_.character);
+    struct GoldCoinCommandSync {
+        core::GameState& state;
+        ~GoldCoinCommandSync() {
+            if (state.hasCharacter) core::syncGoldCoinsFromInventory(state.character);
+        }
+    } goldCoinSync{state_};
     // Raising to act on something else ends a walk in progress. Saving keeps
     // it running; loading replaces the transient state below.
     const bool keepsWalk = command.type == core::CommandType::WalkInTown ||
@@ -644,10 +657,31 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         command.type == core::CommandType::AdvanceActivity ||
         command.type == core::CommandType::Save ||
         command.type == core::CommandType::Load;
-    if (!keepsWalk) cancelTownWalk();
+    if (!keepsWalk) {
+        cancelTownWalk();
+        cancelPendingAttackApproach();
+    }
     if (state_.jailedUntilDay > 0 && state_.world.day >= state_.jailedUntilDay) {
         state_.jailedUntilDay = 0;
         state_.jailTownId.clear();
+    }
+    if (sparringBoutActive_) {
+        switch (command.type) {
+        case core::CommandType::LeaveLocation:
+        case core::CommandType::LeaveLocalArea:
+        case core::CommandType::LeaveBuilding:
+        case core::CommandType::TravelToTown:
+        case core::CommandType::TravelToLocation:
+        case core::CommandType::EnterWorldCell:
+        case core::CommandType::EnterBuilding:
+        case core::CommandType::EnterHiddenSite:
+        case core::CommandType::ChangeLocalLayer:
+        case core::CommandType::UseTeleportFormation:
+            result.message = "You cannot leave while a bout is in progress.";
+            return result;
+        default:
+            break;
+        }
     }
     if (state_.jailedUntilDay > state_.world.day &&
         command.type != core::CommandType::AdvanceDay &&
@@ -1921,6 +1955,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = "You must face them in town.";
                     return result;
                 }
+                if (!isActorWithinAttackRange(command.targetId)) {
+                    result.success = startAttackApproach(command.targetId, result.message);
+                    return result;
+                }
                 core::Character opponent = materializeBackgroundOpponent(*bg);
                 if (!state_.autoResolveFights) {
                     queuePendingBattle(opponent, "background_npc", bg->lootTableId);
@@ -1978,6 +2016,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = "Nothing answers your challenge.";
                     return result;
                 }
+                if (!isActorWithinAttackRange(command.targetId)) {
+                    result.success = startAttackApproach(command.targetId, result.message);
+                    return result;
+                }
                 core::Character opponent = makeProfileEnemy(
                     *profile, beast->tier,
                     static_cast<unsigned>(systems::LootEngine::seedFor(
@@ -2015,8 +2057,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             if (npcIt->settlementId != state_.currentTownId ||
-                !state_.currentLocationId.empty()) {
+                !state_.currentLocationId.empty() || state_.inLocalArea) {
                 result.message = "You must face them in town.";
+                return result;
+            }
+            if (!isActorWithinAttackRange(command.targetId)) {
+                result.success = startAttackApproach(command.targetId, result.message);
                 return result;
             }
             const std::string victimName = npcIt->character.name;
@@ -2414,13 +2460,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const double difficulty = 6.0 + static_cast<double>(state_.world.day % 5);
             advanceHours(2.0);
             if (skill + rng_.nextDouble() * 3.0 >= difficulty) {
-                character().goldCoins += 40;
+                core::credit(character(), {40, core::Currency::Gold});
                 character().fame += 1;
                 result.success = true;
                 result.message =
                     "You win the festival contest! Prize: 40 gold and local fame.";
             } else {
-                character().goldCoins += 5;
+                core::credit(character(), {5, core::Currency::Gold});
                 result.success = true;
                 result.message =
                     "You lose the contest but enjoy the stalls (5 gold consolation).";
@@ -2505,6 +2551,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             auto& shop = state_.shop;
             if (!shop.open || shop.townId != state_.currentTownId) {
                 result.message = "Open your stall here first.";
+                return result;
+            }
+            if (command.targetId == core::GoldCoinItemId) {
+                result.message = "Coins are money, not stall stock.";
                 return result;
             }
             const int amount = static_cast<int>(std::lround(command.amount));
@@ -2683,8 +2733,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Finish the current activity before cooking.";
                 return result;
             }
-            const bool campfireOk = !state_.currentLocationId.empty() &&
-                character().inventory.stackFor("tinderbox") != nullptr;
+            // Composite dishes need real heat: a lit campfire/hearth within
+            // reach (the fire panel provides the actual cooking fire) or a
+            // ready owned kitchen. A tinderbox alone no longer cooks.
+            const bool litFireOk = !nearbyFireId().empty();
+            const bool campfireOk = !state_.currentLocationId.empty() && litFireOk;
             bool kitchenOk = false;
             for (const auto& [propertyId, owned] : state_.ownedProperties) {
                 const auto* property = data_.property(propertyId);
@@ -2693,11 +2746,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     kitchenOk = true;
             }
             const bool stationOk = recipe->station == "kitchen" ? kitchenOk :
-                recipe->station == "campfire" ? campfireOk : (campfireOk || kitchenOk);
+                recipe->station == "campfire" ? campfireOk : (campfireOk || kitchenOk || litFireOk);
             if (!stationOk) {
                 result.message = recipe->station == "kitchen"
                     ? "This dish needs a kitchen (build one at a property)."
-                    : "Cooking needs a campfire outdoors or a kitchen.";
+                    : "Cooking needs a lit campfire or a kitchen.";
                 return result;
             }
             if (cookingLevel() < recipe->requiredCookingLevel) {
@@ -2758,10 +2811,36 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "That food is not in the inventory.";
                 return result;
             }
+            const double hungerBefore = character().needs.hunger;
             needsEngine_.eat(character(), item->second.hungerReduction);
             result.success = true;
             result.message = "Ate " + item->second.name + "; hunger reduced by " +
                 std::to_string(item->second.hungerReduction) + ".";
+            // Special nourishment only applies when the meal meaningfully feeds
+            // the character; at full hunger extra servings cannot be chained as
+            // pill substitutes.
+            const bool nourishing = hungerBefore > balance_.food.nourishingHungerThreshold;
+            if (nourishing && item->second.qiRecoveryPercent > 0.0 &&
+                character().cultivation.maximumQi > 0.0) {
+                const double restored = character().cultivation.maximumQi *
+                    item->second.qiRecoveryPercent / 100.0;
+                const double beforeQi = character().cultivation.currentQi;
+                character().cultivation.currentQi = std::min(
+                    character().cultivation.maximumQi,
+                    character().cultivation.currentQi + restored);
+                const double gained = character().cultivation.currentQi - beforeQi;
+                if (gained > 0.0) {
+                    char buffer[64];
+                    std::snprintf(buffer, sizeof(buffer), "%.1f", gained);
+                    result.message += " Qi +" + std::string(buffer) + ".";
+                }
+            }
+            if (nourishing && !item->second.foodXp.empty()) {
+                const auto gains = progression_.trainRates(character(),
+                    item->second.foodXp, 1.0);
+                if (gains.success)
+                    result.message += " " + systems::AttributeProgressionEngine::formatGains(gains) + ".";
+            }
             if (!item->second.ailmentCureTag.empty()) {
                 if (injuryEngine_.cureAilment(character(), item->second.ailmentCureTag))
                     result.message += " The ailment breaks and fades.";
@@ -2788,6 +2867,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::LeaveLocation: {
+            if (sparringBoutActive_) {
+                result.message = "You cannot leave while a bout is in progress.";
+                return result;
+            }
             if (state_.currentLocationId.empty()) {
                 result.message = "You are already in town.";
                 return result;
@@ -2806,6 +2889,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             state_.roadSegmentTraveledMinutes = 0;
             state_.currentLocationId.clear();
             state_.inLocalArea = false;
+            clearWildernessReveal();
             state_.localAreaLayer = "surface";
             state_.worldGridX = worldRegion().townX;
             state_.worldGridY = worldRegion().townY;
@@ -3981,9 +4065,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const core::ItemDefinition& definition = defIt->second;
+            const bool droppingCoins = definition.id == core::GoldCoinItemId;
             core::LootEntry entry;
-            entry.itemId = stack->itemId;
-            if (!stack->instanceId.empty()) {
+            if (!droppingCoins) entry.itemId = stack->itemId;
+            if (droppingCoins) {
+                const int quantity = command.amount > 0.0
+                    ? std::min(static_cast<int>(command.amount), stack->quantity) : 1;
+                if (!character().inventory.remove(stack->itemId, quantity, definition.weight)) {
+                    result.message = "Could not set that down.";
+                    return result;
+                }
+                entry.quantity = quantity;
+                entry.currency = core::Currency::Gold;
+                entry.isCurrency = true;
+            } else if (!stack->instanceId.empty()) {
                 entry.instanceId = stack->instanceId;
                 entry.durability = stack->durability;
                 entry.quantity = 1;
@@ -4011,7 +4106,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             entry.entryId = "lootdrop" + std::to_string(lootSaltCounter_++);
             state_.pendingLoot.entries.push_back(std::move(entry));
             result.success = true;
-            result.message = "Set " + definition.name + " down with the loot.";
+            result.message = droppingCoins
+                ? "Set " + std::to_string(entry.quantity) + " gold down with the loot."
+                : "Set " + definition.name + " down with the loot.";
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
@@ -4296,6 +4393,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             state_.currentLocationId = location->id;
             state_.inLocalArea = false;
+            clearWildernessReveal();
             state_.localAreaLayer = "surface";
             const double weatherMult = weatherTravelMultiplier(state_.currentTownId);
             const int cumulativeMinutes = location->travelMinutes > 0
@@ -5403,6 +5501,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             if (state_.inLocalArea) {
                 state_.inLocalArea = false;
+                clearWildernessReveal();
                 state_.localAreaLayer = "surface";
             }
             const auto& region = worldRegion();
@@ -5482,6 +5581,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 state_.currentLocationId = locationId;
                 state_.inLocalArea = false;
+                clearWildernessReveal();
                 state_.localAreaTownId = state_.currentTownId;
                 state_.localAreaX = cell->x;
                 state_.localAreaY = cell->y;
@@ -5503,6 +5603,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             state_.inLocalArea = true;
             state_.currentLocationId.clear();
+            clearWildernessReveal();
             state_.localAreaTownId = state_.currentTownId;
             state_.localAreaX = cell->x;
             state_.localAreaY = cell->y;
@@ -5540,6 +5641,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 state_.localAreaLayer = "surface";
             }
             localAreaCacheKey_.clear();
+            clearWildernessReveal();
             const auto& area = localArea();
             state_.localPlayerX = area.entrance.x;
             state_.localPlayerY = area.entrance.y;
@@ -5551,8 +5653,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             return result;
         }
         case core::CommandType::LeaveLocalArea: {
+            if (sparringBoutActive_) {
+                result.message = "You cannot leave while a bout is in progress.";
+                return result;
+            }
             if (state_.inLocalArea) {
                 state_.inLocalArea = false;
+                clearWildernessReveal();
                 state_.localAreaLayer = "surface";
                 result.success = true;
                 result.message = "You return to the regional map.";
@@ -5574,35 +5681,33 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Stop the current activity first.";
                 return result;
             }
-            const auto& area = localArea();
-            const systems::LocalProp* found = nullptr;
-            for (const auto& prop : area.props) {
-                const int distance = std::abs(prop.x - state_.localPlayerX) +
-                    std::abs(prop.y - state_.localPlayerY);
-                if (distance <= 1) {
-                    found = &prop;
-                    break;
+            const auto& area = currentWildernessArea();
+            const auto& director = [&]() -> const core::WildernessDirectorState& {
+                static const core::WildernessDirectorState baseline;
+                const auto found = state_.wildernessDirectors.find(area.id);
+                return found == state_.wildernessDirectors.end()
+                    ? baseline : found->second;
+            }();
+            std::string nodeId;
+            int bestDistance = 999;
+            for (const auto& node : area.resources) {
+                if (node.hidden && !isResourceRevealed(node.nodeId)) continue;
+                if (!systems::WildernessDirector::resourceAvailable(director, node,
+                        state_.world.day)) continue;
+                const int distance = std::abs(node.x - state_.localPlayerX) +
+                    std::abs(node.y - state_.localPlayerY);
+                if (distance <= 1 && distance < bestDistance) {
+                    bestDistance = distance;
+                    nodeId = node.nodeId;
                 }
             }
-            if (found == nullptr) {
+            if (nodeId.empty()) {
                 result.message = "Nothing is within reach. Walk closer to a resource.";
                 return result;
             }
-            int quantity = area.layer == "cave" ? 2 : 1;
-            if (found->kind == "mine") {
-                const auto slotIt =
-                    character().inventory.equipmentSlots.find("tool_mining");
-                const bool hasPick = slotIt != character().inventory.equipmentSlots.end() &&
-                    character().inventory.stackFor(slotIt->second) != nullptr;
-                if (!hasPick) quantity = std::max(1, quantity / 2);
-            }
-            advanceHours(2.0);
-            awardEnvironmentAttunement(2.0);
-            addGatheredLoot(found->itemId, quantity, "Gathered from " + area.name);
-            result.success = true;
-            result.message = "You gather " + std::to_string(quantity) + "x " +
-                found->itemId + " from " + area.name + ".";
-            recordEvent(core::DomainEventType::Item, result.message);
+            std::string gatherMessage;
+            result.success = gatherWorldResource(nodeId, gatherMessage);
+            result.message = gatherMessage;
             return result;
         }
         case core::CommandType::WalkLocal: {
@@ -5640,21 +5745,36 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are already there.";
                 return result;
             }
-            const double minutesPerStep = area.layer == "peak" ? 3.0
-                : area.layer == "cave" ? 2.5 : 2.0;
+            // Unified area pacing: scaled per-cell minutes keep 64x48-scale
+            // crossings near the old full-map traversal time.
+            const double minutesPerStep = area.layer == "peak" ? 1.25
+                : area.layer == "cave" ? 1.0 : 0.75;
             double minutes = 0.0;
             std::string encounter;
+            std::unordered_set<std::string> checkedActors;
             for (std::size_t index = 1; index < path.size(); ++index) {
                 state_.localPlayerX = path[index].x;
                 state_.localPlayerY = path[index].y;
                 minutes += minutesPerStep;
-                const auto* cell = area.cell(path[index].x, path[index].y);
-                if (cell == nullptr) continue;
-                const double chance = area.layer == "cave" ? 0.012 : 0.008;
-                if (std::bernoulli_distribution(chance)(rng_)) {
-                    encounter = resolveTravelEncounter(state_.currentTownId, 0.5);
-                    if (!encounter.empty()) break;
+                if (pendingBattle_.active) break;
+                // Actor-proximity encounters replace per-cell random rolls.
+                for (const auto& actor : currentWildernessActors()) {
+                    if (!actor.hostile || checkedActors.contains(actor.id)) continue;
+                    const int distance = std::abs(actor.x - path[index].x) +
+                        std::abs(actor.y - path[index].y);
+                    if (distance > 1) continue;
+                    checkedActors.insert(actor.id);
+                    if (actor.kind == "bandit") {
+                        if (beginWildernessBanditEncounter(actor.id, encounter))
+                            break;
+                    } else if (actor.kind == "beast") {
+                        std::string engageMessage;
+                        if (engageWorldActor(actor.id, engageMessage))
+                            encounter = engageMessage;
+                        break;
+                    }
                 }
+                if (pendingBattle_.active) break;
             }
             advanceHours(minutes / 60.0);
             awardEnvironmentAttunement(minutes / 60.0);
@@ -5686,6 +5806,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 activityInterruptRequested_ = false;
                 activityInterruptReason_.clear();
             }
+            cancelPendingAttackApproach();
             auto& space = systems::TownMapEngine::space(state_, town->id);
             std::vector<systems::GridPoint> path;
             if (!systems::TownMapEngine::walkingPath(*town, space.playerGridX,
@@ -5729,6 +5850,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "No such building here.";
                 return result;
             }
+            cancelPendingAttackApproach();
             auto& space = systems::TownMapEngine::space(state_, town->id);
             if (space.currentBuildingId == building->id) {
                 result.success = true;
@@ -6459,6 +6581,7 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         state_.hoursIntoDay -= 24.0;
         advanceDay();
     }
+    advanceFires();
     updateNpcLocations();
     // NPC minds evaluate hourly (Phase M): detailed for current town + named.
     {
@@ -6994,7 +7117,7 @@ void GameSession::finishContractShift(bool completed) {
         return;
     }
     if (pay > 0) {
-        character().goldCoins += pay;
+        core::credit(character(), {pay, core::Currency::Gold});
         auto& treasury = state_.townTreasury[state_.playerJob.townId];
         treasury = std::max<long long>(0, treasury - pay);
         recordEvent(core::DomainEventType::Item,
@@ -7085,7 +7208,7 @@ bool GameSession::continueAsHeir() {
     if (const auto allocation = deceased.willPercent.find(state_.pendingHeirId);
         allocation != deceased.willPercent.end())
         sharePercent = std::clamp(allocation->second, 0, 100);
-    heir.goldCoins = std::max(0, deceased.goldCoins * sharePercent / 100);
+    core::setGoldCoins(heir, std::max(0, deceased.goldCoins * sharePercent / 100));
     heir.spiritStones = std::max(0, deceased.spiritStones * sharePercent / 100);
     heir.fame = std::max(0, deceased.fame * sharePercent / 100);
     heir.notoriety = deceased.notoriety;
@@ -7423,6 +7546,69 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
             applyWildBeastAttackOutcome(actorId, placeId, won));
         return;
     }
+    if (kind == "wild_lair") {
+        const std::string areaId = placeId.empty()
+            ? (hasWildernessArea() ? currentWildernessArea().id : std::string{})
+            : placeId;
+        if (won) {
+            const auto* profile = data_.enemy(profileId.empty()
+                ? std::string{"bandit_chief"} : profileId);
+            if (profile != nullptr)
+                awardLootPile(profile->lootTableId, opponentName, "bandit");
+            character().fame += 2;
+            const std::string cleared = areaId.empty()
+                ? "The lair is cleared." : clearWildernessLair(npcId);
+            recordEvent(core::DomainEventType::World, cleared);
+            return;
+        }
+        core::Injury injury;
+        injury.id = "lair_fight_injury";
+        injury.type = "lair_fight_injury";
+        injury.anatomyNode = "torso";
+        injury.severity = core::InjurySeverity::Minor;
+        injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+        injury.totalHealingHours = balance_.injury.minorHealingHours;
+        injury.description = "Hurt assaulting a bandit lair.";
+        character().injuries.push_back(std::move(injury));
+        recordEvent(core::DomainEventType::World,
+            "The lair defenders drive you off, wounded.");
+        return;
+    }
+    if (kind == "wild_bandit") {
+        const std::string areaId = placeId.empty()
+            ? (hasWildernessArea() ? currentWildernessArea().id : std::string{})
+            : placeId;
+        if (!areaId.empty()) {
+            auto& director = state_.wildernessDirectors[areaId];
+            if (won)
+                systems::WildernessDirector::recordBanditDefeat(director);
+        }
+        if (won) {
+            defeatedWildernessActors_.insert(actorId);
+            const auto* profile = data_.enemy(profileId.empty()
+                ? std::string{"road_bandit"} : profileId);
+            if (profile != nullptr)
+                awardLootPile(profile->lootTableId, opponentName, "bandit");
+            character().fame += 1;
+            state_.townPulse[townId].pendingBanditBounties += 1;
+            recordEvent(core::DomainEventType::World,
+                opponentName + " is defeated. Bandit pressure in the area falls; "
+                "their loot awaits.");
+            return;
+        }
+        core::Injury injury;
+        injury.id = "bandit_fight_injury";
+        injury.type = "bandit_fight_injury";
+        injury.anatomyNode = "torso";
+        injury.severity = core::InjurySeverity::Minor;
+        injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+        injury.totalHealingHours = balance_.injury.minorHealingHours;
+        injury.description = "Hurt fighting " + opponentName + ".";
+        character().injuries.push_back(std::move(injury));
+        recordEvent(core::DomainEventType::World,
+            opponentName + " drives you off, wounded.");
+        return;
+    }
     if (kind == "pack") {
         if (won) {
             awardLootPile(profileId, opponentName, "beast");
@@ -7639,6 +7825,65 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
         }
         return best;
     };
+    // AI reaction choice: prefer the learned matching Parry/Evade technique;
+    // otherwise fall back to weak untrained physical reaction. Compares the
+    // expected damage avoided by Parry versus Evade for this incoming attack.
+    const auto chooseReaction = [&](const core::Character& owner,
+                                    const core::Combatant& defender,
+                                    const core::Combatant& attacker,
+                                    const core::CombatSkill& attackSkill,
+                                    core::CombatAction& outAction,
+                                    std::optional<core::CombatSkill>& outSkill) {
+        outAction = core::CombatAction::Endure;
+        outSkill.reset();
+        std::vector<core::CombatSkill> candidates;
+        for (const auto& skillId : owner.learnedCombatSkills) {
+            const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
+            if (!resolved || (resolved->defenseKind != "parry" &&
+                resolved->defenseKind != "evade")) continue;
+            if (!techniqueProgression_.skillAvailability(owner, *resolved).usable) continue;
+            candidates.push_back(combatSkill(owner, *resolved));
+        }
+        const auto bestFor = [&](const std::string& kind) -> const core::CombatSkill* {
+            const core::CombatSkill* best = nullptr;
+            double bestRating = 0.0;
+            for (const auto& candidate : candidates) {
+                if (candidate.defenseKind != kind || !candidate.anatomyUsable) continue;
+                if (!combat_.canAfford(defender, candidate)) continue;
+                const double rating = kind == "parry"
+                    ? std::max(candidate.physicalParry, candidate.soulParry)
+                    : std::max(candidate.physicalEvade, candidate.soulEvade);
+                if (rating > bestRating) {
+                    bestRating = rating;
+                    best = &candidate;
+                }
+            }
+            return best;
+        };
+        const auto evaluate = [&](core::CombatAction action, const std::string& kind,
+                                  const core::CombatSkill*& outLearned) {
+            outLearned = bestFor(kind);
+            const auto preview = combat_.previewReaction(defender, attacker, action,
+                attackSkill.physicalDamage, attackSkill.soulDamage, outLearned);
+            const double fraction = action == core::CombatAction::Parry
+                ? balance_.combat.parryDamageFraction
+                : balance_.combat.evadeDamageFraction;
+            return (preview.physicalChance * attackSkill.physicalDamage +
+                    preview.soulChance * attackSkill.soulDamage) * (1.0 - fraction);
+        };
+        const core::CombatSkill* parrySkill = nullptr;
+        const core::CombatSkill* evadeSkill = nullptr;
+        const double parryScore = evaluate(core::CombatAction::Parry, "parry", parrySkill);
+        const double evadeScore = evaluate(core::CombatAction::Evade, "evade", evadeSkill);
+        if (parryScore <= 1.0e-9 && evadeScore <= 1.0e-9) return;
+        if (parryScore >= evadeScore) {
+            outAction = core::CombatAction::Parry;
+            if (parrySkill != nullptr) outSkill = *parrySkill;
+        } else {
+            outAction = core::CombatAction::Evade;
+            if (evadeSkill != nullptr) outSkill = *evadeSkill;
+        }
+    };
     const auto defeated = [](const core::Combatant& combatant) {
         return combatant.physicalHp <= 0.0 || combatant.soulHp <= 0.0 || !combatant.alive;
     };
@@ -7649,7 +7894,10 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
             if (const auto found = combatant.anatomyHealth.find(nodeId);
                 found != combatant.anatomyHealth.end()) {
                 node.integrity = std::clamp(found->second, 0.0, node.maximumIntegrity);
-                node.dismembered = node.integrity <= 0.0;
+                if (node.integrity <= 0.0) {
+                    if (core::anatomyDismemberableId(nodeId)) node.dismembered = true;
+                    else if (!core::anatomyRegionId(nodeId) && !node.soulNode) node.destroyed = true;
+                }
             }
         }
     };
@@ -7669,13 +7917,29 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
             return true;
         };
         if (!lockedOut(firstOwner)) {
-            if (const auto skill = bestSkill(firstOwner, first))
-                combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
+            if (const auto skill = bestSkill(firstOwner, first)) {
+                core::CombatAction reaction = core::CombatAction::Endure;
+                std::optional<core::CombatSkill> reactionSkill;
+                chooseReaction(secondOwner, second, first, *skill, reaction, reactionSkill);
+                if (reaction == core::CombatAction::Endure)
+                    combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
+                else
+                    combat_.useOffensiveSkillWithReaction(first, second, *skill, reaction,
+                        reactionSkill ? &*reactionSkill : nullptr);
+            }
         }
         if (defeated(second)) break;
         if (!lockedOut(secondOwner)) {
-            if (const auto skill = bestSkill(secondOwner, second))
-                combat_.useOffensiveSkill(second, first, *skill, core::CombatAction::Endure);
+            if (const auto skill = bestSkill(secondOwner, second)) {
+                core::CombatAction reaction = core::CombatAction::Endure;
+                std::optional<core::CombatSkill> reactionSkill;
+                chooseReaction(firstOwner, first, second, *skill, reaction, reactionSkill);
+                if (reaction == core::CombatAction::Endure)
+                    combat_.useOffensiveSkill(second, first, *skill, core::CombatAction::Endure);
+                else
+                    combat_.useOffensiveSkillWithReaction(second, first, *skill, reaction,
+                        reactionSkill ? &*reactionSkill : nullptr);
+            }
         }
         if (defeated(first)) break;
         combat_.restoreQiAfterRound(playerCombatant, playerCopy.cultivation.maximumQi);
@@ -7984,6 +8248,9 @@ double GameSession::townWalkSecondsPerCell() const {
 
 void GameSession::cancelTownWalk() {
     townWalk_.cancel();
+    if (attackApproach_.active &&
+        attackApproach_.contextKey.rfind("town:", 0) == 0)
+        cancelPendingAttackApproach();
 }
 
 std::string GameSession::consumeTownWalkNotice() {
@@ -8030,14 +8297,27 @@ void GameSession::updateTownWalk(double elapsedSeconds) {
     const systems::GridPoint destination = walk.committed;
     const std::string pendingBuildingId = walk.pendingBuildingId;
     const std::string pendingDoorId = walk.pendingDoorId;
+    const std::string pendingActorId =
+        attackApproach_.active &&
+        attackApproach_.contextKey.rfind("town:", 0) == 0
+            ? attackApproach_.actorId : std::string{};
     townWalk_.cancel();
     if (!pendingBuildingId.empty()) {
+        cancelPendingAttackApproach();
         core::Command command;
         command.type = core::CommandType::EnterBuilding;
         command.targetId = pendingBuildingId;
         command.customName = pendingDoorId;
         const auto entered = execute(command);
         townWalkNotice_ = entered.message;
+        return;
+    }
+    if (!pendingActorId.empty()) {
+        core::Command attack;
+        attack.type = core::CommandType::AttackNpc;
+        attack.targetId = pendingActorId;
+        const auto attacked = execute(attack);
+        townWalkNotice_ = attacked.message;
         return;
     }
     townWalkNotice_ = "You arrive at (" + std::to_string(destination.x) + "," +
@@ -8570,7 +8850,7 @@ bool GameSession::fulfillNpcRequest(const std::string& npcId, std::string& messa
         if (it == state_.world.npcs.end()) { message = "They are gone."; return false; }
     }
     state_.npcFavor[npcId] += request.rewardFavor;
-    character().goldCoins += request.rewardGold;
+    core::credit(character(), {request.rewardGold, core::Currency::Gold});
     it->request = {};
     rememberNpcEvent(npcId, "you completed their errand");
     message = it->character.name + " thanks you. Favor +" +
@@ -8816,6 +9096,7 @@ bool GameSession::giftToNpc(const std::string& npcId, const std::string& itemId,
         message = "That gift is not in your inventory.";
         return false;
     }
+    if (itemId == core::GoldCoinItemId) core::syncGoldCoinsFromInventory(character());
     double value = static_cast<double>(defIt->second.value) /
         std::max(1.0, balance_.social.giftValueDivisor);
     const std::string& category = defIt->second.category;
@@ -8824,7 +9105,7 @@ bool GameSession::giftToNpc(const std::string& npcId, const std::string& itemId,
             (category == "pill" || category == "manual" || category == "weapon")) ||
         (npc->drive == "survival" && category == "food") ||
         (npc->drive == "wealth" &&
-            (category == "material" || category == "treasure")) ||
+            (category == "material" || category == "treasure" || category == "currency")) ||
         (npc->drive == "duty" &&
             (category == "weapon" || category == "armor")) ||
         (npc->drive == "family" && category == "food");
@@ -8855,7 +9136,7 @@ void GameSession::awardNpcInventoryPile(const core::Npc& npc) {
     pile.expiresDay = state_.world.day + 2;
     std::size_t index = 0;
     for (const auto& stack : npc.character.inventory.stacks) {
-        if (stack.quantity <= 0) continue;
+        if (stack.quantity <= 0 || stack.itemId == core::GoldCoinItemId) continue;
         core::LootEntry entry;
         entry.entryId = "loot" + std::to_string(index++);
         entry.itemId = stack.itemId;
@@ -8972,6 +9253,8 @@ bool GameSession::takeLootEntry(const std::string& entryId, int quantity, std::s
                 message = "The pack cannot hold " + definition.name + " (too heavy).";
                 return false;
             }
+            if (definition.id == core::GoldCoinItemId)
+                core::syncGoldCoinsFromInventory(character());
             if (pile.stolen) {
                 if (auto* stack = character().inventory.stackFor(instanceId)) {
                     stack->stolen = true;
@@ -8987,6 +9270,8 @@ bool GameSession::takeLootEntry(const std::string& entryId, int quantity, std::s
                 message = "The pack cannot hold " + definition.name + " (too heavy).";
                 return false;
             }
+            if (definition.id == core::GoldCoinItemId)
+                core::syncGoldCoinsFromInventory(character());
             if (pile.stolen) {
                 for (auto& stack : character().inventory.stacks)
                     if (stack.itemId == it->itemId) {
@@ -9779,6 +10064,7 @@ bool GameSession::load(std::string& message) {
         return false;
     }
     sparringSetup_ = SparringSetup{};
+    sparringBoutActive_ = false;
     rng_.state = state_.rngState;
     ensureInventoryInstances();
     if (!state_.character.anatomy.nodes.contains("torso")) {
@@ -9823,6 +10109,9 @@ bool GameSession::load(std::string& message) {
         if (!state_.townSpace.contains(town.id)) continue;
         clampTownPlayerPosition(town);
     }
+    clearWildernessReveal();
+    defeatedWildernessActors_.clear();
+    clampWildernessPlayerPosition();
     ensureTravelSkills();
     updateNpcLocations();
     townWalk_.cancel();
@@ -9831,6 +10120,7 @@ bool GameSession::load(std::string& message) {
     for (auto& npc : state_.world.npcs) needsEngine_.refreshCondition(npc.character);
     refreshCarryCapacity();
     recordEncounteredMaterials();
+    advanceFires();
     events_.clear();
     message = "Game loaded from " + savePath_ + ".";
     recordEvent(core::DomainEventType::Load, message);

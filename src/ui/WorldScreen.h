@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FarmPanel.h"
+#include "FirePanel.h"
 #include "ItemFilter.h"
 #include "LocalAreaPanel.h"
 #include "RealmMapPanel.h"
@@ -108,6 +109,7 @@ private:
     WildsMapPanel wildsMapPanel_;
     LocalAreaPanel localAreaPanel_;
     FarmPanel farmPanel_;
+    FirePanel firePanel_;
     WorldScene scene_{WorldScene::Local};
     WorldScene lastAutoScene_{WorldScene::Local};
     bool wasInLocalArea_{false};

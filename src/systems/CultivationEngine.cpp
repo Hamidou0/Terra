@@ -778,18 +778,31 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
                     partsScaled = true;
                     for (auto& [nodeId, node] : character.anatomy.nodes) {
                         (void)nodeId;
-                        if (node.soulNode) continue;
-                        if (node.strengthOutput <= 0.0)
-                            node.strengthOutput = attributeState.value;
-                        if (node.dexterityOutput <= 0.0)
-                            node.dexterityOutput = attributeState.value;
+                        if (node.soulNode) {
+                            if (node.soulOutput > 0.0)
+                                node.soulOutput *= appliedCoreAttributeMultiplier;
+                            continue;
+                        }
+                        if (!node.secondary) {
+                            if (node.strengthOutput <= 0.0)
+                                node.strengthOutput = attributeState.value;
+                            if (node.dexterityOutput <= 0.0)
+                                node.dexterityOutput = attributeState.value;
+                        }
                         node.strengthOutput *= appliedCoreAttributeMultiplier;
                         node.dexterityOutput *= appliedCoreAttributeMultiplier;
-                        node.healthTraining =
-                            ((1.0 + node.healthTraining * 0.004) *
-                                 appliedCoreAttributeMultiplier -
-                             1.0) /
-                            0.004;
+                        if (node.visualOutput > 0.0)
+                            node.visualOutput *= appliedCoreAttributeMultiplier;
+                        if (node.auditoryOutput > 0.0)
+                            node.auditoryOutput *= appliedCoreAttributeMultiplier;
+                        const double growth = node.healthGrowthRate >= 0.0
+                            ? node.healthGrowthRate : 0.004;
+                        if (growth > 0.0)
+                            node.healthTraining =
+                                ((1.0 + node.healthTraining * growth) *
+                                     appliedCoreAttributeMultiplier -
+                                 1.0) /
+                                 growth;
                     }
                     recomputePartMaxima(character);
                 }
@@ -1144,8 +1157,11 @@ double CultivationEngine::trainAttribute(
     terra::core::Character& character, const std::string& attributeId, double experience,
     double gradeGrowthMultiplier,
     const std::unordered_map<std::string, double>& bodyXpShares) const {
+    if (experience <= 0.0 || gradeGrowthMultiplier <= 0.0) return 0.0;
+    if (isAnatomyProgressionChannel(attributeId))
+        return awardAnatomyChannelXp(character, attributeId, experience * gradeGrowthMultiplier, data_);
     const auto found = character.attributes.find(attributeId);
-    if (found == character.attributes.end() || experience <= 0.0 || gradeGrowthMultiplier <= 0.0) return 0.0;
+    if (found == character.attributes.end()) return 0.0;
     // Physical channels route to anatomy parts (explicit shares or even
     // split); global physical attributes are presentation means of parts.
     if ((attributeId == "strength" || attributeId == "dexterity" ||

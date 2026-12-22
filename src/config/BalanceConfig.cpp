@@ -795,6 +795,36 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.torsoSpilloverMaxFraction);
         combat.torsoSpilloverChanceScale = read(combatJson, "torsoSpilloverChanceScale",
             combat.torsoSpilloverChanceScale);
+        combat.headSpilloverThreshold = read(combatJson, "headSpilloverThreshold",
+            combat.headSpilloverThreshold);
+        combat.headSpilloverMinFraction = read(combatJson, "headSpilloverMinFraction",
+            combat.headSpilloverMinFraction);
+        combat.headSpilloverMaxFraction = read(combatJson, "headSpilloverMaxFraction",
+            combat.headSpilloverMaxFraction);
+        combat.headSpilloverChanceScale = read(combatJson, "headSpilloverChanceScale",
+            combat.headSpilloverChanceScale);
+        combat.trainedParryChanceFloor = read(combatJson, "trainedParryChanceFloor",
+            combat.trainedParryChanceFloor);
+        combat.trainedParryChanceCap = read(combatJson, "trainedParryChanceCap",
+            combat.trainedParryChanceCap);
+        combat.trainedEvadeChanceFloor = read(combatJson, "trainedEvadeChanceFloor",
+            combat.trainedEvadeChanceFloor);
+        combat.trainedEvadeChanceCap = read(combatJson, "trainedEvadeChanceCap",
+            combat.trainedEvadeChanceCap);
+        combat.reactionLogisticK = read(combatJson, "reactionLogisticK",
+            combat.reactionLogisticK);
+        combat.reactionParrySpeedWeight = read(combatJson, "reactionParrySpeedWeight",
+            combat.reactionParrySpeedWeight);
+        combat.reactionSoulPressureSoulWeight = read(combatJson, "reactionSoulPressureSoulWeight",
+            combat.reactionSoulPressureSoulWeight);
+        combat.baselinePhysicalDamage = read(combatJson, "baselinePhysicalDamage",
+            combat.baselinePhysicalDamage);
+        combat.baselineSoulDamage = read(combatJson, "baselineSoulDamage",
+            combat.baselineSoulDamage);
+        combat.untrainedParryChance = read(combatJson, "untrainedParryChance",
+            combat.untrainedParryChance);
+        combat.untrainedEvadeChance = read(combatJson, "untrainedEvadeChance",
+            combat.untrainedEvadeChance);
         combat.intentInsightWeight = read(combatJson, "intentInsightWeight",
             combat.intentInsightWeight);
         combat.intentDivineSenseWeight = read(combatJson, "intentDivineSenseWeight",
@@ -999,6 +1029,26 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             society.stolenHighValueTier < 0 || society.factSpreadsPerDay < 0)
             throw std::runtime_error("Invalid society settings");
 
+        const auto& foodJson = section(root, "food");
+        food.nourishingHungerThreshold = read(foodJson, "nourishingHungerThreshold",
+            food.nourishingHungerThreshold);
+        food.maxCookedMeatBenefitOfPill = read(foodJson,
+            "maxCookedMeatBenefitOfPill", food.maxCookedMeatBenefitOfPill);
+        food.xpBenefitWeight = read(foodJson, "xpBenefitWeight", food.xpBenefitWeight);
+        if (foodJson.contains("pillBenefitByTier") &&
+            foodJson.at("pillBenefitByTier").is_array()) {
+            food.pillBenefitByTier.clear();
+            for (const auto& entry : foodJson.at("pillBenefitByTier"))
+                food.pillBenefitByTier.push_back(entry.get<double>());
+        }
+        if (food.nourishingHungerThreshold < 0.0 ||
+            food.maxCookedMeatBenefitOfPill <= 0.0 ||
+            food.maxCookedMeatBenefitOfPill > 1.0 ||
+            food.xpBenefitWeight < 0.0 || food.pillBenefitByTier.empty())
+            throw std::runtime_error("Invalid food balance settings");
+        for (const double benefit : food.pillBenefitByTier)
+            if (benefit <= 0.0) throw std::runtime_error("Invalid food pill benefit reference");
+
         if (character.startingMaximumQiMinimum <= 0.0 ||
             character.startingMaximumQiMaximum < character.startingMaximumQiMinimum)
             throw std::runtime_error("Invalid starting maximum Qi range");
@@ -1048,7 +1098,18 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
             combat.torsoSpilloverThreshold < 0.0 || combat.torsoSpilloverThreshold > 1.0 ||
             combat.torsoSpilloverMinFraction < 0.0 || combat.torsoSpilloverMaxFraction < 0.0 ||
             combat.torsoSpilloverMaxFraction > 1.0 ||
-            combat.torsoSpilloverChanceScale < 0.0)
+            combat.torsoSpilloverChanceScale < 0.0 ||
+            combat.headSpilloverThreshold < 0.0 || combat.headSpilloverThreshold > 1.0 ||
+            combat.headSpilloverMinFraction < 0.0 || combat.headSpilloverMaxFraction < 0.0 ||
+            combat.headSpilloverMaxFraction > 1.0 || combat.headSpilloverChanceScale < 0.0 ||
+            combat.trainedParryChanceFloor < 0.0 || combat.trainedParryChanceCap < 0.0 ||
+            combat.trainedParryChanceCap > 1.0 || combat.trainedEvadeChanceFloor < 0.0 ||
+            combat.trainedEvadeChanceCap < 0.0 || combat.trainedEvadeChanceCap > 1.0 ||
+            combat.reactionLogisticK <= 0.0 || combat.reactionParrySpeedWeight < 0.0 ||
+            combat.reactionParrySpeedWeight > 1.0 || combat.baselinePhysicalDamage <= 0.0 ||
+            combat.baselineSoulDamage <= 0.0 || combat.untrainedParryChance < 0.0 ||
+            combat.untrainedParryChance > 1.0 || combat.untrainedEvadeChance < 0.0 ||
+            combat.untrainedEvadeChance > 1.0)
             throw std::runtime_error("Invalid combat targeting settings");
         return true;
     } catch (const std::exception& exception) {

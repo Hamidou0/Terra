@@ -1,5 +1,7 @@
 #include "AttributeProgressionEngine.h"
 
+#include "systems/AnatomyOutput.h"
+
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -75,17 +77,24 @@ void AttributeProgressionEngine::appendEstimate(const registry::TechniqueDefinit
                                                 AttributeProgressionResult& result) const {
     for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
         if (rate <= 0.0) continue;
+        const bool anatomyChannel = isAnatomyProgressionChannel(attributeId);
         const auto found = character.attributes.find(attributeId);
-        if (found == character.attributes.end()) continue;
+        if (!anatomyChannel && found == character.attributes.end()) continue;
         AttributeXpGain gain;
         gain.attributeId = attributeId;
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        gain.experienceApplied = gain.rawExperience * potentialGrowthMultiplier(character, attributeId) *
-            learningInsightFactor(balance_, character);
-        gain.valueGained = estimateValueGain(found->second, gain.experienceApplied,
-            usualMaximum(character, attributeId));
+        if (anatomyChannel) {
+            gain.experienceApplied = gain.rawExperience;
+            gain.valueGained = gain.experienceApplied / 10.0;
+        } else {
+            gain.experienceApplied = gain.rawExperience *
+                potentialGrowthMultiplier(character, attributeId) *
+                learningInsightFactor(balance_, character);
+            gain.valueGained = estimateValueGain(found->second, gain.experienceApplied,
+                usualMaximum(character, attributeId));
+        }
         result.gains.push_back(std::move(gain));
     }
 }
@@ -138,15 +147,17 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
 
     for (const auto& [attributeId, rate] : technique->attributeXpPerHour) {
         if (rate <= 0.0) continue;
+        const bool anatomyChannel = isAnatomyProgressionChannel(attributeId);
         const auto found = character.attributes.find(attributeId);
-        if (found == character.attributes.end()) continue;
+        if (!anatomyChannel && found == character.attributes.end()) continue;
         AttributeXpGain gain;
         gain.attributeId = attributeId;
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        const double multiplier = potentialGrowthMultiplier(character, attributeId) *
-            learningInsightFactor(balance_, character);
+        const double multiplier = anatomyChannel ? 1.0
+            : potentialGrowthMultiplier(character, attributeId) *
+                learningInsightFactor(balance_, character);
         gain.experienceApplied = gain.rawExperience * multiplier;
         gain.valueGained = cultivation_.trainAttribute(character, attributeId,
             gain.rawExperience, multiplier, technique->bodyXpShares);
@@ -210,15 +221,17 @@ AttributeProgressionResult AttributeProgressionEngine::trainRates(
     }
     for (const auto& [attributeId, rate] : rates) {
         if (rate <= 0.0) continue;
+        const bool anatomyChannel = isAnatomyProgressionChannel(attributeId);
         const auto found = character.attributes.find(attributeId);
-        if (found == character.attributes.end()) continue;
+        if (!anatomyChannel && found == character.attributes.end()) continue;
         AttributeXpGain gain;
         gain.attributeId = attributeId;
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        const double multiplier = potentialGrowthMultiplier(character, attributeId) *
-            learningInsightFactor(balance_, character);
+        const double multiplier = anatomyChannel ? 1.0
+            : potentialGrowthMultiplier(character, attributeId) *
+                learningInsightFactor(balance_, character);
         gain.experienceApplied = gain.rawExperience * multiplier;
         gain.valueGained = cultivation_.trainAttribute(character, attributeId,
             gain.rawExperience, multiplier, bodyXpShares);
@@ -261,8 +274,9 @@ AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
 
     for (const auto& [attributeId, rate] : technique->attributeXpPerHour) {
         if (rate <= 0.0) continue;
+        const bool anatomyChannel = isAnatomyProgressionChannel(attributeId);
         const auto found = character.attributes.find(attributeId);
-        if (found == character.attributes.end()) continue;
+        if (!anatomyChannel && found == character.attributes.end()) continue;
         const double creditedBefore = combatHoursByAttribute_[attributeId];
         const double remaining = std::max(0.0, cap - creditedBefore);
         const double credited = std::min(hoursPerUse, remaining);
@@ -273,8 +287,9 @@ AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
         gain.creditedHours = credited;
         gain.rawExperience = rate * credited;
         if (credited > 0.0) {
-            const double multiplier = potentialGrowthMultiplier(character, attributeId) *
-                learningInsightFactor(balance_, character);
+            const double multiplier = anatomyChannel ? 1.0
+                : potentialGrowthMultiplier(character, attributeId) *
+                    learningInsightFactor(balance_, character);
             gain.experienceApplied = gain.rawExperience * multiplier;
             gain.valueGained = cultivation_.trainAttribute(character, attributeId,
                 gain.rawExperience, multiplier, technique->bodyXpShares);

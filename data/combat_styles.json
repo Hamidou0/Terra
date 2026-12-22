@@ -22,6 +22,8 @@
         { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
       ],
       "unlocks": [
+        { "level": 1, "techniqueId": "basic_parry", "learnCost": 8 },
+        { "level": 1, "techniqueId": "basic_evade", "learnCost": 8 },
         { "level": 2, "techniqueId": "iron_fist", "learnCost": 15 },
         { "level": 4, "techniqueId": "flowing_counter", "learnCost": 35 }
       ]

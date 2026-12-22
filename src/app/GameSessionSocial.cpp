@@ -212,7 +212,7 @@ bool GameSession::playTavernGame(const std::string& npcId, const std::string& ga
     const double chance = std::clamp(0.50 + (playerStat - npcStat) * 0.035, 0.15, 0.85);
     state_.dailyJobLastWorked[key] = state_.world.day;
     if (rng_.chance(chance)) {
-        character().goldCoins += wager * 2;
+        core::credit(character(), {wager * 2, core::Currency::Gold});
         state_.npcFavor[npcId] += 1;
         systems::SocietyEngine::adjustRelationship(character().society, npcId,
             3.0, 3.0, state_.world.day, "won a friendly " + game + " game");
@@ -256,7 +256,7 @@ bool GameSession::playFestivalStall(const std::string& kind, std::string& messag
     const double chance = std::clamp(
         0.35 + core::effectiveAttributeValue(character(), stat) * 0.02, 0.20, 0.85);
     if (rng_.chance(chance)) {
-        character().goldCoins += 12;
+        core::credit(character(), {12, core::Currency::Gold});
         character().fame += 1;
         message = "You win at the " + kind + " stall: 12 gold and a little local fame.";
     } else {

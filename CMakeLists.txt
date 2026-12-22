@@ -59,6 +59,10 @@ add_library(TerraDomain STATIC
     src/systems/WildsMapEngine.cpp
     src/systems/WorldRegionEngine.cpp
     src/systems/LocalAreaEngine.cpp
+    src/systems/WildernessEngine.cpp
+    src/systems/WildernessDirector.cpp
+    src/systems/WildernessMotion.cpp
+    src/systems/FireSystem.cpp
     src/systems/InfiltrationEngine.cpp
    src/systems/TownPulseEngine.cpp
     src/systems/UtilitySkillEngine.cpp
@@ -107,6 +111,7 @@ add_executable(TerraRPG
     src/ui/WorldScreenNpc.cpp
     src/ui/TownMapPanel.cpp
     src/ui/FarmPanel.cpp
+    src/ui/FirePanel.cpp
     src/ui/RealmMapPanel.cpp
     src/ui/LocalAreaPanel.cpp
     src/ui/WildsMapPanel.cpp
@@ -144,7 +149,7 @@ if(MSVC)
     target_link_options(TerraTests PRIVATE /STACK:8388608)
     target_compile_options(TerraDomain PRIVATE /W4 /permissive- /EHsc)
     target_compile_options(TerraRPG PRIVATE /W4 /permissive- /EHsc)
-    target_compile_options(TerraTests PRIVATE /W4 /permissive- /EHsc)
+    target_compile_options(TerraTests PRIVATE /W4 /permissive- /EHsc /bigobj)
 else()
     target_compile_options(TerraDomain PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(TerraRPG PRIVATE -Wall -Wextra -Wpedantic)

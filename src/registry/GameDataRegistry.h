@@ -7,6 +7,10 @@
 #include <unordered_map>
 #include <vector>
 
+namespace terra::config {
+struct BalanceConfig;
+}
+
 namespace terra::registry {
 
 class ItemRegistry;
@@ -17,7 +21,8 @@ public:
 
     // Validates cross-registry references that need the item catalog (recipes,
     // manuals, starting equipment). Call after both registries have loaded.
-    bool validateItemReferences(const ItemRegistry& items, std::string& error) const;
+    bool validateItemReferences(const ItemRegistry& items, std::string& error,
+                                const config::BalanceConfig* balance = nullptr) const;
 
     const std::vector<AttributeDefinition>& attributes() const { return attributes_; }
     const std::vector<GradeDefinition>& grades() const { return grades_; }

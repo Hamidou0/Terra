@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "biomes": [
     {
-      "id": "river_meadow", "name": "River Meadows", "family": "verdant", "layer": "surface",
+      "id": "river_meadow", "name": "River Meadows", "family": "verdant", "layer": "surface", "river": true,
       "attunement": "verdant", "qiMinimum": 0.10, "qiMaximum": 0.35,
       "elements": { "wood": 0.4, "water": 0.2 },
       "regionWeights": { "green_river_town": 5.0, "stonebridge_city": 2.0, "cloudstep_market": 0.5 },

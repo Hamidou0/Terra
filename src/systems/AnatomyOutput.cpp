@@ -6,9 +6,36 @@
 namespace terra::systems {
 namespace {
 
+constexpr double kBaselineOutput = 5.0;
+constexpr double kSecondaryHealthTrainingShare = 0.20;
+
 bool isPhysicalAttribute(const std::string& id) {
     return id == "strength" || id == "dexterity" || id == "constitution" ||
         id == "physical_stamina";
+}
+
+double nodeConditionOrOne(const core::Character& character, const std::string& nodeId) {
+    const auto found = character.anatomy.nodes.find(nodeId);
+    if (found == character.anatomy.nodes.end()) return 1.0;
+    return std::clamp(found->second.integrity /
+                          std::max(0.001, found->second.maximumIntegrity),
+                      0.0, 1.0);
+}
+
+double nodeConditionOrOne(const core::Combatant& combatant, const std::string& nodeId) {
+    const auto health = combatant.anatomyHealth.find(nodeId);
+    if (health == combatant.anatomyHealth.end()) return 1.0;
+    const auto maximum = combatant.anatomyMaximumHealth.find(nodeId);
+    const double maxHealth = maximum == combatant.anatomyMaximumHealth.end()
+        ? 100.0 : std::max(0.001, maximum->second);
+    return std::clamp(health->second / maxHealth, 0.0, 1.0);
+}
+
+bool nodeDisabled(const core::Combatant& combatant, const std::string& nodeId) {
+    const auto dismembered = combatant.anatomyDismembered.find(nodeId);
+    if (dismembered != combatant.anatomyDismembered.end() && dismembered->second) return true;
+    const auto destroyed = combatant.anatomyDestroyed.find(nodeId);
+    return destroyed != combatant.anatomyDestroyed.end() && destroyed->second;
 }
 
 double storedAttribute(const core::Character& character, const std::string& id) {
@@ -19,7 +46,7 @@ double storedAttribute(const core::Character& character, const std::string& id) 
 // Active-method gain multipliers for a channel/part. Returns {global, part}.
 std::pair<double, double> methodMultipliers(
     const core::Character& character, const registry::GameDataRegistry& data,
-    const std::string& channel, const std::string& nodeId) {
+    const std::string& channel, const std::string& nodeId, bool soulNode = false) {
     double global = 1.0;
     double part = 1.0;
     for (const auto& method : character.cultivation.methods) {
@@ -29,8 +56,9 @@ std::pair<double, double> methodMultipliers(
         if (const auto found = definition->gainMultipliers.globalAttributes.find(channel);
             found != definition->gainMultipliers.globalAttributes.end())
             global *= std::max(0.0, found->second);
-        if (const auto found = definition->gainMultipliers.bodyParts.find(nodeId);
-            found != definition->gainMultipliers.bodyParts.end())
+        const auto& partMap = soulNode ? definition->gainMultipliers.soulParts
+                                       : definition->gainMultipliers.bodyParts;
+        if (const auto found = partMap.find(nodeId); found != partMap.end())
             part *= std::max(0.0, found->second);
     }
     return {global, part};
@@ -39,7 +67,7 @@ std::pair<double, double> methodMultipliers(
 std::vector<std::string> presentPhysicalNodes(const core::Character& character) {
     std::vector<std::string> ids;
     for (const auto& [id, node] : character.anatomy.nodes)
-        if (!node.soulNode && !node.dismembered) ids.push_back(id);
+        if (!node.soulNode && !node.secondary && !node.incapacitated()) ids.push_back(id);
     std::sort(ids.begin(), ids.end());
     return ids;
 }
@@ -57,14 +85,14 @@ double partCondition(const core::AnatomyNodeState& node) {
 
 double partStrengthOutput(const core::Character& character,
                           const core::AnatomyNodeState& node) {
-    if (node.dismembered) return 0.0;
+    if (node.incapacitated()) return 0.0;
     if (node.strengthOutput > 0.0) return node.strengthOutput;
     return storedAttribute(character, "strength");
 }
 
 double partDexterityOutput(const core::Character& character,
                            const core::AnatomyNodeState& node) {
-    if (node.dismembered) return 0.0;
+    if (node.incapacitated()) return 0.0;
     if (node.dexterityOutput > 0.0) return node.dexterityOutput;
     return storedAttribute(character, "dexterity");
 }
@@ -73,12 +101,15 @@ void recomputePartMaxima(core::Character& character) {
     for (auto& [id, node] : character.anatomy.nodes) {
         (void)id;
         if (node.soulNode) continue;
+        const bool disabled = node.incapacitated();
         const double oldMaximum = std::max(0.001, node.maximumIntegrity);
-        const double condition = std::clamp(node.integrity / oldMaximum, 0.0, 1.0);
-        node.maximumIntegrity = 50.0 * (1.0 + std::max(0.0, node.healthTraining) * 0.004);
-        node.integrity = std::clamp(node.maximumIntegrity * condition, 0.0,
-                                    node.maximumIntegrity);
-        node.dismembered = node.integrity <= 0.0;
+        const double condition = disabled
+            ? 0.0 : std::clamp(node.integrity / oldMaximum, 0.0, 1.0);
+        const double base = node.baseHealth > 0.0 ? node.baseHealth : 50.0;
+        const double growth = node.healthGrowthRate >= 0.0 ? node.healthGrowthRate : 0.004;
+        node.maximumIntegrity = base * (1.0 + std::max(0.0, node.healthTraining) * growth);
+        node.integrity = disabled ? 0.0
+            : std::clamp(node.maximumIntegrity * condition, 0.0, node.maximumIntegrity);
     }
 }
 
@@ -106,15 +137,92 @@ void refreshPresentationAttributes(core::Character& character) {
     }
 }
 
+bool isAnatomyProgressionChannel(const std::string& channel) {
+    return channel == "visual_perception" || channel == "auditory_perception" ||
+        channel == "soul_sea";
+}
+
+double effectiveVisualPerception(const core::Character& character) {
+    if (character.anatomy.nodes.empty()) return kBaselineOutput;
+    const auto head = character.anatomy.nodes.find("head");
+    if (head == character.anatomy.nodes.end()) return kBaselineOutput;
+    const double base = head->second.visualOutput > 0.0
+        ? head->second.visualOutput : kBaselineOutput;
+    const double gate = nodeConditionOrOne(character, "head") *
+        nodeConditionOrOne(character, "eyes");
+    return base * gate *
+        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+}
+
+double effectiveAuditoryPerception(const core::Character& character) {
+    if (character.anatomy.nodes.empty()) return kBaselineOutput;
+    const auto head = character.anatomy.nodes.find("head");
+    if (head == character.anatomy.nodes.end()) return kBaselineOutput;
+    const double base = head->second.auditoryOutput > 0.0
+        ? head->second.auditoryOutput : kBaselineOutput;
+    const double gate = nodeConditionOrOne(character, "head") *
+        nodeConditionOrOne(character, "ears");
+    return base * gate *
+        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+}
+
+double effectiveVisualPerception(const core::Combatant& combatant) {
+    const auto head = combatant.anatomyHealth.find("head");
+    if (head == combatant.anatomyHealth.end()) return kBaselineOutput;
+    double output = 0.0;
+    if (const auto found = combatant.anatomyVisualOutputs.find("head");
+        found != combatant.anatomyVisualOutputs.end())
+        output = found->second;
+    if (output <= 0.0) output = kBaselineOutput;
+    return output * nodeConditionOrOne(combatant, "head") *
+        nodeConditionOrOne(combatant, "eyes");
+}
+
+double effectiveAuditoryPerception(const core::Combatant& combatant) {
+    const auto head = combatant.anatomyHealth.find("head");
+    if (head == combatant.anatomyHealth.end()) return kBaselineOutput;
+    double output = 0.0;
+    if (const auto found = combatant.anatomyAuditoryOutputs.find("head");
+        found != combatant.anatomyAuditoryOutputs.end())
+        output = found->second;
+    if (output <= 0.0) output = kBaselineOutput;
+    return output * nodeConditionOrOne(combatant, "head") *
+        nodeConditionOrOne(combatant, "ears");
+}
+
+double effectiveSoulSeaOutput(const core::Character& character) {
+    if (character.anatomy.nodes.empty()) return kBaselineOutput;
+    const auto node = character.anatomy.nodes.find("soul_sea");
+    if (node == character.anatomy.nodes.end()) return kBaselineOutput;
+    const double base = node->second.soulOutput > 0.0
+        ? node->second.soulOutput : kBaselineOutput;
+    return base * nodeConditionOrOne(character, "soul_sea") *
+        std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
+}
+
+double effectiveSoulSeaOutput(const core::Combatant& combatant) {
+    if (!combatant.anatomyHealth.contains("soul_sea")) return kBaselineOutput;
+    double output = 0.0;
+    if (const auto found = combatant.anatomySoulOutputs.find("soul_sea");
+        found != combatant.anatomySoulOutputs.end())
+        output = found->second;
+    if (output <= 0.0) output = kBaselineOutput;
+    return output * nodeConditionOrOne(combatant, "soul_sea");
+}
+
 WeightedOutput weightedOutput(
     const core::Character& character,
     const std::unordered_map<std::string, double>& strengthWeights,
-    const std::unordered_map<std::string, double>& dexterityWeights) {
+    const std::unordered_map<std::string, double>& dexterityWeights,
+    const std::unordered_map<std::string, double>* soulWeights) {
     WeightedOutput out;
     if (character.anatomy.nodes.empty()) {
         // Legacy/manual characters without anatomy: stored globals stand in.
         out.strength = storedAttribute(character, "strength");
         out.dexterity = storedAttribute(character, "dexterity");
+        out.visual = kBaselineOutput;
+        out.auditory = kBaselineOutput;
+        out.soul = kBaselineOutput;
         return out;
     }
     for (const auto& [nodeId, weight] : strengthWeights) {
@@ -133,13 +241,26 @@ WeightedOutput weightedOutput(
         std::clamp(character.needs.conditionAttributeMultiplier, 0.05, 1.0);
     out.strength *= needsFactor;
     out.dexterity *= needsFactor;
+    out.visual = effectiveVisualPerception(character);
+    out.auditory = effectiveAuditoryPerception(character);
+    if (soulWeights != nullptr) {
+        for (const auto& [nodeId, weight] : *soulWeights) {
+            const auto found = character.anatomy.nodes.find(nodeId);
+            if (found == character.anatomy.nodes.end() || !found->second.soulNode) continue;
+            const double base = found->second.soulOutput > 0.0
+                ? found->second.soulOutput : kBaselineOutput;
+            out.soul += weight * base * anatomyConditionCurve(partCondition(found->second)) *
+                needsFactor;
+        }
+    }
     return out;
 }
 
 WeightedOutput weightedOutput(
     const core::Combatant& combatant,
     const std::unordered_map<std::string, double>& strengthWeights,
-    const std::unordered_map<std::string, double>& dexterityWeights) {
+    const std::unordered_map<std::string, double>& dexterityWeights,
+    const std::unordered_map<std::string, double>* soulWeights) {
     WeightedOutput out;
     const auto effective = [&combatant](const std::string& nodeId, bool strength) {
         const auto& outputs = strength ? combatant.anatomyStrengthOutputs
@@ -151,7 +272,8 @@ WeightedOutput weightedOutput(
             output = strength ? combatant.strength : combatant.dexterity;
         const auto health = combatant.anatomyHealth.find(nodeId);
         const auto maximum = combatant.anatomyMaximumHealth.find(nodeId);
-        if (health == combatant.anatomyHealth.end()) return 0.0;
+        if (health == combatant.anatomyHealth.end() || nodeDisabled(combatant, nodeId))
+            return 0.0;
         const double maxHealth = maximum == combatant.anatomyMaximumHealth.end()
             ? 100.0 : std::max(0.001, maximum->second);
         return output * anatomyConditionCurve(
@@ -161,6 +283,25 @@ WeightedOutput weightedOutput(
         out.strength += weight * effective(nodeId, true);
     for (const auto& [nodeId, weight] : dexterityWeights)
         out.dexterity += weight * effective(nodeId, false);
+    out.visual = effectiveVisualPerception(combatant);
+    out.auditory = effectiveAuditoryPerception(combatant);
+    if (soulWeights != nullptr) {
+        for (const auto& [nodeId, weight] : *soulWeights) {
+            if (!combatant.anatomySoulNodes.contains(nodeId) ||
+                !combatant.anatomySoulNodes.at(nodeId)) continue;
+            const auto health = combatant.anatomyHealth.find(nodeId);
+            if (health == combatant.anatomyHealth.end()) continue;
+            const auto maximum = combatant.anatomyMaximumHealth.find(nodeId);
+            const double maxHealth = maximum == combatant.anatomyMaximumHealth.end()
+                ? 100.0 : std::max(0.001, maximum->second);
+            double base = kBaselineOutput;
+            if (const auto found = combatant.anatomySoulOutputs.find(nodeId);
+                found != combatant.anatomySoulOutputs.end() && found->second > 0.0)
+                base = found->second;
+            out.soul += weight * base *
+                anatomyConditionCurve(std::clamp(health->second / maxHealth, 0.0, 1.0));
+        }
+    }
     return out;
 }
 
@@ -174,14 +315,56 @@ double meanCombatantOutput(const core::Combatant& combatant, bool strength) {
             if (combatant.anatomySoulNodes.contains(id) &&
                 combatant.anatomySoulNodes.at(id))
                 continue;
-            if (!(combatant.anatomyDismembered.contains(id) &&
-                  combatant.anatomyDismembered.at(id)))
-                total += value;
+            if (combatant.anatomySecondary.contains(id) &&
+                combatant.anatomySecondary.at(id))
+                continue;
             ++count;
+            if (!nodeDisabled(combatant, id)) total += value;
         }
         if (count > 0) return total / static_cast<double>(count);
     }
     return strength ? combatant.strength : combatant.dexterity;
+}
+
+void setCombatantMeanOutput(core::Combatant& combatant, bool strength, double targetMean) {
+    targetMean = std::max(0.0, targetMean);
+    auto& outputs = strength ? combatant.anatomyStrengthOutputs
+                             : combatant.anatomyDexterityOutputs;
+    double& scalar = strength ? combatant.strength : combatant.dexterity;
+    scalar = targetMean;
+    if (outputs.empty()) return;
+    const double currentMean = meanCombatantOutput(combatant, strength);
+    if (currentMean > 1.0e-9 && targetMean > 0.0) {
+        const double factor = targetMean / currentMean;
+        for (auto& [nodeId, value] : outputs) {
+            (void)nodeId;
+            if (value > 0.0) value *= factor;
+        }
+        return;
+    }
+    // Zero/empty active outputs: seed every physical primary part.
+    for (auto& [nodeId, value] : outputs) {
+        const bool secondary = combatant.anatomySecondary.contains(nodeId) &&
+            combatant.anatomySecondary.at(nodeId);
+        const bool soul = combatant.anatomySoulNodes.contains(nodeId) &&
+            combatant.anatomySoulNodes.at(nodeId);
+        value = (secondary || soul) ? 0.0 : targetMean;
+    }
+}
+
+void ensureCombatantMeanOutputAtLeast(core::Combatant& combatant,
+                                      const core::Combatant& reference,
+                                      bool strength, double ratio) {
+    const double referenceMean = meanCombatantOutput(reference, strength);
+    if (referenceMean <= 0.0) return;
+    const double wanted = referenceMean * std::max(0.0, ratio);
+    const double currentMean = meanCombatantOutput(combatant, strength);
+    if (currentMean < wanted) {
+        setCombatantMeanOutput(combatant, strength, wanted);
+        return;
+    }
+    double& scalar = strength ? combatant.strength : combatant.dexterity;
+    scalar = std::max(scalar, wanted);
 }
 
 double combatantPhysicalFraction(const core::Combatant& combatant) {
@@ -248,8 +431,20 @@ double awardPhysicalXp(core::Character& character, const std::string& channel,
             // (plan v4 channel mapping); value points use awardPhysicalValue.
             node.healthTraining += gained;
     }
-    if (channel == "constitution" || channel == "physical_stamina")
+    if (channel == "constitution" || channel == "physical_stamina") {
+        // Secondary sensory parts are excluded from presentation/global XP
+        // pools but still grow slowly: each receives a reduced share of the
+        // average per-primary health-training award.
+        const double averagePrimaryGain = xp / static_cast<double>(present.size());
+        for (auto& [id, node] : character.anatomy.nodes) {
+            if (node.soulNode || !node.secondary || node.incapacitated()) continue;
+            const auto [globalMult, partMult] =
+                methodMultipliers(character, data, channel, id, false);
+            node.healthTraining += averagePrimaryGain * kSecondaryHealthTrainingShare *
+                globalMult * partMult;
+        }
         recomputePartMaxima(character);
+    }
     refreshPresentationAttributes(character);
     const double after = presentationAttributeValue(character, channel);
     return std::max(0.0, after - std::max(0.0, before));
@@ -293,6 +488,34 @@ void awardPhysicalValue(core::Character& character, const std::string& channel,
         return;
     }
     awardPhysicalXp(character, channel, points, shares, data);
+}
+
+double awardAnatomyChannelXp(core::Character& character, const std::string& channel,
+                             double xp, const registry::GameDataRegistry& data) {
+    if (xp <= 0.0 || !isAnatomyProgressionChannel(channel)) return 0.0;
+    std::string nodeId;
+    if (channel == "visual_perception" || channel == "auditory_perception") {
+        nodeId = "head";
+    } else {
+        nodeId = "soul_sea";
+    }
+    auto found = character.anatomy.nodes.find(nodeId);
+    if (found == character.anatomy.nodes.end()) return 0.0;
+    auto& node = found->second;
+    const bool soulNode = node.soulNode;
+    const auto [globalMult, partMult] =
+        methodMultipliers(character, data, channel, nodeId, soulNode);
+    const double gained = xp * globalMult * partMult;
+    if (channel == "visual_perception") {
+        node.visualOutput = (node.visualOutput > 0.0 ? node.visualOutput : kBaselineOutput) +
+            gained;
+    } else if (channel == "auditory_perception") {
+        node.auditoryOutput = (node.auditoryOutput > 0.0 ? node.auditoryOutput : kBaselineOutput) +
+            gained;
+    } else {
+        node.soulOutput = (node.soulOutput > 0.0 ? node.soulOutput : kBaselineOutput) + gained;
+    }
+    return gained;
 }
 
 std::unordered_map<std::string, double> lockpickDexterityWeights() {

@@ -1577,6 +1577,204 @@
                     "combatAnatomyNodes": [
                                         "wings"
                     ]
+},
+{
+                    "id": "basic_parry",
+                    "name": "Basic Parry",
+                    "role": "defense",
+                    "combatStyleId": "bare_fist",
+                    "requiredStyleLevel": 1,
+                    "defenseKind": "parry",
+                    "description": "A common parry learned from village fighters and manuals: read the incoming blow and turn it aside.",
+                    "elementId": "",
+                    "qiCost": 0.0,
+                    "staminaCost": 0.0,
+                    "speed": 1.0,
+                    "physicalParry": 6.0,
+                    "physicalDefense": 0.0,
+                    "soulDefense": 0.0,
+                    "rank": 1,
+                    "requirements": {
+                                        "attributes": {},
+                                        "elements": [],
+                                        "anatomy": []
+                    },
+                    "combatAnatomy": [
+                                        "left_arm",
+                                        "right_arm"
+                    ],
+                    "attributeXpPerHour": {
+                                        "strength": 0.15,
+                                        "dexterity": 0.2,
+                                        "visual_perception": 0.12,
+                                        "auditory_perception": 0.06
+                    },
+                    "strengthWeights": {
+                                        "left_arm": 0.35,
+                                        "right_arm": 0.35,
+                                        "torso": 0.2,
+                                        "head": 0.1
+                    },
+                    "dexterityWeights": {
+                                        "left_arm": 0.3,
+                                        "right_arm": 0.3,
+                                        "torso": 0.2,
+                                        "head": 0.2
+                    },
+                    "strengthShare": 0.35,
+                    "dexterityShare": 0.25,
+                    "visualShare": 0.25,
+                    "auditoryShare": 0.15,
+                    "bodyXpShares": {
+                                        "left_arm": 0.4,
+                                        "right_arm": 0.4,
+                                        "torso": 0.2
+                    }
+},
+{
+                    "id": "basic_evade",
+                    "name": "Basic Evade",
+                    "role": "defense",
+                    "combatStyleId": "bare_fist",
+                    "requiredStyleLevel": 1,
+                    "defenseKind": "evade",
+                    "description": "A common evasive step: hear and see the attack coming, then slip out of its path.",
+                    "elementId": "",
+                    "qiCost": 0.0,
+                    "staminaCost": 1.0,
+                    "speed": 1.05,
+                    "physicalEvade": 6.5,
+                    "physicalDefense": 0.0,
+                    "soulDefense": 0.0,
+                    "rank": 1,
+                    "requirements": {
+                                        "attributes": {},
+                                        "elements": [],
+                                        "anatomy": []
+                    },
+                    "combatAnatomy": [
+                                        "left_leg",
+                                        "right_leg"
+                    ],
+                    "attributeXpPerHour": {
+                                        "dexterity": 0.25,
+                                        "physical_stamina": 0.08,
+                                        "visual_perception": 0.08,
+                                        "auditory_perception": 0.12
+                    },
+                    "strengthWeights": {
+                                        "left_leg": 0.3,
+                                        "right_leg": 0.3,
+                                        "torso": 0.2,
+                                        "left_arm": 0.1,
+                                        "right_arm": 0.1
+                    },
+                    "dexterityWeights": {
+                                        "left_leg": 0.35,
+                                        "right_leg": 0.35,
+                                        "torso": 0.15,
+                                        "left_arm": 0.075,
+                                        "right_arm": 0.075
+                    },
+                    "strengthShare": 0.1,
+                    "dexterityShare": 0.45,
+                    "visualShare": 0.2,
+                    "auditoryShare": 0.25,
+                    "bodyXpShares": {
+                                        "left_leg": 0.35,
+                                        "right_leg": 0.35,
+                                        "torso": 0.15,
+                                        "left_arm": 0.075,
+                                        "right_arm": 0.075
+                    }
+},
+{
+                    "id": "soul_ward",
+                    "name": "Soul Ward",
+                    "role": "defense",
+                    "defenseKind": "parry",
+                    "description": "Condense the Soul Sea into a spiritual parry against a soul attack.",
+                    "elementId": "",
+                    "qiCost": 1.0,
+                    "staminaCost": 0.0,
+                    "speed": 1.0,
+                    "soulParry": 7.0,
+                    "physicalDefense": 0.0,
+                    "soulDefense": 0.0,
+                    "rank": 1,
+                    "actuationNode": "soul_sea",
+                    "requirements": {
+                                        "attributes": {},
+                                        "elements": [],
+                                        "anatomy": []
+                    },
+                    "combatAnatomy": [
+                                        "soul_sea"
+                    ],
+                    "attributeXpPerHour": {
+                                        "soul_sea": 0.3
+                    },
+                    "soulWeights": {
+                                        "soul_sea": 1.0
+                    }
+},
+{
+                    "id": "spirit_step",
+                    "name": "Spirit Step",
+                    "role": "defense",
+                    "defenseKind": "evade",
+                    "description": "Slide the soul-body aside from a spiritual assault using the Soul Sea.",
+                    "elementId": "",
+                    "qiCost": 1.0,
+                    "staminaCost": 0.0,
+                    "speed": 1.1,
+                    "soulEvade": 7.5,
+                    "physicalDefense": 0.0,
+                    "soulDefense": 0.0,
+                    "rank": 1,
+                    "actuationNode": "soul_sea",
+                    "requirements": {
+                                        "attributes": {},
+                                        "elements": [],
+                                        "anatomy": []
+                    },
+                    "combatAnatomy": [
+                                        "soul_sea"
+                    ],
+                    "attributeXpPerHour": {
+                                        "soul_sea": 0.3
+                    },
+                    "soulWeights": {
+                                        "soul_sea": 1.0
+                    }
+},
+{
+                    "id": "divine_sense_scan",
+                    "name": "Divine Sense Scan",
+                    "role": "exploration",
+                    "explorationKind": "divine_scan",
+                    "description": "Extend Divine Sense through the surrounding wilderness to reveal hidden plants and nodes. Discovery fades when you leave the area.",
+                    "elementId": "",
+                    "qiCost": 0.0,
+                    "staminaCost": 0.0,
+                    "speed": 1.0,
+                    "divineSenseCost": 1.0,
+                    "scanRadius": 12.0,
+                    "scanPower": 1.0,
+                    "revealChannels": [
+                                        "divine",
+                                        "soul"
+                    ],
+                    "rank": 1,
+                    "requirements": {
+                                        "attributes": {},
+                                        "elements": [],
+                                        "anatomy": []
+                    },
+                    "combatAnatomy": [],
+                    "attributeXpPerHour": {
+                                        "insight": 0.1
+                    }
 }
                 ]
 }

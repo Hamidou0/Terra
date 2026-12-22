@@ -12,9 +12,9 @@ InjuryEngine::InjuryEngine(const registry::GameDataRegistry& data,
 void InjuryEngine::syncFromCombat(core::Character& character,
                                   const core::Combatant& combatant) const {
     for (auto& [id, node] : character.anatomy.nodes) {
-        // Dismembered parts are permanently lost: no combat sync or healing
-        // ever restores them, and they produce no further injuries.
-        if (node.dismembered) {
+        // Lost limbs and destroyed non-limb parts are permanently disabled
+        // until a defined restoration path exists.
+        if (node.incapacitated()) {
             node.integrity = 0.0;
             continue;
         }
@@ -23,12 +23,20 @@ void InjuryEngine::syncFromCombat(core::Character& character,
         const double maximum = std::max(0.001, node.maximumIntegrity);
         const double fraction = std::clamp(health->second / maximum, 0.0, 1.0);
         node.integrity = std::clamp(health->second, 0.0, node.maximumIntegrity);
-        node.dismembered = node.integrity <= 0.0;
+        const bool disposed = combatant.anatomyDismembered.contains(id) &&
+            combatant.anatomyDismembered.at(id);
+        const bool destroyed = combatant.anatomyDestroyed.contains(id) &&
+            combatant.anatomyDestroyed.at(id);
+        if (node.integrity <= 0.0 || disposed || destroyed) {
+            node.integrity = 0.0;
+            if (core::anatomyDismemberableId(id)) node.dismembered = true;
+            else if (!core::anatomyRegionId(id) && !node.soulNode) node.destroyed = true;
+            continue;
+        }
         if (fraction >= balance_.injury.injuryThresholdFraction) {
             // Light scratches recover fully between exchanges and do not
             // become persistent injuries.
             node.integrity = node.maximumIntegrity;
-            node.dismembered = false;
             continue;
         }
 
@@ -72,7 +80,7 @@ int InjuryEngine::advanceHours(core::Character& character, double hours) const {
         injury.healingHoursRemaining = std::max(0.0, injury.healingHoursRemaining - hours);
         if (injury.healingHoursRemaining > 0.0) continue;
         const auto node = character.anatomy.nodes.find(injury.anatomyNode);
-        if (node != character.anatomy.nodes.end() && !node->second.dismembered) {
+        if (node != character.anatomy.nodes.end() && !node->second.incapacitated()) {
             node->second.integrity = node->second.maximumIntegrity;
         }
         ++healed;

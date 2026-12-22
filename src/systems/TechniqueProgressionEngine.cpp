@@ -183,7 +183,8 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
     // multiplier is gone. Multiplicative S*D is deferred for legendary
     // skills.
     const WeightedOutput weighted = weightedOutput(
-        character, technique.strengthWeights, technique.dexterityWeights);
+        character, technique.strengthWeights, technique.dexterityWeights,
+        &technique.soulWeights);
     double outputFactor = 1.0;
     if (!technique.strengthWeights.empty() || !technique.dexterityWeights.empty()) {
         double shareS = technique.strengthShare;
@@ -214,16 +215,40 @@ core::CombatSkill TechniqueProgressionEngine::combatSkill(
         checkWeightedGate(technique.dexterityWeights);
     }
 
+    // Physical reaction factor: normalized blend of Strength, Dexterity and
+    // the Head's gated visual/auditory perception channels.
+    const double reactionShareSum = technique.strengthShare + technique.dexterityShare +
+        technique.visualShare + technique.auditoryShare;
+    double reactionFactor = outputFactor;
+    if (reactionShareSum > 0.0) {
+        const double blended = technique.strengthShare * weighted.strength +
+            technique.dexterityShare * weighted.dexterity +
+            technique.visualShare * weighted.visual +
+            technique.auditoryShare * weighted.auditory;
+        reactionFactor = std::max(0.0, blended / reactionShareSum / 5.0);
+    }
+    double soulWeightSum = 0.0;
+    for (const auto& [nodeId, weight] : technique.soulWeights) {
+        (void)nodeId;
+        soulWeightSum += std::max(0.0, weight);
+    }
+    const double soulFactor = soulWeightSum > 0.0
+        ? std::max(0.0, weighted.soul / soulWeightSum / 5.0) : 0.0;
     core::CombatSkill skill;
     skill.id = technique.id;
     skill.name = technique.name;
     skill.elementId = technique.elementId;
     skill.targetingBonuses = technique.targetingBonuses;
     skill.defensive = technique.role == "defense" || technique.role == "movement";
+    skill.defenseKind = technique.defenseKind;
     skill.physicalDamage = technique.physicalDamage * statMultiplier * elementMultiplier * outputFactor;
     skill.soulDamage = technique.soulDamage * statMultiplier * elementMultiplier;
     skill.physicalDefense = technique.physicalDefense * statMultiplier * elementMultiplier * outputFactor;
     skill.soulDefense = technique.soulDefense * statMultiplier * elementMultiplier;
+    skill.physicalParry = technique.physicalParry * statMultiplier * elementMultiplier * reactionFactor;
+    skill.soulParry = technique.soulParry * statMultiplier * elementMultiplier * soulFactor;
+    skill.physicalEvade = technique.physicalEvade * statMultiplier * elementMultiplier * reactionFactor;
+    skill.soulEvade = technique.soulEvade * statMultiplier * elementMultiplier * soulFactor;
     skill.qiCost = technique.qiCost * qiCostMultiplier;
     skill.staminaCost = technique.staminaCost;
     skill.divineSenseCost = technique.divineSenseCost;
@@ -299,6 +324,14 @@ std::optional<registry::TechniqueDefinition> TechniqueProgressionEngine::resolve
         definition.soulDamage = custom.soulDamage;
         definition.physicalDefense = custom.physicalDefense;
         definition.soulDefense = custom.soulDefense;
+        definition.physicalParry = custom.physicalParry;
+        definition.soulParry = custom.soulParry;
+        definition.physicalEvade = custom.physicalEvade;
+        definition.soulEvade = custom.soulEvade;
+        definition.defenseKind = custom.defenseKind;
+        definition.visualShare = custom.visualShare;
+        definition.auditoryShare = custom.auditoryShare;
+        definition.soulWeights = custom.soulWeights;
         definition.rank = custom.rank;
         definition.maxLevel = custom.maxLevel;
         definition.actuationNode = custom.actuationNode;
@@ -408,6 +441,14 @@ bool TechniqueProgressionEngine::createInternal(core::Character& character,
     custom.soulDamage = spec.soulDamage;
     custom.physicalDefense = spec.physicalDefense;
     custom.soulDefense = spec.soulDefense;
+    custom.physicalParry = spec.physicalParry;
+    custom.soulParry = spec.soulParry;
+    custom.physicalEvade = spec.physicalEvade;
+    custom.soulEvade = spec.soulEvade;
+    custom.defenseKind = spec.defenseKind.empty() && spec.role == "defense"
+        ? std::string{"guard"} : spec.defenseKind;
+    custom.visualShare = spec.visualShare;
+    custom.auditoryShare = spec.auditoryShare;
     custom.rank = 1;
     custom.maxLevel = 10;
     custom.actuationNode = spec.role == "defense" ? "left_arm" : "right_arm";

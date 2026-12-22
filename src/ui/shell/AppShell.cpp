@@ -189,26 +189,37 @@ void AppShell::drawRail(app::GameSession& session, app::AppScreen& screen, UiSta
 
     const int unreadEvents = session.unreadWorldEvents();
     const int lootBadge = session.state().pendingLoot.active ? 1 : 0;
+    const bool boutLocked = session.sparringBoutActive();
+    const auto navItem = [&](const char* id, Icon icon, const char* label,
+                             bool selected, int badge) {
+        if (!boutLocked)
+            return railItem(id, icon, label, selected, badge, collapsed);
+        ImGui::BeginDisabled(true);
+        railItem(id, icon, label, selected, badge, collapsed);
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            ImGui::SetTooltip("Finish the bout before leaving.");
+        return false;
+    };
 
     railGroupLabel("SELF", collapsed);
-    if (railItem("character", Icon::Character, "Character",
-            screen == app::AppScreen::CharacterSheet, 0, collapsed))
+    if (navItem("character", Icon::Character, "Character",
+            screen == app::AppScreen::CharacterSheet, 0))
         screen = app::AppScreen::CharacterSheet;
-    if (railItem("inventory", Icon::Inventory, "Inventory",
-            screen == app::AppScreen::Inventory, lootBadge, collapsed))
+    if (navItem("inventory", Icon::Inventory, "Inventory",
+            screen == app::AppScreen::Inventory, lootBadge))
         screen = app::AppScreen::Inventory;
-    if (railItem("cultivation", Icon::Cultivation, "Cultivation",
-            screen == app::AppScreen::Cultivation, 0, collapsed))
+    if (navItem("cultivation", Icon::Cultivation, "Cultivation",
+            screen == app::AppScreen::Cultivation, 0))
         screen = app::AppScreen::Cultivation;
 
     railGroupLabel("CRAFT", collapsed);
-    if (railItem("crafting", Icon::Crafting, "Crafting",
-            screen == app::AppScreen::Crafting, 0, collapsed))
+    if (navItem("crafting", Icon::Crafting, "Crafting",
+            screen == app::AppScreen::Crafting, 0))
         screen = app::AppScreen::Crafting;
 
     railGroupLabel("WORLD", collapsed);
-    if (railItem("world", Icon::World, "World", screen == app::AppScreen::World, unreadEvents,
-            collapsed))
+    if (navItem("world", Icon::World, "World", screen == app::AppScreen::World, unreadEvents))
         screen = app::AppScreen::World;
 
     const float bottomHeight = RailRowHeight * 3.0f + 28.0f;
@@ -220,15 +231,6 @@ void AppShell::drawRail(app::GameSession& session, app::AppScreen& screen, UiSta
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Collapse or expand the rail");
         ImGui::Spacing();
     }
-    if (railItem("settings", Icon::Settings, "Settings", false, 0, collapsed))
-        state.settingsOpen = true;
-    if (railItem("save", Icon::Save, "Save", false, 0, collapsed)) {
-        std::string message;
-        session.save(message);
-        session.setStatus(message);
-    }
-    if (railItem("menu", Icon::Menu, "Main Menu", false, 0, collapsed))
-        screen = app::AppScreen::MainMenu;
 
     draw->AddLine(ImVec2(railWidth_ - 1.0f, 0.0f),
         ImVec2(railWidth_ - 1.0f, viewport->WorkSize.y), u32(withAlpha(Jade500, 0.35f)));
@@ -310,7 +312,8 @@ void AppShell::drawTopBar(app::GameSession& session, app::AppScreen& screen, UiS
         }
     }
 
-    const float rightWidth = compact ? 300.0f : 430.0f;
+    const float menuReservation = 48.0f;
+    const float rightWidth = (compact ? 300.0f : 430.0f) + menuReservation;
     ImGui::SameLine(std::max(ImGui::GetCursorPosX(), windowWidth - rightWidth));
     ImGui::TextColored(Gold500, "G %d", character.goldCoins);
     ImGui::SameLine();
@@ -334,16 +337,53 @@ void AppShell::drawTopBar(app::GameSession& session, app::AppScreen& screen, UiS
         ImGui::SameLine();
         ImGui::TextDisabled("%s", hungerWord);
     }
-    ImGui::SameLine(0.0f, 10.0f);
-    if (ImGui::SmallButton("Set")) state.settingsOpen = true;
-    ImGui::SameLine();
-    if (ImGui::SmallButton("Save")) {
-        std::string message;
-        session.save(message);
-        session.setStatus(message);
+
+    ImGui::SetCursorPos(ImVec2(windowWidth - 50.0f, 15.0f));
+    if (ImGui::Button("##global-actions", ImVec2(20.0f, 15.0f)))
+        ImGui::OpenPopup("Global actions##topbar");
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Open global actions");
+    {
+        const ImVec2 boundsMin = ImGui::GetItemRectMin();
+        const ImVec2 boundsMax = ImGui::GetItemRectMax();
+        const float centerX = (boundsMin.x + boundsMax.x) * 0.5f;
+        const float centerY = (boundsMin.y + boundsMax.y) * 0.5f;
+        const ImU32 bars = u32(Paper100);
+        draw->AddLine(ImVec2(centerX - 8.0f, centerY - 6.0f),
+            ImVec2(centerX + 8.0f, centerY - 6.0f), bars, 2.0f);
+        draw->AddLine(ImVec2(centerX - 8.0f, centerY),
+            ImVec2(centerX + 8.0f, centerY), bars, 2.0f);
+        draw->AddLine(ImVec2(centerX - 8.0f, centerY + 6.0f),
+            ImVec2(centerX + 8.0f, centerY + 6.0f), bars, 2.0f);
     }
-    ImGui::SameLine();
-    if (ImGui::SmallButton("Menu")) screen = app::AppScreen::MainMenu;
+
+    if (ImGui::IsPopupOpen("Global actions##topbar")) {
+        ImGui::SetNextWindowPos(ImVec2(ImGui::GetItemRectMax().x,
+            ImGui::GetItemRectMax().y), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    }
+    if (ImGui::BeginPopup("Global actions##topbar")) {
+        if (ImGui::Selectable("Settings")) {
+            state.settingsOpen = true;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::Separator();
+        const bool boutLocked = session.sparringBoutActive();
+        ImGui::BeginDisabled(boutLocked);
+        if (ImGui::Selectable("Save")) {
+            std::string message;
+            session.save(message);
+            session.setStatus(message);
+            ImGui::CloseCurrentPopup();
+        }
+        if (ImGui::Selectable("Main Menu")) {
+            screen = app::AppScreen::MainMenu;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndDisabled();
+        if (boutLocked && ImGui::IsWindowHovered())
+            ImGui::SetTooltip("Finish the bout before saving or leaving.");
+        ImGui::EndPopup();
+    }
 
     drawSettings(session, state);
     ImGui::End();

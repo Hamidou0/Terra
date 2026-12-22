@@ -124,7 +124,7 @@ bool QuestEngine::turnIn(core::GameState& state, const registry::QuestDefinition
     }
     const auto& rewards = definition.rewards;
     state.character.fame += 1;
-    state.character.goldCoins += std::max(0, rewards.gold);
+    core::credit(state.character, {std::max(0, rewards.gold), core::Currency::Gold});
     state.character.spiritStones += std::max(0, rewards.spiritStones);
     if (!rewards.itemId.empty() && rewards.itemQuantity > 0) {
         const auto itemIt = items_.items().find(rewards.itemId);

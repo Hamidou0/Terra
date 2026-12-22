@@ -129,7 +129,8 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
     character.backgroundName = background.name;
     character.ancestry = ancestry;
     character.rerollsRemaining = std::clamp(rerollsRemaining, 0, balance_.character.rerollLimit);
-    character.learnedCombatSkills = {"basic_offense", "basic_defensive", "do_nothing", "push_ups"};
+    character.learnedCombatSkills = {"basic_offense", "basic_defensive", "do_nothing",
+                                     "push_ups", "divine_sense_scan"};
     for (const auto& skillId : character.learnedCombatSkills) {
         if (const auto* technique = data_.technique(skillId)) {
             core::TechniqueMasteryState mastery;
@@ -283,10 +284,20 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         state.category = definition->category;
         state.weight = definition->weight;
         state.soulNode = definition->soulNode;
-        state.integrity = 50.0;
-        state.maximumIntegrity = 50.0;
-        state.vitality = core::anatomyVitalityFor(definition->id);
-        if (!definition->soulNode) {
+        state.baseHealth = definition->baseHealth > 0.0 ? definition->baseHealth : 50.0;
+        state.healthGrowthRate = definition->healthGrowthRate;
+        state.secondary = definition->secondary;
+        state.integrity = state.baseHealth;
+        state.maximumIntegrity = state.baseHealth;
+        state.vitality = definition->secondary
+            ? 0.0 : core::anatomyVitalityFor(definition->id);
+        if (definition->id == "head") {
+            state.visualOutput = 5.0;
+            state.auditoryOutput = 5.0;
+        }
+        if (definition->id == "soul_sea")
+            state.soulOutput = 5.0;
+        if (!definition->soulNode && !definition->secondary) {
             const auto strIt = character.attributes.find("strength");
             const auto dexIt = character.attributes.find("dexterity");
             state.strengthOutput =
@@ -294,6 +305,27 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
             state.dexterityOutput =
                 dexIt == character.attributes.end() ? 0.0 : dexIt->second.value;
         }
+        state.efficiency = 1.0;
+        state.effects = definition->effects;
+        character.anatomy.nodes.emplace(state.id, std::move(state));
+    }
+    // Sensory subparts are universal anatomy even when a race baseline lists
+    // an explicit subset of nodes.
+    for (const char* requiredId : {"eyes", "ears"}) {
+        if (character.anatomy.nodes.count(requiredId) != 0) continue;
+        const auto* definition = data_.anatomyNode(requiredId);
+        if (definition == nullptr) continue;
+        core::AnatomyNodeState state;
+        state.id = definition->id;
+        state.name = definition->name;
+        state.category = definition->category;
+        state.weight = definition->weight;
+        state.baseHealth = definition->baseHealth > 0.0 ? definition->baseHealth : 5.0;
+        state.healthGrowthRate = definition->healthGrowthRate;
+        state.secondary = true;
+        state.integrity = state.baseHealth;
+        state.maximumIntegrity = state.baseHealth;
+        state.vitality = 0.0;
         state.efficiency = 1.0;
         state.effects = definition->effects;
         character.anatomy.nodes.emplace(state.id, std::move(state));

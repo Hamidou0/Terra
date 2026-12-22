@@ -23,6 +23,18 @@ struct DamageApplication {
     double spillAmount{0.0};
 };
 
+struct ReactionChancePreview {
+    bool physicalActive{false};
+    bool soulActive{false};
+    bool usesTechnique{false};
+    double physicalRating{0.0};
+    double physicalPressure{0.0};
+    double physicalChance{0.0};
+    double soulRating{0.0};
+    double soulPressure{0.0};
+    double soulChance{0.0};
+};
+
 class CombatEngine {
 public:
     explicit CombatEngine(const config::BalanceConfig& balance) : balance_(balance) {}
@@ -46,6 +58,16 @@ public:
                                                 terra::core::Combatant& defender,
                                                 const terra::core::CombatSkill& skill,
                                                 terra::core::CombatAction reaction,
+                                                double damageScale = 1.0);
+    // Offensive skill resolved through the defender's selected reaction
+    // (including a learned Parry/Evade technique when supplied). Used by the
+    // auto-bout AI so learned reactions and weak fallback both apply.
+    terra::core::CombatResult useOffensiveSkillWithReaction(
+                                                terra::core::Combatant& attacker,
+                                                terra::core::Combatant& defender,
+                                                const terra::core::CombatSkill& skill,
+                                                terra::core::CombatAction reaction,
+                                                const terra::core::CombatSkill* reactionSkill,
                                                 double damageScale = 1.0);
     // Debug/sandbox helpers: check and pay a technique's resource cost without
     // applying its damage. The caller then resolves the attack against the
@@ -78,16 +100,35 @@ public:
     terra::core::CombatResult resolveReaction(terra::core::Combatant& defender,
                                               terra::core::Combatant& attacker,
                                               terra::core::CombatAction reaction,
-                                              double physical, double soul);
+                                              double physical, double soul,
+                                              const terra::core::CombatSkill* reactionSkill = nullptr);
     terra::core::CombatResult reactToAttack(terra::core::Combatant& defender,
                                             terra::core::Combatant& attacker,
                                             terra::core::CombatAction reaction,
                                             double incomingPhysicalDamage,
-                                            double incomingSoulDamage);
+                                            double incomingSoulDamage,
+                                            const terra::core::CombatSkill* reactionSkill = nullptr);
+    // Pure forecast of Parry/Evade component contests; does not spend
+    // resources or consume RNG.
+    ReactionChancePreview previewReaction(const terra::core::Combatant& defender,
+                                          const terra::core::Combatant& attacker,
+                                          terra::core::CombatAction reaction,
+                                          double physical, double soul,
+                                          const terra::core::CombatSkill* reactionSkill = nullptr) const;
+    double reactionContestChance(double rating, double pressure,
+                                 double floorChance, double capChance) const;
     double slowerAttackDamageScale(const terra::core::Combatant& faster,
                                    const terra::core::Combatant& slower);
     bool validAnatomyTarget(const terra::core::Combatant& target,
                             const std::string& nodeId) const;
+    // Aimable attack targets exist and are physical/non-soul. Regions stay
+    // aimable even at zero health because they route through spill.
+    bool isAimableAnatomyTarget(const terra::core::Combatant& target,
+                                const std::string& nodeId) const;
+    bool isRegionNode(const terra::core::Combatant& target,
+                      const std::string& nodeId) const;
+    bool isNodeDisabled(const terra::core::Combatant& target,
+                        const std::string& nodeId) const;
     std::string deterministicAnatomyTarget(const terra::core::Combatant& target) const;
     std::string recommendedAnatomyTarget(const terra::core::Combatant& target) const;
     double targetingSpeedMultiplier(const terra::core::Combatant& target,
@@ -117,6 +158,9 @@ private:
     double evadeChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;
     double parryChance(const terra::core::Combatant& defender, const terra::core::Combatant& attacker) const;
     void onAttackLanded(terra::core::Combatant& attacker, terra::core::Combatant& defender);
+    // A miss or fully negated blow builds offensive momentum for the attacker
+    // and defensive poise for the defender, but no momentum for the defender.
+    void onAttackFailed(terra::core::Combatant& attacker, terra::core::Combatant& defender);
     void onDefenseSucceeded(terra::core::Combatant& defender, double gain);
 
     const config::BalanceConfig& balance_;

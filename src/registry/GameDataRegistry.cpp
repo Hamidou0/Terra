@@ -1,6 +1,7 @@
 ﻿#include "GameDataRegistry.h"
 
 #include "ItemRegistry.h"
+#include "config/BalanceConfig.h"
 #include "systems/TownLayoutEngine.h"
 #include "systems/TownMapEngine.h"
 
@@ -320,8 +321,18 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             node.soulNode = item.value("soul", false);
             node.critical = item.value("critical", false);
             node.internal = item.value("internal", node.category == "vital" ||
-                node.category == "cultivation" || node.category == "soul");
-            node.protectedByTorso = item.value("protectedByTorso", false);
+                node.category == "cultivation" || node.category == "soul" ||
+                node.category == "sense");
+            node.baseHealth = item.value("baseHealth", 50.0);
+            node.healthGrowthRate = item.value("healthGrowthRate", 0.004);
+            node.secondary = item.value("secondary", false);
+            node.dismemberable = item.value("dismemberable", node.category == "limb");
+            node.protectedBy = item.value("protectedBy", std::string{});
+            if (node.protectedBy.empty() && item.value("protectedByTorso", false))
+                node.protectedBy = "torso";
+            node.protectedByTorso = node.protectedBy == "torso";
+            if (node.baseHealth <= 0.0 || node.healthGrowthRate < 0.0)
+                throw std::runtime_error("Invalid anatomy health values: " + node.id);
             node.targetingFactor = item.value("targetingFactor", 1.0);
             node.targetingDamageMultiplier = item.value("targetingDamageMultiplier", 1.0);
             node.targetingHitChance = item.value("targetingHitChance", 1.0);
@@ -638,8 +649,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             technique.name = item.at("name").get<std::string>();
             technique.role = item.at("role").get<std::string>();
             if (technique.role != "offense" && technique.role != "defense" &&
-                technique.role != "training" && technique.role != "movement")
-                throw std::runtime_error("Technique role must be offense, defense, training, or movement: " + technique.id);
+                technique.role != "training" && technique.role != "movement" &&
+                technique.role != "exploration")
+                throw std::runtime_error("Technique role must be offense, defense, training, movement, or exploration: " + technique.id);
             technique.description = item.value("description", std::string{});
             technique.elementId = optionalString(item, "elementId");
             technique.combatStyleId = optionalString(item, "combatStyleId");
@@ -651,9 +663,41 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             technique.soulDamage = optionalDouble(item, "soulDamage", 0.0);
             technique.physicalDefense = optionalDouble(item, "physicalDefense", 0.0);
             technique.soulDefense = optionalDouble(item, "soulDefense", 0.0);
+            technique.physicalParry = optionalDouble(item, "physicalParry", 0.0);
+            technique.soulParry = optionalDouble(item, "soulParry", 0.0);
+            technique.physicalEvade = optionalDouble(item, "physicalEvade", 0.0);
+            technique.soulEvade = optionalDouble(item, "soulEvade", 0.0);
+            technique.defenseKind = item.value("defenseKind", std::string{});
+            if (technique.defenseKind.empty() && technique.role == "defense")
+                technique.defenseKind = "guard";
+            if (!technique.defenseKind.empty() && technique.defenseKind != "guard" &&
+                technique.defenseKind != "parry" && technique.defenseKind != "evade")
+                throw std::runtime_error("Technique defenseKind must be guard, parry, or evade: " +
+                                         technique.id);
+            if (technique.physicalParry < 0.0 || technique.soulParry < 0.0 ||
+                technique.physicalEvade < 0.0 || technique.soulEvade < 0.0)
+                throw std::runtime_error("Technique reaction ratings must be non-negative: " +
+                                         technique.id);
             technique.travelSpeedFactor = optionalDouble(item, "travelSpeedFactor", 1.0);
             technique.combatSpeedBonus = optionalDouble(item, "combatSpeedBonus", 0.0);
             technique.divineSenseCost = optionalDouble(item, "divineSenseCost", 0.0);
+            technique.explorationKind = optionalString(item, "explorationKind");
+            technique.scanRadius = optionalDouble(item, "scanRadius", 0.0);
+            technique.scanPower = optionalDouble(item, "scanPower", 0.0);
+            if (item.contains("revealChannels")) {
+                if (!item.at("revealChannels").is_array())
+                    throw std::runtime_error("Technique revealChannels must be an array: " + technique.id);
+                for (const auto& channel : item.at("revealChannels")) {
+                    const std::string id = channel.get<std::string>();
+                    if (id != "divine" && id != "visual" && id != "auditory" && id != "soul")
+                        throw std::runtime_error("Unknown technique reveal channel: " + id);
+                    technique.revealChannels.push_back(id);
+                }
+            }
+            if (technique.explorationKind != "" && technique.explorationKind != "divine_scan")
+                throw std::runtime_error("Unknown technique explorationKind: " + technique.explorationKind);
+            if (technique.scanRadius < 0.0 || technique.scanPower < 0.0)
+                throw std::runtime_error("Technique scan values must be non-negative: " + technique.id);
             technique.rank = optionalInt(item, "rank", 1);
             technique.maxLevel = optionalInt(item, "maxLevel", 10);
             technique.actuationNode = item.value("actuationNode",
@@ -694,12 +738,17 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 };
                 readWeights("strengthWeights", technique.strengthWeights);
                 readWeights("dexterityWeights", technique.dexterityWeights);
+                readWeights("soulWeights", technique.soulWeights);
                 readWeights("bodyXpShares", technique.bodyXpShares);
                 technique.strengthShare = optionalDouble(item, "strengthShare", 0.0);
                 technique.dexterityShare = optionalDouble(item, "dexterityShare", 0.0);
+                technique.visualShare = optionalDouble(item, "visualShare", 0.0);
+                technique.auditoryShare = optionalDouble(item, "auditoryShare", 0.0);
                 technique.travelCapable = item.value("travelCapable", false);
                 if (technique.strengthShare < 0.0 || technique.dexterityShare < 0.0 ||
-                    technique.strengthShare + technique.dexterityShare > 1.001)
+                    technique.visualShare < 0.0 || technique.auditoryShare < 0.0 ||
+                    technique.strengthShare + technique.dexterityShare +
+                        technique.visualShare + technique.auditoryShare > 1.001)
                     throw std::runtime_error("Technique output shares are invalid: " +
                                              technique.id);
             }
@@ -1592,6 +1641,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 biome.peakAccess = item.value("peakAccess", false);
                 biome.walkable = item.value("walkable", true);
                 biome.rare = item.value("rare", false);
+                biome.river = item.value("river", false);
                 biome.travelMinutes = std::max(1, item.value("travelMinutes", 20));
                 biome.rarityWeight = std::max(1, item.value("rarityWeight", 1));
                 // Yang/Yin lean: explicit values win, otherwise infer from the
@@ -1696,6 +1746,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
             for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
                 (void)rate;
+                if (attributeId == "visual_perception" || attributeId == "auditory_perception" ||
+                    attributeId == "soul_sea") continue;
                 requireKnown(attributeIds, attributeId, "technique XP attribute");
             }
         }
@@ -1704,6 +1756,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             for (const auto& attributeId : activity.attributeIds) requireKnown(attributeIds, attributeId, "activity attribute");
             for (const auto& [attributeId, rate] : activity.attributeXpPerHour) {
                 (void)rate;
+                if (attributeId == "visual_perception" || attributeId == "auditory_perception" ||
+                    attributeId == "soul_sea") continue;
                 requireKnown(attributeIds, attributeId, "activity XP attribute");
             }
             requireKnown(organizationIds, activity.organizationId, "activity organization");
@@ -2213,7 +2267,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
     }
 }
 
-bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::string& error) const {
+bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::string& error,
+                                              const config::BalanceConfig* balance) const {
     try {
         for (const auto& background : backgrounds_) {
             for (const auto& itemId : background.startingItemIds) {
@@ -2349,6 +2404,42 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             requireKnown(knownAttributes, item.scalingAttribute, "item scaling attribute");
             requireKnown(knownElements, item.elementId, "item element");
             requireKnown(knownStyles, item.combatStyleId, "item combat style");
+            // Every item owns a usable fire profile; transformed results must
+            // resolve to a real item after the full catalog is assembled.
+            if (item.fireResultItemId.empty() ||
+                !items.items().contains(item.fireResultItemId))
+                throw std::runtime_error("Item fire profile result is unknown: " +
+                    item.id + " -> " + item.fireResultItemId);
+            if (item.fireMaterial != "organic" && item.fireMaterial != "metallic")
+                throw std::runtime_error("Item fire profile material is invalid: " + item.id);
+            if (item.fireLowerMinutes < 0 || item.fireUpperMinutes < item.fireLowerMinutes)
+                throw std::runtime_error("Item fire profile thresholds are invalid: " + item.id);
+            if (item.qiRecoveryPercent < 0.0)
+                throw std::runtime_error("Item Qi recovery is negative: " + item.id);
+            double foodXpTotal = 0.0;
+            for (const auto& [attributeId, amount] : item.foodXp) {
+                requireKnown(knownAttributes, attributeId, "food XP attribute");
+                if (amount <= 0.0 || !std::isfinite(amount))
+                    throw std::runtime_error("Item food XP amount is invalid: " + item.id);
+                foodXpTotal += amount;
+            }
+            if (item.qiInfused && item.fireResultItemId != item.id &&
+                !items.items().at(item.fireResultItemId).qiInfused)
+                throw std::runtime_error("Qi-infused item fire result is not Qi-infused: " +
+                    item.id);
+            if (balance != nullptr &&
+                (!item.foodXp.empty() || item.qiRecoveryPercent > 0.0)) {
+                const double benefit = item.qiRecoveryPercent +
+                    balance->food.xpBenefitWeight * foodXpTotal;
+                const std::size_t index = static_cast<std::size_t>(
+                    std::clamp(item.tier, 0,
+                        static_cast<int>(balance->food.pillBenefitByTier.size()) - 1));
+                const double cap = balance->food.maxCookedMeatBenefitOfPill *
+                    balance->food.pillBenefitByTier[index];
+                if (benefit > cap + 1.0e-9)
+                    throw std::runtime_error("Cooked-meat benefit exceeds pill balance cap: " +
+                        item.id);
+            }
         }
         std::unordered_map<std::string, std::string> itemCategories;
         for (const auto& [itemId, item] : items.items()) itemCategories[itemId] = item.category;

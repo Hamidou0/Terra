@@ -54,6 +54,17 @@ const char* rarityForTier(int tier) {
     }
 }
 
+void applyDefaultFireProfile(terra::core::ItemDefinition& item) {
+    const bool metallic = item.category == "weapon" || item.category == "armor" ||
+        item.category == "tool" || item.category == "cauldron";
+    item.fireMaterial = metallic ? "metallic" : "organic";
+    item.qiInfused = item.qiInfused || item.magical || !item.elementId.empty() ||
+        item.tier >= 1;
+    item.fireResultItemId = item.id;
+    item.fireLowerMinutes = 0;
+    item.fireUpperMinutes = 60 + std::max(0, item.tier) * 30;
+}
+
 terra::core::ItemDefinition parseItem(const json& entry) {
     terra::core::ItemDefinition item;
     item.id = entry.at("id").get<std::string>();
@@ -97,6 +108,26 @@ terra::core::ItemDefinition parseItem(const json& entry) {
     item.absorptionCap = entry.value("absorptionCap", 0.0);
     item.maximumDurability = entry.value("maximumDurability", 100);
     item.hungerReduction = entry.value("hungerReduction", 0.0);
+    item.qiInfused = entry.value("qiInfused", false);
+    if (entry.contains("foodEffects") && entry.at("foodEffects").is_object()) {
+        const auto& food = entry.at("foodEffects");
+        item.qiRecoveryPercent = std::max(0.0, food.value("qiRecoveryPercent", 0.0));
+        if (food.contains("xp") && food.at("xp").is_object()) {
+            for (const auto& [attributeId, value] : food.at("xp").items()) {
+                const double amount = value.get<double>();
+                if (amount > 0.0) item.foodXp[attributeId] = amount;
+            }
+        }
+        item.qiInfused = item.qiInfused || item.qiRecoveryPercent > 0.0;
+    }
+    if (entry.contains("fire") && entry.at("fire").is_object()) {
+        const auto& fire = entry.at("fire");
+        item.fireResultItemId = fire.value("result", std::string{});
+        item.fireLowerMinutes = std::max(0, fire.value("lowerMinutes", 0));
+        item.fireUpperMinutes = std::max(item.fireLowerMinutes,
+            fire.value("upperMinutes", item.fireLowerMinutes));
+        item.fireMaterial = fire.value("material", std::string{"organic"});
+    }
     if (entry.contains("equipmentSlots")) {
         for (const auto& slot : entry.at("equipmentSlots"))
             item.equipmentSlots.push_back(slot.get<std::string>());
@@ -128,8 +159,12 @@ terra::core::ItemDefinition parseItem(const json& entry) {
         item.soulReductionPercent < 0.0 || item.absorptionCap < 0.0 ||
         item.maximumDurability <= 0 || item.hungerReduction < 0.0 ||
         item.runeSlots < 0 || item.scalingPerPoint < 0.0 ||
-        item.toolPower < 0.0 || item.toolWearPerHour < 0)
+        item.toolPower < 0.0 || item.toolWearPerHour < 0 ||
+        item.qiRecoveryPercent < 0.0 || item.fireLowerMinutes < 0 ||
+        item.fireUpperMinutes < item.fireLowerMinutes ||
+        (item.fireMaterial != "organic" && item.fireMaterial != "metallic"))
         throw std::runtime_error("Invalid item definition: " + item.id);
+    if (!entry.contains("fire")) applyDefaultFireProfile(item);
     if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
     return item;
 }
@@ -224,6 +259,8 @@ void expandTemplates(const json& root,
                     if (tmpl.contains("attachedSkillId") &&
                         tier >= tmpl.value("attachedFromTier", 0))
                         item.attachedSkillId = tmpl.value("attachedSkillId", std::string{});
+                    if (!tmpl.contains("fire") || !tmpl.at("fire").is_object())
+                        applyDefaultFireProfile(item);
                     catalog.emplace(item.id, std::move(item));
                 }
             }

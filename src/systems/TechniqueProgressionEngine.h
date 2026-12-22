@@ -39,6 +39,13 @@ struct TechniqueCreationSpec {
     double soulDamage{0.0};
     double physicalDefense{0.0};
     double soulDefense{0.0};
+    double physicalParry{0.0};
+    double soulParry{0.0};
+    double physicalEvade{0.0};
+    double soulEvade{0.0};
+    std::string defenseKind;
+    double visualShare{0.0};
+    double auditoryShare{0.0};
     double speed{1.0};
     double qiCost{0.0};
     double staminaCost{0.0};

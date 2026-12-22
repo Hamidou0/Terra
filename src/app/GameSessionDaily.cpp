@@ -509,7 +509,7 @@ void GameSession::applyNpcMinds() {
             if (npc.larder <= 0 && balance_.society.npcRationPrice > 0 &&
                 npc.character.goldCoins >= balance_.society.npcRationPrice &&
                 npc.purchasesToday < balance_.mind.maxDailyPurchases) {
-                npc.character.goldCoins -= balance_.society.npcRationPrice;
+                core::pay(npc.character, {balance_.society.npcRationPrice, core::Currency::Gold});
                 state_.townTreasury[npc.settlementId] += balance_.society.npcRationPrice;
                 npc.larder = std::max(1, balance_.society.npcLarderCap);
                 ++npc.purchasesToday;
@@ -805,7 +805,7 @@ void GameSession::runPlayerShop() {
         if (!rng_.chance(chance)) continue;
         const int sold = std::min(quantity, valueRatio >= 1.5 ? 2 : 1);
         quantity -= sold;
-        character().goldCoins += price * sold;
+        core::credit(character(), {price * sold, core::Currency::Gold});
         shop.goldEarned += price * sold;
         sales.push_back({defIt->second.name, sold});
     }

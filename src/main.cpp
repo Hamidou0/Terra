@@ -22,14 +22,14 @@ int main() {
         return 1;
     }
 
-    if (!data.validateItemReferences(items, error)) {
-        std::cerr << "Cross-registry validation failed: " << error << '\n';
-        return 1;
-    }
-
     terra::config::BalanceConfig balance;
     if (!balance.load(std::string(TERRA_DATA_DIR) + "/balance.json", error)) {
         std::cerr << "Balance config validation failed: " << error << '\n';
+        return 1;
+    }
+
+    if (!data.validateItemReferences(items, error, &balance)) {
+        std::cerr << "Cross-registry validation failed: " << error << '\n';
         return 1;
     }
 

@@ -22,9 +22,32 @@ struct AnatomyNodeState {
     double vitality{0.0};
     double strengthOutput{0.0};
     double dexterityOutput{0.0};
+    // Sensory/soul trainable channels. Perception outputs live on Head and
+    // are gated by the Head/eyes/ears condition; soulOutput is consumed by
+    // soul Parry/Evade weights (Soul Sea).
+    double visualOutput{0.0};
+    double auditoryOutput{0.0};
+    double soulOutput{0.0};
     double healthTraining{0.0};
+    // Data-derived growth metadata copied onto the state so recompute works
+    // from a character alone and remains migration-safe.
+    double baseHealth{50.0};
+    double healthGrowthRate{0.004};
+    bool secondary{false};
     bool dismembered{false};
+    bool destroyed{false};
+
+    bool incapacitated() const { return dismembered || destroyed; }
 };
+
+inline bool anatomyRegionId(const std::string& id) {
+    return id == "torso" || id == "head";
+}
+
+inline bool anatomyDismemberableId(const std::string& id) {
+    return id == "left_arm" || id == "right_arm" || id == "left_leg" ||
+        id == "right_leg" || id == "tail" || id == "wings";
+}
 
 // Fixed vitality table for the physical-health formula (plan v4 §2.1).
 // Soul nodes return 0: they are excluded from physical health entirely.
@@ -37,7 +60,7 @@ inline double anatomyVitalityFor(const std::string& id) {
     if (id == "left_leg" || id == "right_leg") return 0.15;
     if (id == "tail") return 0.05;
     if (id == "wings" || id == "horns") return 0.1;
-    if (id == "soul_sea" || id == "third_eye") return 0.0;
+    if (id == "soul_sea" || id == "third_eye" || id == "eyes" || id == "ears") return 0.0;
     return 0.25;
 }
 
@@ -96,8 +119,8 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode) continue;
-                if (!node.dismembered)
+                if (node.soulNode || node.secondary) continue;
+                if (!node.incapacitated())
                     total += attributeId == "strength" ? node.strengthOutput
                                                        : node.dexterityOutput;
                 ++count;
@@ -110,8 +133,8 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode) continue;
-                if (!node.dismembered) total += node.maximumIntegrity;
+                if (node.soulNode || node.secondary) continue;
+                if (!node.incapacitated()) total += node.maximumIntegrity;
                 ++count;
             }
             if (count == 0) return -1.0;
@@ -122,8 +145,8 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode) continue;
-                if (!node.dismembered)
+                if (node.soulNode || node.secondary) continue;
+                if (!node.incapacitated())
                     total += (node.strengthOutput + node.dexterityOutput) * 0.5;
                 ++count;
             }

@@ -11,7 +11,9 @@
                         "techniqueIds":  [
                                              "basic_offense",
                                              "iron_strike",
-                                             "dagger_feint"
+                                             "dagger_feint",
+                                             "basic_parry",
+                                             "basic_evade"
                                          ],
                         "lootTableId":  "bandit_road"
                     },
@@ -82,7 +84,9 @@
                         "techniqueIds":  [
                                              "iron_strike",
                                              "shadow_cut",
-                                             "sword_cleave"
+                                             "sword_cleave",
+                                             "basic_parry",
+                                             "basic_evade"
                                          ],
                         "lootTableId":  "bandit_camp"
                     },
@@ -133,7 +137,9 @@
                         "techniqueIds":  [
                                              "iron_strike",
                                              "sword_cleave",
-                                             "stone_guard"
+                                             "stone_guard",
+                                             "basic_parry",
+                                             "basic_evade"
                                          ],
                         "lootTableId":  "road_patrol"
                     },

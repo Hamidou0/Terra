@@ -116,11 +116,10 @@ bool TownEngine::buySpiritStones(core::GameState& state, const std::string& town
     }
     const int price = exchangeBuyPrice(state, townId).amount;
     const int cost = price * stones;
-    if (state.character.goldCoins < cost) {
+    if (!core::pay(state.character, {cost, core::Currency::Gold})) {
         message = "Not enough gold for that exchange.";
         return false;
     }
-    state.character.goldCoins -= cost;
     state.character.spiritStones += stones;
     exchange.spiritStonesAvailable -= stones;
     exchange.goldReserve += cost;
@@ -158,7 +157,7 @@ bool TownEngine::sellSpiritStones(core::GameState& state, const std::string& tow
         return false;
     }
     state.character.spiritStones -= stones;
-    state.character.goldCoins += payout;
+    core::credit(state.character, {payout, core::Currency::Gold});
     exchange.spiritStonesAvailable += stones;
     exchange.goldReserve -= payout;
     message = "Sold " + std::to_string(stones) + " spirit stones for " +
@@ -382,6 +381,10 @@ bool TownEngine::buysCategory(const registry::TownBuildingDefinition& building,
                               std::string* reason) const {
     if (item.unique) {
         if (reason) *reason = "No merchant buys a unique artifact like " + item.name + ".";
+        return false;
+    }
+    if (item.category == "currency") {
+        if (reason) *reason = "Coins are currency, not trade goods.";
         return false;
     }
     if (building.serviceType == "general_store" || building.serviceType == "market") {

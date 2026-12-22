@@ -59,6 +59,14 @@ struct AnatomyNodeDefinition {
     double specialEvadeBonus{0.0};
     double specialParryBonus{0.0};
     double specialSoulDefenseBonus{0.0};
+    // v5 anatomy: per-node base health/growth, secondary sensory parts, and
+    // generic protected-child parent. protectedByTorso is retained as a
+    // legacy alias populated from protectedBy == "torso".
+    double baseHealth{50.0};
+    double healthGrowthRate{0.004};
+    bool secondary{false};
+    bool dismemberable{false};
+    std::string protectedBy;
     std::unordered_map<std::string, double> effects;
 };
 
@@ -202,7 +210,7 @@ struct TechniqueRequirements {
 struct TechniqueDefinition {
     std::string id;
     std::string name;
-    std::string role; // offense, defense, training, movement
+    std::string role; // offense, defense, training, movement, exploration
     std::string description;
     std::string elementId;
     // Optional combat-style affinity. Weapon styles require the matching
@@ -216,6 +224,14 @@ struct TechniqueDefinition {
     double soulDamage{};
     double physicalDefense{};
     double soulDefense{};
+    // Reaction techniques: parry/evade single-component ratings (base values;
+    // combatSkill multiplies by mastery/rank/element/channel output factors).
+    double physicalParry{};
+    double soulParry{};
+    double physicalEvade{};
+    double soulEvade{};
+    // guard | parry | evade for defensive techniques (empty on non-defense).
+    std::string defenseKind;
     // Movement techniques (Phase M): travelSpeedFactor (<1) multiplies
     // travel minutes when this is the best learned movement art;
     // combatSpeedBonus adds to the combat skill's effective speed;
@@ -223,6 +239,12 @@ struct TechniqueDefinition {
     double travelSpeedFactor{1.0};
     double combatSpeedBonus{};
     double divineSenseCost{};
+    // Exploration actions (explicit scan/divine-sense path). World detection
+    // channels are reserved for future visual/auditory/soul reveal.
+    std::string explorationKind; // "divine_scan"
+    double scanRadius{0.0};
+    double scanPower{0.0};
+    std::vector<std::string> revealChannels;
     int rank{1};
     int maxLevel{10};
     // Primary body part performing the skill (anatomy node id).
@@ -240,6 +262,13 @@ struct TechniqueDefinition {
     std::unordered_map<std::string, double> dexterityWeights;
     double strengthShare{0.0};
     double dexterityShare{0.0};
+    // Reaction channel shares for physical Parry/Evade ratings. Perception
+    // uses the Head's gated visual/auditory outputs; existing damage/defense
+    // scaling continues to use strengthShare/dexterityShare only.
+    double visualShare{0.0};
+    double auditoryShare{0.0};
+    // Soul-node weights for soul Parry/Evade ratings (e.g. {"soul_sea": 1.0}).
+    std::unordered_map<std::string, double> soulWeights;
     // Physical-XP routing shares over anatomy parts (empty = even split).
     std::unordered_map<std::string, double> bodyXpShares;
     bool travelCapable{false};
@@ -753,6 +782,9 @@ struct BiomeDefinition {
     bool peakAccess{false};
     bool walkable{true};
     bool rare{false};
+    // Surface terrain carries a continuous, walk-blocking river corridor
+    // (River Meadows and any future river-biome configured the same way).
+    bool river{false};
     int travelMinutes{20};
     int rarityWeight{1};
     // Cosmological lean 0..1. Surface biomes derive these from elements when

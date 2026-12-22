@@ -128,7 +128,9 @@
                                             "stockItemIds":  [
                                                                  "skill_iron_strike",
                                                                  "skill_rising_spear",
-                                                                 "skill_push_ups"
+                                                                 "skill_push_ups",
+                                                                 "skill_basic_parry",
+                                                                 "skill_basic_evade"
                                                              ]
                                         },
                                         {
@@ -586,7 +588,9 @@
                                             "stockItemIds":  [
                                                                  "skill_iron_strike",
                                                                  "skill_rising_spear",
-                                                                 "skill_push_ups"
+                                                                 "skill_push_ups",
+                                                                 "skill_basic_parry",
+                                                                 "skill_basic_evade"
                                                              ]
                                         },
                                         {
@@ -1762,7 +1766,9 @@
                                             "stockItemIds":  [
                                                                  "skill_iron_strike",
                                                                  "skill_rising_spear",
-                                                                 "skill_push_ups"
+                                                                 "skill_push_ups",
+                                                                 "skill_basic_parry",
+                                                                 "skill_basic_evade"
                                                              ]
                                         },
                                         {

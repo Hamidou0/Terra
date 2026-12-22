@@ -15,6 +15,7 @@ enum class WildsCellKind {
     Tree,
     Rock,
     Flower,
+    Mushroom,
     Field,
     Garden,
     Resource,
@@ -30,15 +31,18 @@ struct WildsCell {
 };
 
 struct WildsProp {
+    std::string nodeId;
     std::string itemId;
     std::string label;
     WildsCellKind kind{WildsCellKind::Resource};
     int x{0};
     int y{0};
     bool hive{false};
+    bool hidden{false};
 };
 
 struct WildsMap {
+    std::string areaId;
     std::string locationId;
     std::string locationKind;
     int width{20};

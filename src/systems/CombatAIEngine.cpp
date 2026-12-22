@@ -9,7 +9,9 @@ namespace terra::systems {
 namespace {
 double outputScore(const terra::core::CombatSkill& skill) {
     return skill.physicalDamage + skill.soulDamage * 1.2 +
-        skill.physicalDefense * 0.9 + skill.soulDefense * 1.1 + skill.speed * 2.0;
+        skill.physicalDefense * 0.9 + skill.soulDefense * 1.1 +
+        (skill.physicalParry + skill.soulParry +
+         skill.physicalEvade + skill.soulEvade) * 1.0 + skill.speed * 2.0;
 }
 }
 
@@ -19,6 +21,9 @@ terra::core::CombatAIChoice CombatAIEngine::chooseAction(
         const terra::core::CombatSkill* opponentLastSkill) {
     std::vector<const terra::core::CombatSkill*> available;
     for (const auto& skill : skills) {
+        // Parry/Evade techniques are reaction-only and must never be chosen as
+        // guard techniques or Quick Defense payloads by the guard AI.
+        if (skill.defenseKind == "parry" || skill.defenseKind == "evade") continue;
         if (skill.qiCost <= currentQi && skill.staminaCost <= currentStamina &&
             skill.anatomyUsable)
             available.push_back(&skill);
@@ -68,6 +73,31 @@ terra::core::CombatAIChoice CombatAIEngine::chooseAction(
         }
     }
     return {*best, true};
+}
+
+const terra::core::CombatSkill* CombatAIEngine::bestReactionSkill(
+        const std::vector<terra::core::CombatSkill>& skills,
+        const std::string& defenseKind, const terra::core::Combatant* defender) {
+    const terra::core::CombatSkill* best = nullptr;
+    double bestRating = 0.0;
+    for (const auto& skill : skills) {
+        if (!skill.anatomyUsable || skill.defenseKind != defenseKind) continue;
+        const bool parry = defenseKind == "parry";
+        const double rating = parry
+            ? std::max(skill.physicalParry, skill.soulParry)
+            : std::max(skill.physicalEvade, skill.soulEvade);
+        if (rating <= 0.0) continue;
+        if (defender != nullptr) {
+            if (defender->sharedCurrentQi &&
+                *defender->sharedCurrentQi < skill.qiCost) continue;
+            if (defender->physicalStamina < skill.staminaCost) continue;
+        }
+        if (best == nullptr || rating > bestRating) {
+            bestRating = rating;
+            best = &skill;
+        }
+    }
+    return best;
 }
 
 } // namespace terra::systems

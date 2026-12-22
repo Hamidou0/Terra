@@ -37,10 +37,15 @@
 #include "systems/WildlifeEngine.h"
 #include "systems/TownWalkController.h"
 #include "systems/InfiltrationEngine.h"
+#include "systems/WildernessEngine.h"
+#include "systems/WildernessDirector.h"
+#include "systems/WildernessMotion.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace terra::app {
@@ -99,6 +104,8 @@ struct PendingBattle {
     // Map-actor context for background populace / wild beast battles.
     std::string actorId;
     std::string placeId;
+    // Bandit/wilderness-actor context (lair anchoring for lair assaults).
+    std::string lairId;
     int severity{1};
     // Extra context for stateful encounters.
     std::string siteId;
@@ -199,7 +206,66 @@ public:
     const systems::WorldRegion& worldRegion() const;
     const systems::WorldCell* worldCellAt(int x, int y) const;
     const systems::LocalArea& localArea() const;
+    // Unified procedural wilderness view for the current authored wilds
+    // location or generated regional local area. Empty/no-op in town.
+    bool hasWildernessArea() const;
+    const systems::WildernessArea& currentWildernessArea();
+    const systems::WildernessArea& currentWildernessArea() const;
+    // Runtime-only hidden-resource discovery. Cleared on leaving an area and
+    // never serialized. Divine Sense is the only active reveal channel.
+    bool isResourceRevealed(const std::string& nodeId) const;
+    bool divineSenseScan(std::string& message);
+    void clearWildernessReveal();
+    std::vector<systems::WildernessActor> currentWildernessActors() const;
+    // Advances the transient deterministic wilderness roamer layer. Motion is
+    // runtime-only, never serialized, and uses the current area's walkable grid.
+    void advanceWildernessMotion(double seconds);
+    bool wildernessActorVisualPosition(const std::string& actorId,
+                                       double& gridX, double& gridY) const;
+    bool beginWildernessBanditEncounter(const std::string& actorId,
+                                        std::string& message);
+    // Unified world-object interactions (replace authored wilderness menu
+    // buttons): resource harvest, actor engagement, and lair assault.
+    bool gatherWorldResource(const std::string& nodeId, std::string& message);
+    // Shoreline fishing: available whenever the player stands orthogonally
+    // beside a water tile. Reuses the existing gather/fishing yield rules and
+    // records depletion under a stable water-cell node ID.
+    bool hasAdjacentWater(int* waterX = nullptr, int* waterY = nullptr) const;
+    bool canFishAtWater() const { return hasAdjacentWater(); }
+    bool fishAtWater(std::string& message);
+    // Lit fires: campfire creation, proximity lookup, timed batches, early
+    // removal, collection, and world-clock resolution. Fire state persists.
+    void advanceFires();
+    bool makeCamp(std::string& message);
+    std::string nearbyFireId() const;
+    std::string nearbyFireName() const;
+    const core::FireState* fireState(const std::string& fireId) const;
+    bool addItemToFire(const std::string& fireId, const std::string& itemId,
+                       int quantity, int durationMinutes, std::string& message);
+    bool resolveFireBatchEarly(const std::string& fireId, const std::string& batchId,
+                               std::string& message);
+    bool collectFireBatch(const std::string& fireId, const std::string& batchId,
+                          std::string& message);
+    bool engageWorldActor(const std::string& actorId, std::string& message);
+    bool assaultWildernessLair(const std::string& lairId, std::string& message);
+    std::string clearWildernessLair(const std::string& lairId);
     const systems::WorldCell* currentWorldCell() const;
+    // Authoritative per-(town,hour) NPC stand cells shared by map drawing and
+    // attack range checks, so the marker a player clicks is the cell tested.
+    std::vector<systems::NpcSlot> townNpcSlots(
+        const registry::TownDefinition& town, int hour) const;
+    // Resolves an attackable actor's current grid cell in the active map
+    // (town named/background NPC or local/wilds beast), matching its marker.
+    bool actorAttackCell(const std::string& actorId, systems::GridPoint& cell) const;
+    bool isActorWithinAttackRange(const std::string& actorId) const;
+    // Transient walk-to-attack approach state. Pressing attack out of range
+    // walks to the nearest reachable adjacent cell and attacks on arrival.
+    bool hasPendingAttackApproach() const;
+    std::uint64_t pendingAttackApproachSerial() const;
+    bool pendingWildernessAttackPath(std::vector<systems::GridPoint>& path,
+                                     std::uint64_t& serial) const;
+    std::string completePendingWildernessAttackApproach();
+    void cancelPendingAttackApproach();
     // Real simulated townsfolk currently standing in the open local area or a
     // named location. Used to place visitor markers on local maps.
     std::vector<const core::Npc*> localAreaVisitors() const;
@@ -229,6 +295,11 @@ public:
     double skillEnvironmentFactor(const std::string& techniqueId) const;
     // Updates the player's cell inside the current local wilderness.
     void setLocalPlayerCell(int x, int y);
+    // Clamps saved authored-wilds/local-cell positions after load or resize.
+    void clampWildernessPlayerPosition();
+    bool currentPlayerMapCell(systems::GridPoint& cell) const;
+    bool startAttackApproach(const std::string& actorId, std::string& message);
+    std::string attackActorName(const std::string& actorId) const;
     // Commits one cell of the generated-wilderness walk controller (the
     // authored-wilds model): moves the player to a walkable cell and rolls
     // the per-cell travel encounter. Returns the encounter message, "" when
@@ -385,7 +456,14 @@ public:
     bool beginSparring(const std::string& trainerId, const std::string& styleId,
                        std::string& message);
     const SparringSetup& sparringSetup() const { return sparringSetup_; }
-    void clearSparringSetup() { sparringSetup_ = SparringSetup{}; }
+    void clearSparringSetup() {
+        sparringSetup_ = SparringSetup{};
+        sparringBoutActive_ = false;
+    }
+    // True from the moment a bout's rounds begin until the bout resolves. All
+    // screen navigation and wilderness exits are locked while active.
+    bool sparringBoutActive() const { return sparringBoutActive_; }
+    void setSparringBoutActive(bool active) { sparringBoutActive_ = active; }
     // Organization progression: apply, task completion, and social summaries.
     bool applyToOrganization(const std::string& organizationId, std::string& message);
     bool startOrganizationTask(const std::string& organizationId,
@@ -579,6 +657,12 @@ private:
     mutable std::string worldRegionCacheKey_;
     mutable systems::LocalArea localAreaCache_;
     mutable std::string localAreaCacheKey_;
+    mutable systems::WildernessArea wildernessAreaCache_;
+    mutable std::string wildernessAreaCacheKey_;
+    mutable std::string wildernessRevealAreaId_;
+    mutable std::unordered_set<std::string> revealedResourceIds_;
+    // Runtime-only defeated actor ids within this visit/session; never saved.
+    std::unordered_set<std::string> defeatedWildernessActors_;
     core::SeededRng rng_;
     systems::CultivationEngine cultivation_;
     systems::CombatEngine combat_;
@@ -597,6 +681,16 @@ private:
     systems::TownPulseEngine townPulseEngine_;
     systems::TownWalkController townWalk_;
     std::string townWalkNotice_;
+    struct AttackApproachState {
+        bool active{false};
+        std::string actorId;
+        std::string contextKey; // "town:<townId>" or "wild:<areaId>"
+        std::vector<systems::GridPoint> path;
+        std::uint64_t serial{0};
+    };
+    AttackApproachState attackApproach_;
+    mutable std::string townSlotCacheKey_;
+    mutable std::vector<systems::NpcSlot> townSlotCache_;
     systems::InfiltrationEngine infiltrationEngine_;
     systems::UtilitySkillEngine utilityEngine_;
     systems::NpcMindEngine mindEngine_;
@@ -606,6 +700,8 @@ private:
     std::vector<core::DomainEvent> events_;
     int unreadWorldEvents_{0};
     SparringSetup sparringSetup_;
+    bool sparringBoutActive_{false};
+    mutable systems::WildernessMotion wildernessMotion_;
     bool activityInterruptRequested_{false};
     bool traveling_{false};
     int lastMindHour_{-1};

@@ -46,6 +46,19 @@ struct ItemDefinition {
     int maximumDurability{100};
     // Food reduces hunger by this amount.
     double hungerReduction{0.0};
+    // Cooked-meat nourishment: restores this percentage of maximum Qi and
+    // grants direct attribute/body XP pools (strength/dexterity route evenly
+    // through every present primary physical anatomy node).
+    double qiRecoveryPercent{0.0};
+    std::unordered_map<std::string, double> foodXp;
+    // Fire pit profile. Every item has one: below lower stays unchanged, the
+    // inclusive [lower, upper] window produces fireResultItemId, and above
+    // upper the item is destroyed into a scrap item chosen by material + Qi.
+    std::string fireResultItemId;
+    int fireLowerMinutes{0};
+    int fireUpperMinutes{0};
+    std::string fireMaterial{"organic"}; // organic or metallic
+    bool qiInfused{false};
     // Typed breakthrough aid: reduces the next breakthrough's difficulty.
     double breakthroughDifficultyReduction{0.0};
     // Ailment cure tag consumed by Eat: soul_elixir, detox, heavenly_medicine.
@@ -99,6 +112,14 @@ struct CustomTechniqueState {
     double soulDamage{0.0};
     double physicalDefense{0.0};
     double soulDefense{0.0};
+    double physicalParry{0.0};
+    double soulParry{0.0};
+    double physicalEvade{0.0};
+    double soulEvade{0.0};
+    std::string defenseKind;
+    double visualShare{0.0};
+    double auditoryShare{0.0};
+    std::unordered_map<std::string, double> soulWeights;
     int rank{1};
     int maxLevel{10};
     std::string actuationNode{"right_arm"};

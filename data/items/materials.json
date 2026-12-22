@@ -1,571 +1,702 @@
-﻿{
-    "schemaVersion":  1,
-    "items":  [
-                  {
-                      "id":  "flame_rune",
-                      "name":  "Flame Rune",
-                      "category":  "rune",
-                      "description":  "A rune that adds searing force to a weapon.",
-                      "stackLimit":  10,
-                      "weight":  0.05,
-                      "value":  30,
-                      "stats":  {
-                                    "physicalDamage":  2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "ward_rune",
-                      "name":  "Ward Rune",
-                      "category":  "rune",
-                      "description":  "A rune that reinforces the soul\u0027s defenses.",
-                      "stackLimit":  10,
-                      "weight":  0.05,
-                      "value":  30,
-                      "stats":  {
-                                    "soulDefense":  2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "spirit_ginseng",
-                      "name":  "Spirit Ginseng",
-                      "category":  "ingredient",
-                      "description":  "A Qi-rich root used in pills.",
-                      "stackLimit":  50,
-                      "weight":  0.1,
-                      "value":  8,
-                      "stats":  {
-                                    "materialQuality":  1
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "fire_pepper",
-                      "name":  "Fire Pepper",
-                      "category":  "ingredient",
-                      "description":  "A warming herb used in fire recipes.",
-                      "stackLimit":  50,
-                      "weight":  0.05,
-                      "value":  4,
-                      "stats":  {
-                                    "fireAffinity":  0.2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "moon_lotus",
-                      "name":  "Moon Lotus Petal",
-                      "category":  "ingredient",
-                      "description":  "A cool herb valued by soul healers.",
-                      "stackLimit":  30,
-                      "weight":  0.05,
-                      "value":  18,
-                      "stats":  {
-                                    "soulHealing":  1
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "beast_bloodvine",
-                      "name":  "Beast Bloodvine",
-                      "category":  "ingredient",
-                      "description":  "A hardy vine that strengthens tonics.",
-                      "stackLimit":  30,
-                      "weight":  0.1,
-                      "value":  12,
-                      "stats":  {
-                                    "constitution":  0.2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "frost_dew",
-                      "name":  "Frost Dew",
-                      "category":  "ingredient",
-                      "description":  "Condensed dew used in cooling elixirs.",
-                      "stackLimit":  30,
-                      "weight":  0.1,
-                      "value":  15,
-                      "stats":  {
-                                    "iceAffinity":  0.2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "iron_ore",
-                      "name":  "Iron Ore",
-                      "category":  "material",
-                      "description":  "Common ore for tools and weapons.",
-                      "stackLimit":  99,
-                      "weight":  1.0,
-                      "value":  3,
-                      "stats":  {
-                                    "materialQuality":  1
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "copper_ore",
-                      "name":  "Copper Ore",
-                      "category":  "material",
-                      "description":  "Soft metal used in alloys.",
-                      "stackLimit":  99,
-                      "weight":  0.8,
-                      "value":  2,
-                      "stats":  {
-                                    "materialQuality":  1
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "beast_hide",
-                      "name":  "Beast Hide",
-                      "category":  "material",
-                      "description":  "Processed hide used for armor.",
-                      "stackLimit":  50,
-                      "weight":  0.7,
-                      "value":  6,
-                      "stats":  {
-                                    "materialQuality":  1
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "spirit_stone_shard",
-                      "name":  "Spirit-Stone Shard",
-                      "category":  "material",
-                      "description":  "A fragment carrying faint ambient Qi.",
-                      "stackLimit":  99,
-                      "weight":  0.1,
-                      "value":  5,
-                      "stats":  {
-                                    "ambientQi":  0.2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "magicite_core",
-                      "name":  "Lesser Magicite Core",
-                      "category":  "material",
-                      "description":  "A beast core used in forging and alchemy.",
-                      "stackLimit":  20,
-                      "weight":  0.3,
-                      "value":  35,
-                      "stats":  {
-                                    "materialQuality":  2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "ember_herb",
-                      "name":  "Ember Herb",
-                      "category":  "ingredient",
-                      "description":  "A red-veined herb that holds a faint ember warmth.",
-                      "stackLimit":  50,
-                      "weight":  0.05,
-                      "value":  6,
-                      "stats":  {
-                                    "fireAffinity":  0.2
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "spirit_stone_dust",
-                      "name":  "Spirit Stone Dust",
-                      "category":  "material",
-                      "description":  "Fine dust left by shaping spirit stones.",
-                      "stackLimit":  99,
-                      "weight":  0.05,
-                      "value":  4,
-                      "stats":  {
-                                    "ambientQi":  0.1
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "spring_water",
-                      "name":  "Spring Water",
-                      "category":  "ingredient",
-                      "description":  "Clean water carrying a trace of mountain Qi.",
-                      "stackLimit":  20,
-                      "weight":  1.0,
-                      "value":  1,
-                      "stats":  {
-
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "slag",
-                      "name":  "Slag",
-                      "category":  "material",
-                      "description":  "Impure waste left after smelting.",
-                      "stackLimit":  99,
-                      "weight":  1.0,
-                      "value":  0,
-                      "stats":  {
-
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "impure_powder",
-                      "name":  "Impure Powder",
-                      "category":  "material",
-                      "description":  "Rejected powder and contaminants.",
-                      "stackLimit":  99,
-                      "weight":  0.1,
-                      "value":  0,
-                      "stats":  {
-
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "timber",
-                      "name":  "Timber",
-                      "category":  "material",
-                      "description":  "Cut wood for building and forging charcoal.",
-                      "stackLimit":  20,
-                      "weight":  1.5,
-                      "value":  4,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "rice_seeds",
-                      "name":  "Rice Seeds",
-                      "category":  "material",
-                      "description":  "Seed rice for a terraced plot.",
-                      "stackLimit":  50,
-                      "weight":  0.1,
-                      "value":  5,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "wheat_seeds",
-                      "name":  "Wheat Seeds",
-                      "category":  "material",
-                      "description":  "Seed wheat for a riverside plot.",
-                      "stackLimit":  50,
-                      "weight":  0.1,
-                      "value":  5,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "spirit_rice_seeds",
-                      "name":  "Spirit Rice Seeds",
-                      "category":  "material",
-                      "description":  "Qi-blessed seeds that only stir in rich ambient Qi.",
-                      "stackLimit":  50,
-                      "weight":  0.1,
-                      "value":  60,
-                      "tier":  2,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "nascent_soul_lotus",
-                      "name":  "Nascent Soul Lotus",
-                      "category":  "ingredient",
-                      "description":  "A rare lotus that blooms where a Nascent Soul has shed its old shell.",
-                      "stackLimit":  30,
-                      "weight":  0.05,
-                      "value":  4800,
-                      "tier":  4,
-                      "rarity":  "rare",
-                      "stats":  {
-                                    "soulHealing":  4
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "starforged_ore",
-                      "name":  "Starforged Ore",
-                      "category":  "material",
-                      "description":  "Ore fallen from a shattered star, still warm with foreign Qi.",
-                      "stackLimit":  50,
-                      "weight":  1.1,
-                      "value":  4200,
-                      "tier":  4,
-                      "rarity":  "rare",
-                      "stats":  {
-                                    "materialQuality":  4
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "voidbeast_hide",
-                      "name":  "Voidbeast Hide",
-                      "category":  "material",
-                      "description":  "Hide from a beast that hunted between spaces.",
-                      "stackLimit":  30,
-                      "weight":  0.9,
-                      "value":  3600,
-                      "tier":  4,
-                      "rarity":  "rare",
-                      "stats":  {
-                                    "materialQuality":  4
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "nascent_core_crystal",
-                      "name":  "Nascent Core Crystal",
-                      "category":  "material",
-                      "description":  "A crystal grown from condensed Nascent Soul essence.",
-                      "stackLimit":  20,
-                      "weight":  0.15,
-                      "value":  9000,
-                      "tier":  4,
-                      "rarity":  "precious",
-                      "stats":  {
-                                    "materialQuality":  5
-                                },
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "deer_antler",
-                      "name":  "Deer Antler",
-                      "category":  "material",
-                      "description":  "A shed antler prized for handles and carvings.",
-                      "stackLimit":  20,
-                      "weight":  0.3,
-                      "value":  20,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "hare_pelt",
-                      "name":  "Hare Pelt",
-                      "category":  "material",
-                      "description":  "Small soft fur.",
-                      "stackLimit":  20,
-                      "weight":  0.2,
-                      "value":  6,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "wolf_pelt",
-                      "name":  "Wolf Pelt",
-                      "category":  "material",
-                      "description":  "Thick predatory fur.",
-                      "stackLimit":  20,
-                      "weight":  0.8,
-                      "value":  22,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "fox_pelt",
-                      "name":  "Fox Pelt",
-                      "category":  "material",
-                      "description":  "Russet fox fur.",
-                      "stackLimit":  20,
-                      "weight":  0.4,
-                      "value":  16,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "mist_fox_pelt",
-                      "name":  "Mist Fox Pelt",
-                      "category":  "material",
-                      "description":  "Iridescent fur that drinks the light.",
-                      "stackLimit":  20,
-                      "weight":  0.4,
-                      "value":  90,
-                      "tier":  1,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "jade_feather",
-                      "name":  "Jade Feather",
-                      "category":  "material",
-                      "description":  "A shimmering jade-green feather.",
-                      "stackLimit":  20,
-                      "weight":  0.1,
-                      "value":  48,
-                      "tier":  1,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "spirit_antler",
-                      "name":  "Spirit Antler",
-                      "category":  "material",
-                      "description":  "Antlers dense with spiritual energy.",
-                      "stackLimit":  20,
-                      "weight":  0.6,
-                      "value":  160,
-                      "tier":  2,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "beast_core",
-                      "name":  "Beast Core",
-                      "category":  "material",
-                      "description":  "A Qi-charged core from a spirit beast.",
-                      "stackLimit":  10,
-                      "weight":  0.3,
-                      "value":  400,
-                      "tier":  2,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "salt",
-                      "name":  "Salt",
-                      "category":  "material",
-                      "description":  "Preserving salt for cooking.",
-                      "stackLimit":  20,
-                      "weight":  0.2,
-                      "value":  8,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "spice_blend",
-                      "name":  "Spice Blend",
-                      "category":  "material",
-                      "description":  "A fiery wilderness spice mix.",
-                      "stackLimit":  20,
-                      "weight":  0.2,
-                      "value":  45,
-                      "tier":  1,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "bait",
-                      "name":  "Bait",
-                      "category":  "misc",
-                      "description":  "Grubs and fat-mix bait for fishing.",
-                      "stackLimit":  20,
-                      "weight":  0.2,
-                      "value":  10,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "rain_cloak",
-                      "name":  "Rain Cloak",
-                      "category":  "armor",
-                      "description":  "Oiled cloth that sheds rain on the road.",
-                      "stackLimit":  1,
-                      "weight":  1,
-                      "value":  80,
-                      "tier":  0,
-                      "equipmentSlots":  [
-                                             "body"
-                                         ],
-                      "stats":  {
-                                    "physicalDefense":  1
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "winter_boots",
-                      "name":  "Winter Boots",
-                      "category":  "armor",
-                      "description":  "Fur-lined boots for snow roads.",
-                      "stackLimit":  1,
-                      "weight":  1.2,
-                      "value":  90,
-                      "tier":  0,
-                      "equipmentSlots":  [
-                                             "accessory"
-                                         ],
-                      "stats":  {
-                                    "physicalDefense":  1
-                                },
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "turtle_shell",
-                      "name":  "Turtle Shell",
-                      "category":  "material",
-                      "description":  "A hard river-turtle shell.",
-                      "stackLimit":  10,
-                      "weight":  1.2,
-                      "value":  60,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "venom_gland",
-                      "name":  "Venom Gland",
-                      "category":  "material",
-                      "description":  "A dripping poison gland. Handle with care.",
-                      "stackLimit":  10,
-                      "weight":  0.2,
-                      "value":  90,
-                      "tier":  1,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "spirit_pearl",
-                      "name":  "Spirit Pearl",
-                      "category":  "treasure",
-                      "description":  "A pearl dense with ambient Qi.",
-                      "stackLimit":  20,
-                      "weight":  0.1,
-                      "value":  150,
-                      "tier":  1,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "freshwater_pearl",
-                      "name":  "Freshwater Pearl",
-                      "category":  "treasure",
-                      "description":  "A lustrous river pearl.",
-                      "stackLimit":  20,
-                      "weight":  0.1,
-                      "value":  20,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "duck_feather",
-                      "name":  "Duck Feather",
-                      "category":  "material",
-                      "description":  "Soft duck down and feathers.",
-                      "stackLimit":  20,
-                      "weight":  0.1,
-                      "value":  8,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "mushroom",
-                      "name":  "Mushroom",
-                      "category":  "ingredient",
-                      "description":  "A savory forest mushroom.",
-                      "stackLimit":  20,
-                      "weight":  0.1,
-                      "value":  6,
-                      "tier":  0,
-                      "currency":  "gold"
-                  },
-                  {
-                      "id":  "swift_rune",
-                      "name":  "Swift Rune",
-                      "category":  "rune",
-                      "description":  "A rune that sharpens footwork and quickens the strike.",
-                      "stackLimit":  10,
-                      "weight":  0.05,
-                      "value":  60,
-                      "runeSpeedBonus":  0.3,
-                      "runeQiCostReduction":  0.1,
-                      "currency":  "spirit_stones"
-                  },
-                  {
-                      "id":  "focus_rune",
-                      "name":  "Focus Rune",
-                      "category":  "rune",
-                      "description":  "A rune that thins the cost of channeling Qi.",
-                      "stackLimit":  10,
-                      "weight":  0.05,
-                      "value":  80,
-                      "runeQiCostReduction":  0.25,
-                      "currency":  "spirit_stones"
-                  }
-              ]
+{
+    "schemaVersion": 1,
+    "items": [
+        {
+            "id": "flame_rune",
+            "name": "Flame Rune",
+            "category": "rune",
+            "description": "A rune that adds searing force to a weapon.",
+            "stackLimit": 10,
+            "weight": 0.05,
+            "value": 30,
+            "stats": {
+                "physicalDamage": 2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "ward_rune",
+            "name": "Ward Rune",
+            "category": "rune",
+            "description": "A rune that reinforces the soul's defenses.",
+            "stackLimit": 10,
+            "weight": 0.05,
+            "value": 30,
+            "stats": {
+                "soulDefense": 2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "spirit_ginseng",
+            "name": "Spirit Ginseng",
+            "category": "ingredient",
+            "description": "A Qi-rich root used in pills.",
+            "stackLimit": 50,
+            "weight": 0.1,
+            "value": 8,
+            "stats": {
+                "materialQuality": 1
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "fire_pepper",
+            "name": "Fire Pepper",
+            "category": "ingredient",
+            "description": "A warming herb used in fire recipes.",
+            "stackLimit": 50,
+            "weight": 0.05,
+            "value": 4,
+            "stats": {
+                "fireAffinity": 0.2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "moon_lotus",
+            "name": "Moon Lotus Petal",
+            "category": "ingredient",
+            "description": "A cool herb valued by soul healers.",
+            "stackLimit": 30,
+            "weight": 0.05,
+            "value": 18,
+            "stats": {
+                "soulHealing": 1
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "beast_bloodvine",
+            "name": "Beast Bloodvine",
+            "category": "ingredient",
+            "description": "A hardy vine that strengthens tonics.",
+            "stackLimit": 30,
+            "weight": 0.1,
+            "value": 12,
+            "stats": {
+                "constitution": 0.2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "frost_dew",
+            "name": "Frost Dew",
+            "category": "ingredient",
+            "description": "Condensed dew used in cooling elixirs.",
+            "stackLimit": 30,
+            "weight": 0.1,
+            "value": 15,
+            "stats": {
+                "iceAffinity": 0.2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "iron_ore",
+            "name": "Iron Ore",
+            "category": "material",
+            "description": "Common ore for tools and weapons.",
+            "stackLimit": 99,
+            "weight": 1.0,
+            "value": 3,
+            "stats": {
+                "materialQuality": 1
+            },
+            "currency": "gold",
+            "fire": {
+                "result": "iron_ingot",
+                "lowerMinutes": 10,
+                "upperMinutes": 22,
+                "material": "metallic"
+            }
+        },
+        {
+            "id": "copper_ore",
+            "name": "Copper Ore",
+            "category": "material",
+            "description": "Soft metal used in alloys.",
+            "stackLimit": 99,
+            "weight": 0.8,
+            "value": 2,
+            "stats": {
+                "materialQuality": 1
+            },
+            "currency": "gold",
+            "fire": {
+                "result": "copper_ingot",
+                "lowerMinutes": 10,
+                "upperMinutes": 22,
+                "material": "metallic"
+            }
+        },
+        {
+            "id": "beast_hide",
+            "name": "Beast Hide",
+            "category": "material",
+            "description": "Processed hide used for armor.",
+            "stackLimit": 50,
+            "weight": 0.7,
+            "value": 6,
+            "stats": {
+                "materialQuality": 1
+            },
+            "currency": "gold"
+        },
+        {
+            "id": "spirit_stone_shard",
+            "name": "Spirit-Stone Shard",
+            "category": "material",
+            "description": "A fragment carrying faint ambient Qi.",
+            "stackLimit": 99,
+            "weight": 0.1,
+            "value": 5,
+            "stats": {
+                "ambientQi": 0.2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "magicite_core",
+            "name": "Lesser Magicite Core",
+            "category": "material",
+            "description": "A beast core used in forging and alchemy.",
+            "stackLimit": 20,
+            "weight": 0.3,
+            "value": 35,
+            "stats": {
+                "materialQuality": 2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "ember_herb",
+            "name": "Ember Herb",
+            "category": "ingredient",
+            "description": "A red-veined herb that holds a faint ember warmth.",
+            "stackLimit": 50,
+            "weight": 0.05,
+            "value": 6,
+            "stats": {
+                "fireAffinity": 0.2
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "spirit_stone_dust",
+            "name": "Spirit Stone Dust",
+            "category": "material",
+            "description": "Fine dust left by shaping spirit stones.",
+            "stackLimit": 99,
+            "weight": 0.05,
+            "value": 4,
+            "stats": {
+                "ambientQi": 0.1
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "spring_water",
+            "name": "Spring Water",
+            "category": "ingredient",
+            "description": "Clean water carrying a trace of mountain Qi.",
+            "stackLimit": 20,
+            "weight": 1.0,
+            "value": 1,
+            "stats": {},
+            "currency": "gold"
+        },
+        {
+            "id": "slag",
+            "name": "Slag",
+            "category": "material",
+            "description": "Impure waste left after smelting.",
+            "stackLimit": 99,
+            "weight": 1.0,
+            "value": 0,
+            "stats": {},
+            "currency": "gold"
+        },
+        {
+            "id": "impure_powder",
+            "name": "Impure Powder",
+            "category": "material",
+            "description": "Rejected powder and contaminants.",
+            "stackLimit": 99,
+            "weight": 0.1,
+            "value": 0,
+            "stats": {},
+            "currency": "gold"
+        },
+        {
+            "id": "timber",
+            "name": "Timber",
+            "category": "material",
+            "description": "Cut wood for building and forging charcoal.",
+            "stackLimit": 20,
+            "weight": 1.5,
+            "value": 4,
+            "currency": "gold"
+        },
+        {
+            "id": "rice_seeds",
+            "name": "Rice Seeds",
+            "category": "material",
+            "description": "Seed rice for a terraced plot.",
+            "stackLimit": 50,
+            "weight": 0.1,
+            "value": 5,
+            "currency": "gold"
+        },
+        {
+            "id": "wheat_seeds",
+            "name": "Wheat Seeds",
+            "category": "material",
+            "description": "Seed wheat for a riverside plot.",
+            "stackLimit": 50,
+            "weight": 0.1,
+            "value": 5,
+            "currency": "gold"
+        },
+        {
+            "id": "spirit_rice_seeds",
+            "name": "Spirit Rice Seeds",
+            "category": "material",
+            "description": "Qi-blessed seeds that only stir in rich ambient Qi.",
+            "stackLimit": 50,
+            "weight": 0.1,
+            "value": 60,
+            "tier": 2,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "nascent_soul_lotus",
+            "name": "Nascent Soul Lotus",
+            "category": "ingredient",
+            "description": "A rare lotus that blooms where a Nascent Soul has shed its old shell.",
+            "stackLimit": 30,
+            "weight": 0.05,
+            "value": 4800,
+            "tier": 4,
+            "rarity": "rare",
+            "stats": {
+                "soulHealing": 4
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "starforged_ore",
+            "name": "Starforged Ore",
+            "category": "material",
+            "description": "Ore fallen from a shattered star, still warm with foreign Qi.",
+            "stackLimit": 50,
+            "weight": 1.1,
+            "value": 4200,
+            "tier": 4,
+            "rarity": "rare",
+            "stats": {
+                "materialQuality": 4
+            },
+            "currency": "spirit_stones",
+            "fire": {
+                "result": "starforged_ingot",
+                "lowerMinutes": 15,
+                "upperMinutes": 35,
+                "material": "metallic"
+            },
+            "qiInfused": true
+        },
+        {
+            "id": "voidbeast_hide",
+            "name": "Voidbeast Hide",
+            "category": "material",
+            "description": "Hide from a beast that hunted between spaces.",
+            "stackLimit": 30,
+            "weight": 0.9,
+            "value": 3600,
+            "tier": 4,
+            "rarity": "rare",
+            "stats": {
+                "materialQuality": 4
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "nascent_core_crystal",
+            "name": "Nascent Core Crystal",
+            "category": "material",
+            "description": "A crystal grown from condensed Nascent Soul essence.",
+            "stackLimit": 20,
+            "weight": 0.15,
+            "value": 9000,
+            "tier": 4,
+            "rarity": "precious",
+            "stats": {
+                "materialQuality": 5
+            },
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "deer_antler",
+            "name": "Deer Antler",
+            "category": "material",
+            "description": "A shed antler prized for handles and carvings.",
+            "stackLimit": 20,
+            "weight": 0.3,
+            "value": 20,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "hare_pelt",
+            "name": "Hare Pelt",
+            "category": "material",
+            "description": "Small soft fur.",
+            "stackLimit": 20,
+            "weight": 0.2,
+            "value": 6,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "wolf_pelt",
+            "name": "Wolf Pelt",
+            "category": "material",
+            "description": "Thick predatory fur.",
+            "stackLimit": 20,
+            "weight": 0.8,
+            "value": 22,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "fox_pelt",
+            "name": "Fox Pelt",
+            "category": "material",
+            "description": "Russet fox fur.",
+            "stackLimit": 20,
+            "weight": 0.4,
+            "value": 16,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "mist_fox_pelt",
+            "name": "Mist Fox Pelt",
+            "category": "material",
+            "description": "Iridescent fur that drinks the light.",
+            "stackLimit": 20,
+            "weight": 0.4,
+            "value": 90,
+            "tier": 1,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "jade_feather",
+            "name": "Jade Feather",
+            "category": "material",
+            "description": "A shimmering jade-green feather.",
+            "stackLimit": 20,
+            "weight": 0.1,
+            "value": 48,
+            "tier": 1,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "spirit_antler",
+            "name": "Spirit Antler",
+            "category": "material",
+            "description": "Antlers dense with spiritual energy.",
+            "stackLimit": 20,
+            "weight": 0.6,
+            "value": 160,
+            "tier": 2,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "beast_core",
+            "name": "Beast Core",
+            "category": "material",
+            "description": "A Qi-charged core from a spirit beast.",
+            "stackLimit": 10,
+            "weight": 0.3,
+            "value": 400,
+            "tier": 2,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "salt",
+            "name": "Salt",
+            "category": "material",
+            "description": "Preserving salt for cooking.",
+            "stackLimit": 20,
+            "weight": 0.2,
+            "value": 8,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "spice_blend",
+            "name": "Spice Blend",
+            "category": "material",
+            "description": "A fiery wilderness spice mix.",
+            "stackLimit": 20,
+            "weight": 0.2,
+            "value": 45,
+            "tier": 1,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "bait",
+            "name": "Bait",
+            "category": "misc",
+            "description": "Grubs and fat-mix bait for fishing.",
+            "stackLimit": 20,
+            "weight": 0.2,
+            "value": 10,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "rain_cloak",
+            "name": "Rain Cloak",
+            "category": "armor",
+            "description": "Oiled cloth that sheds rain on the road.",
+            "stackLimit": 1,
+            "weight": 1,
+            "value": 80,
+            "tier": 0,
+            "equipmentSlots": [
+                "body"
+            ],
+            "stats": {
+                "physicalDefense": 1
+            },
+            "currency": "gold"
+        },
+        {
+            "id": "winter_boots",
+            "name": "Winter Boots",
+            "category": "armor",
+            "description": "Fur-lined boots for snow roads.",
+            "stackLimit": 1,
+            "weight": 1.2,
+            "value": 90,
+            "tier": 0,
+            "equipmentSlots": [
+                "accessory"
+            ],
+            "stats": {
+                "physicalDefense": 1
+            },
+            "currency": "gold"
+        },
+        {
+            "id": "turtle_shell",
+            "name": "Turtle Shell",
+            "category": "material",
+            "description": "A hard river-turtle shell.",
+            "stackLimit": 10,
+            "weight": 1.2,
+            "value": 60,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "venom_gland",
+            "name": "Venom Gland",
+            "category": "material",
+            "description": "A dripping poison gland. Handle with care.",
+            "stackLimit": 10,
+            "weight": 0.2,
+            "value": 90,
+            "tier": 1,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "spirit_pearl",
+            "name": "Spirit Pearl",
+            "category": "treasure",
+            "description": "A pearl dense with ambient Qi.",
+            "stackLimit": 20,
+            "weight": 0.1,
+            "value": 150,
+            "tier": 1,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "freshwater_pearl",
+            "name": "Freshwater Pearl",
+            "category": "treasure",
+            "description": "A lustrous river pearl.",
+            "stackLimit": 20,
+            "weight": 0.1,
+            "value": 20,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "duck_feather",
+            "name": "Duck Feather",
+            "category": "material",
+            "description": "Soft duck down and feathers.",
+            "stackLimit": 20,
+            "weight": 0.1,
+            "value": 8,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "mushroom",
+            "name": "Mushroom",
+            "category": "ingredient",
+            "description": "A savory forest mushroom.",
+            "stackLimit": 20,
+            "weight": 0.1,
+            "value": 6,
+            "tier": 0,
+            "currency": "gold"
+        },
+        {
+            "id": "swift_rune",
+            "name": "Swift Rune",
+            "category": "rune",
+            "description": "A rune that sharpens footwork and quickens the strike.",
+            "stackLimit": 10,
+            "weight": 0.05,
+            "value": 60,
+            "runeSpeedBonus": 0.3,
+            "runeQiCostReduction": 0.1,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "focus_rune",
+            "name": "Focus Rune",
+            "category": "rune",
+            "description": "A rune that thins the cost of channeling Qi.",
+            "stackLimit": 10,
+            "weight": 0.05,
+            "value": 80,
+            "runeQiCostReduction": 0.25,
+            "currency": "spirit_stones"
+        },
+        {
+            "id": "organic_scraps",
+            "name": "Organic Scraps",
+            "category": "material",
+            "description": "Blackened plant and flesh residue left by over-burned goods.",
+            "stackLimit": 99,
+            "weight": 0.05,
+            "value": 1,
+            "currency": "gold",
+            "fire": {
+                "result": "organic_scraps",
+                "lowerMinutes": 0,
+                "upperMinutes": 60,
+                "material": "organic"
+            }
+        },
+        {
+            "id": "metallic_scraps",
+            "name": "Metallic Scraps",
+            "category": "material",
+            "description": "Oxidized dross and warped shards from ruined metalwork.",
+            "stackLimit": 99,
+            "weight": 0.2,
+            "value": 2,
+            "currency": "gold",
+            "fire": {
+                "result": "metallic_scraps",
+                "lowerMinutes": 0,
+                "upperMinutes": 60,
+                "material": "metallic"
+            }
+        },
+        {
+            "id": "qi_organic_scraps",
+            "name": "Qi-Tainted Organic Scraps",
+            "category": "material",
+            "description": "Charred remains still clinging to traces of dissipated Qi.",
+            "stackLimit": 99,
+            "weight": 0.05,
+            "value": 12,
+            "tier": 1,
+            "currency": "spirit_stones",
+            "qiInfused": true,
+            "fire": {
+                "result": "qi_organic_scraps",
+                "lowerMinutes": 0,
+                "upperMinutes": 60,
+                "material": "organic"
+            }
+        },
+        {
+            "id": "qi_metallic_scraps",
+            "name": "Qi-Tainted Metallic Scraps",
+            "category": "material",
+            "description": "Fused metal dross humming with unstable Qi.",
+            "stackLimit": 99,
+            "weight": 0.2,
+            "value": 18,
+            "tier": 1,
+            "currency": "spirit_stones",
+            "qiInfused": true,
+            "fire": {
+                "result": "qi_metallic_scraps",
+                "lowerMinutes": 0,
+                "upperMinutes": 60,
+                "material": "metallic"
+            }
+        },
+        {
+            "id": "iron_ingot",
+            "name": "Iron Ingot",
+            "category": "material",
+            "description": "A clean iron ingot ready for the forge.",
+            "stackLimit": 50,
+            "weight": 0.8,
+            "value": 10,
+            "currency": "gold",
+            "fire": {
+                "result": "iron_ingot",
+                "lowerMinutes": 0,
+                "upperMinutes": 90,
+                "material": "metallic"
+            }
+        },
+        {
+            "id": "copper_ingot",
+            "name": "Copper Ingot",
+            "category": "material",
+            "description": "A soft copper ingot for alloys and fittings.",
+            "stackLimit": 50,
+            "weight": 0.8,
+            "value": 12,
+            "currency": "gold",
+            "fire": {
+                "result": "copper_ingot",
+                "lowerMinutes": 0,
+                "upperMinutes": 90,
+                "material": "metallic"
+            }
+        },
+        {
+            "id": "starforged_ingot",
+            "name": "Starforged Ingot",
+            "category": "material",
+            "description": "Starfall ore refined in fire, still warm with foreign Qi.",
+            "stackLimit": 20,
+            "weight": 0.9,
+            "value": 1800,
+            "tier": 4,
+            "currency": "spirit_stones",
+            "qiInfused": true,
+            "fire": {
+                "result": "starforged_ingot",
+                "lowerMinutes": 0,
+                "upperMinutes": 120,
+                "material": "metallic"
+            }
+        }
+    ]
 }

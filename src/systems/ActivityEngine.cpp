@@ -275,7 +275,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             static_cast<int>(std::floor(state.goldAccumulator + 1.0e-9)) -
             state.goldPaidThisRun);
         if (payableGold > 0) {
-            character.goldCoins += payableGold;
+            core::credit(character, {payableGold, core::Currency::Gold});
             state.goldPaidThisRun += payableGold;
             result.message += " Gold +" + std::to_string(payableGold);
         }
@@ -321,74 +321,8 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             result.message = "There is nothing to gather there.";
             break;
         }
-        int materialTier = itemIt->second.tier;
-        if (const auto* material = data_.crafting().material(itemId))
-            materialTier = material->tier;
-        const int tierCap = ambientQiDensity >= balance_.town.gatherTier4Ambient ? 4 :
-            ambientQiDensity >= balance_.town.gatherTier1Ambient ? 1 : 0;
-        if (materialTier > tierCap) {
-            result.message = "The Qi here is too thin for " + itemIt->second.name + ".";
-            break;
-        }
-        const double attributeValue =
-            core::effectiveAttributeValue(character, resource->attribute);
-        const double efficiency = std::clamp(
-            attributeValue / std::max(0.01, balance_.activity.jobAttributeBaseline),
-            balance_.activity.jobEfficiencyMinimum, balance_.activity.jobEfficiencyMaximum);
-        double toolMultiplier = 1.0;
-        bool hasGatherTool = false;
-        if (!resource->toolCategory.empty()) {
-            const auto slot = character.inventory.equipmentSlots.find(
-                "tool_" + resource->toolCategory);
-            if (slot != character.inventory.equipmentSlots.end()) {
-                const auto stack = character.inventory.stackFor(slot->second);
-                const auto tool = stack ? items_.items().find(stack->itemId) : items_.items().end();
-                if (stack && tool != items_.items().end() && stack->durability > 0) {
-                    hasGatherTool = true;
-                    toolMultiplier = std::min(1.0 + balance_.activity.toolPayBonusCap,
-                        1.0 + tool->second.toolPower * balance_.activity.toolPayBonusPerPoint);
-                    stack->durability = std::max(0,
-                        stack->durability - tool->second.toolWearPerHour);
-                }
-            }
-        }
-        if (resource->toolCategory == "fishing" && !hasGatherTool) toolMultiplier *= 0.4;
-        const double hiveFactor = resource->hive ? std::max(1, state.hiveLevel) : 1.0;
-        // Realm speed multiplies the haul, not the clock: the hour always
-        // passes, so a task that would finish in a minute instead yields the
-        // equivalent of an hour at that realm.
-        const double realmSpeed = realmSpeedMultiplier(character, data_);
-        state.gatherAccumulator += resource->abundance * efficiency * toolMultiplier *
-            std::max(0.0, state.gatherDepletionFactor) * hiveFactor *
-            std::max(0.0, state.gatherYieldMultiplier) * realmSpeed;
-        // Clamp the per-hour yield to an int-safe maximum; the loot pile caps
-        // what can actually be carried when it is taken.
-        constexpr int kMaximumGatherYield = 1'000'000'000;
-        const double rawWhole = std::floor(state.gatherAccumulator + 1.0e-9);
-        const int whole = static_cast<int>(std::min(rawWhole,
-            static_cast<double>(kMaximumGatherYield)));
-        state.gatherAccumulator = std::max(0.0, state.gatherAccumulator - whole);
-        if (whole > 0) {
-            // Delivered through the loot pile so nothing overflows or is lost.
-            result.gathered.push_back({itemId, whole});
-            result.message = "Gathered " + std::to_string(whole) + "x " +
-                itemIt->second.name + "; the haul awaits in your loot pile.";
-        } else {
-            result.message = "Gathered for 1 h (no whole yield yet).";
-        }
-        if (resource->danger > 0.0 &&
-            std::bernoulli_distribution(std::min(1.0, resource->danger * 0.02))(rngRef())) {
-            core::Injury injury;
-            injury.id = "gathering_injury";
-            injury.type = "gathering_injury";
-            injury.anatomyNode = "torso";
-            injury.severity = core::InjurySeverity::Minor;
-            injury.healingHoursRemaining = balance_.injury.minorHealingHours;
-            injury.totalHealingHours = balance_.injury.minorHealingHours;
-            injury.description = "Hurt while gathering " + itemIt->second.name + ".";
-            character.injuries.push_back(std::move(injury));
-            result.message += " You are hurt!";
-        }
+        result = gatherHour(character, state, itemId, *resource,
+                            ambientQiDensity, elementalFactor);
         break;
     }
     case core::ActivityKind::Wait:
@@ -419,7 +353,7 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
                 state.goldPaidThisRun);
             int extraGold = completedActivity->completionGoldReward + remainderGold;
             if (extraGold > 0) {
-                character.goldCoins += extraGold;
+                core::credit(character, {extraGold, core::Currency::Gold});
                 state.goldPaidThisRun += extraGold;
                 result.message += " Completion gold +" + std::to_string(extraGold) + ".";
             }
@@ -444,6 +378,88 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             static_cast<int>(std::ceil(remainingWork / efficiency)));
     }
     state.lastMessage = result.message;
+    return result;
+}
+
+ActivityStepResult ActivityEngine::gatherHour(
+        core::Character& character, core::ActivityState& state,
+        const std::string& itemId, const registry::ResourceNodeDefinition& resource,
+        double ambientQiDensity, double elementalFactor) {
+    (void)elementalFactor;
+    ActivityStepResult result;
+    result.success = true;
+    const auto itemIt = items_.items().find(itemId);
+    if (itemIt == items_.items().end()) {
+        result.success = false;
+        result.message = "There is nothing to gather there.";
+        return result;
+    }
+    int materialTier = itemIt->second.tier;
+    if (const auto* material = data_.crafting().material(itemId))
+        materialTier = material->tier;
+    const int tierCap = ambientQiDensity >= balance_.town.gatherTier4Ambient ? 4 :
+        ambientQiDensity >= balance_.town.gatherTier1Ambient ? 1 : 0;
+    if (materialTier > tierCap) {
+        result.success = false;
+        result.message = "The Qi here is too thin for " + itemIt->second.name + ".";
+        return result;
+    }
+    const double attributeValue =
+        core::effectiveAttributeValue(character, resource.attribute);
+    const double efficiency = std::clamp(
+        attributeValue / std::max(0.01, balance_.activity.jobAttributeBaseline),
+        balance_.activity.jobEfficiencyMinimum, balance_.activity.jobEfficiencyMaximum);
+    double toolMultiplier = 1.0;
+    bool hasGatherTool = false;
+    if (!resource.toolCategory.empty()) {
+        const auto slot = character.inventory.equipmentSlots.find(
+            "tool_" + resource.toolCategory);
+        if (slot != character.inventory.equipmentSlots.end()) {
+            const auto stack = character.inventory.stackFor(slot->second);
+            const auto tool = stack ? items_.items().find(stack->itemId) : items_.items().end();
+            if (stack && tool != items_.items().end() && stack->durability > 0) {
+                hasGatherTool = true;
+                toolMultiplier = std::min(1.0 + balance_.activity.toolPayBonusCap,
+                    1.0 + tool->second.toolPower * balance_.activity.toolPayBonusPerPoint);
+                stack->durability = std::max(0,
+                    stack->durability - tool->second.toolWearPerHour);
+            }
+        }
+    }
+    if (resource.toolCategory == "fishing" && !hasGatherTool) toolMultiplier *= 0.4;
+    const double hiveFactor = resource.hive ? std::max(1, state.hiveLevel) : 1.0;
+    // Realm speed multiplies the haul, not the clock: the hour always passes,
+    // so a task that would finish in a minute instead yields the equivalent
+    // of an hour at that realm.
+    const double realmSpeed = realmSpeedMultiplier(character, data_);
+    state.gatherAccumulator += resource.abundance * efficiency * toolMultiplier *
+        std::max(0.0, state.gatherDepletionFactor) * hiveFactor *
+        std::max(0.0, state.gatherYieldMultiplier) * realmSpeed;
+    constexpr int kMaximumGatherYield = 1'000'000'000;
+    const double rawWhole = std::floor(state.gatherAccumulator + 1.0e-9);
+    const int whole = static_cast<int>(std::min(rawWhole,
+        static_cast<double>(kMaximumGatherYield)));
+    state.gatherAccumulator = std::max(0.0, state.gatherAccumulator - whole);
+    if (whole > 0) {
+        result.gathered.push_back({itemId, whole});
+        result.message = "Gathered " + std::to_string(whole) + "x " +
+            itemIt->second.name + "; the haul awaits in your loot pile.";
+    } else {
+        result.message = "Gathered for 1 h (no whole yield yet).";
+    }
+    if (resource.danger > 0.0 &&
+        std::bernoulli_distribution(std::min(1.0, resource.danger * 0.02))(rngRef())) {
+        core::Injury injury;
+        injury.id = "gathering_injury";
+        injury.type = "gathering_injury";
+        injury.anatomyNode = "torso";
+        injury.severity = core::InjurySeverity::Minor;
+        injury.healingHoursRemaining = balance_.injury.minorHealingHours;
+        injury.totalHealingHours = balance_.injury.minorHealingHours;
+        injury.description = "Hurt while gathering " + itemIt->second.name + ".";
+        character.injuries.push_back(std::move(injury));
+        result.message += " You are hurt!";
+    }
     return result;
 }
 

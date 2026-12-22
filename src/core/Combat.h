@@ -51,13 +51,23 @@ struct Combatant {
     std::unordered_map<std::string, bool> anatomyCritical;
     std::unordered_map<std::string, bool> anatomyInternal;
     std::unordered_map<std::string, bool> anatomyProtectedByTorso;
+    // Generic protection parent for protected children (heart/lungs -> torso,
+    // eyes/ears -> head). Empty for unprotected nodes and regions.
+    std::unordered_map<std::string, std::string> anatomyProtectedBy;
+    std::unordered_map<std::string, bool> anatomySecondary;
+    std::unordered_map<std::string, bool> anatomyDismemberable;
+    std::unordered_map<std::string, bool> anatomyRegion;
     std::unordered_map<std::string, std::string> anatomyNames;
     // v4 anatomy-output model: vitality weights + per-part outputs (live
     // combat copies; owners sync from these after each exchange).
     std::unordered_map<std::string, double> anatomyVitality;
     std::unordered_map<std::string, double> anatomyStrengthOutputs;
     std::unordered_map<std::string, double> anatomyDexterityOutputs;
+    std::unordered_map<std::string, double> anatomyVisualOutputs;
+    std::unordered_map<std::string, double> anatomyAuditoryOutputs;
+    std::unordered_map<std::string, double> anatomySoulOutputs;
     std::unordered_map<std::string, bool> anatomyDismembered;
+    std::unordered_map<std::string, bool> anatomyDestroyed;
     std::unordered_map<std::string, double> activeTargetingBonuses;
     // Relative combat strength used by perception/concealment checks.
     double powerRating{0.0};
@@ -96,6 +106,13 @@ struct CombatSkill {
     double soulDamage{};
     double physicalDefense{};
     double soulDefense{};
+    // Reaction ratings (already scaled by mastery/rank/element/channel output).
+    double physicalParry{};
+    double soulParry{};
+    double physicalEvade{};
+    double soulEvade{};
+    // guard | parry | evade | empty for non-defense.
+    std::string defenseKind;
     double qiCost{};
     double staminaCost{};
     double divineSenseCost{};
@@ -151,6 +168,9 @@ struct CombatResult {
     double soulBeforeArmor{};
     double physicalAbsorbed{};
     double soulAbsorbed{};
+    // Region spillover feedback: child node and amount bled from the parent.
+    std::string spillNode;
+    double spillAmount{};
 };
 
 struct CombatTurnState {

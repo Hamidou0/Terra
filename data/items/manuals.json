@@ -538,5 +538,52 @@
                       "currency":  "spirit_stones",
                       "sourceQuality":  "Good"
                   }
+,
+                  {
+                      "id":  "skill_basic_parry",
+                      "name":  "Basic Parry Manual",
+                      "category":  "combat_skill",
+                      "description":  "A village militia primer on turning aside an incoming blow.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  35,
+                      "grantedSkillId":  "basic_parry",
+                      "skillRole":  "defense",
+                      "stats":  {
+                                    "physicalDamage":  0,
+                                    "soulDamage":  0,
+                                    "physicalDefense":  0,
+                                    "soulDefense":  0,
+                                    "physicalParry":  6,
+                                    "qiCost":  0,
+                                    "staminaCost":  0,
+                                    "speed":  1
+                                },
+                      "currency":  "gold",
+                      "sourceQuality":  "Common"
+                  },
+                  {
+                      "id":  "skill_basic_evade",
+                      "name":  "Basic Evade Manual",
+                      "category":  "combat_skill",
+                      "description":  "A simple footwork manual for slipping out of an attack's path.",
+                      "stackLimit":  1,
+                      "weight":  0.2,
+                      "value":  35,
+                      "grantedSkillId":  "basic_evade",
+                      "skillRole":  "defense",
+                      "stats":  {
+                                    "physicalDamage":  0,
+                                    "soulDamage":  0,
+                                    "physicalDefense":  0,
+                                    "soulDefense":  0,
+                                    "physicalEvade":  6.5,
+                                    "qiCost":  0,
+                                    "staminaCost":  1,
+                                    "speed":  1.05
+                                },
+                      "currency":  "gold",
+                      "sourceQuality":  "Common"
+                  }
               ]
 }

@@ -27,20 +27,20 @@ SocietyEngine::EconomyReport SocietyEngine::advanceEconomy(
             const int paid = static_cast<int>(std::min<long long>(
                 dailyWage, treasury));
             treasury -= paid;
-            npc.character.goldCoins += paid;
+            core::credit(npc.character, {paid, core::Currency::Gold});
             report.wages += paid;
         }
         // Room, board, and taxes flow back to the town.
         const int cost = std::min(balance.society.npcDailyLivingCost,
             npc.character.goldCoins);
-        npc.character.goldCoins -= cost;
+        if (cost > 0) core::pay(npc.character, {cost, core::Currency::Gold});
         treasury += cost;
         report.taxes += cost;
         // Wages buy household food; the larder keeps NPCs off the shop shelves.
         while (balance.society.npcRationPrice > 0 &&
                npc.larder < balance.society.npcLarderCap &&
                npc.character.goldCoins >= balance.society.npcRationPrice) {
-            npc.character.goldCoins -= balance.society.npcRationPrice;
+            core::pay(npc.character, {balance.society.npcRationPrice, core::Currency::Gold});
             treasury += balance.society.npcRationPrice;
             ++npc.larder;
         }

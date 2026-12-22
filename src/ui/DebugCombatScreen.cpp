@@ -4,6 +4,7 @@
 #include "components/CombatWidgets.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
+#include "systems/AnatomyOutput.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 
@@ -11,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <optional>
 #include <sstream>
 
 namespace terra::ui {
@@ -65,7 +67,8 @@ void DebugCombatScreen::buildActions(const app::GameSession& session) {
         if (technique.role == "offense") {
             attackActions_.push_back({"Attack: " + technique.name, ActionKind::OffensiveTechnique,
                 core::CombatAction::Attack, &technique});
-        } else if (technique.role == "defense" || technique.role == "movement") {
+        } else if ((technique.role == "defense" || technique.role == "movement") &&
+                   technique.defenseKind != "parry" && technique.defenseKind != "evade") {
             defenseActions_.push_back({(technique.role == "movement" ? "Move: " : "Defend: ") +
                 technique.name, ActionKind::DefensiveTechnique,
                 core::CombatAction::Defend, &technique});
@@ -118,9 +121,9 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
     fighterB_.sharedCurrentQi = &qiB_;
     divineSenseB_ = 100.0;
     fighterB_.sharedDivineSense = &divineSenseB_;
-    if (!session.combat().validAnatomyTarget(fighterA_, fighterA_.targetAnatomy))
+    if (!session.combat().isAimableAnatomyTarget(fighterA_, fighterA_.targetAnatomy))
         fighterA_.targetAnatomy = session.combat().deterministicAnatomyTarget(fighterA_);
-    if (!session.combat().validAnatomyTarget(fighterB_, fighterB_.targetAnatomy))
+    if (!session.combat().isAimableAnatomyTarget(fighterB_, fighterB_.targetAnatomy))
         fighterB_.targetAnatomy = session.combat().deterministicAnatomyTarget(fighterB_);
     rebuildTargetLists();
 
@@ -140,6 +143,7 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
     encounterOver_ = false;
     scrollLog_ = true;
     logLines_.clear();
+    pendingVerbose_.clear();
     log("=== Combat sandbox initialized ===", false, true);
     log("Phase 1: each fighter selects Attack, Defend, or Flee, with separate attack and defense "
         "technique picks. If both attack, the slower fighter gets a Phase 2 reaction prompt.");
@@ -172,8 +176,21 @@ void DebugCombatScreen::rebuildTargetLists() {
 }
 
 void DebugCombatScreen::log(const std::string& line, bool failure, bool header) {
-    logLines_.push_back({line, failure, header});
+    logLines_.push_back({line, failure, header, false, false});
     scrollLog_ = true;
+}
+
+void DebugCombatScreen::logVerboseBlock(const std::string& detail) {
+    std::istringstream stream(detail);
+    std::string line;
+    bool first = true;
+    while (std::getline(stream, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        logLines_.push_back({line, false, false, first, !first});
+        first = false;
+    }
+    if (!first) scrollLog_ = true;
 }
 
 void DebugCombatScreen::scrollToBottom() {
@@ -331,8 +348,14 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
         minimum = 0.0; maximum = 1.0e9;
         drag("Body Defense", fighter.bodyDefense, 0.5, minimum, maximum, "%.1f");
         drag("Soul Defense", fighter.soulDefense, 0.5, minimum, maximum, "%.1f");
+        const double strengthBefore = fighter.strength;
+        const double dexterityBefore = fighter.dexterity;
         drag("Strength", fighter.strength, 0.5, minimum, maximum, "%.1f");
         drag("Dexterity", fighter.dexterity, 0.5, minimum, maximum, "%.1f");
+        if (fighter.strength != strengthBefore)
+            systems::setCombatantMeanOutput(fighter, true, fighter.strength);
+        if (fighter.dexterity != dexterityBefore)
+            systems::setCombatantMeanOutput(fighter, false, fighter.dexterity);
         drag("Speed", fighter.speed, 0.5, minimum, maximum, "%.1f");
         drag("Momentum", fighter.momentum, 0.1, minimum, 1.0e9, "%.2f");
         drag("Qi Recovery / round", fighter.qiRecoveryPerRound, 0.1, minimum, 1.0e9, "%.3f");
@@ -341,7 +364,7 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
         ImGui::Checkbox("Alive", &fighter.alive);
         if (ImGui::InputText("Target anatomy", targetBuffer, 32))
             fighter.targetAnatomy = targetBuffer[0] == '\0' ? std::string{"torso"} : targetBuffer;
-        if (session.combat().validAnatomyTarget(fighter, fighter.targetAnatomy)) {
+        if (session.combat().isAimableAnatomyTarget(fighter, fighter.targetAnatomy)) {
             ImGui::TextDisabled("Target hit chance %.1f%% | speed x%.2f",
                 session.combat().targetedHitChance(fighter, fighter, fighter.targetAnatomy) * 100.0,
                 session.combat().targetingSpeedMultiplier(fighter, fighter.targetAnatomy));
@@ -452,6 +475,55 @@ void DebugCombatScreen::drawPhase2Panel(app::GameSession& session) {
                             "meets the threshold. Failure falls back to Endure.");
     } else if (reaction.kind == ActionKind::Flee) {
         ImGui::TextDisabled("Attempt to escape. The attacker chooses whether to pursue. Failure ends the exchange.");
+    } else if ((reaction.reaction == core::CombatAction::Parry ||
+                reaction.reaction == core::CombatAction::Evade) && pendingSlower_ == 0) {
+        const auto& fasterAction = pendingFaster_ == 0 ? roundActionA_ : roundActionB_;
+        double basePhysical = 0.0;
+        double baseSoul = 0.0;
+        if (fasterAction.kind == ActionKind::OffensiveTechnique && fasterAction.technique) {
+            const auto attackSkill = skillFrom(session, *fasterAction.technique);
+            basePhysical = attackSkill.physicalDamage;
+            baseSoul = attackSkill.soulDamage;
+        } else if (fasterAction.kind == ActionKind::OffensiveTechnique) {
+            basePhysical = session.balance().combat.unarmedDamage;
+        }
+        const std::string kind = reaction.reaction == core::CombatAction::Parry
+            ? "parry" : "evade";
+        std::optional<core::CombatSkill> chosenReaction;
+        double bestRating = -1.0;
+        if (session.hasCharacter()) {
+            for (const auto& skillId : session.character().learnedCombatSkills) {
+                const auto* resolved = session.data().technique(skillId);
+                if (!resolved || resolved->defenseKind != kind) continue;
+                auto candidate = skillFrom(session, *resolved);
+                if (!candidate.anatomyUsable) continue;
+                const double rating = reaction.reaction == core::CombatAction::Parry
+                    ? std::max(candidate.physicalParry, candidate.soulParry)
+                    : std::max(candidate.physicalEvade, candidate.soulEvade);
+                if (rating > bestRating) {
+                    bestRating = rating;
+                    chosenReaction = candidate;
+                }
+            }
+        }
+        const auto preview = session.combat().previewReaction(slower, faster,
+            reaction.reaction, basePhysical, baseSoul,
+            chosenReaction ? &*chosenReaction : nullptr);
+        const std::string label = chosenReaction ? chosenReaction->name
+            : (reaction.reaction == core::CombatAction::Parry ? "Untrained parry"
+                                                                : "Untrained evade");
+        ImGui::TextDisabled("Reaction: %s", label.c_str());
+        if (preview.physicalActive)
+            ImGui::TextDisabled("Physical: rating %.2f vs pressure %.2f = %.1f%%",
+                preview.physicalRating, preview.physicalPressure,
+                preview.physicalChance * 100.0);
+        if (preview.soulActive)
+            ImGui::TextDisabled("Soul: rating %.2f vs pressure %.2f = %.1f%%",
+                preview.soulRating, preview.soulPressure,
+                preview.soulChance * 100.0);
+        if (!chosenReaction)
+            ImGui::TextDisabled("No learned %s technique: weak untrained physical fallback only.",
+                kind.c_str());
     } else {
         ImGui::TextDisabled("Reactions resolve only the incoming hit and never counterattack.");
     }
@@ -488,7 +560,7 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
         return {"No attack.", 0, 0, false, false, false};
 
     const core::CombatSkill attackSkill = skillFrom(session, *attack.technique);
-    if (!session.combat().validAnatomyTarget(defender, attacker.targetAnatomy))
+    if (!session.combat().isAimableAnatomyTarget(defender, attacker.targetAnatomy))
         return {"Invalid target: " + attacker.targetAnatomy +
             " is not a physical anatomy node of " + defender.name + ".", 0, 0, false, false, false};
     if (!attackSkill.anatomyUsable)
@@ -503,7 +575,7 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
             result.message.find("cannot be used") != std::string::npos)
             log(result.message, true);
         if (session.state().verboseCombatLog && !result.detail.empty())
-            log(result.detail);
+            pendingVerbose_.push_back(result.detail);
         attacker.activeTargetingBonuses.clear();
         return result;
     };
@@ -560,8 +632,35 @@ core::CombatResult DebugCombatScreen::executeAttack(app::GameSession& session, c
         core::CombatAction action = reaction->reaction;
         if (action == core::CombatAction::Defend) action = core::CombatAction::Endure;
         if (action == core::CombatAction::AttackThrough) action = core::CombatAction::Endure;
-        return finish(session.combat().reactToAttack(defender, attacker, action, attackSkill.physicalDamage,
-            attackSkill.soulDamage));
+        std::optional<core::CombatSkill> reactionSkill;
+        if (session.hasCharacter() &&
+            (action == core::CombatAction::Parry || action == core::CombatAction::Evade)) {
+            const std::string kind = action == core::CombatAction::Parry ? "parry" : "evade";
+            double best = -1.0;
+            for (const auto& skillId : session.character().learnedCombatSkills) {
+                const auto resolved = session.data().technique(skillId);
+                if (!resolved || resolved->defenseKind != kind) continue;
+                const auto candidate = session.combatSkill(session.character(), *resolved);
+                if (!candidate.anatomyUsable) continue;
+                const double rating = action == core::CombatAction::Parry
+                    ? std::max(candidate.physicalParry, candidate.soulParry)
+                    : std::max(candidate.physicalEvade, candidate.soulEvade);
+                if (rating > best) {
+                    best = rating;
+                    reactionSkill = candidate;
+                }
+            }
+        }
+        auto result = session.combat().reactToAttack(defender, attacker, action,
+            attackSkill.physicalDamage, attackSkill.soulDamage,
+            reactionSkill ? &*reactionSkill : nullptr);
+        if (reactionSkill && result.defenseApplied && &defender == &fighterA_ &&
+            session.hasCharacter()) {
+            const auto award = session.progression().awardCombatTechnique(
+                session.character(), reactionSkill->id);
+            if (!award.gains.empty()) log(award.message, award.anyCapped);
+        }
+        return finish(result);
     }
 
     return finish(session.combat().resolveAttack(attacker, defender, core::CombatAction::Attack,
@@ -625,6 +724,10 @@ void DebugCombatScreen::beginFleePrompt(app::GameSession& session, int runnerInd
             actionResultB_ = "escaped; too fast to catch";
             actionResultA_ = "could not catch up";
         }
+        if (session.state().verboseCombatLog) {
+            pendingVerbose_.push_back("Flee: " + runner.name + " -> escaped\nOutcome: " +
+                pursuer.name + " cannot catch " + runner.name + " (runner is too fast).");
+        }
         encounterOver_ = true;
         finishExchange(session);
         return;
@@ -657,12 +760,18 @@ void DebugCombatScreen::resolveFleePrompt(app::GameSession& session, bool pursue
             actionResultB_ = "escaped";
             actionResultA_ = "declined pursuit";
         }
+        if (session.state().verboseCombatLog) {
+            pendingVerbose_.push_back("Flee: " + runner.name + " -> escaped\nOutcome: " +
+                pursuer.name + " declined to pursue.");
+        }
         encounterOver_ = true;
         finishExchange(session);
         return;
     }
 
     const core::CombatResult result = session.combat().resolveFleeCatch(runner, pursuer);
+    if (session.state().verboseCombatLog && !result.detail.empty())
+        pendingVerbose_.push_back(result.detail);
     recordRaw(pursuer, result);
     if (result.playerEscaped) {
         if (runnerIndex == 0) {
@@ -691,7 +800,10 @@ void DebugCombatScreen::resolvePhase1(app::GameSession& session, bool forceBothA
     if (encounterOver_ || phase_ != Phase::Phase1 || attackActions_.empty() || defenseActions_.empty())
         return;
 
-    if (round_ > 2 && (round_ % 2) == 1) logLines_.clear();
+    if (round_ > 2 && (round_ % 2) == 1) {
+        logLines_.clear();
+        pendingVerbose_.clear();
+    }
 
     roundActionA_ = (forceBothAI || aiA_) ? aiAction(session, fighterA_) : actionFor(0);
     roundActionB_ = (forceBothAI || aiB_) ? aiAction(session, fighterB_) : actionFor(1);
@@ -776,11 +888,9 @@ void DebugCombatScreen::resolvePhase2(app::GameSession& session) {
     }
 
     if (reaction.reaction == core::CombatAction::AttackThrough) {
-        ActionOption endure;
-        endure.label = "Endure";
-        endure.kind = ActionKind::Reaction;
-        endure.reaction = core::CombatAction::Endure;
-        const auto incoming = executeAttack(session, faster, slower, fasterAction, &endure, 1.0);
+        // Accepting the hit resolves a normal unanswered strike (no Endure
+        // reaction), then attempts the slower attack with stagger scaling.
+        const auto incoming = executeAttack(session, faster, slower, fasterAction, nullptr, 1.0);
         setResult(pendingFaster_, attackOutcome(incoming));
         if (!slower.alive) {
             setResult(pendingSlower_, "defeated before counterattack");
@@ -816,7 +926,37 @@ void DebugCombatScreen::resolvePhase2(app::GameSession& session) {
     finishExchange(session);
 }
 
-void DebugCombatScreen::logExchange() {
+void DebugCombatScreen::logExchangeState(app::GameSession& session) {
+    if (!session.state().verboseCombatLog) return;
+    const auto armorSummary = [](const core::Combatant& fighter) {
+        std::string text;
+        for (const auto& layer : fighter.armorLayers) {
+            if (layer.durability <= 0) continue;
+            if (!text.empty()) text += ", ";
+            text += layer.slot + " " + std::to_string(layer.durability) + "/" +
+                std::to_string(layer.maximumDurability);
+        }
+        return text.empty() ? std::string("none") : text;
+    };
+    const auto appendFighter = [&](const core::Combatant& fighter, double maximumQi,
+                                   std::ostringstream& state) {
+        const double qi = fighter.sharedCurrentQi ? *fighter.sharedCurrentQi : 0.0;
+        state << fighter.name << ": HP " << fixed(fighter.physicalHp) << "/" <<
+            fixed(fighter.maximumPhysicalHp) << " physical, " << fixed(fighter.soulHp) << "/" <<
+            fixed(fighter.maximumSoulHp) << " soul | Stamina " <<
+            fixed(fighter.physicalStamina) << "/" << fixed(fighter.maximumPhysicalStamina) <<
+            " | Qi " << fixed(qi) << "/" << fixed(maximumQi) << " | Momentum " <<
+            fixed(fighter.momentum) << " | Poise " << fighter.consecutiveDefenses <<
+            " | Armor " << armorSummary(fighter) << "\n";
+    };
+    std::ostringstream state;
+    state << "State After Exchange (before recovery)\n";
+    appendFighter(fighterA_, maxQiA_, state);
+    appendFighter(fighterB_, maxQiB_, state);
+    logVerboseBlock(state.str());
+}
+
+void DebugCombatScreen::logExchange(app::GameSession& session) {
     const double takenA = std::max(0.0, exchangeHpA_ - fighterA_.physicalHp);
     const double takenSoulA = std::max(0.0, exchangeSoulA_ - fighterA_.soulHp);
     const double takenB = std::max(0.0, exchangeHpB_ - fighterB_.physicalHp);
@@ -835,10 +975,13 @@ void DebugCombatScreen::logExchange() {
         " soul; took " + fixed(takenA) + " physical / " + fixed(takenSoulA) + " soul." + rawA);
     log(fighterB_.name + " — dealt " + fixed(takenA) + " physical / " + fixed(takenSoulA) +
         " soul; took " + fixed(takenB) + " physical / " + fixed(takenSoulB) + " soul." + rawB);
+    for (const auto& detail : pendingVerbose_) logVerboseBlock(detail);
+    pendingVerbose_.clear();
+    logExchangeState(session);
 }
 
 void DebugCombatScreen::finishExchange(app::GameSession& session) {
-    logExchange();
+    logExchange(session);
     encounterOver_ = encounterOver_ || !fighterA_.alive || !fighterB_.alive;
     if (encounterOver_ && (!fighterA_.alive || !fighterB_.alive)) {
         if (!fighterA_.alive && !fighterB_.alive) log("Both fighters are defeated.", true, true);
@@ -878,7 +1021,10 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::SameLine();
     if (ImGui::Button("Reset fighters")) resetFighters(session);
     ImGui::SameLine();
-    if (ImGui::Button("Clear log")) logLines_.clear();
+    if (ImGui::Button("Clear log")) {
+        logLines_.clear();
+        pendingVerbose_.clear();
+    }
     ImGui::SameLine();
     if (ImGui::Button("Restore both fighters")) {
         fighterA_.physicalHp = fighterA_.maximumPhysicalHp;
@@ -1002,7 +1148,7 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         forecast.fasterIndex = pendingFaster_;
         forecast.round = round_;
         forecast.phase = phaseLabel;
-        if (session.combat().validAnatomyTarget(fighterB_, fighterA_.targetAnatomy)) {
+        if (session.combat().isAimableAnatomyTarget(fighterB_, fighterA_.targetAnatomy)) {
             forecast.hasTarget = true;
             const auto node = fighterB_.anatomyNames.find(fighterA_.targetAnatomy);
             forecast.targetName = node == fighterB_.anatomyNames.end()
@@ -1018,12 +1164,11 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     ImGui::SameLine();
     ImGui::TextDisabled("(action result | fighter 1 damage | fighter 2 damage; cleared every two rounds)");
     for (const auto& line : logLines_) {
-        if (line.header)
-            ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
-        else if (line.failure)
-            ImGui::TextColored(tokens::Cinnabar, "%s", line.text.c_str());
-        else
-            ImGui::TextWrapped("%s", line.text.c_str());
+        const CombatLogStyle style = line.verboseTitle ? CombatLogStyle::VerboseTitle
+            : line.verboseBody ? CombatLogStyle::VerboseBody
+            : line.header ? CombatLogStyle::Header
+            : line.failure ? CombatLogStyle::Failure : CombatLogStyle::Normal;
+        combatLogLine(line.text, style);
     }
     if (scrollLog_) {
         ImGui::SetScrollHereY(1.0f);

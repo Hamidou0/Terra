@@ -22,6 +22,154 @@ void appendTargetFallback(std::string& message, const DamageApplication& damage,
     if (damage.spillAmount > 0.0 && !damage.spillNode.empty())
         message += " Spillover wounds the " + damage.spillNode + ".";
 }
+
+std::string number(double value, int precision = 2) {
+    std::ostringstream out;
+    out.setf(std::ios::fixed);
+    out.precision(precision);
+    out << value;
+    return out.str();
+}
+
+std::string percentText(double fraction, int precision = 1) {
+    return number(fraction * 100.0, precision) + "%";
+}
+
+std::string anatomyDisplayName(const core::Combatant& target, const std::string& nodeId) {
+    const auto found = target.anatomyNames.find(nodeId);
+    return found == target.anatomyNames.end() ? nodeId : found->second;
+}
+
+double poiseBonus(const config::BalanceConfig& balance, const core::Combatant& target) {
+    return std::min(target.consecutiveDefenses,
+        std::max(0, balance.combat.consecutiveDefenseMaxTurns)) *
+        balance.combat.consecutiveDefenseBonusPerTurn;
+}
+
+std::string detailWithoutTitle(const std::string& detail) {
+    const auto newline = detail.find('\n');
+    return newline == std::string::npos ? std::string{} : detail.substr(newline + 1);
+}
+
+std::string costText(const core::CombatSkill& skill) {
+    std::ostringstream out;
+    bool any = false;
+    const auto append = [&](const char* label, double value, int precision) {
+        if (value <= 0.0) return;
+        if (any) out << ", ";
+        out << label << " " << number(value, precision);
+        any = true;
+    };
+    append("Qi", skill.qiCost, 2);
+    append("stamina", skill.staminaCost, 1);
+    append("divine sense", skill.divineSenseCost, 2);
+    return any ? out.str() : "none";
+}
+
+void appendAttackerOutputLine(std::ostringstream& out, const core::Combatant& attacker,
+                              double momentumBefore) {
+    out << "Attacker: strength output " << number(meanCombatantOutput(attacker, true))
+        << ", dexterity output " << number(meanCombatantOutput(attacker, false))
+        << ", speed " << number(attacker.speed) << " + momentum "
+        << number(momentumBefore) << "\n";
+}
+
+void appendScalingLine(std::ostringstream& out, double actionScale, double momentumMultiplier,
+                       double momentumBefore, int flipStreak) {
+    out << "Scaling: action x" << number(actionScale) << " * momentum x"
+        << number(momentumMultiplier) << " (" << number(momentumBefore)
+        << " momentum, flip streak " << flipStreak << ") = x"
+        << number(actionScale * momentumMultiplier) << "\n";
+}
+
+void appendElementLine(std::ostringstream& out, const core::Combatant& defender,
+                       const std::string& elementId, double multiplier) {
+    out << "Element: ";
+    if (elementId.empty()) {
+        out << "none -> x" << number(multiplier) << "\n";
+        return;
+    }
+    out << elementId;
+    const auto found = defender.elementalResistance.find(elementId);
+    if (found != defender.elementalResistance.end())
+        out << " (resistance " << percentText(found->second) << ")";
+    out << " -> x" << number(multiplier) << "\n";
+}
+
+void appendDefenseLine(std::ostringstream& out,
+                       double bodyPhysical, double armorPhysical, double poise,
+                       double techniquePhysical, double totalPhysical,
+                       double soulBase, double armorSoul, double specialSoul,
+                       double techniqueSoul, double totalSoul) {
+    out << "Defense: body " << number(bodyPhysical) << " + armor " << number(armorPhysical);
+    if (poise > 0.0) out << " + poise " << number(poise);
+    if (techniquePhysical > 0.0) out << " + technique " << number(techniquePhysical);
+    out << " = " << number(totalPhysical) << " physical";
+    out << "; soul " << number(soulBase) << " + armor " << number(armorSoul);
+    if (specialSoul > 0.0) out << " + special " << number(specialSoul);
+    if (poise > 0.0) out << " + poise " << number(poise);
+    if (techniqueSoul > 0.0) out << " + technique " << number(techniqueSoul);
+    out << " = " << number(totalSoul) << " soul\n";
+}
+
+void appendTargetLine(std::ostringstream& out, const core::Combatant& defender,
+                      const std::string& requested, const std::string& actual,
+                      bool redirected, double multiplier, bool critical) {
+    out << "Target: ";
+    if (requested.empty() || requested == actual) {
+        out << anatomyDisplayName(defender, actual);
+    } else {
+        out << anatomyDisplayName(defender, requested) << " -> "
+            << anatomyDisplayName(defender, actual);
+    }
+    out << " (damage x" << number(multiplier) << ")";
+    if (critical) out << " [critical]";
+    if (redirected) out << " [redirected]";
+    out << "\n";
+}
+
+void appendArmorLines(std::ostringstream& out, const core::Combatant& defender,
+                      const DamageApplication& damage) {
+    out << "Armor: physical " << percentText(defender.armorPhysicalReductionPercent)
+        << " (cap " << number(defender.armorPhysicalAbsorptionCap) << "), soul "
+        << percentText(defender.armorSoulReductionPercent) << " (cap "
+        << number(defender.armorSoulAbsorptionCap) << ")\n";
+    out << "Absorbed: " << number(damage.physicalAbsorbed) << " physical / "
+        << number(damage.soulAbsorbed) << " soul\n";
+    out << "Durability: -" << damage.armorDurabilityLost;
+    if (!damage.armorSlots.empty()) out << " (" << damage.armorSlots << ")";
+    out << "\n";
+}
+
+void appendAppliedLine(std::ostringstream& out, const core::Combatant& defender,
+                       const DamageApplication& damage) {
+    out << "Applied: " << number(damage.physicalApplied) << " physical / "
+        << number(damage.soulApplied) << " soul";
+    const auto health = defender.anatomyHealth.find(damage.node);
+    const auto maximum = defender.anatomyMaximumHealth.find(damage.node);
+    if (!damage.node.empty() && health != defender.anatomyHealth.end() &&
+        maximum != defender.anatomyMaximumHealth.end()) {
+        out << " | " << anatomyDisplayName(defender, damage.node) << " "
+            << number(health->second, 1) << "/" << number(maximum->second, 1);
+    }
+    out << "\n";
+    if (damage.spillAmount > 0.0 && !damage.spillNode.empty())
+        out << "Spillover: " << anatomyDisplayName(defender, damage.spillNode)
+            << " -" << number(damage.spillAmount) << "\n";
+}
+
+void appendMomentumPoiseLine(std::ostringstream& out,
+                             const core::Combatant& attacker, double attackerMomentumBefore,
+                             int attackerPoiseBefore,
+                             const core::Combatant& defender, double defenderMomentumBefore,
+                             int defenderPoiseBefore) {
+    out << "Momentum: " << attacker.name << " " << number(attackerMomentumBefore)
+        << " -> " << number(attacker.momentum) << " | " << defender.name << " "
+        << number(defenderMomentumBefore) << " -> " << number(defender.momentum) << "\n";
+    out << "Poise: " << attacker.name << " " << attackerPoiseBefore << " -> "
+        << attacker.consecutiveDefenses << " | " << defender.name << " "
+        << defenderPoiseBefore << " -> " << defender.consecutiveDefenses << "\n";
+}
 }
 
 DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, double physical,
@@ -41,7 +189,7 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
     }
 
     std::string node = anatomyNode;
-    if (!validAnatomyTarget(target, node)) {
+    if (!isAimableAnatomyTarget(target, node)) {
         node = deterministicAnatomyTarget(target);
         result.fallback = true;
     }
@@ -146,47 +294,72 @@ DamageApplication CombatEngine::applyDamage(terra::core::Combatant& target, doub
     target.soulHp = std::clamp(target.soulHp - appliedSoul, 0.0, target.maximumSoulHp);
     result.physicalApplied = std::max(0.0, appliedPhysical);
     result.soulApplied = std::max(0.0, appliedSoul);
-    const double torsoFracBefore = node == "torso" ? nodeCondition(target, "torso") : 1.0;
-    if (!node.empty())
+    if (!node.empty() && target.anatomyHealth.contains(node))
         target.anatomyHealth[node] = std::max(0.0, target.anatomyHealth[node] - result.physicalApplied);
 
-    // Torso hits spill into the organs behind it: possible at high torso health,
-    // certain below the configured threshold, and worse as the torso fails.
-    if (node == "torso" && result.physicalApplied > 0.0) {
-        const double torsoFrac = torsoFracBefore;
-        const double threshold = std::clamp(balance_.combat.torsoSpilloverThreshold, 0.0, 1.0);
-        const bool guaranteed = torsoFrac < threshold;
-        const double chance = guaranteed ? 1.0
-            : std::clamp((1.0 - torsoFrac) * balance_.combat.torsoSpilloverChanceScale, 0.0, 1.0);
-        if (check(rngRef(), chance)) {
-            const bool preferHeart = check(rngRef(), 0.5);
-            const std::string first = preferHeart ? "heart" : "lungs";
-            const std::string second = preferHeart ? "lungs" : "heart";
-            const auto organViable = [&target](const std::string& id) {
-                const auto found = target.anatomyHealth.find(id);
-                return found != target.anatomyHealth.end() && found->second > 0.0;
-            };
-            std::string organ = organViable(first) ? first
-                                : (organViable(second) ? second : std::string{});
-            if (target.anatomyHealth.contains(organ)) {
-                const double fraction = guaranteed && threshold > 0.0
-                    ? balance_.combat.torsoSpilloverMinFraction +
-                        (balance_.combat.torsoSpilloverMaxFraction -
-                            balance_.combat.torsoSpilloverMinFraction) *
-                        std::clamp((threshold - torsoFrac) / threshold, 0.0, 1.0)
-                    : balance_.combat.torsoSpilloverMinFraction;
+    // Generic region spillover: region hits can wound protected children.
+    // Torso -> heart/lungs, Head -> eyes/ears. Chance/fraction use the region's
+    // post-hit condition; fractions are configured per region.
+    if (!node.empty() && result.physicalApplied > 0.0 && isRegionNode(target, node)) {
+        const bool headRegion = node == "head";
+        std::vector<std::string> candidates;
+        for (const auto& [childId, parent] : target.anatomyProtectedBy) {
+            if (parent == node) candidates.push_back(childId);
+        }
+        if (candidates.empty()) {
+            // Legacy/synthetic combatants without parent metadata.
+            if (node == "torso") candidates = {"heart", "lungs"};
+            else if (node == "head") candidates = {"eyes", "ears"};
+            std::sort(candidates.begin(), candidates.end());
+        }
+        std::vector<std::string> viable;
+        for (const auto& childId : candidates) {
+            const auto health = target.anatomyHealth.find(childId);
+            if (health != target.anatomyHealth.end() && health->second > 0.0 &&
+                !isNodeDisabled(target, childId))
+                viable.push_back(childId);
+        }
+        if (!viable.empty()) {
+            const double parentFrac = nodeCondition(target, node);
+            const double threshold = std::clamp(headRegion
+                ? balance_.combat.headSpilloverThreshold : balance_.combat.torsoSpilloverThreshold,
+                0.0, 1.0);
+            const double chanceScale = std::max(0.0, headRegion
+                ? balance_.combat.headSpilloverChanceScale : balance_.combat.torsoSpilloverChanceScale);
+            const double minFraction = std::max(0.0, headRegion
+                ? balance_.combat.headSpilloverMinFraction : balance_.combat.torsoSpilloverMinFraction);
+            const double maxFraction = std::max(minFraction, headRegion
+                ? balance_.combat.headSpilloverMaxFraction : balance_.combat.torsoSpilloverMaxFraction);
+            const bool guaranteed = parentFrac < threshold;
+            const double chance = guaranteed ? 1.0
+                : std::clamp((1.0 - parentFrac) * chanceScale, 0.0, 1.0);
+            if (check(rngRef(), chance)) {
+                std::uniform_int_distribution<std::size_t> pick(0, viable.size() - 1);
+                const std::string& targetChild = viable[pick(rngRef())];
+                double fraction = minFraction;
+                if (guaranteed && threshold > 0.0) {
+                    fraction = minFraction + (maxFraction - minFraction) *
+                        std::clamp((threshold - parentFrac) / threshold, 0.0, 1.0);
+                }
                 result.spillAmount = result.physicalApplied * std::max(0.0, fraction);
-                result.spillNode = organ;
-                target.anatomyHealth[organ] =
-                    std::max(0.0, target.anatomyHealth[organ] - result.spillAmount);
+                result.spillNode = targetChild;
+                target.anatomyHealth[targetChild] =
+                    std::max(0.0, target.anatomyHealth[targetChild] - result.spillAmount);
             }
         }
     }
 
-    for (const auto& [id, health] : target.anatomyHealth) {
-        if (health <= 0.0 &&
-            !(target.anatomySoulNodes.contains(id) && target.anatomySoulNodes.at(id)))
+    for (auto& [id, health] : target.anatomyHealth) {
+        if (health > 0.0) continue;
+        if (target.anatomySoulNodes.contains(id) && target.anatomySoulNodes.at(id)) continue;
+        if (isRegionNode(target, id)) continue;
+        const bool dismemberable = target.anatomyDismemberable.contains(id) &&
+            target.anatomyDismemberable.at(id);
+        if (dismemberable) {
             target.anatomyDismembered[id] = true;
+        } else {
+            target.anatomyDestroyed[id] = true;
+        }
     }
     const double fraction = combatantPhysicalFraction(target);
     target.physicalHp =
@@ -237,14 +410,20 @@ double CombatEngine::targetedHitChance(const terra::core::Combatant& attacker,
     const auto found = defender.anatomyTargetHitChance.find(nodeId);
     const double base = found == defender.anatomyTargetHitChance.end()
         ? 1.0 : std::clamp(found->second, 0.0, 1.0);
-    const bool protectedOrgan = defender.anatomyProtectedByTorso.contains(nodeId) &&
-        defender.anatomyProtectedByTorso.at(nodeId);
+    std::string protectionParent;
+    if (const auto parent = defender.anatomyProtectedBy.find(nodeId);
+        parent != defender.anatomyProtectedBy.end())
+        protectionParent = parent->second;
+    if (protectionParent.empty() && defender.anatomyProtectedByTorso.contains(nodeId) &&
+        defender.anatomyProtectedByTorso.at(nodeId))
+        protectionParent = "torso";
+    const bool protectedOrgan = !protectionParent.empty();
     if (base >= 1.0 && !protectedOrgan) return 1.0;
     double chance = base;
     if (protectedOrgan) {
-        const double torso = nodeCondition(defender, "torso");
+        const double parentCondition = nodeCondition(defender, protectionParent);
         chance = balance_.combat.internalBaseHitChance +
-            (1.0 - torso) * balance_.combat.internalExposureChanceScale;
+            (1.0 - parentCondition) * balance_.combat.internalExposureChanceScale;
     }
     const double ratio = meanCombatantOutput(attacker, false) /
         std::max(0.01, meanCombatantOutput(defender, false));
@@ -267,8 +446,8 @@ std::string CombatEngine::resolveTargetedNode(terra::core::Combatant& attacker,
                                               bool& redirected) const {
     redirected = false;
     if (!defender.anatomyHealth.contains(requested)) return requested;
-    if (defender.anatomyHealth.at(requested) <= 0.0) {
-        // Destroyed/dismembered target: redirect to a healthy physical part.
+    if (defender.anatomyHealth.at(requested) <= 0.0 && !isRegionNode(defender, requested)) {
+        // Destroyed/dismembered target: redirect to an accessible healthy part.
         const std::string fallback = deterministicAnatomyTarget(defender);
         if (fallback.empty()) return requested;
         redirected = true;
@@ -326,6 +505,25 @@ double CombatEngine::elementalDamageMultiplier(const terra::core::Combatant& tar
         balance_.combat.elementMinimumDamageMultiplier, 1.0);
 }
 
+bool CombatEngine::isNodeDisabled(const terra::core::Combatant& target,
+                                  const std::string& nodeId) const {
+    if (target.anatomyDismembered.contains(nodeId) && target.anatomyDismembered.at(nodeId))
+        return true;
+    if (target.anatomyDestroyed.contains(nodeId) && target.anatomyDestroyed.at(nodeId))
+        return true;
+    return false;
+}
+
+bool CombatEngine::isRegionNode(const terra::core::Combatant& target,
+                                const std::string& nodeId) const {
+    if (target.anatomyRegion.contains(nodeId) && target.anatomyRegion.at(nodeId)) return true;
+    for (const auto& [childId, parent] : target.anatomyProtectedBy) {
+        (void)childId;
+        if (parent == nodeId) return true;
+    }
+    return nodeId == "torso" || nodeId == "head";
+}
+
 bool CombatEngine::validAnatomyTarget(const terra::core::Combatant& target,
                                       const std::string& nodeId) const {
     // Legacy/synthetic combatants without anatomy are initialized to the
@@ -334,21 +532,44 @@ bool CombatEngine::validAnatomyTarget(const terra::core::Combatant& target,
         nodeId == "arm" || nodeId == "leg";
     if (!target.anatomyHealth.contains(nodeId)) return false;
     if (target.anatomySoulNodes.contains(nodeId) && target.anatomySoulNodes.at(nodeId)) return false;
-    // Dismembered (0 HP) parts are never valid targets.
+    if (isNodeDisabled(target, nodeId)) return false;
+    // Directly hittable targets must have health remaining. Regions remain
+    // aimable at zero through isAimableAnatomyTarget instead.
     if (target.anatomyHealth.at(nodeId) <= 0.0) return false;
     return true;
 }
 
+bool CombatEngine::isAimableAnatomyTarget(const terra::core::Combatant& target,
+                                          const std::string& nodeId) const {
+    if (target.anatomyHealth.empty())
+        return nodeId == "torso" || nodeId == "head" || nodeId == "arm" || nodeId == "leg";
+    if (!target.anatomyHealth.contains(nodeId)) return false;
+    if (target.anatomySoulNodes.contains(nodeId) && target.anatomySoulNodes.at(nodeId)) return false;
+    if (isRegionNode(target, nodeId)) return true;
+    return validAnatomyTarget(target, nodeId);
+}
+
 std::string CombatEngine::deterministicAnatomyTarget(const terra::core::Combatant& target) const {
     if (validAnatomyTarget(target, "torso")) return "torso";
-    if (validAnatomyTarget(target, "heart")) return "heart";
-    std::vector<std::string> physical;
+    if (validAnatomyTarget(target, "head")) return "head";
+    // Generic fallback must not silently choose a protected child (heart,
+    // lungs, eyes, ears) while an accessible target exists.
+    const auto isProtected = [&target](const std::string& id) {
+        const auto found = target.anatomyProtectedBy.find(id);
+        return found != target.anatomyProtectedBy.end() && !found->second.empty();
+    };
+    std::vector<std::string> accessible;
+    std::vector<std::string> anyViable;
     for (const auto& [id, health] : target.anatomyHealth) {
         (void)health;
-        if (validAnatomyTarget(target, id)) physical.push_back(id);
+        if (!validAnatomyTarget(target, id)) continue;
+        anyViable.push_back(id);
+        if (!isProtected(id)) accessible.push_back(id);
     }
-    std::sort(physical.begin(), physical.end());
-    return physical.empty() ? std::string{} : physical.front();
+    std::sort(accessible.begin(), accessible.end());
+    if (!accessible.empty()) return accessible.front();
+    std::sort(anyViable.begin(), anyViable.end());
+    return anyViable.empty() ? std::string{} : anyViable.front();
 }
 
 double CombatEngine::incomingPhysical(const terra::core::Combatant& attacker, double base) const {
@@ -420,6 +641,22 @@ void CombatEngine::onAttackLanded(terra::core::Combatant& attacker, terra::core:
     defender.consecutiveDefenses = 0;
 }
 
+void CombatEngine::onAttackFailed(terra::core::Combatant& attacker,
+                                  terra::core::Combatant& defender) {
+    const double gain = balance_.combat.momentumAttackerGain;
+    attacker.momentum += gain;
+    if (gain != 0.0) {
+        if (attacker.lastMomentumDelta != 0.0 &&
+            (gain > 0.0) != (attacker.lastMomentumDelta > 0.0))
+            attacker.momentumFlipStreak = std::min(
+                std::max(0, balance_.combat.momentumFlipMaxStreak),
+                attacker.momentumFlipStreak + 1);
+        attacker.lastMomentumDelta = gain;
+    }
+    // The defender held the line and builds poise, but no momentum.
+    defender.consecutiveDefenses += 1;
+}
+
 void CombatEngine::onDefenseSucceeded(terra::core::Combatant& defender, double gain) {
     defender.momentum += gain;
     if (gain != 0.0) {
@@ -448,43 +685,60 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
         --attacker.staggeredTurns;
         return {attacker.name + " is staggered and cannot attack.", 0, 0, false, false};
     }
+    const double attackerMomentumBefore = attacker.momentum;
+    const int attackerFlipBefore = attacker.momentumFlipStreak;
+    const int attackerPoiseBefore = attacker.consecutiveDefenses;
+    const double defenderMomentumBefore = defender.momentum;
+    const int defenderPoiseBefore = defender.consecutiveDefenses;
     const double momentumBonus = std::clamp(attacker.momentum, 0.0, balance_.combat.momentumCap) *
             balance_.combat.momentumPerPoint +
         std::min(attacker.momentumFlipStreak,
             std::max(0, balance_.combat.momentumFlipMaxStreak)) *
             balance_.combat.momentumFlipBonusPerStreak;
+    const double actionScale = std::clamp(damageScale, 0.0, 1.0);
+    const double momentumMultiplier = 1.0 + momentumBonus;
+    const double defensePhysical = totalBodyDefense(defender);
+    const double defenseSoul = totalSoulDefense(defender);
+    const double defenderPoise = poiseBonus(balance_, defender);
+    const double armorPhysicalFlat = defender.armorFlatPhysicalDefense;
+    const double armorSoulFlat = defender.armorFlatSoulDefense;
+    const double specialSoul = defender.specialSoulDefenseBonus;
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
     const double elementMultiplier = elementalDamageMultiplier(defender, elementId);
-    const double physical = std::max(0.0, basePhysicalDamage -
-        totalBodyDefense(defender)) * std::clamp(damageScale, 0.0, 1.0) *
-        (1.0 + momentumBonus) * elementMultiplier;
-    const double soul = std::max(0.0, baseSoulDamage - totalSoulDefense(defender)) *
-        std::clamp(damageScale, 0.0, 1.0) * (1.0 + momentumBonus) * elementMultiplier;
+    const double physical = std::max(0.0, basePhysicalDamage - defensePhysical) *
+        actionScale * momentumMultiplier * elementMultiplier;
+    const double soul = std::max(0.0, baseSoulDamage - defenseSoul) *
+        actionScale * momentumMultiplier * elementMultiplier;
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
-    else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
+    else onAttackFailed(attacker, defender);
     std::string message = defender.alive ? "Attack resolved." : defender.name + " is defeated.";
     if (redirected)
         message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
+    const bool critical = defender.anatomyCritical.contains(actualTarget) &&
+        defender.anatomyCritical.at(actualTarget);
     std::ostringstream detail;
-    detail << "VERBOSE attack: skill base " << basePhysicalDamage << " phys / "
-        << baseSoulDamage << " soul | strOut " << meanCombatantOutput(attacker, true)
-        << " | -Def " << totalBodyDefense(defender) << " phys / "
-        << totalSoulDefense(defender) << " soul | momentum x" << (1.0 + momentumBonus)
-        << " | element x" << elementMultiplier
-        << " | target " << actualTarget << " dmg x" << damage.targetMultiplier
-        << " | pre-armor " << damage.physicalBeforeArmor << " phys / "
-        << damage.soulBeforeArmor << " soul"
-        << " | armor " << defender.armorPhysicalReductionPercent * 100.0 << "% cap "
-        << defender.armorPhysicalAbsorptionCap << " absorbed " << damage.physicalAbsorbed
-        << " phys / " << damage.soulAbsorbed << " soul"
-        << " | applied " << damage.physicalApplied << " phys / " << damage.soulApplied
-        << " soul | durability -" << damage.armorDurabilityLost
-        << (damage.armorSlots.empty() ? "" : " (" + damage.armorSlots + ")");
+    detail << "Attack: " << attacker.name << " -> " << defender.name << "\n";
+    detail << "Skill: base " << number(basePhysicalDamage) << " physical / "
+        << number(baseSoulDamage) << " soul\n";
+    appendAttackerOutputLine(detail, attacker, attackerMomentumBefore);
+    appendScalingLine(detail, actionScale, momentumMultiplier, attackerMomentumBefore,
+        attackerFlipBefore);
+    appendElementLine(detail, defender, elementId, elementMultiplier);
+    appendDefenseLine(detail, defender.bodyDefense, armorPhysicalFlat, defenderPoise, 0.0,
+        defensePhysical, defender.soulDefense, armorSoulFlat, specialSoul, 0.0, defenseSoul);
+    appendTargetLine(detail, defender, attacker.targetAnatomy, actualTarget, redirected,
+        damage.targetMultiplier, critical);
+    detail << "Pre-armor: " << number(damage.physicalBeforeArmor) << " physical / "
+        << number(damage.soulBeforeArmor) << " soul\n";
+    appendArmorLines(detail, defender, damage);
+    appendAppliedLine(detail, defender, damage);
+    appendMomentumPoiseLine(detail, attacker, attackerMomentumBefore, attackerPoiseBefore,
+        defender, defenderMomentumBefore, defenderPoiseBefore);
     core::CombatResult result;
     result.message = message;
     result.physicalDamage = damage.physicalApplied;
@@ -496,9 +750,10 @@ terra::core::CombatResult CombatEngine::resolveAttack(terra::core::Combatant& at
     result.defenseApplied = false;
     result.detail = detail.str();
     result.anatomyNode = actualTarget;
+    result.spillNode = damage.spillNode;
+    result.spillAmount = damage.spillAmount;
     result.targetMultiplier = damage.targetMultiplier;
-    result.critical = defender.anatomyCritical.contains(actualTarget) &&
-        defender.anatomyCritical.at(actualTarget);
+    result.critical = critical;
     result.missed = !result.succeeded && defender.alive;
     result.blocked = !result.succeeded && defender.alive;
     result.redirected = redirected;
@@ -528,20 +783,75 @@ double CombatEngine::fleeCatchChance(const terra::core::Combatant& runner,
 
 terra::core::CombatResult CombatEngine::resolveFleeCatch(terra::core::Combatant& runner,
                                                           terra::core::Combatant& pursuer) {
-    if (!canCatchFleeing(runner, pursuer))
-        return {runner.name + " is too fast to catch and escapes.", 0, 0, true, true};
-    if (!check(rngRef(), fleeCatchChance(runner, pursuer)))
-        return {runner.name + " slips away and escapes.", 0, 0, true, true};
+    const double runnerSpeed = (runner.speed + runner.momentum) * legsCondition(runner);
+    const double pursuerSpeed = (pursuer.speed + pursuer.momentum) * legsCondition(pursuer);
+    const double catchChance = fleeCatchChance(runner, pursuer);
+    const auto speedLine = [&]() {
+        std::ostringstream out;
+        out << "Speeds: " << runner.name << " " << number(runnerSpeed) << " (speed "
+            << number(runner.speed) << " + momentum " << number(runner.momentum)
+            << ", legs " << percentText(legsCondition(runner)) << ") | " << pursuer.name
+            << " " << number(pursuerSpeed) << " (speed " << number(pursuer.speed)
+            << " + momentum " << number(pursuer.momentum) << ", legs "
+            << percentText(legsCondition(pursuer)) << ")\n";
+        return out.str();
+    };
+    if (!canCatchFleeing(runner, pursuer)) {
+        core::CombatResult result;
+        result.message = runner.name + " is too fast to catch and escapes.";
+        result.combatEnded = true;
+        result.playerEscaped = true;
+        std::ostringstream detail;
+        detail << "Flee Catch: " << pursuer.name << " -> " << runner.name << "\n";
+        detail << speedLine();
+        detail << "Catch: chance " << percentText(catchChance)
+            << " -> not possible (runner is too fast)\n";
+        result.detail = detail.str();
+        return result;
+    }
+    if (!check(rngRef(), catchChance)) {
+        core::CombatResult result;
+        result.message = runner.name + " slips away and escapes.";
+        result.combatEnded = true;
+        result.playerEscaped = true;
+        std::ostringstream detail;
+        detail << "Flee Catch: " << pursuer.name << " -> " << runner.name << "\n";
+        detail << speedLine();
+        detail << "Catch: chance " << percentText(catchChance) << " -> FAILED\n";
+        result.detail = detail.str();
+        return result;
+    }
 
-    const double hit = std::max(0.0,
-        meanCombatantOutput(pursuer, true) *
-            balance_.combat.fleeCaughtCriticalMultiplier -
-        totalBodyDefense(runner));
+    const double pursuerStrength = meanCombatantOutput(pursuer, true);
+    const double criticalMultiplier = balance_.combat.fleeCaughtCriticalMultiplier;
+    const double defensePhysical = totalBodyDefense(runner);
+    const double defenseSoul = totalSoulDefense(runner);
+    const double runnerPoise = poiseBonus(balance_, runner);
+    const double armorPhysicalFlat = runner.armorFlatPhysicalDefense;
+    const double armorSoulFlat = runner.armorFlatSoulDefense;
+    const double specialSoul = runner.specialSoulDefenseBonus;
+    const double hit = std::max(0.0, pursuerStrength * criticalMultiplier - defensePhysical);
     const auto damage = applyDamage(runner, hit, 0.0, "torso");
     std::string message = runner.alive
         ? "Caught: guaranteed critical hit; the fight resumes with a new round."
         : runner.name + " is defeated while fleeing.";
     appendTargetFallback(message, damage, "torso");
+    const bool critical = true;
+    std::ostringstream detail;
+    detail << "Flee Catch: " << pursuer.name << " -> " << runner.name << "\n";
+    detail << speedLine();
+    detail << "Catch: chance " << percentText(catchChance) << " -> SUCCEEDED\n";
+    detail << "Critical hit: strength output " << number(pursuerStrength) << " * critical x"
+        << number(criticalMultiplier) << " - defense " << number(defensePhysical)
+        << " = " << number(hit) << " physical before target\n";
+    appendDefenseLine(detail, runner.bodyDefense, armorPhysicalFlat, runnerPoise, 0.0,
+        defensePhysical, runner.soulDefense, armorSoulFlat, specialSoul, 0.0, defenseSoul);
+    appendTargetLine(detail, runner, "torso", damage.node, false, damage.targetMultiplier,
+        critical);
+    detail << "Pre-armor: " << number(damage.physicalBeforeArmor) << " physical / "
+        << number(damage.soulBeforeArmor) << " soul\n";
+    appendArmorLines(detail, runner, damage);
+    appendAppliedLine(detail, runner, damage);
     core::CombatResult result;
     result.message = message;
     result.physicalDamage = damage.physicalApplied;
@@ -551,13 +861,16 @@ terra::core::CombatResult CombatEngine::resolveFleeCatch(terra::core::Combatant&
     result.succeeded = true;
     result.attackConnected = damage.physicalApplied > 0.0 || damage.soulApplied > 0.0;
     result.defenseApplied = false;
-    result.anatomyNode = "torso";
+    result.detail = detail.str();
+    result.anatomyNode = damage.node;
     result.targetMultiplier = damage.targetMultiplier;
-    result.critical = true;
+    result.critical = critical;
     result.physicalBeforeArmor = damage.physicalBeforeArmor;
     result.soulBeforeArmor = damage.soulBeforeArmor;
     result.physicalAbsorbed = damage.physicalAbsorbed;
     result.soulAbsorbed = damage.soulAbsorbed;
+    result.spillNode = damage.spillNode;
+    result.spillAmount = damage.spillAmount;
     return result;
 }
 
@@ -579,6 +892,30 @@ terra::core::CombatResult CombatEngine::useOffensiveSkill(terra::core::Combatant
     attacker.activeTargetingBonuses = skill.targetingBonuses;
     auto result = resolveAttack(attacker, defender, reaction, skill.physicalDamage,
         skill.soulDamage, damageScale, skill.elementId);
+    attacker.activeTargetingBonuses.clear();
+    return result;
+}
+
+terra::core::CombatResult CombatEngine::useOffensiveSkillWithReaction(
+        terra::core::Combatant& attacker, terra::core::Combatant& defender,
+        const terra::core::CombatSkill& skill, terra::core::CombatAction reaction,
+        const terra::core::CombatSkill* reactionSkill, double damageScale) {
+    if (skill.defensive || !canAfford(attacker, skill))
+        return {"Skill unavailable: wrong type or insufficient resources.", 0, 0, false, false};
+    if (!skill.anatomyUsable)
+        return {skill.anatomyBlockReason.empty() ? "Required anatomy is too injured."
+                                                : skill.anatomyBlockReason, 0, 0, false, false};
+    if (!defender.anatomyHealth.empty() &&
+        (!defender.anatomyHealth.contains(attacker.targetAnatomy) ||
+         (defender.anatomySoulNodes.contains(attacker.targetAnatomy) &&
+          defender.anatomySoulNodes.at(attacker.targetAnatomy))))
+        return {"Invalid target: " + attacker.targetAnatomy + " is not a physical anatomy node of " +
+            defender.name + ".", 0, 0, false, false};
+    spendSkillCost(attacker, skill);
+    attacker.activeTargetingBonuses = skill.targetingBonuses;
+    const double scale = std::clamp(damageScale, 0.0, 1.0);
+    auto result = reactToAttack(defender, attacker, reaction,
+        skill.physicalDamage * scale, skill.soulDamage * scale, reactionSkill);
     attacker.activeTargetingBonuses.clear();
     return result;
 }
@@ -610,7 +947,9 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
     if (!defense.anatomyUsable)
         return {defense.anatomyBlockReason.empty() ? "Required anatomy is too injured."
                                                    : defense.anatomyBlockReason, 0, 0, false, false};
-    if (attack.defensive || !defense.defensive || !attacker.sharedCurrentQi || !defender.sharedCurrentQi ||
+    if (attack.defensive || !defense.defensive ||
+        defense.defenseKind == "parry" || defense.defenseKind == "evade" ||
+        !attacker.sharedCurrentQi || !defender.sharedCurrentQi ||
         *attacker.sharedCurrentQi < attack.qiCost || *defender.sharedCurrentQi < defense.qiCost ||
         attacker.physicalStamina < attack.staminaCost || defender.physicalStamina < defense.staminaCost ||
         (attack.divineSenseCost > 0.0 && (!attacker.sharedDivineSense ||
@@ -625,6 +964,11 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
         return {"Invalid target: " + attacker.targetAnatomy + " is not a physical anatomy node of " +
             defender.name + ".", 0, 0, false, false};
 
+    const double attackerMomentumBefore = attacker.momentum;
+    const int attackerFlipBefore = attacker.momentumFlipStreak;
+    const int attackerPoiseBefore = attacker.consecutiveDefenses;
+    const double defenderMomentumBefore = defender.momentum;
+    const int defenderPoiseBefore = defender.consecutiveDefenses;
     *attacker.sharedCurrentQi -= attack.qiCost;
     attacker.physicalStamina -= attack.staminaCost;
     *defender.sharedCurrentQi -= defense.qiCost;
@@ -635,47 +979,68 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
     if (defense.divineSenseCost > 0.0 && defender.sharedDivineSense)
         *defender.sharedDivineSense =
             std::max(0.0, *defender.sharedDivineSense - defense.divineSenseCost);
+    const double actionScale = std::clamp(damageScale, 0.0, 1.0);
+    const double momentumBonus =
+        std::clamp(attacker.momentum, 0.0, balance_.combat.momentumCap) *
+            balance_.combat.momentumPerPoint +
+        std::min(attacker.momentumFlipStreak,
+            std::max(0, balance_.combat.momentumFlipMaxStreak)) *
+            balance_.combat.momentumFlipBonusPerStreak;
+    const double momentumMultiplier = 1.0 + momentumBonus;
     const double scale = std::clamp(damageScale, 0.0, 1.0) *
         (1.0 + std::clamp(attacker.momentum, 0.0, balance_.combat.momentumCap) *
             balance_.combat.momentumPerPoint +
             std::min(attacker.momentumFlipStreak,
                 std::max(0, balance_.combat.momentumFlipMaxStreak)) *
                 balance_.combat.momentumFlipBonusPerStreak);
+    const double defensePhysical = totalBodyDefense(defender);
+    const double defenseSoul = totalSoulDefense(defender);
+    const double defenderPoise = poiseBonus(balance_, defender);
+    const double armorPhysicalFlat = defender.armorFlatPhysicalDefense;
+    const double armorSoulFlat = defender.armorFlatSoulDefense;
+    const double specialSoul = defender.specialSoulDefenseBonus;
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
     const double elementMultiplier = elementalDamageMultiplier(defender, attack.elementId);
     const double physical = std::max(0.0,
-        attack.physicalDamage - totalBodyDefense(defender) -
-        defense.physicalDefense) * scale * elementMultiplier;
-    const double soul = std::max(0.0,
-        attack.soulDamage - totalSoulDefense(defender) - defense.soulDefense) * scale *
+        attack.physicalDamage - defensePhysical - defense.physicalDefense) * scale *
         elementMultiplier;
+    const double soul = std::max(0.0,
+        attack.soulDamage - defenseSoul - defense.soulDefense) * scale * elementMultiplier;
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
-    else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
+    else onAttackFailed(attacker, defender);
     std::string message = defender.alive ? defense.name + " absorbs the attack."
                                          : defender.name + " is defeated.";
     if (redirected)
         message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
+    const bool critical = defender.anatomyCritical.contains(actualTarget) &&
+        defender.anatomyCritical.at(actualTarget);
     std::ostringstream detail;
-    detail << "VERBOSE attack-vs-defense: " << attack.name << " base "
-        << attack.physicalDamage << " phys / " << attack.soulDamage << " soul | +Str "
-        << meanCombatantOutput(attacker, true) << " | action scale x" << scale
-        << " | defense " << defense.name << " " << defense.physicalDefense << " phys / "
-        << defense.soulDefense << " soul | -Def " << totalBodyDefense(defender) << " / "
-        << totalSoulDefense(defender) << " | element x" << elementMultiplier
-        << " | target " << actualTarget << " dmg x" << damage.targetMultiplier
-        << " | pre-armor " << damage.physicalBeforeArmor << " / "
-        << damage.soulBeforeArmor
-        << " | armor " << defender.armorPhysicalReductionPercent * 100.0 << "% cap "
-        << defender.armorPhysicalAbsorptionCap << " absorbed " << damage.physicalAbsorbed
-        << " / " << damage.soulAbsorbed
-        << " | applied " << damage.physicalApplied << " / " << damage.soulApplied
-        << " | durability -" << damage.armorDurabilityLost
-        << (damage.armorSlots.empty() ? "" : " (" + damage.armorSlots + ")");
+    detail << "Attack vs Defense: " << attacker.name << " -> " << defender.name
+        << " [" << defense.name << "]\n";
+    detail << "Costs: " << attack.name << " - " << costText(attack) << " | "
+        << defense.name << " - " << costText(defense) << "\n";
+    detail << "Attack: base " << number(attack.physicalDamage) << " physical / "
+        << number(attack.soulDamage) << " soul\n";
+    appendAttackerOutputLine(detail, attacker, attackerMomentumBefore);
+    appendScalingLine(detail, actionScale, momentumMultiplier, attackerMomentumBefore,
+        attackerFlipBefore);
+    appendElementLine(detail, defender, attack.elementId, elementMultiplier);
+    appendDefenseLine(detail, defender.bodyDefense, armorPhysicalFlat, defenderPoise,
+        defense.physicalDefense, defensePhysical, defender.soulDefense, armorSoulFlat,
+        specialSoul, defense.soulDefense, defenseSoul);
+    appendTargetLine(detail, defender, attacker.targetAnatomy, actualTarget, redirected,
+        damage.targetMultiplier, critical);
+    detail << "Pre-armor: " << number(damage.physicalBeforeArmor) << " physical / "
+        << number(damage.soulBeforeArmor) << " soul\n";
+    appendArmorLines(detail, defender, damage);
+    appendAppliedLine(detail, defender, damage);
+    appendMomentumPoiseLine(detail, attacker, attackerMomentumBefore, attackerPoiseBefore,
+        defender, defenderMomentumBefore, defenderPoiseBefore);
     core::CombatResult result;
     result.message = message;
     result.physicalDamage = damage.physicalApplied;
@@ -687,9 +1052,10 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
     result.defenseApplied = true;
     result.detail = detail.str();
     result.anatomyNode = actualTarget;
+    result.spillNode = damage.spillNode;
+    result.spillAmount = damage.spillAmount;
     result.targetMultiplier = damage.targetMultiplier;
-    result.critical = defender.anatomyCritical.contains(actualTarget) &&
-        defender.anatomyCritical.at(actualTarget);
+    result.critical = critical;
     result.missed = !result.succeeded && defender.alive;
     result.blocked = !result.succeeded && defender.alive;
     result.redirected = redirected;
@@ -703,54 +1069,118 @@ terra::core::CombatResult CombatEngine::resolveAttackAgainstDefense(terra::core:
 terra::core::CombatResult CombatEngine::useDefensiveSkill(terra::core::Combatant& defender,
         terra::core::Combatant& attacker, const terra::core::CombatSkill& skill,
         double incomingPhysicalDamage, double incomingSoulDamage) {
-    if (!skill.defensive || !defender.sharedCurrentQi || *defender.sharedCurrentQi < skill.qiCost ||
+    if (!skill.defensive || skill.defenseKind == "parry" || skill.defenseKind == "evade" ||
+        !defender.sharedCurrentQi || *defender.sharedCurrentQi < skill.qiCost ||
         defender.physicalStamina < skill.staminaCost)
         return {"Defense unavailable: wrong type or insufficient resources.", 0, 0, false, false};
+    const double attackerMomentumBefore = attacker.momentum;
+    const int attackerPoiseBefore = attacker.consecutiveDefenses;
+    const double defenderMomentumBefore = defender.momentum;
+    const int defenderPoiseBefore = defender.consecutiveDefenses;
     *defender.sharedCurrentQi -= skill.qiCost;
     defender.physicalStamina -= skill.staminaCost;
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
+    const double incomingPhysicalDamageValue = incomingPhysical(attacker, incomingPhysicalDamage);
+    const double incomingSoulDamageValue = std::max(0.0, incomingSoulDamage);
+    const double defensePhysical = totalBodyDefense(defender);
+    const double defenseSoul = totalSoulDefense(defender);
+    const double defenderPoise = poiseBonus(balance_, defender);
+    const double armorPhysicalFlat = defender.armorFlatPhysicalDefense;
+    const double armorSoulFlat = defender.armorFlatSoulDefense;
+    const double specialSoul = defender.specialSoulDefenseBonus;
     const double physical = std::max(0.0,
-        incomingPhysical(attacker, incomingPhysicalDamage) - totalBodyDefense(defender) -
-        skill.physicalDefense);
-    const double soul = std::max(0.0, incomingSoulDamage - totalSoulDefense(defender) -
-        skill.soulDefense);
+        incomingPhysicalDamageValue - defensePhysical - skill.physicalDefense);
+    const double soul = std::max(0.0,
+        incomingSoulDamageValue - defenseSoul - skill.soulDefense);
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
     if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0) onAttackLanded(attacker, defender);
-    else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
+    else onAttackFailed(attacker, defender);
     std::string message = defender.alive ? skill.name + " mitigates the incoming attack."
                                          : defender.name + " is defeated.";
     if (redirected)
         message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
-    return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false,
-            damage.physicalApplied <= 0.0 && damage.soulApplied <= 0.0, false, true};
+    const bool critical = defender.anatomyCritical.contains(actualTarget) &&
+        defender.anatomyCritical.at(actualTarget);
+    std::ostringstream detail;
+    detail << "Defensive Skill: " << defender.name << " vs " << attacker.name
+        << " [" << skill.name << "]\n";
+    detail << "Cost: " << costText(skill) << "\n";
+    detail << "Incoming: " << number(incomingPhysicalDamageValue) << " physical / "
+        << number(incomingSoulDamageValue) << " soul\n";
+    appendDefenseLine(detail, defender.bodyDefense, armorPhysicalFlat, defenderPoise,
+        skill.physicalDefense, defensePhysical, defender.soulDefense, armorSoulFlat,
+        specialSoul, skill.soulDefense, defenseSoul);
+    appendTargetLine(detail, defender, attacker.targetAnatomy, actualTarget, redirected,
+        damage.targetMultiplier, critical);
+    detail << "Pre-armor: " << number(damage.physicalBeforeArmor) << " physical / "
+        << number(damage.soulBeforeArmor) << " soul\n";
+    appendArmorLines(detail, defender, damage);
+    appendAppliedLine(detail, defender, damage);
+    appendMomentumPoiseLine(detail, attacker, attackerMomentumBefore, attackerPoiseBefore,
+        defender, defenderMomentumBefore, defenderPoiseBefore);
+    core::CombatResult result;
+    result.message = message;
+    result.physicalDamage = damage.physicalApplied;
+    result.soulDamage = damage.soulApplied;
+    result.combatEnded = !defender.alive;
+    result.succeeded = damage.physicalApplied <= 0.0 && damage.soulApplied <= 0.0;
+    result.attackConnected = false;
+    result.defenseApplied = true;
+    result.detail = detail.str();
+    result.anatomyNode = damage.node;
+    result.spillNode = damage.spillNode;
+    result.spillAmount = damage.spillAmount;
+    result.targetMultiplier = damage.targetMultiplier;
+    result.critical = critical;
+    result.redirected = redirected;
+    result.physicalBeforeArmor = damage.physicalBeforeArmor;
+    result.soulBeforeArmor = damage.soulBeforeArmor;
+    result.physicalAbsorbed = damage.physicalAbsorbed;
+    result.soulAbsorbed = damage.soulAbsorbed;
+    return result;
 }
 
 terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& defender,
         terra::core::Combatant& attacker, const terra::core::CombatSkill& skill,
         double incomingPhysicalDamage, double incomingSoulDamage) {
-    if (!skill.defensive) return {"Quick Defense requires a learned defensive skill.", 0, 0, false, false};
+    if (!skill.defensive || skill.defenseKind == "parry" || skill.defenseKind == "evade")
+        return {"Quick Defense requires a learned guard/defensive skill.", 0, 0, false, false};
     if (!skill.anatomyUsable)
         return {skill.anatomyBlockReason.empty() ? "Required anatomy is too injured."
                                                  : skill.anatomyBlockReason, 0, 0, false, false};
     if (!defender.sharedCurrentQi || *defender.sharedCurrentQi < skill.qiCost ||
         defender.physicalStamina < skill.staminaCost)
         return {"Quick Defense failed: insufficient Qi or stamina.", 0, 0, false, false};
+    const double attackerMomentumBefore = attacker.momentum;
+    const int attackerPoiseBefore = attacker.consecutiveDefenses;
+    const double defenderMomentumBefore = defender.momentum;
+    const int defenderPoiseBefore = defender.consecutiveDefenses;
+    const double incomingPhysicalDamageValue = incomingPhysical(attacker, incomingPhysicalDamage);
+    const double incomingSoulDamageValue = std::max(0.0, incomingSoulDamage);
+    const double defensePhysical = totalBodyDefense(defender);
+    const double defenseSoul = totalSoulDefense(defender);
+    const double defenderPoise = poiseBonus(balance_, defender);
+    const double armorPhysicalFlat = defender.armorFlatPhysicalDefense;
+    const double armorSoulFlat = defender.armorFlatSoulDefense;
+    const double specialSoul = defender.specialSoulDefenseBonus;
+    const double effectiveness = balance_.combat.quickDefenseEffectiveness;
     *defender.sharedCurrentQi -= skill.qiCost;
     defender.physicalStamina -= skill.staminaCost;
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
-    const double dexRatio = meanCombatantOutput(defender, false) /
-        std::max(0.01, meanCombatantOutput(attacker, false));
+    const double defenderDexterity = meanCombatantOutput(defender, false);
+    const double attackerDexterity = meanCombatantOutput(attacker, false);
+    const double dexRatio = defenderDexterity / std::max(0.01, attackerDexterity);
     if (dexRatio < skill.quickDefenseAttributeRequirement) {
-        auto failed = performBasicDefense(defender, incomingPhysical(attacker, incomingPhysicalDamage),
-            incomingSoulDamage, actualTarget);
+        auto failed = performBasicDefense(defender, incomingPhysicalDamageValue,
+            incomingSoulDamageValue, actualTarget);
         if (failed.physicalDamage > 0.0 || failed.soulDamage > 0.0) onAttackLanded(attacker, defender);
-        else onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
+        else onAttackFailed(attacker, defender);
         failed.succeeded = false;
         failed.attackConnected = true;
         failed.defenseApplied = false;
@@ -758,16 +1188,32 @@ terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& 
         if (redirected)
             failed.message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
                 " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
+        std::ostringstream detail;
+        detail << "Quick Defense: " << defender.name << " vs " << attacker.name
+            << " [" << skill.name << "]\n";
+        detail << "Cost: " << costText(skill) << "\n";
+        detail << "Dexterity check: " << number(defenderDexterity) << " / "
+            << number(attackerDexterity) << " = x" << number(dexRatio) << " vs required x"
+            << number(skill.quickDefenseAttributeRequirement)
+            << " -> FAILED (fell back to basic defense)\n";
+        detail << detailWithoutTitle(failed.detail);
+        appendMomentumPoiseLine(detail, attacker, attackerMomentumBefore, attackerPoiseBefore,
+            defender, defenderMomentumBefore, defenderPoiseBefore);
+        failed.detail = detail.str();
+        failed.redirected = redirected;
         return failed;
     }
+    const double effectivePhysicalDefense = skill.physicalDefense * effectiveness;
+    const double effectiveSoulDefense = skill.soulDefense * effectiveness;
     const double physical = std::max(0.0,
-        incomingPhysical(attacker, incomingPhysicalDamage) - totalBodyDefense(defender) -
-        skill.physicalDefense * balance_.combat.quickDefenseEffectiveness);
+        incomingPhysicalDamageValue - defensePhysical - effectivePhysicalDefense);
     const double soul = std::max(0.0,
-        incomingSoulDamage - totalSoulDefense(defender) -
-        skill.soulDefense * balance_.combat.quickDefenseEffectiveness);
+        incomingSoulDamageValue - defenseSoul - effectiveSoulDefense);
     const auto damage = applyDamage(defender, physical, soul, actualTarget);
-    onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
+    if (damage.physicalApplied > 0.0 || damage.soulApplied > 0.0)
+        onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
+    else
+        onAttackFailed(attacker, defender);
     std::string message = defender.alive
         ? "Quick Defense succeeded using " + skill.name + " at half strength."
         : defender.name + " is defeated.";
@@ -775,8 +1221,51 @@ terra::core::CombatResult CombatEngine::useQuickDefense(terra::core::Combatant& 
         message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
             " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
     appendTargetFallback(message, damage, actualTarget);
-    return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false, true,
-            true, true};
+    const bool critical = defender.anatomyCritical.contains(actualTarget) &&
+        defender.anatomyCritical.at(actualTarget);
+    std::ostringstream detail;
+    detail << "Quick Defense: " << defender.name << " vs " << attacker.name
+        << " [" << skill.name << "]\n";
+    detail << "Cost: " << costText(skill) << "\n";
+    detail << "Dexterity check: " << number(defenderDexterity) << " / "
+        << number(attackerDexterity) << " = x" << number(dexRatio) << " vs required x"
+        << number(skill.quickDefenseAttributeRequirement) << " -> PASSED\n";
+    detail << "Effectiveness: x" << number(effectiveness) << " -> technique defense "
+        << number(effectivePhysicalDefense) << " physical / " << number(effectiveSoulDefense)
+        << " soul\n";
+    detail << "Incoming: " << number(incomingPhysicalDamageValue) << " physical / "
+        << number(incomingSoulDamageValue) << " soul\n";
+    appendDefenseLine(detail, defender.bodyDefense, armorPhysicalFlat, defenderPoise,
+        effectivePhysicalDefense, defensePhysical, defender.soulDefense, armorSoulFlat,
+        specialSoul, effectiveSoulDefense, defenseSoul);
+    appendTargetLine(detail, defender, attacker.targetAnatomy, actualTarget, redirected,
+        damage.targetMultiplier, critical);
+    detail << "Pre-armor: " << number(damage.physicalBeforeArmor) << " physical / "
+        << number(damage.soulBeforeArmor) << " soul\n";
+    appendArmorLines(detail, defender, damage);
+    appendAppliedLine(detail, defender, damage);
+    appendMomentumPoiseLine(detail, attacker, attackerMomentumBefore, attackerPoiseBefore,
+        defender, defenderMomentumBefore, defenderPoiseBefore);
+    core::CombatResult result;
+    result.message = message;
+    result.physicalDamage = damage.physicalApplied;
+    result.soulDamage = damage.soulApplied;
+    result.combatEnded = !defender.alive;
+    result.succeeded = true;
+    result.attackConnected = true;
+    result.defenseApplied = true;
+    result.detail = detail.str();
+    result.anatomyNode = damage.node;
+    result.spillNode = damage.spillNode;
+    result.spillAmount = damage.spillAmount;
+    result.targetMultiplier = damage.targetMultiplier;
+    result.critical = critical;
+    result.redirected = redirected;
+    result.physicalBeforeArmor = damage.physicalBeforeArmor;
+    result.soulBeforeArmor = damage.soulBeforeArmor;
+    result.physicalAbsorbed = damage.physicalAbsorbed;
+    result.soulAbsorbed = damage.soulAbsorbed;
+    return result;
 }
 
 double CombatEngine::restoreQiAfterRound(terra::core::Combatant& fighter, double maximumQi) {
@@ -799,99 +1288,319 @@ double CombatEngine::restoreStaminaAfterRound(terra::core::Combatant& fighter, b
 terra::core::CombatResult CombatEngine::performBasicDefense(terra::core::Combatant& defender,
         double incomingPhysicalDamage, double incomingSoulDamage,
         const std::string& anatomyNode) {
-    const double physical = std::max(0.0, incomingPhysicalDamage - totalBodyDefense(defender));
-    const double soul = std::max(0.0, incomingSoulDamage - totalSoulDefense(defender));
+    const double incomingPhysicalValue = std::max(0.0, incomingPhysicalDamage);
+    const double incomingSoulValue = std::max(0.0, incomingSoulDamage);
+    const double defensePhysical = totalBodyDefense(defender);
+    const double defenseSoul = totalSoulDefense(defender);
+    const double defenderPoise = poiseBonus(balance_, defender);
+    const double armorPhysicalFlat = defender.armorFlatPhysicalDefense;
+    const double armorSoulFlat = defender.armorFlatSoulDefense;
+    const double specialSoul = defender.specialSoulDefenseBonus;
+    const double physical = std::max(0.0, incomingPhysicalValue - defensePhysical);
+    const double soul = std::max(0.0, incomingSoulValue - defenseSoul);
     const auto damage = applyDamage(defender, physical, soul, anatomyNode);
     std::string message = defender.alive
         ? "Basic defense takes the full attack against natural defenses."
         : defender.name + " is defeated.";
     appendTargetFallback(message, damage, anatomyNode);
-    return {message, damage.physicalApplied, damage.soulApplied, !defender.alive, false, false,
-            true, false};
+    const bool critical = defender.anatomyCritical.contains(damage.node) &&
+        defender.anatomyCritical.at(damage.node);
+    std::ostringstream detail;
+    detail << "Basic Defense: " << defender.name << "\n";
+    detail << "Incoming: " << number(incomingPhysicalValue) << " physical / "
+        << number(incomingSoulValue) << " soul\n";
+    appendDefenseLine(detail, defender.bodyDefense, armorPhysicalFlat, defenderPoise, 0.0,
+        defensePhysical, defender.soulDefense, armorSoulFlat, specialSoul, 0.0, defenseSoul);
+    appendTargetLine(detail, defender, anatomyNode, damage.node, false,
+        damage.targetMultiplier, critical);
+    detail << "Pre-armor: " << number(damage.physicalBeforeArmor) << " physical / "
+        << number(damage.soulBeforeArmor) << " soul\n";
+    appendArmorLines(detail, defender, damage);
+    appendAppliedLine(detail, defender, damage);
+    core::CombatResult result;
+    result.message = message;
+    result.physicalDamage = damage.physicalApplied;
+    result.soulDamage = damage.soulApplied;
+    result.combatEnded = !defender.alive;
+    result.succeeded = damage.physicalApplied <= 0.0 && damage.soulApplied <= 0.0;
+    result.attackConnected = true;
+    result.defenseApplied = false;
+    result.detail = detail.str();
+    result.anatomyNode = damage.node;
+    result.spillNode = damage.spillNode;
+    result.spillAmount = damage.spillAmount;
+    result.targetMultiplier = damage.targetMultiplier;
+    result.critical = critical;
+    result.physicalBeforeArmor = damage.physicalBeforeArmor;
+    result.soulBeforeArmor = damage.soulBeforeArmor;
+    result.physicalAbsorbed = damage.physicalAbsorbed;
+    result.soulAbsorbed = damage.soulAbsorbed;
+    return result;
+}
+
+double CombatEngine::reactionContestChance(double rating, double pressure,
+                                            double floorChance, double capChance) const {
+    const double safeRating = std::max(1.0e-6, rating);
+    const double safePressure = std::max(1.0e-6, pressure);
+    const double exponent = std::clamp(balance_.combat.reactionLogisticK *
+        std::log(safeRating / safePressure), -60.0, 60.0);
+    const double logistic = 1.0 / (1.0 + std::exp(-exponent));
+    const double low = std::clamp(floorChance, 0.0, 1.0);
+    const double high = std::clamp(capChance, 0.0, 1.0);
+    return std::clamp(low + (high - low) * logistic, 0.0, 1.0);
+}
+
+ReactionChancePreview CombatEngine::previewReaction(
+        const terra::core::Combatant& defender, const terra::core::Combatant& attacker,
+        terra::core::CombatAction reaction, double physical, double soul,
+        const terra::core::CombatSkill* reactionSkill) const {
+    ReactionChancePreview preview;
+    const bool parry = reaction == terra::core::CombatAction::Parry;
+    const bool evade = reaction == terra::core::CombatAction::Evade;
+    if (!parry && !evade) return preview;
+    const std::string expectedKind = parry ? "parry" : "evade";
+    preview.usesTechnique = reactionSkill != nullptr &&
+        reactionSkill->defenseKind == expectedKind;
+    const double rawPhysical = std::max(0.0, incomingPhysical(attacker, physical));
+    const double rawSoul = std::max(0.0, soul);
+    preview.physicalActive = rawPhysical > 0.0;
+    preview.soulActive = rawSoul > 0.0;
+    preview.physicalRating = preview.usesTechnique
+        ? (parry ? reactionSkill->physicalParry : reactionSkill->physicalEvade) : 0.0;
+    preview.soulRating = preview.usesTechnique
+        ? (parry ? reactionSkill->soulParry : reactionSkill->soulEvade) : 0.0;
+    const double effectiveAttackSpeed = std::max(0.01,
+        std::max(0.0, attacker.speed) + std::max(0.0, attacker.momentum));
+    const double speedNorm = std::max(0.01, effectiveAttackSpeed / 5.0);
+    const double baselinePhysical = std::max(0.001, balance_.combat.baselinePhysicalDamage);
+    const double baselineSoul = std::max(0.001, balance_.combat.baselineSoulDamage);
+    const double impactNorm = std::max(0.01, rawPhysical / baselinePhysical);
+    const double parrySpeedWeight = std::clamp(
+        balance_.combat.reactionParrySpeedWeight, 0.0, 1.0);
+    preview.physicalPressure = parry
+        ? 5.0 * std::pow(speedNorm, parrySpeedWeight) *
+            std::pow(impactNorm, 1.0 - parrySpeedWeight)
+        : 5.0 * speedNorm;
+    const double soulNorm = std::max(0.01, effectiveSoulSeaOutput(attacker) / 5.0);
+    const double attackSoulNorm = std::max(0.01, rawSoul / baselineSoul);
+    const double soulWeight = std::clamp(
+        balance_.combat.reactionSoulPressureSoulWeight, 0.0, 1.0);
+    preview.soulPressure = 5.0 *
+        std::pow(soulNorm, soulWeight) * std::pow(attackSoulNorm, 1.0 - soulWeight);
+    const double trainedFloor = parry ? balance_.combat.trainedParryChanceFloor
+                                      : balance_.combat.trainedEvadeChanceFloor;
+    const double trainedCap = parry ? balance_.combat.trainedParryChanceCap
+                                    : balance_.combat.trainedEvadeChanceCap;
+    preview.physicalChance = preview.physicalRating > 0.0
+        ? reactionContestChance(preview.physicalRating, preview.physicalPressure,
+                                trainedFloor, trainedCap)
+        : std::clamp(parry
+            ? balance_.combat.untrainedParryChance * armsCondition(defender)
+            : balance_.combat.untrainedEvadeChance * legsCondition(defender),
+            0.0, 1.0);
+    preview.soulChance = preview.soulRating > 0.0
+        ? reactionContestChance(preview.soulRating, preview.soulPressure,
+                                trainedFloor, trainedCap) : 0.0;
+    return preview;
 }
 
 terra::core::CombatResult CombatEngine::resolveReaction(terra::core::Combatant& defender,
-        terra::core::Combatant& attacker, terra::core::CombatAction reaction, double physical, double soul) {
+        terra::core::Combatant& attacker, terra::core::CombatAction reaction, double physical,
+        double soul, const terra::core::CombatSkill* reactionSkill) {
     const double rawPhysical = incomingPhysical(attacker, physical);
+    const double rawSoul = std::max(0.0, soul);
+    const double attackerMomentumBefore = attacker.momentum;
+    const int attackerPoiseBefore = attacker.consecutiveDefenses;
+    const double defenderMomentumBefore = defender.momentum;
+    const int defenderPoiseBefore = defender.consecutiveDefenses;
     bool redirected = false;
     const std::string actualTarget = resolveTargetedNode(attacker, defender,
         attacker.targetAnatomy, redirected);
     const auto annotate = [&](terra::core::CombatResult result) {
-        if (redirected)
+        if (redirected) {
             result.message += " The strike at " + anatomyName(defender, attacker.targetAnatomy) +
                 " went wide and landed on " + anatomyName(defender, actualTarget) + " instead.";
+            result.redirected = true;
+        }
         return result;
     };
-    const auto settleBasic = [&](terra::core::CombatResult result) {
+    const auto settleBasic = [&](terra::core::CombatResult result,
+                                 const std::string& reactionLabel) {
         if (result.physicalDamage > 0.0 || result.soulDamage > 0.0)
             onAttackLanded(attacker, defender);
         else
-            onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
+            onAttackFailed(attacker, defender);
         result.succeeded = result.physicalDamage <= 0.0 && result.soulDamage <= 0.0;
+        std::ostringstream detail;
+        detail << "Reaction (" << reactionLabel << "): " << defender.name << " vs "
+            << attacker.name << "\n";
+        detail << "Reaction: " << reactionLabel
+            << " -> basic defense against the full incoming attack\n";
+        detail << detailWithoutTitle(result.detail);
+        appendMomentumPoiseLine(detail, attacker, attackerMomentumBefore, attackerPoiseBefore,
+            defender, defenderMomentumBefore, defenderPoiseBefore);
+        result.detail = detail.str();
         return annotate(result);
     };
 
-    if (reaction == terra::core::CombatAction::Endure || reaction == terra::core::CombatAction::Defend)
-        return settleBasic(performBasicDefense(defender, rawPhysical, soul, actualTarget));
-
-    const double chance = evadeChance(defender, attacker);
-    if (reaction == terra::core::CombatAction::Evade) {
-        if (check(rngRef(), chance)) {
-            const double takenPhysical = std::max(0.0, rawPhysical - totalBodyDefense(defender)) *
-                balance_.combat.evadeDamageFraction;
-            const double takenSoul = std::max(0.0, soul - totalSoulDefense(defender)) *
-                balance_.combat.evadeDamageFraction;
-            const auto damage = applyDamage(defender, takenPhysical, takenSoul, actualTarget);
-            onDefenseSucceeded(defender, balance_.combat.momentumDefenseGain);
-            const int avoided = static_cast<int>(std::round((1.0 - balance_.combat.evadeDamageFraction) * 100.0));
-            std::string message = "Evade succeeded; " + std::to_string(avoided) +
-                "% of the post-defense damage was avoided.";
-            appendTargetFallback(message, damage, actualTarget);
-            return annotate({message, damage.physicalApplied, damage.soulApplied,
-                !defender.alive, false, true});
-        }
-        auto failed = performBasicDefense(defender, rawPhysical, soul, actualTarget);
-        onAttackLanded(attacker, defender);
-        failed.succeeded = false;
-        failed.message = "Evade failed: the incoming attack was not avoided. " + failed.message;
-        return annotate(failed);
-    }
-    if (reaction == terra::core::CombatAction::Parry) {
-        const double strengthRatio = meanCombatantOutput(defender, true) /
-        std::max(0.01, meanCombatantOutput(attacker, true));
-        if (chance <= 0.0 || strengthRatio < balance_.combat.parryMinimumStrengthRatio ||
-            meanCombatantOutput(defender, false) /
-                    std::max(0.01, meanCombatantOutput(attacker, false)) <
-                balance_.combat.parryMinimumDexRatio ||
-            !check(rngRef(), chance)) {
-            auto failed = performBasicDefense(defender, rawPhysical, soul, actualTarget);
-            onAttackLanded(attacker, defender);
-            failed.succeeded = false;
-            failed.message = "Parry failed: the Dexterity/Strength requirement or success roll was not met. " + failed.message;
-            return annotate(failed);
-        }
-        const double takenPhysical = std::max(0.0, rawPhysical - totalBodyDefense(defender)) *
-            balance_.combat.parryDamageFraction;
-        const double takenSoul = std::max(0.0, soul - totalSoulDefense(defender)) *
-            balance_.combat.parryDamageFraction;
-        const auto damage = applyDamage(defender, takenPhysical, takenSoul, actualTarget);
-        onDefenseSucceeded(defender, balance_.combat.parryMomentumGain);
-        std::string message = defender.alive
-            ? "Parry succeeded; momentum surged for the next exchange."
-            : defender.name + " is defeated.";
-        appendTargetFallback(message, damage, actualTarget);
-        return annotate({message, damage.physicalApplied, damage.soulApplied,
-                !defender.alive, false, true, true, false});
+    if (reaction == terra::core::CombatAction::Endure || reaction == terra::core::CombatAction::Defend) {
+        const std::string label = reaction == terra::core::CombatAction::Endure ? "Endure" : "Defend";
+        return settleBasic(performBasicDefense(defender, rawPhysical, rawSoul, actualTarget), label);
     }
     if (reaction == terra::core::CombatAction::QuickDefense)
         return {"Choose a learned defensive technique for Quick Defense.", 0, 0, false, false, false};
-    return settleBasic(performBasicDefense(defender, rawPhysical, soul, actualTarget));
+
+    const bool parry = reaction == terra::core::CombatAction::Parry;
+    const bool evade = reaction == terra::core::CombatAction::Evade;
+    if (!parry && !evade)
+        return settleBasic(performBasicDefense(defender, rawPhysical, rawSoul, actualTarget),
+            "Basic Defense");
+
+    const std::string expectedKind = parry ? "parry" : "evade";
+    const bool techniqueMatches = reactionSkill != nullptr &&
+        reactionSkill->defenseKind == expectedKind;
+    const bool techniqueAffordable = techniqueMatches && canAfford(defender, *reactionSkill);
+    bool useTechnique = false;
+    if (techniqueMatches && techniqueAffordable) {
+        spendSkillCost(defender, *reactionSkill);
+        useTechnique = true;
+    }
+    const auto preview = previewReaction(defender, attacker, reaction, rawPhysical, rawSoul,
+        useTechnique ? reactionSkill : nullptr);
+    const bool physicalActive = preview.physicalActive;
+    const bool soulActive = preview.soulActive;
+    const bool physicalSuccess = physicalActive && check(rngRef(), preview.physicalChance);
+    const bool soulSuccess = soulActive && check(rngRef(), preview.soulChance);
+    const bool anySuccess = physicalSuccess || soulSuccess;
+    const double fraction = parry ? balance_.combat.parryDamageFraction
+                                  : balance_.combat.evadeDamageFraction;
+    const double defensePhysical = totalBodyDefense(defender);
+    const double defenseSoul = totalSoulDefense(defender);
+    const double defenderPoise = poiseBonus(balance_, defender);
+    const double armorPhysicalFlat = defender.armorFlatPhysicalDefense;
+    const double armorSoulFlat = defender.armorFlatSoulDefense;
+    const double specialSoul = defender.specialSoulDefenseBonus;
+    const double postPhysical = std::max(0.0, rawPhysical - defensePhysical);
+    const double postSoul = std::max(0.0, rawSoul - defenseSoul);
+    const double takenPhysical = physicalSuccess ? postPhysical * fraction : postPhysical;
+    const double takenSoul = soulSuccess ? postSoul * fraction : postSoul;
+    const auto damage = applyDamage(defender, takenPhysical, takenSoul, actualTarget);
+    const bool damageApplied = damage.physicalApplied > 0.0 || damage.soulApplied > 0.0;
+    if (!damageApplied)
+        onAttackFailed(attacker, defender);
+    else if (anySuccess)
+        onDefenseSucceeded(defender, parry ? balance_.combat.parryMomentumGain
+                                           : balance_.combat.momentumDefenseGain);
+    else
+        onAttackLanded(attacker, defender);
+
+    std::string message = useTechnique ? reactionSkill->name : (parry ? "Untrained parry" : "Untrained evade");
+    if (anySuccess) {
+        if (!damageApplied) {
+            message += parry
+                ? " succeeded; the blow was fully defended and the attacker's momentum builds."
+                : " succeeded; the attack missed and the attacker's momentum builds.";
+        } else {
+            message += parry
+                ? " succeeded; momentum surged for the next exchange."
+                : " succeeded; part of the incoming attack was avoided.";
+        }
+        if (physicalActive && soulActive && !(physicalSuccess && soulSuccess))
+            message += physicalSuccess ? " The physical component was defended; the soul component got through."
+                                       : " The soul component was defended; the physical component got through.";
+    } else {
+        message += parry ? " failed: the incoming attack was not parried."
+                         : " failed: the incoming attack was not avoided.";
+    }
+    if (!defender.alive) message = defender.name + " is defeated.";
+    appendTargetFallback(message, damage, actualTarget);
+    const bool critical = defender.anatomyCritical.contains(actualTarget) &&
+        defender.anatomyCritical.at(actualTarget);
+    const std::string reactionLabel = useTechnique ? reactionSkill->name
+        : (parry ? "Untrained parry" : "Untrained evade");
+    std::ostringstream detail;
+    detail << "Reaction (" << (parry ? "Parry" : "Evade") << "): " << defender.name
+        << " vs " << attacker.name << " [" << reactionLabel << "]\n";
+    detail << "Reaction: " << reactionLabel;
+    if (useTechnique)
+        detail << " (" << expectedKind << ", cost " << costText(*reactionSkill) << ")";
+    else if (techniqueMatches && !techniqueAffordable)
+        detail << " (matching " << expectedKind << " technique unavailable - insufficient resources)";
+    else
+        detail << " (no matching " << expectedKind << " technique - untrained fallback)";
+    detail << "\n";
+    detail << "Incoming: " << number(rawPhysical) << " physical / " << number(rawSoul)
+        << " soul\n";
+    if (physicalActive) {
+        detail << "Physical contest: ";
+        if (preview.physicalRating > 0.0)
+            detail << "rating " << number(preview.physicalRating) << " vs pressure "
+                << number(preview.physicalPressure) << " = " << percentText(preview.physicalChance);
+        else
+            detail << "untrained chance " << percentText(preview.physicalChance);
+        detail << " -> " << (physicalSuccess ? "SUCCESS" : "FAIL") << "\n";
+    } else {
+        detail << "Physical contest: inactive\n";
+    }
+    if (soulActive) {
+        detail << "Soul contest: ";
+        if (preview.soulRating > 0.0)
+            detail << "rating " << number(preview.soulRating) << " vs pressure "
+                << number(preview.soulPressure) << " = " << percentText(preview.soulChance);
+        else
+            detail << "untrained fallback cannot defend (" << percentText(preview.soulChance) << ")";
+        detail << " -> " << (soulSuccess ? "SUCCESS" : "FAIL") << "\n";
+    } else {
+        detail << "Soul contest: inactive\n";
+    }
+    detail << "Damage fraction: " << percentText(fraction)
+        << " of post-defense damage on a successful component\n";
+    appendDefenseLine(detail, defender.bodyDefense, armorPhysicalFlat, defenderPoise, 0.0,
+        defensePhysical, defender.soulDefense, armorSoulFlat, specialSoul, 0.0, defenseSoul);
+    detail << "Post-defense: " << number(postPhysical) << " physical / " << number(postSoul)
+        << " soul | after reaction: " << number(takenPhysical) << " physical / "
+        << number(takenSoul) << " soul\n";
+    appendTargetLine(detail, defender, attacker.targetAnatomy, actualTarget, redirected,
+        damage.targetMultiplier, critical);
+    detail << "Pre-armor: " << number(damage.physicalBeforeArmor) << " physical / "
+        << number(damage.soulBeforeArmor) << " soul\n";
+    appendArmorLines(detail, defender, damage);
+    appendAppliedLine(detail, defender, damage);
+    appendMomentumPoiseLine(detail, attacker, attackerMomentumBefore, attackerPoiseBefore,
+        defender, defenderMomentumBefore, defenderPoiseBefore);
+    core::CombatResult result;
+    result.message = message;
+    result.physicalDamage = damage.physicalApplied;
+    result.soulDamage = damage.soulApplied;
+    result.combatEnded = !defender.alive;
+    result.playerEscaped = false;
+    result.succeeded = anySuccess;
+    result.attackConnected = false;
+    result.defenseApplied = useTechnique && preview.usesTechnique &&
+        ((physicalActive && preview.physicalRating > 0.0) ||
+         (soulActive && preview.soulRating > 0.0));
+    result.detail = detail.str();
+    result.anatomyNode = actualTarget;
+    result.spillNode = damage.spillNode;
+    result.spillAmount = damage.spillAmount;
+    result.targetMultiplier = damage.targetMultiplier;
+    result.critical = critical;
+    result.physicalBeforeArmor = damage.physicalBeforeArmor;
+    result.soulBeforeArmor = damage.soulBeforeArmor;
+    result.physicalAbsorbed = damage.physicalAbsorbed;
+    result.soulAbsorbed = damage.soulAbsorbed;
+    result.redirected = redirected;
+    result.missed = !anySuccess && defender.alive;
+    result.blocked = !anySuccess && defender.alive;
+    return annotate(result);
 }
 
 terra::core::CombatResult CombatEngine::reactToAttack(terra::core::Combatant& defender,
         terra::core::Combatant& attacker, terra::core::CombatAction reaction,
-        double incomingPhysicalDamage, double incomingSoulDamage) {
-    return resolveReaction(defender, attacker, reaction, incomingPhysicalDamage, incomingSoulDamage);
+        double incomingPhysicalDamage, double incomingSoulDamage,
+        const terra::core::CombatSkill* reactionSkill) {
+    return resolveReaction(defender, attacker, reaction, incomingPhysicalDamage,
+                           incomingSoulDamage, reactionSkill);
 }
 
 double CombatEngine::slowerAttackDamageScale(const terra::core::Combatant& faster,

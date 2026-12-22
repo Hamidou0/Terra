@@ -742,6 +742,76 @@ void migrateV47ToV48(json& root) {
     if (!root.contains("wildBeastKills")) root["wildBeastKills"] = json::object();
 }
 
+void migrateV49ToV50(json& root) {
+    // Version 50: persistent lit fires (campfires/hearths) with timed batches
+    // and ready outputs. Older saves simply start with no fires.
+    if (!root.contains("fires") || !root.at("fires").is_array())
+        root["fires"] = json::array();
+}
+
+void migrateV48ToV49(json& root) {
+    // Version 49: sensory/soul outputs, Head 40 / Eyes 5 / Ears 5 health,
+    // limb-only dismemberment with non-limb destroyed state, and the compact
+    // wilderness director map (old saves start with no entries).
+    if (!root.contains("wildernessDirectors"))
+        root["wildernessDirectors"] = json::object();
+    if (!root.contains("character") || !root.at("character").is_object()) return;
+    auto& character = root.at("character");
+    if (!character.contains("anatomy") || !character.at("anatomy").is_object()) return;
+    auto& anatomy = character.at("anatomy");
+    const auto isDismemberable = [](const std::string& id) {
+        return id == "left_arm" || id == "right_arm" || id == "left_leg" ||
+            id == "right_leg" || id == "tail" || id == "wings";
+    };
+    const auto isRegion = [](const std::string& id) {
+        return id == "torso" || id == "head";
+    };
+    for (auto& [id, node] : anatomy.items()) {
+        if (!node.is_object()) continue;
+        const bool head = id == "head";
+        const bool sensory = id == "eyes" || id == "ears";
+        const bool soul = id == "soul_sea";
+        node["baseHealth"] = head ? 40.0 : (sensory ? 5.0 : 50.0);
+        node["healthGrowthRate"] = sensory ? 0.0008 : 0.004;
+        node["secondary"] = sensory;
+        node["destroyed"] = node.value("destroyed", false);
+        node["visualOutput"] = node.value("visualOutput", 0.0);
+        node["auditoryOutput"] = node.value("auditoryOutput", 0.0);
+        node["soulOutput"] = node.value("soulOutput", 0.0);
+        if (node.value("dismembered", false) && !isDismemberable(id)) {
+            if (!isRegion(id) && !soul) node["destroyed"] = true;
+            node["dismembered"] = false;
+        }
+        if (head) {
+            const double oldMaximum = std::max(0.001, node.value("maximumIntegrity", 50.0));
+            const double oldIntegrity = std::max(0.0, node.value("integrity", oldMaximum));
+            const double frac = std::clamp(oldIntegrity / oldMaximum, 0.0, 1.0);
+            node["maximumIntegrity"] = 40.0;
+            node["integrity"] = 40.0 * frac;
+            if (!node.contains("visualOutput") || node.value("visualOutput", 0.0) <= 0.0)
+                node["visualOutput"] = 5.0;
+            if (!node.contains("auditoryOutput") || node.value("auditoryOutput", 0.0) <= 0.0)
+                node["auditoryOutput"] = 5.0;
+        }
+        if (soul && node.value("soulOutput", 0.0) <= 0.0)
+            node["soulOutput"] = 5.0;
+    }
+    const auto ensureSensory = [&](const char* id, const char* name) {
+        if (anatomy.contains(id)) return;
+        anatomy[id] = {
+            {"id", id}, {"name", name}, {"category", "sense"}, {"weight", 0.25},
+            {"soulNode", false}, {"integrity", 5.0}, {"maximumIntegrity", 5.0},
+            {"efficiency", 1.0}, {"effects", json::object()}, {"vitality", 0.0},
+            {"strengthOutput", 0.0}, {"dexterityOutput", 0.0},
+            {"visualOutput", 0.0}, {"auditoryOutput", 0.0}, {"soulOutput", 0.0},
+            {"healthTraining", 0.0}, {"baseHealth", 5.0}, {"healthGrowthRate", 0.0008},
+            {"secondary", true}, {"dismembered", false}, {"destroyed", false}
+        };
+    };
+    ensureSensory("eyes", "Eyes");
+    ensureSensory("ears", "Ears");
+}
+
 void migrateV46ToV47(json& root) {
     // Version 47 adds background-populace and wild-beast kill tombstones.
     if (!root.contains("backgroundNpcDead")) root["backgroundNpcDead"] = json::object();
@@ -806,6 +876,8 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 45: migrateV45ToV46(root); break;
             case 46: migrateV46ToV47(root); break;
             case 47: migrateV47ToV48(root); break;
+            case 48: migrateV48ToV49(root); break;
+            case 49: migrateV49ToV50(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -929,7 +1001,12 @@ json toJson(const core::CustomTechniqueState& technique) {
             {"speed", technique.speed}, {"physicalDamage", technique.physicalDamage},
             {"soulDamage", technique.soulDamage},
             {"physicalDefense", technique.physicalDefense},
-            {"soulDefense", technique.soulDefense}, {"rank", technique.rank},
+            {"soulDefense", technique.soulDefense},
+            {"physicalParry", technique.physicalParry}, {"soulParry", technique.soulParry},
+            {"physicalEvade", technique.physicalEvade}, {"soulEvade", technique.soulEvade},
+            {"defenseKind", technique.defenseKind},
+            {"visualShare", technique.visualShare}, {"auditoryShare", technique.auditoryShare},
+            {"soulWeights", technique.soulWeights}, {"rank", technique.rank},
             {"maxLevel", technique.maxLevel},
             {"actuationNode", technique.actuationNode},
             {"requiresFreeHand", technique.requiresFreeHand},
@@ -954,6 +1031,16 @@ core::CustomTechniqueState customTechniqueFromJson(const json& source) {
     technique.soulDamage = std::max(0.0, source.value("soulDamage", 0.0));
     technique.physicalDefense = std::max(0.0, source.value("physicalDefense", 0.0));
     technique.soulDefense = std::max(0.0, source.value("soulDefense", 0.0));
+    technique.physicalParry = std::max(0.0, source.value("physicalParry", 0.0));
+    technique.soulParry = std::max(0.0, source.value("soulParry", 0.0));
+    technique.physicalEvade = std::max(0.0, source.value("physicalEvade", 0.0));
+    technique.soulEvade = std::max(0.0, source.value("soulEvade", 0.0));
+    technique.defenseKind = source.value("defenseKind", std::string{});
+    technique.visualShare = std::max(0.0, source.value("visualShare", 0.0));
+    technique.auditoryShare = std::max(0.0, source.value("auditoryShare", 0.0));
+    if (source.contains("soulWeights") && source.at("soulWeights").is_object())
+        technique.soulWeights = source.at("soulWeights")
+            .get<std::unordered_map<std::string, double>>();
     technique.rank = std::max(1, source.value("rank", 1));
     technique.maxLevel = std::max(1, source.value("maxLevel", 10));
     technique.actuationNode = source.value("actuationNode", std::string{"right_arm"});
@@ -1366,8 +1453,12 @@ json toJson(const core::AnatomyNodeState& node) {
             {"soulNode", node.soulNode}, {"integrity", node.integrity}, {"maximumIntegrity", node.maximumIntegrity},
             {"efficiency", node.efficiency}, {"effects", node.effects},
             {"vitality", node.vitality}, {"strengthOutput", node.strengthOutput},
-            {"dexterityOutput", node.dexterityOutput}, {"healthTraining", node.healthTraining},
-            {"dismembered", node.dismembered}};
+            {"dexterityOutput", node.dexterityOutput},
+            {"visualOutput", node.visualOutput}, {"auditoryOutput", node.auditoryOutput},
+            {"soulOutput", node.soulOutput}, {"healthTraining", node.healthTraining},
+            {"baseHealth", node.baseHealth}, {"healthGrowthRate", node.healthGrowthRate},
+            {"secondary", node.secondary},
+            {"dismembered", node.dismembered}, {"destroyed", node.destroyed}};
 }
 
 core::AnatomyNodeState anatomyNodeFromJson(const json& source) {
@@ -1383,8 +1474,15 @@ core::AnatomyNodeState anatomyNodeFromJson(const json& source) {
     node.vitality = source.value("vitality", 0.0);
     node.strengthOutput = source.value("strengthOutput", 0.0);
     node.dexterityOutput = source.value("dexterityOutput", 0.0);
+    node.visualOutput = source.value("visualOutput", 0.0);
+    node.auditoryOutput = source.value("auditoryOutput", 0.0);
+    node.soulOutput = source.value("soulOutput", 0.0);
     node.healthTraining = source.value("healthTraining", 0.0);
+    node.baseHealth = source.value("baseHealth", 50.0);
+    node.healthGrowthRate = source.value("healthGrowthRate", 0.004);
+    node.secondary = source.value("secondary", node.id == "eyes" || node.id == "ears");
     node.dismembered = source.value("dismembered", false);
+    node.destroyed = source.value("destroyed", false);
     if (source.contains("effects"))
         node.effects = source.at("effects").get<std::unordered_map<std::string, double>>();
     return node;
@@ -2237,6 +2335,42 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                  }
                  return out;
              }()},
+            {"wildernessDirectors", [&state] {
+                 json out = json::object();
+                 for (const auto& [areaId, director] : state.wildernessDirectors) {
+                     out[areaId] = {
+                         {"lastSimulatedDay", director.lastSimulatedDay},
+                         {"banditPressure", director.banditPressure},
+                         {"beastPressure", director.beastPressure},
+                         {"travellerTraffic", director.travellerTraffic},
+                         {"resourcePressure", director.resourcePressure},
+                         {"clearedLairIds", director.clearedLairIds},
+                         {"harvestedResourceNodes", director.harvestedResourceNodes}
+                     };
+                 }
+                 return out;
+             }()},
+            {"fires", [&state] {
+                 json out = json::array();
+                 for (const auto& fire : state.fires) {
+                     json batches = json::array();
+                     for (const auto& batch : fire.batches) {
+                         batches.push_back({
+                             {"id", batch.id}, {"itemId", batch.itemId},
+                             {"quantity", batch.quantity},
+                             {"placedAtMinutes", batch.placedAtMinutes},
+                             {"durationMinutes", batch.durationMinutes},
+                             {"resolved", batch.resolved},
+                             {"resultItemId", batch.resultItemId},
+                             {"resultQuantity", batch.resultQuantity}});
+                     }
+                     out.push_back({
+                         {"id", fire.id}, {"areaKey", fire.areaKey},
+                         {"kind", fire.kind}, {"x", fire.x}, {"y", fire.y},
+                         {"lit", fire.lit}, {"batches", batches}});
+                 }
+                 return out;
+             }()},
             {"discoveryLastDay", state.discoveryLastDay},
             {"nodeHarvests", state.nodeHarvests},
             {"hiveLevels", state.hiveLevels},
@@ -2719,6 +2853,59 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
         };
         loaded.backgroundNpcDead = loadTombstones("backgroundNpcDead");
         loaded.wildBeastKills = loadTombstones("wildBeastKills");
+        if (root.contains("wildernessDirectors") &&
+            root.at("wildernessDirectors").is_object()) {
+            for (const auto& [areaId, directorJson] : root.at("wildernessDirectors").items()) {
+                if (!directorJson.is_object()) continue;
+                core::WildernessDirectorState director;
+                director.lastSimulatedDay = directorJson.value("lastSimulatedDay", -1LL);
+                director.banditPressure = directorJson.value("banditPressure", 1.0);
+                director.beastPressure = directorJson.value("beastPressure", 1.0);
+                director.travellerTraffic = directorJson.value("travellerTraffic", 1.0);
+                director.resourcePressure = directorJson.value("resourcePressure", 1.0);
+                if (directorJson.contains("clearedLairIds"))
+                    director.clearedLairIds = directorJson.at("clearedLairIds")
+                        .get<std::vector<std::string>>();
+                if (directorJson.contains("harvestedResourceNodes"))
+                    director.harvestedResourceNodes = directorJson.at("harvestedResourceNodes")
+                        .get<std::unordered_map<std::string, long long>>();
+                loaded.wildernessDirectors[areaId] = std::move(director);
+            }
+        }
+        if (root.contains("fires") && root.at("fires").is_array()) {
+            for (const auto& fireJson : root.at("fires")) {
+                if (!fireJson.is_object()) continue;
+                core::FireState fire;
+                fire.id = fireJson.value("id", std::string{});
+                if (fire.id.empty()) continue;
+                fire.areaKey = fireJson.value("areaKey", std::string{});
+                fire.kind = fireJson.value("kind", std::string{"camp"});
+                fire.x = fireJson.value("x", 0);
+                fire.y = fireJson.value("y", 0);
+                fire.lit = fireJson.value("lit", true);
+                if (fireJson.contains("batches") && fireJson.at("batches").is_array()) {
+                    for (const auto& batchJson : fireJson.at("batches")) {
+                        if (!batchJson.is_object()) continue;
+                        core::FireBatchState batch;
+                        batch.id = batchJson.value("id", std::string{});
+                        batch.itemId = batchJson.value("itemId", std::string{});
+                        if (batch.itemId.empty()) continue;
+                        batch.quantity = std::max(1, batchJson.value("quantity", 1));
+                        batch.placedAtMinutes =
+                            batchJson.value("placedAtMinutes", 0.0);
+                        batch.durationMinutes = std::max(0.0,
+                            batchJson.value("durationMinutes", 0.0));
+                        batch.resolved = batchJson.value("resolved", false);
+                        batch.resultItemId =
+                            batchJson.value("resultItemId", std::string{});
+                        batch.resultQuantity = std::max(0,
+                            batchJson.value("resultQuantity", 0));
+                        fire.batches.push_back(std::move(batch));
+                    }
+                }
+                loaded.fires.push_back(std::move(fire));
+            }
+        }
         if (root.contains("discoveryLastDay"))
             loaded.discoveryLastDay = root.at("discoveryLastDay")
                 .get<std::unordered_map<std::string, long long>>();
@@ -2827,6 +3014,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 for (const auto& npcJson : world.at("npcs")) loaded.world.npcs.push_back(npcFromJson(npcJson));
             }
         }
+        if (loaded.hasCharacter) core::syncGoldCoinsToInventory(loaded.character);
+        if (loaded.checkpoint.has) core::syncGoldCoinsToInventory(loaded.checkpoint.character);
         if (!loaded.hasCharacter && loaded.character.raceId.empty())
             throw std::runtime_error("Save file contains no character");
         state = std::move(loaded);

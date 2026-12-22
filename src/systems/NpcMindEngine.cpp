@@ -143,10 +143,11 @@ void NpcMindEngine::applyDeathRipple(core::GameState& state, const core::Npc& de
     if (spouse != nullptr) {
         spouse->spouseId.clear();
         const int share = deceased.character.goldCoins / 2;
-        spouse->character.goldCoins += share;
+        core::credit(spouse->character, {share, core::Currency::Gold});
         int movedStacks = 0;
         for (const auto& stack : deceased.character.inventory.stacks) {
             if (movedStacks >= 3) break;
+            if (stack.itemId == core::GoldCoinItemId) continue;
             const auto defIt = items.items().find(stack.itemId);
             if (defIt == items.items().end()) continue;
             bool added = false;
@@ -163,7 +164,8 @@ void NpcMindEngine::applyDeathRipple(core::GameState& state, const core::Npc& de
     if (!children.empty()) {
         const int perChild = (deceased.character.goldCoins / 4) /
             static_cast<int>(children.size());
-        for (auto* child : children) child->character.goldCoins += perChild;
+        for (auto* child : children)
+            core::credit(child->character, {perChild, core::Currency::Gold});
     }
 }
 

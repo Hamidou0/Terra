@@ -206,26 +206,41 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
     combatant.qiRecoveryPerRound = derived.qiRecoveryPerRound;
     combatant.sharedCurrentQi = &character.cultivation.currentQi;
     combatant.sharedDivineSense = &character.divineSense.current;
+    std::unordered_map<std::string, bool> regionIds;
+    for (const auto& definition : data_.anatomyNodes())
+        if (!definition.protectedBy.empty()) regionIds[definition.protectedBy] = true;
     for (const auto& [id, node] : character.anatomy.nodes) {
         combatant.anatomyHealth[id] = node.integrity;
         combatant.anatomyMaximumHealth[id] = node.maximumIntegrity;
         combatant.anatomyWeights[id] = node.weight;
         combatant.anatomySoulNodes[id] = node.soulNode;
+        combatant.anatomySecondary[id] = node.secondary;
         combatant.anatomyNames[id] = node.name;
         combatant.anatomyVitality[id] =
-            node.vitality > 0.0 ? node.vitality : core::anatomyVitalityFor(id);
+            node.secondary ? 0.0
+                : (node.vitality > 0.0 ? node.vitality : core::anatomyVitalityFor(id));
         combatant.anatomyStrengthOutputs[id] =
-            node.strengthOutput > 0.0 ? node.strengthOutput
-                                      : attribute(character, "strength");
+            node.secondary ? 0.0
+                : (node.strengthOutput > 0.0 ? node.strengthOutput
+                                             : attribute(character, "strength"));
         combatant.anatomyDexterityOutputs[id] =
-            node.dexterityOutput > 0.0 ? node.dexterityOutput
-                                       : attribute(character, "dexterity");
-        combatant.anatomyDismembered[id] =
-            node.dismembered || node.integrity <= 0.0;
+            node.secondary ? 0.0
+                : (node.dexterityOutput > 0.0 ? node.dexterityOutput
+                                              : attribute(character, "dexterity"));
+        combatant.anatomyVisualOutputs[id] = node.visualOutput;
+        combatant.anatomyAuditoryOutputs[id] = node.auditoryOutput;
+        combatant.anatomySoulOutputs[id] = node.soulOutput;
+        combatant.anatomyDismembered[id] = node.dismembered;
+        const bool region = regionIds[id];
+        combatant.anatomyDestroyed[id] = node.destroyed ||
+            (!node.soulNode && !region && !node.dismembered && node.integrity <= 0.0);
         if (const auto* definition = data_.anatomyNode(id)) {
             combatant.anatomyCritical[id] = definition->critical;
             combatant.anatomyInternal[id] = definition->internal;
             combatant.anatomyProtectedByTorso[id] = definition->protectedByTorso;
+            combatant.anatomyProtectedBy[id] = definition->protectedBy;
+            combatant.anatomyDismemberable[id] = definition->dismemberable;
+            combatant.anatomyRegion[id] = region;
             combatant.anatomyTargetingFactor[id] = definition->targetingFactor;
             combatant.anatomyTargetDamageMultiplier[id] = definition->targetingDamageMultiplier;
             combatant.anatomyTargetHitChance[id] = definition->targetingHitChance;
@@ -246,6 +261,10 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomyCritical = {{"head", true}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyInternal = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyProtectedByTorso = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
+        combatant.anatomyProtectedBy.clear();
+        combatant.anatomySecondary = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
+        combatant.anatomyDismemberable = {{"head", false}, {"torso", false}, {"arm", true}, {"leg", true}};
+        combatant.anatomyRegion = {{"head", true}, {"torso", true}, {"arm", false}, {"leg", false}};
         combatant.anatomyNames = {{"head", "Head"}, {"torso", "Torso"}, {"arm", "Arm"}, {"leg", "Leg"}};
         combatant.anatomyTargetingFactor = {{"head", 0.5}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
         combatant.anatomyTargetDamageMultiplier = {{"head", 1.2}, {"torso", 1.0}, {"arm", 1.0}, {"leg", 1.0}};
@@ -256,7 +275,11 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
             combatant.anatomyVitality[id] = core::anatomyVitalityFor(id);
             combatant.anatomyStrengthOutputs[id] = combatant.strength;
             combatant.anatomyDexterityOutputs[id] = combatant.dexterity;
+            combatant.anatomyVisualOutputs[id] = 5.0;
+            combatant.anatomyAuditoryOutputs[id] = 5.0;
+            combatant.anatomySoulOutputs[id] = 5.0;
             combatant.anatomyDismembered[id] = false;
+            combatant.anatomyDestroyed[id] = false;
         }
     }
     for (const auto& [elementId, affinity] : character.affinities)

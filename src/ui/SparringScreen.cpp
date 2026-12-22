@@ -5,6 +5,7 @@
 #include "components/Panel.h"
 #include "components/Widgets.h"
 #include "theme/Tokens.h"
+#include "systems/AnatomyOutput.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
 #include "systems/IntentReadEngine.h"
@@ -43,9 +44,22 @@ bool looksLikeFailure(const std::string& message) {
 } // namespace
 
 void SparringScreen::log(const std::string& message, bool failure, bool header) {
-    log_.push_back({message, failure, header});
-    if (log_.size() > 2000) log_.erase(log_.begin(), log_.begin() + 500);
+    log_.push_back({message, failure, header, false, false});
+    if (log_.size() > 5000) log_.erase(log_.begin(), log_.begin() + 1000);
     scrollLog_ = true;
+}
+
+void SparringScreen::logVerboseBlock(const std::string& detail) {
+    std::istringstream stream(detail);
+    std::string line;
+    bool first = true;
+    while (std::getline(stream, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        log_.push_back({line, false, false, first, !first});
+        first = false;
+    }
+    if (!first) scrollLog_ = true;
 }
 
 void SparringScreen::buildActions(app::GameSession& session) {
@@ -114,7 +128,8 @@ void SparringScreen::buildActions(app::GameSession& session) {
             attackActions_.push_back({"Attack: " + displayName, ActionKind::OffensiveTechnique,
                 core::CombatAction::Attack, &technique, !availability.usable,
                 availability.reason});
-        } else if (technique.role == "defense" || technique.role == "movement") {
+        } else if ((technique.role == "defense" || technique.role == "movement") &&
+                   technique.defenseKind != "parry" && technique.defenseKind != "evade") {
             defenseActions_.push_back({(technique.role == "movement" ? "Move: " : "Defend: ") +
                 displayName, ActionKind::DefensiveTechnique,
                 core::CombatAction::Defend, &technique, !availability.usable,
@@ -130,7 +145,8 @@ void SparringScreen::buildActions(app::GameSession& session) {
     }
     if (defenseActions_.empty()) {
         for (const auto& technique : session.data().techniques()) {
-            if (technique.role == "defense")
+            if (technique.role == "defense" &&
+                technique.defenseKind != "parry" && technique.defenseKind != "evade")
                 defenseActions_.push_back({"Defend: " + technique.name, ActionKind::DefensiveTechnique,
                     core::CombatAction::Defend, &technique});
         }
@@ -161,7 +177,8 @@ void SparringScreen::buildOpponentActions(app::GameSession& session) {
         if (technique.role == "offense") {
             opponentAttackActions_.push_back({"Attack: " + technique.name,
                 ActionKind::OffensiveTechnique, core::CombatAction::Attack, &technique});
-        } else if (technique.role == "defense" || technique.role == "movement") {
+        } else if ((technique.role == "defense" || technique.role == "movement") &&
+                   technique.defenseKind != "parry" && technique.defenseKind != "evade") {
             opponentDefenseActions_.push_back({(technique.role == "movement" ? "Move: " : "Defend: ") +
                 technique.name, ActionKind::DefensiveTechnique, core::CombatAction::Defend,
                 &technique});
@@ -194,7 +211,9 @@ void SparringScreen::buildOpponentActions(app::GameSession& session) {
     }
     if (opponentDefenseActions_.empty()) {
         for (const auto& technique : session.data().techniques())
-            if (technique.role == "defense") addTechnique(technique);
+            if (technique.role == "defense" &&
+                technique.defenseKind != "parry" && technique.defenseKind != "evade")
+                addTechnique(technique);
     }
     if (opponentAttackActions_.empty()) {
         opponentAttackActions_.push_back({"Attack: unarmed", ActionKind::OffensiveTechnique,
@@ -257,8 +276,11 @@ void SparringScreen::reset(app::GameSession& session) {
         auto* mutableOpponent = const_cast<core::Character*>(opponentCharacter_);
         for (auto& [nodeId, node] : mutableOpponent->anatomy.nodes) {
             (void)nodeId;
+            if (node.incapacitated()) {
+                node.integrity = 0.0;
+                continue;
+            }
             node.integrity = node.maximumIntegrity;
-            node.dismembered = false;
         }
     }
     session.equipment().applyArmor(session.character(), player_);
@@ -278,6 +300,10 @@ void SparringScreen::reset(app::GameSession& session) {
         opponent_.speed = std::max(1.0, std::max(opponent_.speed, player_.speed * 0.9));
         opponent_.bodyDefense = std::max(1.0, std::max(opponent_.bodyDefense, player_.bodyDefense * 0.9));
         opponent_.soulDefense = std::max(1.0, std::max(opponent_.soulDefense, player_.soulDefense * 0.9));
+        // Ratio checks (stagger, parry, evade, quick defense) read the anatomy
+        // output maps rather than only the scalar stats above.
+        systems::ensureCombatantMeanOutputAtLeast(opponent_, player_, true, 0.9);
+        systems::ensureCombatantMeanOutputAtLeast(opponent_, player_, false, 0.9);
     }
     opponent_.momentum = 0.0;
     player_.momentum = 0.0;
@@ -316,10 +342,12 @@ void SparringScreen::reset(app::GameSession& session) {
     opponent_.targetAnatomy = defaultTarget;
 
     log_.clear();
+    pendingVerbose_.clear();
     intent_ = Intent::Attack;
     attackIndex_ = defenseIndex_ = phase2Index_ = 0;
     round_ = 0;
     active_ = true;
+    session.setSparringBoutActive(true);
     encounterOver_ = false;
     phase_ = Phase::Phase1;
     pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;
@@ -429,7 +457,7 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
         return {"No attack.", 0, 0, false, false, false};
     }
 
-    if (!session.combat().validAnatomyTarget(defender, attacker.targetAnatomy))
+    if (!session.combat().isAimableAnatomyTarget(defender, attacker.targetAnatomy))
         return {"Invalid target: " + attacker.targetAnatomy +
             " is not a physical anatomy node of " + defender.name + ".", 0, 0, false, false, false};
     if (hasAttackSkill && !attackSkill.anatomyUsable)
@@ -447,7 +475,7 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
             result.message.find("cannot be used") != std::string::npos)
             log(result.message, true);
         if (session.state().verboseCombatLog && !result.detail.empty())
-            log(result.detail);
+            pendingVerbose_.push_back(result.detail);
         attacker.activeTargetingBonuses.clear();
         return result;
     };
@@ -505,7 +533,32 @@ core::CombatResult SparringScreen::executeAttack(app::GameSession& session, core
         core::CombatAction action = reaction->reaction;
         if (action == core::CombatAction::Defend) action = core::CombatAction::Endure;
         if (action == core::CombatAction::AttackThrough) action = core::CombatAction::Endure;
-        return finish(session.combat().reactToAttack(defender, attacker, action, basePhysical, baseSoul));
+        std::optional<core::CombatSkill> chosenReaction;
+        if (action == core::CombatAction::Parry || action == core::CombatAction::Evade) {
+            const std::string kind = action == core::CombatAction::Parry ? "parry" : "evade";
+            double bestRating = -1.0;
+            for (const auto& skillId : defenderCharacter.learnedCombatSkills) {
+                const auto resolved = session.techniques().resolveTechnique(defenderCharacter, skillId);
+                if (!resolved || resolved->defenseKind != kind) continue;
+                auto candidate = skillFromTechnique(session, defenderCharacter, *resolved);
+                if (!candidate.anatomyUsable) continue;
+                const double rating = action == core::CombatAction::Parry
+                    ? std::max(candidate.physicalParry, candidate.soulParry)
+                    : std::max(candidate.physicalEvade, candidate.soulEvade);
+                if (rating > bestRating) {
+                    bestRating = rating;
+                    chosenReaction = candidate;
+                }
+            }
+        }
+        auto result = session.combat().reactToAttack(defender, attacker, action, basePhysical,
+            baseSoul, chosenReaction ? &*chosenReaction : nullptr);
+        if (chosenReaction && result.defenseApplied && &defender == &player_) {
+            const auto award = session.progression().awardCombatTechnique(
+                session.character(), chosenReaction->id);
+            if (!award.gains.empty()) log(award.message);
+        }
+        return finish(result);
     }
 
     return finish(session.combat().resolveAttack(attacker, defender, core::CombatAction::Attack,
@@ -623,6 +676,10 @@ void SparringScreen::beginFleePrompt(app::GameSession& session, int runnerIndex)
             actionResultOpponent_ = "escaped; too fast to catch";
             actionResultPlayer_ = "could not catch up";
         }
+        if (session.state().verboseCombatLog) {
+            pendingVerbose_.push_back("Flee: " + runner.name + " -> escaped\nOutcome: " +
+                pursuer.name + " cannot catch " + runner.name + " (runner is too fast).");
+        }
         encounterOver_ = true;
         finishExchange(session);
         return;
@@ -654,12 +711,18 @@ void SparringScreen::resolveFleePrompt(app::GameSession& session, bool pursue) {
             actionResultOpponent_ = "escaped";
             actionResultPlayer_ = "declined pursuit";
         }
+        if (session.state().verboseCombatLog) {
+            pendingVerbose_.push_back("Flee: " + runner.name + " -> escaped\nOutcome: " +
+                pursuer.name + " declined to pursue.");
+        }
         encounterOver_ = true;
         finishExchange(session);
         return;
     }
 
     const core::CombatResult result = session.combat().resolveFleeCatch(runner, pursuer);
+    if (session.state().verboseCombatLog && !result.detail.empty())
+        pendingVerbose_.push_back(result.detail);
     recordRaw(pursuer, result);
     addCombatFeedback(result, &pursuer == &player_);
     if (result.playerEscaped) {
@@ -690,6 +753,7 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
 
     if (round_ > 2 && (round_ % 2) == 1) {
         log_.clear();
+        pendingVerbose_.clear();
         log("=== Round " + std::to_string(round_) + " ===", false, true);
     }
 
@@ -814,11 +878,9 @@ void SparringScreen::resolvePhase2(app::GameSession& session) {
     }
 
     if (reaction.reaction == core::CombatAction::AttackThrough) {
-        ActionOption endure;
-        endure.label = "Endure";
-        endure.kind = ActionKind::Reaction;
-        endure.reaction = core::CombatAction::Endure;
-        const auto incoming = executeAttack(session, faster, slower, fasterAction, &endure, 1.0);
+        // Taking the hit means accepting a normal unanswered strike (natural
+        // defenses and armor still apply, but no Endure reaction is invoked).
+        const auto incoming = executeAttack(session, faster, slower, fasterAction, nullptr, 1.0);
         setResult(pendingFaster_, attackOutcome(incoming));
         if (!slower.alive) {
             setResult(pendingSlower_, "defeated before counterattack");
@@ -854,7 +916,37 @@ void SparringScreen::resolvePhase2(app::GameSession& session) {
     finishExchange(session);
 }
 
-void SparringScreen::logExchange() {
+void SparringScreen::logExchangeState(app::GameSession& session) {
+    if (!session.state().verboseCombatLog) return;
+    const auto armorSummary = [](const core::Combatant& fighter) {
+        std::string text;
+        for (const auto& layer : fighter.armorLayers) {
+            if (layer.durability <= 0) continue;
+            if (!text.empty()) text += ", ";
+            text += layer.slot + " " + std::to_string(layer.durability) + "/" +
+                std::to_string(layer.maximumDurability);
+        }
+        return text.empty() ? std::string("none") : text;
+    };
+    const auto appendFighter = [&](const core::Combatant& fighter, double maximumQi,
+                                   std::ostringstream& state) {
+        const double qi = fighter.sharedCurrentQi ? *fighter.sharedCurrentQi : 0.0;
+        state << fighter.name << ": HP " << fixed(fighter.physicalHp) << "/" <<
+            fixed(fighter.maximumPhysicalHp) << " physical, " << fixed(fighter.soulHp) << "/" <<
+            fixed(fighter.maximumSoulHp) << " soul | Stamina " <<
+            fixed(fighter.physicalStamina) << "/" << fixed(fighter.maximumPhysicalStamina) <<
+            " | Qi " << fixed(qi) << "/" << fixed(maximumQi) << " | Momentum " <<
+            fixed(fighter.momentum) << " | Poise " << fighter.consecutiveDefenses <<
+            " | Armor " << armorSummary(fighter) << "\n";
+    };
+    std::ostringstream state;
+    state << "State After Exchange (before recovery)\n";
+    appendFighter(player_, session.character().cultivation.maximumQi, state);
+    appendFighter(opponent_, opponentMaximumQi_, state);
+    logVerboseBlock(state.str());
+}
+
+void SparringScreen::logExchange(app::GameSession& session) {
     // Raw applied damage from CombatResults (plan v4 §14), not HP-pool deltas.
     const double takenPlayer = rawDealtPhysicalOpponent_;
     const double takenSoulPlayer = rawDealtSoulOpponent_;
@@ -878,6 +970,9 @@ void SparringScreen::logExchange() {
     log(opponent_.name + " — dealt " + fixed(takenPlayer) + " physical / " +
         fixed(takenSoulPlayer) + " soul; took " + fixed(takenOpponent) + " physical / " +
         fixed(takenSoulOpponent) + " soul." + rawOpponent);
+    for (const auto& detail : pendingVerbose_) logVerboseBlock(detail);
+    pendingVerbose_.clear();
+    logExchangeState(session);
 }
 
 void SparringScreen::restoreAfterRound(app::GameSession& session) {
@@ -905,7 +1000,10 @@ void SparringScreen::restoreAfterRound(app::GameSession& session) {
             if (const auto found = opponent_.anatomyHealth.find(nodeId);
                 found != opponent_.anatomyHealth.end()) {
                 node.integrity = std::clamp(found->second, 0.0, node.maximumIntegrity);
-                node.dismembered = node.integrity <= 0.0;
+                if (node.integrity <= 0.0) {
+                    if (core::anatomyDismemberableId(nodeId)) node.dismembered = true;
+                    else if (!core::anatomyRegionId(nodeId) && !node.soulNode) node.destroyed = true;
+                }
             }
         }
     }
@@ -923,9 +1021,10 @@ bool SparringScreen::checkBoutEnd() {
 }
 
 void SparringScreen::finishExchange(app::GameSession& session) {
-    logExchange();
+    logExchange(session);
     encounterOver_ = encounterOver_ || !player_.alive || !opponent_.alive;
     if (checkBoutEnd()) {
+        session.setSparringBoutActive(false);
         // Sync the final round's damage (injuries, anatomy integrity, armor
         // durability) to the persistent character before resolving rewards;
         // skipping this made the killing round's wounds vanish.
@@ -965,6 +1064,58 @@ void SparringScreen::drawPhase2Panel(app::GameSession& session) {
                             "meets the threshold. Failure falls back to Endure.");
     } else if (reaction.kind == ActionKind::Flee) {
         ImGui::TextDisabled("Attempt to escape. The opponent chooses whether to pursue.");
+    } else if ((reaction.reaction == core::CombatAction::Parry ||
+                reaction.reaction == core::CombatAction::Evade) && pendingSlower_ == 0) {
+        const auto& fasterAction = pendingFaster_ == 0 ? roundActionPlayer_ : roundActionOpponent_;
+        const core::Character& defenderCharacter = characterFor(slower)
+            ? *characterFor(slower) : session.character();
+        const core::Character& attackerCharacter = characterFor(faster)
+            ? *characterFor(faster) : session.character();
+        double basePhysical = 0.0;
+        double baseSoul = 0.0;
+        if (fasterAction.kind == ActionKind::OffensiveTechnique && fasterAction.technique) {
+            const auto attackSkill = skillFromTechnique(session, attackerCharacter,
+                *fasterAction.technique);
+            basePhysical = attackSkill.physicalDamage;
+            baseSoul = attackSkill.soulDamage;
+        } else if (fasterAction.kind == ActionKind::OffensiveTechnique) {
+            basePhysical = session.balance().combat.unarmedDamage;
+        }
+        const std::string kind = reaction.reaction == core::CombatAction::Parry
+            ? "parry" : "evade";
+        std::optional<core::CombatSkill> chosenReaction;
+        double bestRating = -1.0;
+        for (const auto& skillId : defenderCharacter.learnedCombatSkills) {
+            const auto resolved = session.techniques().resolveTechnique(defenderCharacter, skillId);
+            if (!resolved || resolved->defenseKind != kind) continue;
+            auto candidate = skillFromTechnique(session, defenderCharacter, *resolved);
+            if (!candidate.anatomyUsable) continue;
+            const double rating = reaction.reaction == core::CombatAction::Parry
+                ? std::max(candidate.physicalParry, candidate.soulParry)
+                : std::max(candidate.physicalEvade, candidate.soulEvade);
+            if (rating > bestRating) {
+                bestRating = rating;
+                chosenReaction = candidate;
+            }
+        }
+        const auto preview = session.combat().previewReaction(slower, faster,
+            reaction.reaction, basePhysical, baseSoul,
+            chosenReaction ? &*chosenReaction : nullptr);
+        const std::string label = chosenReaction ? chosenReaction->name
+            : (reaction.reaction == core::CombatAction::Parry ? "Untrained parry"
+                                                                : "Untrained evade");
+        ImGui::TextDisabled("Reaction: %s", label.c_str());
+        if (preview.physicalActive)
+            ImGui::TextDisabled("Physical: rating %.2f vs pressure %.2f = %.1f%%",
+                preview.physicalRating, preview.physicalPressure,
+                preview.physicalChance * 100.0);
+        if (preview.soulActive)
+            ImGui::TextDisabled("Soul: rating %.2f vs pressure %.2f = %.1f%%",
+                preview.soulRating, preview.soulPressure,
+                preview.soulChance * 100.0);
+        if (!chosenReaction)
+            ImGui::TextDisabled("No learned %s technique: weak untrained physical fallback only.",
+                kind.c_str());
     } else {
         ImGui::TextDisabled("Reactions resolve only the incoming hit and never counterattack.");
     }
@@ -1003,16 +1154,28 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const auto& setup = session.sparringSetup();
     beginMainScreen("Sparring Grounds");
     pageHeader("Sparring", "Read the opponent, choose your intent, and resolve the exchange");
-    if (ImGui::Button("Return to World")) {
-        session.clearSparringSetup();
-        screen = app::AppScreen::World;
-        ImGui::End();
-        return;
-    }
+    const auto drawLogLines = [](const std::vector<LogLine>& lines) {
+        for (const auto& line : lines) {
+            const CombatLogStyle style = line.verboseTitle ? CombatLogStyle::VerboseTitle
+                : line.verboseBody ? CombatLogStyle::VerboseBody
+                : line.header ? CombatLogStyle::Header
+                : line.failure ? CombatLogStyle::Failure : CombatLogStyle::Normal;
+            combatLogLine(line.text, style);
+        }
+    };
+    const bool boutActive = session.sparringBoutActive();
+    ImGui::BeginDisabled(boutActive);
+    const bool returnClicked = ImGui::Button("Return to World");
+    const bool returnHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
     ImGui::SameLine();
-    if (ImGui::Button("Main Menu")) {
+    const bool menuClicked = ImGui::Button("Main Menu");
+    const bool menuHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
+    ImGui::EndDisabled();
+    if (boutActive && (returnHovered || menuHovered))
+        ImGui::SetTooltip("Finish the bout before leaving.");
+    if (returnClicked || menuClicked) {
         session.clearSparringSetup();
-        screen = app::AppScreen::MainMenu;
+        screen = returnClicked ? app::AppScreen::World : app::AppScreen::MainMenu;
         ImGui::End();
         return;
     }
@@ -1058,10 +1221,10 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
     ImGui::SameLine();
     ImGui::Checkbox("Intent hints", &session.state().showIntentHints);
-    if (session.state().masterMode) {
-        ImGui::SameLine();
-        ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
-    }
+    ImGui::SameLine();
+    ImGui::Checkbox("Verbose combat log", &session.state().verboseCombatLog);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Show detailed damage, defense, reaction, armor, momentum, and state calculations in the combat log.");
 
     if (duelActive_ && duelFinished_) {
         session.clearSparringSetup();
@@ -1074,11 +1237,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::TextDisabled("The bout is over. Restart to spar again.");
         ImGui::Separator();
         beginPanel("sparring-log", "Combat log", ImVec2(0.0f, 170.0f), true);
-        for (const auto& line : log_) {
-            if (line.header) ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
-            else if (line.failure) ImGui::TextColored(tokens::Cinnabar, "%s", line.text.c_str());
-            else ImGui::TextWrapped("%s", line.text.c_str());
-        }
+        drawLogLines(log_);
         endPanel();
         ImGui::End();
         return;
@@ -1198,6 +1357,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             if (!lastHitNode_.empty() &&
                 ImGui::GetTime() - lastHitTime_ < 1.5) {
                 const auto node = opponent_.anatomyNames.find(lastHitNode_);
+                ImGui::SameLine();
                 ImGui::TextColored(tokens::Gold300, "Last hit: %s",
                     node == opponent_.anatomyNames.end()
                         ? lastHitNode_.c_str() : node->second.c_str());
@@ -1234,8 +1394,21 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::EndTable();
     }
     drawCombatFeedback();
-    ImGui::TextDisabled("Insight %d | Divine Sense %d%s", perception.insight, perception.divineSense,
-        perception.outclassed ? " | opponent obscured by a vast power gap" : "");
+
+    // The status strip occupies the left half of the top workspace.  The right
+    // side starts at the top of that strip, so the combat-log panel can use
+    // the height that the old full-width strip left behind.
+    const float remaining = ImGui::GetContentRegionAvail().y;
+    const float arenaHeight = std::max(140.0f, remaining - 2.0f);
+    const float columnGap = ImGui::GetStyle().ItemSpacing.x;
+    const float leftWidth = std::max(180.0f,
+        (ImGui::GetContentRegionAvail().x - columnGap) * 0.5f);
+    const float panel1Height = 56.0f;
+
+    ImGui::BeginChild("##sparring-left-column", ImVec2(leftWidth, arenaHeight),
+        ImGuiChildFlags_None);
+    ImGui::BeginChild("##sparring-status-panel", ImVec2(0.0f, panel1Height),
+        ImGuiChildFlags_Borders);
     if (session.state().showIntentHints && active_ && phase_ == Phase::Phase1) {
         if (intentHintRound_ != round_) {
             intentHintRound_ = round_;
@@ -1258,26 +1431,15 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         const auto hint = reader.read(session.character(), opponent_, predicted);
         const std::string text = reader.describe(hint, predicted);
         if (hint.tier >= 3)
-            ImGui::TextColored(tokens::Gold500, "Read: %s", text.c_str());
-        else
-            ImGui::TextDisabled("Read: %s", text.c_str());
+            ImGui::PushStyleColor(ImGuiCol_Text, tokens::Gold500);
+        ImGui::TextWrapped("%s", text.c_str());
+        if (hint.tier >= 3)
+            ImGui::PopStyleColor();
     }
+    ImGui::EndChild();
 
-    const char* phaseLabel = phase_ == Phase::Phase1 ? "Phase 1"
-        : phase_ == Phase::Phase2 ? "Phase 2" : "Flee pursuit";
-    initiativeBar("##sparring-initiative", round_, phaseLabel, pendingFaster_,
-        {player_.name.c_str(), player_.speed, player_.momentum},
-        {opponent_.name.c_str(), opponent_.speed, opponent_.momentum});
-
-    // Let the combat workspace take exactly the space that is left, so action
-    // buttons never spill past the window. Both panes scroll internally.
-    const float remaining = ImGui::GetContentRegionAvail().y;
-    const float arenaHeight = std::max(140.0f, remaining - 2.0f);
-    beginSplitPane(combatSplit_, arenaHeight, 460.0f, 300.0f);
-    beginSplitPaneFirst(combatSplit_, "sparring-actions");
-    ImGui::TextColored(tokens::Gold500, "Actions");
-    ImGui::SameLine();
-    ImGui::TextDisabled("| Round %d | %s", round_, phaseLabel);
+    ImGui::BeginChild("##sparring-actions", ImVec2(0.0f, 0.0f),
+        ImGuiChildFlags_Borders);
 
     const float pinHeight = ImGui::GetFrameHeightWithSpacing() +
         ImGui::GetStyle().ItemSpacing.y * 2.0f;
@@ -1329,11 +1491,12 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::TextDisabled("Mastery XP %.1f / %.1f", mastery.masteryExperience, masteryNext);
             else
                 ImGui::TextDisabled("Mastery: maximum level");
+            ImGui::SameLine();
             if (technique.role == "offense")
-                ImGui::TextDisabled("Effective damage: %.2f physical / %.2f soul", skill.physicalDamage,
+                ImGui::TextDisabled(" | Effective damage: %.2f physical / %.2f soul", skill.physicalDamage,
                     skill.soulDamage);
             else
-                ImGui::TextDisabled("Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
+                ImGui::TextDisabled(" | Effective defense: %.2f physical / %.2f soul", skill.physicalDefense,
                     skill.soulDefense);
             const double environment = session.skillEnvironmentFactor(technique);
             if (std::abs(environment - 1.0) > 0.01)
@@ -1342,14 +1505,10 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::TextColored(tokens::Cinnabar, "%s",
                     skill.anatomyBlockReason.c_str());
             const auto rates = systems::techniqueXpRatesText(session.data(), technique);
-            if (!rates.empty())
-                ImGui::TextDisabled("Training rates: %s | successful use credits 1 h (cap %g h/attribute).",
-                    rates.c_str(), session.balance().cultivation.combatTechniqueXpAttributeHourCap);
         };
 
         if (intent_ == Intent::Attack) {
-            ImGui::TextDisabled("Weapon attacks first, then learned techniques (deck order); innate weapon skills are marked.");
-            drawOptions("Attack technique", attackIndex_, attackActions_);
+            drawOptions("##", attackIndex_, attackActions_);
             if (!targetNodeIds_.empty()) {
                 targetNodeIndex_ = std::clamp(targetNodeIndex_, 0,
                     static_cast<int>(targetNodeIds_.size()) - 1);
@@ -1370,7 +1529,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                             if (targetNodeIds_[i] == recommended) targetNodeIndex_ = static_cast<int>(i);
                     }
                 }
-                if (session.combat().validAnatomyTarget(opponent_, player_.targetAnatomy)) {
+                if (session.combat().isAimableAnatomyTarget(opponent_, player_.targetAnatomy)) {
                     const auto node = opponent_.anatomyNames.find(player_.targetAnatomy);
                     const char* targetName = node == opponent_.anatomyNames.end()
                         ? player_.targetAnatomy.c_str() : node->second.c_str();
@@ -1400,7 +1559,7 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                 ImGui::TextDisabled("The opponent has no physical anatomy targets.");
             }
         } else if (intent_ == Intent::Defend) {
-            drawOptions("Defense technique", defenseIndex_, defenseActions_);
+            drawOptions("##", defenseIndex_, defenseActions_);
         } else {
             ImGui::TextDisabled("Speed-based escape. The opponent chooses whether to pursue. A caught escapee "
                                 "takes a critical hit and the fight resumes with a new round.");
@@ -1417,49 +1576,23 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::Button("Resolve exchange", ImVec2(180.0f, 0.0f)))
         resolvePhase1(session);
 
-    endSplitPaneFirst();
-    splitPaneDivider(combatSplit_, "##sparring-splitter");
-    beginSplitPaneSecond(combatSplit_, "sparring-log-live",
-        ImGuiWindowFlags_AlwaysVerticalScrollbar);
-    {
-        CombatForecast forecast;
-        forecast.leftName = player_.name.c_str();
-        forecast.rightName = opponent_.name.c_str();
-        forecast.leftSpeed = player_.speed;
-        forecast.rightSpeed = opponent_.speed;
-        forecast.leftMomentum = player_.momentum;
-        forecast.rightMomentum = opponent_.momentum;
-        forecast.fasterIndex = pendingFaster_;
-        forecast.round = round_;
-        forecast.phase = phaseLabel;
-        if (session.combat().validAnatomyTarget(opponent_, player_.targetAnatomy)) {
-            forecast.hasTarget = true;
-            const auto node = opponent_.anatomyNames.find(player_.targetAnatomy);
-            forecast.targetName = node == opponent_.anatomyNames.end()
-                ? player_.targetAnatomy.c_str() : node->second.c_str();
-            forecast.hitChance = session.combat().targetedHitChance(
-                player_, opponent_, player_.targetAnatomy);
-            forecast.targetSpeedMultiplier = session.combat().targetingSpeedMultiplier(
-                opponent_, player_.targetAnatomy);
-        }
-        combatForecastPanel("sparring-forecast", forecast);
-    }
+    ImGui::EndChild();
+    ImGui::EndChild();
+
+    ImGui::SameLine(0.0f, columnGap);
+    ImGui::BeginChild("##sparring-log-live", ImVec2(0.0f, arenaHeight),
+        ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
     sectionHeader("Combat log");
-    ImGui::TextDisabled("(action result | player damage | opponent damage; cleared every two rounds)");
     const float logHeight = std::max(60.0f, ImGui::GetContentRegionAvail().y - 8.0f);
     ImGui::BeginChild("##sparring-log-scroll", ImVec2(0.0f, logHeight),
         ImGuiChildFlags_Borders, ImGuiWindowFlags_AlwaysVerticalScrollbar);
-    for (const auto& line : log_) {
-        if (line.header) ImGui::TextColored(tokens::Gold500, "%s", line.text.c_str());
-        else if (line.failure) ImGui::TextColored(tokens::Cinnabar, "%s", line.text.c_str());
-        else ImGui::TextWrapped("%s", line.text.c_str());
-    }
+    drawLogLines(log_);
     if (scrollLog_) {
         ImGui::SetScrollHereY(1.0f);
         scrollLog_ = false;
     }
     ImGui::EndChild();
-    endSplitPaneSecond();
+    ImGui::EndChild();
     ImGui::EndChild();
     ImGui::End();
 }

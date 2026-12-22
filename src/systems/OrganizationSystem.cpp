@@ -359,7 +359,7 @@ int OrganizationSystem::payDailyStipends(core::GameState& state,
             static_cast<int>(std::max<long long>(0, treasury)));
         if (amount <= 0) continue;
         treasury -= amount;
-        character.goldCoins += amount;
+        core::credit(character, {amount, core::Currency::Gold});
         entry.lastStipendDay = day;
         paid += amount;
     }

@@ -1000,7 +1000,9 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     ImGui::TableNextColumn(); ImGui::Text("%.1f / %.1f",
                         node.strengthOutput, node.dexterityOutput);
                     ImGui::TableNextColumn(); ImGui::TextUnformatted(
-                        node.soulNode ? "soul" : (node.dismembered ? "dismembered" : "-"));
+                        node.soulNode ? "soul"
+                            : (node.dismembered ? "dismembered"
+                                : (node.destroyed ? "destroyed" : "-")));
                 }
                 ImGui::EndTable();
             }

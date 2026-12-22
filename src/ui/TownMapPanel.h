@@ -1,6 +1,7 @@
 #pragma once
 
 #include "TownProjection.h"
+#include "NpcMarkerHit.h"
 #include "app/GameSession.h"
 #include "systems/PopulaceEngine.h"
 #include "systems/TownMapEngine.h"
@@ -8,6 +9,7 @@
 #include <imgui.h>
 
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -58,32 +60,35 @@ private:
         float visualX{0.0f};
         float visualY{0.0f};
     };
+    struct BuildingRenderGroup {
+        const registry::TownBuildingDefinition* building{nullptr};
+        float depth{0.0f};
+        float phase{0.0f};
+        ImVec4 roofColor{0.0f, 0.0f, 0.0f, 1.0f};
+        std::vector<BuildingCellCache> cellsAsc;
+    };
     struct DrawItem {
         float depth{0.0f};
-        int kind{0}; // 0 building cell, 1 npc, 2 player
-        const registry::TownBuildingDefinition* building{nullptr};
+        int kind{0}; // 1 npc, 2 player
         const core::Npc* npc{nullptr};
         const systems::BackgroundNpc* bg{nullptr};
-        int cellX{0};
-        int cellY{0};
         int slot{0};
         float angle{0.0f};
         float visualX{0.0f};
         float visualY{0.0f};
-        float phase{0.0f};
-        ImVec4 roofColor{0.0f, 0.0f, 0.0f, 1.0f};
     };
 
     // Builds the static caches for one town/view/assets combination.
     void ensureCache(const registry::TownDefinition& town, const Assets* assets);
     // Cached background-populace roster + bound NPC slots for one
-    // (town, hour, player cell) combination; rebuilt only when they change.
+    // (town, hour) combination; rebuilt only when they change.
     struct PopulationCache {
         bool valid{false};
         std::string townId;
         int hour{-1};
         systems::GridPoint playerCell{-1, -1};
         std::vector<systems::BackgroundNpc> roster;
+        std::unordered_map<std::string, std::size_t> rosterIndex;
         std::vector<systems::NpcSlot> slots;
     };
     void ensurePopulationCache(app::GameSession& session,
@@ -101,6 +106,7 @@ private:
     bool fitPending_{true};
     bool centerPending_{false};
     bool userAdjusted_{false};
+    bool buildingActionsPopupRequested_{false};
     std::string townId_;
     float lastCanvasWidth_{-1.0f};
     float lastCanvasHeight_{-1.0f};
@@ -127,17 +133,25 @@ private:
     std::vector<GroundCellCache> groundCache_;
     std::vector<int> groundOrder_;
     std::vector<BuildingCellCache> buildingCellsAsc_;
+    std::vector<BuildingRenderGroup> buildingGroups_;
     std::vector<BuildingCellCache> hoverCandidatesDesc_;
     std::vector<std::pair<int, int>> doorApproachByBuilding_;
     std::vector<std::pair<int, int>> walkableCellsCache_;
     ImTextureID roofTextureId_{0};
     ImTextureID wallTextureId_{0};
+    float sceneMinX_{0.0f};
+    float sceneMinY_{0.0f};
+    float sceneMaxX_{0.0f};
+    float sceneMaxY_{0.0f};
 
     // Reused per-frame scratch (capacity retained across frames).
     std::vector<NpcMarker> npcMarkersScratch_;
     std::vector<DrawItem> drawItemsScratch_;
+    std::vector<int> visibleGroundScratch_;
+    std::vector<NpcHitCandidate> npcHitCandidatesScratch_;
     std::unordered_map<long long, int> occupancyScratch_;
     std::unordered_map<std::string, systems::GridPoint> npcSlotCells_;
+    std::unordered_map<std::string_view, const core::Npc*> npcByIdScratch_;
 };
 
 } // namespace terra::ui

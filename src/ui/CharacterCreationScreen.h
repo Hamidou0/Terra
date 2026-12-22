@@ -40,6 +40,10 @@ private:
     bool useParents_{false};
     char name_[96]{"New Cultivator"};
     ItemFilterState masterItemFilter_;
+    int masterRealmIndex_{0};
+    int masterRealmStage_{0};
+    int masterGoldGrant_{1000};
+    int masterItemAddQuantity_{1};
     std::string message_;
 };
 

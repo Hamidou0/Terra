@@ -18,6 +18,7 @@ enum class LocalCellKind {
     Lava,
     CaveFloor,
     Mushroom,
+    Flower,
     Crystal,
     Sand,
     Snow,
@@ -39,11 +40,13 @@ struct LocalCell {
 };
 
 struct LocalProp {
+    std::string nodeId;
     std::string itemId;
     std::string label;
     std::string kind{"resource"}; // resource, mine, fish, hive
     int x{0};
     int y{0};
+    bool hidden{false};
 };
 
 struct LocalArea {
