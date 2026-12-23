@@ -1,6 +1,7 @@
 #include "CraftingScreen.h"
 
 #include "ItemFilter.h"
+#include "RecipePanel.h"
 #include "Theme.h"
 #include "components/Panel.h"
 #include "components/Widgets.h"
@@ -889,6 +890,9 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             }
             ImGui::TextDisabled("Ingredient hints: %s", hints.c_str());
         }
+    }
+    if (ImGui::CollapsingHeader("Recipe search & substitutions##crafting-recipes")) {
+        drawRecipePanel(session, recipePanelState_, "crafting");
     }
     ImGui::Separator();
     const ImVec2 availableSize = ImGui::GetContentRegionAvail();

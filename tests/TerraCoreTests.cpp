@@ -5924,6 +5924,588 @@ int runCoreSuite() {
             }
         }
 
+        // ---- Living economy engine (v53) ----
+        {
+            terra::systems::ItemCatalog catalog(data, fixture.items, &fixture.balance);
+            const auto* fishDef = fixture.items.items().contains("fresh_fish")
+                ? &fixture.items.items().at("fresh_fish") : nullptr;
+            check(fishDef != nullptr, "fresh_fish exists for economy tests");
+            if (fishDef != nullptr) {
+                terra::core::GameState neutralState;
+                checkNear(terra::systems::MarketEngine::priceMultiplier(
+                        neutralState, "green_river_town", *fishDef), 1.0, 1.0e-9,
+                    "neutral market reproduces authored price multiplier");
+                terra::systems::MarketEngine::recordPlayerTrade(
+                    neutralState, "green_river_town", *fishDef, 5, true);
+                const double afterBuy = terra::systems::MarketEngine::priceMultiplier(
+                    neutralState, "green_river_town", *fishDef);
+                check(afterBuy > 1.0 && afterBuy <= 1.75,
+                    "buying raises local price pressure within bounds");
+                terra::systems::MarketEngine::advanceDay(neutralState, data,
+                    fixture.items, catalog, fixture.balance);
+                const double afterDay = terra::systems::MarketEngine::priceMultiplier(
+                    neutralState, "green_river_town", *fishDef);
+                check(afterDay >= 1.0 && afterDay < afterBuy,
+                    "daily market decay eases price pressure monotonically");
+                terra::core::GameState sellState;
+                terra::systems::MarketEngine::recordPlayerTrade(
+                    sellState, "green_river_town", *fishDef, 8, false);
+                const double afterSell = terra::systems::MarketEngine::priceMultiplier(
+                    sellState, "green_river_town", *fishDef);
+                check(afterSell < 1.0 && afterSell >= 0.65,
+                    "player selling saturates supply and lowers price within bounds");
+                check(terra::systems::MarketEngine::priceReason(
+                        sellState, "green_river_town", *fishDef).find("supplied") !=
+                        std::string::npos,
+                    "market UI reason explains local surplus");
+            }
+
+            terra::app::GameSession econSession(data, fixture.items, fixture.balance);
+            econSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 92101));
+            auto& econState = econSession.state();
+            // Buy order fulfilment is atomic: pays once and consumes goods once.
+            check(addItemToCharacter(econState.character, "fresh_fish", 2),
+                "buy order goods packed");
+            terra::core::BuyOrderState order;
+            order.id = "order_test";
+            order.townId = "green_river_town";
+            order.itemId = "fresh_fish";
+            order.category = "food";
+            order.quantity = 2;
+            order.remaining = 2;
+            order.unitPrice = 20;
+            order.expiresDay = econState.world.day + 2;
+            econState.buyOrders["green_river_town"].push_back(order);
+            const int goldBeforeOrder = econState.character.goldCoins;
+            std::string orderMessage;
+            check(econSession.fulfilBuyOrder("green_river_town", "order_test",
+                    "fresh_fish", 2, orderMessage),
+                "buy order fulfils from packed goods: " + orderMessage);
+            check(econState.character.goldCoins == goldBeforeOrder + 40,
+                "buy order pays the agreed unit price once");
+            check(econSession.character().inventory.stackFor("fresh_fish") == nullptr,
+                "buy order removes the sold stack exactly once");
+            check(!econSession.fulfilBuyOrder("green_river_town", "order_test",
+                    "fresh_fish", 2, orderMessage),
+                "fulfilled buy order cannot pay twice");
+
+            // Caravan dispatch selects catalog goods through a shared budget.
+            std::string caravanMessage;
+            const std::size_t caravansBefore = econState.caravans.size();
+            check(econSession.dispatchCaravan("green_river_town",
+                    "stonebridge_city", caravanMessage),
+                "caravan dispatches between authored towns: " + caravanMessage);
+            check(econState.caravans.size() == caravansBefore + 1 &&
+                    !econState.caravans.back().cargo.empty(),
+                "caravan records bounded tracked cargo");
+            if (!econState.caravans.back().cargo.empty()) {
+                const auto cargoItem = fixture.items.items().find(
+                    econState.caravans.back().cargo.front().itemId);
+                check(cargoItem != fixture.items.items().end() &&
+                        cargoItem->second.shopEligible && !cargoItem->second.unique,
+                    "caravan cargo respects catalog shop/unique gates");
+            }
+
+            // Player auction listing escrow returns unsold goods atomically.
+            check(econSession.marketAuctionAvailable("green_river_town"),
+                "market town exposes the auction service");
+            check(addItemToCharacter(econSession.character(), "travel_ration", 1),
+                "auction test goods packed");
+            const int marketStock = [&] {
+                const auto stack = econSession.character().inventory.stackFor("travel_ration");
+                return stack ? stack->quantity : 0;
+            }();
+            std::string auctionMessage;
+            check(econSession.createAuctionListing("green_river_town", "travel_ration",
+                    1, 10, 1, auctionMessage),
+                "player lists goods at auction: " + auctionMessage);
+            const auto afterEscrow = econSession.character().inventory.stackFor("travel_ration");
+            check(marketStock > 0 && (afterEscrow == nullptr
+                    ? marketStock == 1
+                    : afterEscrow->quantity == marketStock - 1),
+                "auction listing escrows the item immediately");
+            for (auto& npc : econState.world.npcs) npc.character.goldCoins = 0;
+            const std::string listedId = econState.auctionListings.back().id;
+            econState.world.day = econState.auctionListings.back().closeDay;
+            terra::systems::MarketEngine::advanceDay(econState, data, fixture.items,
+                catalog, fixture.balance);
+            const auto settled = std::find_if(econState.auctionListings.begin(),
+                econState.auctionListings.end(),
+                [&listedId](const auto& entry) { return entry.id == listedId; });
+            check(settled != econState.auctionListings.end() && settled->settled &&
+                    !settled->sold,
+                "unsold auction closes without a sale");
+            const auto returnedStack = econSession.character().inventory.stackFor(
+                "travel_ration");
+            check(returnedStack != nullptr && returnedStack->quantity == marketStock,
+                "unsold auction escrow returns exactly the listed quantity");
+
+            // Player bids escrow currency atomically and settlement delivers goods.
+            terra::core::AuctionListingState npcListing;
+            npcListing.id = "auction_npc_test";
+            npcListing.townId = "green_river_town";
+            npcListing.sellerId = "npc_seller";
+            npcListing.itemId = "travel_ration";
+            npcListing.quantity = 1;
+            npcListing.minimumBid = 10;
+            npcListing.closeDay = econState.world.day + 1;
+            econState.auctionListings.push_back(npcListing);
+            const int goldBeforeBid = econSession.character().goldCoins;
+            check(econSession.placeAuctionBid("auction_npc_test", 25, auctionMessage),
+                "player can bid on an NPC auction");
+            check(econSession.character().goldCoins == goldBeforeBid - 25,
+                "winning bid escrows currency");
+            check(econSession.placeAuctionBid("auction_npc_test", 40, auctionMessage),
+                "outbid refunds the previous bidder atomically");
+            check(econSession.character().goldCoins == goldBeforeBid - 40,
+                "only the final bid stays escrowed");
+            const int rationBefore = [&] {
+                const auto stack = econSession.character().inventory.stackFor("travel_ration");
+                return stack ? stack->quantity : 0;
+            }();
+            econState.world.day = econState.auctionListings.back().closeDay;
+            terra::systems::MarketEngine::advanceDay(econState, data, fixture.items,
+                catalog, fixture.balance);
+            const int rationAfter = [&] {
+                const auto stack = econSession.character().inventory.stackFor("travel_ration");
+                return stack ? stack->quantity : 0;
+            }();
+            check(rationAfter == rationBefore + 1,
+                "auction settlement delivers the won item exactly once");
+
+            // v53 round-trip keeps ledgers, filters, inventories, and snapshots.
+            econState.uiFilters["inventory"] = {"haven", "food", "common", 6, false};
+            TempFile econSave("terra_economy_roundtrip");
+            std::string saveError;
+            check(terra::systems::SaveManager::save(econState, econSave.string(), saveError),
+                "v53 economy save succeeds: " + saveError);
+            terra::core::GameState econLoaded;
+            std::string loadError;
+            check(terra::systems::SaveManager::load(econLoaded, econSave.string(), loadError),
+                "v53 economy load succeeds: " + loadError);
+            check(econLoaded.uiFilters.contains("inventory") &&
+                    econLoaded.uiFilters.at("inventory").search == "haven" &&
+                    econLoaded.uiFilters.at("inventory").sort == 6 &&
+                    !econLoaded.uiFilters.at("inventory").sortAscending,
+                "saved per-screen UI filters survive round-trip");
+            check(econLoaded.auctionListings.size() == econState.auctionListings.size() &&
+                    econLoaded.townMarkets.size() >= econState.townMarkets.size(),
+                "market ledgers and auction listings persist across save/load");
+        }
+
+        // ---- Recipe/cooking deterministic planner ----
+        {
+            terra::registry::CookingRecipeDefinition cook;
+            cook.id = "test_pool_cook";
+            cook.outputItemId = "cooked_fish";
+            terra::registry::CookingIngredient explicitIngredient;
+            explicitIngredient.itemId = "fresh_fish";
+            explicitIngredient.quantity = 2;
+            cook.inputs.push_back(explicitIngredient);
+            core::Inventory inv;
+            const auto* fish = fixture.items.items().contains("fresh_fish")
+                ? &fixture.items.items().at("fresh_fish") : nullptr;
+            check(fish != nullptr, "fish exists for recipe planner");
+            if (fish != nullptr) {
+                inv.add(*fish, 1);
+                const auto partial = terra::systems::IngredientPool::planCooking(
+                    inv, fixture.items, cook);
+                check(!partial.ok && partial.entries.size() == 1 &&
+                        !partial.entries.front().satisfied &&
+                        !partial.entries.front().missingReason.empty(),
+                    "partial recipe plan reports missing reason without consuming");
+                check(!terra::systems::IngredientPool::consumeCookingIngredients(
+                        inv, fixture.items, cook),
+                    "partial cooking consumption fails atomically");
+                check(inv.stackFor("fresh_fish") != nullptr &&
+                        inv.stackFor("fresh_fish")->quantity == 1,
+                    "failed cooking leaves the partial stack untouched");
+                inv.add(*fish, 1);
+                const auto full = terra::systems::IngredientPool::planCooking(
+                    inv, fixture.items, cook);
+                check(full.ok && !full.entries.empty() &&
+                        full.entries.front().take.size() == 1 &&
+                        full.entries.front().take.front().first == "fresh_fish" &&
+                        full.entries.front().take.front().second == 2,
+                    "full planner reports the exact deterministic take list");
+                check(terra::systems::IngredientPool::consumeCookingIngredients(
+                        inv, fixture.items, cook) &&
+                        inv.stackFor("fresh_fish") == nullptr,
+                    "planner and consumption agree exactly");
+
+                terra::registry::CookingIngredient poolSelector;
+                poolSelector.quantity = 1;
+                poolSelector.categories = {"food"};
+                cook.inputs = {poolSelector};
+                inv.add(*fish, 1);
+                const auto selectorPlan = terra::systems::IngredientPool::planCooking(
+                    inv, fixture.items, cook);
+                check(selectorPlan.ok && !selectorPlan.entries.empty() &&
+                        std::find(selectorPlan.entries.front().candidates.begin(),
+                            selectorPlan.entries.front().candidates.end(), "fresh_fish") !=
+                            selectorPlan.entries.front().candidates.end(),
+                    "pool selector planner lists matching owned/catalog candidates");
+                check(terra::systems::IngredientPool::consumeCookingIngredients(
+                        inv, fixture.items, cook) &&
+                        inv.stackFor("fresh_fish") == nullptr,
+                    "pool selector consumes the selected matched item");
+            }
+            terra::registry::RecipeDefinition recipe;
+            recipe.id = "test_recipe";
+            terra::registry::RecipeIngredient present;
+            present.itemId = "fresh_fish";
+            present.quantity = 1;
+            terra::registry::RecipeIngredient missing;
+            missing.itemId = "definitely_missing_item";
+            missing.quantity = 1;
+            recipe.ingredients = {present, missing};
+            core::Inventory recipeInv;
+            recipeInv.add(fixture.items.items().at("fresh_fish"), 1);
+            const auto recipePlan = terra::systems::IngredientPool::planRecipe(
+                recipeInv, fixture.items, recipe);
+            check(!recipePlan.ok && recipePlan.entries.size() == 2 &&
+                    recipePlan.entries[0].satisfied &&
+                    !recipePlan.entries[1].satisfied,
+                "recipe planner reports every ingredient, not only the first miss");
+        }
+
+        // ---- Quest boards, dynamic turn-in, chains, and expiry ----
+        {
+            terra::app::GameSession questSession(data, fixture.items, fixture.balance);
+            questSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 92102));
+            auto& qState = questSession.state();
+            questSession.quests().ensureBoard(qState, "green_river_town");
+            const auto boardCopy = qState.questBoards.at("green_river_town").offers;
+            check(!boardCopy.empty(), "town quest board offers rotating tasks");
+            questSession.quests().ensureBoard(qState, "green_river_town");
+            const auto& offersAfter = qState.questBoards.at("green_river_town").offers;
+            check(offersAfter.size() == boardCopy.size() &&
+                    offersAfter.front().id == boardCopy.front().id &&
+                    offersAfter.front().templateId == boardCopy.front().templateId,
+                "same-day quest board does not reroll persisted offers");
+            const std::string firstOfferId = boardCopy.front().id;
+            core::Command acceptBoard;
+            acceptBoard.type = terra::core::CommandType::AcceptQuest;
+            acceptBoard.targetId = "board:green_river_town:" + firstOfferId;
+            const auto accepted = questSession.execute(acceptBoard);
+            check(accepted.success && qState.dynamicQuests.size() == 1,
+                "board offer accepts into a persisted dynamic quest: " + accepted.message);
+            check(qState.questBoards.at("green_river_town").offers.front().accepted,
+                "accepted board offer is marked used");
+
+            terra::core::GameState questTestState;
+            questTestState.hasCharacter = true;
+            questTestState.character = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 92103);
+            terra::core::DynamicQuestState chain;
+            chain.instanceId = "dq_chain_test";
+            chain.templateId = "board_river_fish";
+            chain.name = "Fresh Catch for the Kitchen";
+            chain.townId = "green_river_town";
+            chain.objectiveType = "gather_item";
+            chain.targetId = "fresh_fish";
+            chain.requiredCount = 3;
+            chain.stage = 1;
+            chain.expiresDay = questTestState.world.day + 5;
+            chain.rewardGold = 45;
+            chain.chainNextTemplateId = "board_grill_fish";
+            questTestState.dynamicQuests[chain.instanceId] = chain;
+            addItemToCharacter(questTestState.character, "fresh_fish", 3);
+            std::string turnInMessage;
+            const int goldBeforeTurnIn = questTestState.character.goldCoins;
+            check(questSession.quests().turnInDynamic(questTestState, "dq_chain_test",
+                    turnInMessage),
+                "dynamic board quest turns in once: " + turnInMessage);
+            check(questTestState.character.goldCoins == goldBeforeTurnIn + 45,
+                "dynamic quest pays authored gold reward");
+            check(questTestState.dynamicQuests.at("dq_chain_test").stage == 2,
+                "turned-in dynamic quest leaves the active stage");
+            int followUps = 0;
+            for (const auto& [id, quest] : questTestState.dynamicQuests)
+                if (id != "dq_chain_test" && quest.stage == 1 &&
+                    quest.templateId == "board_grill_fish")
+                    ++followUps;
+            check(followUps == 1, "quest chain advances exactly once to its next step");
+            check(!questSession.quests().turnInDynamic(questTestState, "dq_chain_test",
+                    turnInMessage),
+                "completed dynamic quest cannot be turned in twice");
+
+            terra::core::DynamicQuestState expiring;
+            expiring.instanceId = "dq_expiry_test";
+            expiring.templateId = "board_river_fish";
+            expiring.name = "Expiring board task";
+            expiring.townId = "green_river_town";
+            expiring.objectiveType = "gather_item";
+            expiring.targetId = "fresh_fish";
+            expiring.requiredCount = 1;
+            expiring.stage = 1;
+            expiring.expiresDay = 5;
+            expiring.giverNpcId = "green_river_merchant";
+            expiring.expiryFavorPenalty = 4;
+            questTestState.dynamicQuests[expiring.instanceId] = expiring;
+            questTestState.npcFavor["green_river_merchant"] = 10;
+            questTestState.world.day = 7;
+            questSession.quests().advanceDay(questTestState);
+            check(questTestState.dynamicQuests.at("dq_expiry_test").stage == 3 &&
+                    questTestState.npcFavor.at("green_river_merchant") == 6,
+                "expired quest applies its favor penalty once");
+            questSession.quests().advanceDay(questTestState);
+            check(questTestState.npcFavor.at("green_river_merchant") == 6,
+                "expiry consequence does not apply a second time on later days");
+        }
+
+        // ---- Discover-based NPC observation ledger and loadout snapshots ----
+        {
+            terra::app::GameSession obsSession(data, fixture.items, fixture.balance);
+            obsSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 92104));
+            obsSession.character().attributes["insight"].value = 60.0;
+            obsSession.character().attributes["divine_sense"].value = 60.0;
+            obsSession.character().divineSense.current = 100.0;
+            terra::core::Command observe;
+            observe.type = terra::core::CommandType::Discover;
+            observe.discoverTargetKind = "npc";
+            observe.targetId = "green_river_trainer";
+            const auto observedResult = obsSession.execute(observe);
+            check(observedResult.success,
+                "Discover reveals structured NPC observation: " + observedResult.message);
+            const auto* ledger = obsSession.npcObservation("green_river_trainer");
+            check(ledger != nullptr && ledger->observedDay == obsSession.state().world.day &&
+                    ledger->tier >= 1 && !ledger->facts.empty(),
+                "observation ledger persists discovered facts only");
+            check(obsSession.state().npcLoadoutStates.contains("green_river_trainer"),
+                "named NPC has a persisted loadout snapshot");
+            const auto revisionBefore = obsSession.npcLoadoutRevision("green_river_trainer");
+            check(obsSession.upgradeNpcLoadout("green_river_trainer", "unit test promotion"),
+                "named NPC budget loadout upgrades on explicit progression event");
+            check(obsSession.npcLoadoutRevision("green_river_trainer") == revisionBefore + 1,
+                "loadout upgrade advances its persisted revision");
+            check(obsSession.npcObservationStale("green_river_trainer"),
+                "loadout upgrade marks prior observation stale");
+            const auto secondObserve = obsSession.execute(observe);
+            check(!secondObserve.success &&
+                    secondObserve.message.find("already searched") != std::string::npos,
+                "stale observation cannot bypass the once-per-day Discover lock");
+
+            auto weakObserver = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 92105);
+            weakObserver.attributes["insight"].value = 0.0;
+            weakObserver.attributes["divine_sense"].value = 0.0;
+            weakObserver.divineSense.current = 0.0;
+            terra::app::GameSession weakSession(data, fixture.items, fixture.balance);
+            weakSession.beginNewGame(weakObserver);
+            terra::core::Command weakObserve = observe;
+            weakObserve.targetId = "green_river_merchant";
+            const auto weakResult = weakSession.execute(weakObserve);
+            check(!weakResult.success &&
+                    weakSession.npcObservation("green_river_merchant") == nullptr,
+                "weak senses cannot write an NPC observation ledger");
+
+            // Save/load keeps NPC gear snapshots and ledgers unchanged.
+            TempFile npcTemp("terra_npc_snapshot_roundtrip");
+            obsSession.setSavePath(npcTemp.string());
+            std::string npcSaveMessage;
+            check(obsSession.save(npcSaveMessage), "NPC snapshot save succeeds: " + npcSaveMessage);
+            const auto snapshotRevision = obsSession.npcLoadoutRevision("green_river_trainer");
+            const auto trainerEquipment = obsSession.findNpc("green_river_trainer")->character
+                .inventory.equipmentSlots;
+            terra::app::GameSession reloaded(data, fixture.items, fixture.balance);
+            reloaded.setSavePath(npcTemp.string());
+            std::string npcLoadMessage;
+            check(reloaded.load(npcLoadMessage), "NPC snapshot load succeeds: " + npcLoadMessage);
+            check(reloaded.npcLoadoutRevision("green_river_trainer") == snapshotRevision &&
+                    reloaded.findNpc("green_river_trainer")->character.inventory
+                        .equipmentSlots == trainerEquipment,
+                "persistent NPC gear and revision survive save/load unchanged");
+            check(reloaded.npcObservation("green_river_trainer") != nullptr &&
+                    reloaded.npcObservationStale("green_river_trainer"),
+                "observation ledger and staleness survive save/load");
+        }
+
+        // ---- Gathering ecology: weather/season, pressure, hidden Divine-Sense nodes ----
+        {
+            terra::systems::ItemCatalog catalog(data, fixture.items, &fixture.balance);
+            const auto* forest = data.location("green_river_forest");
+            const auto* fields = data.location("green_river_fields");
+            check(forest != nullptr && fields != nullptr, "ecology test locations exist");
+            if (forest != nullptr) {
+                terra::systems::GatherEnvironment hiddenEnv;
+                hiddenEnv.weather = "clear";
+                hiddenEnv.season = "spring";
+                hiddenEnv.divineSense = 10.0;
+                hiddenEnv.allowHidden = true;
+                const auto hiddenResources = terra::systems::GatheringResolver::
+                    resourcesForLocation(*forest, data, catalog, &fixture.balance, &hiddenEnv);
+                bool foundHiddenTreasure = false;
+                for (const auto& resource : hiddenResources)
+                    if (resource.itemId == "heavenly_breakthrough_talisman" &&
+                        resource.hidden && resource.minDivineSense >= 5)
+                        foundHiddenTreasure = true;
+                check(foundHiddenTreasure,
+                    "Divine Sense opens a hidden rare gathering node");
+                hiddenEnv.divineSense = 1.0;
+                const auto noHidden = terra::systems::GatheringResolver::
+                    resourcesForLocation(*forest, data, catalog, &fixture.balance, &hiddenEnv);
+                bool leakedHidden = false;
+                for (const auto& resource : noHidden)
+                    if (resource.itemId == "heavenly_breakthrough_talisman")
+                        leakedHidden = true;
+                check(!leakedHidden, "low Divine Sense never exposes hidden node identities");
+            }
+            if (fields != nullptr) {
+                terra::systems::GatherEnvironment spring;
+                spring.weather = "clear";
+                spring.season = "spring";
+                const auto springResources = terra::systems::GatheringResolver::
+                    resourcesForLocation(*fields, data, catalog, &fixture.balance, &spring);
+                terra::systems::GatherEnvironment winter;
+                winter.weather = "snow";
+                winter.season = "winter";
+                const auto winterResources = terra::systems::GatheringResolver::
+                    resourcesForLocation(*fields, data, catalog, &fixture.balance, &winter);
+                check(springResources.size() == winterResources.size(),
+                    "weather/season changes yield weight without rerolling pool identity");
+                bool changedYield = false;
+                for (std::size_t i = 0; i < springResources.size() &&
+                        i < winterResources.size(); ++i) {
+                    if (springResources[i].itemId == winterResources[i].itemId &&
+                        winterResources[i].abundance < springResources[i].abundance)
+                        changedYield = true;
+                }
+                check(changedYield, "snow/winter reduces seasonal gather abundance");
+                for (const auto& authored : fields->resources) {
+                    bool unchanged = false;
+                    for (const auto& resource : winterResources)
+                        if (resource.itemId == authored.itemId &&
+                            resource.abundance == authored.abundance)
+                            unchanged = true;
+                    check(unchanged, "authored static resources keep their authored abundance");
+                }
+                winter.harvestPressure = 4.0;
+                const auto pressured = terra::systems::GatheringResolver::
+                    resourcesForLocation(*fields, data, catalog, &fixture.balance, &winter);
+                bool reducedByPressure = false;
+                for (const auto& resource : pressured)
+                    if (resource.poolId == "fields_forage")
+                        for (const auto& base : winterResources)
+                            if (base.itemId == resource.itemId &&
+                                resource.abundance < base.abundance)
+                                reducedByPressure = true;
+                check(reducedByPressure, "over-harvest pressure lowers pool abundance");
+                terra::core::GameState pressureState;
+                terra::systems::GatheringResolver::recordHarvest(pressureState, "loc", "node", 2.0);
+                checkNear(terra::systems::GatheringResolver::pressureFor(
+                        pressureState, "loc", "node"), 2.0, 1.0e-9,
+                    "harvest pressure is recorded per area/node");
+                terra::systems::GatheringResolver::advanceDay(pressureState);
+                check(terra::systems::GatheringResolver::pressureFor(
+                        pressureState, "loc", "node") < 2.0,
+                    "harvest pressure decays on daily tick");
+            }
+        }
+
+        // ---- Encounter layer: formations, boss phase, signature loot, sparring ----
+        {
+            terra::systems::EncounterEngine encounter(data, fixture.items, fixture.balance);
+            checkNear(terra::systems::EncounterEngine::defaultTerrainModifier("arena", "clear"),
+                1.0, 1.0e-9, "neutral encounter terrain is identity");
+            check(terra::systems::EncounterEngine::formationDamageMultiplier("wedge") > 1.0 &&
+                    terra::systems::EncounterEngine::formationGuardsBackline("phalanx"),
+                "formation rules change damage/guard behavior");
+            const std::string signatureItem = "iron_sword";
+            check(fixture.items.items().contains(signatureItem),
+                "signature encounter item exists");
+            auto strong = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 92106);
+            for (auto& [nodeId, node] : strong.anatomy.nodes) {
+                (void)nodeId;
+                if (!node.soulNode) {
+                    node.strengthOutput = 220.0;
+                    node.dexterityOutput = 220.0;
+                }
+            }
+            auto weak = generator.generate("human", "common_human",
+                data.backgrounds().front().id, 92107);
+            for (auto& [nodeId, node] : weak.anatomy.nodes) {
+                (void)nodeId;
+                if (!node.soulNode) {
+                    node.strengthOutput = 1.0;
+                    node.dexterityOutput = 1.0;
+                    node.maximumIntegrity = 30.0;
+                    node.integrity = 30.0;
+                }
+            }
+            terra::systems::EncounterSetup setup;
+            setup.archetype = "sect";
+            setup.terrain = "road";
+            setup.weather = "clear";
+            setup.playerFormation = "wedge";
+            setup.enemyFormation = "phalanx";
+            setup.lethal = true;
+            setup.seed = 424242ull;
+            terra::systems::EncounterUnitInput boss;
+            boss.character = weak;
+            boss.character.name = "Bandit Chief";
+            boss.boss = true;
+            boss.archetype = "sect";
+            boss.signatureItemId = signatureItem;
+            setup.enemies.push_back(boss);
+            terra::systems::BossPhaseDefinition phase;
+            phase.name = "Last Stand";
+            phase.healthPercentThreshold = 100;
+            phase.damageMultiplier = 1.25;
+            phase.defenseMultiplier = 1.15;
+            terra::systems::EncounterUnitInput add;
+            add.character = weak;
+            add.character.name = "Sect Disciple";
+            add.archetype = "sect";
+            phase.reinforcements.push_back(add);
+            setup.bossPhases.push_back(phase);
+            auto strongRunA = strong;
+            auto strongRunB = strong;
+            const auto outcomeA = encounter.resolve(strongRunA, setup);
+            const auto outcomeB = encounter.resolve(strongRunB, setup);
+            check(outcomeA.playerWon && outcomeA.rounds == outcomeB.rounds &&
+                    outcomeA.log == outcomeB.log,
+                "encounter resolution is deterministic for the same seed/context");
+            bool summonedReinforcement = false;
+            for (const auto& line : outcomeA.log)
+                if (line.find("joins the fight") != std::string::npos)
+                    summonedReinforcement = true;
+            check(summonedReinforcement, "boss phase triggers once and summons adds");
+            check(std::find(outcomeA.signatureDrops.begin(), outcomeA.signatureDrops.end(),
+                    signatureItem) != outcomeA.signatureDrops.end(),
+                "defeated actor drops its real signature item once");
+
+            terra::systems::EncounterSetup sparring = setup;
+            sparring.archetype = "sparring";
+            sparring.lethal = false;
+            sparring.bossPhases.clear();
+            sparring.enemies.clear();
+            terra::systems::EncounterUnitInput partner;
+            partner.character = weak;
+            partner.character.name = "Sparring Partner";
+            partner.archetype = "sparring";
+            partner.signatureItemId = signatureItem;
+            sparring.enemies.push_back(partner);
+            auto strongSpar = strong;
+            const auto sparOutcome = encounter.resolve(strongSpar, sparring);
+            check(sparOutcome.nonLethalYield && sparOutcome.signatureDrops.empty() &&
+                    sparOutcome.enemiesSurrendered >= 1,
+                "sparring yields nonlethally without killing or signature loot");
+            terra::systems::EncounterSetup guardSetup = sparring;
+            guardSetup.archetype = "guard";
+            guardSetup.enemies.clear();
+            partner.archetype = "guard";
+            guardSetup.enemies.push_back(partner);
+            auto strongGuard = strong;
+            const auto guardOutcome = encounter.resolve(strongGuard, guardSetup);
+            check(guardOutcome.nonLethalYield && guardOutcome.signatureDrops.empty(),
+                "guard encounter escalates nonlethally and yields rather than loots");
+        }
+
         // ---- Tavern dynamic stock ----
         {
             terra::systems::TownEngine tavernTowns(data, fixture.items, fixture.balance);

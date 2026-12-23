@@ -5,6 +5,7 @@
 #include "systems/BodySpeed.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
+#include "systems/GatheringResolver.h"
 #include "systems/NpcSimulationEngine.h"
 #include "systems/NpcSocialEngine.h"
 #include "systems/OrganizationSystem.h"
@@ -160,6 +161,17 @@ bool GameSession::hasWildernessArea() const {
     return state_.inLocalArea || currentLocation() != nullptr;
 }
 
+systems::GatherEnvironment GameSession::gatherEnvironmentFor(
+        const std::string& townId) const {
+    systems::GatherEnvironment environment;
+    environment.weather = weatherKindFor(townId);
+    environment.season = systems::GatheringResolver::seasonNameForDay(state_.world.day);
+    environment.day = state_.world.day;
+    environment.divineSense = core::effectiveAttributeValue(character(), "divine_sense");
+    environment.allowHidden = true;
+    return environment;
+}
+
 const systems::WildernessArea& GameSession::currentWildernessArea() const {
     if (!hasWildernessArea()) {
         static const systems::WildernessArea empty;
@@ -192,8 +204,9 @@ const systems::WildernessArea& GameSession::currentWildernessArea() const {
         }
         if (biomeId.empty() || data_.biome(biomeId) == nullptr)
             biomeId = "river_meadow";
+        const auto environment = gatherEnvironmentFor(townId);
         spec = systems::WildernessEngine::specForLocal(data_, townId, x, y,
-            biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_);
+            biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_, &environment);
     } else {
         const auto* location = currentLocation();
         if (location == nullptr) {
@@ -201,8 +214,9 @@ const systems::WildernessArea& GameSession::currentWildernessArea() const {
             return empty;
         }
         key = "wilds|" + location->id + "|" + location->townId;
+        const auto environment = gatherEnvironmentFor(location->townId);
         spec = systems::WildernessEngine::specForLocation(*location, data_,
-            &catalog_, &balance_);
+            &catalog_, &balance_, &environment);
     }
     if (wildernessAreaCacheKey_ == key && !wildernessAreaCache_.cells.empty())
         return wildernessAreaCache_;
@@ -271,6 +285,10 @@ bool GameSession::divineSenseScan(std::string& message) {
         if (!node.hidden || revealedResourceIds_.contains(node.nodeId)) continue;
         if (std::find(node.revealChannels.begin(), node.revealChannels.end(),
                 "divine") == node.revealChannels.end())
+            continue;
+        if (node.minDivineSense > 0 &&
+            core::effectiveAttributeValue(character(), "divine_sense") + 1.0e-9 <
+                node.minDivineSense)
             continue;
         const double dx = static_cast<double>(node.x - px);
         const double dy = static_cast<double>(node.y - py);
@@ -406,6 +424,32 @@ bool GameSession::gatherWorldResource(const std::string& nodeId,
         message = "There is nothing visible there.";
         return false;
     }
+    if (found->toolTierMin > 0 && !found->toolCategory.empty()) {
+        const std::string slot = "tool_" + found->toolCategory;
+        double toolTier = -1.0;
+        if (const auto equipped = character().inventory.equipmentSlots.find(slot);
+            equipped != character().inventory.equipmentSlots.end()) {
+            const core::InventoryStack* stack = nullptr;
+            for (const auto& candidate : character().inventory.stacks)
+                if (candidate.itemId == equipped->second ||
+                    candidate.instanceId == equipped->second) {
+                    stack = &candidate;
+                    break;
+                }
+            if (stack != nullptr) {
+                if (const auto def = items_.items().find(stack->itemId);
+                    def != items_.items().end())
+                    toolTier = def->second.tier;
+            }
+        }
+        if (toolTier + 1.0e-9 < found->toolTierMin) {
+            message = "This resource needs a tier-" + std::to_string(found->toolTierMin) +
+                " " + found->toolCategory + " tool.";
+            return false;
+        }
+    }
+    const double harvestPressure = systems::GatheringResolver::pressureFor(
+        state_, area.id, found->nodeId);
     auto& director = state_.wildernessDirectors[area.id];
     if (!systems::WildernessDirector::resourceAvailable(director, *found,
             state_.world.day)) {
@@ -443,6 +487,7 @@ bool GameSession::gatherWorldResource(const std::string& nodeId,
             if (!result.success) return false;
             systems::WildernessDirector::recordHarvest(director, found->nodeId,
                                                        state_.world.day);
+            systems::GatheringResolver::recordHarvest(state_, area.id, found->nodeId, 1.0);
             state_.nodeHarvests[found->nodeId + "@" +
                 std::to_string(state_.world.day)] += 1;
             handledByActivity = true;
@@ -458,12 +503,14 @@ bool GameSession::gatherWorldResource(const std::string& nodeId,
         if (!result.success) return false;
         systems::WildernessDirector::recordHarvest(director, found->nodeId,
                                                    state_.world.day);
+        systems::GatheringResolver::recordHarvest(state_, area.id, found->nodeId, 1.0);
         return true;
     }
     (void)handledByActivity;
     // Unified local/biome node interaction. Rewards mirror the existing
     // ScavengeLocal activity path (2h, environment attunement, loot pile).
     int quantity = area.layer == "cave" ? 2 : 1;
+    if (harvestPressure >= 2.0) quantity = std::max(1, quantity - 1);
     if (found->kind == "mine") {
         const auto slotIt = character().inventory.equipmentSlots.find("tool_mining");
         const bool hasPick = slotIt != character().inventory.equipmentSlots.end() &&
@@ -475,6 +522,7 @@ bool GameSession::gatherWorldResource(const std::string& nodeId,
     addGatheredLoot(found->itemId, quantity, "Gathered from " + area.name);
     systems::WildernessDirector::recordHarvest(director, found->nodeId,
                                                state_.world.day);
+    systems::GatheringResolver::recordHarvest(state_, area.id, found->nodeId, 1.0);
     state_.nodeHarvests[found->nodeId + "@" +
         std::to_string(state_.world.day)] += 1;
     message = "You gather " + std::to_string(quantity) + "x " + found->itemId +
@@ -618,6 +666,7 @@ bool GameSession::fishAtWater(std::string& message) {
         addGatheredLoot(yield.itemId, yield.quantity, "Fished from " + area.name);
     }
     systems::WildernessDirector::recordHarvest(director, spot.nodeId, state_.world.day);
+    systems::GatheringResolver::recordHarvest(state_, area.id, spot.nodeId, 1.0);
     state_.nodeHarvests[spot.nodeId + "@" + std::to_string(state_.world.day)] += 1;
     if (totalCaught > 0) {
         message = "You fish the shallows for 2 hours: " + std::to_string(totalCaught) +
@@ -1200,8 +1249,9 @@ std::vector<systems::WildBeast> GameSession::generateWildBeasts(
     systems::WildernessArea area;
     bool foundArea = false;
     if (const auto* location = data_.location(placeId); location != nullptr) {
+        const auto environment = gatherEnvironmentFor(location->townId);
         const auto spec = systems::WildernessEngine::specForLocation(*location, data_,
-            &catalog_, &balance_);
+            &catalog_, &balance_, &environment);
         area = systems::WildernessEngine::generate(data_, spec);
         foundArea = true;
     } else if (placeId.rfind("wilds:", 0) == 0) {
@@ -1210,8 +1260,9 @@ std::vector<systems::WildBeast> GameSession::generateWildBeasts(
         if (split != std::string::npos) {
             const auto* location = data_.location(rest.substr(0, split));
             if (location != nullptr) {
+                const auto environment = gatherEnvironmentFor(location->townId);
                 const auto spec = systems::WildernessEngine::specForLocation(
-                    *location, data_, &catalog_, &balance_);
+                    *location, data_, &catalog_, &balance_, &environment);
                 if (spec.id == placeId) {
                     area = systems::WildernessEngine::generate(data_, spec);
                     foundArea = true;
@@ -1243,8 +1294,10 @@ std::vector<systems::WildBeast> GameSession::generateWildBeasts(
             if (biomeId.empty() || data_.biome(biomeId) == nullptr)
                 biomeId = layer == "cave" ? "crystal_cavern"
                     : layer == "peak" ? "moonlit_summit" : "river_meadow";
+            const auto environment = gatherEnvironmentFor(townId);
             const auto spec = systems::WildernessEngine::specForLocal(data_, townId,
-                x, y, biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_);
+                x, y, biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_,
+                &environment);
             if (spec.id == placeId) {
                 area = systems::WildernessEngine::generate(data_, spec);
                 foundArea = true;

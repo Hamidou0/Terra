@@ -35,7 +35,8 @@ public:
         const std::string& townId, long long day, unsigned salt,
         const ItemCatalog* itemCatalog = nullptr,
         const registry::GameDataRegistry* data = nullptr,
-        const std::string& containerProfileId = {});
+        const std::string& containerProfileId = {},
+        int lockLevel = 0, int qualityBonus = 0);
 };
 
 } // namespace terra::systems

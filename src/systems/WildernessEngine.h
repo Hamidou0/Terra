@@ -15,6 +15,7 @@ struct BalanceConfig;
 namespace terra::systems {
 
 class ItemCatalog;
+struct GatherEnvironment;
 
 // One unified procedural wilderness model. Authored wilds locations and
 // generated regional local areas are both adapters over this engine; terrain
@@ -49,6 +50,10 @@ struct WildernessResourceNode {
     double revealRadius{0.0};
     int regrowDays{1};
     double abundance{1.0};
+    std::string toolCategory;
+    int toolTierMin{0};
+    int minDivineSense{0};
+    std::string poolId;
 };
 
 struct WildernessLair {
@@ -114,6 +119,11 @@ struct WildernessResourceSeed {
     std::string itemId;
     double abundance{1.0};
     bool hive{false};
+    bool hidden{false};
+    std::string toolCategory;
+    int toolTierMin{0};
+    int minDivineSense{0};
+    std::string poolId;
 };
 
 // Everything needed to reconstruct an area deterministically. Callers build
@@ -153,14 +163,16 @@ public:
         const registry::LocationDefinition& location,
         const registry::GameDataRegistry& data,
         const ItemCatalog* catalog = nullptr,
-        const config::BalanceConfig* balance = nullptr);
+        const config::BalanceConfig* balance = nullptr,
+        const GatherEnvironment* environment = nullptr);
     static WildernessAreaSpec specForLocal(
         const registry::GameDataRegistry& data, const std::string& townId,
         int worldX, int worldY, const std::string& biomeId,
         const std::string& layer, const std::string& parentCaveBiome = {},
         const std::string& parentPeakBiome = {},
         const ItemCatalog* catalog = nullptr,
-        const config::BalanceConfig* balance = nullptr);
+        const config::BalanceConfig* balance = nullptr,
+        const GatherEnvironment* environment = nullptr);
 
     static WildernessArea generate(const registry::GameDataRegistry& data,
                                    const WildernessAreaSpec& spec,

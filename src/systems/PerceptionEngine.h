@@ -32,6 +32,25 @@ struct DiscoverResult {
     bool alerted{false};
     std::vector<std::string> clues;
     std::string message;
+    // Structured facts selected by an NPC observation (used for the persisted
+    // observation ledger; empty for generic discover calls).
+    std::vector<std::string> observedItemIds;
+    std::vector<std::string> observedTechniqueIds;
+};
+
+enum class ObservationChannel {
+    Mundane,   // visible gear/style/occupation
+    Detailed,  // exact items, technique list, style ranks, power bands
+    Esoteric   // concealed/magical gear, hidden technique details, internal state
+};
+
+struct ObservationFact {
+    std::string text;
+    ObservationChannel channel{ObservationChannel::Mundane};
+    std::string itemId;
+    std::string techniqueId;
+    bool needsTechniqueDetails{false};
+    bool needsMagicalDetails{false};
 };
 
 // Insight reveals mundane detail; Divine Sense contributes to Qi/magic and
@@ -49,6 +68,14 @@ public:
                             const std::string& targetName,
                             const std::vector<std::string>& facts,
                             double targetDiscoverScore = 0.0) const;
+    // Perception/Divine-Sense gated observation. Uses the same discover score
+    // and daily flow; each fact's channel is checked against insight, divine
+    // sense, and PerceptionProfile flags.
+    DiscoverResult discoverObserved(const core::Character& observer, double difficulty,
+                                    const std::string& targetName,
+                                    const std::vector<ObservationFact>& facts,
+                                    const PerceptionProfile& profile,
+                                    double targetDiscoverScore = 0.0) const;
     bool canReadIntent(const core::Character& observer, double concealment) const;
 
 private:

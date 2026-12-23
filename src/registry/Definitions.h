@@ -334,6 +334,11 @@ struct RankDefinition {
     std::vector<std::string> stockItemIds;
     // Optional named kit/budget merged with explicit rank stock milestones.
     std::string stockKitId;
+    // Ordered kits unlocked at/below this rank (v53). Explicit stockItemIds
+    // remain milestones; each rank adds its kit without removing prior stock.
+    std::vector<std::string> stockKitIds;
+    // One-time promotion kit(s) granted when this rank is first reached.
+    std::vector<std::string> promotionKitIds;
 };
 
 struct OrganizationTaskDefinition {
@@ -677,6 +682,8 @@ struct TownNpcDefinition {
     std::string drive;
     // Optional item budget for generated loadouts; empty = derive from role.
     std::string itemBudgetId;
+    // Optional faction/role uniform profile id (data/uniform_profiles.json).
+    std::string uniformProfileId;
 };
 
 struct TownExchangeDefinition {
@@ -733,6 +740,8 @@ struct PopulaceRoleDefinition {
     std::vector<std::string> dialogueLines;
     // Optional item budget for generated background-NPC loadouts.
     std::string itemBudgetId;
+    // Optional faction/role uniform profile id.
+    std::string uniformProfileId;
 };
 
 struct PopulaceTownOverride {
@@ -783,6 +792,11 @@ struct ResourceNodeDefinition {
     std::string toolCategory;
     double danger{0.0};
     bool hive{false};
+    // v53 ecology metadata.
+    bool hidden{false};
+    int minDivineSense{0};
+    int toolTierMin{0};
+    std::string poolId;
 };
 
 struct LocationDefinition {
@@ -1025,6 +1039,43 @@ struct CookingRecipeDefinition {
     double cultivationMultiplier{1.0};
     double sleepRecoveryBonus{0.0};
     double hungerRateMultiplier{1.0};
+};
+
+// A repeatable town-board quest template. Objectives refer to authored
+// activity/item/town/realm ids; rewards and chains use the shared kit system.
+struct QuestTemplateDefinition {
+    std::string id;
+    std::string name;
+    std::string description;
+    // deliver_item, gather_item, activity, travel, reach_realm, clear_site,
+    // escort, tournament_win
+    std::string objectiveType{"gather_item"};
+    std::string targetId;
+    int requiredCount{1};
+    int requiredRealmTier{0};
+    int requiredFavor{0};
+    int gold{0};
+    int favor{0};
+    std::string favorNpcId;
+    std::string kitId;
+    int expiresDays{7};
+    std::string chainNextTemplateId;
+    int expiryFavorPenalty{0};
+    int minTownTier{0};
+    int maxTownTier{12};
+    bool repeatable{true};
+};
+
+// Uniform profile: permitted apparel/armor styles and tags selected through
+// ItemCatalog with a shared item budget.
+struct UniformProfileDefinition {
+    std::string id;
+    std::string name;
+    std::string itemBudgetId;
+    std::vector<std::string> categories;
+    std::vector<std::string> requiredTags;
+    std::vector<std::string> excludedIds;
+    int count{2};
 };
 
 struct WorldTemplateDefinition {

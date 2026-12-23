@@ -24,7 +24,22 @@
       "maxAbundance": 1.15,
       "attribute": "insight",
       "toolCategory": "farming",
-      "danger": 0.0
+      "danger": 0.0,
+      "seasonWeights": {
+        "spring": 1.1,
+        "summer": 1.0,
+        "autumn": 1.15,
+        "winter": 0.75
+      },
+      "weatherWeights": {
+        "clear": 1.0,
+        "rain": 1.1,
+        "storm": 0.7,
+        "snow": 0.7
+      },
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.6,
+      "regrowDays": 1
     },
     {
       "id": "riverbank_forage",
@@ -50,7 +65,23 @@
       "maxAbundance": 1.1,
       "attribute": "dexterity",
       "toolCategory": "fishing",
-      "danger": 0.05
+      "danger": 0.05,
+      "weatherWeights": {
+        "clear": 1.0,
+        "rain": 1.25,
+        "storm": 0.8,
+        "snow": 0.6
+      },
+      "seasonWeights": {
+        "spring": 1.1,
+        "summer": 1.05,
+        "autumn": 0.95,
+        "winter": 0.7
+      },
+      "toolTierMin": 0,
+      "depletionSensitivity": 0.5,
+      "regrowDays": 1,
+      "rareFindChance": 0.05
     },
     {
       "id": "spirit_spring_gather",
@@ -78,7 +109,24 @@
       "maxAbundance": 0.9,
       "attribute": "insight",
       "toolCategory": "fishing",
-      "danger": 0.1
+      "danger": 0.1,
+      "seasonWeights": {
+        "spring": 1.1,
+        "summer": 1.0,
+        "autumn": 1.0,
+        "winter": 0.9
+      },
+      "weatherWeights": {
+        "clear": 1.05,
+        "rain": 1.0,
+        "storm": 0.9,
+        "snow": 0.9
+      },
+      "toolTierMin": 1,
+      "depletionSensitivity": 0.8,
+      "regrowDays": 2,
+      "rareFindChance": 0.08,
+      "minDivineSense": 4
     },
     {
       "id": "verdant_surface_gather",
@@ -354,6 +402,56 @@
       "excludedIds": [
         "spirit_ginseng",
         "ember_herb"
+      ]
+    },
+    {
+      "id": "hidden_verdant_cache",
+      "tags": [
+        "layer:surface",
+        "family:verdant"
+      ],
+      "anyTags": [
+        "kind:forest",
+        "rare"
+      ],
+      "categories": [
+        "treasure"
+      ],
+      "tierMin": 0,
+      "tierMax": 1,
+      "bandWeights": {
+        "common": 0.25,
+        "rare": 0.6,
+        "legendary": 0.15
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 1,
+      "maxItems": 1,
+      "minAbundance": 0.35,
+      "maxAbundance": 0.65,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.05,
+      "toolTierMin": 0,
+      "depletionSensitivity": 1.2,
+      "regrowDays": 3,
+      "rareFindChance": 0.25,
+      "hidden": true,
+      "minDivineSense": 5,
+      "seasonWeights": {
+        "spring": 1.1,
+        "summer": 1.0,
+        "autumn": 0.9,
+        "winter": 0.65
+      },
+      "weatherWeights": {
+        "clear": 1.0,
+        "rain": 1.15,
+        "storm": 0.85,
+        "snow": 0.55
+      },
+      "featuredIds": [
+        "heavenly_breakthrough_talisman"
       ]
     }
   ]

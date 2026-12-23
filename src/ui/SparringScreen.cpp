@@ -1222,6 +1222,75 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
         ImGui::SameLine();
         ImGui::TextDisabled("%.0f XP", experience);
     }
+    // Encounter depth preview: terrain/weather and formation modifiers come from
+    // the same encounter layer used by group battles.
+    const auto& worldState = session.state();
+    std::string encounterTerrain = "arena";
+    if (!worldState.currentLocationId.empty()) {
+        if (const auto* location = session.playerLocation()) encounterTerrain = location->kind;
+    } else if (worldState.inLocalArea) {
+        encounterTerrain = session.localArea().layer == "cave"
+            ? "cave" : session.currentBiomeId();
+    }
+    const std::string encounterWeather = [&] {
+        const auto pulse = worldState.townPulse.find(worldState.currentTownId);
+        return pulse != worldState.townPulse.end() && !pulse->second.weatherKind.empty()
+            ? pulse->second.weatherKind : std::string{"clear"};
+    }();
+    static const char* formationIds[] = {"none", "phalanx", "wedge", "circle", "skirmish"};
+    static const char* formationLabels[] = {"None", "Phalanx (guards backline, x0.95)",
+        "Wedge (x1.10 damage)", "Circle (guards backline, x0.90)", "Skirmish (x1.05)"};
+    groupFormationIndex_ = std::clamp(groupFormationIndex_, 0, 4);
+    const std::string formation = formationIds[groupFormationIndex_];
+    const double terrainModifier = systems::EncounterEngine::defaultTerrainModifier(
+        encounterTerrain, encounterWeather);
+    ImGui::TextDisabled("Encounter conditions: terrain %s, weather %s (x%.2f) | formation x%.2f",
+        encounterTerrain.c_str(), encounterWeather.c_str(), terrainModifier,
+        systems::EncounterEngine::formationDamageMultiplier(formation));
+    ImGui::SetNextItemWidth(300.0f);
+    ImGui::Combo("Group formation##sparring-formation", &groupFormationIndex_,
+        formationLabels, IM_ARRAYSIZE(formationLabels));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f);
+    ImGui::InputInt("Enemies##sparring-group-count", &groupEnemyCount_);
+    groupEnemyCount_ = std::clamp(groupEnemyCount_, 1, 4);
+    ImGui::SameLine();
+    if (ImGui::Button("Run group sparring drill##sparring-group")) {
+        systems::EncounterSetup encounter;
+        encounter.archetype = "sparring";
+        encounter.terrain = encounterTerrain;
+        encounter.weather = encounterWeather;
+        encounter.playerFormation = formation;
+        encounter.enemyFormation = "none";
+        encounter.lethal = false;
+        encounter.seed = systems::ItemCatalog::stableHash("group-spar|" +
+            setup.trainerId + "|" + std::to_string(worldState.world.day) + "|" +
+            std::to_string(groupEnemyCount_) + "|" + formation);
+        core::Character base = opponentCharacter_ != nullptr
+            ? *opponentCharacter_ : session.character();
+        for (int i = 0; i < groupEnemyCount_; ++i) {
+            systems::EncounterUnitInput enemy;
+            enemy.character = base;
+            enemy.character.name = "Sparring Partner " + std::string(1, static_cast<char>('A' + i));
+            enemy.archetype = "sparring";
+            encounter.enemies.push_back(std::move(enemy));
+        }
+        const auto outcome = session.resolveGroupEncounter(encounter);
+        log("Group sparring drill (" + std::to_string(groupEnemyCount_) + " partners, " +
+            std::string(formationIds[groupFormationIndex_]) + ", terrain x" +
+            std::to_string(terrainModifier) + ")", false, true);
+        for (const auto& line : outcome.log) log(line);
+        if (outcome.nonLethalYield || outcome.playerWon)
+            log("Drill ended after " + std::to_string(outcome.rounds) +
+                " round(s): practice yielded without lethal injury or loot.");
+        else
+            log("Drill ended after " + std::to_string(outcome.rounds) +
+                " round(s): you were overrun and withdrew.", true);
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Nonlethal multi-unit sparring using the real formation, terrain, "
+            "boss-phase, and morale rules. No loot or lethal injuries are awarded.");
+
     const std::string signature = setup.trainerId + "|" + setup.styleId;
     if (!initialized_ || setupSignature_ != signature) {
         initialized_ = true;

@@ -227,7 +227,8 @@ WildernessAreaSpec WildernessEngine::specForLocation(
         const registry::LocationDefinition& location,
         const registry::GameDataRegistry& data,
         const ItemCatalog* catalog,
-        const config::BalanceConfig* balance) {
+        const config::BalanceConfig* balance,
+        const GatherEnvironment* environment) {
     WildernessAreaSpec spec;
     spec.id = areaIdForLocation(location);
     spec.locationId = location.id;
@@ -275,11 +276,12 @@ WildernessAreaSpec WildernessEngine::specForLocation(
         // explicit resources; only selected pool items not already authored
         // are appended.
         const auto pooled = GatheringResolver::resourcesForLocation(
-            location, data, *catalog, balance);
+            location, data, *catalog, balance, environment);
         for (const auto& resource : pooled) {
             if (!have.insert(resource.itemId).second) continue;
             spec.resources.push_back({resource.itemId, resource.abundance,
-                                      resource.hive});
+                resource.hive, resource.hidden, resource.toolCategory,
+                resource.toolTierMin, resource.minDivineSense, resource.poolId});
         }
     }
     return spec;
@@ -290,7 +292,7 @@ WildernessAreaSpec WildernessEngine::specForLocal(
         int worldX, int worldY, const std::string& biomeId,
         const std::string& layer, const std::string& parentCaveBiome,
         const std::string& parentPeakBiome, const ItemCatalog* catalog,
-        const config::BalanceConfig* balance) {
+        const config::BalanceConfig* balance, const GatherEnvironment* environment) {
     WildernessAreaSpec spec;
     spec.id = areaIdForLocal(townId, worldX, worldY, layer);
     spec.townId = townId;
@@ -320,11 +322,12 @@ WildernessAreaSpec WildernessEngine::specForLocal(
             std::set<std::string> have;
             for (const auto& seed : spec.resources) have.insert(seed.itemId);
             const auto pooled = GatheringResolver::resourcesForBiome(
-                *biome, data, *catalog, spec.id, layer, townId, balance);
+                *biome, data, *catalog, spec.id, layer, townId, balance, environment);
             for (const auto& resource : pooled) {
                 if (!have.insert(resource.itemId).second) continue;
                 spec.resources.push_back({resource.itemId, resource.abundance,
-                                          resource.hive});
+                    resource.hive, resource.hidden, resource.toolCategory,
+                    resource.toolTierMin, resource.minDivineSense, resource.poolId});
             }
         }
     }
@@ -561,7 +564,7 @@ WildernessArea WildernessEngine::generate(const registry::GameDataRegistry& data
     if (seeds.empty()) seeds.push_back({"ember_herb", 1.0, false});
     for (std::size_t i = 0; i < seeds.size(); ++i) {
         const auto& seed = seeds[i];
-        const int visibleCopies = std::clamp(
+        const int visibleCopies = seed.hidden ? 0 : std::clamp(
             static_cast<int>(std::lround(2.0 * std::max(0.2, seed.abundance))),
             1, 4);
         for (int copy = 0; copy < visibleCopies; ++copy) {
@@ -581,6 +584,10 @@ WildernessArea WildernessEngine::generate(const registry::GameDataRegistry& data
             node.revealChannels = {"divine"};
             node.abundance = seed.abundance;
             node.regrowDays = 1;
+            node.toolCategory = seed.toolCategory;
+            node.toolTierMin = seed.toolTierMin;
+            node.minDivineSense = seed.minDivineSense;
+            node.poolId = seed.poolId;
             area.resources.push_back(std::move(node));
         }
     }
@@ -609,6 +616,10 @@ WildernessArea WildernessEngine::generate(const registry::GameDataRegistry& data
         node.revealRadius = 12.0;
         node.regrowDays = 2;
         node.abundance = seed.abundance;
+        node.toolCategory = seed.toolCategory;
+        node.toolTierMin = seed.toolTierMin;
+        node.minDivineSense = seed.minDivineSense;
+        node.poolId = seed.poolId;
         area.resources.push_back(std::move(node));
     }
     // Mushroom terrain clusters are real gatherable nodes. They reuse the

@@ -907,6 +907,29 @@ void migrateV51ToV52(json& root) {
     ensureObject(root, "townAssortments");
 }
 
+void migrateV52ToV53(json& root) {
+    // Version 53 adds living-economy ledgers, quest boards/instances,
+    // persistent NPC loadout/observation snapshots, gathering pressure, and
+    // saved UI preferences. Missing containers default to empty; existing
+    // stock, world, NPC, and crafting data are preserved as-is.
+    ensureObject(root, "townMarkets");
+    ensureArray(root, "caravans");
+    ensureObject(root, "buyOrders");
+    ensureArray(root, "auctionListings");
+    if (!root.contains("nextMarketId") || !root.at("nextMarketId").is_number_integer())
+        root["nextMarketId"] = 1;
+    ensureObject(root, "questBoards");
+    ensureObject(root, "dynamicQuests");
+    if (!root.contains("nextQuestInstanceId") || !root.at("nextQuestInstanceId").is_number_integer())
+        root["nextQuestInstanceId"] = 1;
+    ensureObject(root, "npcLoadoutStates");
+    ensureObject(root, "npcObservations");
+    ensureObject(root, "gatherPressure");
+    ensureObject(root, "gatherPressureDay");
+    ensureObject(root, "uiFilters");
+    ensureArray(root, "grantedPromotionKits");
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -961,6 +984,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 49: migrateV49ToV50(root); break;
             case 50: migrateV50ToV51(root); break;
             case 51: migrateV51ToV52(root); break;
+            case 52: migrateV52ToV53(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -2175,6 +2199,255 @@ core::Npc npcFromJson(const json& source) {
     if (source.contains("character")) npc.character = characterFromJson(source.at("character"));
     return npc;
 }
+
+json marketToJson(const core::TownMarketState& market) {
+    json categories = json::object();
+    for (const auto& [category, state] : market.categories) {
+        categories[category] = {{"supply", state.supply}, {"demand", state.demand},
+            {"pressure", state.pressure}};
+    }
+    json history = json::array();
+    for (const auto& point : market.history)
+        history.push_back({{"day", point.day}, {"category", point.category},
+            {"index", point.index}});
+    return {{"categories", categories}, {"itemPressure", market.itemPressure},
+        {"history", history}, {"lastDecayDay", market.lastDecayDay}};
+}
+
+core::TownMarketState marketFromJson(const json& source) {
+    core::TownMarketState market;
+    if (source.contains("categories") && source.at("categories").is_object()) {
+        for (const auto& [category, state] : source.at("categories").items()) {
+            if (!state.is_object()) continue;
+            core::MarketCategoryState entry;
+            entry.supply = state.value("supply", 1.0);
+            entry.demand = state.value("demand", 1.0);
+            entry.pressure = state.value("pressure", 1.0);
+            market.categories[category] = entry;
+        }
+    }
+    if (source.contains("itemPressure") && source.at("itemPressure").is_object())
+        for (const auto& [itemId, value] : source.at("itemPressure").items())
+            if (value.is_number()) market.itemPressure[itemId] = value.get<double>();
+    if (source.contains("history") && source.at("history").is_array()) {
+        for (const auto& point : source.at("history")) {
+            if (!point.is_object()) continue;
+            core::MarketHistoryPoint entry;
+            entry.day = point.value("day", 0LL);
+            entry.category = point.value("category", std::string{});
+            entry.index = point.value("index", 1.0);
+            market.history.push_back(std::move(entry));
+        }
+    }
+    market.lastDecayDay = source.value("lastDecayDay", 0LL);
+    return market;
+}
+
+json toJson(const core::CaravanState& caravan) {
+    json cargo = json::array();
+    for (const auto& entry : caravan.cargo)
+        cargo.push_back({{"itemId", entry.itemId}, {"quantity", entry.quantity}});
+    return {{"id", caravan.id}, {"originTownId", caravan.originTownId},
+        {"destinationTownId", caravan.destinationTownId},
+        {"departDay", caravan.departDay}, {"arriveDay", caravan.arriveDay},
+        {"status", caravan.status}, {"cargo", cargo}};
+}
+
+core::CaravanState caravanFromJson(const json& source) {
+    core::CaravanState caravan;
+    caravan.id = source.value("id", std::string{});
+    caravan.originTownId = source.value("originTownId", std::string{});
+    caravan.destinationTownId = source.value("destinationTownId", std::string{});
+    caravan.departDay = source.value("departDay", 0LL);
+    caravan.arriveDay = source.value("arriveDay", 0LL);
+    caravan.status = source.value("status", std::string{"traveling"});
+    if (source.contains("cargo") && source.at("cargo").is_array()) {
+        for (const auto& entry : source.at("cargo")) {
+            if (!entry.is_object()) continue;
+            core::CaravanCargo cargo;
+            cargo.itemId = entry.value("itemId", std::string{});
+            cargo.quantity = std::max(0, entry.value("quantity", 0));
+            if (!cargo.itemId.empty() && cargo.quantity > 0)
+                caravan.cargo.push_back(std::move(cargo));
+        }
+    }
+    return caravan;
+}
+
+json toJson(const core::BuyOrderState& order) {
+    return {{"id", order.id}, {"townId", order.townId},
+        {"issuerNpcId", order.issuerNpcId}, {"issuerOrgId", order.issuerOrgId},
+        {"category", order.category}, {"itemId", order.itemId},
+        {"quantity", order.quantity}, {"remaining", order.remaining},
+        {"unitPrice", order.unitPrice}, {"currency", core::currencyId(order.currency)},
+        {"expiresDay", order.expiresDay}, {"fulfilled", order.fulfilled},
+        {"expired", order.expired}};
+}
+
+core::BuyOrderState buyOrderFromJson(const json& source) {
+    core::BuyOrderState order;
+    order.id = source.value("id", std::string{});
+    order.townId = source.value("townId", std::string{});
+    order.issuerNpcId = source.value("issuerNpcId", std::string{});
+    order.issuerOrgId = source.value("issuerOrgId", std::string{});
+    order.category = source.value("category", std::string{});
+    order.itemId = source.value("itemId", std::string{});
+    order.quantity = std::max(0, source.value("quantity", 0));
+    order.remaining = std::max(0, source.value("remaining", 0));
+    order.unitPrice = std::max(0, source.value("unitPrice", 0));
+    order.currency = core::currencyFromId(source.value("currency", std::string{"gold"}));
+    order.expiresDay = source.value("expiresDay", 0LL);
+    order.fulfilled = source.value("fulfilled", false);
+    order.expired = source.value("expired", false);
+    return order;
+}
+
+json toJson(const core::AuctionListingState& listing) {
+    return {{"id", listing.id}, {"townId", listing.townId},
+        {"sellerId", listing.sellerId}, {"itemId", listing.itemId},
+        {"quantity", listing.quantity}, {"minimumBid", listing.minimumBid},
+        {"currentBid", listing.currentBid}, {"currentBidderId", listing.currentBidderId},
+        {"closeDay", listing.closeDay}, {"sold", listing.sold},
+        {"settled", listing.settled}, {"instanceId", listing.instanceId}};
+}
+
+core::AuctionListingState auctionFromJson(const json& source) {
+    core::AuctionListingState listing;
+    listing.id = source.value("id", std::string{});
+    listing.townId = source.value("townId", std::string{});
+    listing.sellerId = source.value("sellerId", std::string{});
+    listing.itemId = source.value("itemId", std::string{});
+    listing.quantity = std::max(0, source.value("quantity", 0));
+    listing.minimumBid = std::max(0, source.value("minimumBid", 0));
+    listing.currentBid = std::max(0, source.value("currentBid", 0));
+    listing.currentBidderId = source.value("currentBidderId", std::string{});
+    listing.closeDay = source.value("closeDay", 0LL);
+    listing.sold = source.value("sold", false);
+    listing.settled = source.value("settled", false);
+    listing.instanceId = source.value("instanceId", std::string{});
+    return listing;
+}
+
+json toJson(const core::QuestBoardOffer& offer) {
+    return {{"id", offer.id}, {"templateId", offer.templateId}, {"townId", offer.townId},
+        {"giverNpcId", offer.giverNpcId}, {"postedDay", offer.postedDay},
+        {"expiresDay", offer.expiresDay}, {"accepted", offer.accepted}};
+}
+
+core::QuestBoardOffer questOfferFromJson(const json& source) {
+    core::QuestBoardOffer offer;
+    offer.id = source.value("id", std::string{});
+    offer.templateId = source.value("templateId", std::string{});
+    offer.townId = source.value("townId", std::string{});
+    offer.giverNpcId = source.value("giverNpcId", std::string{});
+    offer.postedDay = source.value("postedDay", 0LL);
+    offer.expiresDay = source.value("expiresDay", 0LL);
+    offer.accepted = source.value("accepted", false);
+    return offer;
+}
+
+json toJson(const core::DynamicQuestState& quest) {
+    return {{"instanceId", quest.instanceId}, {"templateId", quest.templateId},
+        {"name", quest.name}, {"description", quest.description}, {"townId", quest.townId},
+        {"giverNpcId", quest.giverNpcId}, {"objectiveType", quest.objectiveType},
+        {"targetId", quest.targetId}, {"requiredCount", quest.requiredCount},
+        {"progress", quest.progress}, {"stage", quest.stage},
+        {"acceptedDay", quest.acceptedDay}, {"expiresDay", quest.expiresDay},
+        {"rewardGold", quest.rewardGold}, {"rewardFavor", quest.rewardFavor},
+        {"favorNpcId", quest.favorNpcId}, {"rewardKitId", quest.rewardKitId},
+        {"chainNextTemplateId", quest.chainNextTemplateId},
+        {"chainNextNpcId", quest.chainNextNpcId},
+        {"expiryFavorPenalty", quest.expiryFavorPenalty},
+        {"rewardGranted", quest.rewardGranted}, {"expiryApplied", quest.expiryApplied}};
+}
+
+core::DynamicQuestState dynamicQuestFromJson(const json& source) {
+    core::DynamicQuestState quest;
+    quest.instanceId = source.value("instanceId", std::string{});
+    quest.templateId = source.value("templateId", std::string{});
+    quest.name = source.value("name", std::string{});
+    quest.description = source.value("description", std::string{});
+    quest.townId = source.value("townId", std::string{});
+    quest.giverNpcId = source.value("giverNpcId", std::string{});
+    quest.objectiveType = source.value("objectiveType", std::string{});
+    quest.targetId = source.value("targetId", std::string{});
+    quest.requiredCount = std::max(1, source.value("requiredCount", 1));
+    quest.progress = std::max(0, source.value("progress", 0));
+    quest.stage = source.value("stage", 1);
+    quest.acceptedDay = source.value("acceptedDay", 0LL);
+    quest.expiresDay = source.value("expiresDay", 0LL);
+    quest.rewardGold = std::max(0, source.value("rewardGold", 0));
+    quest.rewardFavor = source.value("rewardFavor", 0);
+    quest.favorNpcId = source.value("favorNpcId", std::string{});
+    quest.rewardKitId = source.value("rewardKitId", std::string{});
+    quest.chainNextTemplateId = source.value("chainNextTemplateId", std::string{});
+    quest.chainNextNpcId = source.value("chainNextNpcId", std::string{});
+    quest.expiryFavorPenalty = std::max(0, source.value("expiryFavorPenalty", 0));
+    quest.rewardGranted = source.value("rewardGranted", false);
+    quest.expiryApplied = source.value("expiryApplied", false);
+    return quest;
+}
+
+json toJson(const core::NpcLoadoutState& state) {
+    return {{"actorId", state.actorId}, {"budgetId", state.budgetId},
+        {"seed", state.seed}, {"revision", state.revision},
+        {"generatedDay", state.generatedDay}, {"pinnedItemIds", state.pinnedItemIds},
+        {"signatureItemIds", state.signatureItemIds},
+        {"uniformProfileId", state.uniformProfileId}};
+}
+
+core::NpcLoadoutState npcLoadoutFromJson(const json& source) {
+    core::NpcLoadoutState state;
+    state.actorId = source.value("actorId", std::string{});
+    state.budgetId = source.value("budgetId", std::string{});
+    state.seed = source.value("seed", std::uint64_t{0});
+    state.revision = source.value("revision", 0);
+    state.generatedDay = source.value("generatedDay", 0LL);
+    if (source.contains("pinnedItemIds"))
+        state.pinnedItemIds = source.at("pinnedItemIds").get<std::vector<std::string>>();
+    if (source.contains("signatureItemIds"))
+        state.signatureItemIds = source.at("signatureItemIds").get<std::vector<std::string>>();
+    state.uniformProfileId = source.value("uniformProfileId", std::string{});
+    return state;
+}
+
+json toJson(const core::NpcObservationState& state) {
+    return {{"actorId", state.actorId}, {"observedDay", state.observedDay},
+        {"tier", state.tier}, {"revision", state.revision},
+        {"facts", state.facts}, {"observedItemIds", state.observedItemIds},
+        {"observedTechniqueIds", state.observedTechniqueIds}};
+}
+
+core::NpcObservationState npcObservationFromJson(const json& source) {
+    core::NpcObservationState state;
+    state.actorId = source.value("actorId", std::string{});
+    state.observedDay = source.value("observedDay", 0LL);
+    state.tier = source.value("tier", 0);
+    state.revision = source.value("revision", 0);
+    if (source.contains("facts"))
+        state.facts = source.at("facts").get<std::vector<std::string>>();
+    if (source.contains("observedItemIds"))
+        state.observedItemIds = source.at("observedItemIds").get<std::vector<std::string>>();
+    if (source.contains("observedTechniqueIds"))
+        state.observedTechniqueIds = source.at("observedTechniqueIds").get<std::vector<std::string>>();
+    return state;
+}
+
+json toJson(const core::UiScreenFilterState& state) {
+    return {{"search", state.search}, {"category", state.category},
+        {"band", state.band}, {"sort", state.sort},
+        {"sortAscending", state.sortAscending}};
+}
+
+core::UiScreenFilterState uiFilterFromJson(const json& source) {
+    core::UiScreenFilterState state;
+    state.search = source.value("search", std::string{});
+    state.category = source.value("category", std::string{});
+    state.band = source.value("band", std::string{});
+    state.sort = source.value("sort", 0);
+    state.sortAscending = source.value("sortAscending", true);
+    return state;
+}
 }
 
 bool SaveManager::save(const core::GameState& state, const std::string& path, std::string& error) {
@@ -2200,6 +2473,42 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             townExchange[townId] = {{"spiritStonesAvailable", exchange.spiritStonesAvailable},
                 {"goldReserve", exchange.goldReserve}, {"lastRestockDay", exchange.lastRestockDay}};
         }
+        json townMarkets = json::object();
+        for (const auto& [townId, market] : state.townMarkets)
+            townMarkets[townId] = marketToJson(market);
+        json caravans = json::array();
+        for (const auto& caravan : state.caravans) caravans.push_back(toJson(caravan));
+        json buyOrders = json::object();
+        for (const auto& [townId, orders] : state.buyOrders) {
+            json orderArray = json::array();
+            for (const auto& order : orders) orderArray.push_back(toJson(order));
+            buyOrders[townId] = std::move(orderArray);
+        }
+        json auctionListings = json::array();
+        for (const auto& listing : state.auctionListings)
+            auctionListings.push_back(toJson(listing));
+        json questBoards = json::object();
+        for (const auto& [townId, board] : state.questBoards) {
+            json offers = json::array();
+            for (const auto& offer : board.offers) offers.push_back(toJson(offer));
+            questBoards[townId] = {{"generatedDay", board.generatedDay},
+                {"offers", offers}};
+        }
+        json dynamicQuests = json::object();
+        for (const auto& [id, quest] : state.dynamicQuests)
+            dynamicQuests[id] = toJson(quest);
+        json npcLoadoutStates = json::object();
+        for (const auto& [id, snapshot] : state.npcLoadoutStates)
+            npcLoadoutStates[id] = toJson(snapshot);
+        json npcObservations = json::object();
+        for (const auto& [id, observation] : state.npcObservations)
+            npcObservations[id] = toJson(observation);
+        json uiFilters = json::object();
+        for (const auto& [id, filter] : state.uiFilters)
+            uiFilters[id] = toJson(filter);
+        json grantedPromotionKits = json::array();
+        for (const auto& key : state.grantedPromotionKits)
+            grantedPromotionKits.push_back(key);
         json townPulse = json::object();
         for (const auto& [townId, pulse] : state.townPulse) {
             json multipliers = json::object();
@@ -2420,6 +2729,20 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"townStock", townStock},
             {"townAssortments", townAssortments},
             {"townExchange", townExchange},
+            {"townMarkets", townMarkets},
+            {"caravans", caravans},
+            {"buyOrders", buyOrders},
+            {"auctionListings", auctionListings},
+            {"nextMarketId", state.nextMarketId},
+            {"questBoards", questBoards},
+            {"dynamicQuests", dynamicQuests},
+            {"nextQuestInstanceId", state.nextQuestInstanceId},
+            {"npcLoadoutStates", npcLoadoutStates},
+            {"npcObservations", npcObservations},
+            {"gatherPressure", state.gatherPressure},
+            {"gatherPressureDay", state.gatherPressureDay},
+            {"uiFilters", uiFilters},
+            {"grantedPromotionKits", grantedPromotionKits},
             {"townPulse", townPulse},
             {"townTreasury", state.townTreasury},
             {"organizationTaskPostings", organizationTaskPostings},
@@ -2881,6 +3204,58 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 loaded.townExchange[townId] = exchange;
             }
         }
+        if (root.contains("townMarkets") && root.at("townMarkets").is_object())
+            for (const auto& [townId, marketJson] : root.at("townMarkets").items())
+                loaded.townMarkets[townId] = marketFromJson(marketJson);
+        if (root.contains("caravans") && root.at("caravans").is_array())
+            for (const auto& caravanJson : root.at("caravans"))
+                loaded.caravans.push_back(caravanFromJson(caravanJson));
+        if (root.contains("buyOrders") && root.at("buyOrders").is_object()) {
+            for (const auto& [townId, ordersJson] : root.at("buyOrders").items()) {
+                if (!ordersJson.is_array()) continue;
+                for (const auto& orderJson : ordersJson)
+                    loaded.buyOrders[townId].push_back(buyOrderFromJson(orderJson));
+            }
+        }
+        if (root.contains("auctionListings") && root.at("auctionListings").is_array())
+            for (const auto& listingJson : root.at("auctionListings"))
+                loaded.auctionListings.push_back(auctionFromJson(listingJson));
+        loaded.nextMarketId = root.value("nextMarketId", 1LL);
+        if (root.contains("questBoards") && root.at("questBoards").is_object()) {
+            for (const auto& [townId, boardJson] : root.at("questBoards").items()) {
+                core::QuestBoardState board;
+                board.generatedDay = boardJson.value("generatedDay", -1LL);
+                if (boardJson.contains("offers") && boardJson.at("offers").is_array())
+                    for (const auto& offerJson : boardJson.at("offers"))
+                        board.offers.push_back(questOfferFromJson(offerJson));
+                loaded.questBoards[townId] = std::move(board);
+            }
+        }
+        if (root.contains("dynamicQuests") && root.at("dynamicQuests").is_object())
+            for (const auto& [id, questJson] : root.at("dynamicQuests").items())
+                loaded.dynamicQuests[id] = dynamicQuestFromJson(questJson);
+        loaded.nextQuestInstanceId = root.value("nextQuestInstanceId", 1LL);
+        if (root.contains("npcLoadoutStates") && root.at("npcLoadoutStates").is_object())
+            for (const auto& [id, snapshotJson] : root.at("npcLoadoutStates").items())
+                loaded.npcLoadoutStates[id] = npcLoadoutFromJson(snapshotJson);
+        if (root.contains("npcObservations") && root.at("npcObservations").is_object())
+            for (const auto& [id, observationJson] : root.at("npcObservations").items())
+                loaded.npcObservations[id] = npcObservationFromJson(observationJson);
+        if (root.contains("gatherPressure") && root.at("gatherPressure").is_object())
+            for (const auto& [key, value] : root.at("gatherPressure").items())
+                if (value.is_number()) loaded.gatherPressure[key] = value.get<double>();
+        if (root.contains("gatherPressureDay") && root.at("gatherPressureDay").is_object())
+            for (const auto& [key, value] : root.at("gatherPressureDay").items())
+                if (value.is_number_integer()) loaded.gatherPressureDay[key] = value.get<long long>();
+        if (root.contains("grantedPromotionKits") && root.at("grantedPromotionKits").is_array())
+            for (const auto& entry : root.at("grantedPromotionKits"))
+                if (entry.is_string()) loaded.grantedPromotionKits.insert(entry.get<std::string>());
+        if (root.contains("grantedPromotionKits") && root.at("grantedPromotionKits").is_array())
+            for (const auto& entry : root.at("grantedPromotionKits"))
+                if (entry.is_string()) loaded.grantedPromotionKits.insert(entry.get<std::string>());
+        if (root.contains("uiFilters") && root.at("uiFilters").is_object())
+            for (const auto& [id, filterJson] : root.at("uiFilters").items())
+                loaded.uiFilters[id] = uiFilterFromJson(filterJson);
         if (root.contains("townPulse")) {
             for (const auto& [townId, pulseJson] : root.at("townPulse").items()) {
                 core::TownPulseState pulse;

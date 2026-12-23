@@ -80,6 +80,10 @@ public:
     const GatheringPoolDefinition* gatheringPool(const std::string& id) const;
     const std::vector<KitDefinition>& itemKits() const { return itemKits_; }
     const KitDefinition* itemKit(const std::string& id) const;
+    const std::vector<QuestTemplateDefinition>& questTemplates() const { return questTemplates_; }
+    const QuestTemplateDefinition* questTemplate(const std::string& id) const;
+    const std::vector<UniformProfileDefinition>& uniformProfiles() const { return uniformProfiles_; }
+    const UniformProfileDefinition* uniformProfile(const std::string& id) const;
     double averageHumanNumericValue() const { return averageHumanNumericValue_; }
 
     const AnatomyNodeDefinition* anatomyNode(const std::string& id) const;
@@ -135,6 +139,8 @@ private:
     std::vector<ContainerProfileDefinition> containerProfiles_;
     std::vector<GatheringPoolDefinition> gatheringPools_;
     std::vector<KitDefinition> itemKits_;
+    std::vector<QuestTemplateDefinition> questTemplates_;
+    std::vector<UniformProfileDefinition> uniformProfiles_;
 };
 
 } // namespace terra::registry

@@ -39,6 +39,8 @@
 #include "systems/WildlifeEngine.h"
 #include "systems/TownWalkController.h"
 #include "systems/InfiltrationEngine.h"
+#include "systems/EncounterEngine.h"
+#include "systems/GatheringResolver.h"
 #include "systems/WildernessEngine.h"
 #include "systems/WildernessDirector.h"
 #include "systems/WildernessMotion.h"
@@ -135,6 +137,35 @@ public:
     // Realm-relative power classification (runtime cache, never serialized).
     const systems::PowerInfo* itemPowerInfo(const std::string& itemId) const;
     std::string itemPowerSummary(const std::string& itemId) const;
+    // Crafted/instanced item resolution: runtime-only view plus classification.
+    std::optional<core::ItemDefinition> itemDefinitionForStack(
+        const std::string& itemId, const std::string& instanceId = {}) const;
+    std::optional<systems::PowerInfo> powerInfoForStack(
+        const std::string& itemId, const std::string& instanceId = {}) const;
+    std::string itemPowerSummaryForStack(const std::string& itemId,
+                                         const std::string& instanceId = {}) const;
+    std::string techniquePowerSummary(const std::string& techniqueId) const;
+    // Persisted observation ledger; UI renders only this, never live NPC gear.
+    const core::NpcObservationState* npcObservation(const std::string& actorId) const;
+    bool npcObservationStale(const std::string& actorId) const;
+    int npcLoadoutRevision(const std::string& actorId) const;
+    // Numeric normalized valuation (tier price power + spirit-stone currency)
+    // computed from the resolved view; crafted instances use their final value.
+    double itemNormalizedValue(const std::string& itemId,
+                               const std::string& instanceId = {}) const;
+    // Living economy actions (wrapped by MarketEngine for event logging).
+    bool marketAuctionAvailable(const std::string& townId) const;
+    bool fulfilBuyOrder(const std::string& townId, const std::string& orderId,
+                        const std::string& itemId, int quantity, std::string& message);
+    bool createAuctionListing(const std::string& townId, const std::string& itemId,
+                              int quantity, int minimumBid, int durationDays,
+                              std::string& message);
+    bool placeAuctionBid(const std::string& listingId, int bid, std::string& message);
+    bool dispatchCaravan(const std::string& originTownId,
+                         const std::string& destinationTownId, std::string& message);
+    // Multi-unit encounter layer (formations, terrain/weather, boss phases,
+    // signature drops). The 1v1 combat math remains unchanged underneath.
+    systems::EncounterOutcome resolveGroupEncounter(const systems::EncounterSetup& setup);
     const config::BalanceConfig& balance() const { return balance_; }
     systems::CultivationEngine& cultivation() { return cultivation_; }
     systems::CombatEngine& combat() { return combat_; }
@@ -494,6 +525,10 @@ public:
     // Explicit rank milestones merged with any deterministic stock kit.
     std::vector<std::string> organizationStockItemIds(
         const std::string& organizationId, const std::string& rankId) const;
+    // Explicit NPC progression hook: regenerates budget-derived gear under a
+    // new tier/rank while preserving pinned/signature items. Also called by
+    // the daily rank/realm progression pass.
+    bool upgradeNpcLoadout(const std::string& actorId, const std::string& reason);
     std::string npcSocialSummary(const core::Npc& npc) const;
     // Tavern life: share a meal with a present NPC and read the daily board.
     bool shareMealWithNpc(const std::string& npcId, std::string& message);
@@ -618,6 +653,21 @@ private:
     bool discoverTargetInfo(const std::string& kind, const std::string& targetId,
                             std::string& name, double& difficulty,
                             std::vector<std::string>& facts, double& targetScore) const;
+    // Builds all candidate perception facts for a named/background NPC plus
+    // the target's outclassing profile. Areas/channels are filtered later by
+    // PerceptionEngine::discoverObserved.
+    bool buildNpcObservation(const std::string& actorId, std::string& name,
+                             double& difficulty, double& targetScore,
+                             std::vector<systems::ObservationFact>& facts,
+                             systems::PerceptionProfile& profile,
+                             int& revision);
+    void ensureNpcLoadoutSnapshot(core::Npc& npc);
+    void grantPromotionKits(const std::string& organizationId,
+                            const std::string& previousRankId,
+                            const std::string& newRankId);
+    void refreshNpcProgression();
+    systems::GatherEnvironment gatherEnvironmentFor(const std::string& townId) const;
+    void appendEquippedLoot(const core::Character& character);
     const registry::LocationDefinition* currentLocation() const;
     void advanceHoursStep(double hours, bool allowSleepDeprivationNap);
     bool sleepDeprived() const;
@@ -630,7 +680,8 @@ private:
                                      int tier, unsigned seed);
     void awardLootPile(const std::string& tableId, const std::string& sourceName,
                        const std::string& sourceKind,
-                       const std::string& containerProfileId = {});
+                       const std::string& containerProfileId = {},
+                       int lockLevel = 0, int qualityBonus = 0);
     // Adds a gathering/farming yield to the pending loot pile instead of the
     // pack, so huge realm-scaled hauls can be inspected and taken selectively.
     void addGatheredLoot(const std::string& itemId, int quantity,

@@ -172,6 +172,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     item.value("organizationPolicy", std::string{});
                 role.realmTier = item.value("realmTier", 0);
                 role.itemBudgetId = item.value("itemBudgetId", std::string{});
+                role.uniformProfileId = item.value("uniformProfileId", std::string{});
                 if (item.contains("combatStyleLevels"))
                     for (const auto& [styleId, level] :
                          item.at("combatStyleLevels").items())
@@ -910,6 +911,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 rank.trainingDiscount = rankItem.value("trainingDiscount", 0.0);
                 rank.stockItemIds = stringArray(rankItem, "stockItemIds");
                 rank.stockKitId = rankItem.value("stockKitId", std::string{});
+                rank.stockKitIds = stringArray(rankItem, "stockKitIds");
+                rank.promotionKitIds = stringArray(rankItem, "promotionKitIds");
                 organization.ranks.push_back(std::move(rank));
             }
             std::set<std::string> taskIds;
@@ -1309,6 +1312,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 npc.combatAiTier = npcJson.value("combatAiTier", std::string{"trained"});
                 npc.realmTier = npcJson.value("realmTier", 0);
                 npc.itemBudgetId = npcJson.value("itemBudgetId", std::string{});
+                npc.uniformProfileId = npcJson.value("uniformProfileId", std::string{});
                 if (npcJson.contains("combatStyleOffers")) {
                     for (const auto& offerJson : npcJson.at("combatStyleOffers")) {
                         CombatStyleTrainingOffer offer;
@@ -2587,6 +2591,19 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     pool.maxItems = std::max(pool.minItems, item.value("maxItems", 3));
                     pool.featuredIds = stringArray(item, "featuredIds");
                     pool.excludedIds = stringArray(item, "excludedIds");
+                    if (item.contains("weatherWeights") && item.at("weatherWeights").is_object())
+                        for (const auto& [key, value] : item.at("weatherWeights").items())
+                            if (value.is_number()) pool.weatherWeights[key] = value.get<double>();
+                    if (item.contains("seasonWeights") && item.at("seasonWeights").is_object())
+                        for (const auto& [key, value] : item.at("seasonWeights").items())
+                            if (value.is_number()) pool.seasonWeights[key] = value.get<double>();
+                    pool.toolTierMin = std::max(0, item.value("toolTierMin", 0));
+                    pool.depletionSensitivity =
+                        std::clamp(item.value("depletionSensitivity", 0.0), 0.0, 5.0);
+                    pool.regrowDays = std::max(0, item.value("regrowDays", 0));
+                    pool.rareFindChance = std::clamp(item.value("rareFindChance", 0.0), 0.0, 1.0);
+                    pool.hidden = item.value("hidden", false);
+                    pool.minDivineSense = std::max(0, item.value("minDivineSense", 0));
                     gatheringPools_.push_back(std::move(pool));
                 }
             }
@@ -2611,6 +2628,55 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
         {
+            json templatesJson;
+            if (readOptionalJson(dataDirectory + "/quest_templates.json", templatesJson)) {
+                if (templatesJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in quest_templates.json");
+                std::set<std::string> ids;
+                for (const auto& item : templatesJson.at("templates")) {
+                    QuestTemplateDefinition tmpl;
+                    tmpl.id = item.at("id").get<std::string>();
+                    requireUnique(ids, tmpl.id, "quest template");
+                    tmpl.name = item.at("name").get<std::string>();
+                    tmpl.description = item.value("description", std::string{});
+                    tmpl.objectiveType = item.value("objectiveType", std::string{"gather_item"});
+                    tmpl.targetId = item.value("targetId", std::string{});
+                    tmpl.requiredCount = std::max(1, item.value("requiredCount", 1));
+                    tmpl.requiredRealmTier = std::max(0, item.value("requiredRealmTier", 0));
+                    tmpl.requiredFavor = std::max(0, item.value("requiredFavor", 0));
+                    tmpl.gold = std::max(0, item.value("gold", 0));
+                    tmpl.favor = item.value("favor", 0);
+                    tmpl.favorNpcId = item.value("favorNpcId", std::string{});
+                    tmpl.kitId = item.value("kitId", std::string{});
+                    tmpl.expiresDays = std::max(0, item.value("expiresDays", 7));
+                    tmpl.chainNextTemplateId = item.value("chainNextTemplateId", std::string{});
+                    tmpl.expiryFavorPenalty = std::max(0, item.value("expiryFavorPenalty", 0));
+                    tmpl.minTownTier = std::max(0, item.value("minTownTier", 0));
+                    tmpl.maxTownTier = std::max(tmpl.minTownTier, item.value("maxTownTier", 12));
+                    tmpl.repeatable = item.value("repeatable", true);
+                    questTemplates_.push_back(std::move(tmpl));
+                }
+            }
+            json uniformsJson;
+            if (readOptionalJson(dataDirectory + "/uniform_profiles.json", uniformsJson)) {
+                if (uniformsJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in uniform_profiles.json");
+                std::set<std::string> ids;
+                for (const auto& item : uniformsJson.at("profiles")) {
+                    UniformProfileDefinition profile;
+                    profile.id = item.at("id").get<std::string>();
+                    requireUnique(ids, profile.id, "uniform profile");
+                    profile.name = item.value("name", profile.id);
+                    profile.itemBudgetId = item.value("itemBudgetId", std::string{});
+                    profile.categories = stringArray(item, "categories");
+                    profile.requiredTags = stringArray(item, "requiredTags");
+                    profile.excludedIds = stringArray(item, "excludedIds");
+                    profile.count = std::max(1, item.value("count", 2));
+                    uniformProfiles_.push_back(std::move(profile));
+                }
+            }
+        }
+        {
             std::set<std::string> budgetIds;
             for (const auto& budget : itemBudgets_) budgetIds.insert(budget.id);
             std::set<std::string> shopProfileIds;
@@ -2627,6 +2693,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 requireBudget(profile.itemBudgetId, "Container profile " + profile.id);
             for (const auto& kit : itemKits_)
                 requireBudget(kit.itemBudgetId, "Item kit " + kit.id);
+            for (const auto& profile : uniformProfiles_)
+                requireBudget(profile.itemBudgetId, "Uniform profile " + profile.id);
             std::set<std::string> gatheringPoolIds;
             for (const auto& pool : gatheringPools_) gatheringPoolIds.insert(pool.id);
             std::set<std::string> kitIds;
@@ -2673,10 +2741,18 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     requireKit(kitId, "Background " + background.id);
             }
             for (const auto& organization : organizations_) {
-                for (const auto& rank : organization.ranks)
+                for (const auto& rank : organization.ranks) {
                     requireKit(rank.stockKitId, "Organization rank " + organization.id +
                         "/" + rank.id);
+                    for (const auto& kitId : rank.stockKitIds)
+                        requireKit(kitId, "Organization rank " + organization.id + "/" + rank.id);
+                    for (const auto& kitId : rank.promotionKitIds)
+                        requireKit(kitId, "Organization promotion kit " + organization.id +
+                            "/" + rank.id);
+                }
             }
+            for (const auto& tmpl : questTemplates_)
+                requireKit(tmpl.kitId, "Quest template " + tmpl.id);
             for (const auto& quest : quests_)
                 requireKit(quest.rewards.kitId, "Quest " + quest.id);
             const auto requireGatherPool = [&](const std::string& poolId,
@@ -3012,6 +3088,21 @@ const KitDefinition* GameDataRegistry::itemKit(const std::string& id) const {
     const auto found = std::find_if(itemKits_.begin(), itemKits_.end(),
         [&id](const KitDefinition& entry) { return entry.id == id; });
     return found == itemKits_.end() ? nullptr : &*found;
+}
+
+const QuestTemplateDefinition* GameDataRegistry::questTemplate(const std::string& id) const {
+    if (id.empty()) return nullptr;
+    const auto found = std::find_if(questTemplates_.begin(), questTemplates_.end(),
+        [&id](const QuestTemplateDefinition& entry) { return entry.id == id; });
+    return found == questTemplates_.end() ? nullptr : &*found;
+}
+
+const UniformProfileDefinition* GameDataRegistry::uniformProfile(
+        const std::string& id) const {
+    if (id.empty()) return nullptr;
+    const auto found = std::find_if(uniformProfiles_.begin(), uniformProfiles_.end(),
+        [&id](const UniformProfileDefinition& entry) { return entry.id == id; });
+    return found == uniformProfiles_.end() ? nullptr : &*found;
 }
 
 const QuestDefinition* GameDataRegistry::quest(const std::string& id) const {

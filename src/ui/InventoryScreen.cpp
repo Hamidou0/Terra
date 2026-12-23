@@ -24,6 +24,11 @@ namespace terra::ui {
 void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                            const Assets* assets) {
     assets_ = assets;
+    if (loadedGeneration_ != session.sessionGeneration()) {
+        loadedGeneration_ = session.sessionGeneration();
+        loadItemFilter(session.state(), "inventory", filter_);
+        inventorySort_ = filter_.sort;
+    }
     if (!session.hasCharacter()) {
         screen = app::AppScreen::MainMenu;
         return;
@@ -114,11 +119,11 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
         beginSplitPane(split_, paneHeight, 320.0f, 340.0f);
 
         beginSplitPaneFirst(split_, "inventory-items");
+        filter_.sort = inventorySort_;
         drawItemFilterBar(filter_, catalog, "inv");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(150.0f);
-        const char* sortModes[] = {"Name", "Category", "Quantity", "Value", "Tier"};
-        ImGui::Combo("##inventory-sort", &inventorySort_, sortModes, IM_ARRAYSIZE(sortModes));
+        drawPowerBandLegendButton("inv");
+        inventorySort_ = filter_.sort;
+        saveItemFilter(session.state(), "inventory", filter_);
 
         std::vector<const core::InventoryStack*> sortedStacks;
         for (const auto& stack : character.inventory.stacks) {
@@ -130,21 +135,52 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
             sortedStacks.push_back(&stack);
         }
         std::sort(sortedStacks.begin(), sortedStacks.end(),
-            [this, &catalog](const core::InventoryStack* a, const core::InventoryStack* b) {
+            [this, &catalog, &session](const core::InventoryStack* a, const core::InventoryStack* b) {
                 const auto itemA = catalog.find(a->itemId);
                 const auto itemB = catalog.find(b->itemId);
                 const std::string nameA = itemA == catalog.end() ? a->itemId : itemA->second.name;
                 const std::string nameB = itemB == catalog.end() ? b->itemId : itemB->second.name;
-                switch (inventorySort_) {
-                case 1: return itemA == catalog.end() || itemB == catalog.end()
-                    ? nameA < nameB : itemA->second.category < itemB->second.category;
-                case 2: return a->quantity > b->quantity;
-                case 3: return itemA == catalog.end() || itemB == catalog.end()
-                    ? nameA < nameB : itemA->second.value > itemB->second.value;
-                case 4: return itemA == catalog.end() || itemB == catalog.end()
-                    ? nameA < nameB : itemA->second.tier > itemB->second.tier;
-                default: return nameA < nameB;
+                int compare = 0;
+                switch (filter_.sort) {
+                case 1: compare = itemA == catalog.end() || itemB == catalog.end()
+                    ? (nameA < nameB ? -1 : nameA > nameB ? 1 : 0)
+                    : (itemA->second.category < itemB->second.category ? -1
+                        : itemA->second.category > itemB->second.category ? 1 : 0); break;
+                case 2: compare = itemA == catalog.end() || itemB == catalog.end()
+                    ? (nameA < nameB ? -1 : nameA > nameB ? 1 : 0)
+                    : (itemA->second.tier < itemB->second.tier ? -1
+                        : itemA->second.tier > itemB->second.tier ? 1 : 0); break;
+                case 3: compare = itemA == catalog.end() || itemB == catalog.end()
+                    ? (nameA < nameB ? -1 : nameA > nameB ? 1 : 0)
+                    : (itemA->second.value < itemB->second.value ? -1
+                        : itemA->second.value > itemB->second.value ? 1 : 0); break;
+                case 4: {
+                    const double wa = session.itemDefinitionForStack(a->itemId, a->instanceId)
+                        ? session.itemDefinitionForStack(a->itemId, a->instanceId)->weight : 0.0;
+                    const double wb = session.itemDefinitionForStack(b->itemId, b->instanceId)
+                        ? session.itemDefinitionForStack(b->itemId, b->instanceId)->weight : 0.0;
+                    compare = wa < wb ? -1 : wa > wb ? 1 : 0;
+                    break;
                 }
+                case 5: compare = a->quantity < b->quantity ? -1 : a->quantity > b->quantity ? 1 : 0; break;
+                case 6: {
+                    const double va = session.itemNormalizedValue(a->itemId, a->instanceId);
+                    const double vb = session.itemNormalizedValue(b->itemId, b->instanceId);
+                    compare = va < vb ? -1 : va > vb ? 1 : 0;
+                    break;
+                }
+                case 7: {
+                    const auto ia = session.powerInfoForStack(a->itemId, a->instanceId);
+                    const auto ib = session.powerInfoForStack(b->itemId, b->instanceId);
+                    const int ra = ia ? terra::systems::powerBandRank(ia->powerBand) : 1;
+                    const int rb = ib ? terra::systems::powerBandRank(ib->powerBand) : 1;
+                    compare = ra < rb ? -1 : ra > rb ? 1 : 0;
+                    break;
+                }
+                default: compare = nameA < nameB ? -1 : nameA > nameB ? 1 : 0; break;
+                }
+                if (compare == 0) compare = a->itemId < b->itemId ? -1 : a->itemId > b->itemId ? 1 : 0;
+                return filter_.ascending ? compare < 0 : compare > 0;
             });
 
         if (character.inventory.stacks.empty()) {
@@ -242,7 +278,9 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                         ImGui::TextDisabled("Magical item: all requirements must be met.");
                     ImGui::TextDisabled("Value: %s",
                         terra::core::formatCurrency({item.value, item.currency}).c_str());
-                    const std::string powerSummary = session.itemPowerSummary(item.id);
+                    const std::string powerSummary = stack.instanceId.empty()
+                        ? session.itemPowerSummary(item.id)
+                        : session.itemPowerSummaryForStack(item.id, stack.instanceId);
                     if (!powerSummary.empty())
                         ImGui::TextDisabled("Power band: %s", powerSummary.c_str());
                     if (!item.toolCategory.empty()) {
@@ -288,6 +326,7 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                         ImGui::TextDisabled("Attached skill: %s",
                             technique ? technique->name.c_str() : item.attachedSkillId.c_str());
                     }
+                    drawItemComparison(session, item, stack.instanceId);
                     ImGui::PopTextWrapPos();
                     ImGui::EndTooltip();
                 }

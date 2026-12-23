@@ -86,4 +86,70 @@ DiscoverResult PerceptionEngine::discover(const core::Character& observer, doubl
     return result;
 }
 
+DiscoverResult PerceptionEngine::discoverObserved(const core::Character& observer,
+                                                  double difficulty,
+                                                  const std::string& targetName,
+                                                  const std::vector<ObservationFact>& facts,
+                                                  const PerceptionProfile& profile,
+                                                  double targetDiscoverScore) const {
+    DiscoverResult result;
+    result.score = discoverScore(observer);
+    result.difficulty = std::max(1.0, difficulty);
+    result.ratio = result.score / result.difficulty;
+    if (result.ratio >= balance_.perception.discoverBroadClueRatio) result.tier = 2;
+    else if (result.ratio >= 0.5) result.tier = 1;
+    else result.tier = 0;
+    if (profile.outclassed) result.tier = 0;
+    if (result.tier == 0) {
+        result.alerted = targetDiscoverScore > 0.0 &&
+            targetDiscoverScore >= result.score * balance_.perception.discoverAlertRatio;
+        result.message = "You notice nothing unusual about " + targetName + "." +
+            (result.alerted ? " They seem to have noticed your curiosity." : "");
+        return result;
+    }
+    const double insight = core::effectiveAttributeValue(observer, "insight");
+    const double divine = core::effectiveAttributeValue(observer, "divine_sense");
+    std::vector<const ObservationFact*> eligible;
+    for (const auto& fact : facts) {
+        if (fact.channel == ObservationChannel::Mundane) {
+            eligible.push_back(&fact);
+            continue;
+        }
+        if (fact.channel == ObservationChannel::Detailed) {
+            // Exact gear/band/technique facts need a solid Insight foundation;
+            // strong Divine Sense can only partly substitute for it.
+            if (insight + divine * 0.5 < difficulty * 0.55) continue;
+            if (fact.needsTechniqueDetails && !profile.seeTechniqueDetails) continue;
+            eligible.push_back(&fact);
+            continue;
+        }
+        // Esoteric facts are Divine-Sense led and additionally require the
+        // matching perception profile flags.
+        if (divine < difficulty * 0.55) continue;
+        if (fact.needsTechniqueDetails && !profile.seeTechniqueDetails) continue;
+        if (fact.needsMagicalDetails && !profile.seeMagicalDetails) continue;
+        eligible.push_back(&fact);
+    }
+    result.success = true;
+    const std::size_t clueCount = result.tier >= 2 ? eligible.size()
+        : std::min<std::size_t>(1, eligible.size());
+    for (std::size_t i = 0; i < clueCount; ++i) {
+        result.clues.push_back(eligible[i]->text);
+        if (!eligible[i]->itemId.empty())
+            result.observedItemIds.push_back(eligible[i]->itemId);
+        if (!eligible[i]->techniqueId.empty())
+            result.observedTechniqueIds.push_back(eligible[i]->techniqueId);
+    }
+    std::sort(result.observedItemIds.begin(), result.observedItemIds.end());
+    result.observedItemIds.erase(std::unique(result.observedItemIds.begin(),
+        result.observedItemIds.end()), result.observedItemIds.end());
+    std::sort(result.observedTechniqueIds.begin(), result.observedTechniqueIds.end());
+    result.observedTechniqueIds.erase(std::unique(result.observedTechniqueIds.begin(),
+        result.observedTechniqueIds.end()), result.observedTechniqueIds.end());
+    result.message = "Discovery about " + targetName + ":";
+    for (const auto& clue : result.clues) result.message += " " + clue;
+    if (result.clues.empty()) result.message += " something feels off, but nothing conclusive.";
+    return result;
+}
+
 } // namespace terra::systems

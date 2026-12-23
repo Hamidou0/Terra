@@ -2993,8 +2993,8 @@ int runWorldSuite() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 52,
-            "save schema is v52");
+        check(terra::systems::SaveManager::SchemaVersion == 53,
+            "save schema is v53");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&

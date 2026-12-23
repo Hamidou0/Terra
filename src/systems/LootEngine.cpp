@@ -30,7 +30,7 @@ core::PendingLoot LootEngine::rollLoot(
     const std::string& sourceName, const std::string& sourceKind,
     const std::string& townId, long long day, unsigned salt,
     const ItemCatalog* itemCatalog, const registry::GameDataRegistry* data,
-    const std::string& containerProfileId) {
+    const std::string& containerProfileId, int lockLevel, int qualityBonus) {
     core::PendingLoot pile;
     pile.active = true;
     pile.sourceName = sourceName;
@@ -135,6 +135,24 @@ core::PendingLoot LootEngine::rollLoot(
         }
     }
     if (pile.entries.empty()) pile.active = false;
+    // Visible lock difficulty / container quality adds one bounded bonus pick
+    // through the same shared catalog and budget (never a free high-tier item).
+    if (lockLevel > 0 && itemCatalog != nullptr && data != nullptr && budget != nullptr) {
+        ItemPoolFilter filter = ItemCatalog::filterFromBudget(
+            *budget, itemCatalog->defaultGoldPerSpiritStone());
+        filter.requireShopEligible = true;
+        filter.excludeUnique = true;
+        filter.guaranteedIds.clear();
+        if (qualityBonus >= 2 && filter.minBand.empty()) filter.minBand = "common";
+        const auto picks = itemCatalog->select(filter, 1, rng());
+        if (!picks.empty()) {
+            core::LootEntry entry;
+            entry.entryId = nextEntryId();
+            entry.itemId = picks.front();
+            entry.quantity = 1;
+            pile.entries.push_back(std::move(entry));
+        }
+    }
     return pile;
 }
 

@@ -32,6 +32,70 @@ void WorldScreen::appendConversation(app::GameSession& session, const std::strin
             conversationLog_.begin() + 20);
 }
 
+void WorldScreen::drawExamineControl(app::GameSession& session,
+                                     const std::string& actorId) {
+    if (ImGui::Button(("Examine (Discover)##examine-" + actorId).c_str())) {
+        core::Command command;
+        command.type = core::CommandType::Discover;
+        command.discoverTargetKind = "npc";
+        command.targetId = actorId;
+        session.setStatus(session.execute(command).message);
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("Uses your Discover score (Insight + Divine Sense), costs Divine "
+            "Sense if your discover skill requires it, and can only be attempted once per day. "
+            "Strong targets may notice.");
+    }
+}
+
+void WorldScreen::drawObservedFacts(app::GameSession& session,
+                                    const std::string& actorId) {
+    const auto* observed = session.npcObservation(actorId);
+    ImGui::Separator();
+    sectionHeader("Observed");
+    if (observed == nullptr) {
+        ImGui::TextDisabled("Not yet examined. Only facts revealed through Discover appear here; "
+            "their live gear and techniques are never shown directly.");
+        return;
+    }
+    const bool stale = session.npcObservationStale(actorId);
+    const char* tierName = observed->tier >= 2 ? "broad"
+        : observed->tier == 1 ? "partial" : "fragmentary";
+    if (stale) {
+        ImGui::TextColored(tokens::Warning,
+            "Last examined day %lld (%s); may have changed since then.",
+            observed->observedDay, tierName);
+    } else {
+        ImGui::TextColored(tokens::Success,
+            "Last examined day %lld (%s).", observed->observedDay, tierName);
+    }
+    for (const auto& fact : observed->facts)
+        ImGui::BulletText("%s", fact.c_str());
+    if (!observed->observedItemIds.empty()) {
+        ImGui::TextDisabled("Observed gear (recomputed relative bands):");
+        for (const auto& itemId : observed->observedItemIds) {
+            const auto item = session.items().items().find(itemId);
+            const std::string name = item == session.items().items().end()
+                ? itemId : item->second.name;
+            const std::string summary = session.itemPowerSummary(itemId);
+            ImGui::BulletText("%s%s%s", name.c_str(), summary.empty() ? "" : " — ",
+                summary.c_str());
+        }
+    }
+    if (!observed->observedTechniqueIds.empty()) {
+        ImGui::TextDisabled("Observed techniques (recomputed relative bands):");
+        for (const auto& techniqueId : observed->observedTechniqueIds) {
+            const auto* technique = session.data().technique(techniqueId);
+            const std::string name = technique ? technique->name : techniqueId;
+            const std::string summary = session.techniquePowerSummary(techniqueId);
+            ImGui::BulletText("%s%s%s", name.c_str(), summary.empty() ? "" : " — ",
+                summary.c_str());
+        }
+    }
+    if (stale)
+        ImGui::TextDisabled("Examine again with Discover to refresh these notes.");
+}
+
 void WorldScreen::drawNpcDetail(app::GameSession& session) {
     if (!npcDetailOpen_) return;
     const core::Npc* npc = session.findNpc(selectedNpcId_);
@@ -131,6 +195,9 @@ void WorldScreen::drawNpcDetail(app::GameSession& session) {
             session.setStatus(message);
         }
     }
+    ImGui::Separator();
+    drawExamineControl(session, npcId);
+    drawObservedFacts(session, npcId);
     ImGui::Separator();
     if (ImGui::Button("Gift")) {
         pendingGiftNpcId_ = npcId;
@@ -435,6 +502,9 @@ void WorldScreen::drawBackgroundNpcDetail(app::GameSession& session) {
         ImGui::SameLine();
         if (ImGui::Button("Cancel##bg-attack")) bgConfirmAttack_ = false;
     }
+    ImGui::Separator();
+    drawExamineControl(session, bg->id);
+    drawObservedFacts(session, bg->id);
     ImGui::Separator();
     if (ImGui::Button("Close", ImVec2(140.0f, 0.0f))) backgroundDetailOpen_ = false;
     endModal();

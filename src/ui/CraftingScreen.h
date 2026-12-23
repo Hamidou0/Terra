@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ItemFilter.h"
+#include "RecipePanel.h"
 #include "app/GameSession.h"
 
 #include <string>
@@ -31,6 +32,7 @@ private:
     std::vector<std::string> operations_;
     std::vector<int> operationAmounts_;
     ItemFilterState materialItemFilter_;
+    RecipePanelState recipePanelState_;
     bool ownedOnly_{false};
     bool showMaterialProperties_{false};
     core::ExecutionScores scores_;

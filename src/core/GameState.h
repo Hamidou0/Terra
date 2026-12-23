@@ -4,9 +4,11 @@
 #include "core/Character.h"
 #include "core/Crafting.h"
 #include "core/WorldSimulation.h"
+#include "core/WorldSystems.h"
 
 #include <cstdint>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace terra::core {
 
@@ -457,6 +459,28 @@ struct GameState {
     };
     std::unordered_map<std::string,
         std::unordered_map<std::string, TownAssortmentState>> townAssortments;
+    // Living economy state (v53): market ledgers, caravans, buy orders,
+    // auctions, and spirit-stone exchange pressure. See WorldSystems.h.
+    std::unordered_map<std::string, TownMarketState> townMarkets;
+    std::vector<CaravanState> caravans;
+    std::unordered_map<std::string, std::vector<BuyOrderState>> buyOrders;
+    std::vector<AuctionListingState> auctionListings;
+    long long nextMarketId{1};
+    // Quest boards and generated dynamic quest instances.
+    std::unordered_map<std::string, QuestBoardState> questBoards;
+    std::unordered_map<std::string, DynamicQuestState> dynamicQuests;
+    long long nextQuestInstanceId{1};
+    // Persisted NPC loadout snapshots and player discoveries.
+    std::unordered_map<std::string, NpcLoadoutState> npcLoadoutStates;
+    std::unordered_map<std::string, NpcObservationState> npcObservations;
+    // Gathering ecology pressure keyed by "areaId|nodeId".
+    std::unordered_map<std::string, double> gatherPressure;
+    std::unordered_map<std::string, long long> gatherPressureDay;
+    // Saved per-screen UI filter/sort preferences.
+    std::unordered_map<std::string, UiScreenFilterState> uiFilters;
+    // One-time promotion kit receipts (organization|character|rank). Persisted
+    // so re-entering, saving, or loading never re-grants a rank reward.
+    std::unordered_set<std::string> grantedPromotionKits;
     // townId -> exchange reserves.
     std::unordered_map<std::string, ExchangeState> townExchange;
     // townId -> daily town-pulse state (job board postings and active event).

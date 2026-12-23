@@ -4,6 +4,8 @@
 #include "systems/BodySpeed.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
+#include "systems/MarketEngine.h"
+#include "systems/GatheringResolver.h"
 #include "systems/NpcSimulationEngine.h"
 #include "systems/NpcSocialEngine.h"
 #include "systems/OrganizationSystem.h"
@@ -185,6 +187,7 @@ double GameSession::projectedFarmYield(const core::FarmCellState& cell,
 
 void GameSession::advanceDay() {
     systems::NpcSimulationEngine::advanceDay(state_.world);
+    refreshNpcProgression();
     advanceNpcEmployment();
     if (state_.playerJob.active) {
         if (state_.world.day > state_.playerJob.hiredDay + 1 &&
@@ -268,7 +271,14 @@ void GameSession::advanceDay() {
             recordEvent(core::DomainEventType::Item, stipendMessage);
             recordChronicle("society", stipendMessage, 0, state_.currentTownId);
         }
+        std::vector<std::pair<std::string, std::string>> ranksBefore;
+        for (const auto& membership : character().society.memberships)
+            ranksBefore.emplace_back(membership.organizationId, membership.rankId);
         systems::OrganizationSystem::refreshRanks(data_, character(), state_.world.day);
+        for (const auto& membership : character().society.memberships)
+            for (const auto& [organizationId, previousRank] : ranksBefore)
+                if (organizationId == membership.organizationId)
+                    grantPromotionKits(organizationId, previousRank, membership.rankId);
     }
     decayStolenGoods();
     {
@@ -278,8 +288,21 @@ void GameSession::advanceDay() {
                 std::to_string(economy.wages) + " gold in wages circulate; " +
                     std::to_string(economy.produced) + " goods reach the shelves.", 0);
         if (state_.world.day % 7 == 0) {
+            std::unordered_map<std::string, std::string> npcRanksBefore;
+            for (const auto& npc : state_.world.npcs)
+                if (!npc.character.society.memberships.empty())
+                    npcRanksBefore[npc.persistentId] =
+                        npc.character.society.memberships.front().rankId;
             const int organizationEvents = systems::SocietyEngine::advanceOrganizations(
                 state_, balance_, data_, rng_);
+            for (auto& npc : state_.world.npcs) {
+                if (!npc.alive || npc.character.society.memberships.empty()) continue;
+                const auto before = npcRanksBefore.find(npc.persistentId);
+                const std::string& rankNow =
+                    npc.character.society.memberships.front().rankId;
+                if (before != npcRanksBefore.end() && before->second != rankNow)
+                    upgradeNpcLoadout(npc.persistentId, "organization rank promotion");
+            }
             const int projectEvents = systems::OrganizationSystem::advanceWeek(
                 state_, data_, balance_, rng_);
             const int marriages = systems::NpcSocialEngine::advanceCourtship(
@@ -328,6 +351,13 @@ void GameSession::advanceDay() {
     if (townEngine_.restockIfDue(state_))
         recordEvent(core::DomainEventType::World, "Town merchants restocked their shelves.");
     townPulseEngine_.applyEventStockEffects(state_);
+    for (const auto& message : systems::MarketEngine::advanceDay(
+            state_, data_, items_, catalog_, balance_))
+        recordEvent(core::DomainEventType::World, message);
+    systems::GatheringResolver::advanceDay(state_);
+    for (const auto& message : questEngine_.advanceDay(state_))
+        recordEvent(core::DomainEventType::World, message);
+    questEngine_.ensureBoard(state_, state_.currentTownId);
     {
         std::vector<std::string> expiredRentals;
         for (const auto& [propertyId, owned] : state_.ownedProperties)
@@ -961,8 +991,11 @@ void GameSession::runPlayerShop() {
         if (defIt == items_.items().end()) continue;
         const int price = shop.prices.contains(itemId) ? shop.prices[itemId]
                                                       : defIt->second.value;
-        const double valueRatio = static_cast<double>(defIt->second.value) /
-            std::max(1, price);
+        // NPC customer traffic compares the asking price with the current
+        // living-market value rather than a static base value.
+        const double localMarketValue = static_cast<double>(defIt->second.value) *
+            systems::MarketEngine::priceMultiplier(state_, shop.townId, defIt->second);
+        const double valueRatio = localMarketValue / std::max(1, price);
         const double chance = std::clamp(0.01 + town->population / 4000.0, 0.0, 0.5) *
             std::clamp(valueRatio, 0.1, 2.0);
         if (!rng_.chance(chance)) continue;
@@ -970,6 +1003,8 @@ void GameSession::runPlayerShop() {
         quantity -= sold;
         core::credit(character(), {price * sold, core::Currency::Gold});
         shop.goldEarned += price * sold;
+        systems::MarketEngine::recordPlayerTrade(state_, shop.townId, defIt->second,
+            sold, false);
         sales.push_back({defIt->second.name, sold});
     }
     for (const auto& [name, sold] : sales)

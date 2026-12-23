@@ -13,6 +13,7 @@
 #include "theme/Tokens.h"
 #include "visuals/BiomeLook.h"
 #include "systems/OrganizationSystem.h"
+#include "systems/MarketEngine.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
@@ -410,7 +411,110 @@ void WorldScreen::drawLocalHeader(app::GameSession& session) {
     }
 }
 
+void WorldScreen::drawMapOverlays(app::GameSession& session) {
+    if (ImGui::Checkbox("Resource pools##overlay", &mapOverlayResources_)) {}
+    ImGui::SameLine();
+    ImGui::Checkbox("Hidden sites##overlay", &mapOverlaySites_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Town services##overlay", &mapOverlayServices_);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Shows service access without revealing undiscovered sites or hidden nodes.");
+    if (!mapOverlayResources_ && !mapOverlaySites_ && !mapOverlayServices_) return;
+    const auto& state = session.state();
+    if (ImGui::BeginChild("##map-overlay-info", ImVec2(0.0f, 96.0f), ImGuiChildFlags_Borders,
+            ImGuiWindowFlags_AlwaysVerticalScrollbar)) {
+        if (mapOverlayResources_) {
+            std::string pools;
+            if (const auto* location = session.playerLocation()) {
+                for (const auto& poolId : location->gatherPoolIds) {
+                    if (!pools.empty()) pools += ", ";
+                    pools += poolId;
+                }
+            } else if (const auto* location = session.data().location(
+                    state.inLocalArea ? state.localAreaTownId : state.currentLocationId);
+                location != nullptr) {
+                for (const auto& poolId : location->gatherPoolIds) {
+                    if (!pools.empty()) pools += ", ";
+                    pools += poolId;
+                }
+            }
+            ImGui::TextColored(tokens::Gold300, "Resource pools");
+            if (!pools.empty()) ImGui::TextDisabled("Local pool hints: %s", pools.c_str());
+            else ImGui::TextDisabled("No stable resource pool hints in this area.");
+            if (session.hasWildernessArea()) {
+                const auto& area = session.currentWildernessArea();
+                int hiddenCount = 0;
+                int revealedCount = 0;
+                std::string known;
+                for (const auto& node : area.resources) {
+                    if (node.hidden) {
+                        ++hiddenCount;
+                        if (session.isResourceRevealed(node.nodeId)) {
+                            ++revealedCount;
+                            const auto item = session.items().items().find(node.itemId);
+                            if (!known.empty()) known += ", ";
+                            known += item == session.items().items().end()
+                                ? node.itemId : item->second.name;
+                        }
+                        continue;
+                    }
+                    const auto item = session.items().items().find(node.itemId);
+                    if (!known.empty()) known += ", ";
+                    known += (item == session.items().items().end() ? node.itemId : item->second.name)
+                        + std::string(" (") + std::to_string(static_cast<int>(std::lround(
+                            node.abundance * 100.0))) + "%)";
+                }
+                if (!known.empty()) ImGui::TextDisabled("Known nodes: %s", known.c_str());
+                if (hiddenCount > 0)
+                    ImGui::TextDisabled("%d hidden rare node(s) sensed; %d revealed with Divine "
+                        "Sense. Unrevealed identities stay hidden.", hiddenCount, revealedCount);
+            }
+        }
+        if (mapOverlaySites_) {
+            ImGui::TextColored(tokens::Gold300, "Hidden sites");
+            int shown = 0;
+            for (const auto& site : state.discoveredSites) {
+                if (site.townId != state.currentTownId) continue;
+                const auto* tmpl = session.data().hiddenSite(site.templateId);
+                ImGui::BulletText("%s near %s", tmpl ? tmpl->name.c_str() : site.templateId.c_str(),
+                    site.parentId.c_str());
+                ++shown;
+            }
+            if (shown == 0)
+                ImGui::TextDisabled("No discovered hidden sites here; rumors and searches reveal leads.");
+        }
+        if (mapOverlayServices_) {
+            ImGui::TextColored(tokens::Gold300, "Town service access");
+            const auto* town = session.towns().town(state.currentTownId);
+            if (town == nullptr) {
+                ImGui::TextDisabled("Not in a town.");
+            } else {
+                std::set<std::string> shownTypes;
+                for (const auto& building : town->buildings) {
+                    if (building.serviceType == "residence") continue;
+                    std::string reason;
+                    const bool open = session.towns().serviceAvailable(state, *town,
+                        building.id, reason);
+                    ImGui::BulletText("%s — %s (%s)%s", building.name.c_str(),
+                        building.serviceType.c_str(), open ? "open" : "unavailable",
+                        open ? "" : (" — " + reason).c_str());
+                    shownTypes.insert(building.serviceType);
+                }
+                if (const auto* tier = session.data().townTier(town->tierId)) {
+                    ImGui::TextDisabled("Restock every %d day(s) | exchange %s | spirit-stone access %s",
+                        std::max(1, tier->restockDays),
+                        tier->exchange.enabled ? "enabled" : "unavailable",
+                        tier->spiritStoneAccess.c_str());
+                }
+            }
+        }
+    }
+    ImGui::EndChild();
+}
+
 void WorldScreen::drawScene(app::GameSession& session, app::AppScreen& screen) {
+    if (scene_ == WorldScene::Realm || scene_ == WorldScene::Local)
+        drawMapOverlays(session);
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const float footer = session.state().activity.active
         ? ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y * 2.0f + 4.0f
@@ -1530,6 +1634,10 @@ void WorldScreen::drawBuildingServices(app::GameSession& session, app::AppScreen
             drawShopServices(session, town, building, serviceOpen, 1);
         if (ImGui::CollapsingHeader("Sell", ImGuiTreeNodeFlags_DefaultOpen))
             drawShopServices(session, town, building, serviceOpen, 2);
+        if (building.serviceType == "market" || building.serviceType == "spirit_market") {
+            if (ImGui::CollapsingHeader("Market ledger, caravans & trade board"))
+                drawMarketPanel(session, town, building, serviceOpen);
+        }
     } else {
         ImGui::TextDisabled("No public trade counter here.");
     }
@@ -2341,6 +2449,13 @@ void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDe
     const auto& exchange = session.state().townExchange[town.id];
     const auto buy = session.towns().exchangeBuyPrice(session.state(), town.id);
     const auto sell = session.towns().exchangeSellPrice(session.state(), town.id);
+    const double reserveBuy = systems::MarketEngine::exchangeBuyMultiplier(
+        session.state(), town.id, *tier);
+    const double reserveSell = systems::MarketEngine::exchangeSellMultiplier(
+        session.state(), town.id, *tier);
+    if (reserveBuy > 1.001 || reserveSell < 0.999)
+        ImGui::TextDisabled("Reserve pressure: buying x%.2f, selling x%.2f — low reserves "
+            "move rates against the player and refill daily.", reserveBuy, reserveSell);
 
     sectionHeader("Rates");
     if (ImGui::BeginTable("##exchange-rates", 2,
@@ -2439,6 +2554,246 @@ void WorldScreen::drawExchange(app::GameSession& session, const registry::TownDe
             ImGui::PopID();
         }
         ImGui::EndTable();
+    }
+}
+
+void WorldScreen::drawMarketPanel(app::GameSession& session, const registry::TownDefinition& town,
+                                  const registry::TownBuildingDefinition& building, bool available) {
+    (void)building;
+    auto& state = session.state();
+    const auto& data = session.data();
+    const auto& balance = session.balance();
+
+    sectionHeader("Local prices");
+    const auto marketIt = state.townMarkets.find(town.id);
+    if (marketIt == state.townMarkets.end() || marketIt->second.categories.empty()) {
+        ImGui::TextDisabled("The local market is steady at authored baseline prices.");
+        ImGui::TextDisabled("Buying here tightens supply; selling here adds supply and softens prices.");
+    } else {
+        std::vector<std::string> categories;
+        for (const auto& [category, entry] : marketIt->second.categories) {
+            (void)entry;
+            categories.push_back(category);
+        }
+        std::sort(categories.begin(), categories.end());
+        if (ImGui::BeginTable("##market-categories", 4,
+                ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("Category");
+            ImGui::TableSetupColumn("Price index");
+            ImGui::TableSetupColumn("Trend");
+            ImGui::TableSetupColumn("Condition");
+            ImGui::TableHeadersRow();
+            for (const auto& category : categories) {
+                const auto& entry = marketIt->second.categories.at(category);
+                double previous = 1.0;
+                bool havePrevious = false;
+                for (auto it = marketIt->second.history.rbegin();
+                     it != marketIt->second.history.rend(); ++it) {
+                    if (it->category != category) continue;
+                    if (!havePrevious) previous = it->index;
+                    else break;
+                    havePrevious = true;
+                }
+                const double delta = entry.pressure - (havePrevious ? previous : entry.pressure);
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(category.c_str());
+                ImGui::TableNextColumn();
+                ImGui::Text("x%.2f", entry.pressure);
+                ImGui::TableNextColumn();
+                ImGui::TextColored(delta > 0.005 ? tokens::Cinnabar
+                        : delta < -0.005 ? tokens::Success : tokens::Paper500,
+                    "%s", delta > 0.005 ? "rising" : delta < -0.005 ? "easing" : "steady");
+                ImGui::TableNextColumn();
+                ImGui::TextDisabled("%s", entry.pressure > 1.08 ? "scarce / strong demand"
+                    : entry.pressure < 0.92 ? "well supplied" : "balanced");
+            }
+            ImGui::EndTable();
+        }
+        const auto& history = marketIt->second.history;
+        if (!history.empty()) {
+            ImGui::TextDisabled("Recent recorded price points:");
+            const std::size_t start = history.size() > 5 ? history.size() - 5 : 0;
+            for (std::size_t i = start; i < history.size(); ++i)
+                ImGui::BulletText("Day %lld: %s x%.2f", history[i].day,
+                    history[i].category.c_str(), history[i].index);
+        }
+    }
+
+    sectionHeader("Caravans");
+    bool anyCaravan = false;
+    for (const auto& caravan : state.caravans) {
+        if (caravan.originTownId != town.id && caravan.destinationTownId != town.id) continue;
+        anyCaravan = true;
+        std::string cargoText;
+        for (const auto& cargo : caravan.cargo) {
+            if (!cargoText.empty()) cargoText += ", ";
+            cargoText += std::to_string(cargo.quantity) + "x " + cargo.itemId;
+        }
+        ImGui::Text("%s: %s -> %s | %s | arrives day %lld | %s", caravan.id.c_str(),
+            caravan.originTownId.c_str(), caravan.destinationTownId.c_str(),
+            caravan.status.c_str(), caravan.arriveDay, cargoText.c_str());
+    }
+    if (!anyCaravan) ImGui::TextDisabled("No caravans are currently routed through this town.");
+    {
+        std::vector<const registry::TownDefinition*> origins;
+        for (const auto& entry : data.towns())
+            if (entry.id != town.id) origins.push_back(&entry);
+        if (!origins.empty()) {
+            marketCaravanOrigin_ = std::clamp(marketCaravanOrigin_, 0,
+                static_cast<int>(origins.size()) - 1);
+            std::vector<const char*> names;
+            for (const auto* entry : origins) names.push_back(entry->name.c_str());
+            ImGui::SetNextItemWidth(220.0f);
+            ImGui::Combo("Origin town##market-caravan", &marketCaravanOrigin_, names.data(),
+                static_cast<int>(names.size()));
+            ImGui::SameLine();
+            if (actionButton("Dispatch caravan", ActionVariant::Secondary, ImVec2(0.0f, 0.0f),
+                    available, available ? nullptr : "The market is closed right now.")) {
+                std::string message;
+                session.dispatchCaravan(origins[static_cast<std::size_t>(marketCaravanOrigin_)]->id,
+                    town.id, message);
+                session.setStatus(message);
+            }
+            ImGui::TextDisabled("Caravans add real supply on arrival and top up only goods "
+                "already on local shelves; new goods wait for the next restock.");
+        }
+    }
+
+    sectionHeader("Buy orders");
+    const auto ordersIt = state.buyOrders.find(town.id);
+    bool anyOpenOrder = false;
+    if (ordersIt != state.buyOrders.end()) {
+        for (const auto& order : ordersIt->second) {
+            if (order.fulfilled || order.expired) continue;
+            anyOpenOrder = true;
+            const auto itemFound = session.items().items().find(order.itemId);
+            const std::string itemName = itemFound != session.items().items().end()
+                ? itemFound->second.name : (order.itemId.empty() ? order.category : order.itemId);
+            const auto* stack = order.itemId.empty()
+                ? nullptr : session.character().inventory.stackFor(order.itemId);
+            if (order.itemId.empty()) {
+                for (const auto& candidate : session.character().inventory.stacks)
+                    if (const auto def = session.items().items().find(candidate.itemId);
+                        def != session.items().items().end() &&
+                        def->second.category == order.category && candidate.quantity > 0) {
+                        stack = &candidate;
+                        break;
+                    }
+            }
+            const int amount = stack == nullptr ? 0 : std::min(stack->quantity, order.remaining);
+            ImGui::PushID(order.id.c_str());
+            ImGui::Text("%s: wants %d more x %s at %d gold each (expires day %lld)%s",
+                order.id.c_str(), order.remaining, itemName.c_str(), order.unitPrice,
+                order.expiresDay,
+                order.issuerNpcId.empty() ? "" : (" — posted by " + order.issuerNpcId).c_str());
+            const bool canFulfil = available && stack != nullptr && amount > 0;
+            const char* reason = !available ? "The market is closed."
+                : stack == nullptr ? "You carry none of those goods."
+                : amount <= 0 ? "That order is already filled." : nullptr;
+            if (actionButton(("Fulfil##" + order.id).c_str(), ActionVariant::Primary,
+                    ImVec2(0.0f, 0.0f), canFulfil, reason)) {
+                std::string message;
+                session.fulfilBuyOrder(town.id, order.id, stack->itemId, amount, message);
+                session.setStatus(message);
+            }
+            ImGui::PopID();
+        }
+    }
+    if (!anyOpenOrder) ImGui::TextDisabled("No open local buy orders. New ones appear on daily ticks.");
+
+    sectionHeader("Auction house");
+    if (!session.marketAuctionAvailable(town.id)) {
+        ImGui::TextDisabled("Auctions need a market town or an authored auction house.");
+        return;
+    }
+    bool anyListing = false;
+    for (auto& listing : state.auctionListings) {
+        if (listing.townId != town.id) continue;
+        anyListing = true;
+        const auto itemFound = session.items().items().find(listing.itemId);
+        const std::string itemName = itemFound == session.items().items().end()
+            ? listing.itemId : itemFound->second.name;
+        ImGui::PushID(listing.id.c_str());
+        ImGui::Text("%s: %dx %s | min %d | bid %d%s | closes day %lld%s",
+            listing.id.c_str(), listing.quantity, itemName.c_str(), listing.minimumBid,
+            listing.currentBid,
+            listing.currentBidderId.empty() ? "" : (" by " + listing.currentBidderId).c_str(),
+            listing.closeDay,
+            listing.settled ? (listing.sold ? " — sold" : " — closed, unsold") : "");
+        if (!listing.settled) {
+            if (listing.sellerId == "player") {
+                ImGui::TextDisabled("Your escrowed listing. Proceeds are paid after the house fee.");
+            } else {
+                int suggested = std::max(listing.minimumBid, listing.currentBid + 1);
+                auto& input = auctionBids_[listing.id];
+                if (input < suggested) input = suggested;
+                ImGui::SetNextItemWidth(120.0f);
+                ImGui::InputInt("Bid (gold)", &input);
+                input = std::max(suggested, input);
+                ImGui::SameLine();
+                const bool canBid = available && session.character().goldCoins >= input;
+                if (actionButton(("Place bid##" + listing.id).c_str(), ActionVariant::Primary,
+                        ImVec2(0.0f, 0.0f), canBid,
+                        !available ? "The auction house is closed." : "Not enough gold.")) {
+                    std::string message;
+                    session.placeAuctionBid(listing.id, input, message);
+                    session.setStatus(message);
+                }
+            }
+        }
+        ImGui::PopID();
+        ImGui::Separator();
+    }
+    if (!anyListing) ImGui::TextDisabled("No auction listings in this town.");
+
+    ImGui::TextDisabled("List goods at auction (escrowed until sale or close):");
+    std::vector<const core::InventoryStack*> listable;
+    for (const auto& stack : session.character().inventory.stacks) {
+        if (stack.quantity <= 0 || stack.itemId == core::GoldCoinItemId) continue;
+        const auto itemFound = session.items().items().find(stack.itemId);
+        if (itemFound == session.items().items().end()) continue;
+        if (itemFound->second.unique || !itemFound->second.shopEligible) continue;
+        listable.push_back(&stack);
+    }
+    bool selectedStillHeld = false;
+    for (const auto* stack : listable)
+        if (stack->itemId == auctionItemId_) selectedStillHeld = true;
+    if (!selectedStillHeld) auctionItemId_.clear();
+    for (const auto* stack : listable) {
+        const auto def = session.items().items().find(stack->itemId);
+        const std::string label = (def != session.items().items().end() ? def->second.name : stack->itemId)
+            + " x" + std::to_string(stack->quantity);
+        if (ImGui::SmallButton((label + (stack->itemId == auctionItemId_ ? " [selected]" : "")
+                + "##auction-pick-" + stack->itemId).c_str()))
+            auctionItemId_ = stack->itemId;
+        ImGui::SameLine();
+    }
+    if (!auctionItemId_.empty()) ImGui::NewLine();
+    ImGui::TextDisabled("Selected: %s", auctionItemId_.empty()
+        ? "none" : auctionItemId_.c_str());
+    ImGui::SetNextItemWidth(110.0f);
+    ImGui::InputInt("Quantity##auction", &auctionQuantity_);
+    auctionQuantity_ = std::clamp(auctionQuantity_, 1, 999);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(130.0f);
+    ImGui::InputInt("Minimum bid##auction", &auctionMinBid_);
+    auctionMinBid_ = std::clamp(auctionMinBid_, 1, 100000000);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(110.0f);
+    ImGui::InputInt("Days##auction", &auctionDuration_);
+    auctionDuration_ = std::clamp(auctionDuration_, 1, 14);
+    const bool canList = available && !auctionItemId_.empty();
+    if (actionButton("List at auction", ActionVariant::Primary, ImVec2(160.0f, 0.0f),
+            canList, !available ? "The auction house is closed." : "Select goods to list.")) {
+        std::string message;
+        session.createAuctionListing(town.id, auctionItemId_, auctionQuantity_,
+            auctionMinBid_, auctionDuration_, message);
+        session.setStatus(message);
+    }
+    if (balance.exchange.goldPerSpiritStone > 0) {
+        ImGui::TextDisabled("House fee: 10%% of winning bid. NPC bidders are budget-limited "
+            "by their carried gold and catalog valuation.");
     }
 }
 
@@ -2590,6 +2945,10 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
             drawShopServices(session, town, *building, available, 1);
         if (ImGui::CollapsingHeader("Sell", ImGuiTreeNodeFlags_DefaultOpen))
             drawShopServices(session, town, *building, available, 2);
+        if (building->serviceType == "market" || building->serviceType == "spirit_market") {
+            if (ImGui::CollapsingHeader("Market ledger, caravans & trade board"))
+                drawMarketPanel(session, town, *building, available);
+        }
     } else {
         ImGui::TextDisabled("This building offers no trade or services.");
     }
@@ -3075,12 +3434,25 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         emptyState("The shelves are empty; the keeper restocks over time.");
     } else {
         sectionHeader("Stock");
+        if (!stockFiltersLoaded_) {
+            stockFiltersLoaded_ = true;
+            loadItemFilter(state, "shop_buy", stockFilter_);
+            loadItemFilter(state, "shop_sell", sellFilter_);
+            stockSort_ = stockFilter_.sort;
+            sellSort_ = sellFilter_.sort;
+        }
+        stockFilter_.sort = stockSort_;
         drawItemFilterBar(stockFilter_, session.items().items(), "stock");
+        drawPowerBandLegendButton("stock");
+        stockSort_ = stockFilter_.sort;
+        saveItemFilter(session.state(), "shop_buy", stockFilter_);
         ImGui::SameLine();
-        const char* sortModes[] = {"Name", "Price", "Stock", "Power Band"};
+        const char* sortModes[] = {"Name", "Price", "Stock", "Power Band", "Norm. value", "Weight"};
         ImGui::SetNextItemWidth(150.0f);
         ImGui::Combo(("Sort stock##" + building.id).c_str(), &stockSort_, sortModes,
             IM_ARRAYSIZE(sortModes));
+        stockFilter_.sort = stockSort_;
+        saveItemFilter(session.state(), "shop_buy", stockFilter_);
         std::vector<std::string> stockIds;
         for (const auto& itemId : candidateStockIds) {
             const auto item = session.items().items().find(itemId);
@@ -3095,11 +3467,13 @@ void WorldScreen::drawShopServices(app::GameSession& session,
             const auto itemB = session.items().items().find(b);
             const std::string nameA = itemA == session.items().items().end() ? a : itemA->second.name;
             const std::string nameB = itemB == session.items().items().end() ? b : itemB->second.name;
-            if (stockSort_ == 1)
-                return itemA != session.items().items().end() &&
-                    itemB != session.items().items().end() &&
-                    itemA->second.value < itemB->second.value;
-            if (stockSort_ == 2) {
+            const bool asc = stockFilter_.ascending;
+            int compare = 0;
+            if (stockSort_ == 1 && itemA != session.items().items().end() &&
+                itemB != session.items().items().end())
+                compare = itemA->second.value < itemB->second.value ? -1
+                    : itemA->second.value > itemB->second.value ? 1 : 0;
+            else if (stockSort_ == 2) {
                 const auto stockTown = state.townStock.find(town.id);
                 int ra = 0, rb = 0;
                 if (stockTown != state.townStock.end()) {
@@ -3108,17 +3482,26 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                     if (sa != stockTown->second.end()) ra = sa->second;
                     if (sb != stockTown->second.end()) rb = sb->second;
                 }
-                return ra < rb;
-            }
-            if (stockSort_ == 3) {
+                compare = ra < rb ? -1 : ra > rb ? 1 : 0;
+            } else if (stockSort_ == 3) {
                 const auto* infoA = session.itemPowerInfo(a);
                 const auto* infoB = session.itemPowerInfo(b);
                 const int rankA = infoA ? terra::systems::powerBandRank(infoA->powerBand) : 1;
                 const int rankB = infoB ? terra::systems::powerBandRank(infoB->powerBand) : 1;
-                if (rankA != rankB) return rankA < rankB;
-                return a < b;
+                compare = rankA < rankB ? -1 : rankA > rankB ? 1 : 0;
+            } else if (stockSort_ == 4) {
+                const double va = session.itemNormalizedValue(a);
+                const double vb = session.itemNormalizedValue(b);
+                compare = va < vb ? -1 : va > vb ? 1 : 0;
+            } else if (stockSort_ == 5 && itemA != session.items().items().end() &&
+                itemB != session.items().items().end()) {
+                compare = itemA->second.weight < itemB->second.weight ? -1
+                    : itemA->second.weight > itemB->second.weight ? 1 : 0;
+            } else {
+                compare = nameA < nameB ? -1 : nameA > nameB ? 1 : 0;
             }
-            return nameA < nameB;
+            if (compare == 0) compare = a < b ? -1 : a > b ? 1 : 0;
+            return asc ? compare < 0 : compare > 0;
         });
         if (ImGui::BeginTable(("stock-" + building.id).c_str(), 4,
             ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
@@ -3152,9 +3535,14 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 stockRow.weight = item->second.weight;
                 drawItemListIdentityCell(stockRow, assets_, false, false);
                 if (ImGui::IsItemHovered()) {
+                    ImGui::BeginTooltip();
+                    ImGui::TextUnformatted(item->second.name.c_str());
                     const std::string power = session.itemPowerSummary(itemId);
-                    if (!power.empty())
-                        ImGui::SetTooltip("%s\n%s", item->second.name.c_str(), power.c_str());
+                    if (!power.empty()) ImGui::TextDisabled("%s", power.c_str());
+                    ImGui::TextDisabled("Local market: %s",
+                        systems::MarketEngine::priceReason(state, town.id, item->second).c_str());
+                    drawItemComparison(session, item->second);
+                    ImGui::EndTooltip();
                 }
                 ImGui::TableNextColumn();
                 const auto price = session.towns().buyPriceQuote(state, town.id, character,
@@ -3221,11 +3609,17 @@ void WorldScreen::drawShopServices(app::GameSession& session,
             }().c_str(),
             session.towns().buildingSellModifier(building));
     }
+    sellFilter_.sort = sellSort_;
     drawItemFilterBar(sellFilter_, session.items().items(), "sell");
+    drawPowerBandLegendButton("sell");
+    sellSort_ = std::clamp(sellFilter_.sort, 0, 4);
+    saveItemFilter(session.state(), "shop_sell", sellFilter_);
     ImGui::SameLine();
-    const char* sellSortModes[] = {"Name", "Quantity", "Value"};
+    const char* sellSortModes[] = {"Name", "Quantity", "Value", "Norm. value", "Weight"};
     ImGui::SetNextItemWidth(150.0f);
     ImGui::Combo("Sort sell list", &sellSort_, sellSortModes, IM_ARRAYSIZE(sellSortModes));
+    sellFilter_.sort = sellSort_;
+    saveItemFilter(session.state(), "shop_sell", sellFilter_);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(100.0f);
     ImGui::InputInt("Sell amount", &sellAmount_);
@@ -3245,12 +3639,24 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         const auto itemB = session.items().items().find(b->itemId);
         const std::string nameA = itemA == session.items().items().end() ? a->itemId : itemA->second.name;
         const std::string nameB = itemB == session.items().items().end() ? b->itemId : itemB->second.name;
-        if (sellSort_ == 1) return a->quantity > b->quantity;
-        if (sellSort_ == 2)
-            return itemA != session.items().items().end() &&
-                itemB != session.items().items().end() &&
-                itemA->second.value > itemB->second.value;
-        return nameA < nameB;
+        const bool asc = sellFilter_.ascending;
+        int compare = 0;
+        if (sellSort_ == 1) compare = a->quantity < b->quantity ? -1 : a->quantity > b->quantity ? 1 : 0;
+        else if (sellSort_ == 2 && itemA != session.items().items().end() &&
+            itemB != session.items().items().end())
+            compare = itemA->second.value < itemB->second.value ? -1
+                : itemA->second.value > itemB->second.value ? 1 : 0;
+        else if (sellSort_ == 3) {
+            const double va = session.itemNormalizedValue(a->itemId, a->instanceId);
+            const double vb = session.itemNormalizedValue(b->itemId, b->instanceId);
+            compare = va < vb ? -1 : va > vb ? 1 : 0;
+        } else if (sellSort_ == 4 && itemA != session.items().items().end() &&
+            itemB != session.items().items().end())
+            compare = itemA->second.weight < itemB->second.weight ? -1
+                : itemA->second.weight > itemB->second.weight ? 1 : 0;
+        else compare = nameA < nameB ? -1 : nameA > nameB ? 1 : 0;
+        if (compare == 0) compare = a->itemId < b->itemId ? -1 : a->itemId > b->itemId ? 1 : 0;
+        return asc ? compare < 0 : compare > 0;
     });
     for (const auto* stack : stacks) {
         const auto item = session.items().items().find(stack->itemId);
@@ -3260,8 +3666,10 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         ImGui::PushID(identifier.c_str());
         const int availableQuantity = stack->instanceId.empty() ? stack->quantity : 1;
         const std::string sellName = session.materialDisplayName(stack->itemId);
+        const auto resolvedView = session.itemDefinitionForStack(stack->itemId, stack->instanceId);
+        const auto& sellDef = resolvedView ? *resolvedView : item->second;
         const auto sellPrice = session.towns().sellPriceQuote(state, town.id, character,
-            item->second, building);
+            sellDef, building);
         std::string refusal;
         const bool currencyOk = std::find(building.acceptedCurrencies.begin(),
             building.acceptedCurrencies.end(), item->second.currency) !=
@@ -3269,10 +3677,20 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         const bool accepted = currencyOk &&
             session.towns().buysCategory(building, item->second, &refusal);
         if (!currencyOk) refusal = "not traded here";
-        ImGui::Text("%s x%d - %s each%s", sellName.empty() ? item->second.name.c_str()
+        const std::string orderHint = systems::MarketEngine::bestOrderHint(state, town.id, sellDef);
+        ImGui::Text("%s x%d - %s each%s%s", sellName.empty() ? item->second.name.c_str()
                                                           : sellName.c_str(),
             availableQuantity, core::formatPrice(sellPrice).c_str(),
-            accepted ? "" : (" (" + refusal + ")").c_str());
+            accepted ? "" : (" (" + refusal + ")").c_str(),
+            orderHint.empty() ? "" : (" | " + orderHint).c_str());
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::TextUnformatted(sellDef.name.c_str());
+            ImGui::TextDisabled("Market: %s",
+                systems::MarketEngine::priceReason(state, town.id, sellDef).c_str());
+            drawItemComparison(session, sellDef, stack->instanceId);
+            ImGui::EndTooltip();
+        }
         ImGui::SameLine();
         const bool canSell = available && accepted;
         const char* sellReason = !available ? "The keeper is unavailable right now."
@@ -3818,6 +4236,10 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 }
                 ImGui::EndDisabled();
                 disabledTooltip("Stop the current activity first.");
+                if (ImGui::CollapsingHeader(("Recipe search & substitutions##cook-" +
+                        location.id).c_str())) {
+                    drawRecipePanel(session, recipePanelState_, "world");
+                }
                 for (const auto& recipe : session.data().cookingRecipes()) {
                     if (!systems::IngredientPool::hasCookingIngredients(
                             session.character().inventory, session.items(), recipe))
@@ -4144,6 +4566,88 @@ void WorldScreen::drawJournalTab(app::GameSession& session) {
         ImGui::PopID();
     }
     if (!anyActive) ImGui::TextDisabled("No active quests. Givers in this town are listed below.");
+
+    sectionHeader("Town quest board");
+    if (!state.currentTownId.empty()) {
+        session.quests().ensureBoard(session.state(), state.currentTownId);
+        const auto board = state.questBoards.find(state.currentTownId);
+        bool anyOffer = false;
+        if (board != state.questBoards.end()) {
+            for (const auto& offer : board->second.offers) {
+                if (offer.accepted) continue;
+                if (state.world.day > offer.expiresDay) continue;
+                const auto* tmpl = data.questTemplate(offer.templateId);
+                if (tmpl == nullptr) continue;
+                anyOffer = true;
+                ImGui::PushID(offer.id.c_str());
+                ImGui::TextColored(tokens::Gold500, "%s", tmpl->name.c_str());
+                ImGui::TextWrapped("%s", tmpl->description.c_str());
+                ImGui::TextDisabled("Reward: %d gold, %d favor%s | expires day %lld (%lld day(s) left)",
+                    tmpl->gold, tmpl->favor,
+                    tmpl->kitId.empty() ? "" : (" + kit " + tmpl->kitId).c_str(),
+                    offer.expiresDay, std::max(0LL, offer.expiresDay - state.world.day));
+                if (!tmpl->chainNextTemplateId.empty() || tmpl->expiryFavorPenalty > 0) {
+                    std::string consequence;
+                    if (!tmpl->chainNextTemplateId.empty())
+                        consequence += "Leads to a follow-up task. ";
+                    if (tmpl->expiryFavorPenalty > 0)
+                        consequence += "Expiry costs " +
+                            std::to_string(tmpl->expiryFavorPenalty) + " favor.";
+                    ImGui::TextColored(tokens::Warning, "%s", consequence.c_str());
+                }
+                if (actionButton("Accept board task", ActionVariant::Primary,
+                        ImVec2(160.0f, 0.0f), true,
+                        nullptr)) {
+                    core::Command command;
+                    command.type = core::CommandType::AcceptQuest;
+                    command.targetId = "board:" + state.currentTownId + ":" + offer.id;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::Separator();
+                ImGui::PopID();
+            }
+        }
+        if (!anyOffer)
+            ImGui::TextDisabled("No open board offers in this town. New tasks rotate daily.");
+    }
+
+    sectionHeader("Local work in progress");
+    bool anyDynamic = false;
+    for (const auto& [instanceId, quest] : state.dynamicQuests) {
+        if (quest.stage != 1) continue;
+        anyDynamic = true;
+        ImGui::PushID(instanceId.c_str());
+        ImGui::TextColored(tokens::Success, "%s", quest.name.c_str());
+        if (quest.townId != state.currentTownId)
+            ImGui::TextDisabled("Elsewhere: %s", quest.townId.c_str());
+        ImGui::TextWrapped("%s", quest.description.c_str());
+        const int have = quest.objectiveType == "gather_item" ||
+                quest.objectiveType == "deliver_item"
+            ? [&] {
+                const auto* stack = session.character().inventory.stackFor(quest.targetId);
+                return stack ? stack->quantity : 0;
+            }()
+            : quest.progress;
+        ImGui::Text("Objective: %s %s (%d/%d) | expires day %lld (%lld day(s) left)",
+            quest.objectiveType.c_str(), quest.targetId.c_str(), have, quest.requiredCount,
+            quest.expiresDay, std::max(0LL, quest.expiresDay - state.world.day));
+        if (!quest.chainNextTemplateId.empty())
+            ImGui::TextDisabled("Follow-up chain expected after completion.");
+        if (quest.expiryFavorPenalty > 0)
+            ImGui::TextColored(tokens::Warning, "If it expires: -%d favor.",
+                quest.expiryFavorPenalty);
+        const bool ready = session.quests().objectivesMetDynamic(state, quest);
+        if (actionButton("Turn in local work", ActionVariant::Primary, ImVec2(170.0f, 0.0f),
+                ready, ready ? nullptr : "Objectives are not complete yet.")) {
+            core::Command command;
+            command.type = core::CommandType::TurnInQuest;
+            command.targetId = "dynamic:" + instanceId;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::Separator();
+        ImGui::PopID();
+    }
+    if (!anyDynamic) ImGui::TextDisabled("No accepted local board/chain work is active.");
 
     sectionHeader("Available here");
     bool anyAvailable = false;
@@ -4481,6 +4985,22 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
                                     tasks += taskId;
                                 }
                                 ImGui::TextDisabled("Trial tasks: %s", tasks.c_str());
+                            }
+                            if (!rank.stockKitIds.empty() || !rank.stockKitId.empty()) {
+                                std::string kits = rank.stockKitId;
+                                for (const auto& kitId : rank.stockKitIds) {
+                                    if (!kits.empty()) kits += ", ";
+                                    if (kits.find(kitId) == std::string::npos) kits += kitId;
+                                }
+                                ImGui::TextDisabled("Unlocks rank-store kits: %s", kits.c_str());
+                            }
+                            if (!rank.promotionKitIds.empty()) {
+                                std::string kits;
+                                for (const auto& kitId : rank.promotionKitIds) {
+                                    if (!kits.empty()) kits += ", ";
+                                    kits += kitId;
+                                }
+                                ImGui::TextDisabled("One-time promotion kit: %s", kits.c_str());
                             }
                         }
                     }

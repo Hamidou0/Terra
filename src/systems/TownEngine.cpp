@@ -1,6 +1,7 @@
 #include "TownEngine.h"
 
 #include "systems/UtilitySkillEngine.h"
+#include "systems/MarketEngine.h"
 
 #include <algorithm>
 #include <cmath>
@@ -190,25 +191,25 @@ void TownEngine::ensureExchange(core::GameState& state) const {
 
 core::Price TownEngine::exchangeBuyPrice(const core::GameState& state,
                                          const std::string& townId) const {
-    (void)state;
     const auto* town = this->town(townId);
     const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
     if (!tier || !tier->exchange.enabled)
         return {0, core::Currency::Gold};
-    const double raw = static_cast<double>(balance_.exchange.goldPerSpiritStone) *
-        (1.0 + tier->exchange.buyPremium);
+    double raw = static_cast<double>(balance_.exchange.goldPerSpiritStone) *
+        (1.0 + tier->exchange.buyPremium) *
+        MarketEngine::exchangeBuyMultiplier(state, townId, *tier);
     return {std::max(1, static_cast<int>(std::ceil(raw))), core::Currency::Gold};
 }
 
 core::Price TownEngine::exchangeSellPrice(const core::GameState& state,
                                           const std::string& townId) const {
-    (void)state;
     const auto* town = this->town(townId);
     const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
     if (!tier || !tier->exchange.enabled)
         return {0, core::Currency::Gold};
     const double raw = static_cast<double>(balance_.exchange.goldPerSpiritStone) *
-        (1.0 - tier->exchange.sellDiscount);
+        (1.0 - tier->exchange.sellDiscount) *
+        MarketEngine::exchangeSellMultiplier(state, townId, *tier);
     return {std::max(0, static_cast<int>(std::floor(raw))), core::Currency::Gold};
 }
 
@@ -440,6 +441,7 @@ int TownEngine::buyPrice(const core::GameState& state, const std::string& townId
         (1.0 + scarcity * balance_.town.scarcityPriceScale) *
         eventDemandMultiplier(state, townId, item) *
         specialtyMultiplier(townId, item) *
+        MarketEngine::priceMultiplier(state, townId, item) *
         UtilitySkillEngine(data_, balance_).charmPriceFactor(character);
     return std::max(0, static_cast<int>(std::ceil(price)));
 }
@@ -567,7 +569,8 @@ core::Price TownEngine::sellPriceQuote(
     (void)state;
     const core::Price base = sellPriceQuote(character, item, building);
     const int adjusted = std::max(0, static_cast<int>(std::floor(
-        base.amount * specialtyMultiplier(townId, item))));
+        base.amount * specialtyMultiplier(townId, item) *
+        MarketEngine::priceMultiplier(state, townId, item))));
     return {adjusted, item.currency};
 }
 
@@ -720,6 +723,7 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         return false;
     }
     --available;
+    MarketEngine::recordPlayerTrade(state, townId, *definition, 1, true);
     message = "Bought " + definition->name + " for " + core::formatPrice(price) + ".";
     return true;
 }
@@ -797,6 +801,29 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
         message = "That item is not registered.";
         return false;
     }
+    // Crafted instances are valued from their final instance data, not the
+    // base template. Unidentified results cannot be sold as known goods.
+    core::ItemDefinition effective = *definition;
+    if (!target->instanceId.empty()) {
+        const auto found = std::find_if(state.crafting.craftedItems.begin(),
+            state.crafting.craftedItems.end(),
+            [&target](const core::CraftedItemInstance& crafted) {
+                return crafted.instanceId == target->instanceId;
+            });
+        if (found == state.crafting.craftedItems.end()) {
+            message = "That crafted item record is missing.";
+            return false;
+        }
+        if (found->unidentified) {
+            message = "Appraise that crafted item before selling it.";
+            return false;
+        }
+        if (found->value > 0) effective.value = found->value;
+        effective.tier = found->tier;
+        effective.rarity = found->rarity;
+        effective.name = found->name.empty() ? effective.name : found->name;
+    }
+    definition = &effective;
     if (std::find(building->acceptedCurrencies.begin(), building->acceptedCurrencies.end(),
             definition->currency) == building->acceptedCurrencies.end()) {
         message = "This merchant does not buy " +
@@ -832,6 +859,7 @@ bool TownEngine::sell(core::GameState& state, const std::string& townId,
     ensureStock(state);
     auto& stock = state.townStock[townId][stockKey(buildingId, definition->id)];
     stock = std::min(balance_.town.restockQuantity * 3, stock + soldQuantity);
+    MarketEngine::recordPlayerTrade(state, townId, *definition, soldQuantity, false);
     message += " The shelves are restocked a little.";
     return true;
 }

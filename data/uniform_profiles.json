@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "uniform_clan",
+      "name": "River Clan Homespun",
+      "itemBudgetId": "uniform_clan",
+      "categories": [
+        "armor"
+      ],
+      "requiredTags": [],
+      "excludedIds": [],
+      "count": 1
+    },
+    {
+      "id": "uniform_guard",
+      "name": "Town Watch Harness",
+      "itemBudgetId": "uniform_guard",
+      "categories": [
+        "armor"
+      ],
+      "requiredTags": [],
+      "excludedIds": [],
+      "count": 1
+    },
+    {
+      "id": "uniform_sect",
+      "name": "Azure Sect Habit",
+      "itemBudgetId": "uniform_sect",
+      "categories": [
+        "armor"
+      ],
+      "requiredTags": [],
+      "excludedIds": [],
+      "count": 1
+    }
+  ]
+}

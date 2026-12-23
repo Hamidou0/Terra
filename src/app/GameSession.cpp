@@ -8,6 +8,8 @@
 #include "systems/NpcSocialEngine.h"
 #include "systems/OrganizationSystem.h"
 #include "systems/IngredientPool.h"
+#include "systems/KitSystem.h"
+#include "systems/MarketEngine.h"
 #include "systems/SocietyEngine.h"
 #include "systems/SaveManager.h"
 #include "GameSessionInternal.h"
@@ -78,6 +80,457 @@ std::string GameSession::itemPowerSummary(const std::string& itemId) const {
     std::snprintf(ratioText, sizeof(ratioText), "%.2f", info->ratio);
     return band + " \xC2\xB7 " + tierName + " " + info->powerClass +
         " (" + ratioText + "x class average)";
+}
+
+std::optional<core::ItemDefinition> GameSession::itemDefinitionForStack(
+        const std::string& itemId, const std::string& instanceId) const {
+    const auto base = items_.items().find(itemId);
+    if (base == items_.items().end()) return std::nullopt;
+    if (instanceId.empty()) return base->second;
+    const auto* crafted = craftedItem(instanceId);
+    if (crafted == nullptr) return base->second;
+    core::ItemDefinition view = base->second;
+    view.name = crafted->name.empty() ? view.name : crafted->name;
+    if (crafted->value > 0) view.value = crafted->value;
+    view.tier = crafted->tier;
+    view.rarity = crafted->rarity;
+    for (const auto& [key, value] : crafted->stats) view.stats[key] = value;
+    auto stat = [&view](const char* key) {
+        const auto found = view.stats.find(key);
+        return found == view.stats.end() ? 0.0 : found->second;
+    };
+    if (stat("physicalDamage") > 0.0) view.physicalDamage = stat("physicalDamage");
+    if (stat("soulDamage") > 0.0) view.soulDamage = stat("soulDamage");
+    if (stat("physicalReductionPercent") > 0.0)
+        view.physicalReductionPercent = stat("physicalReductionPercent");
+    if (stat("soulReductionPercent") > 0.0)
+        view.soulReductionPercent = stat("soulReductionPercent");
+    if (stat("absorptionCap") > 0.0) view.absorptionCap = stat("absorptionCap");
+    if (stat("toolPower") > 0.0) view.toolPower = stat("toolPower");
+    return view;
+}
+
+std::optional<systems::PowerInfo> GameSession::powerInfoForStack(
+        const std::string& itemId, const std::string& instanceId) const {
+    if (instanceId.empty()) {
+        if (const auto* info = catalog_.itemInfo(itemId)) return *info;
+        return std::nullopt;
+    }
+    const auto view = itemDefinitionForStack(itemId, instanceId);
+    if (!view) return std::nullopt;
+    return catalog_.evaluateItem(*view);
+}
+
+std::string GameSession::itemPowerSummaryForStack(const std::string& itemId,
+                                                  const std::string& instanceId) const {
+    if (instanceId.empty()) return itemPowerSummary(itemId);
+    const auto info = powerInfoForStack(itemId, instanceId);
+    const auto view = itemDefinitionForStack(itemId, instanceId);
+    if (!info || !view) return {};
+    std::string tierName = "Tier " + std::to_string(info->realmTier);
+    if (const auto* tier = data_.crafting().materialTier(info->realmTier))
+        if (!tier->name.empty()) tierName = tier->name;
+    std::string band = info->powerBand;
+    if (!band.empty()) band[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(band[0])));
+    char ratioText[32];
+    std::snprintf(ratioText, sizeof(ratioText), "%.2f", info->ratio);
+    return band + " \xC2\xB7 " + tierName + " " + info->powerClass +
+        " (" + ratioText + "x class average)";
+}
+
+std::string GameSession::techniquePowerSummary(const std::string& techniqueId) const {
+    const auto* info = catalog_.techniqueInfo(techniqueId);
+    if (info == nullptr) return {};
+    std::string band = info->powerBand;
+    if (!band.empty()) band[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(band[0])));
+    char ratioText[32];
+    std::snprintf(ratioText, sizeof(ratioText), "%.2f", info->ratio);
+    return band + " \xC2\xB7 " + info->powerClass + " (" + ratioText + "x class average)";
+}
+
+const core::NpcObservationState* GameSession::npcObservation(
+        const std::string& actorId) const {
+    const auto found = state_.npcObservations.find(actorId);
+    return found == state_.npcObservations.end() ? nullptr : &found->second;
+}
+
+int GameSession::npcLoadoutRevision(const std::string& actorId) const {
+    const auto found = state_.npcLoadoutStates.find(actorId);
+    return found == state_.npcLoadoutStates.end() ? 0 : found->second.revision;
+}
+
+bool GameSession::npcObservationStale(const std::string& actorId) const {
+    const auto* observation = npcObservation(actorId);
+    if (observation == nullptr) return false;
+    return observation->revision < npcLoadoutRevision(actorId);
+}
+
+bool GameSession::buildNpcObservation(const std::string& actorId, std::string& name,
+                                      double& difficulty, double& targetScore,
+                                      std::vector<systems::ObservationFact>& facts,
+                                      systems::PerceptionProfile& profile,
+                                      int& revision) {
+    revision = npcLoadoutRevision(actorId);
+    core::Character targetCopy;
+    std::string occupation;
+    int realmTier = 0;
+    if (actorId.rfind("bg:", 0) == 0) {
+        const auto background = findBackgroundNpc(actorId);
+        if (!background.has_value() || state_.backgroundNpcDead[background->townId].contains(actorId))
+            return false;
+        name = background->name;
+        occupation = background->occupation;
+        realmTier = background->realmTier;
+        targetCopy = materializeBackgroundOpponent(*background);
+    } else {
+        const auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [&actorId](const core::Npc& entry) { return entry.persistentId == actorId; });
+        if (npc == state_.world.npcs.end() || !npc->alive) return false;
+        name = npc->character.name;
+        occupation = npc->occupation;
+        realmTier = std::max(0, npc->realmTier);
+        targetCopy = npc->character;
+    }
+    targetScore = perceptionEngine_.discoverScore(targetCopy);
+    difficulty = 20.0 + static_cast<double>(std::max(0, realmTier)) * 15.0;
+    core::Character observerCopy = character();
+    const auto targetCombatant = derived_.makeCombatant(targetCopy, name);
+    const auto observerCombatant = derived_.makeCombatant(observerCopy, observerCopy.name);
+    profile = perceptionEngine_.evaluate(character(), observerCombatant.powerRating,
+                                         targetCombatant);
+
+    std::vector<systems::ObservationFact> mundane;
+    std::vector<systems::ObservationFact> detailed;
+    std::vector<systems::ObservationFact> esoteric;
+
+    // Visible/equipped gear.
+    for (const auto& [slot, equipped] : targetCopy.inventory.equipmentSlots) {
+        if (equipped.empty()) continue;
+        std::string itemId = equipped;
+        for (const auto& stack : targetCopy.inventory.stacks) {
+            if (stack.itemId == equipped || (!stack.instanceId.empty() &&
+                    stack.instanceId == equipped)) {
+                itemId = stack.itemId;
+                break;
+            }
+        }
+        const auto itemFound = items_.items().find(itemId);
+        if (itemFound == items_.items().end()) continue;
+        const auto& item = itemFound->second;
+        std::string visible = "wears " + item.name;
+        if (!item.category.empty()) visible += " (" + item.category + ")";
+        systems::ObservationFact visibleFact;
+        visibleFact.text = visible;
+        visibleFact.channel = systems::ObservationChannel::Mundane;
+        visibleFact.itemId = itemId;
+        mundane.push_back(std::move(visibleFact));
+        const auto* info = catalog_.itemInfo(itemId);
+        std::string band = info != nullptr ? info->powerBand : item.rarity;
+        std::string tierName = "tier " + std::to_string(item.tier);
+        if (const auto* tier = data_.crafting().materialTier(item.tier))
+            if (!tier->name.empty()) tierName = tier->name;
+        systems::ObservationFact detail;
+        detail.text = "equipment: " + item.name + " [" + band + ", " + tierName +
+            ", slot " + slot + "]";
+        detail.channel = systems::ObservationChannel::Detailed;
+        detail.itemId = itemId;
+        detailed.push_back(std::move(detail));
+        if (item.magical || item.tier >= 1 ||
+            (info != nullptr && (info->powerBand == "rare" ||
+                                 info->powerBand == "legendary"))) {
+            systems::ObservationFact magic;
+            magic.text = "qi traces run through " + item.name +
+                (item.magical ? " (magical)" : " (spirit-forged)");
+            magic.channel = systems::ObservationChannel::Esoteric;
+            magic.itemId = itemId;
+            magic.needsMagicalDetails = true;
+            esoteric.push_back(std::move(magic));
+        }
+    }
+
+    // Fighting styles (visible stance + exact ranks).
+    for (const auto& [styleId, styleState] : targetCopy.combatStyles) {
+        if (styleState.level <= 0 && styleState.styleId.empty()) continue;
+        const auto* styleDef = data_.combatStyle(styleId);
+        const std::string styleName = styleDef ? styleDef->name : styleId;
+        systems::ObservationFact visible;
+        visible.text = "moves with " + styleName + " habits";
+        visible.channel = systems::ObservationChannel::Mundane;
+        mundane.push_back(std::move(visible));
+        systems::ObservationFact detail;
+        detail.text = "style: " + styleName + " level " + std::to_string(styleState.level);
+        detail.channel = systems::ObservationChannel::Detailed;
+        detailed.push_back(std::move(detail));
+    }
+
+    // Learned techniques.
+    for (const auto& techniqueId : targetCopy.learnedCombatSkills) {
+        std::string techniqueName = techniqueId;
+        std::string band;
+        bool custom = false;
+        bool flawed = false;
+        if (const auto* technique = data_.technique(techniqueId)) {
+            techniqueName = technique->name;
+            if (const auto* info = catalog_.techniqueInfo(techniqueId))
+                band = info->powerBand;
+        } else {
+            for (const auto& customTech : targetCopy.customTechniques)
+                if (customTech.id == techniqueId) {
+                    techniqueName = customTech.name;
+                    custom = true;
+                    break;
+                }
+        }
+        if (const auto mastery = targetCopy.techniqueMastery.find(techniqueId);
+            mastery != targetCopy.techniqueMastery.end() && mastery->second.flawRevealed)
+            flawed = true;
+        systems::ObservationFact detail;
+        detail.text = "technique: " + techniqueName +
+            (band.empty() ? (custom ? " [signature art]" : "") : " [" + band + "]");
+        detail.channel = systems::ObservationChannel::Detailed;
+        detail.techniqueId = techniqueId;
+        detail.needsTechniqueDetails = true;
+        detailed.push_back(std::move(detail));
+        if (custom || flawed) {
+            systems::ObservationFact esotericFact;
+            esotericFact.text = custom
+                ? "the form of " + techniqueName + " carries a personal qi signature"
+                : techniqueName + " shows a hidden flaw in its circulation";
+            esotericFact.channel = systems::ObservationChannel::Esoteric;
+            esotericFact.techniqueId = techniqueId;
+            esotericFact.needsTechniqueDetails = true;
+            esotericFact.needsMagicalDetails = true;
+            esoteric.push_back(std::move(esotericFact));
+        }
+    }
+
+    // Coarse visible facts last so tier-1 clues prefer concrete gear/style.
+    std::string realmName = targetCopy.cultivation.realmId;
+    for (const auto& realm : data_.realms())
+        if (realm.id == targetCopy.cultivation.realmId) realmName = realm.name;
+    if (!occupation.empty()) {
+        systems::ObservationFact fact;
+        fact.text = "works as " + occupation;
+        fact.channel = systems::ObservationChannel::Mundane;
+        mundane.push_back(std::move(fact));
+    }
+    {
+        systems::ObservationFact fact;
+        fact.text = "cultivation sits around tier " + std::to_string(realmTier);
+        fact.channel = systems::ObservationChannel::Mundane;
+        mundane.push_back(std::move(fact));
+    }
+    {
+        systems::ObservationFact fact;
+        fact.text = "realm: " + realmName + " (tier " + std::to_string(realmTier) + ")";
+        fact.channel = systems::ObservationChannel::Detailed;
+        detailed.push_back(std::move(fact));
+    }
+    facts.clear();
+    facts.insert(facts.end(), mundane.begin(), mundane.end());
+    facts.insert(facts.end(), detailed.begin(), detailed.end());
+    facts.insert(facts.end(), esoteric.begin(), esoteric.end());
+    if (facts.empty()) {
+        systems::ObservationFact fact;
+        fact.text = "no notable gear or trained arts are visible";
+        fact.channel = systems::ObservationChannel::Mundane;
+        facts.push_back(std::move(fact));
+    }
+    return true;
+}
+
+double GameSession::itemNormalizedValue(const std::string& itemId,
+                                        const std::string& instanceId) const {
+    const auto view = itemDefinitionForStack(itemId, instanceId);
+    if (!view) return 0.0;
+    // Use the same tier-price-power normalization as catalog selection.
+    const auto evaluation = catalog_.normalizedValue(*view,
+        catalog_.defaultGoldPerSpiritStone());
+    if (std::isfinite(evaluation) && evaluation > 0.0) return evaluation;
+    return 0.0;
+}
+
+bool GameSession::marketAuctionAvailable(const std::string& townId) const {
+    const auto* town = townEngine_.town(townId);
+    if (town == nullptr) return false;
+    for (const auto& building : town->buildings) {
+        if (building.serviceType == "auction_house") return true;
+        if (building.serviceType == "market" || building.serviceType == "spirit_market")
+            return true;
+    }
+    return false;
+}
+
+bool GameSession::fulfilBuyOrder(const std::string& townId, const std::string& orderId,
+                                 const std::string& itemId, int quantity,
+                                 std::string& message) {
+    const bool ok = systems::MarketEngine::fulfilBuyOrder(state_, items_, townId, orderId,
+        itemId, quantity, message);
+    if (ok) recordEvent(core::DomainEventType::Custom, message);
+    return ok;
+}
+
+bool GameSession::createAuctionListing(const std::string& townId, const std::string& itemId,
+                                       int quantity, int minimumBid, int durationDays,
+                                       std::string& message) {
+    if (!marketAuctionAvailable(townId)) {
+        message = "This town has no auction service.";
+        return false;
+    }
+    const bool ok = systems::MarketEngine::createAuction(state_, items_, townId, itemId,
+        quantity, minimumBid, durationDays, message);
+    if (ok) recordEvent(core::DomainEventType::Custom, message);
+    return ok;
+}
+
+bool GameSession::placeAuctionBid(const std::string& listingId, int bid,
+                                  std::string& message) {
+    const bool ok = systems::MarketEngine::placeAuctionBid(state_, items_, listingId, bid,
+        "player", message);
+    if (ok) recordEvent(core::DomainEventType::Custom, message);
+    return ok;
+}
+
+bool GameSession::dispatchCaravan(const std::string& originTownId,
+                                  const std::string& destinationTownId,
+                                  std::string& message) {
+    const bool ok = systems::MarketEngine::dispatchCaravan(state_, data_, items_, catalog_,
+        originTownId, destinationTownId, message);
+    if (ok) recordEvent(core::DomainEventType::World, message);
+    return ok;
+}
+
+systems::EncounterOutcome GameSession::resolveGroupEncounter(
+        const systems::EncounterSetup& setup) {
+    systems::EncounterEngine engine(data_, items_, balance_);
+    return engine.resolve(character(), setup);
+}
+
+void GameSession::ensureNpcLoadoutSnapshot(core::Npc& npc) {
+    if (state_.npcLoadoutStates.contains(npc.persistentId)) return;
+    core::NpcLoadoutState snapshot;
+    snapshot.actorId = npc.persistentId;
+    snapshot.generatedDay = state_.world.day;
+    snapshot.revision = 0;
+    // Find authored budget/uniform and treat all currently equipped pieces as
+    // pinned legacy gear so old saves are never silently rerolled.
+    for (const auto& town : data_.towns()) {
+        if (town.id != npc.settlementId) continue;
+        for (const auto& definition : town.npcs) {
+            if (definition.id != npc.persistentId) continue;
+            snapshot.budgetId = definition.itemBudgetId;
+            snapshot.uniformProfileId = definition.uniformProfileId;
+        }
+    }
+    for (const auto& [slot, equipped] : npc.character.inventory.equipmentSlots) {
+        (void)slot;
+        if (equipped.empty()) continue;
+        std::string itemId = equipped;
+        for (const auto& stack : npc.character.inventory.stacks) {
+            if (stack.itemId == equipped || (!stack.instanceId.empty() &&
+                    stack.instanceId == equipped)) {
+                itemId = stack.itemId;
+                break;
+            }
+        }
+        if (!items_.items().contains(itemId)) continue;
+        if (std::find(snapshot.pinnedItemIds.begin(), snapshot.pinnedItemIds.end(), itemId) ==
+            snapshot.pinnedItemIds.end())
+            snapshot.pinnedItemIds.push_back(itemId);
+    }
+    state_.npcLoadoutStates[npc.persistentId] = std::move(snapshot);
+}
+
+bool GameSession::upgradeNpcLoadout(const std::string& actorId, const std::string& reason) {
+    auto npcIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+        [&actorId](const core::Npc& npc) { return npc.persistentId == actorId; });
+    if (npcIt == state_.world.npcs.end() || !npcIt->alive) return false;
+    auto& npc = *npcIt;
+    ensureNpcLoadoutSnapshot(npc);
+    auto snapshotIt = state_.npcLoadoutStates.find(npc.persistentId);
+    if (snapshotIt == state_.npcLoadoutStates.end()) return false;
+    auto snapshot = snapshotIt->second;
+    if (snapshot.budgetId.empty() || data_.itemBudget(snapshot.budgetId) == nullptr) return false;
+    systems::NpcLoadoutRequest request;
+    request.actorId = npc.persistentId;
+    request.seedKey = "upgrade|" + npc.persistentId + "|" + reason + "|" +
+        std::to_string(snapshot.revision + 1);
+    request.tier = std::max(0, npc.realmTier);
+    request.budgetId = snapshot.budgetId;
+    request.uniformProfileId = snapshot.uniformProfileId;
+    request.explicitItemIds = snapshot.pinnedItemIds;
+    for (const auto& signature : snapshot.signatureItemIds)
+        if (std::find(request.explicitItemIds.begin(), request.explicitItemIds.end(),
+                signature) == request.explicitItemIds.end())
+            request.explicitItemIds.push_back(signature);
+    const auto loadout = loadoutGenerator_.generate(npc.character, request);
+    if (loadout.weaponItemId.empty() && loadout.armorItemId.empty() &&
+        loadout.uniformItemId.empty() && loadout.techniqueIds.empty())
+        return false;
+    loadoutGenerator_.applyLoadout(npc.character, loadout, true);
+    ++snapshot.revision;
+    snapshot.generatedDay = state_.world.day;
+    snapshot.seed = systems::ItemCatalog::stableHash(request.seedKey);
+    for (const auto& signature : loadout.signatureItemIds)
+        if (std::find(snapshot.signatureItemIds.begin(), snapshot.signatureItemIds.end(),
+                signature) == snapshot.signatureItemIds.end())
+            snapshot.signatureItemIds.push_back(signature);
+    snapshotIt->second = snapshot;
+    if (npc.settlementId == state_.currentTownId) {
+        recordEvent(core::DomainEventType::World, npc.character.name +
+            " updates their gear after " + reason + ".");
+    }
+    return true;
+}
+
+void GameSession::refreshNpcProgression() {
+    for (auto& npc : state_.world.npcs) {
+        if (!npc.alive) continue;
+        int realmTier = 0;
+        for (std::size_t i = 0; i < data_.realms().size(); ++i)
+            if (data_.realms()[i].id == npc.character.cultivation.realmId)
+                realmTier = static_cast<int>(i);
+        if (realmTier > npc.realmTier) {
+            npc.realmTier = realmTier;
+            if (!upgradeNpcLoadout(npc.persistentId, "realm breakthrough")) {
+                // Even without a budget-derived upgrade, a realm change makes
+                // prior observations stale under the same revision contract.
+                ensureNpcLoadoutSnapshot(npc);
+                auto& snapshot = state_.npcLoadoutStates[npc.persistentId];
+                snapshot.generatedDay = state_.world.day;
+                ++snapshot.revision;
+            }
+        }
+    }
+}
+
+void GameSession::grantPromotionKits(const std::string& organizationId,
+                                     const std::string& previousRankId,
+                                     const std::string& newRankId) {
+    const auto* organization = systems::OrganizationSystem::findOrganization(
+        data_, organizationId);
+    if (organization == nullptr || previousRankId == newRankId) return;
+    const int previousIndex = systems::OrganizationSystem::rankIndex(*organization, previousRankId);
+    const int newIndex = systems::OrganizationSystem::rankIndex(*organization, newRankId);
+    if (newIndex <= previousIndex && previousIndex >= 0) return;
+    for (int index = std::max(0, previousIndex + 1); index <= newIndex; ++index) {
+        const auto& rank = organization->ranks[static_cast<std::size_t>(index)];
+        if (state_.grantedPromotionKits.contains(organizationId + "|" +
+                state_.character.name + "|" + rank.id))
+            continue;
+        for (const auto& kitId : rank.promotionKitIds) {
+            const std::string seedKey = "promotion|" + organizationId + "|" +
+                state_.character.name + "|" + rank.id;
+            const auto items = systems::KitSystem::resolveById(data_, catalog_, kitId, seedKey);
+            for (const auto& itemId : items) {
+                const auto found = items_.items().find(itemId);
+                if (found == items_.items().end()) continue;
+                character().inventory.add(found->second, 1);
+            }
+        }
+        state_.grantedPromotionKits.insert(organizationId + "|" +
+            state_.character.name + "|" + rank.id);
+    }
 }
 
 void GameSession::resetTransientRunState() {
@@ -944,6 +1397,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const int trainerLevel = trainerStyleLevel(command.actorId, technique->combatStyleId);
             if (trainerLevel < technique->requiredStyleLevel) {
                 result.message = "This trainer cannot teach that technique yet.";
+                return result;
+            }
+            const bool trainerKnowsTechnique = std::find(
+                npc->character.learnedCombatSkills.begin(),
+                npc->character.learnedCombatSkills.end(), technique->id) !=
+                npc->character.learnedCombatSkills.end();
+            if (!trainerKnowsTechnique) {
+                result.message = npc->character.name + " does not know that technique.";
                 return result;
             }
             const auto* style = data_.combatStyle(technique->combatStyleId);
@@ -4205,7 +4666,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 }
                 room.cleared = true;
                 advanceHours(1.0);
-                awardLootPile(room.lootTableId, "Sealed cache", "chest");
+                awardLootPile(room.lootTableId, "Sealed cache", "chest", {}, room.lockLevel,
+                    room.lockLevel);
                 result.success = true;
                 result.message = state_.pendingLoot.active
                     ? "You trace the pattern and the seal opens. Loot awaits."
@@ -4265,7 +4727,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             if (command.targetId == "open" || doorOpened) {
-                awardLootPile(room.lootTableId, "Hidden chest", "chest");
+                awardLootPile(room.lootTableId, "Hidden chest", "chest", {}, room.lockLevel,
+                    room.lockLevel);
                 if (doorBlastSinged && state_.pendingLoot.active) {
                     for (auto& entry : state_.pendingLoot.entries)
                         entry.quantity = std::max(1, entry.quantity / 2);
@@ -5071,8 +5534,18 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             double difficulty = 0.0;
             double targetScore = 0.0;
             std::vector<std::string> facts;
-            if (!discoverTargetInfo(command.discoverTargetKind, command.targetId, name,
-                    difficulty, facts, targetScore)) {
+            const bool npcTarget = command.discoverTargetKind == "npc";
+            std::vector<systems::ObservationFact> observationFacts;
+            systems::PerceptionProfile profile;
+            int observationRevision = 0;
+            if (npcTarget) {
+                if (!buildNpcObservation(command.targetId, name, difficulty, targetScore,
+                        observationFacts, profile, observationRevision)) {
+                    result.message = "Nothing to discover there.";
+                    return result;
+                }
+            } else if (!discoverTargetInfo(command.discoverTargetKind, command.targetId,
+                    name, difficulty, facts, targetScore)) {
                 result.message = "Nothing to discover there.";
                 return result;
             }
@@ -5096,10 +5569,24 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 recordEvent(core::DomainEventType::Custom, result.message);
                 return result;
             }
-            const auto outcome = perceptionEngine_.discover(character(), difficulty, name,
-                facts, targetScore);
+            const auto outcome = npcTarget
+                ? perceptionEngine_.discoverObserved(character(), difficulty, name,
+                    observationFacts, profile, targetScore)
+                : perceptionEngine_.discover(character(), difficulty, name, facts,
+                    targetScore);
             result.success = outcome.success;
             result.message = outcome.message;
+            if (npcTarget && outcome.success && outcome.tier >= 1) {
+                core::NpcObservationState observation;
+                observation.actorId = command.targetId;
+                observation.observedDay = state_.world.day;
+                observation.tier = outcome.tier;
+                observation.revision = observationRevision;
+                observation.facts = outcome.clues;
+                observation.observedItemIds = outcome.observedItemIds;
+                observation.observedTechniqueIds = outcome.observedTechniqueIds;
+                state_.npcObservations[command.targetId] = std::move(observation);
+            }
             if (outcome.alerted && command.discoverTargetKind == "npc") {
                 auto npc = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
                     [&command](const core::Npc& entry) {
@@ -5274,6 +5761,29 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         }
         case core::CommandType::AcceptQuest:
         case core::CommandType::TurnInQuest: {
+            if (command.type == core::CommandType::AcceptQuest &&
+                command.targetId.rfind("board:", 0) == 0) {
+                const std::string rest = command.targetId.substr(6);
+                const std::size_t split = rest.find(':');
+                const std::string townId = split == std::string::npos ? rest
+                    : rest.substr(0, split);
+                const std::string offerId = split == std::string::npos ? std::string{}
+                    : rest.substr(split + 1);
+                std::string message;
+                result.success = questEngine_.acceptBoardOffer(state_, townId, offerId, message);
+                result.message = message;
+                if (result.success) recordEvent(core::DomainEventType::Custom, message);
+                return result;
+            }
+            if (command.type == core::CommandType::TurnInQuest &&
+                command.targetId.rfind("dynamic:", 0) == 0) {
+                std::string message;
+                result.success = questEngine_.turnInDynamic(state_,
+                    command.targetId.substr(8), message);
+                result.message = message;
+                if (result.success) recordEvent(core::DomainEventType::Custom, message);
+                return result;
+            }
             const auto* definition = data_.quest(command.targetId);
             if (!definition) {
                 result.message = "Unknown quest.";
@@ -6703,7 +7213,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 balance_.townSpace.pickContainerMinutes / 60.0));
             if (!definition->lootTableId.empty())
                 awardLootPile(definition->lootTableId, definition->name, "chest",
-                    definition->containerProfileId);
+                    definition->containerProfileId, definition->lockLevel,
+                    definition->lockLevel);
             if (state_.pendingLoot.active &&
                 (townSpace().trespass || definition->lockLevel > 0))
                 state_.pendingLoot.stolen = true;
@@ -6883,14 +7394,21 @@ const registry::CombatStyleTrainingOffer* GameSession::trainerOffer(
 
 int GameSession::trainerStyleLevel(const std::string& trainerId,
                                    const std::string& styleId) const {
-    if (const auto* offer = trainerOffer(trainerId, styleId))
-        return offer->maximumRank;
     for (const auto& npc : state_.world.npcs) {
         if (npc.persistentId != trainerId) continue;
-        const auto found = npc.combatStyleLevels.find(styleId);
-        if (found != npc.combatStyleLevels.end()) return found->second;
-        break;
+        // The trainer's actual generated/maintained style state is the source
+        // of truth; authored offers only cap the maximum rank offered.
+        int actual = 0;
+        if (const auto style = npc.character.combatStyles.find(styleId);
+            style != npc.character.combatStyles.end())
+            actual = style->second.level;
+        if (actual <= 0) return 0;
+        if (const auto* offer = trainerOffer(trainerId, styleId))
+            return std::min(actual, offer->maximumRank);
+        return actual;
     }
+    if (const auto* offer = trainerOffer(trainerId, styleId))
+        return offer->maximumRank;
     const auto* town = townEngine_.town(state_.currentTownId);
     if (!town) return 0;
     const auto* definition = townEngine_.townNpc(*town, trainerId);
@@ -7356,9 +7874,26 @@ void GameSession::ensureTownContent() {
                     request.seedKey = "townnpc|" + town.id + "|" + definition.id;
                     request.tier = definition.realmTier;
                     request.budgetId = budgetId;
+                    request.uniformProfileId = definition.uniformProfileId;
                     const auto loadout = loadoutGenerator_.generate(npc.character, request);
                     loadoutGenerator_.applyLoadout(npc.character, loadout);
+                    core::NpcLoadoutState snapshot;
+                    snapshot.actorId = npc.persistentId;
+                    snapshot.budgetId = budgetId;
+                    snapshot.seed = systems::ItemCatalog::stableHash(request.seedKey + "|" +
+                        request.actorId + "|" + std::to_string(request.tier));
+                    snapshot.revision = 1;
+                    snapshot.generatedDay = state_.world.day;
+                    snapshot.signatureItemIds = loadout.signatureItemIds;
+                    snapshot.uniformProfileId = definition.uniformProfileId;
+                    state_.npcLoadoutStates[npc.persistentId] = std::move(snapshot);
+                } else {
+                    ensureNpcLoadoutSnapshot(npc);
                 }
+            } else if (!state_.npcLoadoutStates.contains(npc.persistentId)) {
+                // Old saves: keep the existing gear exactly as-is and treat it
+                // as pinned so later upgrades never reroll it.
+                ensureNpcLoadoutSnapshot(npc);
             }
             // Important NPCs author a signature technique with the same
             // custom-technique machinery players use (Phase D).
@@ -8033,6 +8568,11 @@ core::Character GameSession::materializeBackgroundOpponent(
         request.seedKey = "bg|" + npc.townId + "|" + npc.id;
         request.tier = npc.realmTier;
         request.budgetId = budgetId;
+        for (const auto& role : data_.populace().roles)
+            if (role.id == npc.roleId) {
+                request.uniformProfileId = role.uniformProfileId;
+                break;
+            }
         const auto loadout = loadoutGenerator_.generate(opponent, request);
         loadoutGenerator_.applyLoadout(opponent, loadout);
     }
@@ -8047,8 +8587,10 @@ std::string GameSession::applyBackgroundNpcAttackOutcome(const std::string& bgId
         state_.backgroundNpcDead[bg->townId][bgId] = state_.world.day;
         character().notoriety += 12;
         std::string suffix;
+        const core::Character opponent = materializeBackgroundOpponent(*bg);
         if (!bg->lootTableId.empty() && data_.lootTable(bg->lootTableId) != nullptr) {
             awardLootPile(bg->lootTableId, bg->name, "npc");
+            appendEquippedLoot(opponent);
             suffix = " Their possessions await in a loot pile.";
         } else {
             const int gold = rng_.rangeInt(std::max(0, bg->wealthMin),
@@ -8057,6 +8599,7 @@ std::string GameSession::applyBackgroundNpcAttackOutcome(const std::string& bgId
                 core::credit(character(), {gold, core::Currency::Gold});
                 suffix = " You take " + std::to_string(gold) + " gold.";
             }
+            appendEquippedLoot(opponent);
         }
         if (!bg->organizationId.empty()) {
             // Single documented org consequence: the org's known members
@@ -8168,6 +8711,7 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
     const int packRemaining = pendingBattle_.packRemaining;
     const std::string enemyProfileId = pendingBattle_.enemyProfileId;
     const int severity = pendingBattle_.severity;
+    const core::Character opponentCharacter = pendingBattle_.opponent;
     pendingBattle_ = {};
     if (kind == "npc") {
         recordEvent(core::DomainEventType::World,
@@ -8193,6 +8737,7 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
                 ? std::string{"bandit_chief"} : profileId);
             if (profile != nullptr)
                 awardLootPile(profile->lootTableId, opponentName, "bandit");
+            appendEquippedLoot(opponentCharacter);
             character().fame += 2;
             const std::string cleared = areaId.empty()
                 ? "The lair is cleared." : clearWildernessLair(npcId);
@@ -8227,6 +8772,7 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
                 ? std::string{"road_bandit"} : profileId);
             if (profile != nullptr)
                 awardLootPile(profile->lootTableId, opponentName, "bandit");
+            appendEquippedLoot(opponentCharacter);
             character().fame += 1;
             state_.townPulse[townId].pendingBanditBounties += 1;
             recordEvent(core::DomainEventType::World,
@@ -8250,6 +8796,7 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
     if (kind == "pack") {
         if (won) {
             awardLootPile(profileId, opponentName, "beast");
+            appendEquippedLoot(opponentCharacter);
             const int remaining = packRemaining - 1;
             const auto* enemyProfile = data_.enemy(enemyProfileId);
             if (remaining > 0 && enemyProfile != nullptr) {
@@ -8299,6 +8846,7 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
                 room.kind == "guardian" && !room.lootTableId.empty()
                     ? room.lootTableId : profileId;
             awardLootPile(lootTable, opponentName, "guardian");
+            appendEquippedLoot(opponentCharacter);
             std::string message = "You clear the chamber of " + opponentName + ".";
             if (room.kind == "guardian") {
                 character().fame += 2;
@@ -8382,6 +8930,7 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
         }
         if (!profileId.empty())
             awardLootPile(profileId, opponentName, beast || deer ? "beast" : kind);
+        if (!beast && !deer) appendEquippedLoot(opponentCharacter);
         recordEvent(core::DomainEventType::World,
             "You win the fight against " + opponentName + ".");
         return;
@@ -8761,14 +9310,15 @@ void GameSession::addGatheredLoot(const std::string& itemId, int quantity,
 
 void GameSession::awardLootPile(const std::string& tableId, const std::string& sourceName,
                                 const std::string& sourceKind,
-                                const std::string& containerProfileId) {
+                                const std::string& containerProfileId,
+                                int lockLevel, int qualityBonus) {
     const auto* table = data_.lootTable(tableId);
     if (!table) return;
     const unsigned salt = static_cast<unsigned>(state_.world.day * 131 +
         static_cast<long long>(state_.hoursIntoDay) * 7 + lootSaltCounter_++);
     core::PendingLoot pile = systems::LootEngine::rollLoot(*table, items_.items(),
         sourceName, sourceKind, state_.currentTownId, state_.world.day, salt,
-        &catalog_, &data_, containerProfileId);
+        &catalog_, &data_, containerProfileId, lockLevel, qualityBonus);
     if (!pile.active) return;
     if (state_.pendingLoot.active) {
         const std::size_t offset = state_.pendingLoot.entries.size();
@@ -9765,6 +10315,45 @@ bool GameSession::giftToNpc(const std::string& npcId, const std::string& itemId,
     rememberNpcEvent(npcId, "received " + defIt->second.name + " from you");
     recordEvent(core::DomainEventType::Item, message);
     return true;
+}
+
+void GameSession::appendEquippedLoot(const core::Character& owner) {
+    // Drop the actual equipped items (including generated signature gear) with
+    // their instance identity and durability. Never duplicate an item already
+    // in the pending pile from the rolled loot table.
+    std::set<std::string> already;
+    if (state_.pendingLoot.active)
+        for (const auto& entry : state_.pendingLoot.entries)
+            if (!entry.itemId.empty()) already.insert(entry.itemId);
+    if (!state_.pendingLoot.active) {
+        state_.pendingLoot.active = true;
+        state_.pendingLoot.sourceName = owner.name;
+        state_.pendingLoot.sourceKind = "npc";
+        state_.pendingLoot.townId = state_.currentTownId;
+        state_.pendingLoot.expiresDay = state_.world.day + 2;
+    }
+    for (const auto& [slot, equipped] : owner.inventory.equipmentSlots) {
+        (void)slot;
+        if (equipped.empty()) continue;
+        const core::InventoryStack* stack = nullptr;
+        for (const auto& candidate : owner.inventory.stacks)
+            if (candidate.itemId == equipped ||
+                (!candidate.instanceId.empty() && candidate.instanceId == equipped)) {
+                stack = &candidate;
+                break;
+            }
+        if (stack == nullptr) continue;
+        const auto itemFound = items_.items().find(stack->itemId);
+        if (itemFound == items_.items().end()) continue;
+        if (!already.insert(stack->itemId).second) continue;
+        core::LootEntry entry;
+        entry.entryId = "equiploot" + std::to_string(state_.pendingLoot.entries.size());
+        entry.itemId = stack->itemId;
+        entry.quantity = 1;
+        entry.instanceId = stack->instanceId;
+        entry.durability = stack->durability;
+        state_.pendingLoot.entries.push_back(std::move(entry));
+    }
 }
 
 void GameSession::awardNpcInventoryPile(const core::Npc& npc) {

@@ -94,27 +94,42 @@ std::map<std::string, int> remainingQuantities(const core::Inventory& inventory)
 struct DemandResult {
     bool ok{true};
     std::string missing;
+    std::vector<IngredientPlanEntry> entries;
     // itemId -> quantity to consume, deterministic by lowest tier/value/id.
     std::vector<std::pair<std::string, int>> take;
 };
 
-DemandResult planCooking(const core::Inventory& inventory,
+DemandResult planCookingDemand(const core::Inventory& inventory,
                          const registry::ItemRegistry& items,
                          const registry::CookingRecipeDefinition& recipe) {
     DemandResult result;
     auto remaining = remainingQuantities(inventory);
     for (const auto& input : recipe.inputs) {
         const Selector selector = selectorFor(input);
+        IngredientPlanEntry entry;
+        entry.label = selectorLabelParts(selector, items).front();
+        entry.requiredQuantity = input.quantity;
+        // Candidate list is useful even when the pack lacks the item.
+        for (const auto& [itemId, definition] : items.items())
+            if (matchesSelector(definition, selector)) entry.candidates.push_back(itemId);
+        std::sort(entry.candidates.begin(), entry.candidates.end());
         if (!selector.itemId.empty()) {
             const int have = remaining.count(selector.itemId)
                 ? remaining[selector.itemId] : 0;
             if (have < input.quantity) {
                 result.ok = false;
-                result.missing = selectorLabelParts(selector, items).front();
-                return result;
+                if (result.missing.empty()) result.missing = entry.label;
+                entry.satisfied = false;
+                entry.missingReason = "Need " + std::to_string(input.quantity) +
+                    ", have " + std::to_string(have);
+                result.entries.push_back(std::move(entry));
+                continue;
             }
             remaining[selector.itemId] -= input.quantity;
             result.take.push_back({selector.itemId, input.quantity});
+            entry.take.push_back({selector.itemId, input.quantity});
+            entry.satisfied = true;
+            result.entries.push_back(std::move(entry));
             continue;
         }
         std::vector<const core::ItemDefinition*> candidates;
@@ -140,12 +155,88 @@ DemandResult planCooking(const core::Inventory& inventory,
             remaining[candidate->id] -= used;
             need -= used;
             result.take.push_back({candidate->id, used});
+            entry.take.push_back({candidate->id, used});
         }
+        entry.satisfied = need <= 0;
         if (need > 0) {
             result.ok = false;
-            result.missing = selectorLabelParts(selector, items).front();
-            return result;
+            if (result.missing.empty()) result.missing = entry.label;
+            entry.missingReason = "Need " + std::to_string(need) +
+                " more matching item(s)";
+            result.entries.push_back(std::move(entry));
+            continue;
         }
+        result.entries.push_back(std::move(entry));
+    }
+    return result;
+}
+
+DemandResult planRecipeDemand(const core::Inventory& inventory,
+                        const registry::ItemRegistry& items,
+                        const registry::RecipeDefinition& recipe) {
+    DemandResult result;
+    auto remaining = remainingQuantities(inventory);
+    for (const auto& input : recipe.ingredients) {
+        const Selector selector = selectorFor(input);
+        IngredientPlanEntry entry;
+        entry.label = selectorLabelParts(selector, items).front();
+        entry.requiredQuantity = input.quantity;
+        for (const auto& [itemId, definition] : items.items())
+            if (matchesSelector(definition, selector)) entry.candidates.push_back(itemId);
+        std::sort(entry.candidates.begin(), entry.candidates.end());
+        if (!selector.itemId.empty()) {
+            const int have = remaining.count(selector.itemId)
+                ? remaining[selector.itemId] : 0;
+            if (have < input.quantity) {
+                result.ok = false;
+                if (result.missing.empty()) result.missing = entry.label;
+                entry.missingReason = "Need " + std::to_string(input.quantity) +
+                    ", have " + std::to_string(have);
+                result.entries.push_back(std::move(entry));
+                continue;
+            }
+            remaining[selector.itemId] -= input.quantity;
+            result.take.push_back({selector.itemId, input.quantity});
+            entry.take.push_back({selector.itemId, input.quantity});
+            entry.satisfied = true;
+            result.entries.push_back(std::move(entry));
+            continue;
+        }
+        std::vector<const core::ItemDefinition*> candidates;
+        for (const auto& [itemId, quantity] : remaining) {
+            if (quantity <= 0) continue;
+            const auto found = items.items().find(itemId);
+            if (found == items.items().end()) continue;
+            if (matchesSelector(found->second, selector))
+                candidates.push_back(&found->second);
+        }
+        std::sort(candidates.begin(), candidates.end(),
+            [](const core::ItemDefinition* a, const core::ItemDefinition* b) {
+                if (a->tier != b->tier) return a->tier < b->tier;
+                if (a->value != b->value) return a->value < b->value;
+                return a->id < b->id;
+            });
+        int need = input.quantity;
+        for (const auto* candidate : candidates) {
+            if (need <= 0) break;
+            const int available = remaining[candidate->id];
+            if (available <= 0) continue;
+            const int used = std::min(need, available);
+            remaining[candidate->id] -= used;
+            need -= used;
+            result.take.push_back({candidate->id, used});
+            entry.take.push_back({candidate->id, used});
+        }
+        entry.satisfied = need <= 0;
+        if (need > 0) {
+            result.ok = false;
+            if (result.missing.empty()) result.missing = entry.label;
+            entry.missingReason = "Need " + std::to_string(need) +
+                " more matching item(s)";
+            result.entries.push_back(std::move(entry));
+            continue;
+        }
+        result.entries.push_back(std::move(entry));
     }
     return result;
 }
@@ -265,7 +356,7 @@ bool IngredientPool::hasCookingIngredients(const core::Inventory& inventory,
                                            const registry::ItemRegistry& items,
                                            const registry::CookingRecipeDefinition& recipe,
                                            std::string* missing) {
-    const auto plan = planCooking(inventory, items, recipe);
+    const auto plan = planCookingDemand(inventory, items, recipe);
     if (!plan.ok && missing != nullptr) *missing = plan.missing;
     return plan.ok;
 }
@@ -273,7 +364,7 @@ bool IngredientPool::hasCookingIngredients(const core::Inventory& inventory,
 bool IngredientPool::consumeCookingIngredients(core::Inventory& inventory,
                                                const registry::ItemRegistry& items,
                                                const registry::CookingRecipeDefinition& recipe) {
-    const auto plan = planCooking(inventory, items, recipe);
+    const auto plan = planCookingDemand(inventory, items, recipe);
     if (!plan.ok) return false;
     // Aggregate duplicate item ids (two selectors can draw from one stack).
     std::map<std::string, int> totals;
@@ -284,6 +375,28 @@ bool IngredientPool::consumeCookingIngredients(core::Inventory& inventory,
         if (!inventory.remove(itemId, quantity, found->second.weight)) return false;
     }
     return true;
+}
+
+IngredientPlan IngredientPool::planCooking(
+        const core::Inventory& inventory, const registry::ItemRegistry& items,
+        const registry::CookingRecipeDefinition& recipe) {
+    const auto demand = planCookingDemand(inventory, items, recipe);
+    IngredientPlan plan;
+    plan.ok = demand.ok;
+    plan.missing = demand.missing;
+    plan.entries = demand.entries;
+    return plan;
+}
+
+IngredientPlan IngredientPool::planRecipe(
+        const core::Inventory& inventory, const registry::ItemRegistry& items,
+        const registry::RecipeDefinition& recipe) {
+    const auto demand = planRecipeDemand(inventory, items, recipe);
+    IngredientPlan plan;
+    plan.ok = demand.ok;
+    plan.missing = demand.missing;
+    plan.entries = demand.entries;
+    return plan;
 }
 
 } // namespace terra::systems

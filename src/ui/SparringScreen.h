@@ -158,6 +158,8 @@ private:
     std::string lastHitNode_;
     double lastHitTime_{-10.0};
     SplitPaneState combatSplit_;
+    int groupFormationIndex_{0};
+    int groupEnemyCount_{2};
 };
 
 } // namespace terra::ui

@@ -28,6 +28,8 @@ add_library(TerraDomain STATIC
     src/systems/IngredientPool.cpp
     src/systems/KitSystem.cpp
     src/systems/GatheringResolver.cpp
+    src/systems/MarketEngine.cpp
+    src/systems/EncounterEngine.cpp
     src/systems/NpcLoadoutGenerator.cpp
     src/systems/AffinityProgressionEngine.cpp
     src/systems/AncestryEngine.cpp
@@ -110,6 +112,7 @@ add_executable(TerraRPG
     src/ui/CraftingScreen.cpp
     src/ui/InventoryScreen.cpp
     src/ui/ItemFilter.cpp
+    src/ui/RecipePanel.cpp
     src/ui/ItemListWidget.cpp
     src/ui/CultivationScreen.cpp
     src/ui/SparringScreen.cpp

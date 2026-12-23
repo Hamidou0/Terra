@@ -9,6 +9,23 @@
 
 namespace terra::systems {
 
+struct IngredientPlanEntry {
+    std::string label;
+    int requiredQuantity{0};
+    bool satisfied{false};
+    std::string missingReason;
+    // Deterministic itemId -> quantity that this selector will consume.
+    std::vector<std::pair<std::string, int>> take;
+    // Matching candidate ids regardless of current stock (for substitution UI).
+    std::vector<std::string> candidates;
+};
+
+struct IngredientPlan {
+    bool ok{false};
+    std::vector<IngredientPlanEntry> entries;
+    std::string missing;
+};
+
 // Resolves authored ingredient selectors (tags/categories/tier range) and
 // explicit item ids against the item catalog, and handles deterministic
 // cooking ingredient availability/consumption. Explicit itemId always takes
@@ -45,6 +62,14 @@ public:
     static bool consumeCookingIngredients(core::Inventory& inventory,
                                           const registry::ItemRegistry& items,
                                           const registry::CookingRecipeDefinition& recipe);
+    // Rich deterministic plan shared by UI previews and consumption.
+    static IngredientPlan planCooking(const core::Inventory& inventory,
+                                      const registry::ItemRegistry& items,
+                                      const registry::CookingRecipeDefinition& recipe);
+    // Same plan shape for authored recipe definitions (crafting panel UI).
+    static IngredientPlan planRecipe(const core::Inventory& inventory,
+                                     const registry::ItemRegistry& items,
+                                     const registry::RecipeDefinition& recipe);
 };
 
 } // namespace terra::systems

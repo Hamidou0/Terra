@@ -121,6 +121,16 @@ struct GatheringPoolDefinition {
     int maxItems{3};
     std::vector<std::string> featuredIds;
     std::vector<std::string> excludedIds;
+    // Environmental influence (v53): weather/season ids map to multiplier
+    // weights; tool tier and depletion settings gate harvesting.
+    std::unordered_map<std::string, double> weatherWeights;
+    std::unordered_map<std::string, double> seasonWeights;
+    int toolTierMin{0};
+    double depletionSensitivity{0.0};
+    int regrowDays{0};
+    double rareFindChance{0.0};
+    bool hidden{false};
+    int minDivineSense{0};
 };
 
 // Named kit/budget profile used by background starting kits, organization

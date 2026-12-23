@@ -26,6 +26,7 @@ private:
     int inspectorTab_{0};
     int dropAmount_{1};
     SplitPaneState split_;
+    int loadedGeneration_{-1};
 };
 
 } // namespace terra::ui

@@ -40,6 +40,20 @@ public:
     void recordSiteClear(core::GameState& state, const std::string& templateId);
     void recordEscort(core::GameState& state);
 
+    // Dynamic quest boards (v53): deterministic rotating local tasks with
+    // persisted instances, chain progression, and expiry consequences.
+    void ensureBoard(core::GameState& state, const std::string& townId) const;
+    bool acceptBoardOffer(core::GameState& state, const std::string& townId,
+                          const std::string& offerId, std::string& message) const;
+    bool turnInDynamic(core::GameState& state, const std::string& instanceId,
+                       std::string& message) const;
+    void recordDynamicProgress(core::GameState& state, const std::string& type,
+                               const std::string& key, int amount = 1) const;
+    void expireDynamicQuests(core::GameState& state) const;
+    std::vector<std::string> advanceDay(core::GameState& state) const;
+    bool objectivesMetDynamic(const core::GameState& state,
+                              const core::DynamicQuestState& quest) const;
+
 private:
     void addProgress(core::GameState& state, const std::string& type,
                      const std::string& key);

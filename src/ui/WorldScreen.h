@@ -5,6 +5,7 @@
 #include "ItemFilter.h"
 #include "LocalAreaPanel.h"
 #include "RealmMapPanel.h"
+#include "RecipePanel.h"
 #include "TownMapPanel.h"
 #include "WildsMapPanel.h"
 #include "app/GameSession.h"
@@ -37,6 +38,7 @@ private:
     // world-navigation affordances).
     void drawLocalHeader(app::GameSession& session);
     void drawScene(app::GameSession& session, app::AppScreen& screen);
+    void drawMapOverlays(app::GameSession& session);
     void drawLedger(app::GameSession& session);
     void drawDirectory(app::GameSession& session);
     void drawRoutes(app::GameSession& session);
@@ -65,6 +67,8 @@ private:
     void drawPropertyView(app::GameSession& session);
     void drawExchange(app::GameSession& session, const registry::TownDefinition& town,
                       const registry::TownBuildingDefinition& building, bool available);
+    void drawMarketPanel(app::GameSession& session, const registry::TownDefinition& town,
+                         const registry::TownBuildingDefinition& building, bool available);
     void drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
                           float width, float height);
     void drawBuildingDetail(app::GameSession& session, app::AppScreen& screen,
@@ -74,6 +78,8 @@ private:
     void drawGiftPicker(app::GameSession& session);
     // Living Towns: the conversation/detail window for one NPC.
     void drawNpcDetail(app::GameSession& session);
+    void drawExamineControl(app::GameSession& session, const std::string& actorId);
+    void drawObservedFacts(app::GameSession& session, const std::string& actorId);
     void drawBackgroundNpcDetail(app::GameSession& session);
     void drawBeastDetail(app::GameSession& session);
     // Unified map-actor entry: dispatches prefixed ids (bg:/beast:/real NPC).
@@ -106,6 +112,14 @@ private:
     const Assets* assets_{nullptr};
     int activityHours_{8};
     int exchangeStones_{1};
+    RecipePanelState recipePanelState_;
+    bool stockFiltersLoaded_{false};
+    int marketCaravanOrigin_{0};
+    std::string auctionItemId_;
+    int auctionQuantity_{1};
+    int auctionMinBid_{1};
+    int auctionDuration_{2};
+    std::unordered_map<std::string, int> auctionBids_;
     TownMapPanel townMapPanel_;
     RealmMapPanel realmMapPanel_;
     WildsMapPanel wildsMapPanel_;
@@ -160,6 +174,9 @@ private:
     bool beastConfirmAttack_{false};
     int bgTopicIndex_{0};
     int lastSessionGeneration_{-1};
+    bool mapOverlayResources_{false};
+    bool mapOverlaySites_{false};
+    bool mapOverlayServices_{false};
 };
 
 } // namespace terra::ui

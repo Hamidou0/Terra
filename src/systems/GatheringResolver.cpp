@@ -49,7 +49,9 @@ void appendPoolSelections(
         const std::vector<std::string>& explicitPoolIds,
         int environmentTier,
         const std::string& seedContext,
-        const registry::TownTierDefinition* townTier) {
+        const registry::TownTierDefinition* townTier,
+        const GatherEnvironment* environment,
+        double pressure) {
     std::vector<const registry::GatheringPoolDefinition*> pools;
     if (!explicitPoolIds.empty()) {
         for (const auto& poolId : explicitPoolIds)
@@ -61,6 +63,24 @@ void appendPoolSelections(
     std::set<std::string> existing;
     for (const auto& entry : out) existing.insert(entry.itemId);
     for (const auto* pool : pools) {
+        double environmentalFactor = 1.0;
+        if (environment != nullptr) {
+            if (pool->hidden && (!environment->allowHidden ||
+                    environment->divineSense + 1.0e-9 < pool->minDivineSense))
+                continue;
+            if (!pool->weatherWeights.empty() && !environment->weather.empty()) {
+                const auto found = pool->weatherWeights.find(environment->weather);
+                if (found != pool->weatherWeights.end()) environmentalFactor *= found->second;
+            }
+            if (!pool->seasonWeights.empty() && !environment->season.empty()) {
+                const auto found = pool->seasonWeights.find(environment->season);
+                if (found != pool->seasonWeights.end()) environmentalFactor *= found->second;
+            }
+            const double depletion = std::clamp(
+                1.0 - pool->depletionSensitivity * pressure * 0.12, 0.35, 1.0);
+            environmentalFactor *= depletion;
+            if (environmentalFactor <= 0.05) continue;
+        }
         ItemPoolFilter filter;
         filter.tierMin = std::clamp(pool->tierMin, 0, 12);
         filter.tierMax = std::clamp(std::min(pool->tierMax, environmentTier), 0, 12);
@@ -111,15 +131,21 @@ void appendPoolSelections(
             if (itemId.empty() || !existing.insert(itemId).second) continue;
             const auto itemIt = catalog.items().items().find(itemId);
             if (itemIt == catalog.items().items().end()) continue;
+            const double rawAbundance = pool->minAbundance +
+                unitHash(ItemCatalog::stableHash(seedContext + "|" + pool->id + "|" +
+                    itemId)) * (pool->maxAbundance - pool->minAbundance);
             registry::ResourceNodeDefinition resource;
             resource.itemId = itemId;
             resource.attribute = pool->attribute;
-            resource.abundance = std::round((pool->minAbundance +
-                unitHash(ItemCatalog::stableHash(seedContext + "|" + pool->id + "|" +
-                    itemId)) * (pool->maxAbundance - pool->minAbundance)) * 100.0) / 100.0;
+            resource.abundance = std::round(std::max(0.05,
+                rawAbundance * environmentalFactor) * 100.0) / 100.0;
             resource.toolCategory = pool->toolCategory;
             resource.danger = pool->danger;
             resource.hive = itemId == "honey";
+            resource.hidden = pool->hidden;
+            resource.minDivineSense = pool->minDivineSense;
+            resource.toolTierMin = pool->toolTierMin;
+            resource.poolId = pool->id;
             out.push_back(std::move(resource));
         }
     }
@@ -195,7 +221,8 @@ std::vector<registry::ResourceNodeDefinition> GatheringResolver::resourcesForLoc
         const registry::LocationDefinition& location,
         const registry::GameDataRegistry& data,
         const ItemCatalog& catalog,
-        const config::BalanceConfig* balance) {
+        const config::BalanceConfig* balance,
+        const GatherEnvironment* environment) {
     std::vector<registry::ResourceNodeDefinition> result = location.resources;
     const std::string biomeId = biomeIdForLocation(location, data);
     const auto* biome = data.biome(biomeId);
@@ -206,7 +233,8 @@ std::vector<registry::ResourceNodeDefinition> GatheringResolver::resourcesForLoc
     const auto tags = environmentTags(data, biome, &location, "surface");
     appendPoolSelections(result, data, catalog, tags, location.gatherPoolIds,
                          environmentTier, "loc|" + location.id + "|" + biomeId,
-                         tier);
+                         tier, environment, environment != nullptr
+                             ? environment->harvestPressure : 0.0);
     return result;
 }
 
@@ -217,7 +245,8 @@ std::vector<registry::ResourceNodeDefinition> GatheringResolver::resourcesForBio
         const std::string& areaId,
         const std::string& layer,
         const std::string& townId,
-        const config::BalanceConfig* balance) {
+        const config::BalanceConfig* balance,
+        const GatherEnvironment* environment) {
     std::vector<registry::ResourceNodeDefinition> result;
     const std::string effectiveLayer = layer.empty() ? biome.layer : layer;
     int environmentTier = tierCapForQi(biome.qiMinimum, balance);
@@ -228,8 +257,43 @@ std::vector<registry::ResourceNodeDefinition> GatheringResolver::resourcesForBio
     if (!townId.empty()) tags.push_back("town:" + townId);
     appendPoolSelections(result, data, catalog, tags, biome.gatherPoolIds,
                          environmentTier, "biome|" + areaId + "|" + biome.id + "|" +
-                             effectiveLayer, tier);
+                             effectiveLayer, tier, environment, environment != nullptr
+                                 ? environment->harvestPressure : 0.0);
     return result;
+}
+
+std::string GatheringResolver::seasonNameForDay(long long day) {
+    static const char* seasons[] = {"spring", "summer", "autumn", "winter"};
+    const long long dayOfYear = ((day % 360) + 360) % 360;
+    return seasons[static_cast<std::size_t>((dayOfYear / 90) % 4)];
+}
+
+double GatheringResolver::pressureFor(const core::GameState& state, const std::string& areaId,
+                                      const std::string& nodeId) {
+    const auto found = state.gatherPressure.find(areaId + "|" + nodeId);
+    return found == state.gatherPressure.end() ? 0.0 : std::clamp(found->second, 0.0, 8.0);
+}
+
+void GatheringResolver::recordHarvest(core::GameState& state, const std::string& areaId,
+                                      const std::string& nodeId, double amount) {
+    if (areaId.empty() || nodeId.empty() || amount <= 0.0) return;
+    const std::string key = areaId + "|" + nodeId;
+    double& pressure = state.gatherPressure[key];
+    pressure = std::clamp(pressure + amount, 0.0, 8.0);
+    state.gatherPressureDay[key] = state.world.day;
+}
+
+void GatheringResolver::advanceDay(core::GameState& state) {
+    for (auto it = state.gatherPressure.begin(); it != state.gatherPressure.end();) {
+        it->second *= 0.85;
+        if (it->second < 0.01) {
+            const std::string key = it->first;
+            state.gatherPressureDay.erase(key);
+            it = state.gatherPressure.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 } // namespace terra::systems

@@ -22,12 +22,18 @@ struct NpcLoadoutRequest {
     bool allowWeapon{true};
     bool allowArmor{true};
     bool allowTechniques{true};
+    std::string uniformProfileId;
 };
 
 struct NpcLoadout {
     std::string weaponItemId;
     std::string armorItemId;
+    std::string uniformItemId;
     std::vector<std::string> techniqueIds;
+    // Budget-picked signature item ids (the actual gear that satisfied the
+    // budget's guaranteed rare+ slot). Used for persistent loadout snapshots
+    // and signature loot drops.
+    std::vector<std::string> signatureItemIds;
 };
 
 // Shared deterministic NPC equipment/technique loadout generator. Used by
@@ -50,7 +56,8 @@ public:
                         const NpcLoadoutRequest& request) const;
     // Adds selected items to the actor's inventory, equips the weapon/armor and
     // records learned techniques plus usable style entries.
-    bool applyLoadout(core::Character& actor, const NpcLoadout& loadout) const;
+    bool applyLoadout(core::Character& actor, const NpcLoadout& loadout,
+                      bool replaceEquipped = false) const;
 
 private:
     const registry::GameDataRegistry& data_;

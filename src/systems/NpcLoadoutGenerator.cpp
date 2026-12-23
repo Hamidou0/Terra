@@ -301,6 +301,7 @@ NpcLoadout NpcLoadoutGenerator::generate(const core::Character& actor,
                 const auto picks = catalog_.select(guaranteed, 1, rng());
                 if (!picks.empty()) {
                     loadout.weaponItemId = picks.front();
+                    loadout.signatureItemIds.push_back(loadout.weaponItemId);
                     guaranteeSatisfied = true;
                 }
             }
@@ -429,11 +430,40 @@ NpcLoadout NpcLoadoutGenerator::generate(const core::Character& actor,
         const auto picks = catalog_.select(armorFilter, 1, rng());
         if (!picks.empty()) loadout.armorItemId = picks.front();
     }
+
+    // 4. Uniform profile (optional): deterministic catalog pick from the shared
+    // budget, never overwriting a pinned signature weapon or armor.
+    if (!request.uniformProfileId.empty()) {
+        if (const auto* uniform = data_.uniformProfile(request.uniformProfileId)) {
+            ItemPoolFilter filter;
+            if (const auto* uniformBudget = resolveBudget(uniform->itemBudgetId, request.tier)) {
+                filter = ItemCatalog::filterFromBudget(*uniformBudget, goldRate);
+            } else {
+                filter.tierMin = 0;
+                filter.tierMax = effectiveTierMax;
+            }
+            filter.tierMax = std::min(filter.tierMax, effectiveTierMax);
+            if (!uniform->categories.empty()) filter.categories = uniform->categories;
+            if (filter.categories.empty()) filter.categories = {"armor"};
+            filter.requiredTags = uniform->requiredTags;
+            for (const auto& excluded : uniform->excludedIds) filter.excludedIds.push_back(excluded);
+            filter.requireShopEligible = true;
+            filter.excludeUnique = true;
+            filter.goldPerSpiritStone = goldRate;
+            const auto picks = catalog_.select(filter, std::max(1, uniform->count), rng());
+            for (const auto& pick : picks) {
+                if (pick == loadout.weaponItemId || pick == loadout.armorItemId) continue;
+                loadout.uniformItemId = pick;
+                break;
+            }
+        }
+    }
     return loadout;
 }
 
 bool NpcLoadoutGenerator::applyLoadout(core::Character& actor,
-                                       const NpcLoadout& loadout) const {
+                                       const NpcLoadout& loadout,
+                                       bool replaceEquipped) const {
     bool changed = false;
     auto addAndEquip = [&](const std::string& itemId, const std::string& preferredSlot) {
         if (itemId.empty()) return false;
@@ -464,7 +494,7 @@ bool NpcLoadoutGenerator::applyLoadout(core::Character& actor,
         }
         if (slot.empty() && !item.equipmentSlots.empty()) slot = item.equipmentSlots.front();
         if (slot.empty()) return false;
-        if (actor.inventory.equipmentSlots.contains(slot)) return false;
+        if (actor.inventory.equipmentSlots.contains(slot) && !replaceEquipped) return false;
         for (const auto& stack : actor.inventory.stacks) {
             if (stack.itemId != itemId) continue;
             actor.inventory.equipmentSlots[slot] =
@@ -481,6 +511,13 @@ bool NpcLoadoutGenerator::applyLoadout(core::Character& actor,
                 !armorIt->second.equipmentSlots.empty()
             ? armorIt->second.equipmentSlots.front() : std::string{};
         if (addAndEquip(loadout.armorItemId, slot)) changed = true;
+    }
+    if (!loadout.uniformItemId.empty()) {
+        const auto uniformIt = items_.items().find(loadout.uniformItemId);
+        const std::string slot = uniformIt != items_.items().end() &&
+                !uniformIt->second.equipmentSlots.empty()
+            ? uniformIt->second.equipmentSlots.front() : std::string{};
+        if (addAndEquip(loadout.uniformItemId, slot)) changed = true;
     }
     for (const auto& techniqueId : loadout.techniqueIds) {
         if (std::find(actor.learnedCombatSkills.begin(), actor.learnedCombatSkills.end(),

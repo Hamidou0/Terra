@@ -55,12 +55,19 @@ bool GameSession::startOrganizationTask(const std::string& organizationId,
         message = "Finish the current activity first.";
         return false;
     }
+    std::string previousRank;
+    if (const auto* membership = systems::OrganizationSystem::membership(
+            character(), organizationId))
+        previousRank = membership->rankId;
     // Organization tasks consume their configured hours directly; they are
     // abstract duties rather than a full timed activity bar.
     if (task->hours > 0) advanceHours(static_cast<double>(task->hours));
     if (!systems::OrganizationSystem::completeTask(state_, data_, character(),
             organizationId, taskId, message))
         return false;
+    if (const auto* membership = systems::OrganizationSystem::membership(
+            character(), organizationId))
+        grantPromotionKits(organizationId, previousRank, membership->rankId);
     recordChronicle("society", message, 1, state_.currentTownId);
     recordEvent(core::DomainEventType::Custom, message);
     return true;
@@ -73,9 +80,20 @@ std::vector<std::string> GameSession::organizationStockItemIds(
     if (organization == nullptr) return {};
     const auto* rank = systems::OrganizationSystem::findRank(*organization, rankId);
     if (rank == nullptr) return {};
+    std::vector<std::string> result = rank->stockItemIds;
+    const int currentIndex = systems::OrganizationSystem::rankIndex(*organization, rank->id);
     const std::string seedKey = "rank|" + organizationId + "|" + rank->id;
-    return systems::KitSystem::mergeUnique(rank->stockItemIds,
+    result = systems::KitSystem::mergeUnique(result,
         systems::KitSystem::resolveById(data_, catalog_, rank->stockKitId, seedKey));
+    for (int index = 0; index <= currentIndex; ++index) {
+        const auto& unlocked = organization->ranks[static_cast<std::size_t>(index)];
+        for (const auto& kitId : unlocked.stockKitIds) {
+            const auto items = systems::KitSystem::resolveById(data_, catalog_, kitId,
+                "rank|" + organizationId + "|" + unlocked.id);
+            result = systems::KitSystem::mergeUnique(result, items);
+        }
+    }
+    return result;
 }
 
 bool GameSession::buyOrganizationStock(const std::string& organizationId,
