@@ -4993,6 +4993,40 @@ int runCoreSuite() {
         check(data.facility("pond") != nullptr, "home pond facility exists");
         check(!data.property("green_river_plot")->landSize.empty(),
             "land parcels carry an explicit size class");
+
+        // Starter village market and shop food/ingredient assortment.
+        const terra::registry::TownDefinition* greenRiver = nullptr;
+        for (const auto& town : data.towns())
+            if (town.id == "green_river_town") greenRiver = &town;
+        const terra::registry::TownBuildingDefinition* starterMarket = nullptr;
+        if (greenRiver) {
+            for (const auto& building : greenRiver->buildings)
+                if (building.id == "green_river_market") starterMarket = &building;
+        }
+        check(starterMarket != nullptr && starterMarket->serviceType == "market",
+            "starter village has a market building");
+        for (const auto& town : data.towns()) {
+            for (const auto& building : town.buildings) {
+                if (building.serviceType != "general_store" &&
+                    building.serviceType != "market") continue;
+                if (std::find(building.acceptedCurrencies.begin(),
+                        building.acceptedCurrencies.end(),
+                        terra::core::Currency::Gold) == building.acceptedCurrencies.end())
+                    continue;
+                bool hasFood = false;
+                bool hasIngredient = false;
+                for (const auto& itemId : building.stockItemIds) {
+                    const auto item = fixture.items.items().find(itemId);
+                    if (item == fixture.items.items().end()) continue;
+                    if (item->second.category == "food") hasFood = true;
+                    if (item->second.category == "ingredient" ||
+                        itemId == "salt" || itemId == "fresh_fish")
+                        hasIngredient = true;
+                }
+                check(hasFood && hasIngredient,
+                    "gold shop stocks food and cooking ingredients: " + building.id);
+            }
+        }
     }
 
     return finishSuite("core");

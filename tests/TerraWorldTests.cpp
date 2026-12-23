@@ -2405,8 +2405,8 @@ int runWorldSuite() {
         terra::app::GameSession session(data, fixture.items, fixture.balance);
         auto hero = generator.generate("human", "common_human", data.backgrounds().front().id, 0);
         session.beginNewGame(hero);
-        check(session.state().world.npcs.size() == 56,
-            "new game spawns fifty-six persistent town NPCs");
+        check(session.state().world.npcs.size() == 57,
+            "new game spawns fifty-seven persistent town NPCs");
         check(session.state().townStock.size() == 4, "new game initializes all four town stocks");
         session.state().hoursIntoDay = 12.0;
         session.character().goldCoins = 1000;
@@ -4513,6 +4513,65 @@ int runWorldSuite() {
             1.0e-9, "Qi array consumes one accepted spirit stone into charge for the day");
         check(arrayHome.currentAmbientDensity() > baseQi,
             "charged Qi array raises property ambient Qi while present");
+
+        // Starter market food/ingredient stock is purchasable.
+        terra::app::GameSession marketSession(data, fixture.items, fixture.balance);
+        marketSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8919));
+        marketSession.character().goldCoins = 100000;
+        marketSession.state().hoursIntoDay = 12.0;
+        marketSession.towns().ensureStock(marketSession.state());
+        check(marketSession.state().townStock["green_river_town"]
+                ["green_river_market:fresh_fish"] > 0 &&
+                marketSession.state().townStock["green_river_town"]
+                ["green_river_market:mushroom"] > 0,
+            "starter village market shelves start with food and ingredients");
+        terra::core::Command buyMarketFood;
+        buyMarketFood.type = terra::core::CommandType::BuyItem;
+        buyMarketFood.locationId = "green_river_town";
+        buyMarketFood.buildingId = "green_river_market";
+        buyMarketFood.targetId = "egg";
+        const auto marketPurchase = marketSession.execute(buyMarketFood);
+        check(marketPurchase.success,
+            "food can be bought at the starter village market: " + marketPurchase.message);
+        bool eggInPack = false;
+        for (const auto& stack : marketSession.character().inventory.stacks)
+            if (stack.itemId == "egg" && stack.quantity > 0) eggInPack = true;
+        check(eggInPack, "market-bought food enters the pack");
+
+        // A fresh run clears transient property/cache state and advances the
+        // generation used by UI session caches.
+        terra::app::GameSession resetSession(data, fixture.items, fixture.balance);
+        resetSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8920));
+        resetSession.character().goldCoins = 500000;
+        terra::core::Command buyCottage;
+        buyCottage.type = terra::core::CommandType::BuyProperty;
+        buyCottage.targetId = "green_river_cottage";
+        check(resetSession.execute(buyCottage).success, "cottage bought before reset");
+        terra::core::Command enterCottage;
+        enterCottage.type = terra::core::CommandType::EnterProperty;
+        enterCottage.targetId = "green_river_cottage";
+        check(resetSession.execute(enterCottage).success &&
+                resetSession.atProperty("green_river_cottage"),
+            "property presence set before reset");
+        const int generationBefore = resetSession.sessionGeneration();
+        resetSession.townNpcSlots(*resetSession.towns().town("green_river_town"),
+            resetSession.towns().currentHour(resetSession.state()));
+        resetSession.resetForNewGame();
+        check(resetSession.sessionGeneration() > generationBefore,
+            "new game advances the UI session generation");
+        check(resetSession.presentPropertyId().empty() &&
+                !resetSession.atProperty("green_river_cottage") &&
+                !resetSession.hasCharacter(),
+            "new game clears transient property presence and run state");
+        resetSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8921));
+        check(resetSession.sessionGeneration() > generationBefore + 1,
+            "starting a new run also advances the session generation");
+        check(resetSession.townNpcSlots(*resetSession.towns().town("green_river_town"),
+                resetSession.towns().currentHour(resetSession.state())).size() > 0,
+            "town map NPC slots rebuild cleanly for the next run");
     }
 
     return finishSuite("world");
