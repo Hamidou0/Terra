@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace terra::render {
@@ -167,6 +168,7 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
         app::AppScreen::UiGallery,
         app::AppScreen::CharacterCreation,
         app::AppScreen::MainMenu,
+        app::AppScreen::World,
     };
     constexpr int smokeScreenCount = static_cast<int>(sizeof(smokeScreens) / sizeof(smokeScreens[0]));
     while (running) {
@@ -175,6 +177,13 @@ bool ImGuiSDLApp::run(const registry::GameDataRegistry& data, const registry::It
                 if (smokeStage >= smokeScreenCount) {
                     running = false;
                     continue;
+                }
+                if (smokeStage == smokeScreenCount - 1) {
+                    // Regression: map in run one, Main Menu/New Game reset,
+                    // then map again must not touch the previous run's caches.
+                    auto previousCharacter = session.character();
+                    session.resetForNewGame();
+                    session.beginNewGame(std::move(previousCharacter));
                 }
                 screen = smokeScreens[smokeStage];
                 uiState.textScaleIndex = smokeStage % 5;

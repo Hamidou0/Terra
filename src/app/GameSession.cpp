@@ -57,10 +57,14 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
     activityEngine_.bindRng(&rng_);
 }
 
-void GameSession::resetForNewGame() {
-    state_ = core::GameState{};
+void GameSession::resetTransientRunState() {
     rng_.state = state_.rngState;
     lastNpcLocationHour_ = -1;
+    lastMindHour_ = -1;
+    lastStarvationEventDay_ = -1;
+    lootSaltCounter_ = 0;
+    duelSerial_ = 0;
+    sleepDeprivationCheckHours_ = 0.0;
     events_.clear();
     unreadWorldEvents_ = 0;
     status_.clear();
@@ -68,23 +72,37 @@ void GameSession::resetForNewGame() {
     sparringBoutActive_ = false;
     activityInterruptRequested_ = false;
     activityInterruptReason_.clear();
+    clinicTimeSkip_ = false;
+    traveling_ = false;
+    presentPropertyId_.clear();
     townWalk_.cancel();
     townWalkNotice_.clear();
+    townSlotCacheKey_.clear();
+    townSlotCache_.clear();
+    worldRegionCacheKey_.clear();
+    worldRegionCache_ = {};
+    localAreaCacheKey_.clear();
+    localAreaCache_ = {};
+    wildernessAreaCacheKey_.clear();
+    wildernessAreaCache_ = {};
+    clearWildernessReveal();
+    defeatedWildernessActors_.clear();
+    attackApproach_ = AttackApproachState{};
+    pendingBattle_ = PendingBattle{};
+    wildernessMotion_ = systems::WildernessMotion{};
     progression_.beginCombatEncounter();
+    ++sessionGeneration_;
+}
+
+void GameSession::resetForNewGame() {
+    state_ = core::GameState{};
+    resetTransientRunState();
 }
 
 void GameSession::beginNewGame(core::Character character, const std::string& worldTemplateId,
                                bool masterMode, bool hardcoreMode) {
     state_ = core::GameState{};
-    rng_.state = state_.rngState;
-    lastNpcLocationHour_ = -1;
-    events_.clear();
-    unreadWorldEvents_ = 0;
-    sparringSetup_ = SparringSetup{};
-    sparringBoutActive_ = false;
-    townWalk_.cancel();
-    townWalkNotice_.clear();
-    progression_.beginCombatEncounter();
+    resetTransientRunState();
     state_.hasCharacter = true;
     state_.masterMode = masterMode;
     state_.hardcoreMode = hardcoreMode && !masterMode;
@@ -10762,10 +10780,7 @@ bool GameSession::load(std::string& message) {
         message = "Load failed: " + error;
         return false;
     }
-    presentPropertyId_.clear();
-    sparringSetup_ = SparringSetup{};
-    sparringBoutActive_ = false;
-    rng_.state = state_.rngState;
+    resetTransientRunState();
     ensureInventoryInstances();
     if (!state_.character.anatomy.nodes.contains("torso")) {
         if (const auto* torso = data_.anatomyNode("torso")) {

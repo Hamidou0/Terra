@@ -299,6 +299,26 @@ void TownMapPanel::ensureCache(const registry::TownDefinition& town,
     cacheValid_ = true;
 }
 
+void TownMapPanel::resetForSession() {
+    populationCache_ = {};
+    npcTweens_.clear();
+    npcByIdScratch_.clear();
+    hoverPath_.clear();
+    pathFromX_ = pathFromY_ = pathToX_ = pathToY_ = -1;
+    lastKeyStepTime_ = -10.0;
+    townId_.clear();
+    fitPending_ = true;
+    centerPending_ = false;
+    userAdjusted_ = false;
+    buildingActionsPopupRequested_ = false;
+    zoom_ = 1.0f;
+    panX_ = 0.0f;
+    panY_ = 0.0f;
+    follow_ = true;
+    // Static geometry is registry-derived, so it can stay cached across runs.
+    // Per-run state above is what can hold references to the old game.
+}
+
 void TownMapPanel::ensurePopulationCache(app::GameSession& session,
                                          const registry::TownDefinition& town,
                                          int hour,
@@ -689,7 +709,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
         npcById.reserve(state.world.npcs.size() * 2 + 1);
     for (const auto& npc : state.world.npcs)
         if (npc.alive && npc.settlementId == town.id)
-            npcById.emplace(std::string_view(npc.persistentId), &npc);
+            npcById.emplace(npc.persistentId, &npc);
     const double markerTime = ImGui::GetTime();
     for (const auto& slot : popCache.slots) {
         const core::Npc* npcPtr = nullptr;
@@ -699,7 +719,7 @@ void TownMapPanel::draw(app::GameSession& session, const registry::TownDefinitio
             if (bgIt != popCache.rosterIndex.end() &&
                 bgIt->second < popCache.roster.size())
                 bgPtr = &popCache.roster[bgIt->second];
-        } else if (const auto it = npcById.find(std::string_view(slot.npcId));
+        } else if (const auto it = npcById.find(slot.npcId);
                    it != npcById.end()) {
             npcPtr = it->second;
         }

@@ -31,6 +31,8 @@ public:
     void draw(app::GameSession& session, const registry::TownDefinition& town,
               float width, float height, std::string& selectedBuildingId,
               std::string& openNpcId, const Assets* assets = nullptr);
+    // Clears all per-run caches and view state when a new run or load starts.
+    void resetForSession();
 
 private:
     struct GroundCellCache {
@@ -151,7 +153,7 @@ private:
     std::vector<NpcHitCandidate> npcHitCandidatesScratch_;
     std::unordered_map<long long, int> occupancyScratch_;
     std::unordered_map<std::string, systems::GridPoint> npcSlotCells_;
-    std::unordered_map<std::string_view, const core::Npc*> npcByIdScratch_;
+    std::unordered_map<std::string, const core::Npc*> npcByIdScratch_;
 };
 
 } // namespace terra::ui

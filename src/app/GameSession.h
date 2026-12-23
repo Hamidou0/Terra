@@ -536,6 +536,8 @@ public:
     // Clear the live run before character creation so a new game cannot inherit
     // the previous run's world, NPCs, clock, activity, or events.
     void resetForNewGame();
+    // Monotonic run identifier so UI caches can reset across new games/loads.
+    int sessionGeneration() const { return sessionGeneration_; }
     core::CommandResult execute(const core::Command& command);
     // Advances the in-game clock by whole hours, rolling complete days through
     // the normal day-advance path.
@@ -679,6 +681,9 @@ private:
     std::string maybeRevealSiteByLuck(const std::string& locationId);
     void updateNpcLocations();
     void finishKnowledgeStudy(const std::string& targetId);
+    // Clears transient caches/battle/interruption state that lives outside
+    // GameState and advances the UI session generation.
+    void resetTransientRunState();
 
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
@@ -756,6 +761,7 @@ private:
     std::string savePath_;
     int saveSlot_{1};
     std::string status_;
+    int sessionGeneration_{0};
 };
 
 } // namespace terra::app
