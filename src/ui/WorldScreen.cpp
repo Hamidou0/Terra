@@ -53,9 +53,10 @@ const char* townEventEffectSummary(const std::string& kind) {
 }
 
 bool isTradeBuilding(const registry::TownBuildingDefinition& building) {
-    return building.serviceType == "general_store" || building.serviceType == "armorer" ||
-        building.serviceType == "weaponsmith" || building.serviceType == "library" ||
-        building.serviceType == "alchemist";
+    return building.serviceType == "general_store" || building.serviceType == "armory" ||
+        building.serviceType == "armorer" || building.serviceType == "weaponsmith" ||
+        building.serviceType == "library" || building.serviceType == "alchemist" ||
+        building.serviceType == "market" || building.serviceType == "spirit_market";
 }
 
 void dottedLine(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
@@ -180,6 +181,13 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen,
     if (!session.hasCharacter()) {
         screen = app::AppScreen::MainMenu;
         return;
+    }
+    if (lastSessionGeneration_ != session.sessionGeneration()) {
+        // A new run or load must not retain any old selections, NPC dialogs,
+        // map population caches, or property overlays from the previous game.
+        *this = WorldScreen{};
+        assets_ = &assets;
+        lastSessionGeneration_ = session.sessionGeneration();
     }
 
     beginMainScreen("The World");
@@ -348,6 +356,11 @@ void WorldScreen::drawSceneToolbar(app::GameSession& session) {
         const std::string fireLabel = "Tend " + session.nearbyFireName() +
             "##scene-fire";
         if (ImGui::Button(fireLabel.c_str())) firePanel_.open();
+    }
+    if (!session.presentPropertyId().empty() &&
+        session.atProperty(session.presentPropertyId())) {
+        ImGui::SameLine();
+        if (ImGui::Button("Home panel##scene")) propertyViewOpen_ = true;
     }
     ImGui::SameLine();
     ImGui::TextDisabled("| %s",
@@ -1525,9 +1538,9 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
     if (ownedIt == state.ownedProperties.end() || !property) return;
     auto& owned = ownedIt->second;
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f - 310.0f,
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f - 340.0f,
         viewport->WorkPos.y + 70.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(620.0f, viewport->WorkSize.y - 150.0f),
+    ImGui::SetNextWindowSize(ImVec2(680.0f, viewport->WorkSize.y - 140.0f),
         ImGuiCond_FirstUseEver);
     if (!ImGui::Begin(("Home — " + property->name + "##property-view").c_str(),
             &propertyViewOpen_, ImGuiWindowFlags_NoCollapse)) {
@@ -1536,9 +1549,12 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
     }
     ImGui::TextColored(tokens::Gold500, "%s", property->name.c_str());
     ImGui::SameLine();
-    ImGui::TextDisabled("| %s%s | day %lld", property->kind.c_str(),
+    ImGui::TextDisabled("| %s%s | day %lld",
+        owned.rented ? "rented" : "owned",
         property->landSize.empty() ? "" : (" | " + property->landSize + " land").c_str(),
         static_cast<long long>(state.world.day));
+    if (owned.rented)
+        ImGui::TextDisabled("Rented until day %lld.", owned.rentExpiryDay);
     if (ImGui::Button("Leave property##home-view")) {
         core::Command leave;
         leave.type = core::CommandType::LeaveProperty;
@@ -1548,211 +1564,483 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
         return;
     }
     ImGui::Separator();
-    if (ImGui::CollapsingHeader("Site and facilities", ImGuiTreeNodeFlags_DefaultOpen)) {
-        for (const auto& built : owned.facilities) {
-            const auto* facility = session.data().facility(built.facilityId);
-            std::string status = state.world.day >= built.readyDay ? "ready"
-                : "under construction — " +
-                    std::to_string(built.readyDay - state.world.day) + " day(s) left";
-            if (built.pendingGrade > built.grade && built.upgradeReadyDay > state.world.day)
-                status += " | expanding to grade " + std::to_string(built.pendingGrade) +
-                    " — " + std::to_string(built.upgradeReadyDay - state.world.day) +
-                    " day(s) left";
-            ImGui::BulletText("%s (grade %d) — %s",
-                facility ? facility->name.c_str() : built.facilityId.c_str(),
-                built.grade, status.c_str());
-        }
-        for (const auto& facility : session.data().facilities()) {
-            if (facility.id == "residence") continue;
-            if (facility.requiredKind != "any" && facility.requiredKind != property->kind)
-                continue;
-            if (owned.hasFacility(facility.id)) continue;
-            if (ImGui::SmallButton(("Build " + facility.name).c_str())) {
-                core::Command build;
-                build.type = core::CommandType::BuildFacility;
-                build.targetId = facility.id;
-                build.actorId = propertyId;
-                session.setStatus(session.execute(build).message);
+
+    ImGui::PushID(propertyId.c_str());
+    if (ImGui::BeginTabBar("##home-tabs")) {
+    if (ImGui::BeginTabItem("Home")) {
+        if (ImGui::CollapsingHeader("Site and facilities", ImGuiTreeNodeFlags_DefaultOpen)) {
+            for (const auto& built : owned.facilities) {
+                const auto* facility = session.data().facility(built.facilityId);
+                std::string status = state.world.day >= built.readyDay ? "ready"
+                    : "under construction — " +
+                        std::to_string(built.readyDay - state.world.day) + " day(s) left";
+                if (built.pendingGrade > built.grade && built.upgradeReadyDay > state.world.day)
+                    status += " | expanding to grade " + std::to_string(built.pendingGrade) +
+                        " — " + std::to_string(built.upgradeReadyDay - state.world.day) +
+                        " day(s) left";
+                ImGui::TextDisabled("Facility: %s%s | %s",
+                    facility ? facility->name.c_str() : built.facilityId.c_str(),
+                    facility && facility->maxGrade > 1
+                        ? (" | grade " + std::to_string(built.grade) + "/" +
+                           std::to_string(facility->maxGrade)).c_str() : "",
+                    status.c_str());
             }
-            ImGui::SameLine();
-            ImGui::TextDisabled("%d %s, %d day(s)", facility.price,
-                core::currencyName(facility.currency), facility.buildDays);
+            for (const auto& facility : session.data().facilities()) {
+                const bool landHouseFacility = property->kind == "land" &&
+                    facility.requiredKind == "house" &&
+                    owned.hasReadyFacility("residence", state.world.day);
+                if (facility.requiredKind != "any" && facility.requiredKind != property->kind &&
+                    !landHouseFacility)
+                    continue;
+                if (owned.hasFacility(facility.id)) {
+                    const int grade = owned.facilityGrade(facility.id);
+                    if (facility.maxGrade > 1 && grade < facility.maxGrade) {
+                        bool builtReady = false;
+                        const core::OwnedFacilityState* builtEntry = nullptr;
+                        for (const auto& entry : owned.facilities)
+                            if (entry.facilityId == facility.id) {
+                                builtEntry = &entry;
+                                if (state.world.day >= entry.readyDay) builtReady = true;
+                            }
+                        const bool pendingUpgrade = builtEntry != nullptr &&
+                            builtEntry->pendingGrade > builtEntry->grade &&
+                            builtEntry->upgradeReadyDay > state.world.day;
+                        if (pendingUpgrade) {
+                            ImGui::TextDisabled("%s expanding to grade %d — %lld day(s) left",
+                                facility.name.c_str(), builtEntry->pendingGrade,
+                                builtEntry->upgradeReadyDay - state.world.day);
+                            continue;
+                        }
+                        ImGui::BeginDisabled(!builtReady);
+                        const int price = std::max(facility.upgradePrice,
+                            facility.upgradePrice * grade);
+                        if (ImGui::SmallButton(("Upgrade " + facility.name + " to grade " +
+                                std::to_string(grade + 1) + " (" + std::to_string(price) +
+                                " " + core::currencyName(facility.upgradeCurrency) +
+                                ")##" + facility.id).c_str())) {
+                            core::Command command;
+                            command.type = core::CommandType::UpgradeFacility;
+                            command.targetId = facility.id;
+                            command.actorId = propertyId;
+                            session.setStatus(session.execute(command).message);
+                        }
+                        ImGui::EndDisabled();
+                        disabledTooltip("Finish construction before upgrading.");
+                    }
+                    continue;
+                }
+                ImGui::PushID(facility.id.c_str());
+                if (actionButton(("Build " + facility.name).c_str(),
+                        ActionVariant::Secondary, ImVec2(0.0f, 0.0f))) {
+                    core::Command command;
+                    command.type = core::CommandType::BuildFacility;
+                    command.targetId = facility.id;
+                    command.actorId = propertyId;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::PopID();
+                ImGui::SameLine();
+                ImGui::TextDisabled("%d %s, %d day(s)", facility.price,
+                    core::currencyName(facility.currency), facility.buildDays);
+            }
         }
-    }
-    if (ImGui::CollapsingHeader("Kitchen", ImGuiTreeNodeFlags_DefaultOpen)) {
-        if (!owned.hasReadyFacility("kitchen", state.world.day)) {
-            ImGui::TextDisabled("A ready kitchen is required.");
-        } else {
-            std::vector<std::string> ingredients;
-            for (const auto& stack : session.character().inventory.stacks)
-                if (stack.quantity > 0 && session.rawFoodProfile(stack.itemId).organic &&
-                    std::find(ingredients.begin(), ingredients.end(), stack.itemId) ==
-                        ingredients.end())
-                    ingredients.push_back(stack.itemId);
-            if (const auto st = state.propertyStorage.find(propertyId);
-                st != state.propertyStorage.end())
-                for (const auto& stack : st->second)
+
+        sectionHeader("Household");
+        if (ImGui::SmallButton("Sleep at home (8h)")) {
+            core::Command command;
+            command.type = core::CommandType::BeginActivity;
+            command.activityKind = core::ActivityKind::Sleep;
+            command.buildingId = propertyId;
+            command.locationId = property->townId;
+            command.amount = 8.0;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Family dinner (2h)")) {
+            core::Command command;
+            command.type = core::CommandType::FamilyDinner;
+            command.targetId = propertyId;
+            session.setStatus(session.execute(command).message);
+        }
+        if (property->garden) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Tend garden")) {
+                core::Command command;
+                command.type = core::CommandType::TendGarden;
+                command.targetId = propertyId;
+                session.setStatus(session.execute(command).message);
+            }
+        }
+
+        if (ImGui::CollapsingHeader("Kitchen", ImGuiTreeNodeFlags_DefaultOpen)) {
+            if (!owned.hasReadyFacility("kitchen", state.world.day)) {
+                ImGui::TextDisabled("A ready kitchen is required.");
+            } else {
+                std::vector<std::string> ingredients;
+                for (const auto& stack : session.character().inventory.stacks)
                     if (stack.quantity > 0 && session.rawFoodProfile(stack.itemId).organic &&
                         std::find(ingredients.begin(), ingredients.end(), stack.itemId) ==
                             ingredients.end())
                         ingredients.push_back(stack.itemId);
-            std::sort(ingredients.begin(), ingredients.end());
-            if (ingredients.empty())
-                ImGui::TextDisabled("Store or carry an organic ingredient to cook.");
-            for (const auto& itemId : ingredients) {
-                const auto it = session.items().items().find(itemId);
-                if (it == session.items().items().end()) continue;
-                if (ImGui::SmallButton(("Cook & eat " + it->second.name).c_str())) {
-                    core::Command meal;
-                    meal.type = core::CommandType::HomeMeal;
-                    meal.actorId = propertyId;
-                    meal.targetId = itemId;
-                    session.setStatus(session.execute(meal).message);
+                if (const auto st = state.propertyStorage.find(propertyId);
+                    st != state.propertyStorage.end())
+                    for (const auto& stack : st->second)
+                        if (stack.quantity > 0 && session.rawFoodProfile(stack.itemId).organic &&
+                            std::find(ingredients.begin(), ingredients.end(), stack.itemId) ==
+                                ingredients.end())
+                            ingredients.push_back(stack.itemId);
+                std::sort(ingredients.begin(), ingredients.end());
+                if (ingredients.empty())
+                    ImGui::TextDisabled("Store or carry an organic ingredient to cook.");
+                for (const auto& itemId : ingredients) {
+                    const auto it = session.items().items().find(itemId);
+                    if (it == session.items().items().end()) continue;
+                    ImGui::PushID(("meal-" + itemId).c_str());
+                    if (ImGui::SmallButton(("Cook & eat " + it->second.name).c_str())) {
+                        core::Command meal;
+                        meal.type = core::CommandType::HomeMeal;
+                        meal.actorId = propertyId;
+                        meal.targetId = itemId;
+                        session.setStatus(session.execute(meal).message);
+                    }
+                    ImGui::PopID();
                 }
             }
         }
-    }
-    if (ImGui::CollapsingHeader("Training Room")) {
-        const int grade = owned.readyFacilityGrade("training_room", state.world.day);
-        if (grade <= 0) ImGui::TextDisabled("No ready Training Room. Open the Character Sheet Training tab for open-ground practice.");
-        else ImGui::Text("Grade %d ready. In the Character Sheet > Training tab choose this property as the Training place.", grade);
-    }
-    if (ImGui::CollapsingHeader("Farm and pond")) {
-        if (owned.hasReadyFacility("farm_plot", state.world.day)) {
-            if (owned.farmCropId.empty()) {
-                ImGui::TextDisabled("Farm plot ready. Plant a crop:");
-                for (const auto& crop : session.data().farmCrops()) {
-                    if (ImGui::SmallButton(("Plant " + crop.name).c_str())) {
-                        core::Command plant;
-                        plant.type = core::CommandType::PlantHomeCrop;
-                        plant.actorId = propertyId;
-                        plant.targetId = crop.id;
-                        session.setStatus(session.execute(plant).message);
+
+        if (ImGui::CollapsingHeader("Training Room", ImGuiTreeNodeFlags_DefaultOpen)) {
+            const int grade = owned.readyFacilityGrade("training_room", state.world.day);
+            if (grade <= 0) {
+                ImGui::TextDisabled("No ready Training Room. Build one here; open-ground practice is in Character Sheet > Training.");
+            } else {
+                const auto info = session.trainingFacilityInfo("physical_training",
+                    propertyId, property->townId);
+                ImGui::TextDisabled("Training Room grade %d | XP x%.2f | %d %s/hour",
+                    grade, info.xpMultiplier, info.costPerHour,
+                    core::currencyName(info.currency));
+                const bool homeTrainingReachable = state.currentLocationId.empty();
+                ImGui::BeginDisabled(!homeTrainingReachable);
+                const auto startHomeTraining = [&session, &propertyId, &property](double hours) {
+                    core::Command command;
+                    command.type = core::CommandType::BeginActivity;
+                    command.activityKind = core::ActivityKind::Activity;
+                    command.targetId = "physical_training";
+                    command.buildingId = propertyId;
+                    command.locationId = property->townId;
+                    command.amount = hours;
+                    session.setStatus(session.execute(command).message);
+                };
+                if (ImGui::SmallButton("Train body (1 h)"))
+                    startHomeTraining(1.0);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Train body (4 h)"))
+                    startHomeTraining(4.0);
+                ImGui::EndDisabled();
+                disabledTooltip("Return to town to train at home.");
+                ImGui::TextDisabled("Technique training: Character Sheet > Training, choose this property as the Training place.");
+            }
+        }
+
+        if (ImGui::CollapsingHeader("Farm and pond")) {
+            if (owned.hasReadyFacility("farm_plot", state.world.day)) {
+                if (owned.farmCropId.empty()) {
+                    ImGui::TextDisabled("Farm plot ready. Plant a crop:");
+                    for (const auto& crop : session.data().farmCrops()) {
+                        ImGui::PushID(crop.id.c_str());
+                        if (ImGui::SmallButton(("Plant " + crop.name).c_str())) {
+                            core::Command plant;
+                            plant.type = core::CommandType::PlantHomeCrop;
+                            plant.actorId = propertyId;
+                            plant.targetId = crop.id;
+                            session.setStatus(session.execute(plant).message);
+                        }
+                        ImGui::PopID();
+                        ImGui::SameLine();
                     }
-                    ImGui::SameLine();
-                }
-                if (!session.data().farmCrops().empty()) ImGui::NewLine();
-            } else if (state.world.day >= owned.farmReadyDay) {
-                if (ImGui::SmallButton("Harvest home crop")) {
-                    core::Command harvest;
-                    harvest.type = core::CommandType::HarvestHomeCrop;
-                    harvest.actorId = propertyId;
-                    session.setStatus(session.execute(harvest).message);
+                    if (!session.data().farmCrops().empty()) ImGui::NewLine();
+                } else if (state.world.day >= owned.farmReadyDay) {
+                    if (ImGui::SmallButton("Harvest home crop")) {
+                        core::Command harvest;
+                        harvest.type = core::CommandType::HarvestHomeCrop;
+                        harvest.actorId = propertyId;
+                        session.setStatus(session.execute(harvest).message);
+                    }
+                } else {
+                    ImGui::Text("Crop %s growing — %lld day(s) left.", owned.farmCropId.c_str(),
+                        owned.farmReadyDay - state.world.day);
                 }
             } else {
-                ImGui::Text("Crop %s growing — %lld day(s) left.", owned.farmCropId.c_str(),
-                    owned.farmReadyDay - state.world.day);
+                ImGui::TextDisabled("No ready farm plot. Build one on land.");
             }
-        } else {
-            ImGui::TextDisabled("No ready farm plot. Build one on land.");
+            if (owned.hasReadyFacility("pond", state.world.day)) {
+                const long long left = std::max(0LL, owned.pondNextYieldDay - state.world.day);
+                ImGui::Text("Pond ready — next fish in %lld day(s); fish are stored at the property.",
+                    left);
+            } else {
+                ImGui::TextDisabled("No ready pond. Build one on land.");
+            }
         }
-        if (owned.hasReadyFacility("pond", state.world.day)) {
-            const long long left = std::max(0LL, owned.pondNextYieldDay - state.world.day);
-            ImGui::Text("Pond ready — next fish in %lld day(s); fish are stored at the property.",
-                left);
-        } else {
-            ImGui::TextDisabled("No ready pond. Build one on land.");
-        }
-    }
-    if (ImGui::CollapsingHeader("Household staff")) {
-        ImGui::Text("Maids %d (2 gold/day) | Stewards %d (5 gold/day) | Restock budget %d gold/day",
-            owned.maids, owned.stewards, owned.restockBudget);
-        const bool hasHome = property->kind == "house" ||
-            owned.hasReadyFacility("residence", state.world.day);
-        if (!hasHome) {
-            ImGui::TextDisabled("Build a residence before hiring staff.");
-        } else {
-            if (ImGui::SmallButton("Hire maid (30 gold)")) {
-                core::Command hire;
-                hire.type = core::CommandType::HireHouseStaff;
-                hire.actorId = propertyId;
-                hire.targetId = "maid";
-                session.setStatus(session.execute(hire).message);
+
+        if (ImGui::CollapsingHeader("Household staff")) {
+            ImGui::Text("Maids %d (2 gold/day) | Stewards %d (5 gold/day) | Restock budget %d gold/day",
+                owned.maids, owned.stewards, owned.restockBudget);
+            const bool hasHome = property->kind == "house" ||
+                owned.hasReadyFacility("residence", state.world.day);
+            if (!hasHome) {
+                ImGui::TextDisabled("Build a residence before hiring staff.");
+            } else {
+                if (ImGui::SmallButton("Hire maid (30 gold)")) {
+                    core::Command hire;
+                    hire.type = core::CommandType::HireHouseStaff;
+                    hire.actorId = propertyId;
+                    hire.targetId = "maid";
+                    session.setStatus(session.execute(hire).message);
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Hire steward (60 gold)")) {
+                    core::Command hire;
+                    hire.type = core::CommandType::HireHouseStaff;
+                    hire.actorId = propertyId;
+                    hire.targetId = "steward";
+                    session.setStatus(session.execute(hire).message);
+                }
+            }
+            if (ImGui::SmallButton("Budget +10")) {
+                core::Command budget;
+                budget.type = core::CommandType::SetHouseBudget;
+                budget.actorId = propertyId;
+                budget.amount = owned.restockBudget + 10;
+                session.setStatus(session.execute(budget).message);
             }
             ImGui::SameLine();
-            if (ImGui::SmallButton("Hire steward (60 gold)")) {
-                core::Command hire;
-                hire.type = core::CommandType::HireHouseStaff;
-                hire.actorId = propertyId;
-                hire.targetId = "steward";
-                session.setStatus(session.execute(hire).message);
+            if (ImGui::SmallButton("Budget +50")) {
+                core::Command budget;
+                budget.type = core::CommandType::SetHouseBudget;
+                budget.actorId = propertyId;
+                budget.amount = owned.restockBudget + 50;
+                session.setStatus(session.execute(budget).message);
             }
-        }
-        if (ImGui::SmallButton("Budget +10")) {
-            core::Command budget;
-            budget.type = core::CommandType::SetHouseBudget;
-            budget.actorId = propertyId;
-            budget.amount = owned.restockBudget + 10;
-            session.setStatus(session.execute(budget).message);
-        }
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Budget +50")) {
-            core::Command budget;
-            budget.type = core::CommandType::SetHouseBudget;
-            budget.actorId = propertyId;
-            budget.amount = owned.restockBudget + 50;
-            session.setStatus(session.execute(budget).message);
-        }
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Clear budget")) {
-            core::Command budget;
-            budget.type = core::CommandType::SetHouseBudget;
-            budget.actorId = propertyId;
-            budget.amount = 0;
-            session.setStatus(session.execute(budget).message);
-        }
-        if (!owned.lastRestockReceipt.empty())
-            ImGui::TextDisabled("Last restock: %s", owned.lastRestockReceipt.c_str());
-        ImGui::TextDisabled("A maid removes manual cooking time. A steward buys food from town stock into property storage.");
-    }
-    if (ImGui::CollapsingHeader("Qi array")) {
-        if (owned.arrayTier <= 0) {
-            ImGui::TextDisabled("No Qi array installed.");
-        } else {
-            ImGui::Text("Tier %d | %s | charge %.0f", owned.arrayTier,
-                !owned.arrayEnabled ? "switched off"
-                    : owned.arrayChargeUnits > 0.0 ? "active" : "dormant (store accepted spirit stones here)",
-                owned.arrayChargeUnits);
-        }
-        const auto* town = session.towns().town(property->townId);
-        const auto* tier = town ? session.data().townTier(town->tierId) : nullptr;
-        const int cap = tier == nullptr ? 0
-            : tier->spiritStoneAccess == "abundant" ? 3
-            : tier->spiritStoneAccess == "scarce" ? 1 : 0;
-        if (owned.arrayTier < cap) {
-            const int next = owned.arrayTier + 1;
-            const int cost = next == 1 ? 200 : next == 2 ? 1000 : 5000;
-            if (ImGui::SmallButton(("Install / upgrade to tier " + std::to_string(next) +
-                    " (" + std::to_string(cost) + " gold)").c_str())) {
-                core::Command upgrade;
-                upgrade.type = core::CommandType::UpgradeQiArray;
-                upgrade.actorId = propertyId;
-                session.setStatus(session.execute(upgrade).message);
-            }
-        }
-        if (owned.arrayTier > 0) {
             ImGui::SameLine();
-            if (ImGui::SmallButton(owned.arrayEnabled ? "Switch off" : "Switch on")) {
-                core::Command toggle;
-                toggle.type = core::CommandType::ToggleQiArray;
-                toggle.actorId = propertyId;
-                session.setStatus(session.execute(toggle).message);
+            if (ImGui::SmallButton("Clear budget")) {
+                core::Command budget;
+                budget.type = core::CommandType::SetHouseBudget;
+                budget.actorId = propertyId;
+                budget.amount = 0;
+                session.setStatus(session.execute(budget).message);
+            }
+            if (!owned.lastRestockReceipt.empty())
+                ImGui::TextDisabled("Last restock: %s", owned.lastRestockReceipt.c_str());
+            ImGui::TextDisabled("A maid removes manual cooking time. A steward buys food from town stock into property storage.");
+        }
+
+        if (ImGui::CollapsingHeader("Qi array")) {
+            if (owned.arrayTier <= 0) {
+                ImGui::TextDisabled("No Qi array installed.");
+            } else {
+                ImGui::Text("Tier %d | %s | charge %.0f", owned.arrayTier,
+                    !owned.arrayEnabled ? "switched off"
+                        : owned.arrayChargeUnits > 0.0 ? "active"
+                        : "dormant (store accepted spirit stones here)",
+                    owned.arrayChargeUnits);
+            }
+            const auto* town = session.towns().town(property->townId);
+            const auto* tier = town ? session.data().townTier(town->tierId) : nullptr;
+            const int cap = tier == nullptr ? 0
+                : tier->spiritStoneAccess == "abundant" ? 3
+                : tier->spiritStoneAccess == "scarce" ? 1 : 0;
+            if (owned.arrayTier < cap) {
+                const int next = owned.arrayTier + 1;
+                const int cost = next == 1 ? 200 : next == 2 ? 1000 : 5000;
+                if (ImGui::SmallButton(("Install / upgrade to tier " + std::to_string(next) +
+                        " (" + std::to_string(cost) + " gold)").c_str())) {
+                    core::Command upgrade;
+                    upgrade.type = core::CommandType::UpgradeQiArray;
+                    upgrade.actorId = propertyId;
+                    session.setStatus(session.execute(upgrade).message);
+                }
+            } else if (cap > 0) {
+                ImGui::TextDisabled("Town Array Master cap: tier %d.", cap);
+            }
+            if (owned.arrayTier > 0) {
+                ImGui::SameLine();
+                if (ImGui::SmallButton(owned.arrayEnabled ? "Switch off" : "Switch on")) {
+                    core::Command toggle;
+                    toggle.type = core::CommandType::ToggleQiArray;
+                    toggle.actorId = propertyId;
+                    session.setStatus(session.execute(toggle).message);
+                }
+            }
+            if (const auto stock = state.propertyStorage.find(propertyId);
+                stock != state.propertyStorage.end()) {
+                for (const char* stoneId : {"spirit_stone_low", "spirit_stone_mid",
+                        "spirit_stone_high", "spirit_stone_supreme"}) {
+                    int count = 0;
+                    for (const auto& stack : stock->second)
+                        if (stack.itemId == stoneId) count += stack.quantity;
+                    if (count > 0) ImGui::BulletText("%s x%d in property stock", stoneId, count);
+                }
+            }
+            ImGui::TextDisabled("Store spirit stones via Storage. Tier 1 accepts Low+, tier 2 Mid+, tier 3 High+.");
+        }
+
+        if (owned.hasReadyFacility("animal_pen", state.world.day)) {
+            if (ImGui::CollapsingHeader("Animal pen", ImGuiTreeNodeFlags_DefaultOpen)) {
+                int usedUnits = 0;
+                std::string cullTarget;
+                if (ImGui::BeginTable("##pen-animals", 4,
+                        ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                            ImGuiTableFlags_SizingStretchProp)) {
+                    ImGui::TableSetupColumn("Animal");
+                    ImGui::TableSetupColumn("Growth");
+                    ImGui::TableSetupColumn("Fed");
+                    ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 70.0f);
+                    ImGui::TableHeadersRow();
+                    std::set<std::string> listed;
+                    for (const auto& penAnimal : owned.animals) {
+                        if (!listed.insert(penAnimal.speciesId).second) continue;
+                        const auto* def = session.data().animal(penAnimal.speciesId);
+                        usedUnits += def != nullptr ? def->capacityCost : 1;
+                        ImGui::TableNextRow();
+                        ImGui::TableNextColumn();
+                        ImGui::TextUnformatted(def != nullptr
+                            ? def->name.c_str() : penAnimal.speciesId.c_str());
+                        ImGui::TableNextColumn();
+                        ImGui::Text("%d%%", def != nullptr && def->growDays > 0
+                            ? std::min(100, penAnimal.growthDays * 100 / def->growDays)
+                            : 100);
+                        ImGui::TableNextColumn();
+                        ImGui::TextDisabled("%s", penAnimal.fedThroughDay >= state.world.day
+                            ? "fed" : "hungry");
+                        ImGui::TableNextColumn();
+                        ImGui::PushID(penAnimal.speciesId.c_str());
+                        if (ImGui::SmallButton("Cull"))
+                            cullTarget = penAnimal.speciesId;
+                        ImGui::PopID();
+                    }
+                    ImGui::EndTable();
+                }
+                if (!cullTarget.empty()) {
+                    core::Command command;
+                    command.type = core::CommandType::CullAnimal;
+                    command.targetId = cullTarget;
+                    command.actorId = propertyId;
+                    session.setStatus(session.execute(command).message);
+                }
+                ImGui::TextDisabled("Pen capacity: %d / 20", usedUnits);
+                if (actionButton("Tend pen", ActionVariant::Secondary)) {
+                    core::Command command;
+                    command.type = core::CommandType::TendPen;
+                    command.targetId = propertyId;
+                    session.setStatus(session.execute(command).message);
+                }
+                for (const char* speciesId : {"chicken", "goat", "pig", "ox"}) {
+                    const auto* def = session.data().animal(speciesId);
+                    if (!def) continue;
+                    ImGui::SameLine();
+                    ImGui::PushID(speciesId);
+                    if (ImGui::SmallButton(("Buy " + def->name).c_str())) {
+                        core::Command command;
+                        command.type = core::CommandType::BuyLivestock;
+                        command.targetId = speciesId;
+                        command.actorId = propertyId;
+                        session.setStatus(session.execute(command).message);
+                    }
+                    ImGui::PopID();
+                }
             }
         }
-        if (const auto stock = state.propertyStorage.find(propertyId);
-            stock != state.propertyStorage.end()) {
-            for (const char* stoneId : {"spirit_stone_low", "spirit_stone_mid",
-                    "spirit_stone_high", "spirit_stone_supreme"}) {
-                int count = 0;
-                for (const auto& stack : stock->second)
-                    if (stack.itemId == stoneId) count += stack.quantity;
-                if (count > 0) ImGui::BulletText("%s x%d in property stock", stoneId, count);
-            }
-        }
-        ImGui::TextDisabled("Store spirit stones via Storage. Tier 1 accepts Low+, tier 2 Mid+, tier 3 High+.");
+        ImGui::EndTabItem();
     }
+
+    if (ImGui::BeginTabItem("Storage")) {
+        const auto& character = session.character();
+        const float storageHeight = std::max(160.0f,
+            ImGui::GetContentRegionAvail().y - 8.0f);
+        std::string storeTarget;
+        std::string takeTarget;
+        if (ImGui::BeginTable("##storage-columns", 2, ImGuiTableFlags_SizingStretchSame)) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            sectionHeader("Pack");
+            if (ImGui::BeginTable("##pack-storage", 3,
+                    ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                        ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp,
+                    ImVec2(0.0f, storageHeight))) {
+                ImGui::TableSetupColumn("Item");
+                ImGui::TableSetupColumn("Qty", ImGuiTableColumnFlags_WidthFixed, 44.0f);
+                ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 64.0f);
+                ImGui::TableHeadersRow();
+                for (const auto& stack : character.inventory.stacks) {
+                    const auto found = session.items().items().find(stack.itemId);
+                    ImGui::PushID(stack.itemId.c_str());
+                    ImGui::PushID(stack.instanceId.c_str());
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(found == session.items().items().end()
+                        ? stack.itemId.c_str() : found->second.name.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%d", stack.quantity);
+                    ImGui::TableNextColumn();
+                    if (ImGui::SmallButton("Store")) storeTarget = stack.itemId;
+                    ImGui::PopID();
+                    ImGui::PopID();
+                }
+                ImGui::EndTable();
+            }
+            ImGui::TableNextColumn();
+            sectionHeader("Storeroom");
+            const auto storedIt = state.propertyStorage.find(propertyId);
+            if (storedIt == state.propertyStorage.end() || storedIt->second.empty()) {
+                emptyState("Nothing is stored here yet.");
+            } else if (ImGui::BeginTable("##stored-items", 3,
+                    ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
+                        ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp,
+                    ImVec2(0.0f, storageHeight))) {
+                ImGui::TableSetupColumn("Item");
+                ImGui::TableSetupColumn("Qty", ImGuiTableColumnFlags_WidthFixed, 44.0f);
+                ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 64.0f);
+                ImGui::TableHeadersRow();
+                for (const auto& stack : storedIt->second) {
+                    const auto found = session.items().items().find(stack.itemId);
+                    ImGui::PushID(stack.itemId.c_str());
+                    ImGui::PushID(stack.instanceId.c_str());
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(found == session.items().items().end()
+                        ? stack.itemId.c_str() : found->second.name.c_str());
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%d", stack.quantity);
+                    ImGui::TableNextColumn();
+                    if (ImGui::SmallButton("Take")) takeTarget = stack.itemId;
+                    ImGui::PopID();
+                    ImGui::PopID();
+                }
+                ImGui::EndTable();
+            }
+            ImGui::EndTable();
+        }
+        if (!storeTarget.empty()) {
+            core::Command command;
+            command.type = core::CommandType::DepositItem;
+            command.targetId = storeTarget;
+            command.actorId = propertyId;
+            session.setStatus(session.execute(command).message);
+        }
+        if (!takeTarget.empty()) {
+            core::Command command;
+            command.type = core::CommandType::WithdrawItem;
+            command.targetId = takeTarget;
+            command.actorId = propertyId;
+            session.setStatus(session.execute(command).message);
+        }
+        ImGui::EndTabItem();
+    }
+        ImGui::EndTabBar();
+    }
+    ImGui::PopID();
     ImGui::End();
 }
+
 
 void WorldScreen::drawTownHallTab(app::GameSession& session) {
     beginPanel("world-town-hall-panel", nullptr, ImVec2(0.0f, 0.0f), true);
@@ -2017,404 +2305,7 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
             ImGui::TextDisabled(held.rented ? "(rented)" : "(owned)");
         }
     }
-    for (const auto& [propertyId, owned] : state.ownedProperties) {
-        const auto* property = session.data().property(propertyId);
-        if (!property || property->townId != town->id) continue;
-
-        ImGui::PushID(propertyId.c_str());
-        beginPanel("property-steward", property->name.c_str(), ImVec2(0.0f, 330.0f), true);
-        ImGui::TextDisabled("%s | %s", property->kind.c_str(),
-            owned.rented ? "rented" : "owned");
-        if (owned.rented) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("until day %lld", owned.rentExpiryDay);
-        }
-        {
-            const bool present = session.atProperty(propertyId);
-            if (ImGui::SmallButton(present ? ("Leave##enter-" + propertyId).c_str()
-                                           : ("Enter / manage##enter-" + propertyId).c_str())) {
-                core::Command command;
-                command.type = present ? core::CommandType::LeaveProperty
-                                       : core::CommandType::EnterProperty;
-                command.targetId = propertyId;
-                session.setStatus(session.execute(command).message);
-            }
-            if (present) {
-                ImGui::SameLine();
-                ImGui::TextDisabled("You are here");
-            }
-        }
-        for (const auto& built : owned.facilities) {
-            const auto* facility = session.data().facility(built.facilityId);
-            const std::string gradeText = facility != nullptr && facility->maxGrade > 1
-                ? " | grade " + std::to_string(built.grade) + "/" +
-                    std::to_string(facility->maxGrade)
-                : "";
-            std::string status = state.world.day >= built.readyDay ? "ready"
-                : "under construction — " +
-                    std::to_string(built.readyDay - state.world.day) + " day(s) left";
-            if (built.pendingGrade > built.grade && built.upgradeReadyDay > state.world.day)
-                status += " | expanding to grade " + std::to_string(built.pendingGrade) +
-                    " — " + std::to_string(built.upgradeReadyDay - state.world.day) +
-                    " day(s) left";
-            ImGui::TextDisabled("Facility: %s%s | %s",
-                facility ? facility->name.c_str() : built.facilityId.c_str(),
-                gradeText.c_str(), status.c_str());
-        }
-
-        if (ImGui::BeginTabBar("##property-tabs")) {
-            if (ImGui::BeginTabItem("Steward")) {
-                sectionHeader("Facilities");
-                for (const auto& facility : session.data().facilities()) {
-                    if (facility.requiredKind != "any" && facility.requiredKind != property->kind)
-                        continue;
-                    if (owned.hasFacility(facility.id)) {
-                        const int grade = owned.facilityGrade(facility.id);
-                        ImGui::TextDisabled("%s (built%s)", facility.name.c_str(),
-                            facility.maxGrade > 1
-                                ? (", grade " + std::to_string(grade) + "/" +
-                                   std::to_string(facility.maxGrade)).c_str()
-                                : "");
-                        if (facility.maxGrade > 1 && grade < facility.maxGrade) {
-                            bool builtReady = false;
-                            const core::OwnedFacilityState* builtEntry = nullptr;
-                            for (const auto& entry : owned.facilities)
-                                if (entry.facilityId == facility.id) {
-                                    builtEntry = &entry;
-                                    if (state.world.day >= entry.readyDay) builtReady = true;
-                                }
-                            const bool pendingUpgrade = builtEntry != nullptr &&
-                                builtEntry->pendingGrade > builtEntry->grade &&
-                                builtEntry->upgradeReadyDay > state.world.day;
-                            if (pendingUpgrade) {
-                                ImGui::SameLine();
-                                ImGui::TextDisabled("Expanding to grade %d — %lld day(s) left",
-                                    builtEntry->pendingGrade,
-                                    builtEntry->upgradeReadyDay - state.world.day);
-                                continue;
-                            }
-                            ImGui::SameLine();
-                            ImGui::BeginDisabled(!builtReady);
-                            const int price = std::max(facility.upgradePrice,
-                                facility.upgradePrice * grade);
-                            if (ImGui::SmallButton(("Upgrade (" + std::to_string(price) +
-                                    " " + core::currencyName(facility.upgradeCurrency) +
-                                    ")##" + facility.id).c_str())) {
-                                core::Command command;
-                                command.type = core::CommandType::UpgradeFacility;
-                                command.targetId = facility.id;
-                                command.actorId = propertyId;
-                                session.setStatus(session.execute(command).message);
-                            }
-                            ImGui::EndDisabled();
-                            disabledTooltip("Finish construction before upgrading.");
-                        }
-                        continue;
-                    }
-                    ImGui::PushID(facility.id.c_str());
-                    if (actionButton(("Build " + facility.name).c_str(),
-                            ActionVariant::Secondary, ImVec2(0.0f, 0.0f))) {
-                        core::Command command;
-                        command.type = core::CommandType::BuildFacility;
-                        command.targetId = facility.id;
-                        command.actorId = propertyId;
-                        session.setStatus(session.execute(command).message);
-                    }
-                    ImGui::PopID();
-                }
-
-                sectionHeader("Household");
-                if (ImGui::SmallButton("Sleep at home (8h)")) {
-                    core::Command command;
-                    command.type = core::CommandType::BeginActivity;
-                    command.activityKind = core::ActivityKind::Sleep;
-                    command.buildingId = propertyId;
-                    command.locationId = town->id;
-                    command.amount = 8.0;
-                    session.setStatus(session.execute(command).message);
-                }
-                ImGui::SameLine();
-                if (ImGui::SmallButton("Family dinner (2h)")) {
-                    core::Command command;
-                    command.type = core::CommandType::FamilyDinner;
-                    command.targetId = propertyId;
-                    session.setStatus(session.execute(command).message);
-                }
-                if (property->garden) {
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton("Tend garden")) {
-                        core::Command command;
-                        command.type = core::CommandType::TendGarden;
-                        command.targetId = propertyId;
-                        session.setStatus(session.execute(command).message);
-                    }
-                }
-
-                if (owned.hasReadyFacility("kitchen", state.world.day)) {
-                    sectionHeader("Kitchen");
-                    if (!session.atProperty(propertyId))
-                        ImGui::TextDisabled("Enter the property to cook here.");
-                    std::vector<std::string> ingredients;
-                    for (const auto& stack : session.character().inventory.stacks)
-                        if (stack.quantity > 0 && session.rawFoodProfile(stack.itemId).organic &&
-                            std::find(ingredients.begin(), ingredients.end(), stack.itemId) ==
-                                ingredients.end())
-                            ingredients.push_back(stack.itemId);
-                    if (const auto storageIt = state.propertyStorage.find(propertyId);
-                        storageIt != state.propertyStorage.end())
-                        for (const auto& stack : storageIt->second)
-                            if (stack.quantity > 0 && session.rawFoodProfile(stack.itemId).organic &&
-                                std::find(ingredients.begin(), ingredients.end(), stack.itemId) ==
-                                    ingredients.end())
-                                ingredients.push_back(stack.itemId);
-                    if (ingredients.empty()) {
-                        ImGui::TextDisabled("Store or carry an organic ingredient to cook a meal.");
-                    } else {
-                        std::sort(ingredients.begin(), ingredients.end());
-                        for (const auto& itemId : ingredients) {
-                            const auto itemIt = session.items().items().find(itemId);
-                            if (itemIt == session.items().items().end()) continue;
-                            ImGui::PushID(("meal-" + itemId).c_str());
-                            if (ImGui::SmallButton(("Cook & eat " + itemIt->second.name).c_str())) {
-                                core::Command command;
-                                command.type = core::CommandType::HomeMeal;
-                                command.actorId = propertyId;
-                                command.targetId = itemId;
-                                session.setStatus(session.execute(command).message);
-                            }
-                            ImGui::PopID();
-                        }
-                    }
-                }
-
-                {
-                    sectionHeader("Qi array");
-                    if (owned.arrayTier <= 0) {
-                        ImGui::TextDisabled("No array installed.");
-                    } else {
-                        const bool charged = owned.arrayEnabled && owned.arrayChargeUnits > 0.0;
-                        ImGui::Text("Tier %d | %s | charge %.0f", owned.arrayTier,
-                            !owned.arrayEnabled ? "switched off"
-                                : charged ? "active" : "dormant (no spirit stones)",
-                            owned.arrayChargeUnits);
-                        ImGui::TextDisabled("Accepts %s+ | consumes %s spirit stones from this property's storage daily.",
-                            owned.arrayTier >= 3 ? "High" : owned.arrayTier >= 2 ? "Mid" : "Low",
-                            owned.arrayTier >= 3 ? "High" : owned.arrayTier >= 2 ? "Mid" : "Low");
-                    }
-                    const auto* arrTown = session.towns().town(property->townId);
-                    const auto* arrTier = arrTown ? session.data().townTier(arrTown->tierId) : nullptr;
-                    const int arrCap = arrTier == nullptr ? 0
-                        : arrTier->spiritStoneAccess == "abundant" ? 3
-                        : arrTier->spiritStoneAccess == "scarce" ? 1 : 0;
-                    if (owned.arrayTier < arrCap) {
-                        const int next = owned.arrayTier + 1;
-                        const int cost = next == 1 ? 200 : next == 2 ? 1000 : 5000;
-                        if (ImGui::SmallButton(("Install / upgrade array tier " +
-                                std::to_string(next) + " (" + std::to_string(cost) +
-                                " gold)##array-up").c_str())) {
-                            core::Command command;
-                            command.type = core::CommandType::UpgradeQiArray;
-                            command.actorId = propertyId;
-                            session.setStatus(session.execute(command).message);
-                        }
-                    } else {
-                        ImGui::TextDisabled("Town Array Master cap: tier %d.", arrCap);
-                    }
-                    if (owned.arrayTier > 0) {
-                        ImGui::SameLine();
-                        if (ImGui::SmallButton(owned.arrayEnabled ? "Switch array off##array"
-                                : "Switch array on##array")) {
-                            core::Command command;
-                            command.type = core::CommandType::ToggleQiArray;
-                            command.actorId = propertyId;
-                            session.setStatus(session.execute(command).message);
-                        }
-                    }
-                }
-
-                const int trainingGrade = owned.readyFacilityGrade("training_room",
-                    state.world.day);
-                if (trainingGrade > 0) {
-                    sectionHeader("Home training");
-                    const auto info = session.trainingFacilityInfo("physical_training",
-                        propertyId, town->id);
-                    ImGui::TextDisabled("Training Room grade %d | XP x%.2f | %d %s/hour",
-                        trainingGrade, info.xpMultiplier, info.costPerHour,
-                        core::currencyName(info.currency));
-                    const bool homeTrainingReachable = state.currentLocationId.empty();
-                    ImGui::BeginDisabled(!homeTrainingReachable);
-                    const auto startHomeTraining = [&session, &propertyId, &town](
-                                                       double hours) {
-                        core::Command command;
-                        command.type = core::CommandType::BeginActivity;
-                        command.activityKind = core::ActivityKind::Activity;
-                        command.targetId = "physical_training";
-                        command.buildingId = propertyId;
-                        command.locationId = town->id;
-                        command.amount = hours;
-                        session.setStatus(session.execute(command).message);
-                    };
-                    if (ImGui::SmallButton("Train body (1 h)"))
-                        startHomeTraining(1.0);
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton("Train body (4 h)"))
-                        startHomeTraining(4.0);
-                    ImGui::EndDisabled();
-                    disabledTooltip("Return to town to train at home.");
-                }
-
-                if (owned.hasReadyFacility("animal_pen", state.world.day)) {
-                    sectionHeader("Animal pen");
-                    int usedUnits = 0;
-                    std::string cullTarget;
-                    if (ImGui::BeginTable("##pen-animals", 4,
-                            ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
-                                ImGuiTableFlags_SizingStretchProp)) {
-                        ImGui::TableSetupColumn("Animal");
-                        ImGui::TableSetupColumn("Growth");
-                        ImGui::TableSetupColumn("Fed");
-                        ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 70.0f);
-                        ImGui::TableHeadersRow();
-                        std::set<std::string> listed;
-                        for (const auto& penAnimal : owned.animals) {
-                            if (!listed.insert(penAnimal.speciesId).second) continue;
-                            const auto* def = session.data().animal(penAnimal.speciesId);
-                            usedUnits += def != nullptr ? def->capacityCost : 1;
-                            ImGui::TableNextRow();
-                            ImGui::TableNextColumn();
-                            ImGui::TextUnformatted(def != nullptr
-                                ? def->name.c_str() : penAnimal.speciesId.c_str());
-                            ImGui::TableNextColumn();
-                            ImGui::Text("%d%%", def != nullptr && def->growDays > 0
-                                ? std::min(100, penAnimal.growthDays * 100 / def->growDays)
-                                : 100);
-                            ImGui::TableNextColumn();
-                            ImGui::TextDisabled("%s", penAnimal.fedThroughDay >= state.world.day
-                                ? "fed" : "hungry");
-                            ImGui::TableNextColumn();
-                            ImGui::PushID(penAnimal.speciesId.c_str());
-                            if (ImGui::SmallButton("Cull"))
-                                cullTarget = penAnimal.speciesId;
-                            ImGui::PopID();
-                        }
-                        ImGui::EndTable();
-                    }
-                    if (!cullTarget.empty()) {
-                        core::Command command;
-                        command.type = core::CommandType::CullAnimal;
-                        command.targetId = cullTarget;
-                        command.actorId = propertyId;
-                        session.setStatus(session.execute(command).message);
-                    }
-                    ImGui::TextDisabled("Pen capacity: %d / 20", usedUnits);
-                    if (actionButton("Tend pen", ActionVariant::Secondary)) {
-                        core::Command command;
-                        command.type = core::CommandType::TendPen;
-                        command.targetId = propertyId;
-                        session.setStatus(session.execute(command).message);
-                    }
-                    for (const char* speciesId : {"chicken", "goat", "pig", "ox"}) {
-                        const auto* def = session.data().animal(speciesId);
-                        if (!def) continue;
-                        ImGui::SameLine();
-                        ImGui::PushID(speciesId);
-                        if (ImGui::SmallButton(("Buy " + def->name).c_str())) {
-                            core::Command command;
-                            command.type = core::CommandType::BuyLivestock;
-                            command.targetId = speciesId;
-                            command.actorId = propertyId;
-                            session.setStatus(session.execute(command).message);
-                        }
-                        ImGui::PopID();
-                    }
-                }
-                ImGui::EndTabItem();
-            }
-
-            if (ImGui::BeginTabItem("Storage")) {
-                const auto& character = session.character();
-                const float storageHeight = std::max(160.0f,
-                    ImGui::GetContentRegionAvail().y - 8.0f);
-                std::string storeTarget;
-                std::string takeTarget;
-                if (ImGui::BeginTable("##storage-columns", 2, ImGuiTableFlags_SizingStretchSame)) {
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    sectionHeader("Pack");
-                    if (ImGui::BeginTable("##pack-storage", 3,
-                            ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
-                                ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp,
-                            ImVec2(0.0f, storageHeight))) {
-                        ImGui::TableSetupColumn("Item");
-                        ImGui::TableSetupColumn("Qty", ImGuiTableColumnFlags_WidthFixed, 44.0f);
-                        ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 64.0f);
-                        ImGui::TableHeadersRow();
-                        for (const auto& stack : character.inventory.stacks) {
-                            const auto found = session.items().items().find(stack.itemId);
-                            ImGui::PushID(stack.itemId.c_str());
-                            ImGui::TableNextRow();
-                            ImGui::TableNextColumn();
-                            ImGui::TextUnformatted(found == session.items().items().end()
-                                ? stack.itemId.c_str() : found->second.name.c_str());
-                            ImGui::TableNextColumn();
-                            ImGui::Text("%d", stack.quantity);
-                            ImGui::TableNextColumn();
-                            if (ImGui::SmallButton("Store")) storeTarget = stack.itemId;
-                            ImGui::PopID();
-                        }
-                        ImGui::EndTable();
-                    }
-                    ImGui::TableNextColumn();
-                    sectionHeader("Storeroom");
-                    const auto storedIt = state.propertyStorage.find(propertyId);
-                    if (storedIt == state.propertyStorage.end() || storedIt->second.empty()) {
-                        emptyState("Nothing is stored here yet.");
-                    } else if (ImGui::BeginTable("##stored-items", 3,
-                            ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg |
-                                ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp,
-                            ImVec2(0.0f, storageHeight))) {
-                        ImGui::TableSetupColumn("Item");
-                        ImGui::TableSetupColumn("Qty", ImGuiTableColumnFlags_WidthFixed, 44.0f);
-                        ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 64.0f);
-                        ImGui::TableHeadersRow();
-                        for (const auto& stack : storedIt->second) {
-                            const auto found = session.items().items().find(stack.itemId);
-                            ImGui::PushID((stack.itemId + stack.instanceId).c_str());
-                            ImGui::TableNextRow();
-                            ImGui::TableNextColumn();
-                            ImGui::TextUnformatted(found == session.items().items().end()
-                                ? stack.itemId.c_str() : found->second.name.c_str());
-                            ImGui::TableNextColumn();
-                            ImGui::Text("%d", stack.quantity);
-                            ImGui::TableNextColumn();
-                            if (ImGui::SmallButton("Take")) takeTarget = stack.itemId;
-                            ImGui::PopID();
-                        }
-                        ImGui::EndTable();
-                    }
-                    ImGui::EndTable();
-                }
-                if (!storeTarget.empty()) {
-                    core::Command command;
-                    command.type = core::CommandType::DepositItem;
-                    command.targetId = storeTarget;
-                    command.actorId = propertyId;
-                    session.setStatus(session.execute(command).message);
-                }
-                if (!takeTarget.empty()) {
-                    core::Command command;
-                    command.type = core::CommandType::WithdrawItem;
-                    command.targetId = takeTarget;
-                    command.actorId = propertyId;
-                    session.setStatus(session.execute(command).message);
-                }
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
-        }
-        endPanel();
-        ImGui::PopID();
-    }
+    ImGui::TextDisabled("Enter an owned or rented property from its town-map lot to manage it.");
     endPanel();
 }
 
@@ -2597,7 +2488,10 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
         }
         if (owned) {
             ImGui::TextColored(tokens::Success, "Owned or rented by you.");
-            if (ImGui::Button(("Enter property##" + propertyId).c_str())) {
+            if (session.atProperty(propertyId)) {
+                if (ImGui::Button(("Open Home panel##" + propertyId).c_str()))
+                    propertyViewOpen_ = true;
+            } else if (ImGui::Button(("Enter property##" + propertyId).c_str())) {
                 core::Command command;
                 command.type = core::CommandType::EnterBuilding;
                 command.targetId = building->id;

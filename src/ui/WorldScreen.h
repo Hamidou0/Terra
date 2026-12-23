@@ -159,6 +159,7 @@ private:
     bool bgConfirmAttack_{false};
     bool beastConfirmAttack_{false};
     int bgTopicIndex_{0};
+    int lastSessionGeneration_{-1};
 };
 
 } // namespace terra::ui
