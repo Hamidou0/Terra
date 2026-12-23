@@ -715,6 +715,7 @@
     },
     "food": {
         "nourishingHungerThreshold": 5.0,
+        "pantrySpoilage": false,
         "maxCookedMeatBenefitOfPill": 0.25,
         "xpBenefitWeight": 0.5,
         "pillBenefitByTier": [

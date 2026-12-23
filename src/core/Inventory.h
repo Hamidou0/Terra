@@ -149,6 +149,8 @@ struct InventoryStack {
     bool stolen{false};
     // World day the mark was applied; low-value goods lose it after a while.
     long long stolenDay{0};
+    // Property-pantry acquisition day for optional spoilage (-1 = untracked).
+    long long storedDay{-1};
 };
 
 struct Inventory {

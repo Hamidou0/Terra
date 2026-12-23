@@ -722,6 +722,7 @@ struct FarmBalance {
 // alchemical pill reference.
 struct FoodBalance {
     double nourishingHungerThreshold{5.0};
+    bool pantrySpoilage{false};
     double maxCookedMeatBenefitOfPill{0.25};
     double xpBenefitWeight{0.5};
     std::vector<double> pillBenefitByTier{20.0, 35.0, 55.0, 90.0, 140.0};

@@ -369,16 +369,39 @@ void GameSession::advanceDay() {
             [](const core::InventoryStack& stack) {
                 return stack.itemId == "fresh_fish" && stack.instanceId.empty();
             });
-        if (found != stock.end()) found->quantity += 1;
-        else {
+        if (found != stock.end()) {
+            found->quantity += 1;
+            if (found->storedDay < 0) found->storedDay = state_.world.day;
+        } else {
             core::InventoryStack stack;
             stack.itemId = "fresh_fish";
             stack.quantity = 1;
+            stack.storedDay = state_.world.day;
             stock.push_back(stack);
         }
         owned.pondNextYieldDay = state_.world.day + 3;
         recordEvent(core::DomainEventType::World,
             "The pond at your property yields a fresh fish (stored).");
+    }
+    if (balance_.food.pantrySpoilage) {
+        for (auto& [propertyId, stock] : state_.propertyStorage) {
+            for (auto it = stock.begin(); it != stock.end();) {
+                int shelfDays = 0;
+                if (const auto itemIt = items_.items().find(it->itemId);
+                    itemIt != items_.items().end()) {
+                    if (itemIt->second.category == "food") shelfDays = 4;
+                    else if (isOrganicMaterial(it->itemId)) shelfDays = 3;
+                }
+                if (it->storedDay >= 0 && shelfDays > 0 &&
+                    state_.world.day - it->storedDay >= shelfDays) {
+                    recordEvent(core::DomainEventType::World,
+                        it->itemId + " spoiled in property storage.");
+                    it = stock.erase(it);
+                    continue;
+                }
+                ++it;
+            }
+        }
     }
     for (auto& [propertyId, owned] : state_.ownedProperties) {
         const auto* property = data_.property(propertyId);
@@ -435,11 +458,15 @@ void GameSession::advanceDay() {
                         [&itemId](const core::InventoryStack& stack) {
                             return stack.itemId == itemId && stack.instanceId.empty();
                         });
-                    if (found != stock.end()) ++found->quantity;
-                    else {
+                    if (found != stock.end()) {
+                        ++found->quantity;
+                        if (found->storedDay < 0) found->storedDay = state_.world.day;
+                        else found->storedDay = std::min(found->storedDay, state_.world.day);
+                    } else {
                         core::InventoryStack stack;
                         stack.itemId = itemId;
                         stack.quantity = 1;
+                        stack.storedDay = state_.world.day;
                         stock.push_back(stack);
                     }
                 }

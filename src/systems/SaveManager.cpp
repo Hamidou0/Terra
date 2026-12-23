@@ -2544,7 +2544,8 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                         entries.push_back({{"itemId", stack.itemId},
                             {"quantity", stack.quantity}, {"durability", stack.durability},
                             {"runes", stack.runes}, {"instanceId", stack.instanceId},
-                            {"customTechniqueId", stack.customTechniqueId}});
+                            {"customTechniqueId", stack.customTechniqueId},
+                            {"storedDay", stack.storedDay}});
                     storage[key] = entries;
                 }
                 return storage;
@@ -3133,6 +3134,7 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                     stack.instanceId = stackJson.value("instanceId", std::string{});
                     stack.customTechniqueId =
                         stackJson.value("customTechniqueId", std::string{});
+                    stack.storedDay = stackJson.value("storedDay", -1LL);
                     if (stackJson.contains("customTechnique"))
                         stack.customTechnique =
                             customTechniqueFromJson(stackJson.at("customTechnique"));

@@ -4461,6 +4461,27 @@ int runWorldSuite() {
         passHomeDay();
         check(!home.state().ownedProperties["green_river_plot"].lastRestockReceipt.empty(),
             "steward restocks food from town stock using the budget");
+        terra::core::Command overflowKitchen;
+        overflowKitchen.type = terra::core::CommandType::BuildFacility;
+        overflowKitchen.actorId = "green_river_plot";
+        overflowKitchen.targetId = "kitchen";
+        check(!home.execute(overflowKitchen).success,
+            "medium land parcel enforces its facility capacity");
+        {
+            const bool previousSpoilage = fixture.balance.food.pantrySpoilage;
+            fixture.balance.food.pantrySpoilage = true;
+            terra::core::InventoryStack oldMushroom;
+            oldMushroom.itemId = "mushroom";
+            oldMushroom.quantity = 1;
+            oldMushroom.storedDay = home.state().world.day - 10;
+            home.state().propertyStorage["green_river_plot"].push_back(oldMushroom);
+            passHomeDay();
+            bool mushroomRemains = false;
+            for (const auto& stack : home.state().propertyStorage["green_river_plot"])
+                if (stack.itemId == "mushroom") mushroomRemains = true;
+            check(!mushroomRemains, "optional pantry spoilage removes old perishable food");
+            fixture.balance.food.pantrySpoilage = previousSpoilage;
+        }
 
         terra::app::GameSession arrayHome(data, fixture.items, fixture.balance);
         arrayHome.beginNewGame(generator.generate("human", "common_human",

@@ -55,6 +55,7 @@
                            "description":  "A terraced plot above the market roads.",
                            "storageCapacity":  30,
                            "garden":  true,
+                           "landSize":  "small",
                            "rentDays":  30,
                            "rentPrice":  4800,
                            "bedQuality":  0.8
@@ -85,6 +86,7 @@
                            "description":  "Rich soil humming with ambient Qi.",
                            "storageCapacity":  40,
                            "garden":  true,
+                           "landSize":  "large",
                            "rentDays":  30,
                            "rentPrice":  10,
                            "bedQuality":  0.9

@@ -5407,6 +5407,17 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     facility->requiredKind + " property.";
                 return result;
             }
+            if (property->kind == "land") {
+                const int capacity = property->landSize == "large" ? 6
+                    : property->landSize == "small" ? 2 : 4;
+                if (static_cast<int>(ownedIt->second.facilities.size()) >= capacity) {
+                    result.message = "This " + (property->landSize.empty()
+                        ? std::string("medium") : property->landSize) +
+                        " parcel holds only " + std::to_string(capacity) +
+                        " facilities; choose a larger parcel for more expansion.";
+                    return result;
+                }
+            }
             if (ownedIt->second.hasFacility(facility->id)) {
                 result.message = facility->name + " is already built here.";
                 return result;
@@ -5557,11 +5568,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 [crop](const core::InventoryStack& stack) {
                     return stack.itemId == crop->id && stack.instanceId.empty();
                 });
-            if (found != stock.end()) found->quantity += yield;
-            else {
+            if (found != stock.end()) {
+                found->quantity += yield;
+                if (found->storedDay < 0) found->storedDay = state_.world.day;
+            } else {
                 core::InventoryStack stack;
                 stack.itemId = crop->id;
                 stack.quantity = yield;
+                stack.storedDay = state_.world.day;
                 stock.push_back(stack);
             }
             const std::string name = crop->name;
@@ -5690,6 +5704,7 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             }
             core::InventoryStack stored = *stack;
             stored.quantity = 1;
+            stored.storedDay = state_.world.day;
             const bool removed = !stack->instanceId.empty()
                 ? character().inventory.removeInstance(stack->instanceId, stack->itemId,
                     itemIt->second.weight)
@@ -5703,10 +5718,14 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 [&stored](const core::InventoryStack& entry) {
                     return entry.itemId == stored.itemId && entry.instanceId.empty();
                 });
-            if (existing != storage.end() && stored.instanceId.empty())
+            if (existing != storage.end() && stored.instanceId.empty()) {
                 existing->quantity += 1;
-            else
+                if (existing->storedDay < 0) existing->storedDay = stored.storedDay;
+                else if (stored.storedDay >= 0)
+                    existing->storedDay = std::min(existing->storedDay, stored.storedDay);
+            } else {
                 storage.push_back(std::move(stored));
+            }
             result.success = true;
             result.message = "Stored 1x " + itemIt->second.name + ".";
             return result;

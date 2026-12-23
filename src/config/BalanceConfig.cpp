@@ -1059,6 +1059,8 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         const auto& foodJson = section(root, "food");
         food.nourishingHungerThreshold = read(foodJson, "nourishingHungerThreshold",
             food.nourishingHungerThreshold);
+        if (foodJson.contains("pantrySpoilage"))
+            food.pantrySpoilage = foodJson.at("pantrySpoilage").get<bool>();
         food.maxCookedMeatBenefitOfPill = read(foodJson,
             "maxCookedMeatBenefitOfPill", food.maxCookedMeatBenefitOfPill);
         food.xpBenefitWeight = read(foodJson, "xpBenefitWeight", food.xpBenefitWeight);
