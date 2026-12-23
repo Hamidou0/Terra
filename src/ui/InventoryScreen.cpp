@@ -1,6 +1,7 @@
 #include "InventoryScreen.h"
 
 #include "ItemFilter.h"
+#include "ItemListWidget.h"
 #include "Theme.h"
 #include "components/Panel.h"
 #include "components/SplitPane.h"
@@ -202,34 +203,22 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
 
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                const std::string& rarityName = crafted ? crafted->rarity : item.rarity;
-                const auto rc = rarityColor(rarityName.c_str());
-                if (assets_ != nullptr) {
-                    const std::string iconName =
-                        visuals::itemIconName(stack.itemId, item.category);
-                    if (const ImTextureID icon = assets_->texture(iconName.c_str());
-                        icon != 0) {
-                        ImGui::Image(icon, ImVec2(24.0f, 24.0f));
-                        ImGui::SameLine();
-                    }
-                }
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(rc.r, rc.g, rc.b, 1.0f));
-                if (ImGui::Selectable(displayName.c_str(), rowKey == selectedStackId_,
-                        ImGuiSelectableFlags_SpanAllColumns))
+                ItemListRowView rowView;
+                rowView.itemId = stack.itemId;
+                rowView.instanceId = stack.instanceId;
+                rowView.key = rowKey;
+                rowView.displayName = displayName;
+                rowView.rarity = itemListRarity(session, item, stack.instanceId);
+                rowView.category = item.category;
+                rowView.description = item.description;
+                rowView.quantity = stack.quantity;
+                rowView.durability = stack.durability;
+                rowView.maximumDurability = item.maximumDurability;
+                rowView.value = item.value;
+                rowView.weight = item.weight;
+                rowView.unidentified = (crafted && crafted->unidentified) || materialUnknown;
+                if (drawItemListIdentityCell(rowView, assets_, rowKey == selectedStackId_))
                     selectedStackId_ = rowKey;
-                ImGui::PopStyleColor();
-                // Rarity accent: a thin colored underline for notable items so
-                // they stand out in a long list without shouting.
-                if (rarityName == "uncommon" || rarityName == "rare" ||
-                    rarityName == "epic" || rarityName == "legendary" ||
-                    rarityName == "precious") {
-                    const ImVec2 rowMin = ImGui::GetItemRectMin();
-                    const ImVec2 rowMax = ImGui::GetItemRectMax();
-                    ImGui::GetWindowDrawList()->AddRectFilled(
-                        ImVec2(rowMin.x, rowMax.y - 2.0f),
-                        ImVec2(rowMax.x, rowMax.y),
-                        ImGui::ColorConvertFloat4ToU32(ImVec4(rc.r, rc.g, rc.b, 0.65f)));
-                }
                 const bool rowHovered = ImGui::IsItemHovered();
                 if ((crafted && crafted->unidentified) || materialUnknown) {
                     ImGui::SameLine();

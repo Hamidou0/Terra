@@ -2,6 +2,7 @@
 #include "WorldScreenInternal.h"
 
 #include "ItemFilter.h"
+#include "ItemListWidget.h"
 #include "Theme.h"
 #include "components/Modal.h"
 #include "components/Panel.h"
@@ -3218,12 +3219,18 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 }
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                const std::string stockName = session.materialDisplayName(itemId);
-                {
-                    const auto rc = rarityColor(item->second.rarity.c_str());
-                    ImGui::TextColored(ImVec4(rc.r, rc.g, rc.b, 1.0f), "%s",
-                        stockName.empty() ? item->second.name.c_str() : stockName.c_str());
-                }
+                ItemListRowView stockRow;
+                stockRow.itemId = itemId;
+                stockRow.instanceId.clear();
+                stockRow.key = building.id + ":" + itemId;
+                stockRow.displayName = itemListDisplayName(session, item->second, itemId);
+                stockRow.rarity = itemListRarity(session, item->second);
+                stockRow.category = item->second.category;
+                stockRow.description = item->second.description;
+                stockRow.quantity = remaining;
+                stockRow.value = item->second.value;
+                stockRow.weight = item->second.weight;
+                drawItemListIdentityCell(stockRow, assets_, false, false);
                 ImGui::TableNextColumn();
                 const auto price = session.towns().buyPriceQuote(state, town.id, character,
                     item->second, remaining, session.balance().town.restockQuantity);
