@@ -930,6 +930,62 @@ void migrateV52ToV53(json& root) {
     ensureArray(root, "grantedPromotionKits");
 }
 
+void migrateV53ToV54(json& root) {
+    // Version 54: owned land farm plots use the same per-bed FarmState grid as
+    // town farm buildings. Convert legacy single-crop property records into
+    // cell (0,0) of a default grid; GameSession resizes the grid to the
+    // parcel's configured size on first access. Existing farm grids win.
+    ensureObject(root, "farms");
+    const long long day = root.contains("world") && root["world"].is_object()
+        ? root["world"].value("day", 0LL) : 0LL;
+    if (!root.contains("ownedProperties") || !root.at("ownedProperties").is_object())
+        return;
+    json& farms = root["farms"];
+    for (auto& [propertyId, owned] : root.at("ownedProperties").items()) {
+        if (!owned.is_object()) continue;
+        const std::string crop = owned.value("farmCropId", std::string{});
+        const long long plantedDay = owned.value("farmPlantedDay", -1LL);
+        const long long readyDay = owned.value("farmReadyDay", 0LL);
+        if (!crop.empty() &&
+            (!farms.contains(propertyId) || !farms.at(propertyId).is_object())) {
+            const auto defaultCell = [] {
+                return json{{"stage", "untilled"}, {"crop", ""}, {"seed", ""},
+                    {"plantedDay", 0LL}, {"lastWateredDay", -1LL},
+                    {"lastTendedDay", -1LL}, {"growth", 0.0},
+                    {"fertility", 55.0}, {"moisture", 50.0},
+                    {"weeds", 0.0}, {"pests", 0.0},
+                    {"tendCount", 0}, {"neglectDays", 0}};
+            };
+            json cells = json::array();
+            for (int i = 0; i < 24; ++i) cells.push_back(defaultCell());
+            double growth = 0.0;
+            if (readyDay > 0 && day >= readyDay) {
+                growth = 1.0;
+            } else if (readyDay > plantedDay && plantedDay >= 0 && day > plantedDay) {
+                growth = std::clamp(
+                    static_cast<double>(day - plantedDay) /
+                        static_cast<double>(readyDay - plantedDay), 0.0, 1.0);
+            }
+            const char* stage = growth >= 1.0 ? "ready"
+                : growth >= 0.75 ? "ripening"
+                : growth >= 0.30 ? "growing"
+                : growth >= 0.10 ? "sprout" : "seeded";
+            json& first = cells[0];
+            first["stage"] = stage;
+            first["crop"] = crop;
+            first["plantedDay"] = std::max(0LL, plantedDay);
+            first["growth"] = growth;
+            first["fertility"] = 60.0;
+            first["moisture"] = 50.0;
+            farms[propertyId] = {{"townId", ""}, {"width", 6},
+                {"height", 4}, {"cells", std::move(cells)}};
+        }
+        owned.erase("farmCropId");
+        owned.erase("farmPlantedDay");
+        owned.erase("farmReadyDay");
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -985,6 +1041,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 50: migrateV50ToV51(root); break;
             case 51: migrateV51ToV52(root); break;
             case 52: migrateV52ToV53(root); break;
+            case 53: migrateV53ToV54(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }

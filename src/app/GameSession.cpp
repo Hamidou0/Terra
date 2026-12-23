@@ -32,6 +32,24 @@
 namespace terra::app {
 namespace {
 
+void propertyFarmGridSize(const registry::PropertyDefinition& property,
+                          int& width, int& height) {
+    if (property.landSize == "small") {
+        width = 4;
+        height = 3;
+    } else if (property.landSize == "large") {
+        width = 8;
+        height = 5;
+    } else {
+        width = 6;
+        height = 4;
+    }
+}
+
+std::string farmCommandTargetId(const core::Command& command) {
+    return !command.buildingId.empty() ? command.buildingId : command.actorId;
+}
+
 }
 
 GameSession::GameSession(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
@@ -5084,22 +5102,25 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "You are on the road; work the farm after arriving.";
                 return result;
             }
-            const auto* town = townEngine_.town(state_.currentTownId);
-            const auto* building = town ? townEngine_.townBuilding(*town, command.buildingId)
-                : nullptr;
-            if (!building || building->serviceType != "farm") {
-                result.message = "Farm work belongs to a farm building.";
+            const std::string targetId = farmCommandTargetId(command);
+            std::string farmError;
+            if (!canWorkFarm(targetId, &farmError)) {
+                result.message = farmError;
                 return result;
             }
-            auto& farmState = ensureFarm(command.buildingId);
-            const auto preview = previewFarmAction(command);
+            core::Command farmCommand = command;
+            farmCommand.buildingId = targetId;
+            auto& farmState = ensureFarm(targetId);
+            const auto preview = previewFarmAction(farmCommand);
             if (!preview.valid) {
                 result.message = preview.error;
                 return result;
             }
-            const auto worked = farmSystem_.apply(farmState, command.buildingId,
+            const auto* town = farmTargetTown(targetId);
+            const double ambientQi = town != nullptr ? town->ambientQi : 0.0;
+            const auto worked = farmSystem_.apply(farmState, targetId,
                 character(), command.farmAction, command.farmCellIndices,
-                command.targetId, state_.world.day, town->ambientQi,
+                command.targetId, state_.world.day, ambientQi,
                 physicalLaborSpeed());
             if (!worked.success) {
                 result.message = worked.message;
@@ -8157,59 +8178,186 @@ const registry::TownDefinition* GameSession::farmTown(
     return nullptr;
 }
 
-void GameSession::ensureExistingFarmShape(const std::string& buildingId,
-                                          core::FarmState& farm) {
-    const auto* building = farmBuilding(buildingId);
-    const auto* town = farmTown(buildingId);
-    if (building != nullptr) {
-        const int width = std::clamp(building->farmGridWidth, 1, 16);
-        const int height = std::clamp(building->farmGridHeight, 1, 16);
-        if (farm.width != width || farm.height != height ||
-            farm.cells.size() != static_cast<std::size_t>(width) *
-                static_cast<std::size_t>(height)) {
-            std::vector<core::FarmCellState> cells(
-                static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
-            for (int y = 0; y < std::min(farm.height, height); ++y)
-                for (int x = 0; x < std::min(farm.width, width); ++x) {
-                    const std::size_t oldIndex = static_cast<std::size_t>(y) *
-                        static_cast<std::size_t>(farm.width) + static_cast<std::size_t>(x);
-                    const std::size_t newIndex = static_cast<std::size_t>(y) *
-                        static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
-                    if (oldIndex < farm.cells.size())
-                        cells[newIndex] = farm.cells[oldIndex];
-                }
-            farm.width = width;
-            farm.height = height;
-            farm.cells = std::move(cells);
-        }
-    }
-    if (farm.townId.empty() && town != nullptr) farm.townId = town->id;
+const registry::TownDefinition* GameSession::farmTargetTown(
+    const std::string& targetId) const {
+    if (farmBuilding(targetId) != nullptr) return farmTown(targetId);
+    if (const auto* property = data_.property(targetId))
+        return townEngine_.town(property->townId);
+    return nullptr;
 }
 
-core::FarmState& GameSession::ensureFarm(const std::string& buildingId) {
-    auto [it, inserted] = state_.farms.try_emplace(buildingId);
+void GameSession::ensureExistingFarmShape(const std::string& targetId,
+                                          core::FarmState& farm) {
+    const auto* building = farmBuilding(targetId);
+    const auto* property = building == nullptr ? data_.property(targetId) : nullptr;
+    const auto* town = farmTargetTown(targetId);
+    int width = 0;
+    int height = 0;
+    if (building != nullptr) {
+        width = std::clamp(building->farmGridWidth, 1, 16);
+        height = std::clamp(building->farmGridHeight, 1, 16);
+    } else if (property != nullptr) {
+        propertyFarmGridSize(*property, width, height);
+        width = std::clamp(width, 1, 16);
+        height = std::clamp(height, 1, 16);
+    }
+    if (width > 0 && height > 0 &&
+        (farm.width != width || farm.height != height ||
+         farm.cells.size() != static_cast<std::size_t>(width) *
+             static_cast<std::size_t>(height))) {
+        std::vector<core::FarmCellState> cells(
+            static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+        for (int y = 0; y < std::min(farm.height, height); ++y)
+            for (int x = 0; x < std::min(farm.width, width); ++x) {
+                const std::size_t oldIndex = static_cast<std::size_t>(y) *
+                    static_cast<std::size_t>(farm.width) + static_cast<std::size_t>(x);
+                const std::size_t newIndex = static_cast<std::size_t>(y) *
+                    static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
+                if (oldIndex < farm.cells.size())
+                    cells[newIndex] = farm.cells[oldIndex];
+            }
+        farm.width = width;
+        farm.height = height;
+        farm.cells = std::move(cells);
+    }
+    if (farm.townId.empty()) {
+        if (property != nullptr) farm.townId = property->townId;
+        else if (town != nullptr) farm.townId = town->id;
+    }
+}
+
+void GameSession::transferLegacyPropertyFarm(const std::string& propertyId,
+                                             core::OwnedPropertyState& owned,
+                                             core::FarmState& farm) {
+    (void)propertyId;
+    if (!owned.farmCropId.empty() && !farm.cells.empty()) {
+        bool alreadyHasCrop = false;
+        for (const auto& cell : farm.cells)
+            if (!cell.cropItemId.empty()) {
+                alreadyHasCrop = true;
+                break;
+            }
+        if (!alreadyHasCrop) {
+            const auto* crop = data_.farmCrop(owned.farmCropId);
+            auto& first = farm.cells.front();
+            const double soilFertility = std::max(first.fertility, 60.0);
+            first = core::FarmCellState{};
+            first.fertility = std::clamp(soilFertility, 20.0, 100.0);
+            first.moisture = 60.0;
+            if (crop != nullptr) {
+                const long long plantedDay = std::max(0LL, owned.farmPlantedDay);
+                const long long defaultReadyDay = plantedDay +
+                    std::max(1LL, static_cast<long long>(std::ceil(crop->baseGrowDays)));
+                const long long readyDay = owned.farmReadyDay > 0
+                    ? owned.farmReadyDay : defaultReadyDay;
+                const long long span = std::max(1LL, readyDay - plantedDay);
+                const long long elapsed = std::max(0LL, state_.world.day - plantedDay);
+                first.cropItemId = crop->id;
+                first.seedItemId = crop->seedItemId;
+                first.plantedDay = plantedDay;
+                first.growth = std::clamp(static_cast<double>(elapsed) /
+                    static_cast<double>(span), 0.0, 1.0);
+                if (state_.world.day >= readyDay || first.growth >= 1.0) {
+                    first.growth = 1.0;
+                    first.stage = core::FarmStage::Ready;
+                } else if (first.growth > 0.0) {
+                    first.stage = farmSystem_.stageForGrowth(first.growth);
+                } else {
+                    first.stage = core::FarmStage::Seeded;
+                }
+            } else {
+                first.stage = core::FarmStage::Tilled;
+            }
+        }
+    }
+    owned.farmCropId.clear();
+    owned.farmPlantedDay = -1;
+    owned.farmReadyDay = 0;
+}
+
+core::FarmState& GameSession::ensureFarm(const std::string& targetId) {
+    auto [it, inserted] = state_.farms.try_emplace(targetId);
+    const auto* building = farmBuilding(targetId);
+    const auto* property = building == nullptr ? data_.property(targetId) : nullptr;
     if (inserted) {
-        const auto* building = farmBuilding(buildingId);
-        const auto* town = farmTown(buildingId);
-        const int width = building != nullptr ? building->farmGridWidth : 6;
-        const int height = building != nullptr ? building->farmGridHeight : 4;
+        const auto* town = farmTargetTown(targetId);
+        int width = 6;
+        int height = 4;
+        if (building != nullptr) {
+            width = building->farmGridWidth;
+            height = building->farmGridHeight;
+        } else if (property != nullptr) {
+            propertyFarmGridSize(*property, width, height);
+        }
         const double ambient = town != nullptr ? town->ambientQi : 0.0;
-        it->second = farmSystem_.makeFarm(buildingId,
-            town != nullptr ? town->id : std::string{}, width, height, ambient);
+        const std::string townId = property != nullptr ? property->townId
+            : (town != nullptr ? town->id : std::string{});
+        it->second = farmSystem_.makeFarm(targetId, townId, width, height, ambient);
     } else {
-        ensureExistingFarmShape(buildingId, it->second);
+        ensureExistingFarmShape(targetId, it->second);
+    }
+    if (property != nullptr) {
+        if (const auto ownedIt = state_.ownedProperties.find(targetId);
+            ownedIt != state_.ownedProperties.end())
+            transferLegacyPropertyFarm(targetId, ownedIt->second, it->second);
     }
     return it->second;
 }
 
-core::FarmState* GameSession::farmForBuilding(const std::string& buildingId) {
-    if (farmBuilding(buildingId) == nullptr) return nullptr;
-    return &ensureFarm(buildingId);
+core::FarmState* GameSession::farmForTarget(const std::string& targetId) {
+    if (farmBuilding(targetId) != nullptr) return &ensureFarm(targetId);
+    if (data_.property(targetId) == nullptr) return nullptr;
+    const auto ownedIt = state_.ownedProperties.find(targetId);
+    if (ownedIt == state_.ownedProperties.end() ||
+        !ownedIt->second.hasReadyFacility("farm_plot", state_.world.day))
+        return nullptr;
+    return &ensureFarm(targetId);
 }
 
-const core::FarmState* GameSession::farm(const std::string& buildingId) const {
-    const auto found = state_.farms.find(buildingId);
+core::FarmState* GameSession::farmForBuilding(const std::string& buildingId) {
+    return farmForTarget(buildingId);
+}
+
+const core::FarmState* GameSession::farm(const std::string& targetId) const {
+    const auto found = state_.farms.find(targetId);
     return found == state_.farms.end() ? nullptr : &found->second;
+}
+
+std::string GameSession::farmTargetName(const std::string& targetId) const {
+    if (const auto* building = farmBuilding(targetId)) return building->name;
+    const auto* property = data_.property(targetId);
+    if (property == nullptr) return {};
+    const auto ownedIt = state_.ownedProperties.find(targetId);
+    if (ownedIt == state_.ownedProperties.end() ||
+        !ownedIt->second.hasReadyFacility("farm_plot", state_.world.day))
+        return {};
+    return property->name + " Farm Plot";
+}
+
+bool GameSession::canWorkFarm(const std::string& targetId, std::string* reason) const {
+    const auto fail = [reason](const char* message) {
+        if (reason != nullptr) *reason = message;
+        return false;
+    };
+    if (targetId.empty()) return fail("Choose a farm to work.");
+    if (farmBuilding(targetId) != nullptr) {
+        const auto* currentTown = townEngine_.town(state_.currentTownId);
+        if (currentTown == nullptr ||
+            townEngine_.townBuilding(*currentTown, targetId) == nullptr)
+            return fail("Farm work belongs to a farm in your current town.");
+        if (reason != nullptr) reason->clear();
+        return true;
+    }
+    const auto* property = data_.property(targetId);
+    const auto ownedIt = state_.ownedProperties.find(targetId);
+    if (property == nullptr || ownedIt == state_.ownedProperties.end())
+        return fail("Farm work belongs to a farm building or owned land farm plot.");
+    if (!ownedIt->second.hasReadyFacility("farm_plot", state_.world.day))
+        return fail("A ready farm plot is required on that property.");
+    if (!atProperty(targetId))
+        return fail("Be at the property to work its farm.");
+    if (reason != nullptr) reason->clear();
+    return true;
 }
 
 const registry::ActivityDefinition* GameSession::activityDefinition(

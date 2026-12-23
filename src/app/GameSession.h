@@ -216,8 +216,14 @@ public:
     // Real-time town/wilds walking multiplier, clamped to the configured cap.
     double townWalkSpeedMultiplier() const;
     // Farm grids: create/resize on demand and read-only access for the UI.
+    // A target is either a town farm building id or an owned property id with
+    // a ready farm_plot facility. Owned-land farms use the same per-bed grid
+    // and FarmSystem rules as town farm buildings.
+    core::FarmState* farmForTarget(const std::string& targetId);
     core::FarmState* farmForBuilding(const std::string& buildingId);
-    const core::FarmState* farm(const std::string& buildingId) const;
+    const core::FarmState* farm(const std::string& targetId) const;
+    std::string farmTargetName(const std::string& targetId) const;
+    bool canWorkFarm(const std::string& targetId, std::string* reason = nullptr) const;
     systems::FarmActionPreview previewFarmAction(const core::Command& command) const;
     // Employment: contract positions, slots, and daily-work limits.
     const core::PlayerJobState& playerJob() const { return state_.playerJob; }
@@ -638,8 +644,12 @@ private:
     const registry::TownBuildingDefinition* farmBuilding(
         const std::string& buildingId) const;
     const registry::TownDefinition* farmTown(const std::string& buildingId) const;
-    core::FarmState& ensureFarm(const std::string& buildingId);
-    void ensureExistingFarmShape(const std::string& buildingId, core::FarmState& farm);
+    const registry::TownDefinition* farmTargetTown(const std::string& targetId) const;
+    core::FarmState& ensureFarm(const std::string& targetId);
+    void ensureExistingFarmShape(const std::string& targetId, core::FarmState& farm);
+    void transferLegacyPropertyFarm(const std::string& propertyId,
+                                    core::OwnedPropertyState& owned,
+                                    core::FarmState& farm);
     void deliverLetters();
     // Daily agent-to-agent knowledge pass for the autonomous society.
     void spreadInformation();

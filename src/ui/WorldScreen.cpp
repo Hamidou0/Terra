@@ -243,6 +243,10 @@ void WorldScreen::draw(app::GameSession& session, app::AppScreen& screen,
     if (propertyViewOpen_ && !session.presentPropertyId().empty() &&
         session.atProperty(session.presentPropertyId()))
         drawPropertyView(session);
+    // Farm overlays are drawn at the top level after the scene/property
+    // windows so an opened farm panel is never buried behind the town or
+    // interior view (including when opened from a property's Home panel).
+    farmPanel_.draw(session, assets_);
     if (npcDetailOpen_) drawNpcDetail(session);
     else if (backgroundDetailOpen_) drawBackgroundNpcDetail(session);
     else if (beastDetailOpen_) drawBeastDetail(session);
@@ -1156,7 +1160,6 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
     (void)detailWidth;
     if (townMapView_) {
         drawTownMap(session, *town, available.x, height);
-        farmPanel_.draw(session, assets_);
         return;
     }
     if (ImGui::BeginTable("##town-columns", 3,
@@ -1173,7 +1176,6 @@ void WorldScreen::drawTownTab(app::GameSession& session, app::AppScreen& screen)
         drawPeoplePanel(session, *town, height);
         ImGui::EndTable();
     }
-    farmPanel_.draw(session, assets_);
 }
 
 void WorldScreen::openNpcConversation(app::GameSession& session,
@@ -1577,7 +1579,7 @@ void WorldScreen::drawBuildingServices(app::GameSession& session, app::AppScreen
             drawExchange(session, town, building, serviceOpen);
     } else if (building.serviceType == "farm") {
         sectionHeading("Farm");
-        const core::FarmState* farm = session.farm(building.id);
+        const core::FarmState* farm = session.farmForTarget(building.id);
         int ready = 0;
         int growing = 0;
         int empty = 0;
@@ -1869,31 +1871,23 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
 
         if (ImGui::CollapsingHeader("Farm and pond")) {
             if (owned.hasReadyFacility("farm_plot", state.world.day)) {
-                if (owned.farmCropId.empty()) {
-                    ImGui::TextDisabled("Farm plot ready. Plant a crop:");
-                    for (const auto& crop : session.data().farmCrops()) {
-                        ImGui::PushID(crop.id.c_str());
-                        if (ImGui::SmallButton(("Plant " + crop.name).c_str())) {
-                            core::Command plant;
-                            plant.type = core::CommandType::PlantHomeCrop;
-                            plant.actorId = propertyId;
-                            plant.targetId = crop.id;
-                            session.setStatus(session.execute(plant).message);
-                        }
-                        ImGui::PopID();
-                        ImGui::SameLine();
+                core::FarmState* plot = session.farmForTarget(propertyId);
+                if (plot != nullptr) {
+                    int ready = 0;
+                    int growing = 0;
+                    int empty = 0;
+                    for (const auto& cell : plot->cells) {
+                        if (cell.stage == core::FarmStage::Ready) ++ready;
+                        else if (cell.cropItemId.empty()) ++empty;
+                        else ++growing;
                     }
-                    if (!session.data().farmCrops().empty()) ImGui::NewLine();
-                } else if (state.world.day >= owned.farmReadyDay) {
-                    if (ImGui::SmallButton("Harvest home crop")) {
-                        core::Command harvest;
-                        harvest.type = core::CommandType::HarvestHomeCrop;
-                        harvest.actorId = propertyId;
-                        session.setStatus(session.execute(harvest).message);
-                    }
+                    ImGui::Text("Farm plot ready — %d x %d beds | %d ready | %d growing | %d empty",
+                        plot->width, plot->height, ready, growing, empty);
+                    ImGui::TextDisabled("Plow, plant, water, fertilize, tend, and harvest each bed.");
+                    if (ImGui::Button(("Open farm##" + propertyId).c_str()))
+                        farmPanel_.open(propertyId);
                 } else {
-                    ImGui::Text("Crop %s growing — %lld day(s) left.", owned.farmCropId.c_str(),
-                        owned.farmReadyDay - state.world.day);
+                    ImGui::TextDisabled("No ready farm plot. Build one on land.");
                 }
             } else {
                 ImGui::TextDisabled("No ready farm plot. Build one on land.");
@@ -2921,7 +2915,7 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
     } else if (building->serviceType == "exchange") {
         drawExchange(session, town, *building, available);
     } else if (building->serviceType == "farm") {
-        const core::FarmState* farm = session.farm(building->id);
+        const core::FarmState* farm = session.farmForTarget(building->id);
         int ready = 0;
         int growing = 0;
         int empty = 0;

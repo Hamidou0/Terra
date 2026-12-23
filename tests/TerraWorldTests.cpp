@@ -2993,8 +2993,8 @@ int runWorldSuite() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 53,
-            "save schema is v53");
+        check(terra::systems::SaveManager::SchemaVersion == 54,
+            "save schema is v54");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&
@@ -4481,6 +4481,112 @@ int runWorldSuite() {
                 if (stack.itemId == "mushroom") mushroomRemains = true;
             check(!mushroomRemains, "optional pantry spoilage removes old perishable food");
             fixture.balance.food.pantrySpoilage = previousSpoilage;
+        }
+
+        // Owned-land farm plots use the same per-bed FarmAction mechanics as
+        // town farm buildings.
+        {
+            check(home.atProperty("green_river_plot"), "home session is at the land plot");
+            check(addItemToCharacter(home.character(), "crude_hoe", 1),
+                "farming hoe packed for owned-land farm work");
+            check(addItemToCharacter(home.character(), "wheat_seeds", 2),
+                "wheat seeds packed for owned-land farm work");
+            terra::core::FarmState* plot = home.farmForBuilding("green_river_plot");
+            check(plot != nullptr && plot->width == 6 && plot->height == 4 &&
+                    plot->cells.size() == 24,
+                "owned land farm plot exposes a 6x4 per-bed farm grid");
+            terra::core::Command landPlow;
+            landPlow.type = terra::core::CommandType::FarmAction;
+            landPlow.farmAction = terra::core::FarmActionType::Plow;
+            landPlow.buildingId = "green_river_plot";
+            landPlow.farmCellIndices = {1};
+            check(home.execute(landPlow).success, "owned-land bed can be plowed");
+            terra::core::Command landPlant;
+            landPlant.type = terra::core::CommandType::FarmAction;
+            landPlant.farmAction = terra::core::FarmActionType::Plant;
+            landPlant.buildingId = "green_river_plot";
+            landPlant.targetId = "wheat_grain";
+            landPlant.farmCellIndices = {1};
+            check(home.execute(landPlant).success, "owned-land bed can be planted");
+            terra::core::Command landTend;
+            landTend.type = terra::core::CommandType::FarmAction;
+            landTend.farmAction = terra::core::FarmActionType::Tend;
+            landTend.buildingId = "green_river_plot";
+            landTend.farmCellIndices = {1};
+            check(home.execute(landTend).success, "owned-land bed can be tended");
+            terra::core::Command landHarvest;
+            landHarvest.type = terra::core::CommandType::FarmAction;
+            landHarvest.farmAction = terra::core::FarmActionType::Harvest;
+            landHarvest.buildingId = "green_river_plot";
+            landHarvest.farmCellIndices = {1};
+            auto& ownedPlot = home.state().farms.at("green_river_plot");
+            ownedPlot.cells[1].stage = terra::core::FarmStage::Ready;
+            ownedPlot.cells[1].growth = 1.0;
+            check(home.execute(landHarvest).success,
+                "owned-land bed harvest uses the shared farm rules");
+            const auto landFarmSave = uniqueTempPath("terra_v54_land_farm.json");
+            std::string landSaveError;
+            std::string landLoadError;
+            terra::core::GameState landLoaded;
+            check(terra::systems::SaveManager::save(home.state(), landFarmSave,
+                    landSaveError),
+                "v54 owned-land farm save writes: " + landSaveError);
+            check(terra::systems::SaveManager::load(landLoaded, landFarmSave,
+                    landLoadError),
+                "v54 owned-land farm save loads: " + landLoadError);
+            check(landLoaded.farms.contains("green_river_plot") &&
+                    landLoaded.farms.at("green_river_plot").cells.size() == 24 &&
+                    landLoaded.farms.at("green_river_plot").cells[1].stage ==
+                        terra::core::FarmStage::Stubble,
+                "v54 round-trip preserves the owned-land farm grid");
+            std::filesystem::remove(landFarmSave);
+            terra::core::Command leaveLand;
+            leaveLand.type = terra::core::CommandType::LeaveProperty;
+            check(home.execute(leaveLand).success, "leave owned land plot");
+            terra::core::Command awayPlow = landPlow;
+            awayPlow.farmCellIndices = {2};
+            check(!home.execute(awayPlow).success,
+                "owned-land farm work requires being at the property");
+        }
+
+        // v53 owned-property single-crop fields migrate into property farm grids.
+        {
+            const auto migrationPath = uniqueTempPath("terra_v53_land_farm.json");
+            json legacy;
+            legacy["schemaVersion"] = 53;
+            legacy["hasCharacter"] = true;
+            legacy["character"] = {{"name", "Legacy Landowner"},
+                {"attributes", json::object()}, {"cultivation", json::object()}};
+            legacy["world"] = {{"day", 10}};
+            legacy["ownedProperties"] = {{"green_river_plot", {
+                {"propertyId", "green_river_plot"},
+                {"facilities", json::array({{
+                    {"facilityId", "farm_plot"}, {"readyDay", 0},
+                    {"grade", 1}, {"upgradeReadyDay", 0}, {"pendingGrade", 0}}})},
+                {"farmCropId", "wheat_grain"},
+                {"farmPlantedDay", 2},
+                {"farmReadyDay", 14}}}};
+            {
+                std::ofstream output(migrationPath);
+                output << legacy.dump(2);
+            }
+            terra::core::GameState migrated;
+            std::string error;
+            check(terra::systems::SaveManager::load(migrated, migrationPath, error),
+                "v53 land farm save migrates and loads: " + error);
+            check(migrated.farms.contains("green_river_plot"),
+                "v53 legacy land crop creates a property farm grid");
+            if (migrated.farms.contains("green_river_plot")) {
+                const auto& migratedFarm = migrated.farms.at("green_river_plot");
+                check(migratedFarm.cells.size() == 24 &&
+                        migratedFarm.cells[0].cropItemId == "wheat_grain" &&
+                        migratedFarm.cells[0].stage == terra::core::FarmStage::Growing,
+                    "v53 legacy land crop migrates into bed 0 with growth preserved");
+            }
+            check(migrated.ownedProperties.contains("green_river_plot") &&
+                    migrated.ownedProperties.at("green_river_plot").farmCropId.empty(),
+                "v53 legacy single-crop fields clear after migration");
+            std::filesystem::remove(migrationPath);
         }
 
         terra::app::GameSession arrayHome(data, fixture.items, fixture.balance);

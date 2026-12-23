@@ -74,16 +74,19 @@ const char* actionLabel(core::FarmActionType action) {
 
 } // namespace
 
-void FarmPanel::open(const std::string& buildingId) {
-    if (buildingId_ != buildingId) {
+void FarmPanel::open(const std::string& targetId) {
+    const bool changed = !open_ || targetId_ != targetId;
+    if (targetId_ != targetId) {
         selected_.clear();
         lastClickedIndex_ = -1;
         selectedSeedId_.clear();
         selectedFertilizerId_.clear();
+        confirmOpen_ = false;
     }
-    buildingId_ = buildingId;
+    targetId_ = targetId;
     open_ = true;
-    centerNext_ = true;
+    centerNext_ = changed;
+    focusNext_ = true;
 }
 
 void FarmPanel::close() {
@@ -131,7 +134,7 @@ bool FarmPanel::actionPreview(app::GameSession& session, core::FarmActionType ac
                               systems::FarmActionPreview& preview) const {
     command = core::Command{};
     command.type = core::CommandType::FarmAction;
-    command.buildingId = buildingId_;
+    command.buildingId = targetId_;
     command.farmAction = action;
     command.farmCellIndices = selectedIndices();
     if (action == core::FarmActionType::Plant)
@@ -168,15 +171,16 @@ void FarmPanel::draw(app::GameSession& session, const Assets* assets) {
     assets_ = assets;
     if (!open_) return;
     const auto& state = session.state();
-    const auto* town = session.towns().town(state.currentTownId);
-    const auto* building = town ? session.towns().townBuilding(*town, buildingId_) : nullptr;
-    if (building == nullptr || building->serviceType != "farm") {
+    if (!session.canWorkFarm(targetId_)) {
         open_ = false;
+        confirmOpen_ = false;
         return;
     }
-    core::FarmState* farm = session.farmForBuilding(buildingId_);
-    if (farm == nullptr) {
+    core::FarmState* farm = session.farmForTarget(targetId_);
+    const std::string targetName = session.farmTargetName(targetId_);
+    if (farm == nullptr || targetName.empty()) {
         open_ = false;
+        confirmOpen_ = false;
         return;
     }
     if (selected_.size() != farm->cells.size())
@@ -225,8 +229,12 @@ void FarmPanel::draw(app::GameSession& session, const Assets* assets) {
             ImGuiCond_Always, ImVec2(0.5f, 0.5f));
         centerNext_ = false;
     }
+    if (focusNext_) {
+        ImGui::SetNextWindowFocus();
+        focusNext_ = false;
+    }
     bool windowOpen = open_;
-    if (!ImGui::Begin(("Farm##" + buildingId_).c_str(), &windowOpen,
+    if (!ImGui::Begin(("Farm##" + targetId_).c_str(), &windowOpen,
             ImGuiWindowFlags_NoCollapse)) {
         ImGui::End();
         if (!windowOpen) open_ = false;
@@ -239,7 +247,7 @@ void FarmPanel::draw(app::GameSession& session, const Assets* assets) {
         return;
     }
 
-    ImGui::TextColored(tokens::Gold500, "%s", building->name.c_str());
+    ImGui::TextColored(tokens::Gold500, "%s", targetName.c_str());
     ImGui::SameLine();
     ImGui::TextDisabled("| %d x %d beds", farm->width, farm->height);
     ImGui::SameLine();
@@ -256,7 +264,7 @@ void FarmPanel::draw(app::GameSession& session, const Assets* assets) {
         ImGui::TableSetupColumn("Work", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        drawGrid(session, *farm, *building);
+        drawGrid(session, *farm);
         ImGui::TableNextColumn();
         drawDetails(session, *farm);
         ImGui::EndTable();
@@ -296,9 +304,7 @@ void FarmPanel::draw(app::GameSession& session, const Assets* assets) {
     ImGui::End();
 }
 
-void FarmPanel::drawGrid(app::GameSession& session, core::FarmState& farm,
-                         const registry::TownBuildingDefinition& building) {
-    (void)building;
+void FarmPanel::drawGrid(app::GameSession& session, core::FarmState& farm) {
     ImGui::BeginChild("##farm-grid-child",
         ImVec2(548.0f * uiScale(), 330.0f * uiScale()),
         ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);

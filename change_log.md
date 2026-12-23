@@ -1,7 +1,14 @@
 # Terra - Latest Change Log
 
-_Last updated: 2026-12-23 (living economy, quest boards, gathering ecology, NPC investigation/loadout snapshots, encounter layer; branch isometric-v3)_
-_BRANCH: `isometric-v3` - Save schema: **v53** - Tests: **4/4 CTest suites passed, UI smoke 11/11 passed (core: 13,888 checks)**_
+_Last updated: 2026-12-23 (farm panel foreground + owned-land farm mechanics; branch isometric-v3)_
+_BRANCH: `isometric-v3` - Save schema: **v54** - Tests: **4/4 CTest suites passed, UI smoke 11/11 passed (core: 13,888 checks)**_
+
+## Farm panel foreground and owned-land farm mechanics (v54)
+
+- **Farm panel foreground:** `WorldScreen` now draws `FarmPanel` in the top-level world pass after the scene child and property-view window instead of inside the town-tab child, and `FarmPanel::open` requests next-window focus. Opening **Farm** inside a town farm building (map, list, or interior) or from a property's Home panel now displays the per-bed farm panel in front of the town/interior/building view; the interior path also draws it without leaving the building.
+- **Owned-land farm minigame:** owned or rented properties with a ready `farm_plot` now store a per-bed `FarmState` grid in `GameState::farms` keyed by property id and use the same `FarmPanel`, `FarmSystem` previews/actions/growth, hoe/seed/fertilizer costs, per-bed moisture/fertility/weeds/pests, batch timing, and daily advancement as town farm buildings. Grid sizes follow the land parcel class (small 4x3, medium 6x4, large 8x5). `FarmAction` and its preview accept a property id (or `actorId` fallback) when the player is at the parcel; the property Home **Farm and pond** section shows bed counts and an **Open farm** button replacing the old single-crop Plant/Harvest buttons. Leaving the property closes the panel, property work is rejected away from the parcel, and rental expiry clears the property farm grid.
+- **Save schema v54:** additive `v53 -> v54` migration converts legacy owned-property single-crop fields into bed (0,0) of the property's farm grid with growth preserved, resizes to the parcel's land size on first access, and clears the legacy fields; existing town farm grids, gear, stock, crafting, and inventories load unchanged. Property farm grids round-trip through the existing `farms` container. Legacy `PlantHomeCrop`/`HarvestHomeCrop` commands remain for old saves/tests.
+- **Tests:** added owned-land plow/plant/tend/harvest, property-presence gating, owned-land farm save/load round-trip, and v53 legacy crop migration checks; Core 13,888, Combat 924, Cultivation 841, World 669 (17 new checks) and 11-stage UI smoke pass.
 
 ## Living economy, quest boards, ecology, NPC investigation, and encounter depth (v53)
 

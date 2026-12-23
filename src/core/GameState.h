@@ -179,7 +179,9 @@ struct OwnedPropertyState {
     double arrayChargeUnits{0.0};
     bool arrayEnabled{true};
     long long arrayLastUpkeepDay{-1};
-    // Land-use state: one simple home crop and passive pond yield.
+    // Legacy single-crop land fields retained for old saves. Migrated into
+    // the property's per-bed FarmState grid (state_.farms[propertyId]) or
+    // consumed by the backward-compatible home crop commands.
     std::string farmCropId;
     long long farmPlantedDay{-1};
     long long farmReadyDay{0};
@@ -529,7 +531,7 @@ struct GameState {
     // Location id -> beehive level (1..5) and last tend day.
     std::unordered_map<std::string, int> hiveLevels;
     std::unordered_map<std::string, long long> hiveLastTendDay;
-    // Farm building id -> per-bed farm grid.
+    // Town farm building id or owned property id -> per-bed farm grid.
     std::unordered_map<std::string, FarmState> farms;
     long long lastTournamentDay{-1000000};
     CheckpointState checkpoint;

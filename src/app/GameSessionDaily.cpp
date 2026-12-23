@@ -168,13 +168,16 @@ systems::FarmActionPreview GameSession::previewFarmAction(
         preview.error = "No character is active.";
         return preview;
     }
-    const core::FarmState* farmState = farm(command.buildingId);
+    const std::string targetId = !command.buildingId.empty()
+        ? command.buildingId : command.actorId;
+    if (!canWorkFarm(targetId, &preview.error)) return preview;
+    const core::FarmState* farmState = farm(targetId);
     if (farmState == nullptr) {
         preview.error = "Open the farm first.";
         return preview;
     }
-    const auto* town = farmTown(command.buildingId);
-    return farmSystem_.preview(*farmState, command.buildingId, character(),
+    const auto* town = farmTargetTown(targetId);
+    return farmSystem_.preview(*farmState, targetId, character(),
         command.farmAction, command.farmCellIndices, command.targetId,
         state_.world.day, town != nullptr ? town->ambientQi : 0.0,
         physicalLaborSpeed());
@@ -215,10 +218,20 @@ void GameSession::advanceDay() {
     }
     for (const auto& message : townPulseEngine_.advanceDay(state_))
         recordEvent(core::DomainEventType::World, message);
-    for (auto& [buildingId, farmState] : state_.farms) {
-        ensureExistingFarmShape(buildingId, farmState);
-        farmSystem_.advanceDay(farmState, buildingId, state_.world.day,
-            weatherKindFor(farmState.townId));
+    for (auto it = state_.farms.begin(); it != state_.farms.end();) {
+        const std::string& targetId = it->first;
+        if (farmBuilding(targetId) == nullptr) {
+            const auto ownedIt = state_.ownedProperties.find(targetId);
+            if (ownedIt == state_.ownedProperties.end() ||
+                !ownedIt->second.hasReadyFacility("farm_plot", state_.world.day)) {
+                it = state_.farms.erase(it);
+                continue;
+            }
+        }
+        ensureExistingFarmShape(targetId, it->second);
+        farmSystem_.advanceDay(it->second, targetId, state_.world.day,
+            weatherKindFor(it->second.townId));
+        ++it;
     }
     for (auto& [townId, pulse] : state_.townPulse) {
         (void)townId;
@@ -366,6 +379,7 @@ void GameSession::advanceDay() {
         for (const auto& propertyId : expiredRentals) {
             const auto* definition = data_.property(propertyId);
             state_.ownedProperties.erase(propertyId);
+            state_.farms.erase(propertyId);
             recordEvent(core::DomainEventType::World,
                 "Your rental at " + (definition ? definition->name : propertyId) +
                 " has ended. Stored items remain there until you rent or buy again.");
