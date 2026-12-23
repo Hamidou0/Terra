@@ -119,6 +119,16 @@ struct PendingBattle {
     // Pack hunts chain one duel per animal.
     int packRemaining{0};
     std::string enemyProfileId;
+    // Real group encounter (v4): all units including the primary opponent.
+    // When non-empty, auto/manual resolution runs the shared EncounterEngine.
+    std::vector<systems::EncounterUnitInput> groupEnemies;
+    std::string groupArchetype;
+    std::string enemyFormation{"none"};
+    std::string terrain{"arena"};
+    std::string weather{"clear"};
+    double terrainModifier{1.0};
+    std::vector<systems::BossPhaseDefinition> bossPhases;
+    bool manualGroupLead{false};
 };
 
 class GameSession {
@@ -550,6 +560,14 @@ public:
     core::Character* pendingBattleOpponent() { return &pendingBattle_.opponent; }
     void queuePendingBattle(core::Character opponent, const std::string& kind,
                             const std::string& profileId, const std::string& npcId = "");
+    // Attach multi-unit encounter data to the pending battle. The first entry
+    // must correspond to the primary opponent (used as the lead in manual play).
+    void configurePendingGroup(std::vector<systems::EncounterUnitInput> enemies,
+                               const std::string& enemyFormation,
+                               const std::string& archetype,
+                               const std::string& terrain,
+                               const std::string& weather);
+    bool pendingBattleIsGroup() const { return !pendingBattle_.groupEnemies.empty(); }
     void beginPendingBattleDuel();
     void autoResolvePendingBattle();
     void resolvePendingBattle(bool won, int rounds = 0);

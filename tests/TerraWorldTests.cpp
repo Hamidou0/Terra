@@ -2993,8 +2993,8 @@ int runWorldSuite() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 54,
-            "save schema is v54");
+        check(terra::systems::SaveManager::SchemaVersion == 55,
+            "save schema is v55");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&
@@ -4524,6 +4524,15 @@ int runWorldSuite() {
             ownedPlot.cells[1].growth = 1.0;
             check(home.execute(landHarvest).success,
                 "owned-land bed harvest uses the shared farm rules");
+            {
+                int storedWheat = 0;
+                if (const auto stored = home.state().propertyStorage.find("green_river_plot");
+                    stored != home.state().propertyStorage.end())
+                    for (const auto& stack : stored->second)
+                        if (stack.itemId == "wheat_grain") storedWheat += stack.quantity;
+                check(storedWheat > 0,
+                    "owned-land farm harvest goes directly into property storage");
+            }
             const auto landFarmSave = uniqueTempPath("terra_v54_land_farm.json");
             std::string landSaveError;
             std::string landLoadError;
@@ -4836,6 +4845,431 @@ int runWorldSuite() {
             "pool cooking recipe produces its output dish");
         check(poolSession.character().inventory.stackFor("fresh_fish") == nullptr,
             "pool cooking recipe consumes the matching raw fish");
+    }
+
+    {
+        // v4 pond irrigation on owned land.
+        terra::app::GameSession pondHome(data, fixture.items, fixture.balance);
+        pondHome.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 94001));
+        pondHome.character().goldCoins = 500000;
+        terra::core::Command buyPlot;
+        buyPlot.type = terra::core::CommandType::BuyProperty;
+        buyPlot.targetId = "green_river_plot";
+        check(pondHome.execute(buyPlot).success, "v4 pond test buys land");
+        terra::core::Command enterPlot;
+        enterPlot.type = terra::core::CommandType::EnterProperty;
+        enterPlot.targetId = "green_river_plot";
+        check(pondHome.execute(enterPlot).success, "v4 pond test enters land");
+        auto buildHome = [&](const char* facilityId) {
+            terra::core::Command build;
+            build.type = terra::core::CommandType::BuildFacility;
+            build.actorId = "green_river_plot";
+            build.targetId = facilityId;
+            return pondHome.execute(build).success;
+        };
+        check(buildHome("residence") && buildHome("farm_plot") && buildHome("pond"),
+            "v4 pond test starts residence, farm, and pond construction");
+        for (int day = 0; day < 3; ++day) {
+            terra::core::Command pass;
+            pass.type = terra::core::CommandType::AdvanceDay;
+            pondHome.execute(pass);
+            pondHome.character().needs.hunger = 0.0;
+            pondHome.character().needs.sleepNeed = 0.0;
+            pondHome.character().needs.hoursAwake = 0.0;
+            pondHome.character().needs.physicalFatigue = 100.0;
+            pondHome.character().needs.mentalFatigue = 100.0;
+            pondHome.character().injuries.clear();
+        }
+        auto* pondPlot = pondHome.farmForTarget("green_river_plot");
+        check(pondPlot != nullptr, "v4 pond test creates property farm grid");
+        if (pondPlot != nullptr) {
+            pondPlot->cells[0].cropItemId = "wheat_grain";
+            pondPlot->cells[0].stage = terra::core::FarmStage::Growing;
+            pondPlot->cells[0].moisture = 20.0;
+            const double before = pondPlot->cells[0].moisture;
+            terra::core::Command pass;
+            pass.type = terra::core::CommandType::AdvanceDay;
+            pondHome.execute(pass);
+            check(pondPlot->cells[0].moisture > before,
+                "ready pond irrigates owned-land farm beds before daily growth");
+        }
+    }
+
+    {
+        // v4 business economy: stall supply chain, storage quantities, facility ledger.
+        terra::app::GameSession business(data, fixture.items, fixture.balance);
+        business.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 94002));
+        business.character().goldCoins = 100000;
+        terra::core::Command buyCottage;
+        buyCottage.type = terra::core::CommandType::BuyProperty;
+        buyCottage.targetId = "green_river_cottage";
+        check(business.execute(buyCottage).success, "v4 business test buys a house");
+        terra::core::Command enterHome;
+        enterHome.type = terra::core::CommandType::EnterProperty;
+        enterHome.targetId = "green_river_cottage";
+        check(business.execute(enterHome).success, "v4 business test enters the house");
+        terra::core::Command hireSteward;
+        hireSteward.type = terra::core::CommandType::HireHouseStaff;
+        hireSteward.actorId = "green_river_cottage";
+        hireSteward.targetId = "steward";
+        check(business.execute(hireSteward).success,
+            "v4 business test hires a steward for automation");
+        terra::core::Command openShop;
+        openShop.type = terra::core::CommandType::OpenShop;
+        check(business.execute(openShop).success, "v4 business test opens a stall");
+        terra::core::Command linkSupply;
+        linkSupply.type = terra::core::CommandType::SetStallSupply;
+        linkSupply.targetId = "green_river_cottage";
+        linkSupply.amount = 3.0;
+        linkSupply.customName = "on";
+        const auto linked = business.execute(linkSupply);
+        check(linked.success && business.state().shop.autoSupplyEnabled &&
+                business.state().shop.supplyPropertyId == "green_river_cottage",
+            "v4 stall links to an owned property steward supply chain: " + linked.message);
+        terra::core::InventoryStack storedRations;
+        storedRations.itemId = "travel_ration";
+        storedRations.quantity = 5;
+        business.state().propertyStorage["green_river_cottage"].push_back(storedRations);
+        business.state().shop.prices["travel_ration"] = 100000;
+        business.state().shop.lastAutoSupplyDay = -1;
+        // A ready forge on the owned property exercises the facility ledger.
+        business.state().ownedProperties["green_river_cottage"].facilities.push_back(
+            {"forge_workshop", business.state().world.day});
+        terra::core::Command passBusinessDay;
+        passBusinessDay.type = terra::core::CommandType::AdvanceDay;
+        business.execute(passBusinessDay);
+        check(business.state().shop.stock["travel_ration"] >= 2 &&
+                business.state().shop.stock["travel_ration"] <= 3 &&
+                business.state().shop.autoSuppliedLast == 3,
+            "steward auto-supply tops the stall up to the configured target");
+        int rationsLeft = 0;
+        for (const auto& stack : business.state().propertyStorage["green_river_cottage"])
+            if (stack.itemId == "travel_ration") rationsLeft += stack.quantity;
+        check(rationsLeft == 2, "stall auto-supply removes moved goods from property storage");
+        check(business.state().ownedProperties["green_river_cottage"].lastFacilityIncome > 0 &&
+                business.state().ownedProperties["green_river_cottage"]
+                    .facilityIncomeLifetime > 0,
+            "facility income records last and lifetime business ledger payouts");
+
+        // Quantity-aware storage commands.
+        check(addItemToCharacter(business.character(), "healing_pill", 3),
+            "v4 storage test packs three pills");
+        terra::core::Command depositMany;
+        depositMany.type = terra::core::CommandType::DepositItem;
+        depositMany.actorId = "green_river_cottage";
+        depositMany.targetId = "healing_pill";
+        depositMany.amount = 2.0;
+        check(business.execute(depositMany).success, "v4 deposit moves requested quantity");
+        int storedPills = 0;
+        for (const auto& stack : business.state().propertyStorage["green_river_cottage"])
+            if (stack.itemId == "healing_pill") storedPills += stack.quantity;
+        check(storedPills == 2, "storage quantity deposit stores exactly two pills");
+        terra::core::Command withdrawOne;
+        withdrawOne.type = terra::core::CommandType::WithdrawItem;
+        withdrawOne.actorId = "green_river_cottage";
+        withdrawOne.targetId = "healing_pill";
+        withdrawOne.amount = 1.0;
+        check(business.execute(withdrawOne).success, "v4 withdraw moves requested quantity");
+        storedPills = 0;
+        for (const auto& stack : business.state().propertyStorage["green_river_cottage"])
+            if (stack.itemId == "healing_pill") storedPills += stack.quantity;
+        check(storedPills == 1, "storage quantity withdraw leaves the remainder");
+    }
+
+    {
+        // v4 group encounter wired into real pending world battles.
+        terra::app::GameSession groupBattle(data, fixture.items, fixture.balance);
+        auto strong = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 94003);
+        strong.name = "Strong Tester";
+        for (auto& [nodeId, node] : strong.anatomy.nodes) {
+            (void)nodeId;
+            if (!node.soulNode) {
+                node.strengthOutput = 240.0;
+                node.dexterityOutput = 240.0;
+            }
+        }
+        groupBattle.beginNewGame(strong);
+        auto makeWeak = [&](const std::string& name, int seed) {
+            auto enemy = generator.generate("human", "common_human",
+                data.backgrounds().front().id, seed);
+            enemy.name = name;
+            for (auto& [nodeId, node] : enemy.anatomy.nodes) {
+                (void)nodeId;
+                if (!node.soulNode) {
+                    node.strengthOutput = 1.0;
+                    node.dexterityOutput = 1.0;
+                    node.maximumIntegrity = 30.0;
+                    node.integrity = 30.0;
+                }
+            }
+            return enemy;
+        };
+        std::vector<terra::systems::EncounterUnitInput> enemies;
+        for (int index = 0; index < 3; ++index) {
+            terra::systems::EncounterUnitInput unit;
+            unit.character = makeWeak("Rival " + std::string(1, char('A' + index)),
+                94100 + index);
+            unit.archetype = "sect";
+            if (index == 0) unit.signatureItemId = "iron_sword";
+            enemies.push_back(unit);
+        }
+        const auto* beast = data.enemy("wild_beast");
+        const std::string lootTable = beast ? beast->lootTableId : std::string{};
+        groupBattle.queuePendingBattle(enemies.front().character, "pack", lootTable);
+        groupBattle.configurePendingGroup(enemies, "phalanx", "sect", "wilds", "clear");
+        check(groupBattle.pendingBattleIsGroup() &&
+                groupBattle.pendingBattle().groupEnemies.size() == 3,
+            "v4 world group encounter records its unit formation setup");
+        groupBattle.autoResolvePendingBattle();
+        bool groupResolvedEvent = false;
+        bool defeatLogged = false;
+        for (const auto& event : groupBattle.events()) {
+            if (event.message.find("Group battle resolved") != std::string::npos)
+                groupResolvedEvent = true;
+            if (event.message.find("falls") != std::string::npos)
+                defeatLogged = true;
+        }
+        check(!groupBattle.hasPendingBattle() && groupResolvedEvent && defeatLogged,
+            "world group battle auto-resolves through EncounterEngine with per-unit log");
+        bool signatureLoot = false;
+        for (const auto& entry : groupBattle.state().pendingLoot.entries)
+            if (entry.itemId == "iron_sword" && entry.quantity > 0)
+                signatureLoot = true;
+        check(groupBattle.state().pendingLoot.active && signatureLoot,
+            "world group battle victory awards loot and the enemy signature drop");
+    }
+
+    {
+        // v4 editable wills with explicit sibling bequests and consequences.
+        terra::app::GameSession willSession(data, fixture.items, fixture.balance);
+        willSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 94004));
+        std::vector<std::string> kids;
+        for (auto& npc : willSession.state().world.npcs) {
+            if (!npc.alive) continue;
+            npc.character.age = 25.0;
+            npc.character.familyId = "family_v4_will";
+            npc.fatherId = "player";
+            kids.push_back(npc.persistentId);
+            if (kids.size() == 3) break;
+        }
+        check(kids.size() == 3, "v4 will test finds three adult siblings");
+        if (kids.size() == 3) {
+            willSession.character().familyId = "family_v4_will";
+            willSession.character().childIds = kids;
+            willSession.character().goldCoins = 1000;
+            auto setWill = [&](const std::string& id, double pct) {
+                terra::core::Command writeWill;
+                writeWill.type = terra::core::CommandType::WriteWill;
+                writeWill.targetId = id;
+                writeWill.amount = pct;
+                return willSession.execute(writeWill);
+            };
+            check(setWill(kids[0], 60).success && setWill(kids[1], 20).success,
+                "v4 will writes distinct bequests for siblings");
+            check(!setWill(kids[2], 90).success &&
+                    !willSession.character().willPercent.contains(kids[2]),
+                "v4 will rejects allocations above 100 percent");
+            const int siblingBGoldBefore = [&] {
+                for (const auto& npc : willSession.state().world.npcs)
+                    if (npc.persistentId == kids[1]) return npc.character.goldCoins;
+                return 0;
+            }();
+            check(willSession.handleLethalDeath("old age") &&
+                    willSession.state().pendingHeirId == kids[0],
+                "v4 will names the highest-share child as heir");
+            check(willSession.continueAsHeir() &&
+                    willSession.character().goldCoins == 800,
+                "v4 heir receives explicit share plus residue after sibling bequest");
+            int siblingBGoldAfter = 0;
+            int siblingCFavor = 0;
+            for (const auto& npc : willSession.state().world.npcs) {
+                if (npc.persistentId == kids[1]) siblingBGoldAfter = npc.character.goldCoins;
+            }
+            siblingCFavor = willSession.state().npcFavor[kids[2]];
+            check(siblingBGoldAfter == siblingBGoldBefore + 200,
+                "v4 sibling receives the explicit 20 percent bequest");
+            check(siblingCFavor < 0,
+                "v4 sibling omitted from the will resents the heir");
+            bool siblingConsequenceLogged = false;
+            for (const auto& event : willSession.events())
+                if (event.message.find("Sibling consequence") != std::string::npos)
+                    siblingConsequenceLogged = true;
+            check(siblingConsequenceLogged,
+                "v4 succession records sibling consequences in the world log");
+        }
+    }
+
+    {
+        // v4 organization politics and autonomous NPC choice plans.
+        terra::app::GameSession politics(data, fixture.items, fixture.balance);
+        politics.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 94005));
+        politics.character().goldCoins = 100;
+        terra::core::Command join;
+        join.type = terra::core::CommandType::ApplyOrganization;
+        join.targetId = "green_river_clan";
+        check(politics.execute(join).success, "v4 politics joins the clan");
+        std::vector<std::string> npcs;
+        for (const auto& npc : politics.state().world.npcs)
+            if (npc.alive) npcs.push_back(npc.persistentId);
+        if (npcs.size() >= 2) {
+            auto& world = politics.state().organizationWorld["green_river_clan"];
+            world.patronNpcId = npcs[0];
+            world.internalRivalNpcId = npcs[1];
+            world.politicalStability = 50.0;
+            world.lastPowerShiftDay = -1000000;
+            const int goldBeforePolitics = politics.character().goldCoins;
+            terra::core::Command backRival;
+            backRival.type = terra::core::CommandType::OrganizationIntrigue;
+            backRival.targetId = "green_river_clan";
+            backRival.actorId = "rival";
+            const auto backResult = politics.execute(backRival);
+            check(backResult.success &&
+                    politics.character().goldCoins == goldBeforePolitics - 10 &&
+                    world.rivalInfluence > 0.0 &&
+                    world.politicalStability < 50.0 &&
+                    politics.state().npcFavor[npcs[1]] > 0,
+                "v4 organization intrigue shifts influence, stability, and favor");
+        }
+        terra::core::Npc planner;
+        planner.persistentId = "planner_test";
+        planner.drive = "duty";
+        for (const char* intent : {"organize", "care", "trade"}) {
+            const auto plan = terra::systems::NpcMindEngine::buildPlan(
+                planner, intent, 10, 8, 4);
+            check(plan.goal == intent && !plan.steps.empty() &&
+                    plan.steps.front().action == intent,
+                std::string("v4 autonomous NPC plan supports ") + intent);
+        }
+    }
+
+    {
+        // v4 free-roam traversal and isometric projection math.
+        terra::app::GameSession roam(data, fixture.items, fixture.balance);
+        roam.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 94006));
+        const auto& region = roam.worldRegion();
+        const terra::systems::WorldCell* foreign = nullptr;
+        for (const auto& cell : region.cells)
+            if (!cell.inRegion && cell.walkable) { foreign = &cell; break; }
+        check(foreign != nullptr, "v4 regional map exposes walkable foreign wilderness");
+        if (foreign != nullptr) {
+            std::vector<terra::systems::GridPoint> path;
+            const terra::systems::GridPoint from{roam.state().worldGridX,
+                roam.state().worldGridY};
+            const terra::systems::GridPoint to{foreign->x, foreign->y};
+            check(terra::systems::WorldRegionEngine::pathAcross(region, from, to, path) &&
+                    path.size() >= 2 && path.back().x == to.x && path.back().y == to.y,
+                "v4 unrestricted regional path reaches neighbouring territory");
+        }
+        terra::ui::TownProjection iso;
+        iso.mode = terra::ui::TownViewMode::Isometric;
+        iso.zoom = 1.35f;
+        iso.pan = {42.0f, -17.0f};
+        int roundX = -1;
+        int roundY = -1;
+        const auto screen = iso.cellCenterScreen(7, 4);
+        check(iso.screenToCell(screen, roundX, roundY) &&
+                roundX == 7 && roundY == 4,
+            "v4 isometric interior projection round-trips room cells");
+    }
+
+    {
+        // v55 additive migration preserves existing records and defaults v4 fields.
+        const auto migrationPath = uniqueTempPath("terra_v54_to_v55.json");
+        json legacy;
+        legacy["schemaVersion"] = 54;
+        legacy["hasCharacter"] = true;
+        legacy["character"] = {{"name", "Legacy Merchant"},
+            {"attributes", json::object()}, {"cultivation", json::object()}};
+        legacy["world"] = {{"day", 12}};
+        legacy["ownedProperties"] = {{"green_river_cottage", {
+            {"propertyId", "green_river_cottage"},
+            {"facilities", json::array()},
+            {"stewards", 1},
+            {"maids", 0}}}};
+        legacy["shop"] = {{"open", true}, {"townId", "green_river_town"},
+            {"buildingId", "green_river_market"}, {"stock", json::object()},
+            {"prices", json::object()}, {"goldEarned", 77}};
+        legacy["organizationWorld"] = {{"green_river_clan", {
+            {"patronNpcId", "elder_a"}, {"publicStanding", 61.0},
+            {"roleHolders", json::object()}}}};
+        {
+            std::ofstream output(migrationPath);
+            output << legacy.dump(2);
+        }
+        terra::core::GameState migrated;
+        std::string error;
+        check(terra::systems::SaveManager::load(migrated, migrationPath, error),
+            "v54 save migrates to v55: " + error);
+        check(migrated.ownedProperties.contains("green_river_cottage") &&
+                migrated.ownedProperties.at("green_river_cottage").stewards == 1 &&
+                migrated.ownedProperties.at("green_river_cottage")
+                    .facilityIncomeLifetime == 0,
+            "v54 property state survives migration with default ledger");
+        check(migrated.shop.open && migrated.shop.goldEarned == 77 &&
+                !migrated.shop.autoSupplyEnabled &&
+                migrated.shop.autoSupplyTarget == 5,
+            "v54 stall stock/settings survive with default auto-supply");
+        const auto& world = migrated.organizationWorld["green_river_clan"];
+        checkNear(world.publicStanding, 61.0, 1.0e-9,
+            "v54 organization standing survives migration");
+        checkNear(world.politicalStability, 50.0, 1.0e-9,
+            "v54 organization receives default political stability");
+        std::filesystem::remove(migrationPath);
+
+        // v55 round-trip keeps the new ledger, supply-chain, and politics fields.
+        const auto roundtripPath = uniqueTempPath("terra_v55_roundtrip.json");
+        auto& property = migrated.ownedProperties["green_river_cottage"];
+        property.lastFacilityIncome = 42;
+        property.lastFacilityIncomeDay = 9;
+        property.facilityIncomeLifetime = 500;
+        migrated.shop.supplyPropertyId = "green_river_cottage";
+        migrated.shop.autoSupplyEnabled = true;
+        migrated.shop.autoSupplyTarget = 7;
+        migrated.shop.lastAutoSupplyDay = 9;
+        migrated.shop.autoSuppliedLast = 3;
+        auto& politicsWorld = migrated.organizationWorld["green_river_clan"];
+        politicsWorld.patronInfluence = 61.0;
+        politicsWorld.rivalInfluence = 22.0;
+        politicsWorld.politicalStability = 44.0;
+        politicsWorld.lastPowerShiftDay = 7;
+        politicsWorld.lastPoliticalEvent = "Rival challenge";
+        std::string saveError;
+        const bool saved = terra::systems::SaveManager::save(
+            migrated, roundtripPath, saveError);
+        terra::core::GameState roundTripped;
+        const bool reloaded = saved &&
+            terra::systems::SaveManager::load(roundTripped, roundtripPath, saveError);
+        check(reloaded, "v55 new fields save and reload: " + saveError);
+        if (reloaded) {
+            const auto& loadedProperty = roundTripped.ownedProperties.at("green_river_cottage");
+            check(loadedProperty.lastFacilityIncome == 42 &&
+                    loadedProperty.lastFacilityIncomeDay == 9 &&
+                    loadedProperty.facilityIncomeLifetime == 500,
+                "v55 property business ledger round-trips");
+            check(roundTripped.shop.supplyPropertyId == "green_river_cottage" &&
+                    roundTripped.shop.autoSupplyEnabled &&
+                    roundTripped.shop.autoSupplyTarget == 7 &&
+                    roundTripped.shop.lastAutoSupplyDay == 9 &&
+                    roundTripped.shop.autoSuppliedLast == 3,
+                "v55 stall auto-supply settings round-trip");
+            const auto& loadedPolitics = roundTripped.organizationWorld.at("green_river_clan");
+            checkNear(loadedPolitics.patronInfluence, 61.0, 1.0e-9,
+                "v55 organization patron influence round-trips");
+            checkNear(loadedPolitics.rivalInfluence, 22.0, 1.0e-9,
+                "v55 organization rival influence round-trips");
+            checkNear(loadedPolitics.politicalStability, 44.0, 1.0e-9,
+                "v55 organization stability round-trips");
+            check(loadedPolitics.lastPowerShiftDay == 7 &&
+                    loadedPolitics.lastPoliticalEvent == "Rival challenge",
+                "v55 organization political event round-trips");
+        }
+        std::filesystem::remove(roundtripPath);
     }
 
     return finishSuite("world");

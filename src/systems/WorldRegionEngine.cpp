@@ -328,4 +328,56 @@ bool WorldRegionEngine::path(const WorldRegion& region, GridPoint from,
     return true;
 }
 
+bool WorldRegionEngine::pathAcross(const WorldRegion& region, GridPoint from,
+                                   GridPoint to, std::vector<GridPoint>& path) {
+    path.clear();
+    const auto* start = region.cell(from.x, from.y);
+    const auto* goal = region.cell(to.x, to.y);
+    if (start == nullptr || goal == nullptr || !start->walkable || !goal->walkable)
+        return false;
+    if (from == to) {
+        path.push_back(from);
+        return true;
+    }
+    const int width = region.width;
+    std::vector<int> parent(region.cells.size(), -1);
+    std::vector<char> seen(region.cells.size(), 0);
+    const auto indexOf = [width](int x, int y) { return y * width + x; };
+    std::deque<GridPoint> queue;
+    queue.push_back(from);
+    seen[static_cast<std::size_t>(indexOf(from.x, from.y))] = 1;
+    const int dx[4] = {1, -1, 0, 0};
+    const int dy[4] = {0, 0, 1, -1};
+    while (!queue.empty()) {
+        const GridPoint current = queue.front();
+        queue.pop_front();
+        if (current == to) break;
+        for (int direction = 0; direction < 4; ++direction) {
+            const int nx = current.x + dx[direction];
+            const int ny = current.y + dy[direction];
+            const auto* cell = region.cell(nx, ny);
+            if (cell == nullptr || !cell->walkable) continue;
+            const int index = indexOf(nx, ny);
+            if (seen[static_cast<std::size_t>(index)]) continue;
+            seen[static_cast<std::size_t>(index)] = 1;
+            parent[static_cast<std::size_t>(index)] =
+                indexOf(current.x, current.y);
+            queue.push_back({nx, ny});
+        }
+    }
+    const int goalIndex = indexOf(to.x, to.y);
+    if (!seen[static_cast<std::size_t>(goalIndex)]) return false;
+    GridPoint cursor = to;
+    while (!(cursor == from)) {
+        path.push_back(cursor);
+        const int index = indexOf(cursor.x, cursor.y);
+        const int previous = parent[static_cast<std::size_t>(index)];
+        if (previous < 0) return false;
+        cursor = {previous % width, previous / width};
+    }
+    path.push_back(from);
+    std::reverse(path.begin(), path.end());
+    return true;
+}
+
 } // namespace terra::systems

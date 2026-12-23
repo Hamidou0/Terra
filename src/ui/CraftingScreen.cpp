@@ -91,6 +91,16 @@ void CraftingScreen::resetMinigame() {
     smeltScore_ = 0.0;
     quenchScore_ = 0.0;
     channelScore_ = 0.0;
+    quenchMediumIndex_ = 0;
+    quenchControl_ = 0.5;
+    runeEssence_ = 1.0;
+    runeResonance_ = 5.0;
+    lastQuenchLock_ = 0.0;
+    lastRuneIntegrity_ = 0.0;
+    lastQuenchCracked_ = false;
+    lastRuneBound_ = false;
+    lastRuneFractured_ = false;
+    lastRuneReason_.clear();
     scores_ = {};
     minigameMessage_.clear();
     minigameChallengeText_.clear();
@@ -426,6 +436,76 @@ void CraftingScreen::drawProcessPlanner(app::GameSession& session, bool revealTa
         }
     }
     ImGui::EndTable();
+
+    // Full batch timeline: every selected material lot is ordered and editable
+    // on the 1..10000 placement axis that orders batch evaluation.
+    ImGui::Separator();
+    if (ImGui::CollapsingHeader("Batch timeline (placement 1..10000)",
+            ImGuiTreeNodeFlags_DefaultOpen)) {
+        std::vector<std::pair<int, std::string>> lots;
+        for (const auto& material : session.data().crafting().materials()) {
+            const auto qtyIt = quantities_.find(material.id);
+            if (qtyIt == quantities_.end() || qtyIt->second <= 0) continue;
+            const auto placeIt = placements_.find(material.id);
+            const int placement = placeIt == placements_.end() ? 5000 : placeIt->second;
+            lots.emplace_back(std::clamp(placement, 1, 10000), material.id);
+        }
+        std::sort(lots.begin(), lots.end());
+        if (lots.empty()) {
+            ImGui::TextDisabled("Select materials to place them on the timeline.");
+        } else {
+            if (ImGui::SmallButton("Space evenly##timeline-even")) {
+                const int count = static_cast<int>(lots.size());
+                for (int index = 0; index < count; ++index) {
+                    const int place = std::clamp(static_cast<int>(std::lround(
+                        static_cast<double>(index + 1) * 10000.0 /
+                        static_cast<double>(count + 1))), 1, 10000);
+                    placements_[lots[static_cast<std::size_t>(index)].second] = place;
+                    lots[static_cast<std::size_t>(index)].first = place;
+                }
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("Earlier placements enter the batch first.");
+            const ImVec2 barPos = ImGui::GetCursorScreenPos();
+            const float barWidth = std::max(80.0f, ImGui::GetContentRegionAvail().x - 16.0f);
+            ImGui::InvisibleButton("##timeline-strip", ImVec2(barWidth, 30.0f));
+            ImDrawList* draw = ImGui::GetWindowDrawList();
+            const float left = barPos.x + 8.0f;
+            const float right = left + barWidth - 8.0f;
+            const float y = barPos.y + 14.0f;
+            draw->AddLine(ImVec2(left, y), ImVec2(right, y),
+                IM_COL32(150, 150, 150, 255), 3.0f);
+            draw->AddText(ImVec2(left, y + 6.0f), IM_COL32(150, 150, 150, 220), "1");
+            draw->AddText(ImVec2(right - 26.0f, y + 6.0f),
+                IM_COL32(150, 150, 150, 220), "10000");
+            for (const auto& [place, materialId] : lots) {
+                const float x = left + static_cast<float>(place - 1) /
+                    9999.0f * (right - left);
+                const auto* material = session.data().crafting().material(materialId);
+                const char* name = material ? material->name.c_str() : materialId.c_str();
+                draw->AddTriangleFilled(ImVec2(x, y - 7.0f),
+                    ImVec2(x - 5.0f, y + 5.0f), ImVec2(x + 5.0f, y + 5.0f),
+                    IM_COL32(232, 184, 75, 255));
+                draw->AddText(ImVec2(std::clamp(x - 12.0f, left, right - 60.0f),
+                    y - 20.0f), IM_COL32(220, 214, 196, 230), name);
+            }
+            for (const auto& [place, materialId] : lots) {
+                ImGui::PushID(materialId.c_str());
+                const auto* material = session.data().crafting().material(materialId);
+                ImGui::TextUnformatted(material ? material->name.c_str() : materialId.c_str());
+                ImGui::SameLine();
+                int value = place;
+                ImGui::SetNextItemWidth(210.0f);
+                if (ImGui::SliderInt("##timeline-place", &value, 1, 10000))
+                    placements_[materialId] = value;
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(80.0f);
+                if (ImGui::InputInt("##timeline-number", &value, 10, 100))
+                    placements_[materialId] = std::clamp(value, 1, 10000);
+                ImGui::PopID();
+            }
+        }
+    }
 }
 
 void CraftingScreen::drawMinigame(app::GameSession& session) {
@@ -514,7 +594,17 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             hammerAttempts_ = 0;
             smeltScore_ = 0.0;
             quenchScore_ = 0.0;
-    channelScore_ = 0.0;
+            channelScore_ = 0.0;
+            quenchMediumIndex_ = 0;
+            quenchControl_ = 0.5;
+            runeEssence_ = 1.0;
+            runeResonance_ = 5.0;
+            lastQuenchLock_ = 0.0;
+            lastRuneIntegrity_ = 0.0;
+            lastQuenchCracked_ = false;
+            lastRuneBound_ = false;
+            lastRuneFractured_ = false;
+            lastRuneReason_.clear();
             minigameMessage_.clear();
         }
         ImGui::SameLine();
@@ -668,23 +758,63 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             const auto [channelMin, channelMax] = shrinkBand(45.0, 55.0);
             drawBar(marker_, 0.0, 100.0, channelMin, channelMax,
                 "Channel Qi: stop inside the band");
+            // Explicit rune-channel controls. Resonance should match the item;
+            // essence must fit the capacity opened by the hammer work.
+            const double itemResonance = 5.0 + smeltScore_ * 2.0;
+            const double capacity = 1.0 + hammerHits_ * 0.4;
+            ImGui::TextDisabled("Item resonance %.2f | Rune capacity %.2f | Match resonance and keep essence within capacity.",
+                itemResonance, capacity);
+            ImGui::SetNextItemWidth(180.0f);
+            float runeEssenceValue = static_cast<float>(runeEssence_);
+            if (ImGui::SliderFloat("Rune essence##rune-essence", &runeEssenceValue,
+                    0.2f, 3.0f, "%.2f"))
+                runeEssence_ = runeEssenceValue;
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(180.0f);
+            float runeResonanceValue = static_cast<float>(runeResonance_);
+            if (ImGui::SliderFloat("Rune resonance##rune-resonance", &runeResonanceValue,
+                    0.0f, 10.0f, "%.2f"))
+                runeResonance_ = runeResonanceValue;
             if (ImGui::Button("Channel Qi")) {
                 channelScore_ = marker_ >= channelMin && marker_ <= channelMax ? 1.0
                     : std::max(0.0, 1.0 - std::abs(marker_ - (channelMin + channelMax) * 0.5) / 50.0);
+                core::RuneParameters runeParams;
+                runeParams.itemResonance = itemResonance;
+                runeParams.runeResonance = runeResonance_;
+                runeParams.capacity = capacity;
+                runeParams.runeEssence = runeEssence_;
+                runeParams.qiBinding = std::clamp(channelScore_ * 0.85 +
+                    quenchScore_ * 0.15, 0.0, 1.0);
+                runeParams.corruption = 0.0;
+                runeParams.volatility = std::max(0.0, (5 - hammerHits_) * 0.05);
+                const auto runeResult = systems::evaluateRune(runeParams);
+                lastRuneIntegrity_ = runeResult.integrity;
+                lastRuneBound_ = runeResult.bound;
+                lastRuneFractured_ = runeResult.fractured;
+                lastRuneReason_ = runeResult.failureReason;
+                channelScore_ = runeResult.fractured
+                    ? std::max(0.0, runeResult.integrity * 0.35)
+                    : (runeResult.bound ? runeResult.integrity
+                                        : std::max(0.01, runeResult.integrity * 0.6));
                 scores_.qiBinding = channelScore_;
                 const double precision = hammerHits_ / 5.0;
                 const double overall = (smeltScore_ + precision + quenchScore_ + channelScore_) / 4.0;
                 minigameActive_ = false;
                 minigameReady_ = true;
-                minigameFailed_ = overall < 0.5;
+                minigameFailed_ = overall < 0.5 || runeResult.fractured;
                 minigameMessage_ = "Smelt " +
                     std::to_string(static_cast<int>(smeltScore_ * 100.0)) + "%, hammer " +
                     std::to_string(hammerHits_) + "/5, quench " +
-                    std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%, channel " +
-                    std::to_string(static_cast<int>(channelScore_ * 100.0)) + "%." +
+                    std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%, rune " +
+                    std::to_string(static_cast<int>(channelScore_ * 100.0)) + "% (" +
+                    (runeResult.bound ? "bound" : "unbound") + ")." +
+                    (runeResult.failureReason.empty() ? std::string{}
+                        : " " + runeResult.failureReason + ".") +
                     (minigameFailed_ ? " Overall control below 50%; run it again." : "");
                 if (minigameFailed_) loseMinigameMaterials(session);
             }
+            if (!minigameMessage_.empty() && lastRuneReason_.size() > 0)
+                ImGui::TextDisabled("%s", lastRuneReason_.c_str());
         } else {
             marker_ += markerDirection_ * delta * 120.0 * scale;
             if (marker_ > 100.0) { marker_ = 100.0; markerDirection_ = -1.0; }
@@ -693,9 +823,46 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
             const auto [targetMin, targetMax] = shrinkBand(rawMin, rawMax);
             drawBar(marker_, 0.0, 100.0, targetMin, targetMax,
                 "Quench: stop inside the band");
+            static const char* quenchMediums[] = {
+                "Water (balanced, compatibility 0.92)",
+                "Oil (hardness, compatibility 0.82)",
+                "Brine (harsh, compatibility 0.72)"};
+            static const double quenchCompatibility[] = {0.92, 0.82, 0.72};
+            static const double quenchHardness[] = {0.5, 0.65, 0.75};
+            quenchMediumIndex_ = std::clamp(quenchMediumIndex_, 0, 2);
+            ImGui::SetNextItemWidth(270.0f);
+            ImGui::Combo("Quench medium##quench-medium", &quenchMediumIndex_,
+                quenchMediums, IM_ARRAYSIZE(quenchMediums));
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(180.0f);
+            float quenchControlValue = static_cast<float>(quenchControl_);
+            if (ImGui::SliderFloat("Timing control##quench-control",
+                    &quenchControlValue, 0.0f, 1.0f, "%.2f"))
+                quenchControl_ = quenchControlValue;
+            ImGui::TextDisabled("Medium controls compatibility/hardness; timing control adjusts the stop score.");
             if (ImGui::Button("Quench")) {
-                quenchScore_ = marker_ >= targetMin && marker_ <= targetMax ? 1.0
+                const double markerScore = marker_ >= targetMin && marker_ <= targetMax ? 1.0
                     : std::max(0.0, 1.0 - std::abs(marker_ - (targetMin + targetMax) * 0.5) / 50.0);
+                core::QuenchParameters quenchParams;
+                quenchParams.timingAccuracy = std::clamp(
+                    markerScore + (quenchControl_ - 0.5) * 0.40, 0.0, 1.0);
+                quenchParams.mediumCompatibility = quenchCompatibility[
+                    static_cast<std::size_t>(quenchMediumIndex_)];
+                quenchParams.heatTolerance = 0.30 + smeltScore_ * 0.55;
+                quenchParams.volatility = std::max(0.0, (5 - hammerHits_) * 0.04);
+                quenchParams.hardness = quenchHardness[
+                    static_cast<std::size_t>(quenchMediumIndex_)];
+                quenchParams.elasticity = 0.55;
+                quenchParams.runeBinding = 0.0;
+                const auto quenchResult = systems::evaluateQuench(quenchParams);
+                lastQuenchLock_ = quenchResult.hardnessLocked;
+                lastQuenchCracked_ = quenchResult.cracked;
+                quenchScore_ = quenchResult.cracked
+                    ? std::min(0.25, quenchParams.timingAccuracy *
+                        quenchParams.mediumCompatibility)
+                    : std::clamp(quenchParams.timingAccuracy *
+                        quenchParams.mediumCompatibility *
+                        (1.0 - quenchResult.overquenchPenalty), 0.0, 1.0);
                 const bool runePlan = std::any_of(operations_.begin(), operations_.end(),
                     [](const std::string& operation) {
                         return operation == "engrave_runes" || operation == "channel_qi";
@@ -709,6 +876,8 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
                     minigamePhase_ = 3;
                     marker_ = 0.0;
                     markerDirection_ = 1.0;
+                    if (quenchResult.cracked)
+                        lastRuneReason_ = "The quench cracked the workpiece; rune binding will suffer.";
                 } else {
                 const double precision = hammerHits_ / 5.0;
                 scores_.accuracy = precision;
@@ -720,15 +889,18 @@ void CraftingScreen::drawMinigame(app::GameSession& session) {
                 const double overall = (smeltScore_ + precision + quenchScore_) / 3.0;
                 minigameActive_ = false;
                 minigameReady_ = true;
-                minigameFailed_ = overall < 0.5;
+                minigameFailed_ = overall < 0.5 || quenchResult.cracked;
                 minigameMessage_ = "Smelt " +
                     std::to_string(static_cast<int>(smeltScore_ * 100.0)) + "%, hammer " +
                     std::to_string(hammerHits_) + "/5, quench " +
-                    std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%." +
-                    (minigameFailed_ ? " Overall control below 50%; run it again." : "");
+                    std::to_string(static_cast<int>(quenchScore_ * 100.0)) + "%" +
+                    (quenchResult.cracked ? " (cracked)" : "") + "." +
+                    (minigameFailed_ ? " Quench failed or control below 50%; run it again." : "");
                 if (minigameFailed_) loseMinigameMaterials(session);
                 }
             }
+            if (lastQuenchCracked_)
+                ImGui::TextDisabled("Cracked quench: hardness locked %.2f", lastQuenchLock_);
         }
     }
     ImGui::EndChild();
@@ -941,23 +1113,32 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     if (!freeCraft_ && selected) {
         const bool batchUnlocked = session.craftingKnowledge().autoCraftUnlocked(knowledge,
             selected->id) && minigameReady_ && !minigameFailed_;
+        const int required = std::max(1, static_cast<int>(
+            session.data().crafting().balance().autoCraftSuccessesRequired));
+        const auto progressIt = knowledge.autoCraft.find(selected->id);
+        const int successes = progressIt == knowledge.autoCraft.end()
+            ? 0 : progressIt->second.successes;
         if (batchUnlocked) {
             ImGui::SameLine();
-            if (ImGui::Button("Batch craft x10")) {
+            ImGui::SetNextItemWidth(80.0f);
+            autoCraftCount_ = std::clamp(autoCraftCount_, 1, 50);
+            ImGui::InputInt("##auto-craft-count", &autoCraftCount_, 1, 5);
+            autoCraftCount_ = std::clamp(autoCraftCount_, 1, 50);
+            ImGui::SameLine();
+            const std::string autoLabel = (domainIndex_ == 0 ? "Auto-craft x" : "Auto-forge x") +
+                std::to_string(autoCraftCount_);
+            if (ImGui::Button((autoLabel + "##auto-craft-run").c_str())) {
                 core::CraftRequest request = buildRequest(session);
-                const auto progressIt = knowledge.autoCraft.find(selected->id);
-                if (progressIt != knowledge.autoCraft.end() && progressIt->second.unlocked) {
-                    const double focus = std::clamp(progressIt->second.averageFocus, 0.0, 1.0);
-                    request.plan.scores.accuracy = focus;
-                    request.plan.scores.timing = focus;
-                    request.plan.scores.stability = focus;
-                    request.plan.scores.precision = focus;
-                    request.plan.scores.qiBinding = focus;
-                    request.plan.scores.overwork =
-                        std::clamp(1.0 - progressIt->second.averageQuality, 0.0, 1.0);
-                }
+                const double focus = session.craftingKnowledge().autoCraftFocus(
+                    knowledge, selected->id);
+                request.plan.scores.accuracy = focus;
+                request.plan.scores.timing = focus;
+                request.plan.scores.stability = focus;
+                request.plan.scores.precision = focus;
+                request.plan.scores.qiBinding = focus;
+                request.plan.scores.overwork = std::clamp(1.0 - focus, 0.0, 1.0);
                 int completed = 0;
-                for (int attempt = 0; attempt < 10; ++attempt) {
+                for (int attempt = 0; attempt < autoCraftCount_; ++attempt) {
                     const core::CraftResult batchResult = session.craft(request);
                     lastResult_ = batchResult;
                     hasResult_ = true;
@@ -966,12 +1147,17 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
                     ++completed;
                 }
                 resetMinigame();
-                session.setStatus("Batch craft completed " + std::to_string(completed) +
-                    " item(s).");
+                session.setStatus((domainIndex_ == 0 ? "Auto-craft completed "
+                    : "Auto-forge completed ") + std::to_string(completed) +
+                    " of " + std::to_string(autoCraftCount_) + " item(s).");
             }
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Uses the recipe's learned focus/efficiency and stops early if materials run out or a craft fails.");
         } else {
             ImGui::SameLine();
-            ImGui::TextDisabled("Batch mode unlocks after enough successful crafts.");
+            ImGui::TextDisabled("%s unlocks at %d successful crafts (%d/%d).",
+                domainIndex_ == 0 ? "Auto-craft" : "Auto-forge", required,
+                std::min(successes, required), required);
         }
     }
     ImGui::SameLine();

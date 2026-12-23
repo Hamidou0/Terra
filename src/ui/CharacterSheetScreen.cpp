@@ -1236,7 +1236,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 }
                 ImGui::EndTable();
             }
-            sectionHeader("Family");
+            sectionHeader("Family and will");
             {
                 const auto npcName = [&session](const std::string& persistentId) {
                     for (const auto& npc : session.state().world.npcs)
@@ -1250,23 +1250,70 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 if (character.childIds.empty()) {
                     ImGui::TextDisabled("No children recorded.");
                 } else {
+                    std::string children;
                     for (const auto& childId : character.childIds) {
-                        const auto willIt = character.willPercent.find(childId);
-                        ImGui::Text("Child: %s%s", npcName(childId).c_str(),
-                            willIt == character.willPercent.end() ? "" :
-                                (" (will: " + std::to_string(willIt->second) + "%)").c_str());
-                        ImGui::SameLine();
-                        if (ImGui::SmallButton(willIt == character.willPercent.end()
-                                ? "Leave 50% in will" : "Remove from will"))
-                        {
-                            core::Command command;
-                            command.type = core::CommandType::WriteWill;
-                            command.targetId = childId;
-                            command.amount = willIt == character.willPercent.end() ? 50.0 : 0.0;
-                            const auto result = session.execute(command);
-                            session.setStatus(result.message);
-                        }
+                        if (!children.empty()) children += ", ";
+                        children += npcName(childId);
                     }
+                    ImGui::TextWrapped("Children: %s", children.c_str());
+                }
+                int totalPercent = 0;
+                for (const auto& [heirId, pct] : character.willPercent) {
+                    (void)heirId;
+                    totalPercent += pct;
+                }
+                ImGui::TextDisabled("Editable will — allocations total %d%% (max 100%%).",
+                    totalPercent);
+                // Eligible heirs: spouse, children, and living family members.
+                std::vector<const core::Npc*> heirs;
+                for (const auto& npc : session.state().world.npcs) {
+                    if (!npc.alive) continue;
+                    const bool isChild = std::find(character.childIds.begin(),
+                        character.childIds.end(), npc.persistentId) !=
+                        character.childIds.end();
+                    const bool isSpouse = character.spouseId == npc.persistentId;
+                    const bool isFamily = !character.familyId.empty() &&
+                        npc.character.familyId == character.familyId;
+                    if (isChild || isSpouse || isFamily) heirs.push_back(&npc);
+                }
+                if (heirs.empty()) {
+                    ImGui::TextDisabled("No living spouse, children, or family can inherit yet.");
+                }
+                for (const auto* npc : heirs) {
+                    ImGui::PushID(npc->persistentId.c_str());
+                    const auto willIt = character.willPercent.find(npc->persistentId);
+                    int percent = willIt == character.willPercent.end() ? 0 : willIt->second;
+                    ImGui::TextUnformatted(npc->character.name.c_str());
+                    ImGui::SameLine();
+                    ImGui::SetNextItemWidth(90.0f);
+                    if (ImGui::InputInt("##will-percent", &percent, 5, 25)) {
+                        percent = std::clamp(percent, 0, 100);
+                        core::Command command;
+                        command.type = core::CommandType::WriteWill;
+                        command.targetId = npc->persistentId;
+                        command.amount = static_cast<double>(percent);
+                        session.setStatus(session.execute(command).message);
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(percent > 0 ? "Update will" : "Clear will")) {
+                        core::Command command;
+                        command.type = core::CommandType::WriteWill;
+                        command.targetId = npc->persistentId;
+                        command.amount = static_cast<double>(percent);
+                        session.setStatus(session.execute(command).message);
+                    }
+                    if (percent == 0) {
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("no bequest");
+                    } else {
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("%d%% bequest", percent);
+                    }
+                    ImGui::PopID();
+                }
+                if (totalPercent > 0 && totalPercent <= 100) {
+                    ImGui::TextDisabled("At succession, named kin receive their bequests; "
+                        "siblings left out or given less than the heir react accordingly.");
                 }
             }
             sectionHeader("Known techniques");

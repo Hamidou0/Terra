@@ -80,6 +80,13 @@ struct OrganizationWorldState {
     double publicStanding{50.0};
     // role id -> NPC persistent id
     std::unordered_map<std::string, std::string> roleHolders;
+    // Internal politics (v55): patron/rival influence scores, stability, and
+    // the last power shift/political event for UI and chronicle continuity.
+    double patronInfluence{0.0};
+    double rivalInfluence{0.0};
+    double politicalStability{50.0};
+    long long lastPowerShiftDay{-1000000};
+    std::string lastPoliticalEvent;
 };
 
 // Witnesses scattering from a killing, awaiting pursuit. Caught witnesses can
@@ -191,6 +198,10 @@ struct OwnedPropertyState {
     int restockBudget{0};
     long long lastRestockDay{-1};
     std::string lastRestockReceipt;
+    // Facility business ledger (v55): additive bookkeeping only.
+    int lastFacilityIncome{0};
+    long long lastFacilityIncomeDay{-1};
+    int facilityIncomeLifetime{0};
 
     bool hasFacility(const std::string& id) const {
         for (const auto& facility : facilities)
@@ -312,6 +323,13 @@ struct PlayerShopState {
     std::unordered_map<std::string, int> stock;
     std::unordered_map<std::string, int> prices;
     int goldEarned{0};
+    // Staff-run supply chain (v55): optional owned property whose stored goods
+    // a steward moves into the stall each day up to the target per item.
+    std::string supplyPropertyId;
+    bool autoSupplyEnabled{false};
+    int autoSupplyTarget{5};
+    long long lastAutoSupplyDay{-1};
+    int autoSuppliedLast{0};
 };
 
 // A letter to or from an NPC. Outgoing letters carry the player's topic until

@@ -427,9 +427,20 @@ void WildsMapPanel::drawMap(app::GameSession& session,
         centerOnPlayer(true);
         fitPending_ = false;
     }
-    if (hovered && ImGui::GetIO().MouseWheel != 0.0f)
-        zoom_ = std::clamp(zoom_ + ImGui::GetIO().MouseWheel * 0.08f, 0.35f, 2.2f);
-    if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
+    if (hovered && ImGui::GetIO().MouseWheel != 0.0f) {
+        projection_.origin = {canvasPos.x, canvasPos.y};
+        projection_.pan = pan_;
+        projection_.zoom = zoom_;
+        const TownPoint before = projection_.screenToWorld(
+            {ImGui::GetIO().MousePos.x, ImGui::GetIO().MousePos.y});
+        zoom_ = std::clamp(zoom_ * std::pow(1.15f, ImGui::GetIO().MouseWheel),
+            0.35f, 2.2f);
+        pan_.x = (ImGui::GetIO().MousePos.x - canvasPos.x) - before.x * zoom_;
+        pan_.y = (ImGui::GetIO().MousePos.y - canvasPos.y) - before.y * zoom_;
+        followPlayer_ = false;
+    }
+    if (hovered && (ImGui::IsMouseDragging(ImGuiMouseButton_Middle) ||
+            ImGui::IsMouseDragging(ImGuiMouseButton_Right))) {
         pan_.x += ImGui::GetIO().MouseDelta.x;
         pan_.y += ImGui::GetIO().MouseDelta.y;
         followPlayer_ = false;

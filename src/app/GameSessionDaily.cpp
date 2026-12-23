@@ -218,6 +218,57 @@ void GameSession::advanceDay() {
     }
     for (const auto& message : townPulseEngine_.advanceDay(state_))
         recordEvent(core::DomainEventType::World, message);
+    // Relationship-driven family pulse (weekly): warmth brings the household
+    // together; estrangement weighs on both partners.
+    if (state_.world.day > 0 && state_.world.day % 7 == 0 &&
+        !state_.character.spouseId.empty()) {
+        auto spouseIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+            [this](const core::Npc& entry) {
+                return entry.persistentId == state_.character.spouseId;
+            });
+        if (spouseIt != state_.world.npcs.end() && spouseIt->alive) {
+            const int favor = state_.npcFavor.contains(spouseIt->persistentId)
+                ? state_.npcFavor[spouseIt->persistentId] : 0;
+            double affinity = 0.0;
+            for (const auto& relationship : spouseIt->character.society.relationships)
+                if (relationship.otherCharacterId == "player")
+                    affinity = std::max(affinity, relationship.affinity);
+            const bool warm = favor >= 20 || affinity >= 20.0;
+            const bool cold = favor <= -10 || affinity <= -10.0;
+            if (warm) {
+                state_.character.needs.mentalFatigue =
+                    std::min(100.0, state_.character.needs.mentalFatigue + 10.0);
+                spouseIt->character.needs.mentalFatigue =
+                    std::min(100.0, spouseIt->character.needs.mentalFatigue + 10.0);
+                state_.npcFavor[spouseIt->persistentId] = favor + 1;
+                recordChronicle("family",
+                    "A warm family meal at the " + state_.character.familyId +
+                        " household lifts everyone's spirits.", 1, state_.currentTownId);
+            } else if (cold) {
+                state_.character.needs.mentalFatigue =
+                    std::max(0.0, state_.character.needs.mentalFatigue - 5.0);
+                spouseIt->character.needs.mentalFatigue =
+                    std::max(0.0, spouseIt->character.needs.mentalFatigue - 5.0);
+                recordChronicle("family",
+                    "Estrangement settles over the " + state_.character.familyId +
+                        " household.", 1, state_.currentTownId);
+            }
+            // A child's small milestone raises (or tests) family bonds.
+            for (const auto& childId : state_.character.childIds) {
+                auto childIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                    [&childId](const core::Npc& entry) {
+                        return entry.persistentId == childId;
+                    });
+                if (childIt == state_.world.npcs.end() || !childIt->alive) continue;
+                if (warm) state_.npcFavor[childId] += 2;
+                else if (cold) state_.npcFavor[childId] -= 2;
+            }
+            if (warm || cold)
+                recordEvent(core::DomainEventType::World,
+                    warm ? "Your household shares a warm family meal."
+                         : "A cold silence hangs over your household.");
+        }
+    }
     for (auto it = state_.farms.begin(); it != state_.farms.end();) {
         const std::string& targetId = it->first;
         if (farmBuilding(targetId) == nullptr) {
@@ -229,6 +280,16 @@ void GameSession::advanceDay() {
             }
         }
         ensureExistingFarmShape(targetId, it->second);
+        // Pond irrigation (v4): a ready pond on the same owned parcel waters
+        // every bed before growth is resolved for the day.
+        const auto ownedPondIt = state_.ownedProperties.find(targetId);
+        if (ownedPondIt != state_.ownedProperties.end() &&
+            ownedPondIt->second.hasReadyFacility("pond", state_.world.day)) {
+            for (auto& cell : it->second.cells) {
+                cell.moisture = std::clamp(cell.moisture + 15.0, 0.0, 100.0);
+                if (cell.moisture > 50.0) cell.moisture = std::min(cell.moisture, 100.0);
+            }
+        }
         farmSystem_.advanceDay(it->second, targetId, state_.world.day,
             weatherKindFor(it->second.townId));
         ++it;
@@ -554,6 +615,7 @@ void GameSession::advanceDay() {
             owned.arrayChargeUnits = std::max(0.0, owned.arrayChargeUnits - drain);
     }
     for (auto& [propertyId, owned] : state_.ownedProperties) {
+        int dailyIncome = 0;
         for (auto& built : owned.facilities) {
             if (built.pendingGrade > built.grade && built.upgradeReadyDay > 0 &&
                 state_.world.day >= built.upgradeReadyDay) {
@@ -574,12 +636,22 @@ void GameSession::advanceDay() {
             if (facility->id != "forge_workshop" && facility->id != "alchemy_lab" &&
                 facility->id != "guest_rooms")
                 continue;
-            const int income = std::max(1, static_cast<int>(std::ceil(facility->price * 0.02 *
-                (1.0 + ambientForTown(property->townId)))));
+            double incomeBase = facility->price * 0.02 *
+                (1.0 + ambientForTown(property->townId));
+            // Steward automation improves facility throughput (staffed trade).
+            if (owned.stewards > 0) incomeBase *= 1.25;
+            const int income = std::max(1, static_cast<int>(std::ceil(incomeBase)));
             core::credit(character(), {income, facility->currency});
+            dailyIncome += income;
             recordEvent(core::DomainEventType::World,
                 facility->name + " at " + property->name + " earned " +
-                core::formatCurrency({income, facility->currency}) + ".");
+                core::formatCurrency({income, facility->currency}) +
+                (owned.stewards > 0 ? " (steward-managed +25%)." : "."));
+        }
+        if (dailyIncome > 0) {
+            owned.lastFacilityIncome = dailyIncome;
+            owned.lastFacilityIncomeDay = state_.world.day;
+            owned.facilityIncomeLifetime += dailyIncome;
         }
     }
     // Livestock: fed animals grow; adult pairs breed up to pen capacity.
@@ -820,6 +892,70 @@ void GameSession::applyNpcMinds() {
                             character.name + " visits the clinic.");
                 }
             }
+        } else if (intent == "organize") {
+            // Autonomous organization politics: NPC members build standing in
+            // their own faction and quietly shift patron/rival influence.
+            for (auto& entry : npc.character.society.memberships) {
+                if (entry.organizationId.empty()) continue;
+                entry.loyalty = std::min(100.0, entry.loyalty + 0.25);
+                entry.contribution = std::min(1000000.0, entry.contribution + 0.15);
+                entry.reputation = std::min(100.0, entry.reputation + 0.10);
+                auto& orgWorld = state_.organizationWorld[entry.organizationId];
+                if (orgWorld.politicalStability <= 0.0)
+                    orgWorld.politicalStability = 50.0;
+                if (npc.persistentId == orgWorld.patronNpcId) {
+                    orgWorld.patronInfluence =
+                        std::clamp(orgWorld.patronInfluence + 0.15, 0.0, 100.0);
+                    orgWorld.politicalStability =
+                        std::clamp(orgWorld.politicalStability + 0.2, 0.0, 100.0);
+                } else if (npc.persistentId == orgWorld.internalRivalNpcId) {
+                    orgWorld.rivalInfluence =
+                        std::clamp(orgWorld.rivalInfluence + 0.15, 0.0, 100.0);
+                    orgWorld.politicalStability =
+                        std::clamp(orgWorld.politicalStability - 0.2, 0.0, 100.0);
+                }
+            }
+        } else if (intent == "care") {
+            // Family care: restore mood, strengthen the bond, and warm the
+            // player's household relationship when married to them.
+            character.needs.mentalFatigue =
+                std::min(100.0, character.needs.mentalFatigue + 8.0);
+            if (!npc.spouseId.empty()) {
+                for (auto& kin : state_.world.npcs) {
+                    if (kin.persistentId != npc.spouseId || !kin.alive) continue;
+                    kin.character.needs.mentalFatigue =
+                        std::min(100.0, kin.character.needs.mentalFatigue + 5.0);
+                    systems::SocietyEngine::recordRelationshipEvent(
+                        npc.character.society, kin.persistentId, "family time",
+                        "shared a quiet meal and checked in");
+                    systems::SocietyEngine::recordRelationshipEvent(
+                        kin.character.society, npc.persistentId, "family time",
+                        "shared a quiet meal and checked in");
+                    if (kin.persistentId == "player" && state_.world.day % 7 == 0) {
+                        state_.npcFavor[npc.persistentId] += 1;
+                        if (npc.settlementId == state_.currentTownId)
+                            recordEvent(core::DomainEventType::World,
+                                npc.character.name + " makes time for the family at home.");
+                    }
+                    break;
+                }
+            }
+        } else if (intent == "trade") {
+            // Independent side trade: modest coin from the local economy,
+            // capped by the same daily purchase/activity budget as other minds.
+            if (npc.purchasesDay != state_.world.day) {
+                npc.purchasesDay = state_.world.day;
+                npc.purchasesToday = 0;
+            }
+            if (npc.purchasesToday < balance_.mind.maxDailyPurchases) {
+                const int earned = 2 + std::max(0, npc.realmTier);
+                if (state_.townTreasury.contains(npc.settlementId))
+                    state_.townTreasury[npc.settlementId] =
+                        std::max<long long>(0,
+                            state_.townTreasury[npc.settlementId] - earned);
+                core::credit(character, {earned, core::Currency::Gold});
+                ++npc.purchasesToday;
+            }
         } else if (intent == "socialize") {
             if (socialEvaluations >= balance_.society.socialEvaluationsPerHour) continue;
             ++socialEvaluations;
@@ -998,6 +1134,52 @@ void GameSession::runPlayerShop() {
     if (!shop.open) return;
     const auto* town = townEngine_.town(shop.townId);
     if (!town) return;
+    // Steward-run supply chain: stored property goods top the stall up daily.
+    if (shop.autoSupplyEnabled && !shop.supplyPropertyId.empty() &&
+        shop.lastAutoSupplyDay != state_.world.day) {
+        shop.lastAutoSupplyDay = state_.world.day;
+        shop.autoSuppliedLast = 0;
+        const auto ownedIt = state_.ownedProperties.find(shop.supplyPropertyId);
+        const auto* property = data_.property(shop.supplyPropertyId);
+        const auto storageIt = state_.propertyStorage.find(shop.supplyPropertyId);
+        if (ownedIt != state_.ownedProperties.end() && property != nullptr &&
+            property->townId == shop.townId && ownedIt->second.stewards > 0 &&
+            storageIt != state_.propertyStorage.end()) {
+            auto& storage = storageIt->second;
+            const int target = std::clamp(shop.autoSupplyTarget, 1, 50);
+            for (auto stackIt = storage.begin(); stackIt != storage.end();) {
+                if (stackIt->quantity <= 0 || stackIt->itemId == core::GoldCoinItemId ||
+                    !stackIt->instanceId.empty()) {
+                    ++stackIt;
+                    continue;
+                }
+                const auto defIt = items_.items().find(stackIt->itemId);
+                if (defIt == items_.items().end()) {
+                    ++stackIt;
+                    continue;
+                }
+                const int have = shop.stock[stackIt->itemId];
+                const int move = std::min(stackIt->quantity, std::max(0, target - have));
+                if (move <= 0) {
+                    ++stackIt;
+                    continue;
+                }
+                shop.stock[stackIt->itemId] += move;
+                if (!shop.prices.contains(stackIt->itemId))
+                    shop.prices[stackIt->itemId] = std::max(1, defIt->second.value);
+                shop.autoSuppliedLast += move;
+                stackIt->quantity -= move;
+                if (stackIt->quantity <= 0) stackIt = storage.erase(stackIt);
+                else ++stackIt;
+            }
+            if (shop.autoSuppliedLast > 0) {
+                recordChronicle("market",
+                    "Steward moved " + std::to_string(shop.autoSuppliedLast) +
+                        " item(s) from " + property->name + " to your stall.",
+                    1, shop.townId);
+            }
+        }
+    }
     std::vector<std::pair<std::string, int>> sales;
     for (auto& [itemId, quantity] : shop.stock) {
         if (quantity <= 0) continue;

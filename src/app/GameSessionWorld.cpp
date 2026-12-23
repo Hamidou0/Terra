@@ -756,11 +756,39 @@ bool GameSession::assaultWildernessLair(const std::string& lairId,
         static_cast<unsigned>(systems::LootEngine::seedFor(
             "wild_lair|" + lairId, state_.world.day, 0) & 0xffffffffull));
     opponent.name = found->name + " Chief";
+    // The chief and a pair of guards fight as a real group encounter.
+    std::vector<systems::EncounterUnitInput> units;
+    systems::EncounterUnitInput chief;
+    chief.character = opponent;
+    chief.boss = true;
+    chief.archetype = profile->kind.empty() ? "bandit" : profile->kind;
+    units.push_back(std::move(chief));
+    const auto* guardProfile = data_.enemy("road_bandit");
+    if (guardProfile != nullptr) {
+        for (int guard = 0; guard < 2; ++guard) {
+            systems::EncounterUnitInput unit;
+            unit.character = makeProfileEnemy(*guardProfile, 1,
+                static_cast<unsigned>(systems::LootEngine::seedFor(
+                    "wild_lair|guard|" + lairId + "|" + std::to_string(guard),
+                    state_.world.day, 0) & 0xffffffffull));
+            unit.character.name = found->name + " Guard " +
+                std::string(1, static_cast<char>('A' + guard));
+            unit.archetype = "bandit";
+            units.push_back(std::move(unit));
+        }
+    }
     queuePendingBattle(std::move(opponent), "wild_lair", profile->id, lairId);
     pendingBattle_.placeId = area.id;
     pendingBattle_.lairId = lairId;
     pendingBattle_.enemyProfileId = profile->id;
-    message = "You assault " + found->name + "; its chief blocks your path.";
+    const std::string lairWeather = [&] {
+        const auto pulse = state_.townPulse.find(state_.currentTownId);
+        return pulse != state_.townPulse.end() && !pulse->second.weatherKind.empty()
+            ? pulse->second.weatherKind : std::string{"clear"};
+    }();
+    configurePendingGroup(std::move(units), "phalanx", "bandit", "wilds", lairWeather);
+    message = "You assault " + found->name + "; its chief and guards block your path (" +
+        std::to_string(pendingBattle_.groupEnemies.size()) + " defenders).";
     return true;
 }
 

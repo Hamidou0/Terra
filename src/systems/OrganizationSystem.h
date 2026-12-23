@@ -56,6 +56,13 @@ public:
                                 core::Character& character, long long day,
                                 std::string& message);
 
+    // Member political action: back the patron or internal rival with coin
+    // (10 gold), shifting influence, stability, and favor.
+    static bool applyIntrigue(core::GameState& state,
+                              const registry::GameDataRegistry& data,
+                              const std::string& organizationId,
+                              const std::string& side, std::string& message);
+
     // Weekly project progress, completion effects, roles, and diplomacy drift.
     static int advanceWeek(core::GameState& state,
                            const registry::GameDataRegistry& data,

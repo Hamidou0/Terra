@@ -986,6 +986,44 @@ void migrateV53ToV54(json& root) {
     }
 }
 
+void migrateV54ToV55(json& root) {
+    // Version 55 (isometric-v4): additive business/politics fields. Existing
+    // property, farm, shop, gear, and crafting records are preserved exactly;
+    // missing fields simply take neutral defaults in the parser.
+    if (root.contains("ownedProperties") && root.at("ownedProperties").is_object()) {
+        for (auto& [propertyId, owned] : root.at("ownedProperties").items()) {
+            (void)propertyId;
+            if (!owned.is_object()) continue;
+            if (!owned.contains("lastFacilityIncome")) owned["lastFacilityIncome"] = 0;
+            if (!owned.contains("lastFacilityIncomeDay"))
+                owned["lastFacilityIncomeDay"] = -1;
+            if (!owned.contains("facilityIncomeLifetime"))
+                owned["facilityIncomeLifetime"] = 0;
+        }
+    }
+    if (root.contains("shop") && root.at("shop").is_object()) {
+        auto& shop = root["shop"];
+        if (!shop.contains("supplyPropertyId")) shop["supplyPropertyId"] = "";
+        if (!shop.contains("autoSupplyEnabled")) shop["autoSupplyEnabled"] = false;
+        if (!shop.contains("autoSupplyTarget")) shop["autoSupplyTarget"] = 5;
+        if (!shop.contains("lastAutoSupplyDay")) shop["lastAutoSupplyDay"] = -1;
+        if (!shop.contains("autoSuppliedLast")) shop["autoSuppliedLast"] = 0;
+    }
+    if (root.contains("organizationWorld") &&
+        root.at("organizationWorld").is_object()) {
+        for (auto& [orgId, world] : root.at("organizationWorld").items()) {
+            (void)orgId;
+            if (!world.is_object()) continue;
+            if (!world.contains("patronInfluence")) world["patronInfluence"] = 0.0;
+            if (!world.contains("rivalInfluence")) world["rivalInfluence"] = 0.0;
+            if (!world.contains("politicalStability")) world["politicalStability"] = 50.0;
+            if (!world.contains("lastPowerShiftDay"))
+                world["lastPowerShiftDay"] = -1000000LL;
+            if (!world.contains("lastPoliticalEvent")) world["lastPoliticalEvent"] = "";
+        }
+    }
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -1042,6 +1080,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 51: migrateV51ToV52(root); break;
             case 52: migrateV52ToV53(root); break;
             case 53: migrateV53ToV54(root); break;
+            case 54: migrateV54ToV55(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -2619,7 +2658,12 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"patronNpcId", world.patronNpcId},
                 {"internalRivalNpcId", world.internalRivalNpcId},
                 {"publicStanding", world.publicStanding},
-                {"roleHolders", world.roleHolders}};
+                {"roleHolders", world.roleHolders},
+                {"patronInfluence", world.patronInfluence},
+                {"rivalInfluence", world.rivalInfluence},
+                {"politicalStability", world.politicalStability},
+                {"lastPowerShiftDay", world.lastPowerShiftDay},
+                {"lastPoliticalEvent", world.lastPoliticalEvent}};
         }
         json root = {
             {"schemaVersion", SchemaVersion},
@@ -2671,7 +2715,12 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                 {"fleeingNpcIds", state.witnessPursuit.fleeingNpcIds}}},
             {"shop", {{"open", state.shop.open}, {"townId", state.shop.townId},
                 {"buildingId", state.shop.buildingId}, {"stock", state.shop.stock},
-                {"prices", state.shop.prices}, {"goldEarned", state.shop.goldEarned}}},
+                {"prices", state.shop.prices}, {"goldEarned", state.shop.goldEarned},
+                {"supplyPropertyId", state.shop.supplyPropertyId},
+                {"autoSupplyEnabled", state.shop.autoSupplyEnabled},
+                {"autoSupplyTarget", state.shop.autoSupplyTarget},
+                {"lastAutoSupplyDay", state.shop.lastAutoSupplyDay},
+                {"autoSuppliedLast", state.shop.autoSuppliedLast}}},
             {"letters", [&state] {
                 json entries = json::array();
                 for (const auto& letter : state.letters)
@@ -2933,6 +2982,9 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                         {"restockBudget", ownedState.restockBudget},
                         {"lastRestockDay", ownedState.lastRestockDay},
                         {"lastRestockReceipt", ownedState.lastRestockReceipt},
+                        {"lastFacilityIncome", ownedState.lastFacilityIncome},
+                        {"lastFacilityIncomeDay", ownedState.lastFacilityIncomeDay},
+                        {"facilityIncomeLifetime", ownedState.facilityIncomeLifetime},
                         {"animals", animals}};
                 }
                 return owned;
@@ -3075,6 +3127,16 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 loaded.shop.prices = shopJson.at("prices")
                     .get<std::unordered_map<std::string, int>>();
             loaded.shop.goldEarned = shopJson.value("goldEarned", 0);
+            loaded.shop.supplyPropertyId =
+                shopJson.value("supplyPropertyId", std::string{});
+            loaded.shop.autoSupplyEnabled =
+                shopJson.value("autoSupplyEnabled", false);
+            loaded.shop.autoSupplyTarget =
+                std::clamp(shopJson.value("autoSupplyTarget", 5), 1, 50);
+            loaded.shop.lastAutoSupplyDay =
+                shopJson.value("lastAutoSupplyDay", -1LL);
+            loaded.shop.autoSuppliedLast =
+                std::max(0, shopJson.value("autoSuppliedLast", 0));
         }
         if (root.contains("letters")) {
             for (const auto& letterJson : root.at("letters")) {
@@ -3412,6 +3474,15 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 if (worldJson.contains("roleHolders"))
                     world.roleHolders = worldJson.at("roleHolders")
                         .get<std::unordered_map<std::string, std::string>>();
+                world.patronInfluence = worldJson.value("patronInfluence", 0.0);
+                world.rivalInfluence = worldJson.value("rivalInfluence", 0.0);
+                world.politicalStability =
+                    worldJson.value("politicalStability", 50.0);
+                if (world.politicalStability <= 0.0) world.politicalStability = 50.0;
+                world.lastPowerShiftDay =
+                    worldJson.value("lastPowerShiftDay", -1000000LL);
+                world.lastPoliticalEvent =
+                    worldJson.value("lastPoliticalEvent", std::string{});
                 loaded.organizationWorld[orgId] = std::move(world);
             }
         }
@@ -3575,6 +3646,11 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 owned.restockBudget = ownedJson.value("restockBudget", 0);
                 owned.lastRestockDay = ownedJson.value("lastRestockDay", -1LL);
                 owned.lastRestockReceipt = ownedJson.value("lastRestockReceipt", std::string{});
+                owned.lastFacilityIncome = ownedJson.value("lastFacilityIncome", 0);
+                owned.lastFacilityIncomeDay =
+                    ownedJson.value("lastFacilityIncomeDay", -1LL);
+                owned.facilityIncomeLifetime =
+                    std::max(0, ownedJson.value("facilityIncomeLifetime", 0));
                 if (ownedJson.contains("animals")) {
                     for (const auto& animalJson : ownedJson.at("animals")) {
                         core::PenAnimalState animal;

@@ -421,7 +421,14 @@ bool GameSession::dispatchCaravan(const std::string& originTownId,
 systems::EncounterOutcome GameSession::resolveGroupEncounter(
         const systems::EncounterSetup& setup) {
     systems::EncounterEngine engine(data_, items_, balance_);
-    return engine.resolve(character(), setup);
+    const int lockTurns = character().cultivation.pendingActionLockTurns;
+    auto outcome = engine.resolve(character(), setup);
+    // Group fights consume the same regression action lock as duel bouts:
+    // one locked turn per round fought (at least one exchange).
+    if (lockTurns > 0)
+        character().cultivation.pendingActionLockTurns =
+            std::max(0, lockTurns - std::max(1, outcome.rounds));
+    return outcome;
 }
 
 void GameSession::ensureNpcLoadoutSnapshot(core::Npc& npc) {
@@ -2618,6 +2625,16 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Only your spouse, children, or family may inherit by will.";
                 return result;
             }
+            int otherTotal = 0;
+            for (const auto& [heirId, pct] : character().willPercent) {
+                if (heirId == command.targetId) continue;
+                otherTotal += pct;
+            }
+            if (percent > 0 && otherTotal + percent > 100) {
+                result.message = "The will cannot exceed 100% (other bequests total " +
+                    std::to_string(otherTotal) + "%). Lower another heir's share first.";
+                return result;
+            }
             if (percent <= 0) character().willPercent.erase(command.targetId);
             else character().willPercent[command.targetId] = percent;
             int total = 0;
@@ -2863,6 +2880,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         case core::CommandType::BuyOrganizationStock: {
             result.success = buyOrganizationStock(command.targetId, command.actorId,
                 result.message);
+            return result;
+        }
+        case core::CommandType::OrganizationIntrigue: {
+            result.success = systems::OrganizationSystem::applyIntrigue(
+                state_, data_, command.targetId, command.actorId, result.message);
+            if (result.success)
+                recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::ShareMeal: {
@@ -3323,6 +3347,46 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             shop.prices[command.targetId] = price;
             result.success = true;
             result.message = "Price set to " + std::to_string(price) + ".";
+            return result;
+        }
+        case core::CommandType::SetStallSupply: {
+            auto& shop = state_.shop;
+            if (!shop.open) {
+                result.message = "Open your stall before setting its supply chain.";
+                return result;
+            }
+            if (command.targetId.empty()) {
+                shop.supplyPropertyId.clear();
+                shop.autoSupplyEnabled = false;
+                result.success = true;
+                result.message = "Stall supply chain cleared.";
+                return result;
+            }
+            const auto ownedIt = state_.ownedProperties.find(command.targetId);
+            const auto* property = data_.property(command.targetId);
+            if (ownedIt == state_.ownedProperties.end() || !property) {
+                result.message = "Choose an owned property as the stall's supplier.";
+                return result;
+            }
+            if (property->townId != shop.townId) {
+                result.message = "The supply property must be in the stall's town.";
+                return result;
+            }
+            const bool enable = command.customName != "off";
+            if (enable && ownedIt->second.stewards <= 0) {
+                result.message = "Hire a steward at the property to run stall restocking.";
+                return result;
+            }
+            shop.supplyPropertyId = command.targetId;
+            shop.autoSupplyTarget = std::clamp(
+                static_cast<int>(std::lround(command.amount)), 1, 50);
+            shop.autoSupplyEnabled = enable;
+            result.success = true;
+            result.message = enable
+                ? "Steward will stock the stall from " + property->name + " up to " +
+                    std::to_string(shop.autoSupplyTarget) + " per item each day."
+                : "Stall auto-supply paused.";
+            recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::Ascend: {
@@ -4268,6 +4332,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     (location->ambientQi >= 2.0 ? 1 : 0);
                 int kills = 0;
                 bool lost = false;
+                // World pack battles use the real multi-unit EncounterEngine
+                // instead of chaining one 1v1 duel per animal.
+                std::vector<systems::EncounterUnitInput> packUnits;
                 for (int i = 0; i < packSize; ++i) {
                     auto opponent = makeProfileEnemy(*profile, tierWanted,
                         static_cast<unsigned>(systems::LootEngine::seedFor(
@@ -4278,65 +4345,96 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                         (void)attrId;
                         attr.value *= aggressionScale;
                     }
-                    if (!state_.autoResolveFights) {
-                        queuePendingBattle(opponent, "pack", profile->lootTableId);
-                        pendingBattle_.packRemaining = packSize - i;
-                        pendingBattle_.enemyProfileId = profile->id;
-                        pendingBattle_.severity = tierWanted;
-                        result.success = true;
-                        result.message = "A pack of " + animal->name +
-                            " closes in. Choose to fight yourself or auto-resolve.";
-                        recordEvent(core::DomainEventType::World, result.message);
-                        return result;
-                    }
-                    int rounds = 0;
-                    if (!runAutoBout(opponent, rounds)) {
-                        lost = true;
-                        break;
-                    }
-                    ++kills;
-                    awardLootPile(profile->lootTableId, animal->name, profile->kind);
-                    if (butcheryTier() >= 0 &&
-                        rng_.chance(0.25 + 0.1 * butcheryTier())) {
-                        bool bonusAdded = false;
-                        for (auto& entry : state_.pendingLoot.entries) {
-                            if (!entry.isCurrency &&
-                                entry.itemId.find("meat") != std::string::npos) {
-                                entry.quantity += 1;
-                                bonusAdded = true;
-                                break;
-                            }
-                        }
-                        if (!bonusAdded) {
-                            if (const auto* lootTable =
-                                    data_.lootTable(profile->lootTableId)) {
-                                for (const auto& roll : lootTable->rolls) {
-                                    if (roll.itemId.find("meat") == std::string::npos) continue;
-                                    core::LootEntry bonus;
-                                    bonus.entryId = "lootbutcher" +
-                                        std::to_string(rng_.rangeInt(0, 1000000));
-                                    bonus.itemId = roll.itemId;
-                                    bonus.quantity = 1;
-                                    state_.pendingLoot.entries.push_back(std::move(bonus));
+                    opponent.name = animal->name + " " +
+                        std::string(1, static_cast<char>('A' + (i % 26)));
+                    systems::EncounterUnitInput unit;
+                    unit.character = std::move(opponent);
+                    unit.archetype = profile->kind.empty() ? "beast" : profile->kind;
+                    packUnits.push_back(std::move(unit));
+                }
+                const std::string packWeather = [&] {
+                    const auto pulse = state_.townPulse.find(state_.currentTownId);
+                    return pulse != state_.townPulse.end() && !pulse->second.weatherKind.empty()
+                        ? pulse->second.weatherKind : std::string{"clear"};
+                }();
+                if (!state_.autoResolveFights && !packUnits.empty()) {
+                    queuePendingBattle(packUnits.front().character, "pack", profile->lootTableId);
+                    pendingBattle_.packRemaining = packSize;
+                    pendingBattle_.enemyProfileId = profile->id;
+                    pendingBattle_.severity = tierWanted;
+                    configurePendingGroup(packUnits, packSize >= 3 ? "phalanx" : "skirmish",
+                        "beast", "wilds", packWeather);
+                    result.success = true;
+                    result.message = "A pack of " + std::to_string(packSize) + " " +
+                        animal->name + " closes in. Choose to fight yourself or auto-resolve.";
+                    recordEvent(core::DomainEventType::World, result.message);
+                    return result;
+                }
+                if (!packUnits.empty()) {
+                    systems::EncounterSetup setup;
+                    setup.archetype = "beast";
+                    setup.terrain = "wilds";
+                    setup.weather = packWeather;
+                    setup.terrainModifier = systems::EncounterEngine::defaultTerrainModifier(
+                        setup.terrain, setup.weather);
+                    setup.playerFormation = "wedge";
+                    setup.enemyFormation = packSize >= 3 ? "phalanx" : "skirmish";
+                    setup.enemies = packUnits;
+                    setup.seed = systems::LootEngine::seedFor(
+                        "hunt|group|" + animal->id, state_.world.day,
+                        static_cast<unsigned>(huntAttempts));
+                    const auto outcome = resolveGroupEncounter(setup);
+                    kills = outcome.enemiesDefeated;
+                    if (outcome.playerWon || outcome.nonLethalYield) {
+                        for (int i = 0; i < kills; ++i)
+                            awardLootPile(profile->lootTableId, animal->name, profile->kind);
+                        for (const auto& drop : outcome.signatureDrops)
+                            if (items_.items().contains(drop))
+                                addGatheredLoot(drop, 1, animal->name + " spoils");
+                        if (butcheryTier() >= 0 &&
+                            rng_.chance(0.25 + 0.1 * butcheryTier())) {
+                            bool bonusAdded = false;
+                            for (auto& entry : state_.pendingLoot.entries) {
+                                if (!entry.isCurrency &&
+                                    entry.itemId.find("meat") != std::string::npos) {
+                                    entry.quantity += 1;
+                                    bonusAdded = true;
                                     break;
                                 }
                             }
+                            if (!bonusAdded && kills > 0) {
+                                if (const auto* lootTable =
+                                        data_.lootTable(profile->lootTableId)) {
+                                    for (const auto& roll : lootTable->rolls) {
+                                        if (roll.itemId.find("meat") == std::string::npos) continue;
+                                        core::LootEntry bonus;
+                                        bonus.entryId = "lootbutcher" +
+                                            std::to_string(rng_.rangeInt(0, 1000000));
+                                        bonus.itemId = roll.itemId;
+                                        bonus.quantity = 1;
+                                        state_.pendingLoot.entries.push_back(std::move(bonus));
+                                        break;
+                                    }
+                                }
+                            }
                         }
-                    }
-                    if (animal->id == "deer")
-                        state_.townPulse[state_.currentTownId].deerSuppressedUntilDay =
-                            state_.world.day +
-                            std::max(1, balance_.town.banditSuppressionDays);
-                    {
-                        static constexpr const char* preySpecies[] = {
-                            "deer", "hare", "boar", "thunder_hare", "ironhide_boar",
-                            "jade_pheasant", "spirit_stag"};
-                        if (std::find(std::begin(preySpecies), std::end(preySpecies),
-                                animal->id) != std::end(preySpecies))
-                            state_.townPulse[state_.currentTownId]
-                                .preySuppressedUntilDay[animal->id] =
+                        if (animal->id == "deer")
+                            state_.townPulse[state_.currentTownId].deerSuppressedUntilDay =
                                 state_.world.day +
                                 std::max(1, balance_.town.banditSuppressionDays);
+                        {
+                            static constexpr const char* preySpecies[] = {
+                                "deer", "hare", "boar", "thunder_hare", "ironhide_boar",
+                                "jade_pheasant", "spirit_stag"};
+                            if (std::find(std::begin(preySpecies), std::end(preySpecies),
+                                    animal->id) != std::end(preySpecies))
+                                state_.townPulse[state_.currentTownId]
+                                    .preySuppressedUntilDay[animal->id] =
+                                    state_.world.day +
+                                    std::max(1, balance_.town.banditSuppressionDays);
+                        }
+                    } else {
+                        lost = true;
                     }
                 }
                 if (kills > 0 && (profile->kind == "beast" || profile->kind == "spirit_beast"))
@@ -5126,11 +5224,72 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = worked.message;
                 return result;
             }
-            for (const auto& loot : worked.loot)
-                addGatheredLoot(loot.itemId, loot.quantity, "Farm harvest");
+            // Owned-land harvests go straight into that property's storage
+            // (respecting capacity); overflow and town farm yields use the
+            // existing pending-loot flow.
+            const bool ownedFarm = data_.property(targetId) != nullptr &&
+                state_.ownedProperties.contains(targetId);
+            int storedHarvest = 0;
+            int overflowHarvest = 0;
+            if (ownedFarm && !worked.loot.empty()) {
+                auto& storage = state_.propertyStorage[targetId];
+                const int capacity = propertyStorageCapacity(targetId);
+                int storedUnits = 0;
+                for (const auto& entry : storage) storedUnits += entry.quantity;
+                for (const auto& loot : worked.loot) {
+                    if (loot.quantity <= 0 || loot.itemId.empty()) continue;
+                    const auto itemIt = items_.items().find(loot.itemId);
+                    if (itemIt == items_.items().end()) {
+                        addGatheredLoot(loot.itemId, loot.quantity, "Farm harvest");
+                        overflowHarvest += loot.quantity;
+                        continue;
+                    }
+                    int room = capacity > 0
+                        ? std::max(0, capacity - storedUnits)
+                        : loot.quantity;
+                    int place = std::min(loot.quantity, room);
+                    if (place > 0) {
+                        auto existing = std::find_if(storage.begin(), storage.end(),
+                            [&loot](const core::InventoryStack& entry) {
+                                return entry.itemId == loot.itemId &&
+                                    entry.instanceId.empty();
+                            });
+                        if (existing != storage.end()) {
+                            existing->quantity += place;
+                            if (existing->storedDay < 0)
+                                existing->storedDay = state_.world.day;
+                            else
+                                existing->storedDay = std::min(existing->storedDay,
+                                    state_.world.day);
+                        } else {
+                            core::InventoryStack stack;
+                            stack.itemId = loot.itemId;
+                            stack.quantity = place;
+                            stack.storedDay = state_.world.day;
+                            storage.push_back(std::move(stack));
+                        }
+                        storedUnits += place;
+                        storedHarvest += place;
+                    }
+                    const int overflow = loot.quantity - place;
+                    if (overflow > 0) {
+                        addGatheredLoot(loot.itemId, overflow, "Farm harvest");
+                        overflowHarvest += overflow;
+                    }
+                }
+            } else {
+                for (const auto& loot : worked.loot)
+                    addGatheredLoot(loot.itemId, loot.quantity, "Farm harvest");
+            }
             advanceHours(std::max(balance_.farm.minimumActionHours, preview.hours));
             result.success = true;
             result.message = worked.message;
+            if (storedHarvest > 0)
+                result.message += " Stored " + std::to_string(storedHarvest) +
+                    " harvest item(s) at the property.";
+            if (overflowHarvest > 0)
+                result.message += " " + std::to_string(overflowHarvest) +
+                    " overflow item(s) await in the loot pile.";
             recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
@@ -6245,35 +6404,61 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Store items at a property you own.";
                 return result;
             }
-            const core::InventoryStack* stack = nullptr;
-            for (const auto& entry : character().inventory.stacks)
-                if (entry.itemId == command.targetId && entry.quantity > 0) stack = &entry;
-            if (!stack) {
-                result.message = "That item is not in the pack.";
-                return result;
-            }
             const auto itemIt = items_.items().find(command.targetId);
             if (itemIt == items_.items().end()) {
                 result.message = "Unknown item.";
                 return result;
             }
+            const int requested = command.amount > 0.0
+                ? static_cast<int>(std::lround(command.amount)) : 1;
+            const bool instanced = itemIt->second.category == "weapon" ||
+                itemIt->second.category == "armor" || itemIt->second.stackLimit <= 1;
+            const std::string wantedInstance = instanced ? command.customName : std::string{};
+            const core::InventoryStack* stack = nullptr;
+            for (const auto& entry : character().inventory.stacks) {
+                if (entry.itemId != command.targetId || entry.quantity <= 0) continue;
+                if (!wantedInstance.empty() && entry.instanceId != wantedInstance) continue;
+                stack = &entry;
+                break;
+            }
+            if (!stack && !wantedInstance.empty()) {
+                for (const auto& entry : character().inventory.stacks) {
+                    if (entry.itemId != command.targetId || entry.quantity <= 0 ||
+                        entry.instanceId != wantedInstance) continue;
+                    stack = &entry;
+                    break;
+                }
+            }
+            if (!stack) {
+                result.message = "That item is not in the pack.";
+                return result;
+            }
+            int capacityRoom = std::max(1, requested);
             if (const int capacity = propertyStorageCapacity(command.actorId); capacity > 0) {
                 int storedUnits = 0;
                 if (const auto storageIt = state_.propertyStorage.find(command.actorId);
                     storageIt != state_.propertyStorage.end())
                     for (const auto& entry : storageIt->second) storedUnits += entry.quantity;
-                if (storedUnits >= capacity) {
+                const int remaining = capacity - storedUnits;
+                if (remaining <= 0) {
                     result.message = "Storage is full (" + std::to_string(capacity) + ").";
                     return result;
                 }
+                capacityRoom = std::min(capacityRoom, remaining);
+            }
+            const int moveCount = instanced ? 1 : std::min(capacityRoom, stack->quantity);
+            if (moveCount <= 0) {
+                result.message = "That item cannot be stored.";
+                return result;
             }
             core::InventoryStack stored = *stack;
-            stored.quantity = 1;
+            stored.quantity = moveCount;
             stored.storedDay = state_.world.day;
-            const bool removed = !stack->instanceId.empty()
+            const bool removed = instanced
                 ? character().inventory.removeInstance(stack->instanceId, stack->itemId,
                     itemIt->second.weight)
-                : character().inventory.remove(stack->itemId, 1, itemIt->second.weight);
+                : character().inventory.remove(stack->itemId, moveCount,
+                    itemIt->second.weight);
             if (!removed) {
                 result.message = "Could not store that item.";
                 return result;
@@ -6281,10 +6466,11 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             auto& storage = state_.propertyStorage[command.actorId];
             const auto existing = std::find_if(storage.begin(), storage.end(),
                 [&stored](const core::InventoryStack& entry) {
-                    return entry.itemId == stored.itemId && entry.instanceId.empty();
+                    return entry.itemId == stored.itemId && entry.instanceId.empty() &&
+                        stored.instanceId.empty();
                 });
             if (existing != storage.end() && stored.instanceId.empty()) {
-                existing->quantity += 1;
+                existing->quantity += moveCount;
                 if (existing->storedDay < 0) existing->storedDay = stored.storedDay;
                 else if (stored.storedDay >= 0)
                     existing->storedDay = std::min(existing->storedDay, stored.storedDay);
@@ -6292,14 +6478,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 storage.push_back(std::move(stored));
             }
             result.success = true;
-            result.message = "Stored 1x " + itemIt->second.name + ".";
+            result.message = "Stored " + std::to_string(moveCount) + "x " +
+                itemIt->second.name + ".";
+            if (moveCount < requested)
+                result.message += " Stored as many as space allowed.";
             return result;
         }
         case core::CommandType::WithdrawItem: {
             auto& storage = state_.propertyStorage[command.actorId];
-            const auto it = std::find_if(storage.begin(), storage.end(),
-                [&command](const core::InventoryStack& entry) {
-                    return entry.itemId == command.targetId;
+            const bool instancedRequest = !command.customName.empty();
+            auto it = std::find_if(storage.begin(), storage.end(),
+                [&command, instancedRequest](const core::InventoryStack& entry) {
+                    if (entry.itemId != command.targetId) return false;
+                    if (instancedRequest) return entry.instanceId == command.customName;
+                    return entry.instanceId.empty();
                 });
             if (it == storage.end()) {
                 result.message = "Nothing like that is stored there.";
@@ -6310,7 +6502,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Unknown item.";
                 return result;
             }
+            const int requested = command.amount > 0.0
+                ? static_cast<int>(std::lround(command.amount)) : 1;
             core::InventoryStack taken = *it;
+            int withdrawn = 0;
             if (!taken.instanceId.empty()) {
                 if (!character().inventory.addInstance(itemIt->second, taken.instanceId,
                         taken.durability)) {
@@ -6318,16 +6513,23 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     return result;
                 }
                 storage.erase(it);
+                withdrawn = 1;
             } else {
-                if (!character().inventory.add(itemIt->second, 1)) {
-                    result.message = "The pack cannot hold it.";
+                const int amount = std::min(requested, taken.quantity);
+                if (amount <= 0 || !character().inventory.add(itemIt->second, amount)) {
+                    result.message = "The pack cannot hold that many.";
                     return result;
                 }
-                if (--taken.quantity <= 0) storage.erase(it);
-                else *it = taken;
+                withdrawn = amount;
+                if (taken.quantity - amount <= 0) storage.erase(it);
+                else {
+                    taken.quantity -= amount;
+                    *it = taken;
+                }
             }
             result.success = true;
-            result.message = "Took 1x " + itemIt->second.name + " from storage.";
+            result.message = "Took " + std::to_string(withdrawn) + "x " +
+                itemIt->second.name + " from storage.";
             return result;
         }
         case core::CommandType::SetDeckTechnique: {
@@ -6629,18 +6831,20 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "That land lies beyond the regional map.";
                 return result;
             }
-            if (!target->inRegion) {
-                result.message = "That land belongs to another town. Use the Routes drawer "
-                    "or the roads to travel between regions.";
-                return result;
-            }
             if (!target->walkable) {
                 result.message = "The way is blocked by " + target->biomeId + ".";
                 return result;
             }
+            const bool crossesBorder = !target->inRegion ||
+                target->townId != state_.worldRegionTownId;
             std::vector<systems::GridPoint> path;
-            if (!systems::WorldRegionEngine::path(region, from, to, path)) {
-                result.message = "No open route reaches that cell through this region.";
+            const bool pathFound = crossesBorder
+                ? systems::WorldRegionEngine::pathAcross(region, from, to, path)
+                : systems::WorldRegionEngine::path(region, from, to, path);
+            if (!pathFound) {
+                result.message = crossesBorder
+                    ? "No open wilderness route reaches that neighbouring cell."
+                    : "No open route reaches that cell through this region.";
                 return result;
             }
             if (path.size() < 2) {
@@ -6657,6 +6861,25 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 minutes += std::max(1.0, cell->travelMinutes * weather * pace);
                 state_.worldGridX = path[index].x;
                 state_.worldGridY = path[index].y;
+                // Free-roam intercity wilderness: crossing into terrain owned
+                // by another region updates the active region/current town in
+                // place, keeping the player's overland position continuous.
+                if (!cell->townId.empty() &&
+                    cell->townId != state_.worldRegionTownId &&
+                    townEngine_.town(cell->townId) != nullptr) {
+                    state_.worldRegionTownId = cell->townId;
+                    state_.currentTownId = cell->townId;
+                    state_.localAreaTownId = cell->townId;
+                    state_.localAreaTownId = cell->townId;
+                    worldRegionCacheKey_.clear();
+                    localAreaCacheKey_.clear();
+                    if (state_.visitedLocationIds.end() ==
+                        std::find(state_.visitedLocationIds.begin(),
+                            state_.visitedLocationIds.end(), cell->townId))
+                        state_.visitedLocationIds.push_back(cell->townId);
+                    recordEvent(core::DomainEventType::World,
+                        "You cross the border into the wilds of " + cell->townId + ".");
+                }
                 const double encounterChance = cell->hazard.empty() ? 0.010 : 0.030;
                 if (std::bernoulli_distribution(encounterChance)(rng_)) {
                     encounter = resolveTravelEncounter(state_.currentTownId,
@@ -8517,10 +8740,87 @@ bool GameSession::continueAsHeir() {
     if (const auto allocation = deceased.willPercent.find(state_.pendingHeirId);
         allocation != deceased.willPercent.end())
         sharePercent = std::clamp(allocation->second, 0, 100);
-    core::setGoldCoins(heir, std::max(0, deceased.goldCoins * sharePercent / 100));
-    heir.spiritStones = std::max(0, deceased.spiritStones * sharePercent / 100);
-    heir.fame = std::max(0, deceased.fame * sharePercent / 100);
+    // Estate division: named bequests to other living siblings/kin are paid
+    // from the deceased's liquid estate, while residue stays with the heir.
+    struct KinBequest {
+        std::string npcId;
+        std::string name;
+        int percent{0};
+    };
+    std::vector<KinBequest> kinBequests;
+    int allocatedToOthers = 0;
+    if (!deceased.willPercent.empty()) {
+        for (const auto& [npcId, pct] : deceased.willPercent) {
+            if (npcId == state_.pendingHeirId || pct <= 0) continue;
+            if (allocatedToOthers + pct > 100) continue;
+            auto kinIt = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
+                [&npcId](const core::Npc& entry) { return entry.persistentId == npcId; });
+            if (kinIt == state_.world.npcs.end() || !kinIt->alive) continue;
+            kinBequests.push_back({npcId, kinIt->character.name, pct});
+            allocatedToOthers += pct;
+        }
+    }
+    const int explicitHeirShare = [&] {
+        if (deceased.willPercent.empty()) return sharePercent;
+        const auto allocation = deceased.willPercent.find(state_.pendingHeirId);
+        if (allocation == deceased.willPercent.end()) return 0;
+        return std::clamp(allocation->second, 0, 100);
+    }();
+    // With no competing kin bequest the named share is paid as written; when
+    // kin are also remembered, the heir keeps explicit share or the residue.
+    const int heirPercent = deceased.willPercent.empty()
+        ? sharePercent
+        : (allocatedToOthers == 0
+            ? std::clamp(explicitHeirShare, 0, 100)
+            : std::clamp(std::max(explicitHeirShare, 100 - allocatedToOthers), 0, 100));
+    core::setGoldCoins(heir, std::max(0, deceased.goldCoins * heirPercent / 100));
+    heir.spiritStones = std::max(0, deceased.spiritStones * heirPercent / 100);
+    heir.fame = std::max(0, deceased.fame * heirPercent / 100);
     heir.notoriety = deceased.notoriety;
+    // Pay sibling/kin bequests before moving the character into the heir.
+    std::vector<std::string> siblingReactions;
+    for (const auto& bequest : kinBequests) {
+        for (auto& kin : state_.world.npcs) {
+            if (kin.persistentId != bequest.npcId || !kin.alive) continue;
+            core::credit(kin.character, {std::max(0,
+                deceased.goldCoins * bequest.percent / 100), core::Currency::Gold});
+            const bool isSibling = std::find(deceased.childIds.begin(),
+                deceased.childIds.end(), bequest.npcId) != deceased.childIds.end() ||
+                (!deceased.familyId.empty() &&
+                 kin.character.familyId == deceased.familyId);
+            if (!isSibling) break;
+            const int favor = state_.npcFavor[bequest.npcId];
+            if (bequest.percent <= 0) {
+                state_.npcFavor[bequest.npcId] = favor - 12;
+                siblingReactions.push_back(bequest.name + " was left out and resents the heir");
+            } else if (bequest.percent < heirPercent) {
+                state_.npcFavor[bequest.npcId] = favor - 5;
+                siblingReactions.push_back(bequest.name + " received " +
+                    std::to_string(bequest.percent) + "% and covets the larger share");
+            } else {
+                state_.npcFavor[bequest.npcId] = favor + 6;
+                siblingReactions.push_back(bequest.name + " received " +
+                    std::to_string(bequest.percent) + "% and accepts the will");
+            }
+            kin.rememberedEvents.push_back("Estate of " + deceased.name +
+                " settled: " + std::to_string(bequest.percent) + "% bequest.");
+            break;
+        }
+    }
+    // Siblings explicitly omitted from a will also react after the estate
+    // passes, creating lasting favor consequences.
+    if (!deceased.willPercent.empty() && !deceased.familyId.empty()) {
+        for (auto& kin : state_.world.npcs) {
+            if (!kin.alive || kin.persistentId == state_.pendingHeirId) continue;
+            if (std::find(deceased.childIds.begin(), deceased.childIds.end(),
+                    kin.persistentId) == deceased.childIds.end()) continue;
+            if (deceased.willPercent.contains(kin.persistentId)) continue;
+            state_.npcFavor[kin.persistentId] -= 12;
+            kin.rememberedEvents.push_back("Omitted from " + deceased.name + "'s will.");
+            siblingReactions.push_back(kin.character.name +
+                " was omitted from the will and resents the heir");
+        }
+    }
     const std::string heirName = heir.name;
     state_.character = std::move(heir);
     state_.activity = core::ActivityState{};
@@ -8532,7 +8832,12 @@ bool GameSession::continueAsHeir() {
     ensureInventoryInstances();
     needsEngine_.refreshCondition(state_.character);
     recordEvent(core::DomainEventType::World,
-        heirName + " inherits the estate of " + deceased.name + ".");
+        heirName + " inherits the estate of " + deceased.name +
+        " (" + std::to_string(heirPercent) + "% share" +
+        (allocatedToOthers > 0 ? ", " + std::to_string(allocatedToOthers) +
+            "% in kin bequests" : std::string{}) + ").");
+    for (const auto& reaction : siblingReactions)
+        recordEvent(core::DomainEventType::World, "Sibling consequence: " + reaction + ".");
     std::string ignoredMessage;
     save(ignoredMessage);
     return true;
@@ -8822,6 +9127,21 @@ void GameSession::queuePendingBattle(core::Character opponent, const std::string
         pendingBattle_.severity = std::max(1, pulseIt->second.eventSeverity);
 }
 
+void GameSession::configurePendingGroup(
+        std::vector<systems::EncounterUnitInput> enemies,
+        const std::string& enemyFormation, const std::string& archetype,
+        const std::string& terrain, const std::string& weather) {
+    if (!pendingBattle_.active || enemies.empty()) return;
+    pendingBattle_.groupEnemies = std::move(enemies);
+    pendingBattle_.enemyFormation = enemyFormation.empty() ? "none" : enemyFormation;
+    pendingBattle_.groupArchetype = archetype.empty()
+        ? pendingBattle_.kind : archetype;
+    pendingBattle_.terrain = terrain.empty() ? "arena" : terrain;
+    pendingBattle_.weather = weather.empty() ? "clear" : weather;
+    pendingBattle_.terrainModifier = systems::EncounterEngine::defaultTerrainModifier(
+        pendingBattle_.terrain, pendingBattle_.weather);
+}
+
 void GameSession::beginPendingBattleDuel() {
     if (!pendingBattle_.active) return;
     sparringSetup_ = {};
@@ -8831,10 +9151,17 @@ void GameSession::beginPendingBattleDuel() {
     sparringSetup_.trainerId = "duel_" + std::to_string(++duelSerial_);
     sparringSetup_.trainerName = pendingBattle_.opponentName;
     sparringSetup_.aiTier = core::CombatAITier::Trained;
+    pendingBattle_.manualGroupLead = !pendingBattle_.groupEnemies.empty();
 }
 
 void GameSession::autoResolvePendingBattle() {
     if (!pendingBattle_.active) return;
+    if (pendingBattleIsGroup()) {
+        // Group battles always run through EncounterEngine; the bool argument
+        // is ignored for non-manual group resolution.
+        resolvePendingBattle(true, 0);
+        return;
+    }
     core::Character opponent = pendingBattle_.opponent;
     int rounds = 0;
     const bool won = runAutoBout(opponent, rounds);
@@ -8844,6 +9171,56 @@ void GameSession::autoResolvePendingBattle() {
 void GameSession::resolvePendingBattle(bool won, int rounds) {
     (void)rounds;
     if (!pendingBattle_.active) return;
+    std::vector<std::string> groupSignatureDrops;
+    int groupRounds = 0;
+    int groupDefeated = 0;
+    bool groupBattle = false;
+    if (!pendingBattle_.groupEnemies.empty()) {
+        groupBattle = true;
+        systems::EncounterSetup setup;
+        setup.archetype = pendingBattle_.groupArchetype.empty()
+            ? (pendingBattle_.kind.empty() ? std::string{"bandit"}
+                                           : pendingBattle_.kind)
+            : pendingBattle_.groupArchetype;
+        setup.terrain = pendingBattle_.terrain;
+        setup.weather = pendingBattle_.weather;
+        setup.terrainModifier = pendingBattle_.terrainModifier > 0.0
+            ? pendingBattle_.terrainModifier
+            : systems::EncounterEngine::defaultTerrainModifier(
+                setup.terrain, setup.weather);
+        setup.playerFormation = "wedge";
+        setup.enemyFormation = pendingBattle_.enemyFormation;
+        setup.bossPhases = pendingBattle_.bossPhases;
+        setup.seed = systems::LootEngine::seedFor(
+            "group|" + pendingBattle_.kind + "|" + pendingBattle_.opponentName +
+                "|" + std::to_string(state_.world.day),
+            state_.world.day,
+            static_cast<unsigned>(state_.hoursIntoDay * 100.0) + duelSerial_);
+        std::vector<systems::EncounterUnitInput> units = pendingBattle_.groupEnemies;
+        if (pendingBattle_.manualGroupLead) {
+            if (won) {
+                // The player already defeated the lead in the manual duel.
+                if (!units.empty()) units.erase(units.begin());
+            } else {
+                units.clear();
+            }
+        }
+        if (units.empty()) {
+            // Single-unit group (or manual lead only): keep the duel result.
+            groupSignatureDrops.clear();
+        } else {
+            for (auto& unit : units) setup.enemies.push_back(std::move(unit));
+            const auto outcome = resolveGroupEncounter(setup);
+            won = outcome.playerWon ||
+                (outcome.nonLethalYield && !outcome.playerDied);
+            groupRounds = outcome.rounds;
+            groupDefeated = outcome.enemiesDefeated;
+            groupSignatureDrops = outcome.signatureDrops;
+            for (const auto& line : outcome.log)
+                if (!line.empty())
+                    recordEvent(core::DomainEventType::World, line);
+        }
+    }
     const std::string kind = pendingBattle_.kind;
     const std::string profileId = pendingBattle_.profileId;
     const std::string opponentName = pendingBattle_.opponentName;
@@ -8861,6 +9238,16 @@ void GameSession::resolvePendingBattle(bool won, int rounds) {
     const int severity = pendingBattle_.severity;
     const core::Character opponentCharacter = pendingBattle_.opponent;
     pendingBattle_ = {};
+    if (groupBattle && won && !groupSignatureDrops.empty()) {
+        for (const auto& itemId : groupSignatureDrops)
+            if (items_.items().contains(itemId))
+                addGatheredLoot(itemId, 1, "Encounter spoils");
+    }
+    if (groupBattle && won && groupDefeated > 0 && groupRounds > 0) {
+        recordEvent(core::DomainEventType::World,
+            "Group battle resolved in " + std::to_string(groupRounds) +
+                " round(s); " + std::to_string(groupDefeated) + " foe(s) defeated.");
+    }
     if (kind == "npc") {
         recordEvent(core::DomainEventType::World,
             applyNpcAttackOutcome(npcId, won));
@@ -11389,27 +11776,76 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     if (std::bernoulli_distribution(chance)(rng_)) {
     const bool beast = pulse.activeEventKind == "beast";
     const auto* profile = data_.enemy(beast ? "wild_beast" : "road_bandit");
-    core::Character opponent;
-    if (profile) {
-        opponent = makeProfileEnemy(*profile, pulse.eventSeverity,
-            static_cast<unsigned>(state_.world.day * 31 + pulse.eventSeverity * 7 + townId.size()));
-    } else {
-        opponent = generator().generate("human", "common_human",
-            data_.backgrounds().front().id,
-            static_cast<unsigned>(state_.world.day * 31 + pulse.eventSeverity * 7 + townId.size()));
-        opponent.name = beast ? "Wild Beast" : "Road Bandit";
+    // Dangerous roads field small warbands/packs through the real encounter
+    // engine; the lead still anchors manual play and the pending summary.
+    const int groupSize = std::clamp(1 + std::max(1, pulse.eventSeverity),
+        2, beast ? 3 : 4);
+    std::vector<systems::EncounterUnitInput> units;
+    for (int index = 0; index < groupSize; ++index) {
+        core::Character opponent;
+        if (profile) {
+            opponent = makeProfileEnemy(*profile, pulse.eventSeverity,
+                static_cast<unsigned>(state_.world.day * 31 +
+                    pulse.eventSeverity * 7 + townId.size() + index * 17));
+        } else {
+            opponent = generator().generate("human", "common_human",
+                data_.backgrounds().front().id,
+                static_cast<unsigned>(state_.world.day * 31 +
+                    pulse.eventSeverity * 7 + townId.size() + index * 17));
+        }
+        opponent.name = (beast ? "Wild Beast " : "Road Bandit ") +
+            std::string(1, static_cast<char>('A' + index));
+        systems::EncounterUnitInput unit;
+        unit.character = std::move(opponent);
+        unit.archetype = beast ? "beast" : "bandit";
+        units.push_back(std::move(unit));
     }
-    if (!state_.autoResolveFights) {
+    core::Character opponent = units.front().character;
+    if (units.size() <= 1) {
+        // Fallback if a profile ever requests a single foe: keep the old 1v1.
+        if (!state_.autoResolveFights) {
+            queuePendingBattle(opponent, beast ? "beast" : "bandit",
+                profile ? profile->lootTableId : std::string{});
+            return "A fight begins with " + opponent.name +
+                ". Choose to fight yourself or auto-resolve.";
+        }
+    } else if (!state_.autoResolveFights) {
         queuePendingBattle(opponent, beast ? "beast" : "bandit",
             profile ? profile->lootTableId : std::string{});
-        return "A fight begins with " + opponent.name +
-            ". Choose to fight yourself or auto-resolve.";
+        configurePendingGroup(units, beast ? "skirmish" : "wedge",
+            beast ? "beast" : "bandit", "wilds", pulse.weatherKind);
+        return "A " + std::string(beast ? "beast pack" : "bandit warband") +
+            " of " + std::to_string(units.size()) + " closes in. Choose to fight yourself or auto-resolve.";
     }
-    int rounds = 0;
-    const bool won = runAutoBout(opponent, rounds);
+    systems::EncounterOutcome outcome;
+    outcome.rounds = 0;
+    bool won = false;
+    if (units.size() > 1) {
+        systems::EncounterSetup setup;
+        setup.archetype = beast ? "beast" : "bandit";
+        setup.terrain = "wilds";
+        setup.weather = pulse.weatherKind;
+        setup.terrainModifier = systems::EncounterEngine::defaultTerrainModifier(
+            setup.terrain, setup.weather);
+        setup.playerFormation = "wedge";
+        setup.enemyFormation = beast ? "skirmish" : "wedge";
+        setup.enemies = units;
+        setup.seed = systems::LootEngine::seedFor(
+            "travel|group|" + townId + "|" + std::to_string(state_.world.day),
+            state_.world.day, static_cast<unsigned>(state_.hoursIntoDay * 100.0));
+        outcome = resolveGroupEncounter(setup);
+        won = outcome.playerWon || (outcome.nonLethalYield && !outcome.playerDied);
+        for (const auto& drop : outcome.signatureDrops)
+            if (items_.items().contains(drop))
+                addGatheredLoot(drop, 1, "Encounter spoils");
+    } else {
+        int rounds = 0;
+        won = runAutoBout(opponent, rounds);
+        outcome.rounds = rounds + 1;
+    }
     if (won) {
-        std::string message = beast ? "Beast driven off" : "Bandit driven off";
-        message += " in " + std::to_string(rounds + 1) + " rounds.";
+        std::string message = beast ? "Beast pack driven off" : "Bandit warband broken";
+        message += " in " + std::to_string(std::max(1, outcome.rounds)) + " rounds.";
         if (!beast) {
             character().fame += 2;
             applyBanditSuppression(townId);
@@ -11417,7 +11853,8 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
             state_.townPulse[townId].pendingBeastBounties += 1;
         }
         if (profile) {
-            awardLootPile(profile->lootTableId, opponent.name, profile->kind);
+            for (int i = 0; i < std::max(1, outcome.enemiesDefeated); ++i)
+                awardLootPile(profile->lootTableId, opponent.name, profile->kind);
             if (state_.pendingLoot.active)
                 message += " Its loot awaits — examine it before moving on.";
         }
@@ -11434,11 +11871,11 @@ std::string GameSession::resolveTravelEncounter(const std::string& townId, doubl
     injury.severity = core::InjurySeverity::Minor;
     injury.healingHoursRemaining = balance_.injury.minorHealingHours;
     injury.totalHealingHours = balance_.injury.minorHealingHours;
-    injury.description = beast ? "Mauled by a beast." : "Beaten by road bandits.";
+    injury.description = beast ? "Mauled by a beast pack." : "Beaten by road bandits.";
     character().injuries.push_back(std::move(injury));
-    const std::string message = std::string(beast ? "The beast mauls you" : "Bandits ambush you") +
-        " and you barely escape after " + std::to_string(rounds + 1) + " rounds" +
-        (loss > 0 ? "; " + std::to_string(loss) + " gold is gone." : ".");
+    const std::string message = std::string(beast ? "The beast pack mauls you" : "Bandits ambush you") +
+        " and you barely escape after " + std::to_string(std::max(1, outcome.rounds)) +
+        " rounds" + (loss > 0 ? "; " + std::to_string(loss) + " gold is gone." : ".");
     recordEvent(core::DomainEventType::World, message);
     return message;
     }

@@ -323,14 +323,23 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             if (town.id == state.currentTownId && !state.character.spouseId.empty() &&
                 eligibleAge(state.character.age)) {
                 for (const auto& npc : state.world.npcs) {
-                    if (npc.persistentId == state.character.spouseId && npc.alive &&
-                        eligibleAge(npc.character.age)) {
-                        motherChar = &npc.character;
-                        motherId = npc.persistentId;
-                        fatherChar = &state.character;
-                        fatherId = "player";
-                        break;
-                    }
+                    if (npc.persistentId != state.character.spouseId || !npc.alive ||
+                        !eligibleAge(npc.character.age))
+                        continue;
+                    // Relationship-driven family life: a child is conceived only
+                    // when the marriage bond is warm (favor or affinity).
+                    const auto favorIt = state.npcFavor.find(npc.persistentId);
+                    const int favor = favorIt == state.npcFavor.end() ? 0 : favorIt->second;
+                    double affinity = 0.0;
+                    for (const auto& relationship : npc.character.society.relationships)
+                        if (relationship.otherCharacterId == "player")
+                            affinity = std::max(affinity, relationship.affinity);
+                    if (favor < 20 && affinity < 20.0) break;
+                    motherChar = &npc.character;
+                    motherId = npc.persistentId;
+                    fatherChar = &state.character;
+                    fatherId = "player";
+                    break;
                 }
             }
             if (motherChar == nullptr) {

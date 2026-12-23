@@ -127,6 +127,8 @@ enum class CommandType {
     OpenShop,
     StockShop,
     SetShopPrice,
+    SetStallSupply,
+    OrganizationIntrigue,
     Ascend,
     WalkInTown,
     EnterBuilding,

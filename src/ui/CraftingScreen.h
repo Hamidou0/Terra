@@ -49,6 +49,18 @@ private:
     double smeltScore_{0.0};
     double quenchScore_{0.0};
     double channelScore_{0.0};
+    // Rune-channel/quench controls and auto-craft execution.
+    int quenchMediumIndex_{0};
+    double quenchControl_{0.5};
+    double runeEssence_{1.0};
+    double runeResonance_{5.0};
+    double lastQuenchLock_{0.0};
+    double lastRuneIntegrity_{0.0};
+    bool lastQuenchCracked_{false};
+    bool lastRuneBound_{false};
+    bool lastRuneFractured_{false};
+    std::string lastRuneReason_;
+    int autoCraftCount_{10};
     std::string minigameMessage_;
     std::string minigameSignature_;
     std::string minigameChallengeText_;

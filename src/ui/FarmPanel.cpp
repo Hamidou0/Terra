@@ -336,6 +336,22 @@ void FarmPanel::drawGrid(app::GameSession& session, core::FarmState& farm) {
                 selected_[i] = 1;
     }
     ImGui::SameLine();
+    if (ImGui::Button("Needs care")) {
+        selected_.assign(farm.cells.size(), 0);
+        for (std::size_t i = 0; i < farm.cells.size(); ++i) {
+            const auto& bed = farm.cells[i];
+            if (bed.cropItemId.empty() || bed.stage == core::FarmStage::Ready ||
+                bed.stage == core::FarmStage::Dead || bed.stage == core::FarmStage::Stubble)
+                continue;
+            const bool dry = bed.moisture < session.balance().farm.moistureGrowthThreshold;
+            const bool weedy = bed.weeds >= session.balance().farm.heavyWeedThreshold;
+            const bool pests = bed.pests > 0.0;
+            if (dry || weedy || pests) selected_[i] = 1;
+        }
+    }
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Select every growing bed that is dry, heavily weeded, or pest-infested.");
+    ImGui::SameLine();
     if (ImGui::Button("Select empty")) {
         selected_.assign(farm.cells.size(), 0);
         for (std::size_t i = 0; i < farm.cells.size(); ++i)
@@ -460,6 +476,27 @@ void FarmPanel::drawCell(app::GameSession& session, core::FarmState& farm,
             ImGui::Text("Growth %.0f%%", cell.growth * 100.0);
             ImGui::Text("Projected yield %d", static_cast<int>(
                 session.projectedFarmYield(cell, *crop)));
+            if (cell.stage != core::FarmStage::Ready &&
+                cell.stage != core::FarmStage::Dead &&
+                cell.stage != core::FarmStage::Stubble) {
+                const systems::FarmSystem rules(session.data(), session.items(),
+                    session.balance());
+                const std::string weather = [&] {
+                    const auto pulse = session.state().townPulse.find(farm.townId);
+                    return pulse != session.state().townPulse.end() &&
+                        !pulse->second.weatherKind.empty()
+                        ? pulse->second.weatherKind : std::string{"clear"};
+                }();
+                const double eta = rules.estimatedDaysRemaining(cell, *crop,
+                    seasonForDay(session.state().world.day), weather);
+                if (eta >= 0.0)
+                    ImGui::TextDisabled("Estimated %s harvest: %.1f day(s) (%s, %s)",
+                        crop->name.c_str(), eta,
+                        seasonName(seasonForDay(session.state().world.day)),
+                        weather.c_str());
+                else
+                    ImGui::TextDisabled("Estimated harvest: stalled in current conditions");
+            }
         }
         ImGui::EndTooltip();
     }

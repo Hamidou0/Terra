@@ -68,6 +68,10 @@ public:
                              const std::vector<WorldCellAnchor>& anchors);
     static bool path(const WorldRegion& region, GridPoint from, GridPoint to,
                      std::vector<GridPoint>& path);
+    // Free-roam intercity path: traverses any walkable generated cell,
+    // including cells owned by neighbouring regions.
+    static bool pathAcross(const WorldRegion& region, GridPoint from, GridPoint to,
+                           std::vector<GridPoint>& path);
     static std::string localAreaId(const std::string& townId, int x, int y);
     static std::string biomeForLocationKind(const std::string& kind);
 };

@@ -149,6 +149,7 @@ private:
     ItemFilterState sellFilter_;
     ItemFilterState lootFilter_;
     ItemFilterState packFilter_;
+    int storageAmount_{1};
     std::unordered_map<std::string, int> lootTakeAmounts_;
     std::unordered_map<std::string, int> lootDropAmounts_;
     int sellAmount_{1};
@@ -177,6 +178,11 @@ private:
     bool mapOverlayResources_{false};
     bool mapOverlaySites_{false};
     bool mapOverlayServices_{false};
+    // Isometric interior camera (seamless zoom/pan, runtime-only).
+    float interiorZoom_{1.0f};
+    TownPoint interiorPan_{0.0f, 0.0f};
+    bool interiorFitPending_{true};
+    std::string interiorViewBuildingId_;
 };
 
 } // namespace terra::ui

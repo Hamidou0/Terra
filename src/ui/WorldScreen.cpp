@@ -853,6 +853,15 @@ void WorldScreen::drawHeader(app::GameSession& session, app::AppScreen& screen) 
         ImGui::Separator();
         ImGui::TextColored(tokens::Warning, "A fight is upon you: %s",
             session.pendingBattle().opponentName.c_str());
+        if (session.pendingBattleIsGroup()) {
+            ImGui::TextDisabled("Group battle: %d foes | %s formation | %s / %s (x%.2f) | "
+                "lead them yourself, then the warband closes in.",
+                static_cast<int>(session.pendingBattle().groupEnemies.size()),
+                session.pendingBattle().enemyFormation.c_str(),
+                session.pendingBattle().terrain.c_str(),
+                session.pendingBattle().weather.c_str(),
+                session.pendingBattle().terrainModifier);
+        }
         if (ImGui::Button("Fight yourself")) {
             session.beginPendingBattleDuel();
             screen = app::AppScreen::Sparring;
@@ -1300,50 +1309,150 @@ void WorldScreen::drawInteriorView(app::GameSession& session, app::AppScreen& sc
         return;
     }
 
-    // Room grid.
+    // Isometric room grid with the same cursor-anchored zoom / drag pan model
+    // as the town and realm maps.
     int maxX = 1;
     int maxY = 1;
     for (const auto& roomDef : interior->rooms) {
         maxX = std::max(maxX, roomDef.gridX + roomDef.width);
         maxY = std::max(maxY, roomDef.gridY + roomDef.height);
     }
-    const float cell = std::clamp(std::min((ImGui::GetContentRegionAvail().x - 8.0f) /
-        static_cast<float>(maxX), 30.0f), 8.0f, 30.0f);
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton("##interior-grid",
-        ImVec2(cell * maxX, cell * maxY));
+    const std::string interiorViewId = building->id + "|" + interior->id;
+    if (interiorViewBuildingId_ != interiorViewId) {
+        interiorViewBuildingId_ = interiorViewId;
+        interiorFitPending_ = true;
+        interiorZoom_ = 1.0f;
+        interiorPan_ = {0.0f, 0.0f};
+    }
+    const ImVec2 interiorAvailable = ImGui::GetContentRegionAvail();
+    const float interiorWidth = std::max(280.0f, interiorAvailable.x);
+    const float interiorHeight = std::clamp(interiorAvailable.y * 0.48f,
+        190.0f * uiScale(), 340.0f * uiScale());
+    const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
+    const ImVec2 canvasSize(interiorWidth, interiorHeight);
+    ImGui::InvisibleButton("##interior-grid", canvasSize,
+        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
+            ImGuiButtonFlags_MouseButtonMiddle);
     const bool gridHovered = ImGui::IsItemHovered();
     const bool gridClicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
     const ImVec2 mouse = ImGui::GetIO().MousePos;
-    int hoverX = -1;
-    int hoverY = -1;
-    if (gridHovered) {
-        hoverX = static_cast<int>((mouse.x - origin.x) / cell);
-        hoverY = static_cast<int>((mouse.y - origin.y) / cell);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(canvasPos,
+        ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
+        IM_COL32(16, 18, 20, 255), 6.0f);
+
+    TownProjection projection;
+    projection.mode = TownViewMode::Isometric;
+    projection.tileWidth = 54.0f;
+    projection.tileHeight = 27.0f;
+    float minX = 1.0e9f, maxScreenX = -1.0e9f;
+    float minY = 1.0e9f, maxScreenY = -1.0e9f;
+    for (int gy = 0; gy <= maxY; ++gy) {
+        for (int gx = 0; gx <= maxX; ++gx) {
+            const TownPoint vertex = projection.gridVertexWorld(gx, gy);
+            minX = std::min(minX, vertex.x);
+            maxScreenX = std::max(maxScreenX, vertex.x);
+            minY = std::min(minY, vertex.y);
+            maxScreenY = std::max(maxScreenY, vertex.y);
+        }
     }
+    const float worldWidth = std::max(1.0f, maxScreenX - minX);
+    const float worldHeight = std::max(1.0f, maxScreenY - minY);
+    if (interiorFitPending_) {
+        interiorZoom_ = std::clamp(std::min(
+            (canvasSize.x - 28.0f) / worldWidth,
+            (canvasSize.y - 28.0f) / worldHeight), 0.35f, 1.8f);
+        interiorPan_.x = (canvasSize.x - worldWidth * interiorZoom_) * 0.5f -
+            minX * interiorZoom_;
+        interiorPan_.y = (canvasSize.y - worldHeight * interiorZoom_) * 0.5f -
+            minY * interiorZoom_;
+        interiorFitPending_ = false;
+    }
+    if (gridHovered && ImGui::GetIO().MouseWheel != 0.0f) {
+        projection.origin = {canvasPos.x, canvasPos.y};
+        projection.pan = interiorPan_;
+        projection.zoom = interiorZoom_;
+        const TownPoint before = projection.screenToWorld({mouse.x, mouse.y});
+        interiorZoom_ = std::clamp(interiorZoom_ *
+            std::pow(1.15f, ImGui::GetIO().MouseWheel), 0.35f, 2.6f);
+        interiorPan_.x = (mouse.x - canvasPos.x) - before.x * interiorZoom_;
+        interiorPan_.y = (mouse.y - canvasPos.y) - before.y * interiorZoom_;
+    }
+    if (gridHovered && (ImGui::IsMouseDragging(ImGuiMouseButton_Middle) ||
+            ImGui::IsMouseDragging(ImGuiMouseButton_Right))) {
+        interiorPan_.x += ImGui::GetIO().MouseDelta.x;
+        interiorPan_.y += ImGui::GetIO().MouseDelta.y;
+    }
+    projection.origin = {canvasPos.x, canvasPos.y};
+    projection.pan = interiorPan_;
+    projection.zoom = interiorZoom_;
+
+    int hoverCellX = -1;
+    int hoverCellY = -1;
+    if (gridHovered)
+        projection.screenToCell({mouse.x, mouse.y}, hoverCellX, hoverCellY);
     const registry::InteriorRoomDefinition* hoveredRoom = nullptr;
-    auto* draw = ImGui::GetWindowDrawList();
-    for (const auto& roomDef : interior->rooms) {
-        const ImVec2 p0(origin.x + roomDef.gridX * cell, origin.y + roomDef.gridY * cell);
-        const ImVec2 p1(p0.x + roomDef.width * cell - 2.0f,
-            p0.y + roomDef.height * cell - 2.0f);
-        const bool current = roomDef.id == space.currentRoomId;
-        const ImVec4 color = current ? ImVec4(0.45f, 0.36f, 0.18f, 1.0f)
-                                     : ImVec4(0.22f, 0.22f, 0.24f, 1.0f);
-        draw->AddRectFilled(p0, p1, ImGui::GetColorU32(color));
-        draw->AddRect(p0, p1, ImGui::GetColorU32(current ? tokens::Gold500
-                                                        : ImVec4(0.12f, 0.12f, 0.13f, 1.0f)));
-        draw->AddText(ImVec2(p0.x + 4.0f, p0.y + 3.0f),
-            ImGui::GetColorU32(ImVec4(0.88f, 0.86f, 0.80f, 1.0f)), roomDef.name.c_str());
-        if (hoverX >= 0 && hoverX >= roomDef.gridX &&
-            hoverX < roomDef.gridX + roomDef.width && hoverY >= roomDef.gridY &&
-            hoverY < roomDef.gridY + roomDef.height)
-            hoveredRoom = &roomDef;
+    // Draw floors back-to-front (row order) so isometric platforms overlap
+    // naturally; each room is an extruded diamond slab.
+    for (int row = 0; row < maxY; ++row) {
+        for (const auto& roomDef : interior->rooms) {
+            if (roomDef.gridY != row) continue;
+            const TownPoint top = projection.worldToScreen(
+                projection.gridVertexWorld(roomDef.gridX, roomDef.gridY));
+            const TownPoint right = projection.worldToScreen(
+                projection.gridVertexWorld(roomDef.gridX + roomDef.width, roomDef.gridY));
+            const TownPoint bottom = projection.worldToScreen(
+                projection.gridVertexWorld(roomDef.gridX + roomDef.width,
+                    roomDef.gridY + roomDef.height));
+            const TownPoint left = projection.worldToScreen(
+                projection.gridVertexWorld(roomDef.gridX, roomDef.gridY + roomDef.height));
+            const ImVec2 topI(top.x, top.y), rightI(right.x, right.y);
+            const ImVec2 bottomI(bottom.x, bottom.y), leftI(left.x, left.y);
+            const bool current = roomDef.id == space.currentRoomId;
+            const bool hoveredRoomCell = hoverCellX >= roomDef.gridX &&
+                hoverCellX < roomDef.gridX + roomDef.width &&
+                hoverCellY >= roomDef.gridY &&
+                hoverCellY < roomDef.gridY + roomDef.height;
+            if (hoveredRoomCell) hoveredRoom = &roomDef;
+            const float wall = 9.0f * interiorZoom_;
+            const ImU32 floorColor = current
+                ? ImGui::GetColorU32(ImVec4(0.42f, 0.33f, 0.16f, 1.0f))
+                : hoveredRoomCell
+                    ? ImGui::GetColorU32(ImVec4(0.29f, 0.29f, 0.31f, 1.0f))
+                    : ImGui::GetColorU32(ImVec4(0.22f, 0.22f, 0.24f, 1.0f));
+            const ImU32 sideColor = current
+                ? IM_COL32(84, 62, 28, 255) : IM_COL32(42, 43, 48, 255);
+            const ImU32 borderColor = current
+                ? ImGui::GetColorU32(tokens::Gold500)
+                : ImGui::GetColorU32(ImVec4(0.12f, 0.12f, 0.13f, 1.0f));
+            // Visible front-facing side walls of the platform.
+            draw->AddQuadFilled(
+                ImVec2(rightI.x, rightI.y + wall), ImVec2(bottomI.x, bottomI.y + wall),
+                bottomI, rightI, sideColor);
+            draw->AddQuadFilled(
+                ImVec2(bottomI.x, bottomI.y + wall), ImVec2(leftI.x, leftI.y + wall),
+                leftI, bottomI, IM_COL32(34, 35, 40, 255));
+            // Floor diamond.
+            draw->AddQuadFilled(topI, rightI, bottomI, leftI, floorColor);
+            draw->AddQuad(topI, rightI, bottomI, leftI, borderColor, 1.6f);
+            // Low back-wall highlights.
+            const TownPoint center = projection.worldToScreen(projection.gridVertexWorld(
+                static_cast<float>(roomDef.gridX) + static_cast<float>(roomDef.width) * 0.5f,
+                static_cast<float>(roomDef.gridY) + static_cast<float>(roomDef.height) * 0.5f));
+            draw->AddText(ImVec2(center.x - 18.0f, center.y - 7.0f),
+                ImGui::GetColorU32(ImVec4(0.90f, 0.88f, 0.82f, 1.0f)),
+                roomDef.name.c_str());
+        }
     }
     if (gridClicked && hoveredRoom && hoveredRoom->id != space.currentRoomId)
         send(core::CommandType::MoveToRoom, hoveredRoom->id, "");
     if (gridHovered && hoveredRoom)
         ImGui::SetTooltip("%s - click to move here", hoveredRoom->name.c_str());
+    else if (gridHovered && !interior->rooms.empty())
+        ImGui::SetTooltip("Isometric interior: wheel zooms, right/middle-drag pans.");
+    ImGui::TextDisabled("Isometric interior | wheel: zoom | right/middle-drag: pan | click a room to move");
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Fit##interior-fit")) interiorFitPending_ = true;
 
     ImGui::Separator();
     if (room) {
@@ -1696,6 +1805,21 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
     ImGui::PushID(propertyId.c_str());
     if (ImGui::BeginTabBar("##home-tabs")) {
     if (ImGui::BeginTabItem("Home")) {
+        {
+            int storedUnits = 0;
+            if (const auto stock = state.propertyStorage.find(propertyId);
+                stock != state.propertyStorage.end())
+                for (const auto& entry : stock->second) storedUnits += entry.quantity;
+            const int capacity = session.propertyStorageCapacity(propertyId);
+            ImGui::TextDisabled("Storage: %d%s | maids %d | stewards %d | restock budget %d gold/day",
+                storedUnits, capacity > 0
+                    ? (" / " + std::to_string(capacity)).c_str() : " (unlimited)",
+                owned.maids, owned.stewards, owned.restockBudget);
+            if (owned.facilityIncomeLifetime > 0 || owned.lastFacilityIncome > 0)
+                ImGui::TextDisabled("Business ledger: last payout %d on day %lld | lifetime %d",
+                    owned.lastFacilityIncome, owned.lastFacilityIncomeDay,
+                    owned.facilityIncomeLifetime);
+        }
         if (ImGui::CollapsingHeader("Site and facilities", ImGuiTreeNodeFlags_DefaultOpen)) {
             for (const auto& built : owned.facilities) {
                 const auto* facility = session.data().facility(built.facilityId);
@@ -1770,6 +1894,22 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("%d %s, %d day(s)", facility.price,
                     core::currencyName(facility.currency), facility.buildDays);
+            }
+            for (const auto& built : owned.facilities) {
+                if (state.world.day < built.readyDay) continue;
+                const auto* facility = session.data().facility(built.facilityId);
+                if (facility == nullptr) continue;
+                if (facility->id != "forge_workshop" && facility->id != "alchemy_lab" &&
+                    facility->id != "guest_rooms") continue;
+                double ambient = 0.0;
+                if (const auto* propTown = session.towns().town(property->townId))
+                    ambient = std::max(0.0, propTown->ambientQi);
+                const double estimate = std::ceil(facility->price * 0.02 *
+                    (1.0 + ambient) * (owned.stewards > 0 ? 1.25 : 1.0));
+                ImGui::TextDisabled("  %s income: about %d %s/day%s",
+                    facility->name.c_str(), static_cast<int>(estimate),
+                    core::currencyName(facility->currency),
+                    owned.stewards > 0 ? " (steward +25%)" : "");
             }
         }
 
@@ -1883,7 +2023,8 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
                     }
                     ImGui::Text("Farm plot ready — %d x %d beds | %d ready | %d growing | %d empty",
                         plot->width, plot->height, ready, growing, empty);
-                    ImGui::TextDisabled("Plow, plant, water, fertilize, tend, and harvest each bed.");
+                    ImGui::TextDisabled("Plow, plant, water, fertilize, tend, and harvest each bed. "
+                        "Harvests store directly at the property (overflow goes to loot).");
                     if (ImGui::Button(("Open farm##" + propertyId).c_str()))
                         farmPanel_.open(propertyId);
                 } else {
@@ -1896,6 +2037,7 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
                 const long long left = std::max(0LL, owned.pondNextYieldDay - state.world.day);
                 ImGui::Text("Pond ready — next fish in %lld day(s); fish are stored at the property.",
                     left);
+                ImGui::TextDisabled("Irrigation: all farm beds gain +15 moisture each day before growth.");
             } else {
                 ImGui::TextDisabled("No ready pond. Build one on land.");
             }
@@ -1950,7 +2092,7 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
             }
             if (!owned.lastRestockReceipt.empty())
                 ImGui::TextDisabled("Last restock: %s", owned.lastRestockReceipt.c_str());
-            ImGui::TextDisabled("A maid removes manual cooking time. A steward buys food from town stock into property storage.");
+            ImGui::TextDisabled("A maid removes manual cooking time. A steward buys food from town stock into property storage, runs facility trade (+25% income), and can auto-supply a stall.");
         }
 
         if (ImGui::CollapsingHeader("Qi array")) {
@@ -2074,10 +2216,28 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
 
     if (ImGui::BeginTabItem("Storage")) {
         const auto& character = session.character();
+        const int capacity = session.propertyStorageCapacity(propertyId);
+        int used = 0;
+        if (const auto storedCount = state.propertyStorage.find(propertyId);
+            storedCount != state.propertyStorage.end())
+            for (const auto& stack : storedCount->second) used += stack.quantity;
+        ImGui::TextDisabled("Storeroom %d%s | Transfer quantity:",
+            used, capacity > 0 ? (" / " + std::to_string(capacity)).c_str() : " (unlimited)");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(90.0f);
+        storageAmount_ = std::clamp(storageAmount_, 1, 999);
+        ImGui::InputInt("##storage-transfer-qty", &storageAmount_);
+        ImGui::SameLine();
+        ImGui::TextDisabled("Use All to move an entire stack.");
         const float storageHeight = std::max(160.0f,
             ImGui::GetContentRegionAvail().y - 8.0f);
-        std::string storeTarget;
-        std::string takeTarget;
+        struct StorageAction {
+            bool deposit{true};
+            std::string itemId;
+            std::string instanceId;
+            int amount{1};
+        };
+        std::vector<StorageAction> actions;
         if (ImGui::BeginTable("##storage-columns", 2, ImGuiTableFlags_SizingStretchSame)) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -2088,12 +2248,12 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
                     ImVec2(0.0f, storageHeight))) {
                 ImGui::TableSetupColumn("Item");
                 ImGui::TableSetupColumn("Qty", ImGuiTableColumnFlags_WidthFixed, 44.0f);
-                ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 64.0f);
+                ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 104.0f);
                 ImGui::TableHeadersRow();
-                for (const auto& stack : character.inventory.stacks) {
+                for (std::size_t row = 0; row < character.inventory.stacks.size(); ++row) {
+                    const auto& stack = character.inventory.stacks[row];
                     const auto found = session.items().items().find(stack.itemId);
-                    ImGui::PushID(stack.itemId.c_str());
-                    ImGui::PushID(stack.instanceId.c_str());
+                    ImGui::PushID(static_cast<int>(row));
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted(found == session.items().items().end()
@@ -2101,8 +2261,11 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
                     ImGui::TableNextColumn();
                     ImGui::Text("%d", stack.quantity);
                     ImGui::TableNextColumn();
-                    if (ImGui::SmallButton("Store")) storeTarget = stack.itemId;
-                    ImGui::PopID();
+                    if (ImGui::SmallButton("Store"))
+                        actions.push_back({true, stack.itemId, stack.instanceId, storageAmount_});
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("All"))
+                        actions.push_back({true, stack.itemId, stack.instanceId, 9999});
                     ImGui::PopID();
                 }
                 ImGui::EndTable();
@@ -2118,12 +2281,12 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
                     ImVec2(0.0f, storageHeight))) {
                 ImGui::TableSetupColumn("Item");
                 ImGui::TableSetupColumn("Qty", ImGuiTableColumnFlags_WidthFixed, 44.0f);
-                ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 64.0f);
+                ImGui::TableSetupColumn("##action", ImGuiTableColumnFlags_WidthFixed, 104.0f);
                 ImGui::TableHeadersRow();
-                for (const auto& stack : storedIt->second) {
+                for (std::size_t row = 0; row < storedIt->second.size(); ++row) {
+                    const auto& stack = storedIt->second[row];
                     const auto found = session.items().items().find(stack.itemId);
-                    ImGui::PushID(stack.itemId.c_str());
-                    ImGui::PushID(stack.instanceId.c_str());
+                    ImGui::PushID(static_cast<int>(row));
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted(found == session.items().items().end()
@@ -2131,26 +2294,25 @@ void WorldScreen::drawPropertyView(app::GameSession& session) {
                     ImGui::TableNextColumn();
                     ImGui::Text("%d", stack.quantity);
                     ImGui::TableNextColumn();
-                    if (ImGui::SmallButton("Take")) takeTarget = stack.itemId;
-                    ImGui::PopID();
+                    if (ImGui::SmallButton("Take"))
+                        actions.push_back({false, stack.itemId, stack.instanceId, storageAmount_});
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("All"))
+                        actions.push_back({false, stack.itemId, stack.instanceId, 9999});
                     ImGui::PopID();
                 }
                 ImGui::EndTable();
             }
             ImGui::EndTable();
         }
-        if (!storeTarget.empty()) {
+        for (const auto& action : actions) {
             core::Command command;
-            command.type = core::CommandType::DepositItem;
-            command.targetId = storeTarget;
+            command.type = action.deposit
+                ? core::CommandType::DepositItem : core::CommandType::WithdrawItem;
+            command.targetId = action.itemId;
             command.actorId = propertyId;
-            session.setStatus(session.execute(command).message);
-        }
-        if (!takeTarget.empty()) {
-            core::Command command;
-            command.type = core::CommandType::WithdrawItem;
-            command.targetId = takeTarget;
-            command.actorId = propertyId;
+            command.amount = static_cast<double>(action.amount);
+            if (!action.instanceId.empty()) command.customName = action.instanceId;
             session.setStatus(session.execute(command).message);
         }
         ImGui::EndTabItem();
@@ -2321,6 +2483,71 @@ void WorldScreen::drawTownHallTab(app::GameSession& session) {
                     command.targetId = itemId;
                     command.amount = static_cast<double>(price);
                     session.execute(command);
+                }
+            }
+            if (ImGui::CollapsingHeader("Stall supply chain (steward automation)")) {
+                std::vector<std::string> supplierIds{"", };
+                std::vector<std::string> supplierNames{"None"};
+                for (const auto& [propertyId, owned] : state.ownedProperties) {
+                    (void)owned;
+                    const auto* property = session.data().property(propertyId);
+                    if (property == nullptr || property->townId != town->id) continue;
+                    supplierIds.push_back(propertyId);
+                    supplierNames.push_back(property->name);
+                }
+                int supplierIndex = 0;
+                for (std::size_t i = 0; i < supplierIds.size(); ++i)
+                    if (supplierIds[i] == shop.supplyPropertyId) supplierIndex = static_cast<int>(i);
+                std::vector<const char*> supplierLabels;
+                for (const auto& name : supplierNames) supplierLabels.push_back(name.c_str());
+                ImGui::SetNextItemWidth(230.0f);
+                if (ImGui::Combo("Supply property##stall-supply", &supplierIndex,
+                        supplierLabels.data(), static_cast<int>(supplierLabels.size()))) {
+                    core::Command command;
+                    command.type = core::CommandType::SetStallSupply;
+                    command.targetId = supplierIds[static_cast<std::size_t>(supplierIndex)];
+                    command.amount = static_cast<double>(
+                        std::max(1, shop.autoSupplyTarget));
+                    command.customName = shop.autoSupplyEnabled ? "on" : "off";
+                    if (command.targetId.empty()) command.customName = "off";
+                    session.setStatus(session.execute(command).message);
+                }
+                int target = shop.autoSupplyTarget;
+                ImGui::SetNextItemWidth(100.0f);
+                if (ImGui::InputInt("Target per item##stall-supply-target", &target)) {
+                    target = std::clamp(target, 1, 50);
+                    if (!shop.supplyPropertyId.empty()) {
+                        core::Command command;
+                        command.type = core::CommandType::SetStallSupply;
+                        command.targetId = shop.supplyPropertyId;
+                        command.amount = static_cast<double>(target);
+                        command.customName = shop.autoSupplyEnabled ? "on" : "off";
+                        session.setStatus(session.execute(command).message);
+                    }
+                }
+                if (!shop.supplyPropertyId.empty()) {
+                    const auto ownedIt = state.ownedProperties.find(shop.supplyPropertyId);
+                    const int stewards = ownedIt == state.ownedProperties.end()
+                        ? 0 : ownedIt->second.stewards;
+                    ImGui::SameLine();
+                    if (ImGui::Button(shop.autoSupplyEnabled
+                            ? "Pause auto-supply##stall-supply-toggle"
+                            : "Enable auto-supply##stall-supply-toggle")) {
+                        core::Command command;
+                        command.type = core::CommandType::SetStallSupply;
+                        command.targetId = shop.supplyPropertyId;
+                        command.amount = static_cast<double>(
+                            std::max(1, shop.autoSupplyTarget));
+                        command.customName = shop.autoSupplyEnabled ? "off" : "on";
+                        session.setStatus(session.execute(command).message);
+                    }
+                    if (shop.autoSupplyEnabled)
+                        ImGui::TextDisabled("Steward-run: up to %d per item/day | steward(s) %d | moved last restock: %d",
+                            shop.autoSupplyTarget, stewards, shop.autoSuppliedLast);
+                    else
+                        ImGui::TextDisabled("Auto-supply is paused. A steward at the supplier is required.");
+                } else {
+                    ImGui::TextDisabled("Pick an owned property in this town with a hired steward.");
                 }
             }
         }
@@ -5087,6 +5314,41 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
                             ImGui::TextDisabled("Internal rival: %s",
                                 rival ? rival->character.name.c_str()
                                       : world.internalRivalNpcId.c_str());
+                        }
+                        ImGui::Separator();
+                        sectionHeader("Internal politics");
+                        ImGui::TextDisabled("Patron influence %.1f | Rival influence %.1f | Stability %.0f",
+                            world.patronInfluence, world.rivalInfluence,
+                            world.politicalStability);
+                        ImGui::TextWrapped("Stability scales weekly project contributions "
+                            "and shapes public standing; a stronger rival may unseat the patron.");
+                        if (!world.lastPoliticalEvent.empty())
+                            ImGui::TextDisabled("Latest: %s", world.lastPoliticalEvent.c_str());
+                        if (isMember) {
+                            ImGui::BeginDisabled(world.patronNpcId.empty());
+                            if (ImGui::SmallButton(("Back patron (10 gold)##intrigue-patron-" +
+                                    organization.id).c_str())) {
+                                core::Command command;
+                                command.type = core::CommandType::OrganizationIntrigue;
+                                command.targetId = organization.id;
+                                command.actorId = "patron";
+                                session.setStatus(session.execute(command).message);
+                            }
+                            ImGui::EndDisabled();
+                            ImGui::SameLine();
+                            ImGui::BeginDisabled(world.internalRivalNpcId.empty() ||
+                                world.internalRivalNpcId == world.patronNpcId);
+                            if (ImGui::SmallButton(("Back rival (10 gold)##intrigue-rival-" +
+                                    organization.id).c_str())) {
+                                core::Command command;
+                                command.type = core::CommandType::OrganizationIntrigue;
+                                command.targetId = organization.id;
+                                command.actorId = "rival";
+                                session.setStatus(session.execute(command).message);
+                            }
+                            ImGui::EndDisabled();
+                        } else {
+                            ImGui::TextDisabled("Join the organization to campaign for a faction.");
                         }
                     }
                     ImGui::EndTabItem();

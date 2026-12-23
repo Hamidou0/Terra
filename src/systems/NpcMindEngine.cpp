@@ -62,6 +62,15 @@ core::NpcPlanState NpcMindEngine::buildPlan(const core::Npc& npc,
     } else if (intent == "socialize") {
         add("socialize", 0);
         add("socialize", 2);
+    } else if (intent == "organize") {
+        add("organize", 0);
+        add("socialize", 2);
+    } else if (intent == "care") {
+        add("care", 0);
+        add("socialize", 3);
+    } else if (intent == "trade") {
+        add("trade", 0);
+        add("eat", 3);
     } else if (intent == "work" || intent == "serve" || intent == "guard" ||
                intent == "teach") {
         add("work", 0);
@@ -195,6 +204,14 @@ MindDecision NpcMindEngine::evaluate(const core::GameState& state, const core::N
     }
     const bool canCultivate = npc.realmTier >= 1;
     const bool hasWorkplace = !npc.workplaceId.empty();
+    const bool hasMembership = !character.society.memberships.empty();
+    bool hasChildren = false;
+    for (const auto& other : state.world.npcs)
+        if (other.alive && (other.fatherId == npc.persistentId ||
+                other.motherId == npc.persistentId)) {
+            hasChildren = true;
+            break;
+        }
 
     struct Option {
         std::string intent;
@@ -217,6 +234,22 @@ MindDecision NpcMindEngine::evaluate(const core::GameState& state, const core::N
     options.push_back({"socialize",
         (hasFamily ? 0.4 : 0.15) * weights.social * jitter("socialize")});
     options.push_back({"rest", 0.3});
+    // Autonomous social/political choices (v4): organization politicking,
+    // family care, and independent side trade when work is thin or wealth-driven.
+    if (hasMembership)
+        options.push_back({"organize",
+            (0.35 + (npc.drive == "duty" ? 0.25 : 0.0) +
+                (npc.drive == "wealth" ? 0.15 : 0.0)) *
+                weights.social * jitter("organize")});
+    if (hasFamily)
+        options.push_back({"care",
+            (0.45 + (hasChildren ? 0.25 : 0.0)) *
+                weights.social * jitter("care")});
+    if (!hasWorkplace || npc.drive == "wealth" ||
+        npc.occupation == "Resident")
+        options.push_back({"trade",
+            (0.25 + brokePressure + (npc.drive == "wealth" ? 0.35 : 0.0)) *
+                weights.work * jitter("trade")});
 
     // Memory of the player (Phase M2): gratitude draws NPCs out socially;
     // grudges make them keep to work and avoid company.

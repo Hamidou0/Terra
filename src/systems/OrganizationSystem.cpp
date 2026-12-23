@@ -367,6 +367,89 @@ int OrganizationSystem::payDailyStipends(core::GameState& state,
     return paid;
 }
 
+bool OrganizationSystem::applyIntrigue(core::GameState& state,
+                                       const registry::GameDataRegistry& data,
+                                       const std::string& organizationId,
+                                       const std::string& side, std::string& message) {
+    const auto* organization = findOrganization(data, organizationId);
+    if (organization == nullptr) {
+        message = "That organization does not exist.";
+        return false;
+    }
+    if (!isMember(state.character, organizationId)) {
+        message = "Only members can campaign inside " + organization->name + ".";
+        return false;
+    }
+    if (side != "patron" && side != "rival") {
+        message = "Choose to support the patron or the internal rival.";
+        return false;
+    }
+    auto& world = state.organizationWorld[organizationId];
+    if (world.patronNpcId.empty())
+        world.patronNpcId = organization->inviteNpcId;
+    if (world.internalRivalNpcId.empty())
+        world.internalRivalNpcId = world.patronNpcId;
+    if (world.politicalStability <= 0.0) world.politicalStability = 50.0;
+    const std::string& targetId = side == "patron"
+        ? world.patronNpcId : world.internalRivalNpcId;
+    if (targetId.empty() ||
+        (side == "rival" && targetId == world.patronNpcId)) {
+        message = side == "patron"
+            ? "This organization has no patron to back."
+            : "This organization has no distinct internal rival yet.";
+        return false;
+    }
+    core::Npc* target = nullptr;
+    core::Npc* other = nullptr;
+    for (auto& npc : state.world.npcs) {
+        if (!npc.alive) continue;
+        if (npc.persistentId == targetId) target = &npc;
+        const std::string& otherId = side == "patron"
+            ? world.internalRivalNpcId : world.patronNpcId;
+        if (npc.persistentId == otherId) other = &npc;
+    }
+    if (target == nullptr) {
+        message = "That political patron is no longer available.";
+        return false;
+    }
+    if (!core::pay(state.character, {10, core::Currency::Gold})) {
+        message = "Campaigning costs 10 gold.";
+        return false;
+    }
+    auto* playerMembership = membership(state.character, organizationId);
+    if (side == "patron") {
+        world.patronInfluence = std::clamp(world.patronInfluence + 2.5, 0.0, 100.0);
+        world.rivalInfluence = std::clamp(world.rivalInfluence - 0.5, 0.0, 100.0);
+        world.politicalStability = std::clamp(world.politicalStability + 4.0, 0.0, 100.0);
+        state.npcFavor[targetId] += 3;
+        if (other != nullptr) state.npcFavor[other->persistentId] -= 1;
+        if (playerMembership != nullptr) {
+            playerMembership->loyalty = std::min(100.0, playerMembership->loyalty + 1.0);
+            playerMembership->reputation = std::min(100.0, playerMembership->reputation + 0.5);
+        }
+    } else {
+        world.rivalInfluence = std::clamp(world.rivalInfluence + 2.5, 0.0, 100.0);
+        world.patronInfluence = std::clamp(world.patronInfluence - 0.5, 0.0, 100.0);
+        world.politicalStability = std::clamp(world.politicalStability - 5.0, 0.0, 100.0);
+        state.npcFavor[targetId] += 3;
+        if (other != nullptr) state.npcFavor[other->persistentId] -= 1;
+        if (playerMembership != nullptr) {
+            playerMembership->contribution = std::min(1.0e6,
+                playerMembership->contribution + 1.0);
+            playerMembership->loyalty = std::max(0.0, playerMembership->loyalty - 0.5);
+        }
+    }
+    world.lastPoliticalEvent = state.character.name + " backed " +
+        target->character.name + " as " + side + " in " + organization->name + ".";
+    state.chronicle.push_back({state.world.day,
+        static_cast<int>(std::floor(state.hoursIntoDay)),
+        organization->headquartersTownId.empty()
+            ? state.currentTownId : organization->headquartersTownId,
+        "society", world.lastPoliticalEvent, 1});
+    message = world.lastPoliticalEvent;
+    return true;
+}
+
 int OrganizationSystem::advanceWeek(core::GameState& state,
                                     const registry::GameDataRegistry& data,
                                     const config::BalanceConfig& balance,
@@ -398,12 +481,103 @@ int OrganizationSystem::advanceWeek(core::GameState& state,
                 world.roleHolders[role] = members[index].second->persistentId;
             }
         }
-        // Pick a local rival for the player's promotion track.
-        if (world.internalRivalNpcId.empty()) {
+        // Pick a distinct internal rival for the player's promotion track and
+        // open political contest. The leading member is the patron.
+        if (!members.empty()) {
+            if (world.patronNpcId.empty() ||
+                std::none_of(members.begin(), members.end(),
+                    [&world](const auto& entry) {
+                        return entry.second->persistentId == world.patronNpcId;
+                    })) {
+                world.patronNpcId = members.front().second->persistentId;
+            }
+            if (world.internalRivalNpcId.empty() ||
+                world.internalRivalNpcId == world.patronNpcId) {
+                world.internalRivalNpcId.clear();
+                for (const auto& [rank, npc] : members) {
+                    (void)rank;
+                    if (npc->persistentId == world.patronNpcId) continue;
+                    world.internalRivalNpcId = npc->persistentId;
+                    break;
+                }
+            }
+        }
+        if (world.politicalStability <= 0.0) world.politicalStability = 50.0;
+        const auto influenceOf = [&](const std::string& npcId) {
+            if (npcId.empty()) return 0.0;
             for (const auto& [rank, npc] : members) {
-                (void)rank;
-                world.internalRivalNpcId = npc->persistentId;
-                break;
+                if (npc->persistentId != npcId) continue;
+                double score = 1.0 + std::max(0, rank) * 0.8;
+                for (const auto& entry : npc->character.society.memberships) {
+                    if (entry.organizationId != organization.id) continue;
+                    score += entry.loyalty * 0.03 + entry.reputation * 0.04 +
+                        entry.service * 0.01;
+                    break;
+                }
+                for (const auto& [role, holder] : world.roleHolders) {
+                    if (holder != npcId) continue;
+                    if (role == "elder") score += 2.0;
+                    else if (role == "steward" || role == "treasurer") score += 1.0;
+                    else score += 0.4;
+                }
+                return score;
+            }
+            return 0.0;
+        };
+        world.patronInfluence = influenceOf(world.patronNpcId);
+        world.rivalInfluence = influenceOf(world.internalRivalNpcId);
+        if (!world.patronNpcId.empty() && !world.internalRivalNpcId.empty()) {
+            const bool challengerLeads = world.rivalInfluence >
+                world.patronInfluence + 1.25;
+            if (challengerLeads && day - world.lastPowerShiftDay >= 30 &&
+                rng.chance(0.40)) {
+                const std::string oldPatron = world.patronNpcId;
+                std::swap(world.patronNpcId, world.internalRivalNpcId);
+                world.roleHolders["elder"] = world.patronNpcId;
+                world.lastPowerShiftDay = day;
+                world.politicalStability =
+                    std::clamp(world.politicalStability - 15.0, 0.0, 100.0);
+                const std::string patronName = [&] {
+                    for (const auto& [rank, npc] : members) {
+                        (void)rank;
+                        if (npc->persistentId == world.patronNpcId)
+                            return npc->character.name;
+                    }
+                    return world.patronNpcId;
+                }();
+                const std::string oldName = [&] {
+                    for (const auto& [rank, npc] : members) {
+                        (void)rank;
+                        if (npc->persistentId == oldPatron)
+                            return npc->character.name;
+                    }
+                    return oldPatron;
+                }();
+                world.lastPoliticalEvent = patronName + " unseats " + oldName +
+                    " as patron of " + organization.name + ".";
+                state.chronicle.push_back({day,
+                    static_cast<int>(std::floor(state.hoursIntoDay)),
+                    organization.headquartersTownId, "society",
+                    world.lastPoliticalEvent, 1});
+                ++events;
+            } else {
+                const double shift = world.patronInfluence >= world.rivalInfluence
+                    ? 1.5 : -1.5;
+                world.politicalStability =
+                    std::clamp(world.politicalStability + shift, 10.0, 95.0);
+            }
+            if (world.politicalStability < 35.0 && rng.chance(0.25)) {
+                world.publicStanding =
+                    std::clamp(world.publicStanding - 3.0, 0.0, 100.0);
+                world.lastPoliticalEvent = "A faction feud shakes " + organization.name + ".";
+                state.chronicle.push_back({day,
+                    static_cast<int>(std::floor(state.hoursIntoDay)),
+                    organization.headquartersTownId, "society",
+                    world.lastPoliticalEvent, 1});
+                ++events;
+            } else if (world.politicalStability > 70.0 && rng.chance(0.15)) {
+                world.publicStanding =
+                    std::clamp(world.publicStanding + 1.0, 0.0, 100.0);
             }
         }
 
@@ -442,7 +616,9 @@ int OrganizationSystem::advanceWeek(core::GameState& state,
                     (void)role;
                     if (holder == npc.persistentId) contribution += 0.5;
                 }
-                world.project.progress += contribution;
+                const double stabilityFactor = 0.75 +
+                    std::clamp(world.politicalStability, 0.0, 100.0) / 200.0;
+                world.project.progress += contribution * stabilityFactor;
                 break;
             }
         }
