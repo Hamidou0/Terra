@@ -1,6 +1,7 @@
 XIANXIA RPG — ARCHITECTURE AND MECHANICS SPECIFICATION
 Consolidated working specification
 Version: Discussion consolidation with implementation review, 2026-12-06
+Latest implementation update: 2026-12-22 (save schema v51; 15,572 executed domain checks across 4 parallel suites; see final section)
 
 PURPOSE AND STATUS
 ==================
@@ -648,3 +649,300 @@ of legendary skills; the extension point is TechniqueDefinition's
 strength/dexterity weight maps plus shares in TechniqueProgressionEngine::
 combatSkill. Soul nodes keep direct soulHp mechanics until the soul phase.
 Save schema v48 (anatomy-output scheme; v47->v48 migration defaults only).
+
+IMPLEMENTATION UPDATE (2026-12-22, save schema v51)
+===================================================
+
+This update summarizes the implementation work committed through 9357ac2 and
+the current per-node defense / live Meridian / armor-coverage pass. It
+supersedes earlier status paragraphs where they differ.
+
+MODULE / ARCHITECTURE CHANGES
+- GameSession was split into domain translation units: GameSession.cpp,
+  GameSessionWorld.cpp (ambient/world-region/local-area/visitors/biome/
+  environment and travel maps), GameSessionDaily.cpp (NPC locations, daily
+  advancement/employment/minds/distant summaries/information/stolen goods/
+  letters/requests), and GameSessionInternal.{h,cpp}. WorldScreen was split
+  into WorldScreen.cpp, WorldScreenNpc.cpp, and WorldScreenInternal.{h,cpp}.
+  CMake includes the new files for TerraRPG and TerraTests.
+- New domain systems: WildernessEngine (unified deterministic wilderness
+  generation for authored wilds and generated local/regional cells),
+  WildernessMotion (runtime-only seeded roaming for actors), WildernessDirector
+  (formula-driven populations, suppression, and sparse persisted state),
+  FireSystem (absolute-minute batch processing), and updated AnatomyOutput
+  helpers for senses, Soul Sea, reaction/weighted outputs, armor coverage,
+  Meridian state, and separated maximum Qi.
+- New presentation/data helpers: FirePanel, GroundTileUv.h, CombatWidgets
+  verbose renderer, pixel-art standardization/import scripts, and the literal
+  tests/technique_golden.json parity fixture. tests/Tests.cpp builds with
+  /bigobj.
+
+WORLD, WILDERNESS, AND NPC LIFECYCLE
+- WildernessEngine generates both authored wilds and town-attached regional
+  cells (surface/cave/peak) from a deterministic area-identity seed. Surface
+  maps are 64x48, cave/peak maps 48x32, with reachable entrances, deterministic
+  resources/lairs, stable resource IDs hash(areaId, cell, itemId), and terrain
+  cached by area/layer identity. WildsMapEngine and LocalAreaEngine are
+  adapters over the same generator.
+- WildernessDirector derives bandit/beast/traveller/resource counts from
+  seed/day/time, ambient Qi, town events, suppression, and persisted sparse
+  pressure/cleared-lair/harvest state in GameState.wildernessDirectors. Kills
+  and lair clears change future populations monotonically; pressures relax
+  toward baseline across days. Actors are transient deterministic runtime
+  placements and are not saved. Local/wilds step rolls were replaced by
+  hostile actor proximity encounters (wild_bandit, wild_lair). WildernessMotion
+  drives deterministic roaming with no per-frame pathfinding; actors move on
+  reachable cells and defeated actors drop out.
+- Hidden resource nodes remain absent from draw/hit/click until revealed by
+  the exploration technique divine_sense_scan, which spends the existing
+  Divine Sense pool using radius/power/difficulty falloff and rejects
+  insufficient pool. Reveal state is runtime-only and clears on leaving or
+  re-entering; the soul reveal channel is reserved. Harvests use stable node
+  IDs with persisted timestamps and regrowth; lair clears notify the posting
+  town's bandit bounty board without forging beast bounties.
+- River Meadows (biome river flag) deterministically carves a meandering
+  3-4-cell-wide water corridor from top to bottom before trails, then adds a
+  mid-map causeway so both banks remain reachable. This applies to authored
+  River Meadows locations and generated local/regional cells; LocalAreaEngine
+  converts those cells to LocalCellKind::Water, enabling shoreline fishing.
+- Flower and Mushroom terrain map to real local/wilds cells. Every reachable
+  walkable Mushroom cell gets a gatherable mushroom node with stable
+  resourceNodeId(areaId,x,y,"mushroom"). Shoreline fishing is available beside
+  any orthogonally adjacent water tile through the shared gather yield/weather/
+  depletion/tool/attunement/loot/2-hour-clock pipeline.
+- Unified local/wild navigation, unified gliding movement via the shared walk
+  controller, persisted authored-wilds/local positions, atlas navigation from
+  inside local maps, and out-of-bounds load clamping for saved wilds/local
+  positions. The atlas renders the walkable region around the current town
+  with biome colours and Qi overlay; distant towns use routes.
+
+FIRE, COOKING, AND QI FOOD
+- Every item has a fire profile (material, Qi flag, safe lower/upper minutes,
+  result item). Below lower returns the raw item, the inclusive window
+  transforms it, above upper destroys it into one of four stackable scraps
+  (organic_scraps, metallic_scraps, qi_organic_scraps, qi_metallic_scraps).
+  FireSystem resolves batches deterministically in absolute world minutes:
+  automatic pull at chosen time classifies with planned duration, while manual
+  early removal classifies actual elapsed time.
+- A Tend <fire> toolbar action appears near any lit campfire or fixed building
+  hearth and opens FirePanel; Make camp requires a tinderbox and lights a
+  persistent campfire. Fires, active batches, and ready results persist across
+  area changes, save/load, and world time (schema adds fires).
+- Simple one-ingredient cooking recipes were retired in favor of fire profiles;
+  composite recipes remain and require a nearby lit fire or ready kitchen. Raw
+  meats roast into normal/Qi cooked results, specialty meats, and refined
+  ingots; over-burning Qi goods yields Qi-tainted scraps. Normal cooked meat
+  grants a small physical XP pool; Qi cooked meat restores a configured percent
+  of maximum Qi and grants larger strength/dexterity/constitution XP through
+  existing physical progression with empty shares across present primary
+  physical nodes (secondary/soul/incapacitated excluded). Special food effects
+  require meaningful hunger reduction, and balance validation caps cooked-meat
+  benefit at 25% of the same-tier pill reference.
+
+ANATOMY, PERCEPTION, SOUL SEA, AND REACTIONS
+- Anatomy definitions are data-driven (baseHealth, healthGrowthRate, secondary,
+  dismemberable, protectedBy, spill). Head is a 40-health skull; Eyes/Ears are
+  5-health secondary protected children with slower growth and reduced
+  health-training spillover. Head carries visual/auditory outputs; Soul Sea
+  carries soulOutput trained through the shared XP router and method soulParts
+  multipliers. Effective visual/auditory perception gates by Head plus matching
+  Eyes/Ears condition; destroyed sensory parts zero only their channel.
+- Regions (torso/head) remain aimable at zero health and use a generic post-hit
+  spill helper (torso -> heart/lungs 15%-60%; head -> eyes/ears 5%-40%),
+  guaranteed below a configured threshold and interpolated from post-hit
+  parent condition. Destroyed/dismembered children are skipped. Dismemberment
+  is limb/appendage-only; non-limb zero-health parts use destroyed. Protected
+  child exposure is generalized via protectedBy.
+- Parry/Evade added physicalParry, soulParry, physicalEvade, soulEvade,
+  explicit defenseKind (guard/parry/evade), reaction shares, and soulWeights.
+  Physical Evade uses attacker speed pressure; physical Parry blends speed and
+  impact; soul reactions use attacker Soul Sea output pressure. One logistic
+  rating-vs-pressure contest drives all four channels with configured floors/
+  caps/k; hybrid attacks resolve components independently with one momentum
+  settle. Untrained fallback is weak fixed pseudo-rating; soul components have
+  no untrained fallback. Guard techniques cannot be used as Parry/Evade and
+  vice versa. Added basic_parry, basic_evade, soul_ward, spirit_step, and
+  divine_sense_scan; auto-bout AI chooses learned matching reactions (else
+  weak fallback) and reaction use credits awardCombatTechnique once per
+  exchange.
+
+COMBAT RULES AND POLISH
+- Attack Through incoming hit resolves as a normal unanswered attack
+  (resolveAttack), preserving attacker momentum/element scaling while passive
+  body/soul defense and armor apply; removes extra basic-defense mitigation.
+- Sparring trainer normalization uses setCombatantMeanOutput /
+  ensureCombatantMeanOutputAtLeast to rescale anatomy strength/dexterity maps
+  along with scalar stats; Debug Combat edits rescale the same maps.
+- Offensive momentum: misses and fully defended/negated blows grant the
+  attacker momentumAttackerGain (0.5) and grant the defender no momentum;
+  defender poise still accrues. Landed hits reset attacker momentum and
+  subtract momentumDefenseLoss from defender; partial defense keeps defender
+  momentum reward.
+- Attack proximity: every attackable actor requires Manhattan distance 1
+  before a blow/battle. Out-of-range attacks start a walk to the nearest
+  reachable adjacent cell through the shared town/local/wilds walk controller
+  and start combat on arrival; movement/rerouting/building entry/area
+  changes/activities cancel the approach. Town attack checks share cached
+  townNpcSlots; wilderness checks use the actor's live grid cell. Attackable
+  actors include named/background town NPCs, wild/local beasts/animals, and
+  wilderness bandits.
+- Verbose combat log is available in normal and Master Mode (Settings,
+  Sparring, World pending-battle prompt, Combat Sandbox) and emits structured
+  multi-line attack/defense/reaction/armor/momentum/state breakdowns after the
+  normal three-line summary, plus a State After Exchange block. CombatWidgets
+  renders headings and wrapped indented body lines in Sparring and Debug
+  Combat; log trimming was widened. Sparring Return to World/Main Menu no
+  longer returns before EndDisabled().
+- Unresolved sparring bouts lock all navigation/exit paths and fire/camp
+  actions until the bout resolves.
+
+PER-NODE DEFENSE, LIVE MERIDIAN, AND ARMOR COVERAGE (SAVE v51)
+- Combat defense resolves against the targeted anatomy node rather than a
+  whole-body scalar. Each node pool uses node health-derived Constitution
+  (maximumIntegrity / 5), node Strength output/fallback, persisted
+  defenseAllocation (independent fractions, not required to sum to 100%;
+  defaults include torso 75%, legs 60%, arms 50%, head 20%, plus node-specific
+  values), and live node condition. Race/subrace definitions override weak
+  spots in data/races.json (beastfolk, foxkin, ash demon, cloud crane). Wounds
+  lower node defense immediately and healing restores it. Global
+  DerivedStats.bodyDefense/soulDefense remain summary averages for sheets and
+  perception; old global weighted-condition and limb bodyDefense effect
+  multipliers no longer drive combat.
+- Constitution/health XP spillover applies to every protectedBy child with
+  health, not only legacy secondary Eyes/Ears. Primary protected children
+  (Heart, Lungs, Lower/Central Dantian) keep their direct share plus spillover;
+  Meridian receives no health-training pool.
+- Meridian is a physical cultivation channel (soul=false, meridianChannel=true)
+  with no health pool and targetable=false; it is excluded from targeting,
+  health maps, presentation Constitution, and physical training pools. Its
+  live condition is the weighted average condition of physical health nodes,
+  so injuries reduce it until healed. Quality starts 0.95-1.05 (generated from
+  a local copy of generator state so later generation rolls are unchanged) and
+  grows from active methods, technique training/use, explicit
+  bodyXpShares["meridians"], and rare medicines/plants: spirit_ginseng,
+  moon_lotus, nascent_soul_lotus, root_elixir, heavenly_medicine,
+  nascent_qi_pill (consumed via Eat/UseBreakthroughItem).
+- CultivationState stores baseMaximumQi separately from live maximumQi =
+  base x Meridian quality x condition, with maximumQiSyncValue and
+  meridianMultiplier metadata accepting external maximumQi assignments for
+  compatibility. Meridian multiplies effective maximum Qi, cultivation Qi
+  gain, and combat/passive Qi recovery. Lowering the cap clamps current Qi;
+  raising it never auto-refills current Qi. Injury/heal, curses, starvation,
+  failed breakthroughs, meditation, passive ticks, and breakthrough caps
+  update the separated values.
+- Armor layers store per-anatomy coverage weights (armorCoverage in item data;
+  slot defaults otherwise). Coverage scales flat physical/soul defense,
+  reduction contribution, and absorption cap; protected children inherit
+  parent coverage unless explicitly overridden (explicit 0 opts out).
+  Durability loss only touches layers covering the struck node; broken layers
+  stop contributing live; poise remains a global additive defense. Synthetic/
+  legacy combatants without node maps/layers fall back to scalar defenses and
+  aggregate armor fields.
+- UI: Character Sheet labels summary Body Defense as average and shows
+  Meridian quality/multiplier plus base vs effective max Qi; Cultivation shows
+  Meridian quality/live multiplier/base/effective max Qi; Inventory exposes
+  Use for Meridian-quality items and lists quality gains.
+
+PLAYER ECONOMY, MASTER MODE, AND UI QUALITY OF LIFE
+- gold_coin is a real stackable currency inventory item kept in lockstep with
+  Character::goldCoins through core::credit/pay/setGoldCoins and
+  syncGoldCoinsToInventory/syncGoldCoinsFromInventory. GameSession reconciles
+  before/after commands, all direct gold mutations use economy helpers, and
+  SaveManager::load materializes the stack for legacy saves without a schema
+  bump. Dropping coins creates currency loot; taking restores the stack;
+  gifts/storage/AddItem/RemoveItem update both; fire/stall/merchant-sale paths
+  reject coins as trade/fuel; NPC loot/inheritance skip coin stacks.
+- Master Mode has a Gold coins section with amount input, Grant gold,
+  quick 1,000/100,000 grants, Set 1,000,000, and Clear gold, plus an editable
+  quantity for generic Add xN / Add N of each filtered item grants (ignoring
+  carry weight); the fully realized cultivator preset creates a
+  100,000,000-coin stack.
+- Building action popup closes immediately on Walk to door or Enter. Town-map
+  footer preserves Walk to door/Enter; scene scrolls above pinned dock;
+  Conversation modal exposes Close buttons; loot supports partial quantities;
+  inventory rows disambiguate same-name items by item/instance id.
+- Textures/performance: SDL3_image now enables libpng so PNG assets load;
+  generated per-biome/terrain/sprite textures and standardized pixel-art
+  packs (flat 64x32 diamond tiles, trimmed 64x64 sprites/icons, Diamond/Nearest
+  flags in visuals.json). Assets logs texture root/count/failures. Panels use
+  static per-cell texture caches, viewport culling, grouped texture draws, and
+  vsync; world-clock catch-up is capped at 2 ticks/frame. Isometric ground
+  uses shared opaque-inset diamond UVs; town/wilds/local outlines are separate
+  passes. Smoked town draw commands dropped from 1,055 to ~296.
+
+SAVE SCHEMA AND MIGRATIONS
+- Current schema: v51.
+- v49: persists wildernessDirectors (pressures, cleared lairs, harvest
+  timestamps), anatomy sensory/Soul Sea/reaction fields; migrates v48 Head
+  condition fraction to the 40-health pool, adds alive Eyes/Ears, converts
+  old non-limb dismembered to destroyed, keeps limb dismemberment, defaults
+  sensory/Soul Sea outputs; load clamps out-of-bounds wilds/local positions.
+- v50: persists fires (id, area key, kind, coordinates, lit flag, batches with
+  absolute placement time, duration, resolution, result id, quantity);
+  v49->v50 adds an empty fire list; due batches resolve on load against world
+  time.
+- v51: persists per-node defenseAllocation/protectedBy/healthPool/targetable/
+  meridianChannel/baseMeridianQuality/meridianQuality, baseMaximumQi/
+  maximumQiSyncValue/meridianMultiplier, and per-node armor coverage is
+  derived from item data/slot defaults. v50->v51 initializes new fields,
+  converts Meridian to no-health/non-targetable, derives base max Qi, and
+  preserves effective max Qi under migrated body condition.
+
+VERIFICATION (AT THIS UPDATE)
+- Debug and Release builds succeed.
+- Debug and Release domain suites: 15,572 executed checks passed across
+  4 parallel CTest suites (see test-suite split update below; all existing
+  check call sites preserved).
+- Debug and Release CTest: 4/4 passed (parallel; Debug real ~74 s under
+  current machine load, Release real ~7.5 s).
+- UI smoke: 10/10 screens passed in Debug and Release (assets load 378
+  textures; town/direct3d11).
+- Golden fixture: tests/technique_golden.json covers all pre-existing
+  techniques with parity; basic_parry/basic_evade/soul_ward/spirit_step/
+  divine_sense_scan are the added techniques.
+
+REMAINING GAPS / DEFERRED
+- Full predictive/counter combat AI and general NPC combat AI integration
+  beyond the implemented heuristic sparring/reaction selection.
+- Free-roam intercity wilderness, seamless zoom, and isometric building
+  interiors.
+- Multiplicative Strength x Dexterity legendary skill mode remains deferred
+  (extension points: TechniqueDefinition strength/dexterity weights + shares in
+  TechniqueProgressionEngine::combatSkill).
+- Sibling-relationship consequences, organization-level politics, audio, and
+  controller navigation.
+- Manual in-game QA for some scene-specific visuals/interactions (smoke covers
+  the automated screen renders; screenshots/fixtures cover town + text logs).
+
+TEST SUITE SPLIT UPDATE (2026-12-22)
+- The monolithic tests/Tests.cpp main() was split into four executables, each
+  with its own main() and shared tests/TestHarness.h setup (Fixture, checks,
+  TempDir/TempFile, uniqueTempPath, crafting helpers, GameSession lambdas):
+  TerraCoreTests (13,211 checks: registries/data validation, generation,
+  ancestry, attributes, affinities, methods, items, crafting/alchemy engines,
+  save/load/migrations), TerraCombatTests (927 checks: combat, reactions/AI,
+  anatomy, per-node defense/Meridian/armor, equipment, derived stats,
+  encounter/travel paths), TerraCultivationTests (839 checks: cultivation,
+  breakthroughs, techniques, farming, needs/injury/perception, living-world
+  lifecycle), and TerraWorldTests (595 checks: GameSession integration for
+  towns, society, organizations, quests, wilderness/director, travel, jobs,
+  economy, fire/food).
+- CMake's terra_add_test_suite() creates all four targets, registers each
+  with CTest under the "domain" label, and keeps TerraTests as a build-only
+  umbrella target. CMakePresets.json adds Release build and parallel
+  Debug/Release test presets. Regression command:
+  ctest --test-dir build -C Debug -j 4 --output-on-failure (or
+  ctest --preset windows-msvc-debug).
+- Determinism/isolation: temp names include process id + counter; checkpoint
+  slot tests write into a per-test TempDir; SaveManager paths in tests use
+  uniqueTempPath; the golden technique fixture (tests/technique_golden.json)
+  is regenerated from a normalized character snapshot (fixed root, affinities,
+  needs condition, anatomy outputs; cleared mastery/injuries) so parity is
+  independent of suite RNG order. All 2,520 existing check call sites are
+  preserved; executed totals are 15,572 in both Debug and Release (small
+  variance from the old 15,566 monolithic total comes from randomized crafting
+  conditional branches under per-suite deterministic RNG streams).
+- Verification (2026-12-22): Debug and Release builds pass; CTest passes 4/4
+  in both configurations (Debug real ~74 s with machine load; Release real
+  ~7.5 s); UI smoke passes 10/10 in Debug and Release. Suites were rebalanced
+  by measured per-block runtimes to keep parallel regressions responsive.

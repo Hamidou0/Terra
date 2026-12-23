@@ -38,7 +38,14 @@ struct CultivationState {
     // (e.g. Divine Sense maximum) that have no registry access.
     int realmRank{0};
     double currentQi{0.0};
+    // Base capacity and effective (Meridian-multiplied) capacity are stored
+    // separately. maximumQi is the live effective cap used by gameplay/UI.
+    double baseMaximumQi{1.0};
     double maximumQi{1.0};
+    // Sync metadata used to distinguish external/legacy edits to maximumQi
+    // from the last effective value written by Meridian refresh.
+    double maximumQiSyncValue{1.0};
+    double meridianMultiplier{1.0};
     double qiExperience{0.0};
     double qiRecoveryPerDay{0.0};
     // Qi Recovery affinity profile (grade/value/XP), generated like other

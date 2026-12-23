@@ -358,8 +358,144 @@ void GameSession::advanceDay() {
                     "Upkeep for " + definition->name + " is overdue.");
         }
     }
-    for (const auto& [propertyId, owned] : state_.ownedProperties) {
-        for (const auto& built : owned.facilities) {
+    for (auto& [propertyId, owned] : state_.ownedProperties) {
+        if (!owned.hasReadyFacility("pond", state_.world.day)) continue;
+        if (owned.pondNextYieldDay <= 0) owned.pondNextYieldDay = state_.world.day + 3;
+        if (state_.world.day < owned.pondNextYieldDay) continue;
+        auto& stock = state_.propertyStorage[propertyId];
+        const auto fishIt = items_.items().find("fresh_fish");
+        if (fishIt == items_.items().end()) continue;
+        auto found = std::find_if(stock.begin(), stock.end(),
+            [](const core::InventoryStack& stack) {
+                return stack.itemId == "fresh_fish" && stack.instanceId.empty();
+            });
+        if (found != stock.end()) found->quantity += 1;
+        else {
+            core::InventoryStack stack;
+            stack.itemId = "fresh_fish";
+            stack.quantity = 1;
+            stock.push_back(stack);
+        }
+        owned.pondNextYieldDay = state_.world.day + 3;
+        recordEvent(core::DomainEventType::World,
+            "The pond at your property yields a fresh fish (stored).");
+    }
+    for (auto& [propertyId, owned] : state_.ownedProperties) {
+        const auto* property = data_.property(propertyId);
+        if (!property) continue;
+        const int wages = owned.maids * 2 + owned.stewards * 5;
+        if (wages > 0) {
+            if (core::pay(character(), {wages, core::Currency::Gold}))
+                recordEvent(core::DomainEventType::World,
+                    "Household wages at " + property->name + ": " + std::to_string(wages) + " gold.");
+            else {
+                recordEvent(core::DomainEventType::World,
+                    "Unpaid household staff leave " + property->name + ".");
+                owned.maids = 0;
+                owned.stewards = 0;
+            }
+        }
+        if (owned.stewards > 0 && owned.restockBudget > 0 &&
+            owned.lastRestockDay != state_.world.day) {
+            owned.lastRestockDay = state_.world.day;
+            int remaining = owned.restockBudget;
+            int spent = 0;
+            int bought = 0;
+            auto& stock = state_.propertyStorage[propertyId];
+            auto townStockIt = state_.townStock.find(property->townId);
+            if (townStockIt != state_.townStock.end()) {
+                for (int pass = 0; pass < 8; ++pass) {
+                    std::string bestKey;
+                    int bestValue = 1 << 30;
+                    for (const auto& [key, count] : townStockIt->second) {
+                        if (count <= 0) continue;
+                        const auto sep = key.find(':');
+                        if (sep == std::string::npos) continue;
+                        const std::string itemId = key.substr(sep + 1);
+                        const auto itemIt = items_.items().find(itemId);
+                        if (itemIt == items_.items().end()) continue;
+                        if (itemIt->second.currency != core::Currency::Gold) continue;
+                        const bool food = itemIt->second.category == "food" ||
+                            itemIt->second.category == "ingredient" || isOrganicMaterial(itemId);
+                        if (!food || itemIt->second.value <= 0 ||
+                            itemIt->second.value > remaining) continue;
+                        if (itemIt->second.value < bestValue) {
+                            bestValue = itemIt->second.value;
+                            bestKey = key;
+                        }
+                    }
+                    if (bestKey.empty()) break;
+                    const std::string itemId = bestKey.substr(bestKey.find(':') + 1);
+                    if (!core::pay(character(), {bestValue, core::Currency::Gold})) break;
+                    --townStockIt->second[bestKey];
+                    remaining -= bestValue;
+                    spent += bestValue;
+                    ++bought;
+                    auto found = std::find_if(stock.begin(), stock.end(),
+                        [&itemId](const core::InventoryStack& stack) {
+                            return stack.itemId == itemId && stack.instanceId.empty();
+                        });
+                    if (found != stock.end()) ++found->quantity;
+                    else {
+                        core::InventoryStack stack;
+                        stack.itemId = itemId;
+                        stack.quantity = 1;
+                        stock.push_back(stack);
+                    }
+                }
+            }
+            owned.lastRestockReceipt = "Bought " + std::to_string(bought) + " item(s) for " +
+                std::to_string(spent) + " gold";
+            recordEvent(core::DomainEventType::World,
+                "Steward restocked " + property->name + ": " + owned.lastRestockReceipt + ".");
+        }
+    }
+    for (auto& [propertyId, owned] : state_.ownedProperties) {
+        if (owned.arrayTier <= 0) continue;
+        if (owned.arrayLastUpkeepDay == state_.world.day) continue;
+        owned.arrayLastUpkeepDay = state_.world.day;
+        if (!owned.arrayEnabled) continue;
+        const int minGrade = owned.arrayTier >= 3 ? 2 : owned.arrayTier >= 2 ? 1 : 0;
+        const double drain = owned.arrayTier >= 3 ? 100.0
+            : owned.arrayTier >= 2 ? 10.0 : 1.0;
+        static const char* gradeIds[] = {"spirit_stone_low", "spirit_stone_mid",
+            "spirit_stone_high", "spirit_stone_supreme"};
+        static const double gradeUnits[] = {1.0, 10.0, 100.0, 1000.0};
+        auto& stock = state_.propertyStorage[propertyId];
+        while (owned.arrayChargeUnits + 1.0e-9 < drain) {
+            bool ate = false;
+            for (int grade = minGrade; grade < 4; ++grade) {
+                for (auto it = stock.begin(); it != stock.end(); ++it) {
+                    if (it->itemId != gradeIds[grade] || it->quantity <= 0) continue;
+                    owned.arrayChargeUnits += gradeUnits[grade];
+                    if (--it->quantity <= 0) stock.erase(it);
+                    ate = true;
+                    break;
+                }
+                if (ate) break;
+            }
+            if (!ate) {
+                owned.arrayChargeUnits = 0.0;
+                break;
+            }
+        }
+        if (owned.arrayChargeUnits + 1.0e-9 >= drain)
+            owned.arrayChargeUnits = std::max(0.0, owned.arrayChargeUnits - drain);
+    }
+    for (auto& [propertyId, owned] : state_.ownedProperties) {
+        for (auto& built : owned.facilities) {
+            if (built.pendingGrade > built.grade && built.upgradeReadyDay > 0 &&
+                state_.world.day >= built.upgradeReadyDay) {
+                built.grade = built.pendingGrade;
+                built.pendingGrade = 0;
+                built.upgradeReadyDay = 0;
+                const auto* facility = data_.facility(built.facilityId);
+                const auto* property = data_.property(propertyId);
+                recordEvent(core::DomainEventType::World,
+                    (facility ? facility->name : built.facilityId) + " at " +
+                    (property ? property->name : propertyId) +
+                    " finishes expanding to grade " + std::to_string(built.grade) + ".");
+            }
             if (state_.world.day < built.readyDay) continue;
             const auto* facility = data_.facility(built.facilityId);
             const auto* property = data_.property(propertyId);
@@ -377,7 +513,7 @@ void GameSession::advanceDay() {
     }
     // Livestock: fed animals grow; adult pairs breed up to pen capacity.
     for (auto& [propertyId, owned] : state_.ownedProperties) {
-        if (!owned.hasFacility("animal_pen")) continue;
+        if (!owned.hasReadyFacility("animal_pen", state_.world.day)) continue;
         for (auto& animal : owned.animals) {
             const auto* def = data_.animal(animal.speciesId);
             if (def && animal.fedThroughDay >= state_.world.day - 1 &&

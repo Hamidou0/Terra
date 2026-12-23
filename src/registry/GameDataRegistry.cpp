@@ -327,7 +327,21 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             node.healthGrowthRate = item.value("healthGrowthRate", 0.004);
             node.secondary = item.value("secondary", false);
             node.dismemberable = item.value("dismemberable", node.category == "limb");
-            node.protectedBy = item.value("protectedBy", std::string{});
+            node.healthPool = item.value("healthPool", node.id != "meridians");
+            node.targetable = item.value("targetable", node.id != "meridians");
+            node.meridianChannel = item.value("meridian", node.id == "meridians");
+            node.baseMeridianQuality = item.value("baseQuality", 1.0);
+            if (node.baseMeridianQuality <= 0.0)
+                throw std::runtime_error("Invalid anatomy baseQuality: " + node.id);
+            node.defenseAllocation = item.value("defenseAllocation", -1.0);
+            if (item.contains("protectedBy")) {
+                node.protectedBy = item.at("protectedBy").get<std::string>();
+            } else {
+                if (node.id == "eyes" || node.id == "ears") node.protectedBy = "head";
+                else if (node.id == "heart" || node.id == "lungs" ||
+                         node.id == "lower_dantian" || node.id == "central_dantian")
+                    node.protectedBy = "torso";
+            }
             if (node.protectedBy.empty() && item.value("protectedByTorso", false))
                 node.protectedBy = "torso";
             node.protectedByTorso = node.protectedBy == "torso";
@@ -371,6 +385,21 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             race.lifespanMaximum = lifespan[1].get<int>();
             race.baselineAnatomyNodeIds = stringArray(item, "baselineAnatomyNodeIds");
             race.incompatibleRaceIds = stringArray(item, "incompatibleRaceIds");
+            const auto readDefenseAllocations = [&anatomyNodeIds](const nlohmann::json& owner,
+                                                                    const std::string& label,
+                                                                    std::unordered_map<std::string, double>& out) {
+                if (!owner.contains("defenseAllocations")) return;
+                if (!owner.at("defenseAllocations").is_object())
+                    throw std::runtime_error("defenseAllocations must be an object: " + label);
+                for (const auto& [nodeId, value] : owner.at("defenseAllocations").items()) {
+                    requireKnown(anatomyNodeIds, nodeId, "defense allocation anatomy node");
+                    const double allocation = value.get<double>();
+                    if (!std::isfinite(allocation) || allocation < 0.0)
+                        throw std::runtime_error("Invalid defense allocation for " + label + "/" + nodeId);
+                    out[nodeId] = allocation;
+                }
+            };
+            readDefenseAllocations(item, race.id, race.defenseAllocations);
             for (const auto& subItem : item.at("subraces")) {
                 SubraceDefinition subrace;
                 subrace.id = subItem.at("id").get<std::string>();
@@ -397,6 +426,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     subrace.affinityGradeWeights.emplace(elementId, weight.get<double>());
                 }
                 subrace.extraAnatomyNodeIds = stringArray(subItem, "extraAnatomyNodeIds");
+                readDefenseAllocations(subItem, race.id + "/" + subrace.id,
+                    subrace.defenseAllocations);
                 subrace.senses = stringArray(subItem, "senses");
                 subrace.movement = optionalDouble(subItem, "movement", 1.0);
                 race.subraces.push_back(std::move(subrace));
@@ -1160,6 +1191,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 building.buildingId = buildingJson.at("buildingId").get<std::string>();
                 building.name = buildingJson.at("name").get<std::string>();
                 building.serviceType = buildingJson.at("serviceType").get<std::string>();
+                building.doctorTier = buildingJson.value("doctorTier", 1);
                 building.openHour = buildingJson.value("openHour", building.openHour);
                 building.closeHour = buildingJson.value("closeHour", building.closeHour);
                 building.exteriorKind =
@@ -1364,6 +1396,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 property.cauldronTier = item.value("cauldronTier", -1);
                 property.forgeTier = item.value("forgeTier", -1);
                 property.garden = item.value("garden", false);
+                property.townLotIndex = item.value("townLotIndex", 0);
+                property.landSize = item.value("landSize", std::string{});
                 properties.push_back(std::move(property));
             }
             std::set<std::string> facilityIds;
@@ -2138,6 +2172,31 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     for (const auto& candidate : townTiers_)
                         if (candidate.id == town.tierId) tierPtr = &candidate;
                     systems::TownLayoutContext context{towns, biomes, tierPtr, profile};
+                    // Reserve one ordinary residence-sized map lot for every
+                    // property sold in this town. Synthetic property entries
+                    // flow through the same placement, walking, and door code
+                    // as other buildings without becoming NPC homes.
+                    for (const auto& property : properties) {
+                        if (property.townId != town.id) continue;
+                        registry::TownBuildingDefinition lot;
+                        lot.id = "property:" + property.id;
+                        lot.buildingId = "property_lot";
+                        lot.name = property.name;
+                        lot.serviceType = "property_lot";
+                        lot.access = "public";
+                        lot.openHour = 0;
+                        lot.closeHour = 24;
+                        lot.exteriorKind = "residence";
+                        lot.interiorId = "farmhouse_interior";
+                        registry::TownDoorDefinition door;
+                        door.id = "front";
+                        door.kind = "front";
+                        door.access = "public";
+                        door.openHour = 0;
+                        door.closeHour = 24;
+                        lot.doors.push_back(std::move(door));
+                        town.buildings.push_back(std::move(lot));
+                    }
                     const auto layoutResult =
                         systems::TownLayoutEngine::generate(town, context);
                     generated = !layoutResult.usedFallback;

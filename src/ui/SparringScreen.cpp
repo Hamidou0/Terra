@@ -1171,8 +1171,22 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     const bool menuClicked = ImGui::Button("Main Menu");
     const bool menuHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
     ImGui::EndDisabled();
+    bool stopSparringClicked = false;
+    if (setup.valid && !setup.duel) {
+        ImGui::SameLine();
+        stopSparringClicked = ImGui::Button("Stop sparring");
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("End this instructor session immediately and return to the world.");
+    }
     if (boutActive && (returnHovered || menuHovered))
-        ImGui::SetTooltip("Finish the bout before leaving.");
+        ImGui::SetTooltip("Finish the bout before leaving — or use Stop sparring.");
+    if (stopSparringClicked) {
+        session.clearSparringSetup();
+        initialized_ = false;
+        screen = app::AppScreen::World;
+        ImGui::End();
+        return;
+    }
     if (returnClicked || menuClicked) {
         session.clearSparringSetup();
         screen = returnClicked ? app::AppScreen::World : app::AppScreen::MainMenu;

@@ -27,6 +27,15 @@ struct NeedsState {
     double limitingFatigue() const {
         return std::min(physicalFatigue, mentalFatigue);
     }
+
+    // Wellbeing displays: 100 good, 0 bad. Only hunger and sleep need are
+    // bad-high internally; fatigue pools are already remaining capacity.
+    double satiationPercent() const {
+        return std::clamp(100.0 - hunger, 0.0, 100.0);
+    }
+    double restedPercent() const {
+        return std::clamp(100.0 - sleepNeed, 0.0, 100.0);
+    }
 };
 
 } // namespace terra::core

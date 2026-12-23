@@ -51,11 +51,18 @@ public:
     // Non-mutating preview of a deliberate training session.
     AttributeProgressionResult estimateTechniqueTraining(const core::Character& character,
                                                          const std::string& techniqueId,
-                                                         double hours) const;
-    // Deliberate training for a known training technique.
+                                                         double hours,
+                                                         double sessionMultiplier = 1.0) const;
+    // Deliberate training for any learned technique (ActivityEngine checks
+    // learned ownership; callers outside activities should too).
     AttributeProgressionResult trainTechnique(core::Character& character,
                                               const std::string& techniqueId,
-                                              double hours);
+                                              double hours,
+                                              double sessionMultiplier = 1.0);
+    // Insight soft-cap multiplier for deliberate technique practice. Pure
+    // conditioning techniques (role "training", e.g. push_ups) return 1.0.
+    double deliberateTrainingInsightFactor(const core::Character& character,
+                                           const registry::TechniqueDefinition& technique) const;
     // Generic activity XP application using a rate map.
     AttributeProgressionResult trainRates(core::Character& character,
                                           const std::unordered_map<std::string, double>& rates,

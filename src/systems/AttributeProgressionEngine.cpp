@@ -75,6 +75,7 @@ double AttributeProgressionEngine::estimateValueGain(const core::AttributeState&
 void AttributeProgressionEngine::appendEstimate(const registry::TechniqueDefinition& technique,
                                                 double hours, const core::Character& character,
                                                 AttributeProgressionResult& result) const {
+    const double trainingFactor = deliberateTrainingInsightFactor(character, technique);
     for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
         if (rate <= 0.0) continue;
         const bool anatomyChannel = isAnatomyProgressionChannel(attributeId);
@@ -86,10 +87,10 @@ void AttributeProgressionEngine::appendEstimate(const registry::TechniqueDefinit
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
         if (anatomyChannel) {
-            gain.experienceApplied = gain.rawExperience;
+            gain.experienceApplied = gain.rawExperience * trainingFactor;
             gain.valueGained = gain.experienceApplied / 10.0;
         } else {
-            gain.experienceApplied = gain.rawExperience *
+            gain.experienceApplied = gain.rawExperience * trainingFactor *
                 potentialGrowthMultiplier(character, attributeId) *
                 learningInsightFactor(balance_, character);
             gain.valueGained = estimateValueGain(found->second, gain.experienceApplied,
@@ -99,8 +100,31 @@ void AttributeProgressionEngine::appendEstimate(const registry::TechniqueDefinit
     }
 }
 
+double AttributeProgressionEngine::deliberateTrainingInsightFactor(
+        const core::Character& character, const registry::TechniqueDefinition& technique) const {
+    if (technique.role == "training") return 1.0;
+    const auto& benchmarks = balance_.technique.trainingInsightBenchmarks;
+    const std::size_t rankIndex = static_cast<std::size_t>(
+        std::max(1, technique.rank) - 1);
+    const double benchmark = benchmarks.empty() ? 8.0 :
+        benchmarks[std::min(rankIndex, benchmarks.size() - 1)];
+    const auto mastery = techniqueProgression_.masteryFor(character, technique);
+    const double softCap = std::max(0.001, benchmark +
+        balance_.technique.trainingInsightMasteryIncrement *
+            std::max(0, mastery.rank - 1));
+    const double insight = std::max(0.0,
+        core::effectiveAttributeValue(character, "insight"));
+    const double ratio = insight / softCap;
+    if (ratio < 1.0) {
+        return std::clamp(std::max(balance_.technique.trainingInsightFloor,
+            std::pow(ratio, balance_.technique.trainingInsightExponent)), 0.05, 1.0);
+    }
+    return 1.0 + balance_.technique.trainingInsightOverageScale * (1.0 - 1.0 / ratio);
+}
+
 AttributeProgressionResult AttributeProgressionEngine::estimateTechniqueTraining(
-    const core::Character& character, const std::string& techniqueId, double hours) const {
+    const core::Character& character, const std::string& techniqueId, double hours,
+    double sessionMultiplier) const {
     AttributeProgressionResult result;
     const auto resolvedTechnique = techniqueProgression_.resolveTechnique(character, techniqueId);
     const auto* technique = resolvedTechnique ? &*resolvedTechnique : nullptr;
@@ -108,15 +132,11 @@ AttributeProgressionResult AttributeProgressionEngine::estimateTechniqueTraining
         result.message = "Unknown technique: " + techniqueId + ".";
         return result;
     }
-    if (technique->role != "training") {
-        result.message = technique->name + " is not a deliberate training technique.";
-        return result;
-    }
     if (!std::isfinite(hours) || hours <= 0.0) {
         result.message = "Choose a positive training duration.";
         return result;
     }
-    appendEstimate(*technique, hours, character, result);
+    appendEstimate(*technique, hours * std::max(0.0, sessionMultiplier), character, result);
     if (result.gains.empty()) {
         result.message = technique->name + " has no configured attribute XP rates.";
         return result;
@@ -128,7 +148,8 @@ AttributeProgressionResult AttributeProgressionEngine::estimateTechniqueTraining
 }
 
 AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
-    core::Character& character, const std::string& techniqueId, double hours) {
+    core::Character& character, const std::string& techniqueId, double hours,
+    double sessionMultiplier) {
     AttributeProgressionResult result;
     const auto resolvedTechnique = techniqueProgression_.resolveTechnique(character, techniqueId);
     const auto* technique = resolvedTechnique ? &*resolvedTechnique : nullptr;
@@ -136,14 +157,12 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
         result.message = "Unknown technique: " + techniqueId + ".";
         return result;
     }
-    if (technique->role != "training") {
-        result.message = technique->name + " is not a deliberate training technique.";
-        return result;
-    }
     if (!std::isfinite(hours) || hours <= 0.0) {
         result.message = "Choose a positive training duration.";
         return result;
     }
+    const double trainFactor = deliberateTrainingInsightFactor(character, *technique) *
+        std::max(0.0, sessionMultiplier);
 
     for (const auto& [attributeId, rate] : technique->attributeXpPerHour) {
         if (rate <= 0.0) continue;
@@ -155,9 +174,9 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
         gain.attributeName = attributeName(data_, attributeId);
         gain.creditedHours = hours;
         gain.rawExperience = rate * hours;
-        const double multiplier = anatomyChannel ? 1.0
+        const double multiplier = trainFactor * (anatomyChannel ? 1.0
             : potentialGrowthMultiplier(character, attributeId) *
-                learningInsightFactor(balance_, character);
+                learningInsightFactor(balance_, character));
         gain.experienceApplied = gain.rawExperience * multiplier;
         gain.valueGained = cultivation_.trainAttribute(character, attributeId,
             gain.rawExperience, multiplier, technique->bodyXpShares);
@@ -172,10 +191,16 @@ AttributeProgressionResult AttributeProgressionEngine::trainTechnique(
     result.success = true;
     result.message = "Trained " + technique->name + " for " + fixed(hours, 0) + " h: " +
         formatGains(result) + ".";
-    const auto mastery = techniqueProgression_.awardTraining(character, techniqueId, hours);
+    const auto mastery = techniqueProgression_.awardTraining(character, techniqueId, hours,
+        trainFactor);
     if (mastery.success) result.message += " " + mastery.message;
     const auto affinity = affinityProgression_.awardCombatUse(character, *technique);
     if (affinity.success) result.message += " " + affinity.message;
+    // Deliberate technique practice gently tempers the Meridian channel; an
+    // explicit meridian body share deepens it further through the same hook.
+    const double meridianShare = technique->bodyXpShares.contains("meridians")
+        ? std::max(0.0, technique->bodyXpShares.at("meridians")) : 0.0;
+    awardMeridianQuality(character, hours * (0.001 + 0.02 * meridianShare), data_);
     return result;
 }
 
@@ -242,6 +267,10 @@ AttributeProgressionResult AttributeProgressionEngine::trainRates(
         result.message = "No attribute XP rates are configured.";
         return result;
     }
+    const double meridianShare = bodyXpShares.contains("meridians")
+        ? std::max(0.0, bodyXpShares.at("meridians")) : 0.0;
+    if (meridianShare > 0.0)
+        awardMeridianQuality(character, hours * 0.02 * meridianShare, data_);
     result.success = true;
     result.message = "Trained for " + fixed(hours, 0) + " h: " + formatGains(result) + ".";
     return result;
@@ -313,6 +342,10 @@ AttributeProgressionResult AttributeProgressionEngine::awardCombatTechnique(
     if (mastery.success) result.message += " " + mastery.message;
     const auto affinity = affinityProgression_.awardCombatUse(character, *technique);
     if (affinity.success) result.message += " " + affinity.message;
+    const double meridianShare = technique->bodyXpShares.contains("meridians")
+        ? std::max(0.0, technique->bodyXpShares.at("meridians")) : 0.0;
+    awardMeridianQuality(character, hoursPerUse *
+        (0.001 + 0.02 * meridianShare), data_);
     return result;
 }
 

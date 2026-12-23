@@ -36,12 +36,58 @@ struct AnatomyNodeState {
     bool secondary{false};
     bool dismembered{false};
     bool destroyed{false};
+    // Per-node defense/pool metadata. defenseAllocation is the fraction of
+    // the node's defense pool used for this part (values are independent and
+    // need not sum to 1); race/subrace definitions may override it.
+    double defenseAllocation{0.5};
+    std::string protectedBy;
+    bool healthPool{true};
+    bool targetable{true};
+    bool meridianChannel{false};
+    // Meridian starts near 1.0 and is improved by methods, techniques, and
+    // rare medicines/plants.
+    double baseMeridianQuality{1.0};
+    double meridianQuality{1.0};
 
     bool incapacitated() const { return dismembered || destroyed; }
 };
 
 inline bool anatomyRegionId(const std::string& id) {
     return id == "torso" || id == "head";
+}
+
+inline double defaultAnatomyDefenseAllocation(const std::string& id) {
+    if (id == "torso") return 0.75;
+    if (id == "left_arm" || id == "right_arm") return 0.50;
+    if (id == "left_leg" || id == "right_leg") return 0.60;
+    if (id == "head") return 0.20;
+    if (id == "heart") return 0.30;
+    if (id == "lungs") return 0.25;
+    if (id == "lower_dantian") return 0.25;
+    if (id == "central_dantian") return 0.20;
+    if (id == "eyes" || id == "ears") return 0.05;
+    if (id == "meridians") return 0.0;
+    if (id == "soul_sea") return 1.0;
+    if (id == "third_eye") return 0.50;
+    if (id == "tail" || id == "wings") return 0.35;
+    if (id == "horns") return 0.15;
+    return 0.25;
+}
+
+inline bool defaultAnatomyHealthPool(const std::string& id) {
+    return id != "meridians";
+}
+
+inline bool defaultAnatomyTargetable(const std::string& id) {
+    return id != "meridians";
+}
+
+inline std::string defaultAnatomyProtectedBy(const std::string& id) {
+    if (id == "eyes" || id == "ears") return "head";
+    if (id == "heart" || id == "lungs" || id == "lower_dantian" ||
+        id == "central_dantian")
+        return "torso";
+    return {};
 }
 
 inline bool anatomyDismemberableId(const std::string& id) {
@@ -73,7 +119,7 @@ struct AnatomyState {
         double total = 0.0;
         for (const auto& [id, node] : nodes) {
             (void)id;
-            if (node.soulNode == soulNodes) total += node.weight;
+            if (node.soulNode == soulNodes && node.healthPool) total += node.weight;
         }
         return total;
     }
@@ -85,7 +131,7 @@ struct AnatomyState {
         double weighted = 0.0;
         for (const auto& [id, node] : nodes) {
             (void)id;
-            if (node.soulNode != soulNodes) continue;
+            if (node.soulNode != soulNodes || !node.healthPool) continue;
             weighted += node.weight * (node.maximumIntegrity > 0.0
                 ? node.integrity / node.maximumIntegrity : 0.0);
         }
@@ -98,7 +144,7 @@ struct AnatomyState {
         double loss = 0.0;
         bool any = false;
         for (const auto& [id, node] : nodes) {
-            if (node.soulNode) continue;
+            if (node.soulNode || !node.healthPool) continue;
             any = true;
             const double maximum = std::max(0.001, node.maximumIntegrity);
             const double fraction = std::clamp(
@@ -119,7 +165,7 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode || node.secondary) continue;
+                if (node.soulNode || node.secondary || !node.healthPool) continue;
                 if (!node.incapacitated())
                     total += attributeId == "strength" ? node.strengthOutput
                                                        : node.dexterityOutput;
@@ -133,7 +179,7 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode || node.secondary) continue;
+                if (node.soulNode || node.secondary || !node.healthPool) continue;
                 if (!node.incapacitated()) total += node.maximumIntegrity;
                 ++count;
             }
@@ -145,7 +191,7 @@ struct AnatomyState {
             int count = 0;
             for (const auto& [id, node] : nodes) {
                 (void)id;
-                if (node.soulNode || node.secondary) continue;
+                if (node.soulNode || node.secondary || !node.healthPool) continue;
                 if (!node.incapacitated())
                     total += (node.strengthOutput + node.dexterityOutput) * 0.5;
                 ++count;
@@ -160,7 +206,7 @@ struct AnatomyState {
         double total = 0.0;
         for (const auto& [id, node] : nodes) {
             (void)id;
-            if (node.soulNode != soulNodes) continue;
+            if (node.soulNode != soulNodes || !node.healthPool) continue;
             const auto found = node.effects.find(stat);
             if (found == node.effects.end()) continue;
             const double condition = node.maximumIntegrity > 0.0

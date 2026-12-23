@@ -201,6 +201,7 @@
                                             "buildingId":  "clinic",
                                             "name":  "Green River Clinic",
                                             "serviceType":  "clinic",
+                                            "doctorTier":  1,
                                             "npcId":  "green_river_healer",
                                             "marketClass":  "service"
                                         },
@@ -651,6 +652,7 @@
                                             "buildingId":  "clinic",
                                             "name":  "Cloudstep Clinic",
                                             "serviceType":  "clinic",
+                                            "doctorTier":  2,
                                             "npcId":  "cloudstep_healer",
                                             "marketClass":  "service"
                                         },
@@ -1240,6 +1242,7 @@
                                             "buildingId":  "clinic",
                                             "name":  "Azure Cloud Healing Hall",
                                             "serviceType":  "clinic",
+                                            "doctorTier":  4,
                                             "npcId":  "azure_healer",
                                             "marketClass":  "service"
                                         },
@@ -1829,6 +1832,7 @@
                                             "buildingId":  "clinic",
                                             "name":  "Stonebridge Clinic",
                                             "serviceType":  "clinic",
+                                            "doctorTier":  2,
                                             "npcId":  "stonebridge_healer",
                                             "marketClass":  "service"
                                         },

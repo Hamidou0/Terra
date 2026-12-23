@@ -378,7 +378,14 @@
         "ailmentFatiguePerHour": 0.2,
         "curseMaxQiDrainPerDay": 0.002,
         "clinicTreatmentFee": 50,
-        "clinicSoulRecoveryFraction": 0.5
+        "clinicSoulRecoveryFraction": 0.5,
+        "doctorTiers": [
+            { "id": "novice", "name": "Novice Physician", "minNodeIntegrity": 0.80, "feeMultiplier": 1.0 },
+            { "id": "journeyman", "name": "Journeyman Physician", "minNodeIntegrity": 0.60, "feeMultiplier": 2.5 },
+            { "id": "adept", "name": "Adept Physician", "minNodeIntegrity": 0.40, "feeMultiplier": 6.0 },
+            { "id": "master", "name": "Master Physician", "minNodeIntegrity": 0.20, "feeMultiplier": 15.0 },
+            { "id": "grandmaster", "name": "Grandmaster Physician", "minNodeIntegrity": 0.01, "feeMultiplier": 40.0 }
+        ]
     },
     "activity": {
         "interruptionChancePerHour": 0.0,
@@ -452,6 +459,11 @@
         "masteryXpLevelScale": 5.0,
         "masteryXpPerUse": 1.0,
         "masteryXpPerTrainingHour": 1.0,
+        "trainingInsightExponent": 1.5,
+        "trainingInsightFloor": 0.05,
+        "trainingInsightOverageScale": 0.5,
+        "trainingInsightMasteryIncrement": 2.0,
+        "trainingInsightBenchmarks": [8, 24, 72, 216, 648, 1944, 5832, 17496, 52488, 157464, 472392, 1417176, 4251528],
         "masteryStatPerLevel": 0.03,
         "masterySpeedPerLevel": 0.005,
         "rankStatMultiplier": 1.2,

@@ -159,6 +159,9 @@ struct OwnedFacilityState {
     long long readyDay{0};
     // Upgraded facilities (home gym, etc.) raise this above 1.
     int grade{1};
+    // Pending expansion: old grade keeps operating until upgradeReadyDay.
+    long long upgradeReadyDay{0};
+    int pendingGrade{0};
 };
 
 struct OwnedPropertyState {
@@ -169,6 +172,21 @@ struct OwnedPropertyState {
     long long rentExpiryDay{0};
     int rentPaid{0};
     std::vector<PenAnimalState> animals;
+    // Qi-array installation (0 = none) and its spirit-stone charge/upkeep.
+    int arrayTier{0};
+    double arrayChargeUnits{0.0};
+    bool arrayEnabled{true};
+    long long arrayLastUpkeepDay{-1};
+    // Land-use state: one simple home crop and passive pond yield.
+    std::string farmCropId;
+    long long farmPlantedDay{-1};
+    long long farmReadyDay{0};
+    long long pondNextYieldDay{0};
+    int maids{0};
+    int stewards{0};
+    int restockBudget{0};
+    long long lastRestockDay{-1};
+    std::string lastRestockReceipt;
 
     bool hasFacility(const std::string& id) const {
         for (const auto& facility : facilities)

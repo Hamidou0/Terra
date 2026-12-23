@@ -99,6 +99,19 @@ terra::core::ItemDefinition parseItem(const json& entry) {
     item.runeQiCostReduction = entry.value("runeQiCostReduction", 0.0);
     item.runeSpeedBonus = entry.value("runeSpeedBonus", 0.0);
     item.magical = entry.value("magical", false);
+    if (entry.contains("armorCoverage")) {
+        if (!entry.at("armorCoverage").is_object())
+            throw std::runtime_error("armorCoverage must be an object: " +
+                entry.value("id", std::string{}));
+        for (const auto& [nodeId, weight] : entry.at("armorCoverage").items()) {
+            const double value = weight.get<double>();
+            if (!std::isfinite(value) || value < 0.0 || value > 1.0)
+                throw std::runtime_error("Invalid armorCoverage weight: " +
+                    entry.value("id", std::string{}) + "/" + nodeId);
+            item.armorCoverage[nodeId] = value;
+        }
+    }
+    item.meridianQualityGain = entry.value("meridianQuality", 0.0);
     item.elementId = entry.value("elementId", std::string{});
     item.combatStyleId = entry.value("combatStyleId", std::string{});
     item.physicalDamage = entry.value("physicalDamage", 0.0);
@@ -162,10 +175,14 @@ terra::core::ItemDefinition parseItem(const json& entry) {
         item.toolPower < 0.0 || item.toolWearPerHour < 0 ||
         item.qiRecoveryPercent < 0.0 || item.fireLowerMinutes < 0 ||
         item.fireUpperMinutes < item.fireLowerMinutes ||
-        (item.fireMaterial != "organic" && item.fireMaterial != "metallic"))
+        (item.fireMaterial != "organic" && item.fireMaterial != "metallic") ||
+        !std::isfinite(item.meridianQualityGain) || item.meridianQualityGain < 0.0)
         throw std::runtime_error("Invalid item definition: " + item.id);
     if (!entry.contains("fire")) applyDefaultFireProfile(item);
     if (entry.contains("stats")) item.stats = entry.at("stats").get<std::unordered_map<std::string, double>>();
+    if (const auto found = item.stats.find("meridianQuality");
+        found != item.stats.end() && item.meridianQualityGain <= 0.0)
+        item.meridianQualityGain = std::max(0.0, found->second);
     return item;
 }
 

@@ -32,6 +32,51 @@ double effectiveSoulSeaOutput(const core::Combatant& combatant);
 // Condition curve applied once to every part output.
 double anatomyConditionCurve(double conditionFraction);
 
+// Live per-node condition and Meridian channel helpers. Meridian has no health
+// pool; its condition is the weighted condition of the physical health nodes.
+double nodeLiveCondition(const core::Character& character, const std::string& nodeId);
+double nodeLiveCondition(const core::Combatant& combatant, const std::string& nodeId);
+double meridianCondition(const core::Character& character);
+double meridianCondition(const core::Combatant& combatant);
+double meridianQuality(const core::Character& character);
+double meridianMultiplier(const core::Character& character);
+double meridianMultiplier(const core::Combatant& combatant);
+
+// Base maximum Qi is stored separately from the Meridian-multiplied effective
+// cap (CultivationState::maximumQi). Refreshing clamps current Qi when the cap
+// drops and does not refill it when the cap rises.
+void refreshEffectiveMaximumQi(core::Character& character, bool reconcileExternal = true);
+double resolvedBaseMaximumQi(const core::Character& character);
+void setBaseMaximumQi(core::Character& character, double base);
+void addBaseMaximumQi(core::Character& character, double delta);
+void setEffectiveMaximumQi(core::Character& character, double effective);
+
+// Active-method + technique/medicine quality gain for the Meridian channel.
+double awardMeridianQuality(core::Character& character, double amount,
+                            const registry::GameDataRegistry& data);
+
+// Armor coverage helpers. Coverage weights scale flat defense, reduction
+// contribution, and absorption cap for the resolved target node.
+struct NodeArmorStats {
+    double physicalFlatDefense{0.0};
+    double soulFlatDefense{0.0};
+    double physicalReductionPercent{0.0};
+    double soulReductionPercent{0.0};
+    double physicalAbsorptionCap{0.0};
+    double soulAbsorptionCap{0.0};
+    int durability{0};
+    int maximumDurability{0};
+};
+double armorCoverageWeight(const core::Combatant& target,
+                           const core::CombatArmorLayer& layer,
+                           const std::string& nodeId);
+NodeArmorStats combatantArmorForNode(const core::Combatant& target,
+                                     const std::string& nodeId);
+double combatantNodePhysicalDefense(const core::Combatant& target,
+                                    const std::string& nodeId);
+double combatantNodeSoulDefense(const core::Combatant& target,
+                                const std::string& nodeId);
+
 // Per-part training/output helpers (plan v4 §2-4).
 // maximumIntegrity = 50 * (1 + healthTraining * 0.004) for physical nodes;
 // recompute preserves each part's condition fraction.

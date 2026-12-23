@@ -38,7 +38,8 @@
             "stats": {
                 "materialQuality": 1
             },
-            "currency": "spirit_stones"
+            "currency": "spirit_stones",
+            "meridianQuality": 0.015
         },
         {
             "id": "fire_pepper",
@@ -64,7 +65,8 @@
             "stats": {
                 "soulHealing": 1
             },
-            "currency": "spirit_stones"
+            "currency": "spirit_stones",
+            "meridianQuality": 0.02
         },
         {
             "id": "beast_bloodvine",
@@ -282,7 +284,8 @@
             "stats": {
                 "soulHealing": 4
             },
-            "currency": "spirit_stones"
+            "currency": "spirit_stones",
+            "meridianQuality": 0.05
         },
         {
             "id": "starforged_ore",
@@ -472,7 +475,14 @@
             "stats": {
                 "physicalDefense": 1
             },
-            "currency": "gold"
+            "currency": "gold",
+            "armorCoverage": {
+                "torso": 1.0,
+                "left_arm": 0.5,
+                "right_arm": 0.5,
+                "left_leg": 0.5,
+                "right_leg": 0.5
+            }
         },
         {
             "id": "winter_boots",
@@ -489,7 +499,11 @@
             "stats": {
                 "physicalDefense": 1
             },
-            "currency": "gold"
+            "currency": "gold",
+            "armorCoverage": {
+                "left_leg": 0.6,
+                "right_leg": 0.6
+            }
         },
         {
             "id": "turtle_shell",

@@ -456,6 +456,19 @@ struct InjuryBalance {
     double clinicTreatmentFee{50.0};
     // Fraction of a soul ailment's remaining hours removed by clinic care.
     double clinicSoulRecoveryFraction{0.5};
+    struct DoctorTierBalance {
+        std::string id;
+        std::string name;
+        double minNodeIntegrity{0.8};
+        double feeMultiplier{1.0};
+    };
+    std::vector<DoctorTierBalance> doctorTiers{
+        {"novice", "Novice Physician", 0.80, 1.0},
+        {"journeyman", "Journeyman Physician", 0.60, 2.5},
+        {"adept", "Adept Physician", 0.40, 6.0},
+        {"master", "Master Physician", 0.20, 15.0},
+        {"grandmaster", "Grandmaster Physician", 0.01, 40.0}
+    };
 };
 
 struct ActivityBalance {
@@ -514,6 +527,16 @@ struct TechniqueBalance {
     // At maximum mastery, spirit stones can refine a form further.
     int maxRankFromRefinement{3};
     int refinementSpiritStoneCostPerRank{40};
+    // Deliberate technique practice: Insight soft cap by authored technique rank.
+    // Below cap: max(floor, ratio^exponent). Above: 1 + overageScale*(1 - 1/ratio).
+    double trainingInsightExponent{1.5};
+    double trainingInsightFloor{0.05};
+    double trainingInsightOverageScale{0.5};
+    double trainingInsightMasteryIncrement{2.0};
+    std::vector<double> trainingInsightBenchmarks{
+        8.0, 24.0, 72.0, 216.0, 648.0, 1944.0, 5832.0, 17496.0,
+        52488.0, 157464.0, 472392.0, 1417176.0, 4251528.0
+    };
     // Technique creation meters: cost of the next creation level.
     double creationXpBasePerLevel{20.0};
     double creationXpLevelScale{10.0};

@@ -1,5 +1,6 @@
 #include "GameSession.h"
 
+#include "systems/AnatomyOutput.h"
 #include "systems/BodySpeed.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
@@ -100,6 +101,7 @@ void GameSession::beginNewGame(core::Character character, const std::string& wor
     }
     if (state_.character.cultivation.lastBreakthroughQiCost <= 0.0)
         state_.character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
+    systems::refreshEffectiveMaximumQi(state_.character);
     state_.character.cultivation.qiRecoveryPerDay =
         cultivation_.calculateQiRecoveryPerDay(state_.character);
     ensureTownContent();
@@ -1164,11 +1166,31 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     root.elementalLeanings.push_back(item->second.elementId);
                     root.neutral = false;
                 }
+                if (item->second.meridianQualityGain > 0.0) {
+                    const double qualityGain = systems::awardMeridianQuality(
+                        character(), item->second.meridianQualityGain, data_);
+                    if (qualityGain > 0.0)
+                        result.message += " Meridian quality +" +
+                            std::to_string(qualityGain) + ".";
+                }
                 ++character().rootMutationCount;
                 result.success = true;
                 result.message += "Used " + item->second.name +
                     "; Spiritual Root is now grade " + root.grade + ", value " +
                     std::to_string(root.currentValue) + ".";
+                recordEvent(core::DomainEventType::Item, result.message);
+                return result;
+            }
+            if (item != items_.items().end() && item->second.meridianQualityGain > 0.0) {
+                if (!character().inventory.remove(command.targetId, 1, item->second.weight)) {
+                    result.message = "The item is not in the character's inventory.";
+                    return result;
+                }
+                const double gained = systems::awardMeridianQuality(
+                    character(), item->second.meridianQualityGain, data_);
+                result.success = true;
+                result.message = "Used " + item->second.name + "; Meridian quality +" +
+                    std::to_string(gained) + ".";
                 recordEvent(core::DomainEventType::Item, result.message);
                 return result;
             }
@@ -1388,6 +1410,65 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message = "You cannot afford the " +
                         std::string(core::currencyName(trainingInfo.currency)) +
                         " training fee at " + trainingInfo.name + ".";
+                    return result;
+                }
+            } else if (command.activityKind == core::ActivityKind::TechniqueTraining) {
+                trainingInfo.training = true;
+                trainingInfo.name = "Open ground";
+                trainingInfo.xpMultiplier = 0.75;
+                if (!command.buildingId.empty()) {
+                    if (const auto ownedIt = state_.ownedProperties.find(command.buildingId);
+                        ownedIt != state_.ownedProperties.end()) {
+                        const int grade = ownedIt->second.readyFacilityGrade(
+                            "training_room", state_.world.day);
+                        if (grade > 0) {
+                            const auto* facility = data_.facility("training_room");
+                            trainingInfo.facility = true;
+                            const auto* property = data_.property(command.buildingId);
+                            trainingInfo.name = (property ? property->name : std::string{"Home"}) +
+                                " - Training Room";
+                            trainingInfo.xpMultiplier = 1.0 + (facility
+                                ? facility->trainingBonusPerGrade : 0.2) * grade;
+                            trainingInfo.costPerHour = facility
+                                ? facility->trainingCostPerHour : 0;
+                            trainingInfo.currency = facility
+                                ? facility->currency : core::Currency::Gold;
+                        }
+                    } else if (const auto* town = townEngine_.town(state_.currentTownId)) {
+                        if (const auto* building = townEngine_.townBuilding(*town,
+                                command.buildingId);
+                            building != nullptr && building->serviceType == "training_arena") {
+                            int tierIndex = 0;
+                            for (const auto& tier : data_.townTiers()) {
+                                if (tier.id == town->tierId) break;
+                                ++tierIndex;
+                            }
+                            trainingInfo.facility = true;
+                            trainingInfo.name = building->name;
+                            trainingInfo.costPerHour = 2 + tierIndex;
+                            trainingInfo.xpMultiplier = 1.10 + 0.05 * tierIndex;
+                        }
+                    }
+                }
+                if (!command.actorId.empty()) {
+                    const auto teacherIt = std::find_if(state_.world.npcs.begin(),
+                        state_.world.npcs.end(), [&command](const auto& entry) {
+                            return entry.persistentId == command.actorId;
+                        });
+                    if (teacherIt != state_.world.npcs.end() && teacherIt->alive &&
+                        teacherIt->settlementId == state_.currentTownId &&
+                        townEngine_.npcWorking(state_, *teacherIt) &&
+                        (command.buildingId.empty() ||
+                         teacherIt->workplaceId == command.buildingId)) {
+                        trainingInfo.xpMultiplier *= 1.25;
+                        trainingInfo.name += " with " + teacherIt->character.name;
+                    }
+                }
+                if (trainingInfo.costPerHour > 0 &&
+                    core::purse(character(), trainingInfo.currency) <
+                        trainingInfo.costPerHour) {
+                    result.message = "You cannot afford the training fee at " +
+                        trainingInfo.name + ".";
                     return result;
                 }
             }
@@ -1848,6 +1929,114 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     : "The healer's care breaks the sickness.";
             }
             recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
+        case core::CommandType::ClinicTreat: {
+            if (state_.activity.active) {
+                result.message = "Finish the current activity before seeking clinic care.";
+                return result;
+            }
+            const auto clinics = currentTownClinics();
+            const auto clinicIt = std::find_if(clinics.begin(), clinics.end(),
+                [&command](const ClinicInfo& entry) {
+                    return entry.buildingId == command.buildingId;
+                });
+            if (clinicIt == clinics.end()) {
+                result.message = "No clinic exists here.";
+                return result;
+            }
+            if (!clinicIt->open) {
+                result.message = clinicIt->reason.empty()
+                    ? "The clinic has no doctor on duty." : clinicIt->reason;
+                return result;
+            }
+            if (!isInsideClinic(clinicIt->buildingId)) {
+                result.message = "You must be inside " + clinicIt->name + " to receive treatment.";
+                return result;
+            }
+            auto injuryIt = std::find_if(character().injuries.begin(), character().injuries.end(),
+                [&command](const core::Injury& entry) { return entry.id == command.targetId; });
+            auto ailmentIt = std::find_if(character().ailments.begin(), character().ailments.end(),
+                [&command](const core::Ailment& entry) { return entry.id == command.targetId; });
+            if (injuryIt == character().injuries.end() && ailmentIt == character().ailments.end()) {
+                result.message = "That condition could not be found.";
+                return result;
+            }
+            if (ailmentIt != character().ailments.end() && ailmentIt->kind == "curse") {
+                result.message =
+                    "Ordinary medicine cannot cleanse a curse; only Heavenly Medicine can.";
+                return result;
+            }
+            double recoveryHours = 0.0;
+            std::string conditionKind;
+            if (injuryIt != character().injuries.end()) {
+                std::string reason;
+                if (!injuryTreatableAtClinic(*injuryIt, *clinicIt, reason)) {
+                    result.message = reason;
+                    return result;
+                }
+                conditionKind = "injury";
+                recoveryHours = injuryIt->healingHoursRemaining *
+                    std::max(0.0, 1.0 - balance_.injury.treatmentHealingFraction);
+            } else {
+                conditionKind = ailmentIt->kind;
+                recoveryHours = ailmentIt->kind == "soul" ? ailmentIt->hoursRemaining : 0.0;
+            }
+            const int fee = clinicIt->fee;
+            if (!core::pay(character(), {fee, core::Currency::Gold})) {
+                result.message = clinicIt->doctorName + " charges " + std::to_string(fee) + " gold.";
+                return result;
+            }
+            if (conditionKind == "injury") {
+                if (!injuryEngine_.treat(character(), command.targetId)) {
+                    result.message = "The injury could not be treated.";
+                    return result;
+                }
+                if (recoveryHours > 0.0) {
+                    character().needs.hunger = 30.0;
+                    character().needs.sleepNeed = 30.0;
+                    clinicTimeSkip_ = true;
+                    advanceHours(recoveryHours);
+                    clinicTimeSkip_ = false;
+                    character().needs.hunger = 30.0;
+                    character().needs.sleepNeed = 30.0;
+                }
+                result.success = true;
+                result.message = clinicIt->doctorName + " treats the injury; you recover after " +
+                    std::to_string(static_cast<int>(std::ceil(recoveryHours))) + " h (" +
+                    std::to_string(fee) + " gold).";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            if (conditionKind == "soul") {
+                const double remaining = std::max(0.0, recoveryHours *
+                    std::max(0.0, 1.0 - std::clamp(balance_.injury.clinicSoulRecoveryFraction,
+                        0.0, 1.0)));
+                if (remaining > 0.0) {
+                    ailmentIt->hoursRemaining = remaining;
+                    character().needs.hunger = 30.0;
+                    character().needs.sleepNeed = 30.0;
+                    clinicTimeSkip_ = true;
+                    advanceHours(remaining);
+                    clinicTimeSkip_ = false;
+                    character().needs.hunger = 30.0;
+                    character().needs.sleepNeed = 30.0;
+                } else {
+                    character().ailments.erase(ailmentIt);
+                }
+                result.success = true;
+                result.message = clinicIt->doctorName + " mends the soul injury after " +
+                    std::to_string(static_cast<int>(std::ceil(remaining))) + " h (" +
+                    std::to_string(fee) + " gold).";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
+            character().ailments.erase(ailmentIt);
+            result.success = true;
+            result.message = conditionKind == "toxin"
+                ? clinicIt->doctorName + " purges the toxin (" + std::to_string(fee) + " gold)."
+                : clinicIt->doctorName + " breaks the sickness (" + std::to_string(fee) + " gold).";
+            recordEvent(core::DomainEventType::World, result.message);
             return result;
         }
         case core::CommandType::MarryNpc: {
@@ -2335,6 +2524,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Build an Animal Pen at a property first.";
                 return result;
             }
+            if (!atProperty(command.actorId)) {
+                result.message = "You must be at that property to buy livestock for its pen.";
+                return result;
+            }
             if (penUsedUnits(ownedIt->second) + animal->capacityCost > 20) {
                 result.message = "The pen is full.";
                 return result;
@@ -2360,8 +2553,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         case core::CommandType::TendPen: {
             const auto ownedIt = state_.ownedProperties.find(command.targetId);
             if (ownedIt == state_.ownedProperties.end() ||
-                !ownedIt->second.hasFacility("animal_pen")) {
-                result.message = "There is no animal pen there.";
+                !ownedIt->second.hasReadyFacility("animal_pen", state_.world.day)) {
+                result.message = "There is no ready animal pen there.";
+                return result;
+            }
+            if (!atProperty(command.targetId)) {
+                result.message = "You must be at that property to tend its animal pen.";
                 return result;
             }
             advanceHours(1.0 / 6.0);
@@ -2402,8 +2599,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         }
         case core::CommandType::CullAnimal: {
             const auto ownedIt = state_.ownedProperties.find(command.actorId);
-            if (ownedIt == state_.ownedProperties.end()) {
-                result.message = "No pen there.";
+            if (ownedIt == state_.ownedProperties.end() ||
+                !ownedIt->second.hasReadyFacility("animal_pen", state_.world.day)) {
+                result.message = "No animal pen there.";
+                return result;
+            }
+            if (!atProperty(command.actorId)) {
+                result.message = "You must be at that property to cull livestock.";
                 return result;
             }
             const auto animalIt = std::find_if(ownedIt->second.animals.begin(),
@@ -2615,10 +2817,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             cultivation.realmId = realms.front().id;
             cultivation.realmStage = 0;
             cultivation.realmRank = 0;
-            cultivation.currentQi =
-                std::max(1.0, balance_.character.startingMaximumQiMinimum);
-            cultivation.maximumQi =
-                std::max(1.0, balance_.character.startingMaximumQiMinimum);
+            systems::setBaseMaximumQi(character(),
+                std::max(1.0, balance_.character.startingMaximumQiMinimum));
+            cultivation.currentQi = cultivation.maximumQi;
             cultivation.qiExperience = 0.0;
             cultivation.breakthroughProgress = 0.0;
             cultivation.lastBreakthroughQiCost =
@@ -2739,11 +2940,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             const bool litFireOk = !nearbyFireId().empty();
             const bool campfireOk = !state_.currentLocationId.empty() && litFireOk;
             bool kitchenOk = false;
-            for (const auto& [propertyId, owned] : state_.ownedProperties) {
-                const auto* property = data_.property(propertyId);
-                if (property && property->townId == state_.currentTownId &&
-                    owned.hasReadyFacility("kitchen", state_.world.day))
-                    kitchenOk = true;
+            if (!presentPropertyId_.empty() && atProperty(presentPropertyId_)) {
+                const auto ownedIt = state_.ownedProperties.find(presentPropertyId_);
+                kitchenOk = ownedIt != state_.ownedProperties.end() &&
+                    ownedIt->second.hasReadyFacility("kitchen", state_.world.day);
             }
             const bool stationOk = recipe->station == "kitchen" ? kitchenOk :
                 recipe->station == "campfire" ? campfireOk : (campfireOk || kitchenOk || litFireOk);
@@ -2801,9 +3001,116 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             recordEvent(core::DomainEventType::Item, result.message);
             return result;
         }
+        case core::CommandType::EnterProperty: {
+            const auto* property = data_.property(command.targetId);
+            if (!property || !state_.ownedProperties.contains(command.targetId)) {
+                result.message = "You do not own that property.";
+                return result;
+            }
+            if (property->townId != state_.currentTownId || !state_.currentLocationId.empty() ||
+                state_.inLocalArea) {
+                result.message = "You are not at that property.";
+                return result;
+            }
+            if (state_.activity.active && state_.activity.kind == core::ActivityKind::Sleep) {
+                result.message = "You are asleep. Wake up first.";
+                return result;
+            }
+            presentPropertyId_ = command.targetId;
+            result.success = true;
+            result.message = "You enter " + property->name + ".";
+            return result;
+        }
+        case core::CommandType::LeaveProperty: {
+            if (presentPropertyId_.empty()) {
+                result.message = "You are not at a property.";
+                return result;
+            }
+            presentPropertyId_.clear();
+            result.success = true;
+            result.message = "You leave the property.";
+            return result;
+        }
+        case core::CommandType::HomeMeal: {
+            const std::string propertyId = command.actorId.empty()
+                ? presentPropertyId_ : command.actorId;
+            const auto ownedIt = state_.ownedProperties.find(propertyId);
+            if (ownedIt == state_.ownedProperties.end() || !atProperty(propertyId)) {
+                result.message = "You must be at that property to cook there.";
+                return result;
+            }
+            if (!ownedIt->second.hasReadyFacility("kitchen", state_.world.day)) {
+                result.message = "A ready kitchen is required to cook a meal.";
+                return result;
+            }
+            if (state_.activity.active) {
+                result.message = "Finish the current activity before cooking.";
+                return result;
+            }
+            const auto itemIt = items_.items().find(command.targetId);
+            if (itemIt == items_.items().end() || !rawFoodProfile(command.targetId).organic) {
+                result.message = "That is not an organic cooking ingredient.";
+                return result;
+            }
+            bool fromStorage = false;
+            int carried = 0;
+            for (const auto& stack : character().inventory.stacks)
+                if (stack.itemId == command.targetId) carried += stack.quantity;
+            if (carried <= 0) {
+                auto& storage = state_.propertyStorage[propertyId];
+                const auto stored = std::find_if(storage.begin(), storage.end(),
+                    [&command](const core::InventoryStack& entry) {
+                        return entry.itemId == command.targetId && entry.instanceId.empty();
+                    });
+                if (stored == storage.end()) {
+                    result.message = "No " + itemIt->second.name +
+                        " is carried or stored at this property.";
+                    return result;
+                }
+                if (!character().inventory.add(itemIt->second, 1)) {
+                    result.message = "The pack cannot hold the ingredient.";
+                    return result;
+                }
+                if (--stored->quantity <= 0) storage.erase(stored);
+                fromStorage = true;
+            }
+            if (ownedIt->second.maids <= 0)
+                advanceHours(std::max(1.0 / 60.0, physicalDurationHours(1.0 / 6.0)));
+            core::Command eat;
+            eat.type = core::CommandType::Eat;
+            eat.targetId = command.targetId;
+            auto eaten = execute(eat);
+            if (!eaten.success) {
+                if (fromStorage) {
+                    character().inventory.remove(command.targetId, 1, itemIt->second.weight);
+                    auto& storage = state_.propertyStorage[propertyId];
+                    const auto existing = std::find_if(storage.begin(), storage.end(),
+                        [&command](const core::InventoryStack& entry) {
+                            return entry.itemId == command.targetId && entry.instanceId.empty();
+                        });
+                    if (existing != storage.end()) ++existing->quantity;
+                    else {
+                        core::InventoryStack returned;
+                        returned.itemId = command.targetId;
+                        returned.quantity = 1;
+                        storage.push_back(returned);
+                    }
+                }
+                result.message = eaten.message;
+                return result;
+            }
+            result.success = true;
+            result.message = "Home-cooked " + itemIt->second.name + " (no coin, cooking level " +
+                std::to_string(cookingLevel()) + "). " + eaten.message;
+            recordEvent(core::DomainEventType::Item, result.message);
+            return result;
+        }
         case core::CommandType::Eat: {
             const auto item = items_.items().find(command.targetId);
-            if (item == items_.items().end() || item->second.hungerReduction <= 0.0) {
+            const auto rawFood = rawFoodProfile(command.targetId);
+            if (item == items_.items().end() ||
+                (item->second.hungerReduction <= 0.0 && rawFood.hungerReduction <= 0.0 &&
+                 item->second.meridianQualityGain <= 0.0)) {
                 result.message = "That item is not food.";
                 return result;
             }
@@ -2811,19 +3118,32 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "That food is not in the inventory.";
                 return result;
             }
-            const double hungerBefore = character().needs.hunger;
-            needsEngine_.eat(character(), item->second.hungerReduction);
+            const double hungerReduction = item->second.hungerReduction > 0.0
+                ? item->second.hungerReduction : rawFood.hungerReduction;
+            const bool isFood = hungerReduction > 0.0;
+            double hungerBefore = 0.0;
+            if (isFood) {
+                hungerBefore = character().needs.hunger;
+                needsEngine_.eat(character(), hungerReduction);
+                result.message = "Ate " + item->second.name + "; hunger reduced by " +
+                    std::to_string(static_cast<int>(std::lround(hungerReduction))) + ".";
+            } else {
+                result.message = "Used " + item->second.name + ".";
+            }
             result.success = true;
-            result.message = "Ate " + item->second.name + "; hunger reduced by " +
-                std::to_string(item->second.hungerReduction) + ".";
             // Special nourishment only applies when the meal meaningfully feeds
             // the character; at full hunger extra servings cannot be chained as
             // pill substitutes.
-            const bool nourishing = hungerBefore > balance_.food.nourishingHungerThreshold;
-            if (nourishing && item->second.qiRecoveryPercent > 0.0 &&
+            const bool nourishing = isFood &&
+                hungerBefore > balance_.food.nourishingHungerThreshold;
+            const double specialQiRecovery = item->second.qiRecoveryPercent > 0.0
+                ? item->second.qiRecoveryPercent
+                : (nourishing ? rawFood.qiRecoveryPercent : 0.0);
+            if (nourishing && specialQiRecovery > 0.0 &&
                 character().cultivation.maximumQi > 0.0) {
+                systems::refreshEffectiveMaximumQi(character());
                 const double restored = character().cultivation.maximumQi *
-                    item->second.qiRecoveryPercent / 100.0;
+                    specialQiRecovery / 100.0;
                 const double beforeQi = character().cultivation.currentQi;
                 character().cultivation.currentQi = std::min(
                     character().cultivation.maximumQi,
@@ -2835,6 +3155,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     result.message += " Qi +" + std::string(buffer) + ".";
                 }
             }
+            if (item->second.meridianQualityGain > 0.0) {
+                const double qualityGain = systems::awardMeridianQuality(
+                    character(), item->second.meridianQualityGain, data_);
+                if (qualityGain > 0.0)
+                    result.message += " Meridian quality +" +
+                        std::to_string(qualityGain) + ".";
+            }
             if (nourishing && !item->second.foodXp.empty()) {
                 const auto gains = progression_.trainRates(character(),
                     item->second.foodXp, 1.0);
@@ -2844,6 +3171,21 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             if (!item->second.ailmentCureTag.empty()) {
                 if (injuryEngine_.cureAilment(character(), item->second.ailmentCureTag))
                     result.message += " The ailment breaks and fades.";
+            }
+            if (rawFood.organic) {
+                if (nourishing && rawFood.fatigueRecovery > 0.0) {
+                    character().needs.physicalFatigue = std::min(100.0,
+                        character().needs.physicalFatigue + rawFood.fatigueRecovery);
+                    character().needs.mentalFatigue = std::min(100.0,
+                        character().needs.mentalFatigue + rawFood.fatigueRecovery);
+                    result.message += " Its tonic properties ease fatigue.";
+                }
+                if (rawFood.toxicity >= 1.0) {
+                    if (injuryEngine_.inflictAilment(character(), "toxin",
+                            core::InjurySeverity::Minor, "raw:" + command.targetId,
+                            "Raw " + item->second.name + " sits badly in the stomach."))
+                        result.message += " The raw material is toxic; you feel ill.";
+                }
             }
             for (const auto& recipe : data_.cookingRecipes()) {
                 if (recipe.outputItemId != command.targetId || recipe.buffId.empty())
@@ -5048,7 +5390,19 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Unknown property.";
                 return result;
             }
-            if (facility->requiredKind != "any" && facility->requiredKind != property->kind) {
+            if (property->kind == "land" && facility->id != "residence" &&
+                facility->id != "farm_plot" && facility->id != "pond" &&
+                facility->id != "storage_warehouse" &&
+                !ownedIt->second.hasReadyFacility("residence", state_.world.day) &&
+                !ownedIt->second.hasFacility("residence")) {
+                result.message = "Build a residence on the land before adding household facilities.";
+                return result;
+            }
+            const bool landResidenceFacility = property->kind == "land" &&
+                facility->requiredKind == "house" &&
+                ownedIt->second.hasReadyFacility("residence", state_.world.day);
+            if (facility->requiredKind != "any" && facility->requiredKind != property->kind &&
+                !landResidenceFacility) {
                 result.message = facility->name + " must be built on " +
                     facility->requiredKind + " property.";
                 return result;
@@ -5110,6 +5464,13 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             const int nextGrade = built->grade + 1;
+            if (built->upgradeReadyDay > state_.world.day) {
+                result.message = facility->name + " expansion to grade " +
+                    std::to_string(built->pendingGrade) + " finishes in " +
+                    std::to_string(built->upgradeReadyDay - state_.world.day) +
+                    " day(s) (day " + std::to_string(built->upgradeReadyDay) + ").";
+                return result;
+            }
             const int price = std::max(facility->upgradePrice,
                 facility->upgradePrice * built->grade);
             if (!core::pay(character(), {price, facility->upgradeCurrency})) {
@@ -5118,15 +5479,186 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                     core::currencyName(facility->upgradeCurrency) + ").";
                 return result;
             }
-            built->grade = nextGrade;
+            const int upgradeDays = std::max(1, facility->buildDays);
+            built->pendingGrade = nextGrade;
+            built->upgradeReadyDay = state_.world.day + upgradeDays;
             result.success = true;
-            result.message = facility->name + " upgraded to grade " +
-                std::to_string(nextGrade) + "/" + std::to_string(facility->maxGrade) + ".";
-            if (facility->trainingBonusPerGrade > 0.0)
-                result.message += " Training XP now x" +
-                    std::to_string(1.0 + facility->trainingBonusPerGrade * nextGrade).substr(0, 4) +
-                    ".";
+            result.message = facility->name + " expansion to grade " +
+                std::to_string(nextGrade) + " started; ready in " +
+                std::to_string(upgradeDays) + " day(s) (day " +
+                std::to_string(built->upgradeReadyDay) + ").";
             recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::PlantHomeCrop: {
+            const auto ownerIt = state_.ownedProperties.find(command.actorId);
+            const auto* crop = data_.farmCrop(command.targetId);
+            if (ownerIt == state_.ownedProperties.end() || !crop) {
+                result.message = "Unknown home crop or property.";
+                return result;
+            }
+            if (!atProperty(command.actorId) ||
+                !ownerIt->second.hasReadyFacility("farm_plot", state_.world.day)) {
+                result.message = "Be at the property with a ready farm plot to plant.";
+                return result;
+            }
+            if (!ownerIt->second.farmCropId.empty()) {
+                result.message = "The farm plot already has a crop growing.";
+                return result;
+            }
+            const auto seedIt = items_.items().find(crop->seedItemId);
+            if (seedIt == items_.items().end()) {
+                result.message = "That crop has no seed item.";
+                return result;
+            }
+            bool took = character().inventory.remove(crop->seedItemId, 1, seedIt->second.weight);
+            if (!took) {
+                auto& stock = state_.propertyStorage[command.actorId];
+                for (auto it = stock.begin(); it != stock.end(); ++it) {
+                    if (it->itemId != crop->seedItemId || it->quantity <= 0) continue;
+                    took = true;
+                    if (--it->quantity <= 0) stock.erase(it);
+                    break;
+                }
+            }
+            if (!took) {
+                result.message = "No " + seedIt->second.name + " is carried or stored here.";
+                return result;
+            }
+            ownerIt->second.farmCropId = crop->id;
+            ownerIt->second.farmPlantedDay = state_.world.day;
+            ownerIt->second.farmReadyDay = state_.world.day +
+                std::max(1LL, static_cast<long long>(std::ceil(crop->baseGrowDays)));
+            result.success = true;
+            result.message = "Planted " + crop->name + "; ready in " +
+                std::to_string(ownerIt->second.farmReadyDay - state_.world.day) + " day(s).";
+            return result;
+        }
+        case core::CommandType::HarvestHomeCrop: {
+            const auto ownerIt = state_.ownedProperties.find(command.actorId);
+            if (ownerIt == state_.ownedProperties.end() || !atProperty(command.actorId)) {
+                result.message = "You must be at the property to harvest.";
+                return result;
+            }
+            if (ownerIt->second.farmCropId.empty() ||
+                state_.world.day < ownerIt->second.farmReadyDay) {
+                result.message = "No home crop is ready to harvest.";
+                return result;
+            }
+            const auto* crop = data_.farmCrop(ownerIt->second.farmCropId);
+            if (!crop) {
+                ownerIt->second.farmCropId.clear();
+                result.message = "The old crop could not be identified.";
+                return result;
+            }
+            const int yield = std::max(1, static_cast<int>(std::ceil(crop->baseYield)));
+            auto& stock = state_.propertyStorage[command.actorId];
+            auto found = std::find_if(stock.begin(), stock.end(),
+                [crop](const core::InventoryStack& stack) {
+                    return stack.itemId == crop->id && stack.instanceId.empty();
+                });
+            if (found != stock.end()) found->quantity += yield;
+            else {
+                core::InventoryStack stack;
+                stack.itemId = crop->id;
+                stack.quantity = yield;
+                stock.push_back(stack);
+            }
+            const std::string name = crop->name;
+            ownerIt->second.farmCropId.clear();
+            ownerIt->second.farmReadyDay = 0;
+            result.success = true;
+            result.message = "Harvested " + std::to_string(yield) + "x " + name +
+                " into property storage.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::HireHouseStaff: {
+            const auto ownedIt = state_.ownedProperties.find(command.actorId);
+            const auto* property = data_.property(command.actorId);
+            if (ownedIt == state_.ownedProperties.end() || !property) {
+                result.message = "Hire staff for a property you own.";
+                return result;
+            }
+            const bool hasResidence = property->kind == "house" ||
+                ownedIt->second.hasReadyFacility("residence", state_.world.day);
+            if (!hasResidence) {
+                result.message = "Build a residence before hiring household staff.";
+                return result;
+            }
+            const bool maid = command.targetId == "maid";
+            if (!maid && command.targetId != "steward") {
+                result.message = "Choose maid or steward.";
+                return result;
+            }
+            const int fee = maid ? 30 : 60;
+            if (!core::pay(character(), {fee, core::Currency::Gold})) {
+                result.message = "Hiring requires " + std::to_string(fee) + " gold.";
+                return result;
+            }
+            if (maid) ++ownedIt->second.maids; else ++ownedIt->second.stewards;
+            result.success = true;
+            result.message = maid ? "Hired a maid for 2 gold/day." : "Hired a steward for 5 gold/day.";
+            return result;
+        }
+        case core::CommandType::SetHouseBudget: {
+            const auto ownedIt = state_.ownedProperties.find(command.actorId);
+            if (ownedIt == state_.ownedProperties.end()) {
+                result.message = "No such property.";
+                return result;
+            }
+            ownedIt->second.restockBudget = std::clamp(
+                static_cast<int>(std::lround(command.amount)), 0, 100000);
+            result.success = true;
+            result.message = "Household restock budget set to " +
+                std::to_string(ownedIt->second.restockBudget) + " gold/day.";
+            return result;
+        }
+        case core::CommandType::UpgradeQiArray: {
+            const auto ownedIt = state_.ownedProperties.find(command.actorId);
+            if (ownedIt == state_.ownedProperties.end()) {
+                result.message = "Build the array at a property you own.";
+                return result;
+            }
+            const auto* property = data_.property(command.actorId);
+            const auto* town = property ? townEngine_.town(property->townId) : nullptr;
+            const auto* tier = town ? data_.townTier(town->tierId) : nullptr;
+            const int cap = tier == nullptr ? 0
+                : tier->spiritStoneAccess == "abundant" ? 3
+                : tier->spiritStoneAccess == "scarce" ? 1 : 0;
+            const int nextTier = ownedIt->second.arrayTier + 1;
+            if (nextTier > cap) {
+                result.message = cap <= 0
+                    ? "No Array Master serves this town."
+                    : "The town's Array Master caps arrays at tier " +
+                        std::to_string(cap) + ".";
+                return result;
+            }
+            const int price = nextTier == 1 ? 200 : nextTier == 2 ? 1000 : 5000;
+            if (!core::pay(character(), {price, core::Currency::Gold})) {
+                result.message = "The tier " + std::to_string(nextTier) +
+                    " Qi array requires " + std::to_string(price) + " gold.";
+                return result;
+            }
+            ownedIt->second.arrayTier = nextTier;
+            ownedIt->second.arrayEnabled = true;
+            if (nextTier == 1) ownedIt->second.arrayLastUpkeepDay = state_.world.day - 1;
+            result.success = true;
+            result.message = "Qi array installed at tier " + std::to_string(nextTier) +
+                ". Store spirit stones at the property to keep it charged.";
+            recordEvent(core::DomainEventType::World, result.message);
+            return result;
+        }
+        case core::CommandType::ToggleQiArray: {
+            const auto ownedIt = state_.ownedProperties.find(command.actorId);
+            if (ownedIt == state_.ownedProperties.end() || ownedIt->second.arrayTier <= 0) {
+                result.message = "No Qi array is installed there.";
+                return result;
+            }
+            ownedIt->second.arrayEnabled = !ownedIt->second.arrayEnabled;
+            result.success = true;
+            result.message = ownedIt->second.arrayEnabled
+                ? "Qi array enabled." : "Qi array switched off.";
             return result;
         }
         case core::CommandType::DepositItem: {
@@ -5335,8 +5867,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 return result;
             }
             auto& cultivation = character().cultivation;
-            cultivation.currentQi += command.amount;
-            cultivation.maximumQi += command.amount;
+            systems::addBaseMaximumQi(character(), command.amount);
+            cultivation.currentQi = std::clamp(
+                cultivation.currentQi + command.amount, 0.0, cultivation.maximumQi);
             result.success = true;
             result.message = "Master Mode: added " + std::to_string(command.amount) +
                 " Qi to both current and maximum Qi.";
@@ -5914,6 +6447,21 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "The door is locked. Open it first (key, force, blast, or silent).";
                 return result;
             }
+            if (building->serviceType == "property_lot") {
+                const std::string propertyId = building->id.rfind("property:", 0) == 0
+                    ? building->id.substr(std::strlen("property:")) : std::string{};
+                if (!state_.ownedProperties.contains(propertyId)) {
+                    result.message = building->name + " is not yours. Buy or rent it through the Civic property registry.";
+                    return result;
+                }
+                presentPropertyId_ = propertyId;
+                space.currentBuildingId.clear();
+                space.currentRoomId.clear();
+                result.success = true;
+                result.message = "You enter " + building->name + ".";
+                recordEvent(core::DomainEventType::World, result.message);
+                return result;
+            }
             space.currentBuildingId = building->id;
             const auto* interior = data_.interior(building->interiorId);
             space.currentRoomId = interior && !interior->rooms.empty()
@@ -6486,6 +7034,10 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
     const double hungerBeforeStep = character().needs.hunger;
     needsEngine_.advanceHours(character(), hours, effectiveKind,
         state_.activity.sleepRecoveryMultiplier);
+    if (clinicTimeSkip_) {
+        character().needs.hunger = 30.0;
+        character().needs.sleepNeed = 30.0;
+    }
     // Recovery clears exhaustion strikes: fed and rested enough to be below
     // the sleep-debt threshold again.
     if (character().needs.hunger < 50.0 &&
@@ -6545,11 +7097,12 @@ void GameSession::advanceHoursStep(double hours, bool allowSleepDeprivationNap) 
         if (!state_.activity.active) state_.activity.fractionalHours = 0.0;
     }
     auto& playerNeeds = character().needs;
+    systems::refreshEffectiveMaximumQi(character());
     if (playerNeeds.hunger >= 100.0 && character().cultivation.maximumQi > 1.0) {
         const double loss = character().cultivation.maximumQi *
             balance_.needs.starvationMaxQiLossPerDay * (hours / 24.0);
-        character().cultivation.maximumQi = std::max(1.0,
-            character().cultivation.maximumQi - loss);
+        systems::setEffectiveMaximumQi(character(), std::max(1.0,
+            character().cultivation.maximumQi - loss));
         character().cultivation.currentQi = std::min(character().cultivation.currentQi,
             character().cultivation.maximumQi);
         if (cultivation_.checkRealmRegression(character()))
@@ -7900,6 +8453,9 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
                 }
             }
         }
+        // Live Meridian condition / effective maximum Qi follows the wounds
+        // accumulated by this round's sync.
+        systems::refreshEffectiveMaximumQi(owner);
     };
     for (; rounds < 25; ++rounds) {
         // Live anatomy: skill output this round reflects wounds taken so far.
@@ -9300,6 +9856,58 @@ void GameSession::discardLootOnTravel() {
     state_.pendingLoot = {};
 }
 
+bool GameSession::atProperty(const std::string& propertyId) const {
+    if (propertyId.empty() || presentPropertyId_ != propertyId) return false;
+    const auto* property = data_.property(propertyId);
+    return property != nullptr && property->townId == state_.currentTownId &&
+        state_.ownedProperties.contains(propertyId) &&
+        state_.currentLocationId.empty() && !state_.inLocalArea;
+}
+
+bool GameSession::isOrganicMaterial(const std::string& itemId) const {
+    const auto* material = data_.crafting().material(itemId);
+    if (!material) return false;
+    static const char* organicComposition[] = {"plant", "fungus", "beast", "blood"};
+    for (const char* key : organicComposition)
+        if (material->composition.contains(key) && material->composition.at(key) > 0.0)
+            return true;
+    if (material->category == "fungus" || material->category == "herb" ||
+        material->category == "plant")
+        return true;
+    return std::find(material->tags.begin(), material->tags.end(), "edible") !=
+        material->tags.end();
+}
+
+GameSession::RawFoodProfile GameSession::rawFoodProfile(const std::string& itemId) const {
+    RawFoodProfile profile;
+    const auto* material = data_.crafting().material(itemId);
+    if (!material || !isOrganicMaterial(itemId)) return profile;
+    profile.organic = true;
+    double digestible = 0.0;
+    for (const char* key : {"plant", "fungus", "beast", "blood"})
+        if (material->composition.contains(key))
+            digestible += material->composition.at(key);
+    // Raw organic matter is poor fare: enough to ward off hunger, never a
+    // replacement for cooked dishes. Refined/cooked items keep their data.
+    profile.hungerReduction = std::clamp(3.0 + material->mass * 60.0 * digestible +
+        material->potency * 2.0, 3.0, 28.0);
+    const auto trait = [material](const char* key) {
+        const auto found = material->traits.find(key);
+        return found == material->traits.end() ? 0.0 : found->second;
+    };
+    const double spiritual = trait("spiritualDensity") + trait("qiConductivity") * 0.5 +
+        trait("spiritResonance") * 0.5;
+    // Raw material benefits stay far below cooked/pill values and the Eat gate
+    // still requires meaningful hunger.
+    profile.qiRecoveryPercent = std::clamp(spiritual * 0.8, 0.0, 5.0);
+    profile.fatigueRecovery = std::clamp(trait("tonic") + trait("medicinal") * 0.5,
+        0.0, 4.0);
+    profile.toxicity = trait("toxicity") + trait("poison");
+    if (profile.toxicity >= 1.0) profile.risk = "Toxic unless prepared";
+    else if (!material->traits.empty()) profile.risk = "Raw: weaker than cooked food";
+    return profile;
+}
+
 std::string GameSession::weatherKindFor(const std::string& townId) const {
     const auto it = state_.townPulse.find(townId);
     if (it == state_.townPulse.end() || it->second.weatherKind.empty()) return "clear";
@@ -9324,6 +9932,78 @@ double GameSession::guardStaffingFactor(const std::string& townId) const {
     const auto it = state_.townPulse.find(townId);
     if (it == state_.townPulse.end()) return 1.0;
     return std::clamp(1.0 - it->second.completedGuardShifts * 0.1, 0.3, 1.0);
+}
+
+std::vector<GameSession::ClinicInfo> GameSession::currentTownClinics() const {
+    std::vector<ClinicInfo> clinics;
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) return clinics;
+    const auto& tiers = balance_.injury.doctorTiers;
+    for (const auto& building : town->buildings) {
+        if (building.serviceType != "clinic" && building.serviceType != "healing_clinic") continue;
+        ClinicInfo info;
+        info.buildingId = building.id;
+        info.name = building.name;
+        const int tierIndex = std::clamp(building.doctorTier, 1,
+            std::max(1, static_cast<int>(tiers.size()))) - 1;
+        const auto& tier = tiers.empty()
+            ? config::InjuryBalance::DoctorTierBalance{"novice", "Novice Physician", 0.8, 1.0}
+            : tiers[static_cast<std::size_t>(tierIndex)];
+        info.doctorTier = tierIndex + 1;
+        info.doctorName = tier.name;
+        info.minNodeIntegrity = tier.minNodeIntegrity;
+        info.fee = std::max(1, static_cast<int>(std::ceil(
+            balance_.injury.clinicTreatmentFee * tier.feeMultiplier)));
+        std::string reason;
+        info.open = townEngine_.serviceAvailable(state_, *town, building.id, reason);
+        info.reason = info.open ? "" : (reason.empty() ? "No doctor is on duty." : reason);
+        clinics.push_back(std::move(info));
+    }
+    std::sort(clinics.begin(), clinics.end(), [](const ClinicInfo& a, const ClinicInfo& b) {
+        return a.doctorTier > b.doctorTier;
+    });
+    return clinics;
+}
+
+bool GameSession::isInsideClinic(const std::string& buildingId) const {
+    if (buildingId.empty() || state_.currentTownId.empty()) return false;
+    const auto* town = townEngine_.town(state_.currentTownId);
+    if (!town) return false;
+    const auto* building = townEngine_.townBuilding(*town, buildingId);
+    if (!building || (building->serviceType != "clinic" &&
+                      building->serviceType != "healing_clinic"))
+        return false;
+    return systems::TownMapEngine::space(state_, state_.currentTownId).currentBuildingId ==
+        buildingId;
+}
+
+bool GameSession::injuryTreatableAtClinic(const core::Injury& injury, const ClinicInfo& clinic,
+                                          std::string& reason) const {
+    const auto nodeIt = character().anatomy.nodes.find(injury.anatomyNode);
+    if (nodeIt == character().anatomy.nodes.end()) {
+        reason = "The injured body part cannot be found.";
+        return false;
+    }
+    const auto& node = nodeIt->second;
+    if (node.dismembered || node.destroyed || node.maximumIntegrity <= 0.0 ||
+        node.integrity <= 0.0) {
+        reason = "That body part is permanently lost and cannot be restored.";
+        return false;
+    }
+    const double fraction = node.integrity / std::max(0.001, node.maximumIntegrity);
+    if (fraction + 1.0e-9 < clinic.minNodeIntegrity) {
+        reason = "Requires " + std::to_string(static_cast<int>(
+            std::ceil(clinic.minNodeIntegrity * 100.0))) +
+            "% node health or better; " + node.name + " is at " +
+            std::to_string(static_cast<int>(std::floor(fraction * 100.0))) + "%.";
+        return false;
+    }
+    if (!injury.requiresTreatment && injury.healingHoursRemaining <= 0.0) {
+        reason = "That injury is already healing normally.";
+        return false;
+    }
+    reason.clear();
+    return true;
 }
 
 double GameSession::propertyBedQuality(const std::string& propertyId) const {
@@ -10063,6 +10743,7 @@ bool GameSession::load(std::string& message) {
         message = "Load failed: " + error;
         return false;
     }
+    presentPropertyId_.clear();
     sparringSetup_ = SparringSetup{};
     sparringBoutActive_ = false;
     rng_.state = state_.rngState;
@@ -10075,6 +10756,13 @@ bool GameSession::load(std::string& message) {
             node.category = torso->category;
             node.weight = torso->weight;
             node.soulNode = torso->soulNode;
+            node.secondary = torso->secondary;
+            node.protectedBy = torso->protectedBy;
+            node.defenseAllocation = torso->defenseAllocation >= 0.0
+                ? torso->defenseAllocation : core::defaultAnatomyDefenseAllocation(torso->id);
+            node.healthPool = torso->healthPool;
+            node.targetable = torso->targetable;
+            node.meridianChannel = torso->meridianChannel;
             node.integrity = 100.0;
             node.maximumIntegrity = 100.0;
             node.efficiency = 1.0;
@@ -10092,6 +10780,7 @@ bool GameSession::load(std::string& message) {
     }
     if (state_.character.cultivation.lastBreakthroughQiCost <= 0.0)
         state_.character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
+    systems::refreshEffectiveMaximumQi(state_.character);
     state_.character.cultivation.qiRecoveryPerDay =
         cultivation_.calculateQiRecoveryPerDay(state_.character);
     // Recompute cached realm ranks and refresh recovery pools (older saves

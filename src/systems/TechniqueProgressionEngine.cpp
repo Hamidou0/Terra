@@ -283,7 +283,8 @@ TechniqueMasteryGain TechniqueProgressionEngine::awardUse(core::Character& chara
 
 TechniqueMasteryGain TechniqueProgressionEngine::awardTraining(core::Character& character,
                                                                const std::string& techniqueId,
-                                                               double hours) {
+                                                               double hours,
+                                                               double sessionXpFactor) {
     const auto resolved = resolveTechnique(character, techniqueId);
     const registry::TechniqueDefinition* technique = resolved ? &*resolved : nullptr;
     if (!technique) {
@@ -298,7 +299,8 @@ TechniqueMasteryGain TechniqueProgressionEngine::awardTraining(core::Character& 
         return result;
     }
     auto result = awardExperience(character, *technique,
-        balance_.technique.masteryXpPerTrainingHour * hours);
+        balance_.technique.masteryXpPerTrainingHour * hours *
+            std::max(0.0, sessionXpFactor));
     for (const auto& [attributeId, rate] : technique->attributeXpPerHour)
         character.attributeCreationXp[attributeId] += rate * hours;
     return result;

@@ -26,8 +26,8 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
     case core::ActivityKind::TechniqueTraining: {
         const auto resolvedTechnique = progression_.resolveTechnique(character, targetId);
         const auto* technique = resolvedTechnique ? &*resolvedTechnique : nullptr;
-        if (!technique || technique->role != "training") {
-            error = "That technique cannot be used for deliberate training.";
+        if (!technique) {
+            error = "Unknown technique.";
             return false;
         }
         if (std::find(character.learnedCombatSkills.begin(), character.learnedCombatSkills.end(),
@@ -184,7 +184,8 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
         break;
     }
     case core::ActivityKind::TechniqueTraining: {
-        const auto training = progression_.trainTechnique(character, state.targetId, 1.0);
+        const auto training = progression_.trainTechnique(character, state.targetId, 1.0,
+            std::clamp(state.trainingXpMultiplier, 0.0, 5.0));
         result.success = training.success;
         result.message = training.message;
         break;

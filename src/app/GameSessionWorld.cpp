@@ -1440,16 +1440,23 @@ double GameSession::environmentAttunement(const std::string& attunementId) const
 }
 
 double GameSession::currentAmbientDensity() const {
+    double density = ambientForTown(state_.currentTownId);
     if (state_.inLocalArea) {
         const auto& area = localArea();
         if (const auto* cell = area.cell(state_.localPlayerX, state_.localPlayerY))
-            return std::max(0.0, cell->qi);
+            density = std::max(0.0, cell->qi);
+    } else if (const auto* location = currentLocation()) {
+        density = std::max(0.0, location->ambientQi);
+    } else if (const auto* cell = currentWorldCell()) {
+        density = std::max(0.0, cell->qi);
     }
-    if (const auto* location = currentLocation())
-        return std::max(0.0, location->ambientQi);
-    if (const auto* cell = currentWorldCell())
-        return std::max(0.0, cell->qi);
-    return ambientForTown(state_.currentTownId);
+    if (!presentPropertyId_.empty() && atProperty(presentPropertyId_)) {
+        const auto owned = state_.ownedProperties.find(presentPropertyId_);
+        if (owned != state_.ownedProperties.end() && owned->second.arrayEnabled &&
+            owned->second.arrayTier > 0 && owned->second.arrayChargeUnits > 0.0)
+            density += 0.05 * owned->second.arrayTier;
+    }
+    return density;
 }
 
 GameSession::EnvironmentConditions GameSession::environmentConditions() const {

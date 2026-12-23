@@ -166,8 +166,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
             std::vector<std::string> rowIdentifiers(sortedStacks.size());
             for (std::size_t index = 0; index < sortedStacks.size(); ++index) {
                 const auto& stack = *sortedStacks[index];
-                const std::string identifier = stack.instanceId.empty()
-                    ? stack.itemId : stack.instanceId;
+                const std::string identifier = itemRowIdentifier(
+                    itemRowKey(stack.itemId, stack.instanceId));
                 rowIdentifiers[index] = identifier;
                 const int occurrence = identifierSeen[identifier]++;
                 rowKeys[index] = identifier + "#" + std::to_string(occurrence);
@@ -320,8 +320,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
         {
             std::unordered_map<std::string, int> identifierSeen;
             for (const auto& stack : character.inventory.stacks) {
-                const std::string identifier = stack.instanceId.empty()
-                    ? stack.itemId : stack.instanceId;
+                const std::string identifier = itemRowIdentifier(
+                    itemRowKey(stack.itemId, stack.instanceId));
                 const int occurrence = identifierSeen[identifier]++;
                 const std::string rowKey = identifier + "#" + std::to_string(occurrence);
                 if (rowKey == selectedStackId_) {
@@ -338,8 +338,8 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
         if (selected != nullptr) {
             const auto found = catalog.find(selected->itemId);
             if (found != catalog.end()) {
-                selectedIdentifier = selected->instanceId.empty()
-                    ? selected->itemId : selected->instanceId;
+                selectedIdentifier = itemRowIdentifier(
+                    itemRowKey(selected->itemId, selected->instanceId));
                 const auto* resolved =
                     session.equipment().resolveItem(selectedIdentifier, &character);
                 selectedItem = resolved ? resolved : &found->second;
@@ -381,6 +381,17 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                         ImGui::TextWrapped("%s", selectedItem->description.c_str());
                     if (selectedItem->hungerReduction > 0.0)
                         ImGui::TextDisabled("Food: hunger -%.0f", selectedItem->hungerReduction);
+                    const auto rawFood = session.rawFoodProfile(selected->itemId);
+                    if (rawFood.organic) {
+                        ImGui::TextDisabled("Organic: edible raw; hunger -%.0f%s",
+                            rawFood.hungerReduction,
+                            rawFood.risk.empty() ? "" : (" | " + rawFood.risk).c_str());
+                        if (rawFood.qiRecoveryPercent > 0.0)
+                            ImGui::TextDisabled("Raw Qi recovery: up to %.1f%% of maximum Qi",
+                                rawFood.qiRecoveryPercent);
+                    }
+                    if (selectedItem->meridianQualityGain > 0.0)
+                        ImGui::TextDisabled("Meridian quality +%.3f", selectedItem->meridianQualityGain);
                     if (selectedItem->qiRecoveryPercent > 0.0)
                         ImGui::TextDisabled("Qi recovery: %.1f%% of maximum Qi",
                             selectedItem->qiRecoveryPercent);
@@ -449,8 +460,10 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                         ImGui::TextDisabled("Equipped in %s", equippedSlot.c_str());
 
                     ImGui::Separator();
-                    if (selectedItem->hungerReduction > 0.0) {
-                        if (actionButton("Eat", ActionVariant::Primary))
+                    if (selectedItem->hungerReduction > 0.0 ||
+                        selectedItem->meridianQualityGain > 0.0 || rawFood.organic) {
+                        if (actionButton(selectedItem->hungerReduction > 0.0 || rawFood.organic
+                                ? "Eat" : "Use", ActionVariant::Primary))
                             toRemove = "eat:" + selected->itemId;
                         ImGui::SameLine();
                     }

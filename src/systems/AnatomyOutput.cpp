@@ -67,7 +67,9 @@ std::pair<double, double> methodMultipliers(
 std::vector<std::string> presentPhysicalNodes(const core::Character& character) {
     std::vector<std::string> ids;
     for (const auto& [id, node] : character.anatomy.nodes)
-        if (!node.soulNode && !node.secondary && !node.incapacitated()) ids.push_back(id);
+        if (!node.soulNode && !node.secondary && node.healthPool &&
+            !node.incapacitated())
+            ids.push_back(id);
     std::sort(ids.begin(), ids.end());
     return ids;
 }
@@ -101,6 +103,11 @@ void recomputePartMaxima(core::Character& character) {
     for (auto& [id, node] : character.anatomy.nodes) {
         (void)id;
         if (node.soulNode) continue;
+        if (!node.healthPool) {
+            node.maximumIntegrity = 0.0;
+            node.integrity = 0.0;
+            continue;
+        }
         const bool disabled = node.incapacitated();
         const double oldMaximum = std::max(0.001, node.maximumIntegrity);
         const double condition = disabled
@@ -111,6 +118,7 @@ void recomputePartMaxima(core::Character& character) {
         node.integrity = disabled ? 0.0
             : std::clamp(node.maximumIntegrity * condition, 0.0, node.maximumIntegrity);
     }
+    refreshEffectiveMaximumQi(character);
 }
 
 double presentationAttributeValue(const core::Character& character,
@@ -208,6 +216,232 @@ double effectiveSoulSeaOutput(const core::Combatant& combatant) {
         output = found->second;
     if (output <= 0.0) output = kBaselineOutput;
     return output * nodeConditionOrOne(combatant, "soul_sea");
+}
+
+namespace {
+double conditionTolerance(double a, double b) {
+    return 1.0e-9 * std::max(1.0, std::max(std::abs(a), std::abs(b)));
+}
+
+void syncExternalEffectiveMaximumQi(core::Character& character) {
+    auto& state = character.cultivation;
+    const double multiplier = meridianMultiplier(character);
+    if (std::abs(state.maximumQi - state.maximumQiSyncValue) >
+        conditionTolerance(state.maximumQi, state.maximumQiSyncValue)) {
+        // Legacy/UI/tests sometimes assign the effective maximum directly.
+        // Adopt that value as the current effective cap by deriving its base.
+        state.baseMaximumQi = state.maximumQi / std::max(multiplier, 1.0e-9);
+    }
+    if (!std::isfinite(state.baseMaximumQi) || state.baseMaximumQi < 0.0)
+        state.baseMaximumQi = 0.0;
+    state.maximumQiSyncValue = state.maximumQi;
+}
+}
+
+double nodeLiveCondition(const core::Character& character, const std::string& nodeId) {
+    const auto found = character.anatomy.nodes.find(nodeId);
+    if (found == character.anatomy.nodes.end()) return 1.0;
+    const auto& node = found->second;
+    if (!node.healthPool) {
+        if (nodeId == "meridians") return meridianCondition(character);
+        return node.incapacitated() ? 0.0 : 1.0;
+    }
+    if (node.incapacitated()) return 0.0;
+    return std::clamp(node.integrity / std::max(0.001, node.maximumIntegrity), 0.0, 1.0);
+}
+
+double nodeLiveCondition(const core::Combatant& combatant, const std::string& nodeId) {
+    const auto health = combatant.anatomyHealth.find(nodeId);
+    if (health == combatant.anatomyHealth.end()) {
+        if (nodeId == "meridians") return meridianCondition(combatant);
+        return 1.0;
+    }
+    const auto maximum = combatant.anatomyMaximumHealth.find(nodeId);
+    const double maxHealth = maximum == combatant.anatomyMaximumHealth.end()
+        ? 100.0 : std::max(0.001, maximum->second);
+    return std::clamp(health->second / maxHealth, 0.0, 1.0);
+}
+
+double meridianCondition(const core::Character& character) {
+    double weighted = 0.0;
+    double totalWeight = 0.0;
+    for (const auto& [id, node] : character.anatomy.nodes) {
+        (void)id;
+        if (node.soulNode || !node.healthPool || node.meridianChannel) continue;
+        const double weight = std::max(0.0, node.weight);
+        const double condition = node.incapacitated() ? 0.0
+            : std::clamp(node.integrity / std::max(0.001, node.maximumIntegrity), 0.0, 1.0);
+        weighted += weight * condition;
+        totalWeight += weight;
+    }
+    return totalWeight > 0.0 ? std::clamp(weighted / totalWeight, 0.0, 1.0) : 1.0;
+}
+
+double meridianCondition(const core::Combatant& combatant) {
+    double weighted = 0.0;
+    double totalWeight = 0.0;
+    for (const auto& [id, health] : combatant.anatomyHealth) {
+        const auto soul = combatant.anatomySoulNodes.find(id);
+        if (soul != combatant.anatomySoulNodes.end() && soul->second) continue;
+        const auto healthPool = combatant.anatomyHealthPool.find(id);
+        if (healthPool != combatant.anatomyHealthPool.end() && !healthPool->second) continue;
+        if (id == "meridians") continue;
+        const double weight = combatant.anatomyWeights.contains(id)
+            ? std::max(0.0, combatant.anatomyWeights.at(id)) : 1.0;
+        const double maximum = combatant.anatomyMaximumHealth.contains(id)
+            ? std::max(0.001, combatant.anatomyMaximumHealth.at(id)) : 100.0;
+        const double condition = std::clamp(health / maximum, 0.0, 1.0);
+        weighted += weight * condition;
+        totalWeight += weight;
+    }
+    return totalWeight > 0.0 ? std::clamp(weighted / totalWeight, 0.0, 1.0) : 1.0;
+}
+
+double meridianQuality(const core::Character& character) {
+    const auto found = character.anatomy.nodes.find("meridians");
+    if (found == character.anatomy.nodes.end()) return 1.0;
+    return std::max(0.0, found->second.meridianQuality);
+}
+
+double meridianMultiplier(const core::Character& character) {
+    if (character.anatomy.nodes.empty()) return 1.0;
+    const auto found = character.anatomy.nodes.find("meridians");
+    if (found == character.anatomy.nodes.end()) return 1.0;
+    return std::max(0.0, meridianQuality(character) * meridianCondition(character));
+}
+
+double meridianMultiplier(const core::Combatant& combatant) {
+    if (combatant.anatomyHealth.empty()) return 1.0;
+    return std::max(0.0, combatant.meridianQuality * meridianCondition(combatant));
+}
+
+double resolvedBaseMaximumQi(const core::Character& character) {
+    const auto& state = character.cultivation;
+    const double multiplier = meridianMultiplier(character);
+    if (std::abs(state.maximumQi - state.maximumQiSyncValue) >
+        conditionTolerance(state.maximumQi, state.maximumQiSyncValue)) {
+        return state.maximumQi / std::max(multiplier, 1.0e-9);
+    }
+    return std::max(0.0, state.baseMaximumQi);
+}
+
+void refreshEffectiveMaximumQi(core::Character& character, bool reconcileExternal) {
+    auto& state = character.cultivation;
+    const double multiplier = meridianMultiplier(character);
+    if (reconcileExternal) syncExternalEffectiveMaximumQi(character);
+    if (!std::isfinite(state.baseMaximumQi) || state.baseMaximumQi < 0.0)
+        state.baseMaximumQi = 0.0;
+    state.meridianMultiplier = multiplier;
+    state.maximumQi = std::max(0.0, state.baseMaximumQi * multiplier);
+    state.maximumQiSyncValue = state.maximumQi;
+    state.currentQi = std::clamp(state.currentQi, 0.0, state.maximumQi);
+}
+
+void setBaseMaximumQi(core::Character& character, double base) {
+    syncExternalEffectiveMaximumQi(character);
+    character.cultivation.baseMaximumQi = std::isfinite(base) ? std::max(0.0, base) : 0.0;
+    refreshEffectiveMaximumQi(character, false);
+}
+
+void addBaseMaximumQi(core::Character& character, double delta) {
+    syncExternalEffectiveMaximumQi(character);
+    const double next = character.cultivation.baseMaximumQi +
+        (std::isfinite(delta) ? delta : 0.0);
+    character.cultivation.baseMaximumQi = std::max(0.0, next);
+    refreshEffectiveMaximumQi(character, false);
+}
+
+void setEffectiveMaximumQi(core::Character& character, double effective) {
+    syncExternalEffectiveMaximumQi(character);
+    const double multiplier = meridianMultiplier(character);
+    const double wanted = std::isfinite(effective) ? std::max(0.0, effective) : 0.0;
+    character.cultivation.baseMaximumQi = wanted / std::max(multiplier, 1.0e-9);
+    refreshEffectiveMaximumQi(character, false);
+}
+
+double awardMeridianQuality(core::Character& character, double amount,
+                            const registry::GameDataRegistry& data) {
+    if (!std::isfinite(amount) || amount <= 0.0) return 0.0;
+    const auto found = character.anatomy.nodes.find("meridians");
+    if (found == character.anatomy.nodes.end()) return 0.0;
+    const auto [globalMultiplier, partMultiplier] =
+        methodMultipliers(character, data, "meridian_quality", "meridians");
+    const double gained = amount * std::max(0.0, globalMultiplier) *
+        std::max(0.0, partMultiplier);
+    if (gained <= 0.0) return 0.0;
+    found->second.meridianQuality += gained;
+    if (found->second.baseMeridianQuality <= 0.0)
+        found->second.baseMeridianQuality = 1.0;
+    refreshEffectiveMaximumQi(character);
+    return gained;
+}
+
+double armorCoverageWeight(const core::Combatant& target,
+                           const core::CombatArmorLayer& layer,
+                           const std::string& nodeId) {
+    if (layer.coverage.empty()) return 1.0;
+    if (const auto found = layer.coverage.find(nodeId); found != layer.coverage.end())
+        return std::clamp(found->second, 0.0, 1.0);
+    // Protected children inherit their parent's coverage unless explicitly
+    // present in the layer map (an explicit 0 opts the child out).
+    if (const auto parent = target.anatomyProtectedBy.find(nodeId);
+        parent != target.anatomyProtectedBy.end() && !parent->second.empty()) {
+        return armorCoverageWeight(target, layer, parent->second);
+    }
+    return 0.0;
+}
+
+NodeArmorStats combatantArmorForNode(const core::Combatant& target,
+                                     const std::string& nodeId) {
+    NodeArmorStats stats;
+    if (target.armorLayers.empty()) {
+        // Legacy/synthetic combatants that carry aggregate armor fields only.
+        if (target.armorDurability > 0) {
+            stats.physicalFlatDefense = target.armorFlatPhysicalDefense;
+            stats.soulFlatDefense = target.armorFlatSoulDefense;
+            stats.physicalReductionPercent = std::clamp(
+                target.armorPhysicalReductionPercent, 0.0, 0.95);
+            stats.soulReductionPercent = std::clamp(
+                target.armorSoulReductionPercent, 0.0, 0.95);
+            stats.physicalAbsorptionCap = std::max(0.0, target.armorPhysicalAbsorptionCap);
+            stats.soulAbsorptionCap = std::max(0.0, target.armorSoulAbsorptionCap);
+            stats.durability = target.armorDurability;
+            stats.maximumDurability = target.armorMaximumDurability;
+        }
+        return stats;
+    }
+    for (const auto& layer : target.armorLayers) {
+        if (layer.durability <= 0) continue;
+        const double coverage = armorCoverageWeight(target, layer, nodeId);
+        if (coverage <= 0.0) continue;
+        stats.physicalFlatDefense += layer.physicalFlatDefense * coverage;
+        stats.soulFlatDefense += layer.soulFlatDefense * coverage;
+        stats.physicalReductionPercent += layer.physicalReductionPercent * coverage;
+        stats.soulReductionPercent += layer.soulReductionPercent * coverage;
+        stats.physicalAbsorptionCap += layer.physicalAbsorptionCap * coverage;
+        stats.soulAbsorptionCap += layer.soulAbsorptionCap * coverage;
+        stats.durability = std::max(stats.durability, layer.durability);
+        stats.maximumDurability = std::max(stats.maximumDurability, layer.maximumDurability);
+    }
+    stats.physicalReductionPercent = std::clamp(stats.physicalReductionPercent, 0.0, 0.95);
+    stats.soulReductionPercent = std::clamp(stats.soulReductionPercent, 0.0, 0.95);
+    return stats;
+}
+
+double combatantNodePhysicalDefense(const core::Combatant& target,
+                                    const std::string& nodeId) {
+    const auto found = target.anatomyBodyDefense.find(nodeId);
+    if (found == target.anatomyBodyDefense.end()) return std::max(0.0, target.bodyDefense);
+    const double condition = nodeLiveCondition(target, nodeId);
+    return std::max(0.0, found->second) * condition;
+}
+
+double combatantNodeSoulDefense(const core::Combatant& target,
+                                const std::string& nodeId) {
+    const auto found = target.anatomySoulDefense.find(nodeId);
+    if (found == target.anatomySoulDefense.end()) return std::max(0.0, target.soulDefense);
+    const double condition = nodeLiveCondition(target, nodeId);
+    return std::max(0.0, found->second) * condition;
 }
 
 WeightedOutput weightedOutput(
@@ -437,13 +671,25 @@ double awardPhysicalXp(core::Character& character, const std::string& channel,
         // average per-primary health-training award.
         const double averagePrimaryGain = xp / static_cast<double>(present.size());
         for (auto& [id, node] : character.anatomy.nodes) {
-            if (node.soulNode || !node.secondary || node.incapacitated()) continue;
+            if (node.soulNode || !node.healthPool || node.incapacitated()) continue;
+            std::string parent = node.protectedBy;
+            if (parent.empty()) {
+                if (const auto* definition = data.anatomyNode(id))
+                    parent = definition->protectedBy;
+            }
+            if (parent.empty()) continue;
             const auto [globalMult, partMult] =
                 methodMultipliers(character, data, channel, id, false);
             node.healthTraining += averagePrimaryGain * kSecondaryHealthTrainingShare *
                 globalMult * partMult;
         }
         recomputePartMaxima(character);
+    }
+    // Explicit body XP shares may include Meridian; training through the
+    // existing share/method pipeline deepens the channel quality.
+    if (const auto meridianShare = shares.find("meridians");
+        meridianShare != shares.end() && meridianShare->second > 0.0) {
+        awardMeridianQuality(character, xp * std::max(0.0, meridianShare->second) * 0.01, data);
     }
     refreshPresentationAttributes(character);
     const double after = presentationAttributeValue(character, channel);

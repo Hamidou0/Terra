@@ -1,5 +1,7 @@
 #include "SaveManager.h"
 
+#include "systems/AnatomyOutput.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
@@ -826,6 +828,78 @@ void migrateV45ToV46(json& root) {
         root["wildsPlayerLocationId"] = "";
 }
 
+void migrateV50ToV51(json& root) {
+    // Version 51: per-node defense allocation/armor metadata and a separate
+    // base maximum Qi with live Meridian quality/condition multipliers.
+    if (!root.contains("character") || !root.at("character").is_object()) return;
+    auto& character = root.at("character");
+    if (!character.contains("cultivation") || !character.at("cultivation").is_object())
+        character["cultivation"] = json::object();
+    auto& cultivation = character.at("cultivation");
+    const double oldMaximumQi = cultivation.value("maximumQi", 1.0);
+    if (!cultivation.contains("baseMaximumQi"))
+        cultivation["baseMaximumQi"] = oldMaximumQi;
+    if (!cultivation.contains("maximumQiSyncValue"))
+        cultivation["maximumQiSyncValue"] = oldMaximumQi;
+
+    double meridianMultiplierValue = 1.0;
+    if (character.contains("anatomy") && character.at("anatomy").is_object()) {
+        auto& anatomy = character.at("anatomy");
+        for (auto& [id, node] : anatomy.items()) {
+            if (!node.is_object()) continue;
+            if (!node.contains("defenseAllocation"))
+                node["defenseAllocation"] = core::defaultAnatomyDefenseAllocation(id);
+            if (!node.contains("protectedBy"))
+                node["protectedBy"] = core::defaultAnatomyProtectedBy(id);
+            if (!node.contains("healthPool"))
+                node["healthPool"] = core::defaultAnatomyHealthPool(id);
+            if (!node.contains("targetable"))
+                node["targetable"] = core::defaultAnatomyTargetable(id);
+            if (!node.contains("meridianChannel"))
+                node["meridianChannel"] = id == "meridians";
+            if (!node.contains("baseMeridianQuality"))
+                node["baseMeridianQuality"] = 1.0;
+            if (!node.contains("meridianQuality"))
+                node["meridianQuality"] = 1.0;
+        }
+        if (anatomy.contains("meridians") && anatomy.at("meridians").is_object()) {
+            auto& meridian = anatomy.at("meridians");
+            meridian["healthPool"] = false;
+            meridian["targetable"] = false;
+            meridian["meridianChannel"] = true;
+            meridian["integrity"] = 0.0;
+            meridian["maximumIntegrity"] = 0.0;
+            meridian["vitality"] = 0.0;
+            meridian["healthTraining"] = 0.0;
+            if (meridian.contains("effects") && meridian.at("effects").is_object())
+                meridian.at("effects").erase("qiRecovery");
+            if (!meridian.contains("baseMeridianQuality"))
+                meridian["baseMeridianQuality"] = 1.0;
+            if (!meridian.contains("meridianQuality"))
+                meridian["meridianQuality"] = 1.0;
+        }
+        double weighted = 0.0;
+        double totalWeight = 0.0;
+        for (const auto& [id, node] : anatomy.items()) {
+            if (!node.is_object() || id == "meridians") continue;
+            if (node.value("soulNode", false)) continue;
+            if (!node.value("healthPool", true)) continue;
+            const double weight = std::max(0.0, node.value("weight", 1.0));
+            const double maximum = std::max(0.001, node.value("maximumIntegrity", 100.0));
+            const double integrity = node.value("integrity", maximum);
+            weighted += weight * std::clamp(integrity / maximum, 0.0, 1.0);
+            totalWeight += weight;
+        }
+        if (totalWeight > 0.0) meridianMultiplierValue = std::clamp(weighted / totalWeight, 0.0, 1.0);
+    }
+    if (!cultivation.contains("baseMaximumQi") || cultivation.at("baseMaximumQi").get<double>() == oldMaximumQi) {
+        // Old saves stored only the effective cap; preserve it under the
+        // migrated Meridian condition/quality (quality defaults to 1.0).
+        cultivation["baseMaximumQi"] = oldMaximumQi / std::max(meridianMultiplierValue, 1.0e-6);
+    }
+    cultivation["meridianMultiplier"] = meridianMultiplierValue;
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -878,6 +952,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 47: migrateV47ToV48(root); break;
             case 48: migrateV48ToV49(root); break;
             case 49: migrateV49ToV50(root); break;
+            case 50: migrateV50ToV51(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -1457,7 +1532,12 @@ json toJson(const core::AnatomyNodeState& node) {
             {"visualOutput", node.visualOutput}, {"auditoryOutput", node.auditoryOutput},
             {"soulOutput", node.soulOutput}, {"healthTraining", node.healthTraining},
             {"baseHealth", node.baseHealth}, {"healthGrowthRate", node.healthGrowthRate},
-            {"secondary", node.secondary},
+            {"secondary", node.secondary}, {"protectedBy", node.protectedBy},
+            {"defenseAllocation", node.defenseAllocation},
+            {"healthPool", node.healthPool}, {"targetable", node.targetable},
+            {"meridianChannel", node.meridianChannel},
+            {"baseMeridianQuality", node.baseMeridianQuality},
+            {"meridianQuality", node.meridianQuality},
             {"dismembered", node.dismembered}, {"destroyed", node.destroyed}};
 }
 
@@ -1481,6 +1561,20 @@ core::AnatomyNodeState anatomyNodeFromJson(const json& source) {
     node.baseHealth = source.value("baseHealth", 50.0);
     node.healthGrowthRate = source.value("healthGrowthRate", 0.004);
     node.secondary = source.value("secondary", node.id == "eyes" || node.id == "ears");
+    node.protectedBy = source.value("protectedBy",
+        core::defaultAnatomyProtectedBy(node.id));
+    node.defenseAllocation = source.value("defenseAllocation",
+        core::defaultAnatomyDefenseAllocation(node.id));
+    node.healthPool = source.value("healthPool", core::defaultAnatomyHealthPool(node.id));
+    node.targetable = source.value("targetable", core::defaultAnatomyTargetable(node.id));
+    node.meridianChannel = source.value("meridianChannel", node.id == "meridians");
+    node.baseMeridianQuality = source.value("baseMeridianQuality", 1.0);
+    node.meridianQuality = source.value("meridianQuality", node.baseMeridianQuality);
+    if (!node.healthPool) {
+        node.integrity = 0.0;
+        node.maximumIntegrity = 0.0;
+        node.vitality = 0.0;
+    }
     node.dismembered = source.value("dismembered", false);
     node.destroyed = source.value("destroyed", false);
     if (source.contains("effects"))
@@ -1696,7 +1790,10 @@ json toJson(const core::Character& character) {
             {"qiRecoveryValue", character.cultivation.qiRecoveryValue},
             {"qiRecoveryExperience", character.cultivation.qiRecoveryExperience},
             {"currentQi", character.cultivation.currentQi},
+            {"baseMaximumQi", character.cultivation.baseMaximumQi},
             {"maximumQi", character.cultivation.maximumQi},
+            {"maximumQiSyncValue", character.cultivation.maximumQiSyncValue},
+            {"meridianMultiplier", character.cultivation.meridianMultiplier},
             {"qiExperience", character.cultivation.qiExperience},
             {"qiRecoveryPerDay", character.cultivation.qiRecoveryPerDay},
             {"breakthroughProgress", character.cultivation.breakthroughProgress},
@@ -1800,7 +1897,13 @@ core::Character characterFromJson(const json& source) {
         character.cultivation.qiRecoveryExperience =
             cultivation.value("qiRecoveryExperience", 0.0);
         character.cultivation.currentQi = cultivation.value("currentQi", 0.0);
+        character.cultivation.baseMaximumQi =
+            cultivation.value("baseMaximumQi", cultivation.value("maximumQi", 1.0));
         character.cultivation.maximumQi = cultivation.value("maximumQi", 1.0);
+        character.cultivation.maximumQiSyncValue =
+            cultivation.value("maximumQiSyncValue", character.cultivation.maximumQi);
+        character.cultivation.meridianMultiplier =
+            cultivation.value("meridianMultiplier", 1.0);
         character.cultivation.qiExperience = cultivation.value("qiExperience", 0.0);
         character.cultivation.qiRecoveryPerDay = cultivation.value("qiRecoveryPerDay", 0.0);
         character.cultivation.breakthroughProgress = cultivation.value("breakthroughProgress", 0.0);
@@ -1885,6 +1988,9 @@ core::Character characterFromJson(const json& source) {
     if (source.contains("rememberedKnowledge"))
         character.rememberedKnowledge = source.at("rememberedKnowledge").get<std::vector<std::string>>();
     character.legacyCount = std::max(0, source.value("legacyCount", 0));
+    // Reconcile the cached effective cap with base x live Meridian multiplier
+    // after anatomy and injuries are fully loaded.
+    refreshEffectiveMaximumQi(character, false);
     return character;
 }
 
@@ -2394,7 +2500,9 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                     json facilities = json::array();
                     for (const auto& facility : ownedState.facilities) {
                         facilities.push_back({{"facilityId", facility.facilityId},
-                            {"readyDay", facility.readyDay}, {"grade", facility.grade}});
+                            {"readyDay", facility.readyDay}, {"grade", facility.grade},
+                            {"upgradeReadyDay", facility.upgradeReadyDay},
+                            {"pendingGrade", facility.pendingGrade}});
                     }
                     json animals = json::array();
                     for (const auto& animal : ownedState.animals) {
@@ -2411,6 +2519,19 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
                         {"rented", ownedState.rented},
                         {"rentExpiryDay", ownedState.rentExpiryDay},
                         {"rentPaid", ownedState.rentPaid},
+                        {"arrayTier", ownedState.arrayTier},
+                        {"arrayChargeUnits", ownedState.arrayChargeUnits},
+                        {"arrayEnabled", ownedState.arrayEnabled},
+                        {"arrayLastUpkeepDay", ownedState.arrayLastUpkeepDay},
+                        {"farmCropId", ownedState.farmCropId},
+                        {"farmPlantedDay", ownedState.farmPlantedDay},
+                        {"farmReadyDay", ownedState.farmReadyDay},
+                        {"pondNextYieldDay", ownedState.pondNextYieldDay},
+                        {"maids", ownedState.maids},
+                        {"stewards", ownedState.stewards},
+                        {"restockBudget", ownedState.restockBudget},
+                        {"lastRestockDay", ownedState.lastRestockDay},
+                        {"lastRestockReceipt", ownedState.lastRestockReceipt},
                         {"animals", animals}};
                 }
                 return owned;
@@ -2957,6 +3078,8 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                         facility.facilityId = facilityJson.value("facilityId", std::string{});
                         facility.readyDay = facilityJson.value("readyDay", 0LL);
                         facility.grade = std::max(1, facilityJson.value("grade", 1));
+                        facility.upgradeReadyDay = facilityJson.value("upgradeReadyDay", 0LL);
+                        facility.pendingGrade = facilityJson.value("pendingGrade", 0);
                         if (!facility.facilityId.empty())
                             owned.facilities.push_back(std::move(facility));
                     }
@@ -2969,6 +3092,19 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
                 owned.rented = ownedJson.value("rented", false);
                 owned.rentExpiryDay = ownedJson.value("rentExpiryDay", 0LL);
                 owned.rentPaid = ownedJson.value("rentPaid", 0);
+                owned.arrayTier = ownedJson.value("arrayTier", 0);
+                owned.arrayChargeUnits = ownedJson.value("arrayChargeUnits", 0.0);
+                owned.arrayEnabled = ownedJson.value("arrayEnabled", true);
+                owned.arrayLastUpkeepDay = ownedJson.value("arrayLastUpkeepDay", -1LL);
+                owned.farmCropId = ownedJson.value("farmCropId", std::string{});
+                owned.farmPlantedDay = ownedJson.value("farmPlantedDay", -1LL);
+                owned.farmReadyDay = ownedJson.value("farmReadyDay", 0LL);
+                owned.pondNextYieldDay = ownedJson.value("pondNextYieldDay", 0LL);
+                owned.maids = ownedJson.value("maids", 0);
+                owned.stewards = ownedJson.value("stewards", 0);
+                owned.restockBudget = ownedJson.value("restockBudget", 0);
+                owned.lastRestockDay = ownedJson.value("lastRestockDay", -1LL);
+                owned.lastRestockReceipt = ownedJson.value("lastRestockReceipt", std::string{});
                 if (ownedJson.contains("animals")) {
                     for (const auto& animalJson : ownedJson.at("animals")) {
                         core::PenAnimalState animal;

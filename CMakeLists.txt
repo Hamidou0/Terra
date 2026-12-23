@@ -131,8 +131,7 @@ target_compile_definitions(TerraRPG PRIVATE
     TERRA_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
 )
 
-add_executable(TerraTests
-    tests/Tests.cpp
+set(TERRA_TEST_GAME_SESSION_SOURCES
     src/app/GameSession.cpp
     src/app/GameSessionOrganization.cpp
     src/app/GameSessionSocial.cpp
@@ -140,23 +139,45 @@ add_executable(TerraTests
     src/app/GameSessionWorld.cpp
     src/app/GameSessionDaily.cpp
 )
-target_link_libraries(TerraTests PRIVATE TerraDomain)
+
+function(terra_add_test_suite target_name source_file)
+    add_executable(${target_name}
+        ${source_file}
+        ${TERRA_TEST_GAME_SESSION_SOURCES}
+    )
+    target_link_libraries(${target_name} PRIVATE TerraDomain)
+    if(MSVC)
+        # Registry loading nests several large frames in Debug; give the
+        # executables headroom beyond the 1 MB default stack.
+        target_link_options(${target_name} PRIVATE /STACK:8388608)
+        target_compile_options(${target_name} PRIVATE /W4 /permissive- /EHsc /bigobj)
+    else()
+        target_compile_options(${target_name} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME ${target_name} COMMAND ${target_name})
+    set_tests_properties(${target_name} PROPERTIES LABELS "domain")
+endfunction()
+
+terra_add_test_suite(TerraCoreTests tests/TerraCoreTests.cpp)
+terra_add_test_suite(TerraCombatTests tests/TerraCombatTests.cpp)
+terra_add_test_suite(TerraCultivationTests tests/TerraCultivationTests.cpp)
+terra_add_test_suite(TerraWorldTests tests/TerraWorldTests.cpp)
+# Build-only umbrella target preserving the historical `--target TerraTests` command.
+add_custom_target(TerraTests DEPENDS
+    TerraCoreTests
+    TerraCombatTests
+    TerraCultivationTests
+    TerraWorldTests
+)
 
 if(MSVC)
-    # Registry loading nests several large frames in Debug; give the
-    # executables headroom beyond the 1 MB default stack.
     target_link_options(TerraRPG PRIVATE /STACK:8388608)
-    target_link_options(TerraTests PRIVATE /STACK:8388608)
     target_compile_options(TerraDomain PRIVATE /W4 /permissive- /EHsc)
     target_compile_options(TerraRPG PRIVATE /W4 /permissive- /EHsc)
-    target_compile_options(TerraTests PRIVATE /W4 /permissive- /EHsc /bigobj)
 else()
     target_compile_options(TerraDomain PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(TerraRPG PRIVATE -Wall -Wextra -Wpedantic)
-    target_compile_options(TerraTests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
-
-add_test(NAME TerraDomainTests COMMAND TerraTests)
 
 add_custom_command(TARGET TerraRPG POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory

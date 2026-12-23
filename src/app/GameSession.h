@@ -413,6 +413,22 @@ public:
     };
     std::vector<TravelMapNode> travelMapNodes() const;
     double guardStaffingFactor(const std::string& townId) const;
+    struct RawFoodProfile {
+        bool organic{false};
+        double hungerReduction{0.0};
+        double qiRecoveryPercent{0.0};
+        double fatigueRecovery{0.0};
+        double toxicity{0.0};
+        std::string risk;
+    };
+    // Derived, read-only food profile for organic crafting materials. Used by
+    // Eat and item inspection so raw ingredients share one interpretation.
+    RawFoodProfile rawFoodProfile(const std::string& itemId) const;
+    bool isOrganicMaterial(const std::string& itemId) const;
+    // Transient property presence: set only by EnterProperty for an owned
+    // property in the current town; cleared by travel/leave. It is not saved.
+    const std::string& presentPropertyId() const { return presentPropertyId_; }
+    bool atProperty(const std::string& propertyId) const;
     int cookingLevel() const {
         return std::min(10, static_cast<int>(character().cookingExperience / 60.0));
     }
@@ -496,6 +512,23 @@ public:
     bool isActivityOfferedAt(const std::string& activityId, const std::string& buildingId,
                              const std::string& actorId,
                              const std::string& locationId = "") const;
+    struct ClinicInfo {
+        std::string buildingId;
+        std::string name;
+        std::string doctorName;
+        int doctorTier{1};
+        double minNodeIntegrity{0.8};
+        int fee{50};
+        bool open{false};
+        std::string reason;
+    };
+    // Clinics in the current town, with the on-duty doctor at each. Rows are
+    // ordered by doctor tier (best first) and never imply remote treatment.
+    std::vector<ClinicInfo> currentTownClinics() const;
+    bool isInsideClinic(const std::string& buildingId) const;
+    // Returns a disabled/eligible reason for treating one injury at a clinic.
+    bool injuryTreatableAtClinic(const core::Injury& injury, const ClinicInfo& clinic,
+                                 std::string& reason) const;
     systems::CharacterGenerator generator() const { return systems::CharacterGenerator(data_, items_, balance_); }
 
     void beginNewGame(core::Character character, const std::string& worldTemplateId = "frontier",
@@ -703,6 +736,12 @@ private:
     bool sparringBoutActive_{false};
     mutable systems::WildernessMotion wildernessMotion_;
     bool activityInterruptRequested_{false};
+    // While true, ordinary hourly advancement holds hunger and sleep need at
+    // 30 (70% on the wellbeing bars) for clinic time-skipping.
+    bool clinicTimeSkip_{false};
+    // Transient: player is physically at this owned property. Cleared on
+    // leaving, travel, town change and never serialized.
+    std::string presentPropertyId_;
     bool traveling_{false};
     int lastMindHour_{-1};
     bool updateNpcExhaustion(core::Npc& npc);

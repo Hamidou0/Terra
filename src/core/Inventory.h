@@ -35,6 +35,11 @@ struct ItemDefinition {
     std::vector<std::string> requiredAnatomy;
     bool twoHanded{false};
     bool magical{false};
+    // Per-anatomy armor coverage weights (empty uses slot defaults). Protected
+    // children inherit their parent's coverage unless explicitly overridden.
+    std::unordered_map<std::string, double> armorCoverage;
+    // Rare medicine/plant Meridian quality gain consumed via Use/Eat.
+    double meridianQualityGain{0.0};
     std::string elementId;
     // Combat style this weapon belongs to (sword, spear, dagger, ...).
     std::string combatStyleId;

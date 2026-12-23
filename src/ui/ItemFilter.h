@@ -10,6 +10,23 @@ namespace terra::ui {
 // Shared item filtering for inventory, shops, loot, storage and Master Mode.
 // UI-only state; selections are matched by name (not list index) so they stay
 // valid as the catalog grows.
+struct ItemRowKey {
+    std::string itemId;
+    std::string instanceId;
+    bool operator==(const ItemRowKey&) const = default;
+};
+
+inline ItemRowKey itemRowKey(const std::string& itemId,
+                             const std::string& instanceId = {}) {
+    return {itemId, instanceId};
+}
+
+// Stable identifier for ImGui IDs/command targets: instanced rows use their
+// globally unique instance id, ordinary stacks use item id.
+inline std::string itemRowIdentifier(const ItemRowKey& key) {
+    return key.instanceId.empty() ? key.itemId : key.instanceId;
+}
+
 struct ItemFilterState {
     char search[64]{};
     std::string category{"All"};

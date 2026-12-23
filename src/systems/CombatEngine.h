@@ -147,8 +147,10 @@ private:
                                     const terra::core::Combatant& defender,
                                     const std::string& requested, bool& redirected) const;
     std::string anatomyName(const terra::core::Combatant& target, const std::string& nodeId) const;
-    double totalBodyDefense(const terra::core::Combatant& target) const;
-    double totalSoulDefense(const terra::core::Combatant& target) const;
+    double totalBodyDefense(const terra::core::Combatant& target,
+                            const std::string& nodeId) const;
+    double totalSoulDefense(const terra::core::Combatant& target,
+                            const std::string& nodeId) const;
     double nodeCondition(const terra::core::Combatant& target, const std::string& nodeId) const;
     double armsCondition(const terra::core::Combatant& target) const;
     double legsCondition(const terra::core::Combatant& target) const;

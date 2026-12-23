@@ -556,6 +556,40 @@ void EquipmentEngine::applyArmor(const core::Character& character,
         combatant.armorDurability = std::max(combatant.armorDurability, durability);
         combatant.armorMaximumDurability = std::max(combatant.armorMaximumDurability,
             item->maximumDurability);
+        // Resolve per-anatomy coverage. Explicit item weights win; otherwise
+        // use slot defaults and inherit coverage to protected children unless
+        // the child has an explicit override.
+        std::unordered_map<std::string, double> coverage = item->armorCoverage;
+        if (coverage.empty()) {
+            if (slot == "head") {
+                coverage["head"] = 1.0;
+            } else if (slot == "body") {
+                coverage["torso"] = 1.0;
+                coverage["left_arm"] = 0.5;
+                coverage["right_arm"] = 0.5;
+                coverage["left_leg"] = 0.5;
+                coverage["right_leg"] = 0.5;
+            } else if (slot == "legs" || slot == "feet" || slot == "boots") {
+                coverage["left_leg"] = 1.0;
+                coverage["right_leg"] = 1.0;
+            } else if (slot == "arms" || slot == "hands") {
+                coverage["left_arm"] = 1.0;
+                coverage["right_arm"] = 1.0;
+            } else if (slot == "accessory") {
+                coverage["torso"] = 0.5;
+                coverage["left_leg"] = 0.5;
+                coverage["right_leg"] = 0.5;
+            } else {
+                coverage["torso"] = 1.0;
+            }
+        }
+        for (const auto& definition : data_.anatomyNodes()) {
+            if (definition.protectedBy.empty()) continue;
+            if (coverage.contains(definition.id)) continue;
+            const auto parent = coverage.find(definition.protectedBy);
+            if (parent != coverage.end()) coverage[definition.id] = parent->second;
+        }
+
         core::CombatArmorLayer layer;
         layer.slot = slot;
         layer.itemId = itemId;
@@ -567,6 +601,7 @@ void EquipmentEngine::applyArmor(const core::Character& character,
         layer.soulAbsorptionCap = item->absorptionCap * multiplier;
         layer.physicalFlatDefense = physicalFlat;
         layer.soulFlatDefense = soulFlat;
+        layer.coverage = std::move(coverage);
         combatant.armorLayers.push_back(std::move(layer));
     }
     combatant.armorPhysicalReductionPercent = std::clamp(

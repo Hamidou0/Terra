@@ -12,6 +12,7 @@ public:
 
 private:
     int trainingTechniqueIndex_{0};
+    int trainingContextIndex_{0};
     int trainingHours_{1};
     char creationName_[64]{};
     int creationElementIndex_{0};

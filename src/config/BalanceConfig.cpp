@@ -519,6 +519,18 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         injury.curseMaxQiDrainPerDay = read(injuryJson, "curseMaxQiDrainPerDay", injury.curseMaxQiDrainPerDay);
         injury.clinicTreatmentFee = read(injuryJson, "clinicTreatmentFee", injury.clinicTreatmentFee);
         injury.clinicSoulRecoveryFraction = read(injuryJson, "clinicSoulRecoveryFraction", injury.clinicSoulRecoveryFraction);
+        if (injuryJson.contains("doctorTiers") && injuryJson.at("doctorTiers").is_array()) {
+            std::vector<InjuryBalance::DoctorTierBalance> tiers;
+            for (const auto& entry : injuryJson.at("doctorTiers")) {
+                InjuryBalance::DoctorTierBalance tier;
+                tier.id = entry.value("id", std::string{"novice"});
+                tier.name = entry.value("name", tier.id);
+                tier.minNodeIntegrity = read(entry, "minNodeIntegrity", 0.8);
+                tier.feeMultiplier = read(entry, "feeMultiplier", 1.0);
+                tiers.push_back(std::move(tier));
+            }
+            if (!tiers.empty()) injury.doctorTiers = std::move(tiers);
+        }
         if (injury.injuryThresholdFraction <= 0.0 || injury.injuryThresholdFraction > 1.0 ||
             injury.criticalThresholdFraction < 0.0 ||
             injury.severeThresholdFraction < 0.0 ||
@@ -687,6 +699,21 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
         technique.masteryXpPerUse = read(techniqueJson, "masteryXpPerUse", technique.masteryXpPerUse);
         technique.masteryXpPerTrainingHour = read(techniqueJson, "masteryXpPerTrainingHour",
             technique.masteryXpPerTrainingHour);
+        technique.trainingInsightExponent = read(techniqueJson, "trainingInsightExponent",
+            technique.trainingInsightExponent);
+        technique.trainingInsightFloor = read(techniqueJson, "trainingInsightFloor",
+            technique.trainingInsightFloor);
+        technique.trainingInsightOverageScale = read(techniqueJson, "trainingInsightOverageScale",
+            technique.trainingInsightOverageScale);
+        technique.trainingInsightMasteryIncrement = read(techniqueJson,
+            "trainingInsightMasteryIncrement", technique.trainingInsightMasteryIncrement);
+        if (techniqueJson.contains("trainingInsightBenchmarks") &&
+            techniqueJson.at("trainingInsightBenchmarks").is_array()) {
+            std::vector<double> benchmarks;
+            for (const auto& entry : techniqueJson.at("trainingInsightBenchmarks"))
+                if (entry.is_number()) benchmarks.push_back(entry.get<double>());
+            if (!benchmarks.empty()) technique.trainingInsightBenchmarks = std::move(benchmarks);
+        }
         technique.masteryStatPerLevel = read(techniqueJson, "masteryStatPerLevel",
             technique.masteryStatPerLevel);
         technique.masterySpeedPerLevel = read(techniqueJson, "masterySpeedPerLevel",

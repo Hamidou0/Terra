@@ -6,14 +6,19 @@
 #include "registry/GameDataRegistry.h"
 
 #include <string>
+#include <unordered_map>
 
 namespace terra::systems {
 
 struct DerivedStats {
     double maximumPhysicalHp{};
     double maximumSoulHp{};
+    // Summary defense values for sheets/perception; combat resolves defense
+    // from the targeted node and its own armor coverage.
     double bodyDefense{};
     double soulDefense{};
+    std::unordered_map<std::string, double> anatomyBodyDefense;
+    std::unordered_map<std::string, double> anatomySoulDefense;
     double attackSpeed{};
     double movementSpeed{};
     double qiPower{};
@@ -29,6 +34,10 @@ public:
 
     DerivedStats compute(const core::Character& character) const;
     core::Combatant makeCombatant(core::Character& character, const std::string& name) const;
+    // Live per-node defense values driven by node health-derived Constitution,
+    // Strength output, allocation, and current condition.
+    double nodeBodyDefense(const core::Character& character, const std::string& nodeId) const;
+    double nodeSoulDefense(const core::Character& character, const std::string& nodeId) const;
 
 private:
     const registry::GameDataRegistry& data_;

@@ -22,7 +22,8 @@ PlaceClass classify(const registry::TownBuildingDefinition& building) {
     if (containsText(building.id, "shrine") || containsText(building.buildingId, "shrine"))
         return PlaceClass::Special;
     if (building.serviceType == "farm") return PlaceClass::Farm;
-    if (building.serviceType == "residence") return PlaceClass::Residence;
+    if (building.serviceType == "residence" || building.serviceType == "property_lot")
+        return PlaceClass::Residence;
     return PlaceClass::Major;
 }
 

@@ -62,6 +62,7 @@ private:
                               const registry::TownDefinition& town,
                               const registry::TownBuildingDefinition& building);
     void drawTownHallTab(app::GameSession& session);
+    void drawPropertyView(app::GameSession& session);
     void drawExchange(app::GameSession& session, const registry::TownDefinition& town,
                       const registry::TownBuildingDefinition& building, bool available);
     void drawBuildingList(app::GameSession& session, const registry::TownDefinition& town,
@@ -90,7 +91,8 @@ private:
                            const registry::TownBuildingDefinition& building,
                            const core::Npc* trainer, bool available);
     void drawShopServices(app::GameSession& session, const registry::TownDefinition& town,
-                          const registry::TownBuildingDefinition& building, bool available);
+                          const registry::TownBuildingDefinition& building, bool available,
+                          int section = 0);
     void drawTravelTab(app::GameSession& session);
     void drawOrganizationsTab(app::GameSession& session);
     void drawSocietyTab(app::GameSession& session);
@@ -116,6 +118,8 @@ private:
     std::string wasLocationId_;
     bool ledgerOpen_{false};
     int ledgerTab_{0};
+    bool propertyViewOpen_{false};
+    std::string lastPresentPropertyId_;
     bool selectLedgerTab_{false};
     bool routesOpen_{false};
     bool lootOpen_{false};

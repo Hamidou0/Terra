@@ -19,6 +19,9 @@ struct CombatArmorLayer {
     double soulAbsorptionCap{0.0};
     double physicalFlatDefense{0.0};
     double soulFlatDefense{0.0};
+    // Per-anatomy coverage weights. Empty means legacy/synthetic full-body
+    // coverage for every target node.
+    std::unordered_map<std::string, double> coverage;
 };
 
 struct Combatant {
@@ -44,6 +47,8 @@ struct Combatant {
     double specialParryBonus{0.0};
     double specialSoulDefenseBonus{0.0};
     int staggeredTurns{};
+    // Per-node live condition and outputs. No-health nodes such as Meridians
+    // are intentionally absent from anatomyHealth/anatomyMaximumHealth.
     std::unordered_map<std::string, double> anatomyHealth;
     std::unordered_map<std::string, double> anatomyMaximumHealth;
     std::unordered_map<std::string, double> anatomyWeights;
@@ -66,6 +71,12 @@ struct Combatant {
     std::unordered_map<std::string, double> anatomyVisualOutputs;
     std::unordered_map<std::string, double> anatomyAuditoryOutputs;
     std::unordered_map<std::string, double> anatomySoulOutputs;
+    // Full-condition per-node defense bases. Live defense applies node health
+    // condition once at resolution time.
+    std::unordered_map<std::string, double> anatomyBodyDefense;
+    std::unordered_map<std::string, double> anatomySoulDefense;
+    std::unordered_map<std::string, bool> anatomyTargetable;
+    std::unordered_map<std::string, bool> anatomyHealthPool;
     std::unordered_map<std::string, bool> anatomyDismembered;
     std::unordered_map<std::string, bool> anatomyDestroyed;
     std::unordered_map<std::string, double> activeTargetingBonuses;
@@ -82,6 +93,7 @@ struct Combatant {
     // Pointer to the owner's persistent Divine Sense pool current value.
     double* sharedDivineSense{};
     double qiRecoveryPerRound{1.0};
+    double meridianQuality{1.0};
     // Equipment-derived combat values, populated from the character loadout.
     double armorPhysicalReductionPercent{};
     double armorPhysicalAbsorptionCap{};

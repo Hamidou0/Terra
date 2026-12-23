@@ -24,6 +24,8 @@
                            "description":  "Fenced earth beside the fields, ready for building.",
                            "storageCapacity":  20,
                            "garden":  true,
+                           "landSize":  "medium",
+                           "townLotIndex":  2,
                            "rentDays":  30,
                            "rentPrice":  2400,
                            "bedQuality":  0.7
@@ -89,6 +91,33 @@
                        }
                    ],
     "facilities":  [
+                       {
+                           "id":  "residence",
+                           "name":  "Residence",
+                           "description":  "A proper house on the land. Most household facilities require it.",
+                           "requiredKind":  "land",
+                           "buildDays":  3,
+                           "price":  500,
+                           "currency":  "gold"
+                       },
+                       {
+                           "id":  "farm_plot",
+                           "name":  "Farm Plot",
+                           "description":  "Worked soil for growing crops on owned land.",
+                           "requiredKind":  "land",
+                           "buildDays":  2,
+                           "price":  100,
+                           "currency":  "gold"
+                       },
+                       {
+                           "id":  "pond",
+                           "name":  "Pond",
+                           "description":  "A stocked pond that waters the farm and yields fish over time.",
+                           "requiredKind":  "land",
+                           "buildDays":  2,
+                           "price":  80,
+                           "currency":  "gold"
+                       },
                        {
                            "id":  "storage_warehouse",
                            "name":  "Storage Warehouse",

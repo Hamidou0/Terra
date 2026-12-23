@@ -67,6 +67,13 @@ struct AnatomyNodeDefinition {
     bool secondary{false};
     bool dismemberable{false};
     std::string protectedBy;
+    // Per-node defense/pool metadata. Defense allocation is a fraction of
+    // the node's defense pool; values are independent and need not sum to 1.
+    double defenseAllocation{-1.0};
+    bool healthPool{true};
+    bool targetable{true};
+    bool meridianChannel{false};
+    double baseMeridianQuality{1.0};
     std::unordered_map<std::string, double> effects;
 };
 
@@ -78,6 +85,7 @@ struct SubraceDefinition {
     std::unordered_map<std::string, double> attributeGradeWeights;
     std::unordered_map<std::string, double> affinityGradeWeights;
     std::vector<std::string> extraAnatomyNodeIds;
+    std::unordered_map<std::string, double> defenseAllocations;
     std::vector<std::string> senses;
     double movement{1.0};
 };
@@ -89,6 +97,7 @@ struct RaceDefinition {
     int lifespanMaximum{};
     std::vector<std::string> baselineAnatomyNodeIds;
     std::vector<std::string> incompatibleRaceIds;
+    std::unordered_map<std::string, double> defenseAllocations;
     std::vector<SubraceDefinition> subraces;
 };
 
@@ -559,6 +568,8 @@ struct TownBuildingDefinition {
     // general_store, armorer, weaponsmith, library, tavern, alchemist, training_arena,
     // farm, mission_hall, town_hall, clinic, exchange, spirit_vendor, market
     std::string serviceType;
+    // Clinic doctor tier index (1 = Novice ... 5 = Grandmaster); unused by other services.
+    int doctorTier{1};
     std::string npcId;
     // Organization whose headquarters or branch occupies this building.
     std::string organizationId;
@@ -845,6 +856,10 @@ struct PropertyDefinition {
     int cauldronTier{-1};       // included fixture tier, -1 = none
     int forgeTier{-1};
     bool garden{false};
+    // Stable lot ordering for town properties. Zero = sort by property id.
+    int townLotIndex{0};
+    // Land parcel size class (small, medium, large); empty uses defaults.
+    std::string landSize;
 };
 
 struct FacilityDefinition {

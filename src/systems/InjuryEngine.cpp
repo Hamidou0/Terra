@@ -1,5 +1,7 @@
 #include "InjuryEngine.h"
 
+#include "systems/AnatomyOutput.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -70,6 +72,9 @@ void InjuryEngine::syncFromCombat(core::Character& character,
             inflictAilment(character, "soul", severity, "combat:" + id,
                 "Soul injury from damage to " + node.name + ".");
     }
+    // Live Meridian state / effective maximum Qi follows healed or wounded
+    // body condition immediately.
+    refreshEffectiveMaximumQi(character);
 }
 
 int InjuryEngine::advanceHours(core::Character& character, double hours) const {
@@ -90,11 +95,12 @@ int InjuryEngine::advanceHours(core::Character& character, double hours) const {
             (!injury.requiresTreatment || injury.treated); }), character.injuries.end());
     // Ailments tick on the same clock; curses (hoursRemaining < 0) persist
     // until cured and slowly drain maximum Qi.
+    refreshEffectiveMaximumQi(character);
     for (auto& ailment : character.ailments) {
         if (ailment.hoursRemaining < 0.0) {
-            character.cultivation.maximumQi = std::max(1.0,
+            setEffectiveMaximumQi(character, std::max(1.0,
                 character.cultivation.maximumQi *
-                    (1.0 - balance_.injury.curseMaxQiDrainPerDay * (hours / 24.0)));
+                    (1.0 - balance_.injury.curseMaxQiDrainPerDay * (hours / 24.0))));
             character.cultivation.currentQi = std::min(character.cultivation.currentQi,
                 character.cultivation.maximumQi);
             continue;

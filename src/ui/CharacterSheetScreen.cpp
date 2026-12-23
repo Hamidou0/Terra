@@ -5,6 +5,7 @@
 #include "components/Widgets.h"
 #include "theme/Fonts.h"
 #include "theme/Tokens.h"
+#include "systems/AnatomyOutput.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/DerivedStatsEngine.h"
 
@@ -20,7 +21,8 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
         screen = app::AppScreen::MainMenu;
         return;
     }
-    const auto& character = session.character();
+    auto& character = session.character();
+    systems::refreshEffectiveMaximumQi(character);
     const auto& data = session.data();
     const auto derived = session.derived().compute(character);
     const auto* stage = session.cultivation().currentStage(character.cultivation);
@@ -151,7 +153,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         const char* rightFormat;
                     };
                     const Row rows[] = {
-                        {"Body Defense", derived.bodyDefense, "%.1f",
+                        {"Body Defense (avg)", derived.bodyDefense, "%.1f",
                          "Attack Speed", derived.attackSpeed, "%.2f"},
                         {"Soul Defense", derived.soulDefense, "%.1f",
                          "Movement", derived.movementSpeed, "%.2f"},
@@ -177,16 +179,16 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
 
                 beginPanel("overview-condition", "Condition", ImVec2(0.0f, line * 8.0f), true);
                 char hungerOverlay[32];
-                std::snprintf(hungerOverlay, sizeof(hungerOverlay), "Hunger %.0f",
-                    character.needs.hunger);
-                ImGui::TextDisabled("Hunger");
+                std::snprintf(hungerOverlay, sizeof(hungerOverlay), "Fed %.0f",
+                    character.needs.satiationPercent());
+                ImGui::TextDisabled("Fed");
                 ImGui::ProgressBar(static_cast<float>(
-                        std::clamp(character.needs.hunger / 100.0, 0.0, 1.0)),
+                        character.needs.satiationPercent() / 100.0),
                     ImVec2(-1.0f, 9.0f), hungerOverlay);
                 char fatigueOverlay[48];
-                std::snprintf(fatigueOverlay, sizeof(fatigueOverlay), "Limiting fatigue %.0f",
+                std::snprintf(fatigueOverlay, sizeof(fatigueOverlay), "Energy %.0f",
                     character.needs.limitingFatigue());
-                ImGui::TextDisabled("Limiting fatigue");
+                ImGui::TextDisabled("Energy");
                 ImGui::ProgressBar(static_cast<float>(std::clamp(
                         character.needs.limitingFatigue() / 100.0, 0.0, 1.0)),
                     ImVec2(-1.0f, 9.0f), fatigueOverlay);
@@ -207,9 +209,14 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 if (realm) ImGui::TextDisabled("%s", realm->realmGroup.c_str());
                 statBar("Qi", character.cultivation.currentQi,
                     character.cultivation.maximumQi, nullptr, tokens::Jade500);
-                ImGui::TextDisabled("Recovery %.3f/day | growth %.2fx",
+                ImGui::TextDisabled("Recovery %.3f/day | growth %.2fx | Meridian %.3fx (quality %.3f)",
                     character.cultivation.qiRecoveryPerDay,
-                    session.cultivation().currentQiGrowthMultiplier(character.cultivation));
+                    session.cultivation().currentQiGrowthMultiplier(character.cultivation),
+                    systems::meridianMultiplier(character),
+                    systems::meridianQuality(character));
+                ImGui::TextDisabled("Max Qi %.2f (base %.2f)",
+                    character.cultivation.maximumQi,
+                    character.cultivation.baseMaximumQi);
                 endPanel();
 
                 beginPanel("overview-ancestry", "Ancestry", ImVec2(0.0f, line * 7.0f), true);
@@ -296,13 +303,13 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             const double conditionMultiplier =
                 session.needs().attributeMultiplier(character);
             sectionHeader("Needs");
-            statBar("Hunger", character.needs.hunger, 100.0, nullptr, tokens::Warning);
-            statBar("Sleep need", character.needs.sleepNeed, 100.0, nullptr, tokens::Jade300);
-            statBar("Physical fatigue", character.needs.physicalFatigue, 100.0, nullptr,
+            statBar("Fed", character.needs.satiationPercent(), 100.0, nullptr, tokens::Jade300);
+            statBar("Rested", character.needs.restedPercent(), 100.0, nullptr, tokens::Jade300);
+            statBar("Physical energy", character.needs.physicalFatigue, 100.0, nullptr,
                 tokens::Jade500);
-            statBar("Mental fatigue", character.needs.mentalFatigue, 100.0, nullptr,
+            statBar("Mental energy", character.needs.mentalFatigue, 100.0, nullptr,
                 tokens::Jade500);
-            statBar("Limiting fatigue", character.needs.limitingFatigue(), 100.0, nullptr,
+            statBar("Limiting energy", character.needs.limitingFatigue(), 100.0, nullptr,
                 tokens::Gold500);
             ImGui::Text("Endurance: ~%.0f h of exertion (sleep-deprivation drain x%.1f)",
                 session.needs().enduranceHours(character),
@@ -546,12 +553,12 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
             ImGui::Text("Deliberate training");
             std::vector<const registry::TechniqueDefinition*> training;
             for (const auto* technique : known) {
-                if (technique->role == "training" && !technique->attributeXpPerHour.empty())
+                if (!technique->attributeXpPerHour.empty())
                     training.push_back(technique);
             }
             auto& activity = session.state().activity;
             if (training.empty()) {
-                ImGui::TextDisabled("Learn a training technique, such as Push-Ups, to train attributes.");
+                ImGui::TextDisabled("Learn a technique to practise it here. Pure conditioning and combat arts are both supported.");
             } else {
                 const registry::TechniqueDefinition* activeTraining = nullptr;
                 if (activity.active && activity.kind == core::ActivityKind::TechniqueTraining) {
@@ -568,10 +575,23 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     const int remaining = std::max(0, activity.totalHours - activity.completedHours);
                     if (remaining > 0) {
                         const auto projection = session.progression().estimateTechniqueTraining(
-                            character, activeTraining->id, static_cast<double>(remaining));
+                            character, activeTraining->id, static_cast<double>(remaining),
+                            activity.trainingXpMultiplier);
                         if (projection.success)
                             ImGui::Text("Projected for remaining %d h: %s", remaining,
                                 systems::AttributeProgressionEngine::formatGains(projection).c_str());
+                        if (!activity.buildingId.empty()) {
+                            const auto* activeProperty = session.data().property(activity.buildingId);
+                            ImGui::TextDisabled("Place: %s%s | place factor x%.2f%s",
+                                activeProperty ? activeProperty->name.c_str()
+                                               : activity.buildingId.c_str(),
+                                activeProperty ? " - Training Room" : "",
+                                activity.trainingXpMultiplier,
+                                activity.trainingCostPerHour > 0
+                                    ? (" | " + std::to_string(activity.trainingCostPerHour) +
+                                       " " + core::currencyName(activity.trainingCurrency) +
+                                       "/h").c_str() : "");
+                        }
                     }
                     ImGui::BeginDisabled(remaining <= 0);
                     if (ImGui::Button("Advance 1 hour")) {
@@ -624,26 +644,81 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                     const auto* selected = training[static_cast<std::size_t>(trainingTechniqueIndex_)];
                     ImGui::TextWrapped("%s", selected->description.c_str());
                     ImGui::Text("Rates: %s", systems::techniqueXpRatesText(data, *selected).c_str());
+                    struct TrainingPlaceOption {
+                        std::string label;
+                        std::string propertyId;
+                        std::string townId;
+                        double multiplier{0.75};
+                        int costPerHour{0};
+                        bool present{true};
+                    };
+                    std::vector<TrainingPlaceOption> places;
+                    places.push_back({"Open ground (solo, x0.75)", "", "", 0.75, 0, true});
+                    for (const auto& [ownedId, ownedState] : session.state().ownedProperties) {
+                        if (ownedState.readyFacilityGrade("training_room",
+                                session.state().world.day) <= 0)
+                            continue;
+                        const auto* prop = session.data().property(ownedId);
+                        if (!prop) continue;
+                        const auto info = session.trainingFacilityInfo("physical_training",
+                            ownedId, prop->townId);
+                        TrainingPlaceOption option;
+                        char label[220];
+                        std::snprintf(label, sizeof(label),
+                            "%s - Training Room (x%.2f, %d %s/h)%s",
+                            prop->name.c_str(), info.xpMultiplier, info.costPerHour,
+                            core::currencyName(info.currency),
+                            session.atProperty(ownedId) ? "" : " [enter property]");
+                        option.label = label;
+                        option.propertyId = ownedId;
+                        option.townId = prop->townId;
+                        option.multiplier = info.xpMultiplier;
+                        option.costPerHour = info.costPerHour;
+                        option.present = session.atProperty(ownedId);
+                        places.push_back(std::move(option));
+                    }
+                    trainingContextIndex_ = std::clamp(trainingContextIndex_, 0,
+                        static_cast<int>(places.size()) - 1);
+                    std::vector<const char*> placeNames;
+                    for (const auto& place : places) placeNames.push_back(place.label.c_str());
+                    ImGui::SetNextItemWidth(420.0f);
+                    ImGui::Combo("Training place", &trainingContextIndex_, placeNames.data(),
+                        static_cast<int>(placeNames.size()));
+                    const auto& chosenPlace = places[static_cast<std::size_t>(
+                        trainingContextIndex_)];
+                    ImGui::TextDisabled("Insight practice factor x%.2f | place factor x%.2f%s",
+                        session.progression().deliberateTrainingInsightFactor(character,
+                            *selected),
+                        chosenPlace.multiplier,
+                        selected->role == "training" ? " | conditioning exempt" : "");
                     ImGui::SetNextItemWidth(160.0f);
                     ImGui::InputInt("Duration (whole hours)", &trainingHours_);
                     trainingHours_ = std::clamp(trainingHours_, 1, 168);
                     const auto projection = session.progression().estimateTechniqueTraining(
-                        character, selected->id, static_cast<double>(trainingHours_));
+                        character, selected->id, static_cast<double>(trainingHours_),
+                        chosenPlace.multiplier);
                     if (projection.success) {
                         ImGui::Text("Projected for %d h: %s", trainingHours_,
                             systems::AttributeProgressionEngine::formatGains(projection).c_str());
                     } else {
                         ImGui::TextDisabled("%s", projection.message.c_str());
                     }
+                    ImGui::BeginDisabled(!chosenPlace.present);
                     if (ImGui::Button("Begin training")) {
                         core::Command command;
                         command.type = core::CommandType::BeginActivity;
                         command.activityKind = core::ActivityKind::TechniqueTraining;
                         command.targetId = selected->id;
+                        command.buildingId = chosenPlace.propertyId;
+                        command.locationId = chosenPlace.propertyId.empty()
+                            ? "" : chosenPlace.townId;
                         command.amount = static_cast<double>(trainingHours_);
                         const auto result = session.execute(command);
                         session.setStatus(result.message);
                     }
+                    ImGui::EndDisabled();
+                    if (!chosenPlace.present)
+                        ImGui::TextDisabled("Enter that owned property (Civic > Enter / manage) to use its Training Room.");
                 }
             }
 
@@ -1014,6 +1089,7 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                 int healingPills = 0;
                 for (const auto& stack : character.inventory.stacks)
                     if (stack.itemId == "healing_pill") healingPills += stack.quantity;
+                const auto clinics = session.currentTownClinics();
                 for (const auto& injury : character.injuries) {
                     ImGui::PushID(injury.id.c_str());
                     const auto node = character.anatomy.nodes.find(injury.anatomyNode);
@@ -1042,6 +1118,42 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         ImGui::EndDisabled();
                         disabledTooltip("You have no Minor Healing Pill.");
                     }
+                    {
+                        const app::GameSession::ClinicInfo* eligible = nullptr;
+                        std::string blockedReason;
+                        for (const auto& clinic : clinics) {
+                            if (!clinic.open) continue;
+                            std::string reason;
+                            if (session.injuryTreatableAtClinic(injury, clinic, reason)) {
+                                eligible = &clinic;
+                                break;
+                            }
+                            if (blockedReason.empty()) blockedReason = reason;
+                        }
+                        if (eligible != nullptr) {
+                            const bool inside = session.isInsideClinic(eligible->buildingId);
+                            ImGui::BeginDisabled(!inside);
+                            if (ImGui::Button(("Clinic care (" + std::to_string(eligible->fee) +
+                                    "g)##" + injury.id).c_str())) {
+                                core::Command command;
+                                command.type = core::CommandType::ClinicTreat;
+                                command.targetId = injury.id;
+                                command.buildingId = eligible->buildingId;
+                                const auto result = session.execute(command);
+                                session.setStatus(result.message);
+                            }
+                            ImGui::EndDisabled();
+                            ImGui::SameLine();
+                            ImGui::TextDisabled("%s, %s — %s", eligible->name.c_str(),
+                                eligible->doctorName.c_str(),
+                                inside ? "ready" : "enter the clinic");
+                            disabledTooltip("Enter that clinic to receive treatment.");
+                        } else {
+                            ImGui::TextDisabled("Clinic care unavailable: %s",
+                                blockedReason.empty() ? "no open clinic here"
+                                                      : blockedReason.c_str());
+                        }
+                    }
                     ImGui::PopID();
                 }
             }
@@ -1060,13 +1172,27 @@ void CharacterSheetScreen::draw(app::GameSession& session, app::AppScreen& scree
                         ImGui::TextDisabled("%.1f / %.1f h remaining.", ailment.hoursRemaining,
                             ailment.totalHours);
                     if (ailment.kind != "curse") {
-                        if (ImGui::Button("Treat at clinic"))
-                        {
+                        const auto clinics = session.currentTownClinics();
+                        const app::GameSession::ClinicInfo* openClinic = nullptr;
+                        for (const auto& clinic : clinics)
+                            if (clinic.open) { openClinic = &clinic; break; }
+                        ImGui::BeginDisabled(openClinic == nullptr);
+                        if (ImGui::Button(("Treat at clinic##" + ailment.id).c_str()) &&
+                            openClinic != nullptr) {
                             core::Command command;
-                            command.type = core::CommandType::TreatAilment;
+                            command.type = core::CommandType::ClinicTreat;
                             command.targetId = ailment.id;
+                            command.buildingId = openClinic->buildingId;
                             const auto result = session.execute(command);
                             session.setStatus(result.message);
+                        }
+                        ImGui::EndDisabled();
+                        if (openClinic != nullptr) {
+                            ImGui::SameLine();
+                            ImGui::TextDisabled("%s, %s — %dg", openClinic->name.c_str(),
+                                openClinic->doctorName.c_str(), openClinic->fee);
+                        } else {
+                            ImGui::TextDisabled("No doctor is on duty in a clinic here.");
                         }
                     } else {
                         ImGui::TextDisabled("Only Heavenly Medicine can cleanse this curse.");

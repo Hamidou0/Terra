@@ -1,6 +1,7 @@
 #include "DerivedStatsEngine.h"
 
 #include "CultivationEngine.h"
+#include "systems/AnatomyOutput.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,6 +30,45 @@ double methodRecoveryMultiplier(const registry::GameDataRegistry& data,
         return talent * method.qiRecoveryMultiplier;
     }
     return balance.cultivation.noActiveMethodCultivationMultiplier;
+}
+
+double nodeStrengthForDefense(const core::Character& character,
+                              const core::AnatomyNodeState& node) {
+    if (node.strengthOutput > 0.0) return node.strengthOutput;
+    return core::effectiveAttributeValue(character, "strength");
+}
+
+double allocationFor(const core::AnatomyNodeState& node) {
+    if (node.defenseAllocation >= 0.0) return std::max(0.0, node.defenseAllocation);
+    return std::max(0.0, core::defaultAnatomyDefenseAllocation(node.id));
+}
+
+double baseNodeBodyDefense(const core::Character& character,
+                           const core::AnatomyNodeState& node,
+                           const config::BalanceConfig& balance) {
+    if (node.soulNode || !node.healthPool || node.meridianChannel) return 0.0;
+    const double allocation = allocationFor(node);
+    if (allocation <= 0.0) return 0.0;
+    // Health-derived Constitution: maximumIntegrity / 5.0 mirrors the
+    // presentation Constitution mean, but is evaluated for this node only.
+    const double nodeConstitution = std::max(0.0, node.maximumIntegrity) / 5.0;
+    const double pool = nodeConstitution * balance.derived.bodyDefenseConstitution +
+        nodeStrengthForDefense(character, node) * balance.derived.bodyDefenseStrength;
+    return std::max(0.0, pool) * allocation;
+}
+
+double baseNodeSoulDefense(const core::Character& character,
+                           const core::AnatomyNodeState& node,
+                           const config::BalanceConfig& balance) {
+    if (!node.healthPool || node.meridianChannel) return 0.0;
+    const double allocation = allocationFor(node);
+    if (allocation <= 0.0) return 0.0;
+    const double essence = attribute(character, "spiritual_essence");
+    const double divineSense = node.soulNode && node.soulOutput > 0.0
+        ? node.soulOutput : attribute(character, "divine_sense");
+    const double pool = divineSense * balance.derived.soulDefenseDivineSense +
+        essence * balance.derived.soulDefenseEssence;
+    return std::max(0.0, pool) * allocation;
 }
 }
 
@@ -68,39 +108,50 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
     stats.maximumPhysicalHp = std::max(1.0, maximumPhysicalHp);
     stats.maximumSoulHp = std::max(1.0, maximumSoulHp);
 
-    double bodyDefense = constitution * balance.derived.bodyDefenseConstitution +
-        strength * balance.derived.bodyDefenseStrength;
-    {
-        // Weighted torso/arms/legs condition replaces the old efficiency fold.
-        double weighted = 0.0;
-        double totalWeight = 0.0;
-        const auto addCondition = [&character, &weighted, &totalWeight](
-                                      const char* nodeId, double weight) {
-            const auto found = character.anatomy.nodes.find(nodeId);
-            if (found == character.anatomy.nodes.end()) return;
-            const double condition = std::clamp(
-                found->second.integrity /
-                    std::max(0.001, found->second.maximumIntegrity),
-                0.0, 1.0);
-            weighted += weight * condition;
-            totalWeight += weight;
-        };
-        addCondition("torso", 0.5);
-        addCondition("left_arm", 0.125);
-        addCondition("right_arm", 0.125);
-        addCondition("left_leg", 0.125);
-        addCondition("right_leg", 0.125);
-        const double condition =
-            totalWeight > 0.0 ? weighted / totalWeight : 1.0;
-        bodyDefense *= std::max(floor, condition);
+    // Per-node defense is the combat source of truth. The legacy summary
+    // remains a mean for sheets, perception, and power rating. Live condition
+    // is applied once per node (never again through global weighted condition
+    // or limb bodyDefense effects).
+    double bodyDefenseSum = 0.0;
+    double soulDefenseSum = 0.0;
+    int bodyDefenseCount = 0;
+    int soulDefenseCount = 0;
+    for (const auto& [id, node] : character.anatomy.nodes) {
+        const double condition = nodeLiveCondition(character, id);
+        const double bodyBase = baseNodeBodyDefense(character, node, balance);
+        const double soulBase = baseNodeSoulDefense(character, node, balance);
+        const double liveBody = bodyBase * condition;
+        const double liveSoul = soulBase * condition;
+        if (!node.soulNode && node.healthPool && !node.meridianChannel) {
+            stats.anatomyBodyDefense[id] = liveBody;
+            bodyDefenseSum += liveBody;
+            ++bodyDefenseCount;
+        }
+        if (node.healthPool && !node.meridianChannel) {
+            stats.anatomySoulDefense[id] = liveSoul;
+            if (node.soulNode) {
+                soulDefenseSum += liveSoul;
+                ++soulDefenseCount;
+            }
+        }
     }
-    bodyDefense *= std::max(0.0, 1.0 + character.anatomy.effect("bodyDefense", false));
+    double bodyDefense = bodyDefenseCount > 0
+        ? bodyDefenseSum / static_cast<double>(bodyDefenseCount)
+        : (constitution * balance.derived.bodyDefenseConstitution +
+           strength * balance.derived.bodyDefenseStrength) * std::max(floor, physicalEfficiency);
+    if (character.anatomy.empty() || bodyDefenseCount == 0)
+        bodyDefense *= std::max(0.0, 1.0 + character.anatomy.effect("bodyDefense", false));
     stats.bodyDefense = std::max(0.0, bodyDefense);
 
-    double soulDefense = divineSense * balance.derived.soulDefenseDivineSense +
-        essence * balance.derived.soulDefenseEssence;
-    soulDefense *= std::max(floor, soulEfficiency);
-    soulDefense *= std::max(0.0, 1.0 + character.anatomy.effect("soulDefense", true));
+    double soulDefense = 0.0;
+    if (soulDefenseCount > 0) {
+        soulDefense = soulDefenseSum / static_cast<double>(soulDefenseCount);
+    } else {
+        soulDefense = (divineSense * balance.derived.soulDefenseDivineSense +
+                       essence * balance.derived.soulDefenseEssence) *
+            std::max(floor, soulEfficiency);
+        soulDefense *= std::max(0.0, 1.0 + character.anatomy.effect("soulDefense", true));
+    }
     stats.soulDefense = std::max(0.0, soulDefense);
 
     stats.attackSpeed = std::max(0.1,
@@ -176,13 +227,29 @@ DerivedStats computeDerived(const registry::GameDataRegistry& data, const config
         std::max(0.0, qiControl) / std::max(0.001, balance.cultivation.qiRecoveryControlDivisor);
     const double perDay = rootPotential * control *
         methodRecoveryMultiplier(data, balance, character.cultivation) *
-        std::max(0.0, 1.0 + character.anatomy.effect("qiRecovery", false));
+        meridianMultiplier(character);
     stats.qiRecoveryPerRound = perDay * balance.cultivation.combatRecoveryFactor;
     return stats;
 }
 
 DerivedStats DerivedStatsEngine::compute(const core::Character& character) const {
     return computeDerived(data_, balance_, character);
+}
+
+double DerivedStatsEngine::nodeBodyDefense(const core::Character& character,
+                                           const std::string& nodeId) const {
+    const auto found = character.anatomy.nodes.find(nodeId);
+    if (found == character.anatomy.nodes.end()) return 0.0;
+    return baseNodeBodyDefense(character, found->second, balance_) *
+        nodeLiveCondition(character, nodeId);
+}
+
+double DerivedStatsEngine::nodeSoulDefense(const core::Character& character,
+                                           const std::string& nodeId) const {
+    const auto found = character.anatomy.nodes.find(nodeId);
+    if (found == character.anatomy.nodes.end()) return 0.0;
+    return baseNodeSoulDefense(character, found->second, balance_) *
+        nodeLiveCondition(character, nodeId);
 }
 
 core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, const std::string& name) const {
@@ -204,48 +271,60 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         ? std::clamp(character.currentPhysicalStamina, 0.0, derived.physicalStamina)
         : derived.physicalStamina;
     combatant.qiRecoveryPerRound = derived.qiRecoveryPerRound;
+    combatant.meridianQuality = meridianQuality(character);
     combatant.sharedCurrentQi = &character.cultivation.currentQi;
     combatant.sharedDivineSense = &character.divineSense.current;
     std::unordered_map<std::string, bool> regionIds;
     for (const auto& definition : data_.anatomyNodes())
         if (!definition.protectedBy.empty()) regionIds[definition.protectedBy] = true;
     for (const auto& [id, node] : character.anatomy.nodes) {
-        combatant.anatomyHealth[id] = node.integrity;
-        combatant.anatomyMaximumHealth[id] = node.maximumIntegrity;
+        if (node.healthPool) {
+            combatant.anatomyHealth[id] = node.integrity;
+            combatant.anatomyMaximumHealth[id] = node.maximumIntegrity;
+        }
         combatant.anatomyWeights[id] = node.weight;
         combatant.anatomySoulNodes[id] = node.soulNode;
         combatant.anatomySecondary[id] = node.secondary;
         combatant.anatomyNames[id] = node.name;
-        combatant.anatomyVitality[id] =
-            node.secondary ? 0.0
-                : (node.vitality > 0.0 ? node.vitality : core::anatomyVitalityFor(id));
+        combatant.anatomyVitality[id] = node.healthPool
+            ? (node.secondary ? 0.0
+                : (node.vitality > 0.0 ? node.vitality : core::anatomyVitalityFor(id)))
+            : 0.0;
         combatant.anatomyStrengthOutputs[id] =
-            node.secondary ? 0.0
+            (node.secondary || !node.healthPool) ? 0.0
                 : (node.strengthOutput > 0.0 ? node.strengthOutput
                                              : attribute(character, "strength"));
         combatant.anatomyDexterityOutputs[id] =
-            node.secondary ? 0.0
+            (node.secondary || !node.healthPool) ? 0.0
                 : (node.dexterityOutput > 0.0 ? node.dexterityOutput
                                               : attribute(character, "dexterity"));
         combatant.anatomyVisualOutputs[id] = node.visualOutput;
         combatant.anatomyAuditoryOutputs[id] = node.auditoryOutput;
         combatant.anatomySoulOutputs[id] = node.soulOutput;
         combatant.anatomyDismembered[id] = node.dismembered;
+        combatant.anatomyTargetable[id] = node.targetable;
+        combatant.anatomyHealthPool[id] = node.healthPool;
+        combatant.anatomyBodyDefense[id] =
+            baseNodeBodyDefense(character, node, balance_);
+        combatant.anatomySoulDefense[id] =
+            baseNodeSoulDefense(character, node, balance_);
         const bool region = regionIds[id];
         combatant.anatomyDestroyed[id] = node.destroyed ||
-            (!node.soulNode && !region && !node.dismembered && node.integrity <= 0.0);
+            (node.healthPool && !node.soulNode && !region && !node.dismembered &&
+             node.integrity <= 0.0);
         if (const auto* definition = data_.anatomyNode(id)) {
             combatant.anatomyCritical[id] = definition->critical;
             combatant.anatomyInternal[id] = definition->internal;
             combatant.anatomyProtectedByTorso[id] = definition->protectedByTorso;
-            combatant.anatomyProtectedBy[id] = definition->protectedBy;
+            combatant.anatomyProtectedBy[id] = !node.protectedBy.empty()
+                ? node.protectedBy : definition->protectedBy;
             combatant.anatomyDismemberable[id] = definition->dismemberable;
             combatant.anatomyRegion[id] = region;
             combatant.anatomyTargetingFactor[id] = definition->targetingFactor;
             combatant.anatomyTargetDamageMultiplier[id] = definition->targetingDamageMultiplier;
             combatant.anatomyTargetHitChance[id] = definition->targetingHitChance;
             combatant.anatomyTargetSpeedMultiplier[id] = definition->targetingSpeedMultiplier;
-            const double condition = node.maximumIntegrity > 0.0
+            const double condition = node.healthPool && node.maximumIntegrity > 0.0
                 ? std::clamp(node.integrity / node.maximumIntegrity, 0.0, 1.0) : 0.0;
             combatant.specialEvadeBonus += definition->specialEvadeBonus * condition;
             combatant.specialParryBonus += definition->specialParryBonus * condition;
@@ -258,6 +337,8 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
         combatant.anatomyMaximumHealth = combatant.anatomyHealth;
         combatant.anatomyWeights = {{"head", 2.0}, {"torso", 1.0}, {"arm", 0.5}, {"leg", 0.5}};
         combatant.anatomySoulNodes = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
+        combatant.anatomyTargetable = {{"head", true}, {"torso", true}, {"arm", true}, {"leg", true}};
+        combatant.anatomyHealthPool = {{"head", true}, {"torso", true}, {"arm", true}, {"leg", true}};
         combatant.anatomyCritical = {{"head", true}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyInternal = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};
         combatant.anatomyProtectedByTorso = {{"head", false}, {"torso", false}, {"arm", false}, {"leg", false}};

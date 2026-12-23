@@ -131,11 +131,16 @@ double CultivationEngine::passiveTick(terra::core::Character& character, double 
     double buffMultiplier = 1.0;
     for (const auto& buff : character.activeBuffs)
         buffMultiplier *= buff.cultivationMultiplier;
-    const double gain = state.maximumQi * balance_.cultivation.passiveMaxQiFractionPerDay *
+    refreshEffectiveMaximumQi(character);
+    const double meridian = meridianMultiplier(character);
+    const double rawGain = state.maximumQi * balance_.cultivation.passiveMaxQiFractionPerDay *
         (hours / 24.0) * std::max(0.0, talent) * rootFactor *
         currentQiGrowthMultiplier(state) * ambientFactor * buffMultiplier;
+    const double gain = rawGain * meridian;
     if (gain <= 0.0) return 0.0;
-    state.maximumQi += gain;
+    const double baseGain = meridian > 1.0e-9 ? gain / meridian : rawGain;
+    state.baseMaximumQi += baseGain;
+    refreshEffectiveMaximumQi(character, false);
     state.currentQi = std::min(state.maximumQi, state.currentQi + gain);
     state.qiExperience += balance_.cultivation.passiveQiExperiencePerDay * (hours / 24.0) *
         std::max(0.0, talent) * currentQiGrowthMultiplier(state) * buffMultiplier;
@@ -166,6 +171,10 @@ double CultivationEngine::passiveTick(terra::core::Character& character, double 
             }
         }
     }
+    // Meridian quality grows slowly through passive cultivation; active
+    // methods apply their bodyParts multiplier inside awardMeridianQuality.
+    awardMeridianQuality(character, hours *
+        (activeMethod(state) != nullptr ? 0.0015 : 0.0002), data_);
     return gain;
 }
 
@@ -229,10 +238,8 @@ bool CultivationEngine::checkMethodRequirements(const terra::core::Character& ch
         }
     }
     for (const auto& nodeId : requirements.anatomyNodes) {
-        const auto node = character.anatomy.nodes.find(nodeId);
-        if (node == character.anatomy.nodes.end() ||
-            node->second.maximumIntegrity <= 0.0 ||
-            node->second.integrity / node->second.maximumIntegrity < 0.25) {
+        if (character.anatomy.nodes.find(nodeId) == character.anatomy.nodes.end() ||
+            nodeLiveCondition(character, nodeId) < 0.25) {
             reason = definition.name + " requires a sound " + nodeId + ".";
             return false;
         }
@@ -303,9 +310,8 @@ int CultivationEngine::methodCompatibilityTier(
     for (const auto& tag : definition.opposedTags)
         if (tagMatches(tag)) score = std::max(0, score - 1);
     for (const auto& nodeId : definition.requirements.anatomyNodes) {
-        const auto node = character.anatomy.nodes.find(nodeId);
-        if (node != character.anatomy.nodes.end() && node->second.maximumIntegrity > 0.0 &&
-            node->second.integrity / node->second.maximumIntegrity < 0.5)
+        if (character.anatomy.nodes.find(nodeId) != character.anatomy.nodes.end() &&
+            nodeLiveCondition(character, nodeId) < 0.5)
             score = std::max(0, score - 1);
     }
     if (score == 1) {
@@ -519,18 +525,20 @@ terra::core::CultivationResult CultivationEngine::estimateMeditation(
     // before Qi intake so meditating at full capacity still visibly deepens the
     // Dantian. The current major realm's growth multiplier scales both gains.
     const double elemental = std::max(0.0, elementalFactor);
+    const double meridian = meridianMultiplier(character);
+    const double currentEffectiveMaximum = resolvedBaseMaximumQi(character) * meridian;
     result.maximumQiGained = std::max(0.0, hours *
         balance_.cultivation.maximumQiGrowthBasePerHour * gradeMultiplier *
         rootMultiplier * essenceMultiplier * constitutionMultiplier *
         insightMultiplier * capacityMultiplier * realmGrowthMultiplier *
-        combinationMultiplier * legacyMultiplier) * elemental;
+        combinationMultiplier * legacyMultiplier) * elemental * meridian;
 
     result.qiPotential = hours *
         (balance_.cultivation.meditationBaseRate + ambientQiDensity * balance_.cultivation.meditationAmbientScale) *
         gradeMultiplier * rootMultiplier * controlMultiplier * essenceMultiplier *
         divineSenseMultiplier * recoveryMultiplier * realmGrowthMultiplier *
-        combinationMultiplier * legacyMultiplier * elemental;
-    const double newMaximumQi = state.maximumQi + result.maximumQiGained;
+        combinationMultiplier * legacyMultiplier * elemental * meridian;
+    const double newMaximumQi = currentEffectiveMaximum + result.maximumQiGained;
     const double capacityRoom = std::max(0.0, newMaximumQi - state.currentQi);
     result.qiGained = std::min(capacityRoom, result.qiPotential);
     result.success = true;
@@ -542,6 +550,7 @@ terra::core::CultivationResult CultivationEngine::meditate(terra::core::Characte
                                                             terra::core::CultivationState& state,
                                                             double hours, double ambientQiDensity,
                                                             double elementalFactor) {
+    refreshEffectiveMaximumQi(character);
     auto result = estimateMeditation(character, state, hours, ambientQiDensity, elementalFactor);
     if (!result.success) return result;
 
@@ -566,13 +575,18 @@ terra::core::CultivationResult CultivationEngine::meditate(terra::core::Characte
             result.message += " The method is incompatible; Qi backlash injures you!";
         }
     }
-    state.maximumQi += result.maximumQiGained;
-    state.currentQi += result.qiGained;
+    const double meridianAtGain = meridianMultiplier(character);
+    if (meridianAtGain > 1.0e-9)
+        state.baseMaximumQi += result.maximumQiGained / meridianAtGain;
+    refreshEffectiveMaximumQi(character, false);
+    state.currentQi = std::clamp(state.currentQi + result.qiGained, 0.0, state.maximumQi);
 
     const double essence = attribute(character, "spiritual_essence");
     const double dailyProgress = hours / 24.0 * balance_.cultivation.passiveQiExperiencePerDay *
         (balance_.cultivation.passiveEssenceBaseline + std::max(0.0, essence) / balance_.cultivation.passiveEssenceDivisor);
     state.qiExperience += dailyProgress;
+    awardMeridianQuality(character, hours *
+        (activeMethod(state) != nullptr ? 0.002 : 0.00025), data_);
     state.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
     state.currentQi = std::min(state.currentQi, state.maximumQi);
     return result;
@@ -594,12 +608,13 @@ double CultivationEngine::calculateQiRecoveryPerDay(const terra::core::Character
         activeMethodMultiplier(balance_, character.cultivation, "qi_recovery") *
         cultivationTalentMultiplier(character.cultivation) *
         currentQiGrowthMultiplier(character.cultivation) *
-        std::max(0.0, 1.0 + character.anatomy.effect("qiRecovery", false));
+        meridianMultiplier(character);
 }
 
 double CultivationEngine::restoreQi(terra::core::Character& character, double elapsedHours, bool inCombat) {
     if (!std::isfinite(elapsedHours) || elapsedHours <= 0.0) return 0.0;
     auto& cultivation = character.cultivation;
+    refreshEffectiveMaximumQi(character);
     cultivation.qiRecoveryPerDay = calculateQiRecoveryPerDay(character);
     const double multiplier = inCombat ? balance_.cultivation.combatRecoveryFactor : 1.0;
     const double amount = cultivation.qiRecoveryPerDay * (elapsedHours / 24.0) * multiplier;
@@ -735,14 +750,20 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
     }
     const auto& destination = destinationRealm->stages[static_cast<std::size_t>(destinationStageIndex)];
     const std::string previousRealmId = state.realmId;
+    refreshEffectiveMaximumQi(character);
     const double oldMaximumQi = state.maximumQi;
     state.realmId = destinationRealmId;
     state.realmStage = destinationStageIndex;
     for (std::size_t i = 0; i < data_.realms().size(); ++i)
         if (data_.realms()[i].id == destinationRealmId)
             state.realmRank = static_cast<int>(i);
-    state.maximumQi = std::max(state.maximumQi,
-        effectiveQiThreshold(character, destination) * std::max(0.0, bonusFactor));
+    {
+        const double wantedEffective = std::max(state.maximumQi,
+            effectiveQiThreshold(character, destination) * std::max(0.0, bonusFactor));
+        const double meridian = std::max(meridianMultiplier(character), 1.0e-9);
+        state.baseMaximumQi = std::max(0.0, wantedEffective) / meridian;
+        refreshEffectiveMaximumQi(character, false);
+    }
     state.lastBreakthroughQiCost = cost;
     state.breakthroughDifficulty = 0.0;
     state.breakthroughEncounterPhase = 0;
@@ -783,6 +804,7 @@ terra::core::CultivationResult CultivationEngine::completeBreakthrough(
                                 node.soulOutput *= appliedCoreAttributeMultiplier;
                             continue;
                         }
+                        if (!node.healthPool) continue;
                         if (!node.secondary) {
                             if (node.strengthOutput <= 0.0)
                                 node.strengthOutput = attributeState.value;
@@ -940,8 +962,9 @@ terra::core::CultivationResult CultivationEngine::advanceBreakthroughEncounter(
                 character.ailments.push_back(std::move(curse));
             }
         }
-        state.maximumQi = std::max(1.0, state.maximumQi -
-            cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction);
+        refreshEffectiveMaximumQi(character);
+        setEffectiveMaximumQi(character, std::max(1.0, state.maximumQi -
+            cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction));
         state.currentQi = std::min(state.currentQi, state.maximumQi);
         state.breakthroughDifficulty = std::clamp(state.breakthroughDifficulty +
             balance_.cultivation.failedBreakthroughDifficultyIncrease, 0.0, 100.0);
@@ -1095,8 +1118,9 @@ terra::core::CultivationResult CultivationEngine::attemptBreakthrough(terra::cor
         result = completeBreakthrough(character, state, destinationRealmId,
             destinationStageIndex, cost, aidText, 1.0);
     } else {
-        state.maximumQi = std::max(1.0, state.maximumQi -
-            cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction);
+        refreshEffectiveMaximumQi(character);
+        setEffectiveMaximumQi(character, std::max(1.0, state.maximumQi -
+            cost * balance_.cultivation.failedBreakthroughMaxQiLossFraction));
         state.currentQi = std::min(state.currentQi, state.maximumQi);
         state.breakthroughDifficulty = std::clamp(state.breakthroughDifficulty +
             balance_.cultivation.failedBreakthroughDifficultyIncrease, 0.0, 100.0);

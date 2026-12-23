@@ -74,7 +74,7 @@ public:
 
     TechniqueMasteryGain awardUse(core::Character& character, const std::string& techniqueId);
     TechniqueMasteryGain awardTraining(core::Character& character, const std::string& techniqueId,
-                                       double hours);
+                                       double hours, double sessionXpFactor = 1.0);
 
     // Resolves a registry technique or one of the character's custom techniques.
     std::optional<registry::TechniqueDefinition> resolveTechnique(

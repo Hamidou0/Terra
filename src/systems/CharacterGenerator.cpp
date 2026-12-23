@@ -1,6 +1,7 @@
 #include "CharacterGenerator.h"
 
 #include "core/Rng.h"
+#include "systems/AnatomyOutput.h"
 #include "systems/AncestryEngine.h"
 #include "systems/CultivationEngine.h"
 
@@ -255,9 +256,11 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         data_.spiritualRootRules().maximumValue - data_.spiritualRootRules().minimumValue);
     const double valueFactor = (character.spiritualRoot.currentValue - data_.spiritualRootRules().minimumValue) / valueSpan;
     const double qiFactor = std::clamp((gradeFactor + valueFactor) * 0.5, 0.0, 1.0);
-    character.cultivation.maximumQi = balance_.character.startingMaximumQiMinimum +
+    const double startingMaximumQi = balance_.character.startingMaximumQiMinimum +
         (balance_.character.startingMaximumQiMaximum - balance_.character.startingMaximumQiMinimum) * qiFactor;
-    character.cultivation.currentQi = character.cultivation.maximumQi;
+    character.cultivation.baseMaximumQi = startingMaximumQi;
+    character.cultivation.maximumQi = startingMaximumQi;
+    character.cultivation.maximumQiSyncValue = startingMaximumQi;
     character.cultivation.lastBreakthroughQiCost = balance_.cultivation.startingBreakthroughQiCost;
     // Divine Sense pool starts full (mortal realm rank 0).
     {
@@ -287,17 +290,47 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         state.baseHealth = definition->baseHealth > 0.0 ? definition->baseHealth : 50.0;
         state.healthGrowthRate = definition->healthGrowthRate;
         state.secondary = definition->secondary;
-        state.integrity = state.baseHealth;
-        state.maximumIntegrity = state.baseHealth;
-        state.vitality = definition->secondary
-            ? 0.0 : core::anatomyVitalityFor(definition->id);
+        state.protectedBy = definition->protectedBy;
+        state.healthPool = definition->healthPool;
+        state.targetable = definition->targetable;
+        state.meridianChannel = definition->meridianChannel;
+        state.defenseAllocation = definition->defenseAllocation >= 0.0
+            ? definition->defenseAllocation
+            : core::defaultAnatomyDefenseAllocation(definition->id);
+        if (const auto raceOverride = race.defenseAllocations.find(definition->id);
+            raceOverride != race.defenseAllocations.end())
+            state.defenseAllocation = raceOverride->second;
+        if (const auto subraceOverride = subrace.defenseAllocations.find(definition->id);
+            subraceOverride != subrace.defenseAllocations.end())
+            state.defenseAllocation = subraceOverride->second;
+        if (!state.healthPool) {
+            state.integrity = 0.0;
+            state.maximumIntegrity = 0.0;
+            state.vitality = 0.0;
+        } else {
+            state.integrity = state.baseHealth;
+            state.maximumIntegrity = state.baseHealth;
+            state.vitality = definition->secondary
+                ? 0.0 : core::anatomyVitalityFor(definition->id);
+        }
+        if (state.meridianChannel) {
+            const double spread = 0.05;
+            const double baseQuality = definition->baseMeridianQuality > 0.0
+                ? definition->baseMeridianQuality : 1.0;
+            // Derive the roll from a local copy of the generator state so
+            // adding Meridian quality never shifts later generation rolls.
+            core::SeededRng qualityRng{randomEngine().state ^ 0x9E3779B97F4A7C15ull};
+            const double offset = (qualityRng.nextDouble() * 2.0 - 1.0) * spread;
+            state.baseMeridianQuality = std::max(0.0, baseQuality + offset);
+            state.meridianQuality = state.baseMeridianQuality;
+        }
         if (definition->id == "head") {
             state.visualOutput = 5.0;
             state.auditoryOutput = 5.0;
         }
         if (definition->id == "soul_sea")
             state.soulOutput = 5.0;
-        if (!definition->soulNode && !definition->secondary) {
+        if (!definition->soulNode && !definition->secondary && state.healthPool) {
             const auto strIt = character.attributes.find("strength");
             const auto dexIt = character.attributes.find("dexterity");
             state.strengthOutput =
@@ -323,6 +356,14 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         state.baseHealth = definition->baseHealth > 0.0 ? definition->baseHealth : 5.0;
         state.healthGrowthRate = definition->healthGrowthRate;
         state.secondary = true;
+        state.protectedBy = definition->protectedBy.empty()
+            ? std::string{"head"} : definition->protectedBy;
+        state.healthPool = definition->healthPool;
+        state.targetable = definition->targetable;
+        state.meridianChannel = definition->meridianChannel;
+        state.defenseAllocation = definition->defenseAllocation >= 0.0
+            ? definition->defenseAllocation
+            : core::defaultAnatomyDefenseAllocation(definition->id);
         state.integrity = state.baseHealth;
         state.maximumIntegrity = state.baseHealth;
         state.vitality = 0.0;
@@ -330,6 +371,10 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
         state.effects = definition->effects;
         character.anatomy.nodes.emplace(state.id, std::move(state));
     }
+
+    // Effective maximum Qi depends on the generated Meridian quality.
+    refreshEffectiveMaximumQi(character, false);
+    character.cultivation.currentQi = character.cultivation.maximumQi;
 
     std::uniform_int_distribution<int> lifespan(race.lifespanMinimum, race.lifespanMaximum);
     character.maximumLifespan = lifespan(randomEngine());

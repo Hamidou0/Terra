@@ -4,6 +4,7 @@
 #include "components/Panel.h"
 #include "components/Widgets.h"
 #include "theme/Tokens.h"
+#include "systems/AnatomyOutput.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -18,6 +19,7 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         return;
     }
     auto& character = session.character();
+    systems::refreshEffectiveMaximumQi(character);
     const auto& data = session.data();
     auto& engine = session.cultivation();
     const auto* stage = engine.currentStage(character.cultivation);
@@ -55,6 +57,9 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         character.cultivation.qiRecoveryPerDay,
         engine.currentQiGrowthMultiplier(character.cultivation),
         perHour.qiPotential, perHour.maximumQiGained);
+    ImGui::TextDisabled("Meridian quality %.3f | live multiplier %.3fx | max Qi %.2f (base %.2f)",
+        systems::meridianQuality(character), systems::meridianMultiplier(character),
+        character.cultivation.maximumQi, character.cultivation.baseMaximumQi);
     ImGui::TextDisabled("Environment: %s", session.environmentSummary().c_str());
     endPanel();
 
@@ -375,16 +380,20 @@ void CultivationScreen::draw(app::GameSession& session, app::AppScreen& screen) 
             const auto found = session.items().items().find(stack.itemId);
             if (found == session.items().items().end() ||
                 (found->second.breakthroughDifficultyReduction <= 0.0 &&
-                 found->second.rootMutation.empty()) ||
+                 found->second.rootMutation.empty() &&
+                 found->second.meridianQualityGain <= 0.0) ||
                 stack.quantity <= 0) continue;
             listedAid = true;
             ImGui::PushID(("aid-" + stack.itemId).c_str());
             if (!found->second.rootMutation.empty())
                 ImGui::Text("%s x%d - Spiritual Root mutation",
                     found->second.name.c_str(), stack.quantity);
-            else
+            else if (found->second.breakthroughDifficultyReduction > 0.0)
                 ImGui::Text("%s x%d - difficulty -%.1f", found->second.name.c_str(),
                     stack.quantity, found->second.breakthroughDifficultyReduction);
+            else
+                ImGui::Text("%s x%d - Meridian quality +%.3f", found->second.name.c_str(),
+                    stack.quantity, found->second.meridianQualityGain);
             ImGui::SameLine();
             if (ImGui::SmallButton("Use")) {
                 core::Command command;
