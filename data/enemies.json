@@ -32,6 +32,7 @@
                     },
                     {
                         "id":  "rogue_cultivator",
+                        "itemBudgetId":  "rogue_cultivator",
                         "name":  "Rogue Cultivator",
                         "kind":  "rogue_cultivator",
                         "tierMin":  2,
@@ -61,6 +62,7 @@
                     },
                     {
                         "id":  "ruin_guardian",
+                        "itemBudgetId":  "ruin_guardian_high",
                         "name":  "Ruin Guardian",
                         "kind":  "guardian",
                         "tierMin":  3,
@@ -76,6 +78,7 @@
                     },
                     {
                         "id":  "bandit_chief",
+                        "itemBudgetId":  "bandit_chief",
                         "name":  "Bandit Chief",
                         "kind":  "bandit",
                         "tierMin":  1,
@@ -104,6 +107,7 @@
                     },
                     {
                         "id":  "lone_traveler",
+                        "itemBudgetId":  "wanderer",
                         "name":  "Lone Traveler",
                         "kind":  "traveler",
                         "tierMin":  0,
@@ -116,6 +120,7 @@
                     },
                     {
                         "id":  "merchant_caravan",
+                        "itemBudgetId":  "traveling_merchant",
                         "name":  "Merchant Caravan",
                         "kind":  "merchant",
                         "tierMin":  1,
@@ -129,6 +134,7 @@
                     },
                     {
                         "id":  "road_patrol",
+                        "itemBudgetId":  "elite_guard",
                         "name":  "Road Patrol",
                         "kind":  "patrol",
                         "tierMin":  2,

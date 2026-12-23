@@ -34,6 +34,7 @@ struct BackgroundNpc {
     int realmTier{0};
     std::unordered_map<std::string, int> combatStyleLevels;
     std::string combatAiTier{"common"};
+    std::string itemBudgetId;
     std::string flavorLine;
     std::vector<std::string> dialogueLines;
     int paletteSeed{0};

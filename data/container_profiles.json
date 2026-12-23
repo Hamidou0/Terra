@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "cave_cache_low",
+      "tierOffset": 0,
+      "sourceTierMode": "site",
+      "itemBudgetId": "chest_low",
+      "maxRolls": 3
+    },
+    {
+      "id": "ruin_cache_high",
+      "tierOffset": 0,
+      "sourceTierMode": "site",
+      "itemBudgetId": "chest_high",
+      "maxRolls": 4
+    },
+    {
+      "id": "strongbox",
+      "tierOffset": 0,
+      "sourceTierMode": "town",
+      "itemBudgetId": "chest_mortal_interior",
+      "maxRolls": 3
+    },
+    {
+      "id": "sect_vault",
+      "tierOffset": 1,
+      "sourceTierMode": "town",
+      "itemBudgetId": "chest_high",
+      "maxRolls": 4
+    }
+  ]
+}

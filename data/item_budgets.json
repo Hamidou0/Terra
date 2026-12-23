@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "budgets": [
+    {
+      "id": "mortal_resident",
+      "tierMin": 0, "tierMax": 0,
+      "bandWeights": {"bad": 0.7, "common": 0.3},
+      "maxNormalizedValue": 500,
+      "allowWeapon": false,
+      "techniqueCount": 0
+    },
+    {
+      "id": "mortal_laborer",
+      "tierMin": 0, "tierMax": 0,
+      "bandWeights": {"bad": 0.75, "common": 0.25},
+      "maxNormalizedValue": 250,
+      "allowWeapon": false,
+      "techniqueCount": 0
+    },
+    {
+      "id": "mortal_merchant",
+      "tierMin": 0, "tierMax": 0,
+      "bandWeights": {"bad": 0.3, "common": 0.7},
+      "maxNormalizedValue": 2500,
+      "allowWeapon": false,
+      "techniqueCount": 1
+    },
+    {
+      "id": "mortal_bandit",
+      "tierMin": 0, "tierMax": 0,
+      "bandWeights": {"bad": 0.7, "common": 0.3, "rare": 0.0, "legendary": 0.0},
+      "maxNormalizedValue": 600,
+      "techniqueCount": 2
+    },
+    {
+      "id": "destitute_qc_bandit",
+      "tierMin": 1, "tierMax": 1,
+      "bandWeights": {"bad": 0.55, "common": 0.45, "rare": 0.0, "legendary": 0.0},
+      "maxNormalizedValue": 2000,
+      "techniqueCount": 2
+    },
+    {
+      "id": "town_guard",
+      "tierMin": 0, "tierMax": 1,
+      "bandWeights": {"bad": 0.1, "common": 0.75, "rare": 0.15, "legendary": 0.0},
+      "maxNormalizedValue": 5000,
+      "techniqueCount": 3
+    },
+    {
+      "id": "wanderer",
+      "tierMin": 0, "tierMax": 1,
+      "bandWeights": {"bad": 0.2, "common": 0.6, "rare": 0.2, "legendary": 0.0},
+      "maxNormalizedValue": 3000,
+      "techniqueCount": 2
+    },
+    {
+      "id": "teacher",
+      "tierMin": 1, "tierMax": 1,
+      "bandWeights": {"bad": 0.0, "common": 0.4, "rare": 0.5, "legendary": 0.1},
+      "maxNormalizedValue": 1000000,
+      "techniqueCount": 3
+    },
+    {
+      "id": "sect_disciple",
+      "tierMin": 1, "tierMax": 1,
+      "bandWeights": {"bad": 0.0, "common": 0.55, "rare": 0.4, "legendary": 0.05},
+      "maxNormalizedValue": 600000,
+      "techniqueCount": 3
+    },
+    {
+      "id": "top_sect_disciple_qc",
+      "tierMin": 1, "tierMax": 1,
+      "minBand": "common",
+      "bandWeights": {"bad": 0.0, "common": 0.2, "rare": 0.55, "legendary": 0.25},
+      "guaranteedBand": "rare",
+      "guaranteedSlots": 1,
+      "maxNormalizedValue": 3000000,
+      "techniqueCount": 3
+    },
+    {
+      "id": "elite_guard",
+      "tierMin": 2, "tierMax": 3,
+      "minBand": "common",
+      "bandWeights": {"bad": 0.0, "common": 0.2, "rare": 0.55, "legendary": 0.25},
+      "guaranteedBand": "rare",
+      "guaranteedSlots": 1,
+      "maxNormalizedValue": 20000000,
+      "techniqueCount": 4
+    },
+    {
+      "id": "sect_elder",
+      "tierMin": 1, "tierMax": 2,
+      "minBand": "common",
+      "bandWeights": {"bad": 0.0, "common": 0.3, "rare": 0.5, "legendary": 0.2},
+      "guaranteedBand": "rare",
+      "guaranteedSlots": 1,
+      "maxNormalizedValue": 10000000,
+      "techniqueCount": 4
+    },
+    {
+      "id": "cave_guardian_low",
+      "tierMin": 1, "tierMax": 1,
+      "bandWeights": {"bad": 0.0, "common": 0.5, "rare": 0.5, "legendary": 0.0},
+      "maxNormalizedValue": 500000,
+      "techniqueCount": 3
+    },
+    {
+      "id": "cave_guardian_mid",
+      "tierMin": 2, "tierMax": 2,
+      "bandWeights": {"bad": 0.0, "common": 0.3, "rare": 0.5, "legendary": 0.2},
+      "guaranteedBand": "rare",
+      "guaranteedSlots": 1,
+      "maxNormalizedValue": 5000000,
+      "techniqueCount": 3
+    },
+    {
+      "id": "ruin_guardian_high",
+      "tierMin": 3, "tierMax": 4,
+      "bandWeights": {"bad": 0.0, "common": 0.1, "rare": 0.5, "legendary": 0.4},
+      "guaranteedBand": "rare",
+      "guaranteedSlots": 1,
+      "maxNormalizedValue": 0,
+      "techniqueCount": 4
+    },
+    {
+      "id": "bandit_chief",
+      "tierMin": 1, "tierMax": 2,
+      "bandWeights": {"bad": 0.05, "common": 0.4, "rare": 0.45, "legendary": 0.1},
+      "guaranteedBand": "rare",
+      "guaranteedSlots": 1,
+      "maxNormalizedValue": 8000000,
+      "techniqueCount": 3
+    },
+    {
+      "id": "traveling_merchant",
+      "tierMin": 1, "tierMax": 2,
+      "bandWeights": {"bad": 0.1, "common": 0.5, "rare": 0.35, "legendary": 0.05},
+      "maxNormalizedValue": 5000000,
+      "techniqueCount": 2
+    },
+    {
+      "id": "rogue_cultivator",
+      "tierMin": 2, "tierMax": 3,
+      "bandWeights": {"bad": 0.0, "common": 0.2, "rare": 0.5, "legendary": 0.3},
+      "guaranteedBand": "rare",
+      "guaranteedSlots": 1,
+      "maxNormalizedValue": 30000000,
+      "techniqueCount": 4
+    },
+    {
+      "id": "loot_bandit_road",
+      "tierMin": 0, "tierMax": 1,
+      "bandWeights": {"bad": 0.45, "common": 0.45, "rare": 0.1, "legendary": 0.0},
+      "maxNormalizedValue": 2000
+    },
+    {
+      "id": "loot_bandit_camp",
+      "tierMin": 1, "tierMax": 2,
+      "bandWeights": {"bad": 0.1, "common": 0.5, "rare": 0.35, "legendary": 0.05},
+      "maxNormalizedValue": 5000000
+    },
+    {
+      "id": "loot_rogue_cultivator",
+      "tierMin": 2, "tierMax": 3,
+      "bandWeights": {"bad": 0.0, "common": 0.2, "rare": 0.5, "legendary": 0.3},
+      "maxNormalizedValue": 50000000
+    },
+    {
+      "id": "loot_cave_guardian",
+      "tierMin": 1, "tierMax": 3,
+      "bandWeights": {"bad": 0.05, "common": 0.4, "rare": 0.45, "legendary": 0.1},
+      "maxNormalizedValue": 20000000
+    },
+    {
+      "id": "loot_ruin_guardian",
+      "tierMin": 3, "tierMax": 4,
+      "bandWeights": {"bad": 0.0, "common": 0.1, "rare": 0.5, "legendary": 0.4},
+      "maxNormalizedValue": 0
+    },
+    {
+      "id": "loot_traveler",
+      "tierMin": 0, "tierMax": 1,
+      "bandWeights": {"bad": 0.2, "common": 0.6, "rare": 0.2, "legendary": 0.0},
+      "maxNormalizedValue": 3000
+    },
+    {
+      "id": "loot_merchant_caravan",
+      "tierMin": 1, "tierMax": 2,
+      "bandWeights": {"bad": 0.0, "common": 0.5, "rare": 0.4, "legendary": 0.1},
+      "maxNormalizedValue": 5000000
+    },
+    {
+      "id": "loot_beast_wild",
+      "tierMin": 0, "tierMax": 1,
+      "bandWeights": {"bad": 0.2, "common": 0.6, "rare": 0.2, "legendary": 0.0},
+      "maxNormalizedValue": 500
+    },
+    {
+      "id": "chest_low",
+      "tierMin": 0, "tierMax": 0,
+      "bandWeights": {"bad": 0.2, "common": 0.65, "rare": 0.15, "legendary": 0.0},
+      "maxNormalizedValue": 600
+    },
+    {
+      "id": "chest_mid",
+      "tierMin": 1, "tierMax": 2,
+      "bandWeights": {"bad": 0.05, "common": 0.5, "rare": 0.35, "legendary": 0.1},
+      "maxNormalizedValue": 5000000
+    },
+    {
+      "id": "chest_high",
+      "tierMin": 3, "tierMax": 4,
+      "bandWeights": {"bad": 0.0, "common": 0.15, "rare": 0.45, "legendary": 0.4},
+      "maxNormalizedValue": 0
+    },
+    {
+      "id": "chest_mortal_interior",
+      "tierMin": 0, "tierMax": 0,
+      "bandWeights": {"bad": 0.2, "common": 0.7, "rare": 0.1, "legendary": 0.0},
+      "maxNormalizedValue": 400
+    }
+  ]
+}

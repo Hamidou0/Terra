@@ -23,6 +23,9 @@ add_library(TerraDomain STATIC
     src/core/Economy.cpp
     src/core/Inventory.cpp
     src/systems/ActivityEngine.cpp
+    src/systems/ItemPowerClassifier.cpp
+    src/systems/ItemCatalog.cpp
+    src/systems/NpcLoadoutGenerator.cpp
     src/systems/AffinityProgressionEngine.cpp
     src/systems/AncestryEngine.cpp
     src/systems/AttributeProgressionEngine.cpp

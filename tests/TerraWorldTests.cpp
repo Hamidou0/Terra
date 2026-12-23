@@ -2993,8 +2993,8 @@ int runWorldSuite() {
     {
         // World immersion: fantasy biomes, regional walking, generated local
         // wilderness, environment methods, and real visitors.
-        check(terra::systems::SaveManager::SchemaVersion == 51,
-            "save schema is v51");
+        check(terra::systems::SaveManager::SchemaVersion == 52,
+            "save schema is v52");
         check(data.biomes().size() >= 24, "fantasy biome catalog is loaded");
         const auto* oldForest = data.biome("old_forest");
         check(oldForest != nullptr && oldForest->caveAccess &&
@@ -4572,6 +4572,84 @@ int runWorldSuite() {
         check(resetSession.townNpcSlots(*resetSession.towns().town("green_river_town"),
                 resetSession.towns().currentHour(resetSession.state())).size() > 0,
             "town map NPC slots rebuild cleanly for the next run");
+    }
+
+    {
+        // Dynamic shop stock: persisted snapshot survives save/load without
+        // rerolling, buying decrements the stored shelf, and older saves
+        // without snapshots regenerate a deterministic assortment.
+        terra::app::GameSession shopSession(data, fixture.items, fixture.balance);
+        shopSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 8930));
+        shopSession.state().hoursIntoDay = 12.0;
+        shopSession.character().goldCoins = 100000;
+        const auto* generalBuilding = shopSession.towns().townBuilding(
+            *shopSession.towns().town("green_river_town"), "green_river_general");
+        check(generalBuilding != nullptr, "world shop test finds general store");
+        const auto& snapshotBefore =
+            shopSession.state().townAssortments["green_river_town"]["green_river_general"];
+        check(!snapshotBefore.itemIds.empty(),
+            "new game creates a persisted dynamic shop assortment");
+        const std::string dynamicId = snapshotBefore.itemIds.front();
+        const std::string shelfKey = "green_river_general:" + dynamicId;
+        const int shelfBefore = shopSession.state().townStock["green_river_town"][shelfKey];
+        check(shelfBefore > 0, "dynamic shop item starts stocked");
+        const auto snapshotIdsBefore = snapshotBefore.itemIds;
+
+        terra::core::Command buyDynamic;
+        buyDynamic.type = terra::core::CommandType::BuyItem;
+        buyDynamic.locationId = "green_river_town";
+        buyDynamic.buildingId = "green_river_general";
+        buyDynamic.targetId = dynamicId;
+        const auto buyResult = shopSession.execute(buyDynamic);
+        check(buyResult.success, "buying dynamically stocked goods succeeds: " + buyResult.message);
+        check(shopSession.state().townStock["green_river_town"][shelfKey] == shelfBefore - 1,
+            "buying dynamic stock decrements the persisted shelf");
+        check(shopSession.character().inventory.stackFor(dynamicId) != nullptr,
+            "bought dynamic item enters the pack");
+
+        const std::string savePath = uniqueTempPath("terra_dynamic_shop_save.json");
+        shopSession.setSavePath(savePath);
+        std::string saveMessage;
+        check(shopSession.save(saveMessage), "dynamic shop test saves");
+        terra::app::GameSession loadedSession(data, fixture.items, fixture.balance);
+        loadedSession.setSavePath(savePath);
+        std::string loadMessage;
+        check(loadedSession.load(loadMessage), "dynamic shop test loads");
+        const auto& loadedSnapshot =
+            loadedSession.state().townAssortments["green_river_town"]["green_river_general"];
+        check(loadedSnapshot.itemIds == snapshotIdsBefore,
+            "loaded save preserves the exact dynamic shop assortment");
+        check(loadedSession.state().townStock["green_river_town"][shelfKey] == shelfBefore - 1,
+            "loaded save preserves sold dynamic stock counts");
+        loadedSession.towns().ensureStock(loadedSession.state());
+        check(loadedSession.state().townStock["green_river_town"][shelfKey] == shelfBefore - 1,
+            "ensureStock after load does not restock sold dynamic items");
+        check(loadedSession.state().townAssortments["green_river_town"]["green_river_general"]
+                .itemIds == snapshotIdsBefore,
+            "ensureStock after load does not reroll the assortment");
+
+        // Simulate a pre-assortment save by stripping the new field.
+        nlohmann::json legacy;
+        {
+            std::ifstream input(savePath);
+            input >> legacy;
+        }
+        legacy.erase("townAssortments");
+        const std::string legacyPath = uniqueTempPath("terra_dynamic_shop_legacy.json");
+        {
+            std::ofstream output(legacyPath);
+            output << legacy.dump(1);
+        }
+        terra::app::GameSession legacySession(data, fixture.items, fixture.balance);
+        legacySession.setSavePath(legacyPath);
+        check(legacySession.load(loadMessage), "legacy save without snapshots still loads");
+        const auto legacySnapshot =
+            legacySession.state().townAssortments["green_river_town"]["green_river_general"];
+        check(legacySnapshot.generatedDay >= 0 && !legacySnapshot.itemIds.empty(),
+            "legacy save regenerates a dynamic assortment on load");
+        check(legacySession.state().townStock["green_river_town"].contains(shelfKey),
+            "legacy save initializes dynamic shelf stock on load");
     }
 
     return finishSuite("world");

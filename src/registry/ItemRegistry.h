@@ -16,6 +16,9 @@ public:
     bool loadCatalog(const std::string& itemsDirectory, const std::string& templatesPath,
                      std::string& error);
     const std::unordered_map<std::string, terra::core::ItemDefinition>& items() const { return items_; }
+    // Runtime insertion/override used by tools and tests (e.g. crafted or
+    // synthetic catalog entries); classification is cache-free per definition.
+    void addItem(const terra::core::ItemDefinition& item) { items_[item.id] = item; }
     int catalogVersion() const { return catalogVersion_; }
 private:
     std::unordered_map<std::string, terra::core::ItemDefinition> items_;

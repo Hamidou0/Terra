@@ -5029,6 +5029,501 @@ int runCoreSuite() {
         }
     }
 
+    {
+        terra::systems::ItemCatalog catalog(data, fixture.items, &fixture.balance);
+        const bool audit = std::getenv("TERRA_POWER_AUDIT") != nullptr;
+        if (audit) {
+            std::cout << catalog.auditReport() << std::endl;
+            std::cout << catalog.coverageReport() << std::endl;
+        }
+        const auto bandOf = [&catalog](const std::string& itemId) {
+            const auto* info = catalog.itemInfo(itemId);
+            return info ? info->powerBand : std::string{};
+        };
+        const auto techniqueBand = [&catalog](const std::string& techniqueId) {
+            const auto* info = catalog.techniqueInfo(techniqueId);
+            return info ? info->powerBand : std::string{};
+        };
+        const auto bandRank = [](const std::string& band) {
+            return terra::systems::powerBandRank(band);
+        };
+
+        // Fixed-baseline invariant: adding a new legendary item must not move
+        // any existing item's ratio or band (no live catalog averaging).
+        {
+            const double swordRatioBefore = catalog.itemInfo("wooden_sword")->ratio;
+            const std::string swordBandBefore = bandOf("wooden_sword");
+            terra::registry::ItemRegistry augmented = fixture.items;
+            auto synthetic = fixture.items.items().at("iron_sword");
+            synthetic.id = "test_ultra_blade";
+            synthetic.name = "Test Ultra Blade";
+            synthetic.physicalDamage = 999.0;
+            synthetic.tier = 0;
+            synthetic.unique = false;
+            synthetic.shopEligible = true;
+            augmented.addItem(synthetic);
+            terra::systems::ItemCatalog augmentedCatalog(
+                data, augmented, &fixture.balance);
+            check(augmentedCatalog.itemInfo("wooden_sword") != nullptr &&
+                    augmentedCatalog.itemInfo("wooden_sword")->ratio == swordRatioBefore &&
+                    augmentedCatalog.itemInfo("wooden_sword")->powerBand == swordBandBefore,
+                "adding a legendary item does not move fixed class/tier baselines");
+            check(augmentedCatalog.itemInfo("test_ultra_blade") != nullptr &&
+                    augmentedCatalog.itemInfo("test_ultra_blade")->powerBand == "legendary",
+                "synthetic legendary item classifies as legendary within its tier");
+        }
+
+        // Rarity label alone never sets the band; final crafted stats do.
+        {
+            auto crafted = fixture.items.items().at("iron_sword");
+            crafted.id = "test_sword_rarity";
+            crafted.rarity = "legendary";
+            const auto baseInfo = catalog.evaluateItem(crafted);
+            check(baseInfo.powerBand == bandOf("iron_sword"),
+                "changing only the rarity label does not change power band");
+            crafted.physicalDamage *= 1.55; // CraftingEngine legendary rarity factor
+            const auto boostedInfo = catalog.evaluateItem(crafted);
+            check(bandRank(boostedInfo.powerBand) > bandRank(baseInfo.powerBand),
+                "final stats boosted by crafting rarity raise the classified band");
+        }
+
+        // Realm tier mapping uses data/material_tiers.json indices.
+        check(catalog.itemInfo("iron_sword") != nullptr &&
+                catalog.itemInfo("iron_sword")->realmTier == 0,
+            "Mortal items stay on tier 0");
+        check(catalog.itemInfo("jade_fan") != nullptr &&
+                catalog.itemInfo("jade_fan")->realmTier == 1,
+            "Qi Condensation items use material tier 1");
+        check(data.crafting().materialTier(1) != nullptr &&
+                data.crafting().materialTier(1)->realmId == "qi_condensation",
+            "material tier 1 maps to Qi Condensation");
+        check(bandOf("wooden_sword") == "bad",
+            "weak authored weapon classifies bad among tier-0 weapons");
+        check(bandRank(bandOf("iron_sword")) > bandRank(bandOf("wooden_sword")),
+            "stronger authored sword has a higher relative band than a wooden sword");
+        check(!techniqueBand("iron_strike").empty() &&
+                catalog.techniqueInfo("iron_strike") != nullptr &&
+                catalog.techniqueInfo("iron_strike")->realmTier == 0,
+            "technique tier is authored independently of mastery rank");
+        check(bandRank(techniqueBand("basic_offense")) <
+                bandRank(techniqueBand("sword_cleave")),
+            "advanced sword art outranks the basic punch band");
+
+        // Realm-relative band bands are tied to tier baselines, not global
+        // raw values.
+        for (const auto& [id, item] : fixture.items.items()) {
+            const auto* info = catalog.itemInfo(id);
+            check(info != nullptr && info->valid && !info->powerBand.empty(),
+                "every catalog item resolves a power band: " + id);
+            if (!info || !info->valid) continue;
+            if (item.unique || item.category == "currency") continue;
+            (void)item;
+        }
+        for (const auto& technique : data.techniques()) {
+            const auto* info = catalog.techniqueInfo(technique.id);
+            check(info != nullptr && info->valid && !info->powerBand.empty(),
+                "every technique resolves a power band: " + technique.id);
+        }
+
+        // Budget gating examples: destitute Qi Condensation bandit and a
+        // top-sect disciple.
+        terra::systems::NpcLoadoutGenerator loadouts(
+            data, fixture.items, catalog, fixture.balance);
+        const auto makeActor = [&](unsigned seed, double minAttribute) {
+            auto actor = generator.generate("human", "common_human",
+                data.backgrounds().front().id, seed);
+            for (auto& [attributeId, attribute] : actor.attributes) {
+                (void)attributeId;
+                attribute.value = std::max(attribute.value, minAttribute);
+            }
+            return actor;
+        };
+        const auto equippedItem = [](const terra::core::Character& actor,
+                                     const std::string& slot) -> std::string {
+            const auto found = actor.inventory.equipmentSlots.find(slot);
+            if (found == actor.inventory.equipmentSlots.end()) return {};
+            if (const auto* stack = actor.inventory.stackFor(found->second))
+                return stack->itemId;
+            return found->second;
+        };
+        const auto techniqueUsableByLoadout = [&](const terra::core::Character& actor,
+                                                  const std::string& techniqueId,
+                                                  const std::string& weaponId) {
+            const auto* technique = data.technique(techniqueId);
+            if (technique == nullptr) return false;
+            const std::string weaponStyle = weaponId.empty() ? std::string{}
+                : (fixture.items.items().at(weaponId).combatStyleId);
+            if (!weaponId.empty() && technique->requiresFreeHand) return false;
+            if (!technique->combatStyleId.empty()) {
+                if (const auto* style = data.combatStyle(technique->combatStyleId)) {
+                    if (style->category == "weapon" &&
+                        (weaponId.empty() || weaponStyle != technique->combatStyleId))
+                        return false;
+                }
+            }
+            for (const auto& [attributeId, required] : technique->requirements.attributes) {
+                const auto found = actor.attributes.find(attributeId);
+                if (found == actor.attributes.end() || found->second.value + 1.0e-9 < required)
+                    return false;
+            }
+            return true;
+        };
+
+        const auto* banditProfile = data.enemy("road_bandit");
+        check(banditProfile != nullptr, "road bandit profile exists");
+        if (banditProfile != nullptr) {
+            terra::systems::NpcLoadoutRequest request;
+            request.actorId = "road_bandit";
+            request.seedKey = "core-bandit-test";
+            request.tier = 1;
+            request.budgetId = loadouts.budgetForEnemy(*banditProfile, 1);
+            request.explicitTechniqueIds = banditProfile->techniqueIds;
+            check(request.budgetId == "destitute_qc_bandit",
+                "Qi Condensation bandit uses the destitute tier-1 budget");
+            const auto actor = makeActor(8801, 8.0);
+            const auto loadout = loadouts.generate(actor, request);
+            if (audit) {
+                std::cout << "bandit budget=" << request.budgetId
+                          << " weapon=" << loadout.weaponItemId
+                          << " armor=" << loadout.armorItemId << " techs=";
+                for (const auto& id : loadout.techniqueIds) std::cout << id << " ";
+                std::cout << std::endl;
+            }
+            check(!loadout.techniqueIds.empty(),
+                "destitute bandit still receives usable low-tier techniques");
+            check(!loadout.weaponItemId.empty(), "destitute bandit receives a weapon");
+            if (!loadout.weaponItemId.empty()) {
+                const auto* item = [&]() -> const terra::core::ItemDefinition* {
+                    const auto it = fixture.items.items().find(loadout.weaponItemId);
+                    return it == fixture.items.items().end() ? nullptr : &it->second;
+                }();
+                check(item != nullptr && item->tier <= 1,
+                    "bandit weapon respects tier-1 realm ceiling");
+                const int rank = bandRank(bandOf(loadout.weaponItemId));
+                check(rank >= 0 && rank <= 1,
+                    "bandit weapon is capped at common band");
+                check(item != nullptr && !item->unique,
+                    "bandit never receives unique gear from automatic pools");
+            }
+            for (const auto& techniqueId : loadout.techniqueIds) {
+                const auto* techn = data.technique(techniqueId);
+                check(techn != nullptr && techn->tier <= 1,
+                    "bandit technique respects tier-1 ceiling: " + techniqueId);
+                const int rank = bandRank(techniqueBand(techniqueId));
+                check(rank >= 0 && rank <= 1,
+                    "bandit technique is capped at common band: " + techniqueId);
+                check(techniqueUsableByLoadout(actor, techniqueId, loadout.weaponItemId),
+                    "bandit technique is compatible with equipped weapon and stats: " + techniqueId);
+            }
+            check(equippedItem(actor, "main_hand").empty(),
+                "generate() does not mutate the actor before applyLoadout");
+            auto equippedActor = actor;
+            loadouts.applyLoadout(equippedActor, loadout);
+            check(equippedItem(equippedActor, "main_hand") == loadout.weaponItemId,
+                "applyLoadout equips the selected main-hand weapon");
+            check(std::find(equippedActor.learnedCombatSkills.begin(),
+                    equippedActor.learnedCombatSkills.end(), loadout.techniqueIds.front()) !=
+                    equippedActor.learnedCombatSkills.end(),
+                "applyLoadout records learned techniques");
+        }
+
+        {
+            terra::systems::NpcLoadoutRequest request;
+            request.actorId = "top_sect_disciple_test";
+            request.seedKey = "core-top-sect-test";
+            request.tier = 1;
+            request.budgetId = "top_sect_disciple_qc";
+            const auto actor = makeActor(8802, 10.0);
+            const auto loadout = loadouts.generate(actor, request);
+            if (audit) {
+                std::cout << "top sect budget=" << request.budgetId
+                          << " weapon=" << loadout.weaponItemId
+                          << " armor=" << loadout.armorItemId << " techs=";
+                for (const auto& id : loadout.techniqueIds) std::cout << id << " ";
+                std::cout << std::endl;
+            }
+            bool anyRarePlus = false;
+            bool anyBad = false;
+            auto verifyPiece = [&](const std::string& itemId) {
+                if (itemId.empty()) return;
+                const auto it = fixture.items.items().find(itemId);
+                if (it == fixture.items.items().end()) { anyBad = true; return; }
+                check(it->second.tier <= 1, "top-sect item respects realm tier ceiling");
+                const int rank = bandRank(bandOf(itemId));
+                if (rank < 1) anyBad = true; // never bad
+                if (rank >= 2) anyRarePlus = true;
+            };
+            verifyPiece(loadout.weaponItemId);
+            verifyPiece(loadout.armorItemId);
+            check(!loadout.techniqueIds.empty(), "top-sect disciple receives combat techniques");
+            for (const auto& techniqueId : loadout.techniqueIds) {
+                const auto* techn = data.technique(techniqueId);
+                check(techn != nullptr && techn->tier <= 1,
+                    "top-sect technique respects tier ceiling: " + techniqueId);
+                const int rank = bandRank(techniqueBand(techniqueId));
+                if (rank < 1) anyBad = true;
+                if (rank >= 2) anyRarePlus = true;
+                check(techniqueUsableByLoadout(actor, techniqueId, loadout.weaponItemId),
+                    "top-sect technique compatible with weapon and requirements: " + techniqueId);
+            }
+            check(!anyBad, "top-sect disciple never receives bad gear or arts");
+            check(anyRarePlus, "top-sect disciple is guaranteed at least one rare+ pick");
+        }
+
+        // Determinism: same seed produces identical loadout; different actors
+        // vary within budget.
+        {
+            terra::systems::NpcLoadoutRequest request;
+            request.actorId = "determinism_actor";
+            request.seedKey = "det";
+            request.tier = 1;
+            request.budgetId = "town_guard";
+            const auto actor = makeActor(8803, 8.0);
+            const auto a = loadouts.generate(actor, request);
+            const auto b = loadouts.generate(actor, request);
+            check(a.weaponItemId == b.weaponItemId && a.armorItemId == b.armorItemId &&
+                    a.techniqueIds == b.techniqueIds,
+                "NPC loadout generation is deterministic for a stable seed");
+        }
+
+        // Dynamic shop assortments: deterministic, persisted snapshots, tier
+        // and currency gates, pruning safety, and restock behavior.
+        {
+            terra::systems::TownEngine towns(data, fixture.items, fixture.balance);
+            auto state = terra::core::GameState{};
+            state.hasCharacter = true;
+            state.character = makeActor(7317, 5.0);
+            state.currentTownId = "green_river_town";
+            state.hoursIntoDay = 12.0;
+            towns.ensureStock(state);
+            const auto* greenTown = towns.town("green_river_town");
+            check(greenTown != nullptr, "green river town exists");
+            const auto* greenGeneral = greenTown
+                ? towns.townBuilding(*greenTown, "green_river_general") : nullptr;
+            check(greenGeneral != nullptr, "green river general store exists");
+            if (greenGeneral != nullptr) {
+                const auto& snapshot = state.townAssortments["green_river_town"]["green_river_general"];
+                check(snapshot.generatedDay >= 0 && !snapshot.itemIds.empty(),
+                    "mortal village general store receives a dynamic assortment");
+                if (audit) {
+                    std::cout << "green_river_general dynamic:";
+                    for (const auto& id : snapshot.itemIds)
+                        std::cout << " " << id << "(" << bandOf(id) << ")";
+                    std::cout << std::endl;
+                }
+                const auto stocked = terra::systems::TownEngine::stockedItemIds(
+                    state, "green_river_town", *greenGeneral);
+                for (const auto& itemId : snapshot.itemIds) {
+                    const auto it = fixture.items.items().find(itemId);
+                    check(it != fixture.items.items().end(),
+                        "dynamic stock item is registered: " + itemId);
+                    if (it == fixture.items.items().end()) continue;
+                    const auto& item = it->second;
+                    check(item.tier <= 0, "mortal village stock respects tier-0 cap: " + itemId);
+                    check(item.currency == terra::core::Currency::Gold,
+                        "mortal village stock is gold-denominated: " + itemId);
+                    check(item.shopEligible && !item.unique,
+                        "dynamic stock honors shopEligible and unique flags: " + itemId);
+                    check(bandRank(bandOf(itemId)) <= 1,
+                        "mortal general store does not stock rare/legendary goods: " + itemId);
+                }
+                check(std::find(snapshot.itemIds.begin(), snapshot.itemIds.end(),
+                        "starfall_blade") == snapshot.itemIds.end(),
+                    "unique artifact never enters dynamic shop stock");
+                check(std::find(snapshot.itemIds.begin(), snapshot.itemIds.end(),
+                        "healing_pill") == snapshot.itemIds.end(),
+                    "spirit-stone pill never enters the gold-only mortal store");
+                // Starter village library must not stock rare/legendary manuals.
+                const auto* greenLibrary = towns.townBuilding(
+                    *greenTown, "green_river_library");
+                if (greenLibrary != nullptr) {
+                    const auto& libraryIds = state.townAssortments["green_river_town"]
+                        ["green_river_library"].itemIds;
+                    for (const auto& itemId : libraryIds) {
+                        const auto it = fixture.items.items().find(itemId);
+                        if (it == fixture.items.items().end()) continue;
+                        check(it->second.tier <= 0 &&
+                                it->second.currency == terra::core::Currency::Gold,
+                            "starter library stock stays tier-0 gold goods: " + itemId);
+                        check(bandRank(bandOf(itemId)) <= 1,
+                            "starter library excludes rare/legendary manual bands: " + itemId);
+                    }
+                }
+
+                // Snapshot and sold counts survive ensureStock (buy/UI cadence).
+                const std::string dynamicId = snapshot.itemIds.front();
+                const std::string key = "green_river_general:" + dynamicId;
+                state.townStock["green_river_town"][key] = 0;
+                const auto snapshotBefore = snapshot.itemIds;
+                towns.ensureStock(state);
+                check(state.townAssortments["green_river_town"]["green_river_general"].itemIds ==
+                        snapshotBefore,
+                    "ensureStock does not regenerate or reroll assortment");
+                check(state.townStock["green_river_town"][key] == 0,
+                    "sold dynamic stock is not topped up before restock");
+                // Buying path membership: dynamic keys are listed by the
+                // shared stock helper and carry stock quantities; selling a
+                // listed item restocks its shelf.
+                check(state.townStock["green_river_town"].contains(key),
+                    "dynamic assortment keys are initialized in townStock");
+                check(std::find(stocked.begin(), stocked.end(), dynamicId) != stocked.end(),
+                    "stockedItemIds includes dynamic assortment keys");
+
+                // Restock interval refreshes assortment epoch and inventory.
+                state.world.day += std::max(1, fixture.balance.town.restockIntervalDays);
+                state.townLastRestockDay = 0;
+                check(towns.restockIfDue(state), "restockIfDue fires after interval");
+                const auto& refreshed =
+                    state.townAssortments["green_river_town"]["green_river_general"];
+                check(refreshed.restockEpoch ==
+                        state.world.day / std::max(1, fixture.balance.town.restockIntervalDays),
+                    "restockIfDue advances the persisted assortment epoch");
+                const auto currentStocked = terra::systems::TownEngine::stockedItemIds(
+                    state, "green_river_town", *greenGeneral);
+                bool onlyCurrentKeys = true;
+                for (const auto& [stockKey, quantity] : state.townStock["green_river_town"]) {
+                    (void)quantity;
+                    if (!stockKey.starts_with("green_river_general:")) continue;
+                    const std::string itemId = stockKey.substr(std::string("green_river_general:").size());
+                    if (std::find(currentStocked.begin(), currentStocked.end(), itemId) ==
+                        currentStocked.end()) {
+                        onlyCurrentKeys = false;
+                        break;
+                    }
+                }
+                check(onlyCurrentKeys,
+                    "stale dynamic keys are pruned only after restock regenerates the snapshot");
+            }
+
+            const auto* azureTown = towns.town("azure_cloud_city");
+            const auto* azureMarket = azureTown
+                ? towns.townBuilding(*azureTown, "azure_spirit_market") : nullptr;
+            check(azureMarket != nullptr, "azure spirit market exists");
+            if (azureMarket != nullptr) {
+                const auto& snapshot =
+                    state.townAssortments["azure_cloud_city"]["azure_spirit_market"];
+                check(!snapshot.itemIds.empty(),
+                    "cultivator spirit market receives dynamic stock");
+                if (audit) {
+                    std::cout << "azure_spirit_market dynamic:";
+                    for (const auto& id : snapshot.itemIds)
+                        std::cout << " " << id << "(" << bandOf(id) << ")";
+                    std::cout << std::endl;
+                }
+                for (const auto& itemId : snapshot.itemIds) {
+                    const auto it = fixture.items.items().find(itemId);
+                    if (it == fixture.items.items().end()) continue;
+                    const auto& item = it->second;
+                    check(item.currency == terra::core::Currency::SpiritStones,
+                        "spirit market only stocks accepted spirit-stone goods: " + itemId);
+                    const auto* tier = data.townTier(azureTown->tierId);
+                    if (tier != nullptr) {
+                        const int rank = bandRank(bandOf(itemId));
+                        const int cap = rank <= 1 ? tier->commonItemTierCap : tier->rareItemTierCap;
+                        check(item.tier <= cap,
+                            "spirit market respects town tier caps by band: " + itemId);
+                    }
+                }
+            }
+        }
+
+        // Loot budget: category rolls respect tier/band/currency caps, while
+        // explicit authored item rolls stay pinned.
+        {
+            const auto* banditTable = data.lootTable("bandit_road");
+            check(banditTable != nullptr && banditTable->itemBudgetId == "loot_bandit_road",
+                "bandit road table carries its loot budget");
+            if (banditTable != nullptr) {
+                for (unsigned salt = 1; salt <= 40; ++salt) {
+                    const auto pile = terra::systems::LootEngine::rollLoot(*banditTable,
+                        fixture.items.items(), "Road Bandit", "bandit", "green_river_town",
+                        10, salt, &catalog, &data);
+                    for (const auto& entry : pile.entries) {
+                        if (entry.isCurrency || entry.itemId.empty()) continue;
+                        const auto it = fixture.items.items().find(entry.itemId);
+                        if (it == fixture.items.items().end()) continue;
+                        // Only category rolls are budget-filtered; explicit
+                        // pinned entries have ids in the authored table.
+                        const bool pinned = std::any_of(banditTable->rolls.begin(),
+                            banditTable->rolls.end(), [&](const auto& roll) {
+                                return roll.itemId == entry.itemId;
+                            });
+                        if (pinned) continue;
+                        const auto& item = it->second;
+                        check(item.tier <= 1, "bandit loot respects tier ceiling: " + item.id);
+                        check(item.currency == terra::core::Currency::Gold,
+                            "bandit loot category roll stays gold goods: " + item.id);
+                        check(bandRank(bandOf(item.id)) <= 2,
+                            "bandit loot excludes legendary category drops: " + item.id);
+                        check(!item.unique, "bandit loot never drops unique items: " + item.id);
+                    }
+                }
+            }
+            // Container profile budget: low cave caches roll tier-0 gold goods;
+            // explicit treasure/pill category rolls in the high ruin chest use
+            // the high-tier budget.
+            const auto* caveChest = data.lootTable("cave_chest_low");
+            check(caveChest != nullptr &&
+                    caveChest->containerProfileId == "cave_cache_low" &&
+                    caveChest->itemBudgetId == "chest_low",
+                "low cave chest carries a container profile and budget");
+            if (caveChest != nullptr) {
+                for (unsigned salt = 1; salt <= 30; ++salt) {
+                    const auto pile = terra::systems::LootEngine::rollLoot(*caveChest,
+                        fixture.items.items(), "Sealed cache", "chest", "green_river_town",
+                        3, salt, &catalog, &data);
+                    for (const auto& entry : pile.entries) {
+                        if (entry.isCurrency || entry.itemId.empty()) continue;
+                        const auto it = fixture.items.items().find(entry.itemId);
+                        if (it == fixture.items.items().end()) continue;
+                        const bool pinned = std::any_of(caveChest->rolls.begin(),
+                            caveChest->rolls.end(), [&](const auto& roll) {
+                                return roll.itemId == entry.itemId;
+                            });
+                        if (pinned) continue;
+                        check(it->second.tier <= 0,
+                            "low chest category drops stay tier-0: " + entry.itemId);
+                        check(it->second.currency == terra::core::Currency::Gold,
+                            "low chest category drops stay gold goods: " + entry.itemId);
+                        check(bandRank(bandOf(entry.itemId)) <= 2,
+                            "low chest excludes legendary category drops: " + entry.itemId);
+                    }
+                }
+            }
+            const auto* ruinChest = data.lootTable("ruin_chest_high");
+            check(ruinChest != nullptr &&
+                    ruinChest->containerProfileId == "ruin_cache_high",
+                "high ruin chest carries the high-tier container profile");
+        }
+
+        // Catalog coverage: every non-unique shop-eligible item is reachable by
+        // at least one shop/budget pool or an explicit authored reference.
+        check(catalog.coverageReport().find("orphaned=0") != std::string::npos,
+            "catalog coverage report has no orphaned shop-eligible items");
+        // Every enemy profile has a valid derived or authored budget.
+        for (const auto& enemy : data.enemies()) {
+            if (enemy.kind == "beast" || enemy.kind == "prey") continue;
+            for (int tier = enemy.tierMin; tier <= enemy.tierMax; ++tier) {
+                const std::string budgetId = loadouts.budgetForEnemy(enemy, tier);
+                check(data.itemBudget(budgetId) != nullptr,
+                    "enemy profile resolves a valid item budget: " + enemy.id + "@" +
+                        std::to_string(tier));
+            }
+        }
+        for (const auto& role : data.populace().roles) {
+            if (!role.itemBudgetId.empty())
+                check(data.itemBudget(role.itemBudgetId) != nullptr,
+                    "populace role references a valid item budget: " + role.id);
+        }
+
+        // Manuals inherit the granted technique's relative classification.
+        {
+            const auto* manual = catalog.itemInfo("skill_iron_strike");
+            check(manual != nullptr && manual->powerBand == techniqueBand("iron_strike"),
+                "combat manual inherits its granted technique's power band");
+        }
+    }
+
     return finishSuite("core");
 }
 } // namespace

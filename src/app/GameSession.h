@@ -28,6 +28,8 @@
 #include "systems/NpcMindEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
+#include "systems/ItemCatalog.h"
+#include "systems/NpcLoadoutGenerator.h"
 #include "systems/WorldRegionEngine.h"
 #include "systems/LocalAreaEngine.h"
 #include "systems/QuestEngine.h"
@@ -130,6 +132,9 @@ public:
 
     const registry::GameDataRegistry& data() const { return data_; }
     const registry::ItemRegistry& items() const { return items_; }
+    // Realm-relative power classification (runtime cache, never serialized).
+    const systems::PowerInfo* itemPowerInfo(const std::string& itemId) const;
+    std::string itemPowerSummary(const std::string& itemId) const;
     const config::BalanceConfig& balance() const { return balance_; }
     systems::CultivationEngine& cultivation() { return cultivation_; }
     systems::CombatEngine& combat() { return combat_; }
@@ -621,7 +626,8 @@ private:
     core::Character makeProfileEnemy(const registry::EnemyProfileDefinition& profile,
                                      int tier, unsigned seed);
     void awardLootPile(const std::string& tableId, const std::string& sourceName,
-                       const std::string& sourceKind);
+                       const std::string& sourceKind,
+                       const std::string& containerProfileId = {});
     // Adds a gathering/farming yield to the pending loot pile instead of the
     // pack, so huge realm-scaled hauls can be inspected and taken selectively.
     void addGatheredLoot(const std::string& itemId, int quantity,
@@ -688,6 +694,8 @@ private:
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
+    systems::ItemCatalog catalog_;
+    systems::NpcLoadoutGenerator loadoutGenerator_;
     core::GameState state_;
     // Deterministic region/local-area caches. They are rebuilt when the town,
     // cell, layer, or day changes and are never serialized.

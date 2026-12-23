@@ -22,7 +22,7 @@ std::string stockKey(const std::string& buildingId, const std::string& itemId) {
 
 TownEngine::TownEngine(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
                        const config::BalanceConfig& balance)
-    : data_(data), items_(items), balance_(balance) {}
+    : data_(data), items_(items), balance_(balance), catalog_(data, items, &balance) {}
 
 const registry::TownDefinition* TownEngine::town(const std::string& townId) const {
     for (const auto& town : data_.towns())
@@ -35,13 +35,133 @@ const core::ItemDefinition* TownEngine::item(const std::string& itemId) const {
     return found == items_.items().end() ? nullptr : &found->second;
 }
 
+std::vector<std::string> TownEngine::stockedItemIds(
+        const core::GameState& state, const std::string& townId,
+        const registry::TownBuildingDefinition& building) {
+    std::vector<std::string> result;
+    std::set<std::string> seen;
+    const auto add = [&](const std::string& itemId) {
+        if (!itemId.empty() && seen.insert(itemId).second) result.push_back(itemId);
+    };
+    for (const auto& itemId : building.stockItemIds) add(itemId);
+    if (const auto townIt = state.townAssortments.find(townId);
+        townIt != state.townAssortments.end()) {
+        if (const auto snapshotIt = townIt->second.find(building.id);
+            snapshotIt != townIt->second.end()) {
+            for (const auto& itemId : snapshotIt->second.itemIds) add(itemId);
+        }
+    }
+    // Preserve legacy/stocked keys created before snapshots existed.
+    if (const auto stockIt = state.townStock.find(townId); stockIt != state.townStock.end()) {
+        const std::string prefix = building.id + ":";
+        std::vector<std::string> keys;
+        for (const auto& [key, quantity] : stockIt->second) {
+            (void)quantity;
+            if (key.starts_with(prefix)) keys.push_back(key);
+        }
+        std::sort(keys.begin(), keys.end());
+        for (const auto& key : keys) add(key.substr(prefix.size()));
+    }
+    return result;
+}
+
+long long TownEngine::currentRestockEpoch(const core::GameState& state) const {
+    const int interval = std::max(1, balance_.town.restockIntervalDays);
+    return state.world.day / interval;
+}
+
+std::vector<std::string> TownEngine::generateAssortment(
+        const registry::TownDefinition& town,
+        const registry::TownBuildingDefinition& building,
+        long long restockEpoch) const {
+    const registry::ShopProfileDefinition* profile = !building.shopProfileId.empty()
+        ? data_.shopProfile(building.shopProfileId)
+        : data_.shopProfile(building.serviceType);
+    if (profile == nullptr) return {};
+    const auto* tier = data_.townTier(town.tierId);
+    if (tier == nullptr) return {};
+
+    ItemPoolFilter filter;
+    filter.tierMin = profile->tierMin;
+    filter.tierMax = profile->tierMax;
+    filter.categories = profile->includeCategories;
+    filter.goldPerSpiritStone = static_cast<double>(
+        std::max(1, balance_.exchange.goldPerSpiritStone));
+    filter.requireShopEligible = profile->requireShopEligible;
+    filter.excludeUnique = true;
+    filter.allowGenerated = profile->includeGenerated;
+    filter.minBand = profile->minBand;
+    filter.maxBand = profile->maxBand;
+    filter.bandWeights = profile->bandWeights;
+    filter.maxNormalizedValue = profile->maxNormalizedValue;
+
+    if (const auto* base = data_.itemBudget(profile->itemBudgetId); base != nullptr) {
+        if (base->tierMin > filter.tierMin) filter.tierMin = base->tierMin;
+        if (base->tierMax < filter.tierMax) filter.tierMax = base->tierMax;
+        if (filter.bandWeights.empty()) filter.bandWeights = base->bandWeights;
+        if (filter.minBand.empty()) filter.minBand = base->minBand;
+        if (filter.maxBand.empty()) filter.maxBand = base->maxBand;
+        if (filter.maxNormalizedValue <= 0.0)
+            filter.maxNormalizedValue = base->maxNormalizedValue;
+        if (!base->categories.empty() && filter.categories.empty())
+            filter.categories = base->categories;
+    }
+    filter.currencies = building.acceptedCurrencies;
+    if (filter.currencies.empty()) filter.currencies.push_back(core::Currency::Gold);
+    if (tier->spiritStoneAccess == "none") {
+        filter.currencies.erase(std::remove(filter.currencies.begin(),
+            filter.currencies.end(), core::Currency::SpiritStones), filter.currencies.end());
+    }
+    if (filter.currencies.empty()) return {};
+    if (profile->capByTownTier) {
+        filter.commonBandTierCap = tier->commonItemTierCap;
+        filter.rareBandTierCap = tier->rareItemTierCap;
+        filter.materialTierCap = tier->materialTierCap;
+        // A town with no rare-item tier access must not stock rare or
+        // legendary quality goods (e.g. a legendary manual in a starter
+        // village library) even if the item's realm tier is 0.
+        if (tier->rareItemTierCap <= 0 &&
+            (filter.maxBand.empty() ||
+             powerBandRank(filter.maxBand) > powerBandRank("common"))) {
+            filter.maxBand = "common";
+        }
+    }
+    for (const auto& excluded : profile->excludeCategories) {
+        filter.categories.erase(std::remove(filter.categories.begin(),
+            filter.categories.end(), excluded), filter.categories.end());
+    }
+    filter.excludedIds = building.stockItemIds;
+
+    const int maxItems = std::max(0, profile->maxItems);
+    if (maxItems <= 0) return {};
+    const double stockScale = std::clamp(tier->stockMultiplier, 0.1, 4.0);
+    const int desired = static_cast<int>(std::lround(maxItems * stockScale));
+    const int count = std::clamp(desired, std::min(profile->minItems, maxItems), maxItems);
+    if (count <= 0) return {};
+    const std::uint64_t seed = ItemCatalog::stableHash(
+        "shop|" + town.id + "|" + building.id + "|" + std::to_string(restockEpoch));
+    return catalog_.select(filter, count, seed);
+}
+
 void TownEngine::ensureStock(core::GameState& state) const {
+    const long long epoch = currentRestockEpoch(state);
+    const int baseQuantity = std::max(1, balance_.town.restockQuantity);
     for (const auto& town : data_.towns()) {
         auto& townStock = state.townStock[town.id];
-        const int baseQuantity = std::max(1, balance_.town.restockQuantity);
         std::set<std::string> validKeys;
         for (const auto& building : town.buildings) {
+            auto& snapshot = state.townAssortments[town.id][building.id];
+            if (snapshot.generatedDay < 0) {
+                snapshot.restockEpoch = epoch;
+                snapshot.generatedDay = state.world.day;
+                snapshot.itemIds = generateAssortment(town, building, snapshot.restockEpoch);
+            }
             for (const auto& itemId : building.stockItemIds) {
+                const std::string key = stockKey(building.id, itemId);
+                validKeys.insert(key);
+                if (!townStock.contains(key)) townStock[key] = baseQuantity;
+            }
+            for (const auto& itemId : snapshot.itemIds) {
                 const std::string key = stockKey(building.id, itemId);
                 validKeys.insert(key);
                 if (!townStock.contains(key)) townStock[key] = baseQuantity;
@@ -225,13 +345,30 @@ bool TownEngine::restockIfDue(core::GameState& state) const {
     if (state.world.day - state.townLastRestockDay < balance_.town.restockIntervalDays)
         return false;
     ensureStock(state);
+    const long long epoch = currentRestockEpoch(state);
+    const int baseQuantity = std::max(1, balance_.town.restockQuantity);
     for (const auto& town : data_.towns()) {
         auto& townStock = state.townStock[town.id];
+        std::set<std::string> validKeys;
         for (const auto& building : town.buildings) {
-            for (const auto& itemId : building.stockItemIds) {
-                int& quantity = townStock[stockKey(building.id, itemId)];
-                quantity = std::max(quantity, balance_.town.restockQuantity);
+            auto& snapshot = state.townAssortments[town.id][building.id];
+            if (snapshot.restockEpoch != epoch) {
+                snapshot.restockEpoch = epoch;
+                snapshot.generatedDay = state.world.day;
+                snapshot.itemIds = generateAssortment(town, building, epoch);
             }
+            const auto topUp = [&](const std::string& itemId) {
+                const std::string key = stockKey(building.id, itemId);
+                validKeys.insert(key);
+                int& quantity = townStock[key];
+                quantity = std::max(quantity, baseQuantity);
+            };
+            for (const auto& itemId : building.stockItemIds) topUp(itemId);
+            for (const auto& itemId : snapshot.itemIds) topUp(itemId);
+        }
+        for (auto it = townStock.begin(); it != townStock.end();) {
+            if (!validKeys.contains(it->first)) it = townStock.erase(it);
+            else ++it;
         }
     }
     state.townLastRestockDay = static_cast<int>(state.world.day);
@@ -547,8 +684,8 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
         return false;
     }
     ensureStock(state);
-    const bool listed = std::find(building->stockItemIds.begin(), building->stockItemIds.end(),
-        itemId) != building->stockItemIds.end();
+    const auto listedIds = stockedItemIds(state, townId, *building);
+    const bool listed = std::find(listedIds.begin(), listedIds.end(), itemId) != listedIds.end();
     const bool stocked = state.townStock[townId][stockKey(buildingId, itemId)] > 0;
     if (!listed && !stocked) {
         message = "That item is not sold here.";

@@ -1,8 +1,9 @@
-﻿{
+{
     "schemaVersion":  1,
     "items":  [
                   {
                       "id":  "wooden_sword",
+                      "tier":  0,
                       "name":  "Practice Sword",
                       "category":  "weapon",
                       "description":  "A balanced wooden training blade.",
@@ -28,6 +29,7 @@
                   },
                   {
                       "id":  "iron_sword",
+                      "tier":  0,
                       "name":  "Iron Sword",
                       "category":  "weapon",
                       "description":  "A plain, dependable sword.",
@@ -67,6 +69,7 @@
                   },
                   {
                       "id":  "spear",
+                      "tier":  0,
                       "name":  "Ashwood Spear",
                       "category":  "weapon",
                       "description":  "A long reach weapon with an iron head.",
@@ -100,6 +103,7 @@
                   },
                   {
                       "id":  "iron_dagger",
+                      "tier":  0,
                       "name":  "Iron Dagger",
                       "category":  "weapon",
                       "description":  "A short, quick blade suited to precise openings.",
@@ -128,6 +132,7 @@
                   },
                   {
                       "id":  "short_bow",
+                      "tier":  0,
                       "name":  "Hunting Bow",
                       "category":  "weapon",
                       "description":  "A compact bow for hunting.",
@@ -158,6 +163,7 @@
                   },
                   {
                       "id":  "jade_fan",
+                      "tier":  1,
                       "name":  "Jade-Inlaid Fan",
                       "category":  "weapon",
                       "description":  "A light fan suited to precise Qi techniques.",
@@ -238,6 +244,7 @@
                                               "right_arm"
                                           ],
                       "id":  "crude_spear",
+                      "tier":  0,
                       "currency":  "gold",
                       "equipmentSlots":  [
                                              "main_hand"

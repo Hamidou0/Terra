@@ -1,8 +1,9 @@
-﻿{
+{
     "schemaVersion":  1,
     "techniques":  [
                        {
                            "id":  "basic_offense",
+                           "tier":  0,
                            "strengthWeights":  {"right_arm": 0.75, "torso": 0.15, "left_leg": 0.05, "right_leg": 0.05},
                            "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.2, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.7,
@@ -41,6 +42,7 @@
                        },
                        {
                            "id":  "basic_defensive",
+                           "tier":  0,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -79,6 +81,7 @@
                        },
                        {
                            "id":  "iron_strike",
+                           "tier":  0,
                            "strengthWeights":  {"right_arm": 0.45, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.125, "right_leg": 0.125},
                            "dexterityWeights":  {"right_arm": 0.6, "left_arm": 0.1, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.35,
@@ -117,6 +120,7 @@
                        },
                        {
                            "id":  "rising_spear",
+                           "tier":  0,
                            "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
                            "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
                            "strengthShare":  0.5,
@@ -153,6 +157,7 @@
                        },
                        {
                            "id":  "flame_palm",
+                           "tier":  0,
                            "strengthWeights":  {"right_arm": 0.5, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.1, "right_leg": 0.1},
                            "dexterityWeights":  {"right_arm": 0.45, "left_arm": 0.15, "torso": 0.15, "left_leg": 0.125, "right_leg": 0.125},
                            "strengthShare":  0.5,
@@ -214,6 +219,7 @@
                        },
                        {
                            "id":  "shadow_cut",
+                           "tier":  1,
                            "strengthWeights":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.3, "torso": 0.1, "left_leg": 0.05, "right_leg": 0.05},
                            "strengthShare":  0.3,
@@ -278,6 +284,7 @@
                        },
                        {
                            "id":  "thunder_lance",
+                           "tier":  1,
                            "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
                            "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
                            "strengthShare":  0.5,
@@ -340,6 +347,7 @@
                        },
                        {
                            "id":  "stone_guard",
+                           "tier":  0,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -397,6 +405,7 @@
                        },
                        {
                            "id":  "water_veil",
+                           "tier":  0,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -458,6 +467,7 @@
                        },
                        {
                            "id":  "soul_lantern",
+                           "tier":  0,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -516,6 +526,7 @@
                        },
                        {
                            "id":  "wind_step",
+                           "tier":  0,
                            "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
                            "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
                            "strengthShare":  0.3,
@@ -555,6 +566,7 @@
                        },
                        {
                            "id":  "mirror_aegis",
+                           "tier":  1,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -612,6 +624,7 @@
                        },
                        {
                            "id":  "do_nothing",
+                           "tier":  0,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -632,6 +645,7 @@
                        },
                        {
                            "id":  "iron_fist",
+                           "tier":  1,
                            "strengthWeights":  {"right_arm": 0.75, "torso": 0.15, "left_leg": 0.05, "right_leg": 0.05},
                            "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.2, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.7,
@@ -672,6 +686,7 @@
                        },
                        {
                            "id":  "flowing_counter",
+                           "tier":  1,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -711,6 +726,7 @@
                        },
                        {
                            "id":  "sword_cleave",
+                           "tier":  1,
                            "strengthWeights":  {"right_arm": 0.45, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.125, "right_leg": 0.125},
                            "dexterityWeights":  {"right_arm": 0.6, "left_arm": 0.1, "torso": 0.1, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.35,
@@ -751,6 +767,7 @@
                        },
                        {
                            "id":  "sword_guard",
+                           "tier":  1,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -791,6 +808,7 @@
                        },
                        {
                            "id":  "spear_sweep",
+                           "tier":  1,
                            "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
                            "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
                            "strengthShare":  0.5,
@@ -833,6 +851,7 @@
                        },
                        {
                            "id":  "piercing_dragon",
+                           "tier":  2,
                            "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
                            "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
                            "strengthShare":  0.5,
@@ -875,6 +894,7 @@
                        },
                        {
                            "id":  "dagger_feint",
+                           "tier":  1,
                            "strengthWeights":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.3, "torso": 0.1, "left_leg": 0.05, "right_leg": 0.05},
                            "strengthShare":  0.3,
@@ -916,6 +936,7 @@
                        },
                        {
                            "id":  "shadow_execution",
+                           "tier":  2,
                            "strengthWeights":  {"right_arm": 0.4, "left_arm": 0.2, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "dexterityWeights":  {"right_arm": 0.5, "left_arm": 0.3, "torso": 0.1, "left_leg": 0.05, "right_leg": 0.05},
                            "strengthShare":  0.3,
@@ -979,6 +1000,7 @@
                        },
                        {
                            "id":  "fire_serpent_palm",
+                           "tier":  1,
                            "strengthWeights":  {"right_arm": 0.5, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.1, "right_leg": 0.1},
                            "dexterityWeights":  {"right_arm": 0.45, "left_arm": 0.15, "torso": 0.15, "left_leg": 0.125, "right_leg": 0.125},
                            "strengthShare":  0.5,
@@ -1041,6 +1063,7 @@
                        },
                        {
                            "id":  "blazing_soul",
+                           "tier":  2,
                            "strengthWeights":  {"right_arm": 0.5, "torso": 0.2, "left_arm": 0.1, "left_leg": 0.1, "right_leg": 0.1},
                            "dexterityWeights":  {"right_arm": 0.45, "left_arm": 0.15, "torso": 0.15, "left_leg": 0.125, "right_leg": 0.125},
                            "strengthShare":  0.5,
@@ -1103,6 +1126,7 @@
                        },
                        {
                            "id":  "flowing_water_guard",
+                           "tier":  1,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -1164,6 +1188,7 @@
                        },
                        {
                            "id":  "tidal_redirection",
+                           "tier":  2,
                            "strengthWeights":  {"left_arm": 0.35, "right_arm": 0.35, "torso": 0.3},
                            "dexterityWeights":  {"left_arm": 0.3, "right_arm": 0.3, "torso": 0.2, "left_leg": 0.1, "right_leg": 0.1},
                            "strengthShare":  0.6,
@@ -1226,6 +1251,7 @@
                        },
                        {
                            "id":  "thunder_step",
+                           "tier":  2,
                            "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
                            "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
                            "strengthShare":  0.3,
@@ -1269,6 +1295,7 @@
                        },
                        {
                            "id":  "heavenly_lance",
+                           "tier":  3,
                            "strengthWeights":  {"right_arm": 0.3, "left_arm": 0.3, "torso": 0.25, "left_leg": 0.075, "right_leg": 0.075},
                            "dexterityWeights":  {"right_arm": 0.25, "left_arm": 0.25, "torso": 0.2, "left_leg": 0.15, "right_leg": 0.15},
                            "strengthShare":  0.5,
@@ -1331,6 +1358,7 @@
                        },
                        {
                            "id":  "push_ups",
+                           "tier":  0,
                            "strengthWeights":  {"torso": 0.6, "right_arm": 0.15, "left_arm": 0.15, "left_leg": 0.05, "right_leg": 0.05},
                            "dexterityWeights":  {"torso": 0.6, "right_arm": 0.15, "left_arm": 0.15, "left_leg": 0.05, "right_leg": 0.05},
                            "strengthShare":  0.6,
@@ -1350,6 +1378,7 @@
                        },
                        {
                            "id":  "cloud_stride",
+                           "tier":  1,
                            "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
                            "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
                            "strengthShare":  0.3,
@@ -1390,6 +1419,7 @@
                        },
                        {
                            "id":  "gale_rush",
+                           "tier":  2,
                            "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
                            "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
                            "strengthShare":  0.3,
@@ -1431,6 +1461,7 @@
                        },
                        {
                            "id":  "phantom_trail",
+                           "tier":  2,
                            "strengthWeights":  {"left_leg": 0.3, "right_leg": 0.3, "torso": 0.25, "left_arm": 0.075, "right_arm": 0.075},
                            "dexterityWeights":  {"left_leg": 0.4, "right_leg": 0.4, "torso": 0.1, "left_arm": 0.05, "right_arm": 0.05},
                            "strengthShare":  0.3,
@@ -1474,6 +1505,7 @@
                    ,
 {
                     "id": "running",
+                    "tier":  0,
                     "name": "Running",
                     "role": "movement",
                     "description": "Ordinary long-distance running. Legs carry you; no qi required.",
@@ -1526,6 +1558,7 @@
 },
 {
                     "id": "flying",
+                    "tier":  0,
                     "name": "Flight",
                     "role": "movement",
                     "description": "Winged flight. Requires healthy wings; severe wing damage grounds you.",
@@ -1580,6 +1613,7 @@
 },
 {
                     "id": "basic_parry",
+                    "tier":  0,
                     "name": "Basic Parry",
                     "role": "defense",
                     "combatStyleId": "bare_fist",
@@ -1633,6 +1667,7 @@
 },
 {
                     "id": "basic_evade",
+                    "tier":  0,
                     "name": "Basic Evade",
                     "role": "defense",
                     "combatStyleId": "bare_fist",
@@ -1690,6 +1725,7 @@
 },
 {
                     "id": "soul_ward",
+                    "tier":  0,
                     "name": "Soul Ward",
                     "role": "defense",
                     "defenseKind": "parry",
@@ -1720,6 +1756,7 @@
 },
 {
                     "id": "spirit_step",
+                    "tier":  0,
                     "name": "Spirit Step",
                     "role": "defense",
                     "defenseKind": "evade",
@@ -1750,6 +1787,7 @@
 },
 {
                     "id": "divine_sense_scan",
+                    "tier":  0,
                     "name": "Divine Sense Scan",
                     "role": "exploration",
                     "explorationKind": "divine_scan",

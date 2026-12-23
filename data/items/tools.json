@@ -1,8 +1,9 @@
-﻿{
+{
     "schemaVersion":  1,
     "items":  [
                   {
                       "id":  "herb_knife",
+                      "tier":  0,
                       "name":  "Herb Knife",
                       "category":  "tool",
                       "description":  "A small knife for harvesting plants.",
@@ -23,6 +24,7 @@
                   },
                   {
                       "id":  "field_hoe",
+                      "tier":  0,
                       "name":  "Field Hoe",
                       "category":  "tool",
                       "description":  "A sturdy farming hoe.",
@@ -43,6 +45,7 @@
                   },
                   {
                       "id":  "travel_cauldron",
+                      "tier":  0,
                       "name":  "Travel Cauldron",
                       "category":  "tool",
                       "description":  "A portable alchemy vessel.",
@@ -56,6 +59,7 @@
                   },
                   {
                       "id":  "smith_hammer",
+                      "tier":  0,
                       "name":  "Smithing Hammer",
                       "category":  "tool",
                       "description":  "A basic forging hammer.",
@@ -76,6 +80,7 @@
                   },
                   {
                       "id":  "spirit_compass",
+                      "tier":  1,
                       "name":  "Spirit Compass",
                       "category":  "tool",
                       "description":  "Points toward nearby ambient Qi.",
@@ -90,6 +95,7 @@
                   {
                       "toolCategory":  "farming",
                       "id":  "crude_hoe",
+                      "tier":  0,
                       "category":  "tool",
                       "toolWearPerHour":  2,
                       "equipmentSlots":  [
@@ -110,6 +116,7 @@
                   {
                       "toolCategory":  "harvesting",
                       "id":  "crude_knife",
+                      "tier":  0,
                       "category":  "tool",
                       "toolWearPerHour":  2,
                       "equipmentSlots":  [
@@ -130,6 +137,7 @@
                   {
                       "toolCategory":  "woodcutting",
                       "id":  "crude_axe",
+                      "tier":  0,
                       "category":  "tool",
                       "toolWearPerHour":  2,
                       "equipmentSlots":  [
@@ -150,6 +158,7 @@
                   {
                       "toolCategory":  "mining",
                       "id":  "crude_pick",
+                      "tier":  0,
                       "category":  "tool",
                       "toolWearPerHour":  2,
                       "equipmentSlots":  [

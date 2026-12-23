@@ -21,6 +21,7 @@
   "roles": [
     {
       "id": "guard",
+      "itemBudgetId": "town_guard",
       "occupation": "Town Guard",
       "workplaceServices": ["town_hall", "organization_hall", "training_arena"],
       "workStartHour": 6,
@@ -41,6 +42,7 @@
     },
     {
       "id": "teacher",
+      "itemBudgetId": "teacher",
       "occupation": "Teacher",
       "workplaceServices": ["library", "training_arena", "organization_hall"],
       "workStartHour": 8,
@@ -61,6 +63,7 @@
     },
     {
       "id": "disciple",
+      "itemBudgetId": "sect_disciple",
       "occupation": "Sect Disciple",
       "workplaceServices": ["cultivation_chamber", "training_arena", "organization_hall"],
       "workStartHour": 6,
@@ -81,6 +84,7 @@
     },
     {
       "id": "laborer",
+      "itemBudgetId": "mortal_laborer",
       "occupation": "Laborer",
       "workplaceServices": ["farm", "market", "general_store"],
       "workStartHour": 6,
@@ -101,6 +105,7 @@
     },
     {
       "id": "merchant",
+      "itemBudgetId": "mortal_merchant",
       "occupation": "Merchant",
       "workplaceServices": ["market", "general_store", "exchange"],
       "workStartHour": 8,
@@ -121,6 +126,7 @@
     },
     {
       "id": "resident",
+      "itemBudgetId": "mortal_resident",
       "occupation": "Resident",
       "workplaceServices": [],
       "workStartHour": 8,
@@ -161,6 +167,7 @@
     },
     {
       "id": "elder",
+      "itemBudgetId": "sect_elder",
       "occupation": "Elder",
       "workplaceServices": ["library", "town_hall"],
       "workStartHour": 8,

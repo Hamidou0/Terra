@@ -2,6 +2,7 @@
 
 #include "registry/CraftingRegistry.h"
 #include "registry/Definitions.h"
+#include "registry/ItemCatalogData.h"
 
 #include <string>
 #include <unordered_map>
@@ -69,6 +70,12 @@ public:
     const SpiritualRootRules& spiritualRootRules() const { return spiritualRootRules_; }
     const std::vector<RealmDefinition>& realms() const { return realms_; }
     const CraftingRegistry& crafting() const { return crafting_; }
+    const ItemPowerScaleData& powerScale() const { return powerScale_; }
+    const std::vector<ItemBudgetDefinition>& itemBudgets() const { return itemBudgets_; }
+    const ItemBudgetDefinition* itemBudget(const std::string& id) const;
+    const std::vector<ShopProfileDefinition>& shopProfiles() const { return shopProfiles_; }
+    const ShopProfileDefinition* shopProfile(const std::string& id) const;
+    const ContainerProfileDefinition* containerProfile(const std::string& id) const;
     double averageHumanNumericValue() const { return averageHumanNumericValue_; }
 
     const AnatomyNodeDefinition* anatomyNode(const std::string& id) const;
@@ -118,6 +125,10 @@ private:
     std::vector<RealmDefinition> realms_;
     PopulaceDefinition populace_;
     CraftingRegistry crafting_;
+    ItemPowerScaleData powerScale_;
+    std::vector<ItemBudgetDefinition> itemBudgets_;
+    std::vector<ShopProfileDefinition> shopProfiles_;
+    std::vector<ContainerProfileDefinition> containerProfiles_;
 };
 
 } // namespace terra::registry

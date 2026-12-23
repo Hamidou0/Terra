@@ -26,6 +26,13 @@ json readJson(const std::string& path) {
     return result;
 }
 
+bool readOptionalJson(const std::string& path, json& result) {
+    std::ifstream input(path);
+    if (!input) return false;
+    input >> result;
+    return true;
+}
+
 void requireSchema(const json& root, const std::string& file) {
     if (root.value("schemaVersion", 0) != 1)
         throw std::runtime_error("Unsupported or missing schemaVersion in " + file + " (expected 1)");
@@ -61,6 +68,19 @@ std::string optionalString(const json& node, const char* key, const std::string&
 void requireKnown(const std::set<std::string>& known, const std::string& id, const std::string& kind) {
     if (!id.empty() && !known.contains(id))
         throw std::runtime_error("Unknown " + kind + " reference: " + id);
+}
+
+bool isPowerBandName(const std::string& band) {
+    return band.empty() || band == "bad" || band == "common" || band == "rare" ||
+        band == "legendary";
+}
+
+int bandNameRank(const std::string& band) {
+    if (band == "bad") return 0;
+    if (band == "common") return 1;
+    if (band == "rare") return 2;
+    if (band == "legendary") return 3;
+    return -1;
 }
 }
 
@@ -150,6 +170,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 role.organizationPolicy =
                     item.value("organizationPolicy", std::string{});
                 role.realmTier = item.value("realmTier", 0);
+                role.itemBudgetId = item.value("itemBudgetId", std::string{});
                 if (item.contains("combatStyleLevels"))
                     for (const auto& [styleId, level] :
                          item.at("combatStyleLevels").items())
@@ -729,6 +750,14 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 throw std::runtime_error("Unknown technique explorationKind: " + technique.explorationKind);
             if (technique.scanRadius < 0.0 || technique.scanPower < 0.0)
                 throw std::runtime_error("Technique scan values must be non-negative: " + technique.id);
+            technique.tier = optionalInt(item, "tier", 0);
+            if (technique.tier < 0)
+                throw std::runtime_error("Technique tier must be non-negative: " + technique.id);
+            technique.powerClassOverride = item.value("powerClassOverride", std::string{});
+            technique.powerBandOverride = item.value("powerBandOverride", std::string{});
+            if (!technique.powerBandOverride.empty() &&
+                !isPowerBandName(technique.powerBandOverride))
+                throw std::runtime_error("Invalid powerBandOverride: " + technique.id);
             technique.rank = optionalInt(item, "rank", 1);
             technique.maxLevel = optionalInt(item, "maxLevel", 10);
             technique.actuationNode = item.value("actuationNode",
@@ -1211,6 +1240,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     buildingJson.value("mealCurrency", std::string{"gold"}));
                 building.lodgingCurrency = core::currencyFromId(
                     buildingJson.value("lodgingCurrency", std::string{"gold"}));
+                building.shopProfileId = buildingJson.value("shopProfileId", std::string{});
                 building.stockItemIds = stringArray(buildingJson, "stockItemIds");
                 building.farmGridWidth = std::clamp(
                     buildingJson.value("farmGridWidth", building.farmGridWidth), 1, 16);
@@ -1261,6 +1291,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 npc.fightingGroup = npcJson.value("fightingGroup", std::string{});
                 npc.combatAiTier = npcJson.value("combatAiTier", std::string{"trained"});
                 npc.realmTier = npcJson.value("realmTier", 0);
+                npc.itemBudgetId = npcJson.value("itemBudgetId", std::string{});
                 if (npcJson.contains("combatStyleOffers")) {
                     for (const auto& offerJson : npcJson.at("combatStyleOffers")) {
                         CombatStyleTrainingOffer offer;
@@ -1431,6 +1462,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 LootTableDefinition table;
                 table.id = item.at("id").get<std::string>();
                 requireUnique(tableIds, table.id, "loot table");
+                table.itemBudgetId = item.value("itemBudgetId", std::string{});
+                table.containerProfileId = item.value("containerProfileId", std::string{});
+                table.tier = item.value("tier", -1);
                 for (const auto& rollJson : item.at("rolls")) {
                     LootRollDefinition roll;
                     roll.itemId = rollJson.value("itemId", std::string{});
@@ -1472,6 +1506,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     requireKnown(techniqueIds, techniqueId, "enemy technique");
                 enemy.lootTableId = item.value("lootTableId", std::string{});
                 requireKnown(tableIds, enemy.lootTableId, "enemy loot table");
+                enemy.itemBudgetId = item.value("itemBudgetId", std::string{});
                 enemies.push_back(std::move(enemy));
             }
         }
@@ -2022,6 +2057,8 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                                 containerJson.value("lockLevel", 0));
                             container.lootTableId = containerJson.value("lootTableId",
                                 std::string{});
+                            container.containerProfileId = containerJson.value("containerProfileId",
+                                std::string{});
                             container.gold = std::max(0, containerJson.value("gold", 0));
                             room.containers.push_back(std::move(container));
                         }
@@ -2318,6 +2355,210 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                             orgId);
             }
         }
+        auto parseBandWeights = [](const json& node) {
+            std::unordered_map<std::string, double> weights;
+            if (node.is_object()) {
+                for (const auto& [band, value] : node.items()) {
+                    if (!isPowerBandName(band) || band.empty())
+                        throw std::runtime_error("Unknown power band in weights: " + band);
+                    const double weight = value.get<double>();
+                    if (!std::isfinite(weight) || weight < 0.0)
+                        throw std::runtime_error("Invalid power band weight: " + band);
+                    weights[band] = weight;
+                }
+            }
+            return weights;
+        };
+        {
+            json scaleJson;
+            if (readOptionalJson(dataDirectory + "/item_power_scale.json", scaleJson)) {
+                if (scaleJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in item_power_scale.json");
+                if (scaleJson.contains("thresholds")) {
+                    const auto& t = scaleJson.at("thresholds");
+                    powerScale_.thresholds.badBelow =
+                        t.value("badBelow", powerScale_.thresholds.badBelow);
+                    powerScale_.thresholds.rareFrom =
+                        t.value("rareFrom", powerScale_.thresholds.rareFrom);
+                    powerScale_.thresholds.legendaryFrom =
+                        t.value("legendaryFrom", powerScale_.thresholds.legendaryFrom);
+                    if (!(powerScale_.thresholds.badBelow < powerScale_.thresholds.rareFrom &&
+                          powerScale_.thresholds.rareFrom < powerScale_.thresholds.legendaryFrom))
+                        throw std::runtime_error(
+                            "item_power_scale.json thresholds must be increasing");
+                }
+                if (scaleJson.contains("metricBaselines")) {
+                    for (const auto& [key, arr] : scaleJson.at("metricBaselines").items()) {
+                        std::vector<double> values;
+                        for (const auto& v : arr) {
+                            const double value = v.get<double>();
+                            if (!std::isfinite(value) || value <= 0.0)
+                                throw std::runtime_error(
+                                    "Invalid baseline in item_power_scale.json: " + key);
+                            values.push_back(value);
+                        }
+                        if (values.empty())
+                            throw std::runtime_error("Empty baseline in item_power_scale.json: " + key);
+                        powerScale_.metricBaselines[key] = std::move(values);
+                    }
+                }
+                if (scaleJson.contains("valueBaselines")) {
+                    for (const auto& [key, v] : scaleJson.at("valueBaselines").items()) {
+                        const double value = v.get<double>();
+                        if (!std::isfinite(value) || value <= 0.0)
+                            throw std::runtime_error(
+                                "Invalid value baseline in item_power_scale.json: " + key);
+                        powerScale_.valueBaselines[key] = value;
+                    }
+                }
+                powerScale_.loaded = true;
+            }
+        }
+        {
+            json budgetsJson;
+            if (readOptionalJson(dataDirectory + "/item_budgets.json", budgetsJson)) {
+                if (budgetsJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in item_budgets.json");
+                std::set<std::string> budgetIds;
+                for (const auto& item : budgetsJson.at("budgets")) {
+                    ItemBudgetDefinition budget;
+                    budget.id = item.at("id").get<std::string>();
+                    requireUnique(budgetIds, budget.id, "item budget");
+                    budget.tierMin = std::max(0, item.value("tierMin", 0));
+                    budget.tierMax = std::max(budget.tierMin, item.value("tierMax", budget.tierMin));
+                    if (item.contains("bandWeights"))
+                        budget.bandWeights = parseBandWeights(item.at("bandWeights"));
+                    budget.minBand = item.value("minBand", std::string{});
+                    budget.maxBand = item.value("maxBand", std::string{});
+                    if (!isPowerBandName(budget.minBand) || !isPowerBandName(budget.maxBand))
+                        throw std::runtime_error("Invalid band name in item budget: " + budget.id);
+                    if (!budget.minBand.empty() && !budget.maxBand.empty() &&
+                        bandNameRank(budget.minBand) > bandNameRank(budget.maxBand))
+                        throw std::runtime_error("Impossible band range in item budget: " + budget.id);
+                    budget.maxNormalizedValue =
+                        std::max(0.0, item.value("maxNormalizedValue", 0.0));
+                    budget.categories = stringArray(item, "categories");
+                    budget.powerClasses = stringArray(item, "powerClasses");
+                    budget.combatStyles = stringArray(item, "combatStyles");
+                    budget.excludedIds = stringArray(item, "excludedIds");
+                    budget.featuredIds = stringArray(item, "featuredIds");
+                    budget.techniqueCount = std::max(0, item.value("techniqueCount", 3));
+                    budget.guaranteedBand = item.value("guaranteedBand", std::string{});
+                    if (!isPowerBandName(budget.guaranteedBand))
+                        throw std::runtime_error("Invalid guaranteedBand in item budget: " + budget.id);
+                    budget.guaranteedSlots = std::max(0, item.value("guaranteedSlots", 0));
+                    budget.allowWeapon = item.value("allowWeapon", true);
+                    budget.allowArmor = item.value("allowArmor", true);
+                    budget.includeManuals = item.value("includeManuals", false);
+                    itemBudgets_.push_back(std::move(budget));
+                }
+            }
+        }
+        {
+            json profilesJson;
+            if (readOptionalJson(dataDirectory + "/shop_profiles.json", profilesJson)) {
+                if (profilesJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in shop_profiles.json");
+                std::set<std::string> profileIds;
+                for (const auto& item : profilesJson.at("profiles")) {
+                    ShopProfileDefinition profile;
+                    profile.id = item.at("id").get<std::string>();
+                    requireUnique(profileIds, profile.id, "shop profile");
+                    profile.includeCategories = stringArray(item, "includeCategories");
+                    profile.excludeCategories = stringArray(item, "excludeCategories");
+                    if (item.contains("bandWeights"))
+                        profile.bandWeights = parseBandWeights(item.at("bandWeights"));
+                    profile.minBand = item.value("minBand", std::string{});
+                    profile.maxBand = item.value("maxBand", std::string{});
+                    if (!isPowerBandName(profile.minBand) || !isPowerBandName(profile.maxBand))
+                        throw std::runtime_error("Invalid band name in shop profile: " + profile.id);
+                    profile.minItems = std::max(0, item.value("minItems", 0));
+                    profile.maxItems = std::max(profile.minItems, item.value("maxItems", 6));
+                    profile.maxNormalizedValue =
+                        std::max(0.0, item.value("maxNormalizedValue", 0.0));
+                    profile.requireShopEligible = item.value("requireShopEligible", true);
+                    profile.includeGenerated = item.value("includeGenerated", true);
+                    profile.itemBudgetId = item.value("itemBudgetId", std::string{});
+                    profile.tierMin = std::max(0, item.value("tierMin", 0));
+                    profile.tierMax = std::max(profile.tierMin, item.value("tierMax", 12));
+                    profile.capByTownTier = item.value("capByTownTier", true);
+                    shopProfiles_.push_back(std::move(profile));
+                }
+            }
+        }
+        {
+            json profilesJson;
+            if (readOptionalJson(dataDirectory + "/container_profiles.json", profilesJson)) {
+                if (profilesJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in container_profiles.json");
+                std::set<std::string> profileIds;
+                for (const auto& item : profilesJson.at("profiles")) {
+                    ContainerProfileDefinition profile;
+                    profile.id = item.at("id").get<std::string>();
+                    requireUnique(profileIds, profile.id, "container profile");
+                    profile.tierOffset = item.value("tierOffset", 0);
+                    profile.minTier = std::max(0, item.value("minTier", 0));
+                    profile.maxTier = std::max(profile.minTier, item.value("maxTier", 12));
+                    profile.itemBudgetId = item.value("itemBudgetId", std::string{});
+                    profile.maxRolls = std::max(0, item.value("maxRolls", 4));
+                    profile.sourceTierMode = item.value("sourceTierMode", std::string{"site"});
+                    if (profile.sourceTierMode != "site" && profile.sourceTierMode != "town" &&
+                        profile.sourceTierMode != "fixed")
+                        throw std::runtime_error("Invalid sourceTierMode in container profile: " +
+                                                 profile.id);
+                    containerProfiles_.push_back(std::move(profile));
+                }
+            }
+        }
+        {
+            std::set<std::string> budgetIds;
+            for (const auto& budget : itemBudgets_) budgetIds.insert(budget.id);
+            std::set<std::string> shopProfileIds;
+            for (const auto& profile : shopProfiles_) shopProfileIds.insert(profile.id);
+            std::set<std::string> containerProfileIds;
+            for (const auto& profile : containerProfiles_) containerProfileIds.insert(profile.id);
+            const auto requireBudget = [&](const std::string& id, const std::string& owner) {
+                if (!id.empty() && !budgetIds.count(id))
+                    throw std::runtime_error(owner + " references unknown item budget: " + id);
+            };
+            for (const auto& profile : shopProfiles_)
+                requireBudget(profile.itemBudgetId, "Shop profile " + profile.id);
+            for (const auto& profile : containerProfiles_)
+                requireBudget(profile.itemBudgetId, "Container profile " + profile.id);
+            for (const auto& table : lootTables_) {
+                requireBudget(table.itemBudgetId, "Loot table " + table.id);
+                if (!table.containerProfileId.empty() &&
+                    !containerProfileIds.count(table.containerProfileId))
+                    throw std::runtime_error("Loot table " + table.id +
+                        " references unknown container profile: " + table.containerProfileId);
+            }
+            for (const auto& enemy : enemies_)
+                requireBudget(enemy.itemBudgetId, "Enemy " + enemy.id);
+            for (const auto& role : populace_.roles)
+                requireBudget(role.itemBudgetId, "Populace role " + role.id);
+            for (const auto& town : towns_) {
+                for (const auto& building : town.buildings) {
+                    if (!building.shopProfileId.empty() &&
+                        !shopProfileIds.count(building.shopProfileId))
+                        throw std::runtime_error("Building " + building.id +
+                            " references unknown shop profile: " + building.shopProfileId);
+                }
+                for (const auto& npc : town.npcs) {
+                    requireBudget(npc.itemBudgetId, "Town NPC " + npc.id);
+                }
+            }
+            for (const auto& interior : townInteriors_) {
+                for (const auto& room : interior.rooms) {
+                    for (const auto& container : room.containers) {
+                        if (!container.containerProfileId.empty() &&
+                            !containerProfileIds.count(container.containerProfileId))
+                            throw std::runtime_error("Container " + container.id +
+                                " references unknown container profile: " +
+                                container.containerProfileId);
+                    }
+                }
+            }
+        }
         if (!crafting_.load(dataDirectory, error)) return false;
         return true;
     } catch (const std::exception& exception) {
@@ -2562,6 +2803,28 @@ const HiddenSiteTemplateDefinition* GameDataRegistry::hiddenSite(const std::stri
     const auto found = std::find_if(hiddenSites_.begin(), hiddenSites_.end(),
         [&id](const HiddenSiteTemplateDefinition& entry) { return entry.id == id; });
     return found == hiddenSites_.end() ? nullptr : &*found;
+}
+
+const ItemBudgetDefinition* GameDataRegistry::itemBudget(const std::string& id) const {
+    if (id.empty()) return nullptr;
+    const auto found = std::find_if(itemBudgets_.begin(), itemBudgets_.end(),
+        [&id](const ItemBudgetDefinition& entry) { return entry.id == id; });
+    return found == itemBudgets_.end() ? nullptr : &*found;
+}
+
+const ShopProfileDefinition* GameDataRegistry::shopProfile(const std::string& id) const {
+    if (id.empty()) return nullptr;
+    const auto found = std::find_if(shopProfiles_.begin(), shopProfiles_.end(),
+        [&id](const ShopProfileDefinition& entry) { return entry.id == id; });
+    return found == shopProfiles_.end() ? nullptr : &*found;
+}
+
+const ContainerProfileDefinition* GameDataRegistry::containerProfile(
+        const std::string& id) const {
+    if (id.empty()) return nullptr;
+    const auto found = std::find_if(containerProfiles_.begin(), containerProfiles_.end(),
+        [&id](const ContainerProfileDefinition& entry) { return entry.id == id; });
+    return found == containerProfiles_.end() ? nullptr : &*found;
 }
 
 const QuestDefinition* GameDataRegistry::quest(const std::string& id) const {

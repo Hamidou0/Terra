@@ -176,6 +176,7 @@ void migrateV1ToV2(json& root) {
         root["hoursIntoDay"] = 0.0;
     ensureObject(root, "activity");
     ensureObject(root, "townStock");
+    ensureObject(root, "townAssortments");
     if (!root.contains("currentTownId") || !root.at("currentTownId").is_string())
         root["currentTownId"] = "green_river_town";
     if (!root.contains("townLastRestockDay") || !root.at("townLastRestockDay").is_number_integer())
@@ -900,6 +901,12 @@ void migrateV50ToV51(json& root) {
     cultivation["meridianMultiplier"] = meridianMultiplierValue;
 }
 
+void migrateV51ToV52(json& root) {
+    // Version 52: persisted dynamic shop assortment snapshots. Older saves
+    // start empty and regenerate a deterministic assortment on next load.
+    ensureObject(root, "townAssortments");
+}
+
 void migrate(json& root, int fromVersion, int toVersion) {
     for (int version = fromVersion; version < toVersion; ++version) {
         switch (version) {
@@ -953,6 +960,7 @@ void migrate(json& root, int fromVersion, int toVersion) {
             case 48: migrateV48ToV49(root); break;
             case 49: migrateV49ToV50(root); break;
             case 50: migrateV50ToV51(root); break;
+            case 51: migrateV51ToV52(root); break;
             default: throw std::runtime_error("No save migration from schema version " +
                 std::to_string(version));
         }
@@ -2175,6 +2183,18 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
         for (const auto& npc : state.world.npcs) npcs.push_back(toJson(npc));
         json townStock = json::object();
         for (const auto& [townId, stock] : state.townStock) townStock[townId] = stock;
+        json townAssortments = json::object();
+        for (const auto& [townId, buildings] : state.townAssortments) {
+            json townJson = json::object();
+            for (const auto& [buildingId, snapshot] : buildings) {
+                townJson[buildingId] = {
+                    {"restockEpoch", snapshot.restockEpoch},
+                    {"generatedDay", snapshot.generatedDay},
+                    {"itemIds", snapshot.itemIds}
+                };
+            }
+            townAssortments[townId] = std::move(townJson);
+        }
         json townExchange = json::object();
         for (const auto& [townId, exchange] : state.townExchange) {
             townExchange[townId] = {{"spiritStonesAvailable", exchange.spiritStonesAvailable},
@@ -2398,6 +2418,7 @@ bool SaveManager::save(const core::GameState& state, const std::string& path, st
             {"currentTownId", state.currentTownId},
             {"townLastRestockDay", state.townLastRestockDay},
             {"townStock", townStock},
+            {"townAssortments", townAssortments},
             {"townExchange", townExchange},
             {"townPulse", townPulse},
             {"townTreasury", state.townTreasury},
@@ -2834,6 +2855,22 @@ bool SaveManager::load(core::GameState& state, const std::string& path, std::str
             for (const auto& [townId, stockJson] : root.at("townStock").items())
                 loaded.townStock[townId] =
                     stockJson.get<std::unordered_map<std::string, int>>();
+        }
+        if (root.contains("townAssortments") && root.at("townAssortments").is_object()) {
+            for (const auto& [townId, townJson] : root.at("townAssortments").items()) {
+                if (!townJson.is_object()) continue;
+                for (const auto& [buildingId, snapshotJson] : townJson.items()) {
+                    if (!snapshotJson.is_object()) continue;
+                    core::GameState::TownAssortmentState snapshot;
+                    snapshot.restockEpoch = snapshotJson.value("restockEpoch", -1LL);
+                    snapshot.generatedDay = snapshotJson.value("generatedDay", -1LL);
+                    if (snapshotJson.contains("itemIds") && snapshotJson.at("itemIds").is_array()) {
+                        for (const auto& id : snapshotJson.at("itemIds"))
+                            snapshot.itemIds.push_back(id.get<std::string>());
+                    }
+                    loaded.townAssortments[townId][buildingId] = std::move(snapshot);
+                }
+            }
         }
         if (root.contains("townExchange")) {
             for (const auto& [townId, exchangeJson] : root.at("townExchange").items()) {

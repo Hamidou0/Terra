@@ -160,6 +160,12 @@ terra::core::ItemDefinition parseItem(const json& entry) {
     item.durationHours = entry.value("durationHours", 0.0);
     item.unique = entry.value("unique", false);
     item.shopEligible = entry.value("shopEligible", !item.unique);
+    item.powerClassOverride = entry.value("powerClassOverride", std::string{});
+    item.powerBandOverride = entry.value("powerBandOverride", std::string{});
+    if (!item.powerBandOverride.empty() && item.powerBandOverride != "bad" &&
+        item.powerBandOverride != "common" && item.powerBandOverride != "rare" &&
+        item.powerBandOverride != "legendary")
+        throw std::runtime_error("Invalid powerBandOverride: " + item.id);
     if (entry.contains("schematicIds"))
         item.schematicIds = entry.at("schematicIds").get<std::vector<std::string>>();
     if (entry.contains("effectTags"))

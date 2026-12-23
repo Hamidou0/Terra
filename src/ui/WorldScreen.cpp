@@ -56,7 +56,9 @@ bool isTradeBuilding(const registry::TownBuildingDefinition& building) {
     return building.serviceType == "general_store" || building.serviceType == "armory" ||
         building.serviceType == "armorer" || building.serviceType == "weaponsmith" ||
         building.serviceType == "library" || building.serviceType == "alchemist" ||
-        building.serviceType == "market" || building.serviceType == "spirit_market";
+        building.serviceType == "market" || building.serviceType == "spirit_market" ||
+        building.serviceType == "spirit_forge" || building.serviceType == "method_shop" ||
+        building.serviceType == "spirit_vendor" || building.serviceType == "clinic";
 }
 
 void dottedLine(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
@@ -3043,25 +3045,15 @@ void WorldScreen::drawShopServices(app::GameSession& session,
     const auto& state = session.state();
     const auto& character = session.character();
     if (section != 2) {
-    std::vector<std::string> candidateStockIds = building.stockItemIds;
-    if (const auto townStockIt = state.townStock.find(town.id);
-        townStockIt != state.townStock.end()) {
-        const std::string prefix = building.id + ":";
-        for (const auto& [key, count] : townStockIt->second) {
-            if (count <= 0 || !key.starts_with(prefix)) continue;
-            const std::string id = key.substr(prefix.size());
-            if (std::find(candidateStockIds.begin(), candidateStockIds.end(), id) ==
-                candidateStockIds.end())
-                candidateStockIds.push_back(id);
-        }
-    }
+    std::vector<std::string> candidateStockIds =
+        terra::systems::TownEngine::stockedItemIds(state, town.id, building);
     if (candidateStockIds.empty()) {
         emptyState("The shelves are empty; the keeper restocks over time.");
     } else {
         sectionHeader("Stock");
         drawItemFilterBar(stockFilter_, session.items().items(), "stock");
         ImGui::SameLine();
-        const char* sortModes[] = {"Name", "Price", "Stock"};
+        const char* sortModes[] = {"Name", "Price", "Stock", "Power Band"};
         ImGui::SetNextItemWidth(150.0f);
         ImGui::Combo(("Sort stock##" + building.id).c_str(), &stockSort_, sortModes,
             IM_ARRAYSIZE(sortModes));
@@ -3091,6 +3083,14 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                     if (sb != stockTown->second.end()) rb = sb->second;
                 }
                 return ra < rb;
+            }
+            if (stockSort_ == 3) {
+                const auto* infoA = session.itemPowerInfo(a);
+                const auto* infoB = session.itemPowerInfo(b);
+                const int rankA = infoA ? terra::systems::powerBandRank(infoA->powerBand) : 1;
+                const int rankB = infoB ? terra::systems::powerBandRank(infoB->powerBand) : 1;
+                if (rankA != rankB) return rankA < rankB;
+                return a < b;
             }
             return nameA < nameB;
         });
@@ -3125,6 +3125,11 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 stockRow.value = item->second.value;
                 stockRow.weight = item->second.weight;
                 drawItemListIdentityCell(stockRow, assets_, false, false);
+                if (ImGui::IsItemHovered()) {
+                    const std::string power = session.itemPowerSummary(itemId);
+                    if (!power.empty())
+                        ImGui::SetTooltip("%s\n%s", item->second.name.c_str(), power.c_str());
+                }
                 ImGui::TableNextColumn();
                 const auto price = session.towns().buyPriceQuote(state, town.id, character,
                     item->second, remaining, session.balance().town.restockQuantity);

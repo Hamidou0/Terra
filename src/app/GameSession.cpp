@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <unordered_map>
 #include <map>
 #include <cmath>
@@ -33,6 +34,8 @@ namespace {
 GameSession::GameSession(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
                          const config::BalanceConfig& balance)
     : data_(data), items_(items), balance_(balance),
+      catalog_(data, items, &balance),
+      loadoutGenerator_(data, items, catalog_, balance),
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
       progression_(data, balance), techniqueProgression_(data, items, balance),
       combatStyleEngine_(data, items, balance),
@@ -55,6 +58,25 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
     combat_.bindRng(&rng_);
     techniqueProgression_.bindRng(&rng_);
     activityEngine_.bindRng(&rng_);
+}
+
+const systems::PowerInfo* GameSession::itemPowerInfo(const std::string& itemId) const {
+    return catalog_.itemInfo(itemId);
+}
+
+std::string GameSession::itemPowerSummary(const std::string& itemId) const {
+    const auto* info = catalog_.itemInfo(itemId);
+    const auto itemIt = items_.items().find(itemId);
+    if (info == nullptr || itemIt == items_.items().end()) return {};
+    std::string tierName = "Tier " + std::to_string(info->realmTier);
+    if (const auto* tier = data_.crafting().materialTier(info->realmTier))
+        if (!tier->name.empty()) tierName = tier->name;
+    std::string band = info->powerBand;
+    if (!band.empty()) band[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(band[0])));
+    char ratioText[32];
+    std::snprintf(ratioText, sizeof(ratioText), "%.2f", info->ratio);
+    return band + " \xC2\xB7 " + tierName + " " + info->powerClass +
+        " (" + ratioText + "x class average)";
 }
 
 void GameSession::resetTransientRunState() {
@@ -6686,7 +6708,8 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             advanceHours(physicalDurationHours(
                 balance_.townSpace.pickContainerMinutes / 60.0));
             if (!definition->lootTableId.empty())
-                awardLootPile(definition->lootTableId, definition->name, "chest");
+                awardLootPile(definition->lootTableId, definition->name, "chest",
+                    definition->containerProfileId);
             if (state_.pendingLoot.active &&
                 (townSpace().trespass || definition->lockLevel > 0))
                 state_.pendingLoot.stolen = true;
@@ -7265,7 +7288,9 @@ void GameSession::ensureTownContent() {
         for (const auto& definition : town.npcs) {
             auto found = std::find_if(state_.world.npcs.begin(), state_.world.npcs.end(),
                 [&definition](const auto& npc) { return npc.persistentId == definition.id; });
+            bool created = false;
             if (found == state_.world.npcs.end()) {
+                created = true;
                 core::Npc npc;
                 try {
                     npc.character = characterGenerator.generate(race->id, subrace->id,
@@ -7322,6 +7347,23 @@ void GameSession::ensureTownContent() {
                             npc.character.learnedCombatSkills.end())
                             npc.character.learnedCombatSkills.push_back(unlock.techniqueId);
                     }
+                }
+            }
+            if (created) {
+                std::string budgetId = definition.itemBudgetId;
+                if (budgetId.empty() && !definition.combatStyleLevels.empty()) {
+                    if (definition.realmTier >= 2) budgetId = "sect_elder";
+                    else if (definition.realmTier >= 1) budgetId = "sect_disciple";
+                    else budgetId = "town_guard";
+                }
+                if (!budgetId.empty()) {
+                    systems::NpcLoadoutRequest request;
+                    request.actorId = definition.id;
+                    request.seedKey = "townnpc|" + town.id + "|" + definition.id;
+                    request.tier = definition.realmTier;
+                    request.budgetId = budgetId;
+                    const auto loadout = loadoutGenerator_.generate(npc.character, request);
+                    loadoutGenerator_.applyLoadout(npc.character, loadout);
                 }
             }
             // Important NPCs author a signature technique with the same
@@ -7988,6 +8030,18 @@ core::Character GameSession::materializeBackgroundOpponent(
     for (const auto& [styleId, level] : npc.combatStyleLevels)
         opponent.combatStyles[styleId].experience =
             std::max(opponent.combatStyles[styleId].experience, level * 20.0);
+    const std::string budgetId = !npc.itemBudgetId.empty()
+        ? npc.itemBudgetId
+        : loadoutGenerator_.defaultBudgetForRole(npc.roleId, npc.realmTier);
+    if (!budgetId.empty()) {
+        systems::NpcLoadoutRequest request;
+        request.actorId = npc.id;
+        request.seedKey = "bg|" + npc.townId + "|" + npc.id;
+        request.tier = npc.realmTier;
+        request.budgetId = budgetId;
+        const auto loadout = loadoutGenerator_.generate(opponent, request);
+        loadoutGenerator_.applyLoadout(opponent, loadout);
+    }
     return opponent;
 }
 
@@ -8678,20 +8732,17 @@ core::Character GameSession::makeProfileEnemy(
         (void)attributeId;
         attributeState.value *= scale;
     }
-    if (!profile.techniqueIds.empty())
-        enemy.learnedCombatSkills = profile.techniqueIds;
     if (profile.kind != "beast" && profile.kind != "prey") {
-        const char* weaponId = clampedTier >= 2 ? "gen_sword_t2_ember_1" :
-            clampedTier == 1 ? "gen_sword_t1_iron_1" : "wooden_sword";
-        const auto weaponIt = items_.items().find(weaponId);
-        if (weaponIt != items_.items().end() && enemy.inventory.add(weaponIt->second, 1)) {
-            for (const auto& stack : enemy.inventory.stacks) {
-                if (stack.itemId == weaponId && !stack.instanceId.empty()) {
-                    enemy.inventory.equipmentSlots["main_hand"] = stack.instanceId;
-                    break;
-                }
-            }
-        }
+        systems::NpcLoadoutRequest request;
+        request.actorId = profile.id;
+        request.seedKey = "enemy|" + profile.id + "|" + std::to_string(seed);
+        request.tier = clampedTier;
+        request.budgetId = loadoutGenerator_.budgetForEnemy(profile, clampedTier);
+        request.explicitTechniqueIds = profile.techniqueIds;
+        const auto loadout = loadoutGenerator_.generate(enemy, request);
+        loadoutGenerator_.applyLoadout(enemy, loadout);
+    } else if (!profile.techniqueIds.empty()) {
+        enemy.learnedCombatSkills = profile.techniqueIds;
     }
     return enemy;
 }
@@ -8715,13 +8766,15 @@ void GameSession::addGatheredLoot(const std::string& itemId, int quantity,
 }
 
 void GameSession::awardLootPile(const std::string& tableId, const std::string& sourceName,
-                                const std::string& sourceKind) {
+                                const std::string& sourceKind,
+                                const std::string& containerProfileId) {
     const auto* table = data_.lootTable(tableId);
     if (!table) return;
     const unsigned salt = static_cast<unsigned>(state_.world.day * 131 +
         static_cast<long long>(state_.hoursIntoDay) * 7 + lootSaltCounter_++);
     core::PendingLoot pile = systems::LootEngine::rollLoot(*table, items_.items(),
-        sourceName, sourceKind, state_.currentTownId, state_.world.day, salt);
+        sourceName, sourceKind, state_.currentTownId, state_.world.day, salt,
+        &catalog_, &data_, containerProfileId);
     if (!pile.active) return;
     if (state_.pendingLoot.active) {
         const std::size_t offset = state_.pendingLoot.entries.size();

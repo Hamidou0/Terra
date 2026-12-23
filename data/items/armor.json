@@ -3,6 +3,7 @@
     "items": [
         {
             "id": "padded_hood",
+            "tier":  0,
             "name": "Padded Hood",
             "category": "armor",
             "description": "A layered cloth hood that protects the head.",
@@ -25,6 +26,7 @@
         },
         {
             "id": "cloth_vest",
+            "tier":  0,
             "name": "Padded Cloth Vest",
             "category": "armor",
             "description": "A simple travel vest.",
@@ -51,6 +53,7 @@
         },
         {
             "id": "leather_vest",
+            "tier":  0,
             "name": "Leather Vest",
             "category": "armor",
             "description": "Light hide armor.",
@@ -89,6 +92,7 @@
         },
         {
             "id": "scale_coat",
+            "tier":  0,
             "name": "Bronze Scale Coat",
             "category": "armor",
             "description": "Overlapping bronze scales.",
@@ -118,6 +122,7 @@
         },
         {
             "id": "jade_robe",
+            "tier":  1,
             "name": "Jade-Thread Robe",
             "category": "armor",
             "description": "A robe that steadies Qi circulation.",
@@ -149,6 +154,7 @@
         },
         {
             "id": "spirit_guard",
+            "tier":  1,
             "name": "Spirit-Guard Mantle",
             "category": "armor",
             "description": "A mantle woven with protective sigils.",

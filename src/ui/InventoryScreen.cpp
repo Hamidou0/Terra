@@ -239,6 +239,9 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
                         ImGui::TextDisabled("Magical item: all requirements must be met.");
                     ImGui::TextDisabled("Value: %s",
                         terra::core::formatCurrency({item.value, item.currency}).c_str());
+                    const std::string powerSummary = session.itemPowerSummary(item.id);
+                    if (!powerSummary.empty())
+                        ImGui::TextDisabled("Power band: %s", powerSummary.c_str());
                     if (!item.toolCategory.empty()) {
                         ImGui::TextDisabled("Tool: %s | power %.2f | wear %d/hour",
                             item.toolCategory.c_str(), item.toolPower, item.toolWearPerHour);
@@ -357,6 +360,9 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
             ImGui::TextDisabled("%s | value %s", selectedItem->category.c_str(),
                 terra::core::formatCurrency(
                     {selectedItem->value, selectedItem->currency}).c_str());
+            const std::string selectedPower = session.itemPowerSummary(selected->itemId);
+            if (!selectedPower.empty())
+                ImGui::TextDisabled("Power band: %s", selectedPower.c_str());
             ImGui::TextDisabled("Item ID: %s", selected->itemId.c_str());
             if (!selected->instanceId.empty())
                 ImGui::TextDisabled("Instance: %s", selected->instanceId.c_str());

@@ -85,6 +85,10 @@ struct ItemDefinition {
     double runeSpeedBonus{0.0};
     std::string scalingAttribute;
     double scalingPerPoint{0.0};
+    // Optional authored classification overrides. Computed power fields live
+    // in the runtime classifier cache, never on the definition/save.
+    std::string powerClassOverride;
+    std::string powerBandOverride;
     // Optional crafting metadata on authored templates.
     std::string craftingFamily;
     std::string baseQualityGrade{"C"};

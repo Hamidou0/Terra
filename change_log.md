@@ -1,7 +1,16 @@
 # Terra - Latest Change Log
 
-_Last updated: 2026-12-22 (parallel four-suite domain test split and shared harness; branch isometric-v3)_
-_BRANCH: `isometric-v3` - Save schema: **v51** - Tests: **15,572 executed checks passed across 4 parallel CTest suites, ctest 4/4, UI smoke 10/10 passed_
+_Last updated: 2026-12-22 (realm-relative item power bands, dynamic shops, budgeted NPC/chest loot; branch isometric-v3)_
+_BRANCH: `isometric-v3` - Save schema: **v52** - Tests: **all four CTest suites passed, UI smoke 11/11 passed_
+
+## Realm-relative item power bands, dynamic shops, and budgeted NPC/chest loot
+
+- **Item power classifier:** added `systems::ItemPowerClassifier` and `data/item_power_scale.json` with fixed per-class/per-tier reference baselines (weapon, armor, tool, pill, technique roles, and value-normalized food/material/ingredient/rune/treasure/manual classes) plus log-ratio thresholds for `bad` / `common` / `rare` / `legendary`. Power is computed from final stats and cached in `ItemCatalog`; computed fields are never serialized. Baselines reuse `material_tiers.json` (`itemPower`, `pricePower`, `expectedAttribute`) and are never live catalog averages. Requirements above realm expectations apply an effectiveness penalty; crafted rarity feeds power only through final stats (no double-counting), and rarity labels alone never set a band.
+- **Tier authoring:** `TechniqueDefinition` now has an explicit `tier` field separate from mastery `rank`; authored tiers for all 38 techniques (by requirement thresholds) and explicit material tiers for every authored item (including the 103 previously defaulting to 0). Tier indices follow `material_tiers.json` (0 Mortal, 1 Qi Condensation, 2 Foundation, 3 Golden Core, 4 Nascent Soul).
+- **Shared catalog and budgets:** added `systems::ItemCatalog` with tier/band/currency/value/eligibility/style filters, deterministic weighted selection, catalog audit report, and coverage report. Added `data/item_budgets.json`, `data/shop_profiles.json`, and `data/container_profiles.json`; budgets are linked to enemy profiles, populace roles, shop service types, loot tables, and interior containers. Currency acceptance and town tier caps (`commonItemTierCap`, `rareItemTierCap`, `materialTierCap`, `spiritStoneAccess`, `stockMultiplier`) gate stock by band; towns with no rare-tier access cannot stock rare/legendary goods.
+- **Dynamic shops:** `TownEngine` now generates a deterministic assortment per `(town, building, restockEpoch)` from shop profiles and persists snapshots in `GameState::townAssortments` (save v52 with v51->v52 migration). `ensureStock` never rerolls or restocks sold dynamic keys before the restock epoch; `restockIfDue` refreshes snapshots and prunes stale keys only then. `stockItemIds` remains as featured/guaranteed overrides. `TownPulseEngine`, `SocietyEngine`, and `WorldScreen` consume `TownEngine::stockedItemIds`; shop UI adds a **Power Band** sort and item power tooltips, and inventory tooltips/inspector show the power band summary.
+- **NPC loadouts:** added `systems::NpcLoadoutGenerator`, used by `GameSession::makeProfileEnemy`, background populace materialization, and newly created named town NPCs. It enforces tier ceilings, band budgets/guaranteed rare+ signature slots, weapon style compatibility, `requiresFreeHand`, anatomy/actuation gates, attribute requirements, and deterministic seeds; explicit profile techniques become compatible pinned overrides. Destitute Qi Condensation bandits receive only tier-1 bad/common gear/arts; top-sect disciples never receive bad gear/arts and are guaranteed a rare+ signature pick. Background NPCs carry role budget ids from `data/populace.json`.
+- **Loot and chests:** `LootEngine::rollLoot` now selects category rolls through `ItemCatalog` + table/container budgets (tier, band, currency, value cap, `shopEligible`, non-unique), while explicit `itemId` rolls remain pinned overrides. Interior containers pass their `containerProfileId`; hidden-site chest tables and enemy/guardian tables carry budgets. Tests cover bandit loot, low cave caches, high ruin chest metadata, dynamic shop persistence/migration, loadout compatibility/determinism, classifier invariants, and catalog coverage.
 
 ## Parallel four-suite domain test split
 
@@ -48,7 +57,6 @@ _BRANCH: `isometric-v3` - Save schema: **v51** - Tests: **15,572 executed checks
 - **Offensive momentum:** misses and fully defended/negated blows now grant the attacker `momentumAttackerGain` (0.5) and grant the defender no momentum; the defender still accumulates poise (`consecutiveDefenses`). This applies across basic attacks, technique-versus-defense, defensive skills, Quick Defense, and Parry/Evade/basic reactions whenever zero damage gets through. Existing defender momentum is unchanged on a miss, landed hits still reset the attacker's momentum to zero and subtract `momentumDefenseLoss` from the defender, and partial defense where chip damage gets through keeps its defender momentum reward. Messages and tests reflect the attacker's momentum building on misses/full defenses.
 - **River Meadows rivers:** `BiomeDefinition` now supports an optional `river` flag (enabled for `river_meadow` in `data/biomes.json`). The unified `WildernessEngine` deterministically carves a continuous, meandering 3-4-cell-wide `Water` corridor from the top edge to the bottom edge of River Meadows surface maps before carving trails, then adds a mid-map cross-map causeway so both banks stay reachable through a ford/bridge. This applies to authored River Meadows locations (fields, garden, riverbank) and generated regional/local River Meadows cells; `LocalAreaEngine` converts the water cells to real `LocalCellKind::Water`, enabling shoreline fishing on the riverbank.
 - **Tests:** added coverage for shared town NPC cells, distance checks and no-mutation-before-arrival, town/background/local-beast/wilds-beast walk-to-attack and cancellation, bandit proximity gating, attacker momentum across all failed-defense paths plus defender poise/preservation rules, and River Meadows river generation, edge-to-edge water, reachable banks, local water conversion and riverbank fishing.
-
 
 ## Campfire processing, Qi food, and wilderness interaction fixes
 
@@ -233,13 +241,11 @@ _BRANCH: `isometric-v3` - Save schema: **v51** - Tests: **15,572 executed checks
 - Close correspondents can enclose a small gift in favor/business letters; the Letters panel exposes a Take enclosure action.
 - Allied organizations now announce joint ventures and hostile ones trade influence accusations on a slow diplomacy pulse. Wilds inspectors show bandit/beast danger warnings from the town pulse.
 
-
 ## Interface layout fixes
 
 - The Conversation modal is sized to the viewport and has an always-visible Close button at the top right and along the bottom, with a reminder that Escape also closes it.
 - The World scene body now scrolls inside a region that reserves room for the bottom dock, so the Civic/Journal/Organizations/Society/Events/Directory/Loot/Routes buttons stay on screen. The town map footer (Walk to door, Enter, door status) reserves its full height so its last line cannot clip.
 - Sparring sizes the combat workspace to the remaining window height, gives the action panel and combat log their own scrollbars, pins the Resolve exchange button, and draws physical/soul bars inline on one row each to shorten the fighter cards. Large text scales fall back to page scrolling instead of hiding actions.
-
 
 ## Training facilities and location consistency
 

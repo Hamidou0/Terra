@@ -16,7 +16,7 @@
           "id": "storage", "name": "Stockroom", "kind": "storage",
           "x": 7, "y": 0, "w": 3, "h": 3, "doorIds": ["back"],
           "containers": [
-            { "id": "stock_chest", "name": "Stock chest", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+            { "id": "stock_chest", "name": "Stock chest", "lockLevel": 2, "lootTableId": "cave_chest_low", "containerProfileId": "strongbox" }
           ]
         },
         {
@@ -45,7 +45,7 @@
           "x": 5, "y": 4, "w": 4, "h": 2, "doorIds": ["back"],
           "containers": [
             { "id": "wine_crate", "name": "Wine crate", "lockLevel": 1, "gold": 20 },
-            { "id": "cellar_strongbox", "name": "Cellar strongbox", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+            { "id": "cellar_strongbox", "name": "Cellar strongbox", "lockLevel": 2, "lootTableId": "cave_chest_low", "containerProfileId": "strongbox" }
           ]
         }
       ]
@@ -87,7 +87,7 @@
           "id": "armory", "name": "Weapon racks", "kind": "storage",
           "x": 7, "y": 4, "w": 3, "h": 2, "doorIds": ["back"],
           "containers": [
-            { "id": "weapon_rack", "name": "Weapon rack", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+            { "id": "weapon_rack", "name": "Weapon rack", "lockLevel": 2, "lootTableId": "cave_chest_low", "containerProfileId": "strongbox" }
           ]
         }
       ]
@@ -108,7 +108,7 @@
           "id": "records", "name": "Records", "kind": "vault",
           "x": 6, "y": 4, "w": 4, "h": 2, "doorIds": ["back"],
           "containers": [
-            { "id": "records_chest", "name": "Records chest", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+            { "id": "records_chest", "name": "Records chest", "lockLevel": 2, "lootTableId": "cave_chest_low", "containerProfileId": "strongbox" }
           ]
         }
       ]
@@ -129,7 +129,7 @@
           "id": "office", "name": "Magistrate's office", "kind": "vault",
           "x": 5, "y": 4, "w": 5, "h": 2, "doorIds": ["back"],
           "containers": [
-            { "id": "tax_strongbox", "name": "Tax strongbox", "lockLevel": 3, "lootTableId": "cave_chest_low" }
+            { "id": "tax_strongbox", "name": "Tax strongbox", "lockLevel": 3, "lootTableId": "cave_chest_low", "containerProfileId": "strongbox" }
           ]
         }
       ]
@@ -167,7 +167,7 @@
           "id": "archive", "name": "Restricted archive", "kind": "vault",
           "x": 0, "y": 4, "w": 5, "h": 2, "doorIds": ["back"],
           "containers": [
-            { "id": "rare_books", "name": "Rare books", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+            { "id": "rare_books", "name": "Rare books", "lockLevel": 2, "lootTableId": "cave_chest_low", "containerProfileId": "strongbox" }
           ]
         }
       ]
@@ -197,7 +197,7 @@
           "id": "back_room", "name": "Back room", "kind": "storage",
           "x": 7, "y": 0, "w": 3, "h": 3, "doorIds": ["back"],
           "containers": [
-            { "id": "tool_chest", "name": "Tool chest", "lockLevel": 2, "lootTableId": "cave_chest_low" }
+            { "id": "tool_chest", "name": "Tool chest", "lockLevel": 2, "lootTableId": "cave_chest_low", "containerProfileId": "strongbox" }
           ]
         }
       ]

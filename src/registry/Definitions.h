@@ -254,6 +254,13 @@ struct TechniqueDefinition {
     double scanRadius{0.0};
     double scanPower{0.0};
     std::vector<std::string> revealChannels;
+    // Realm/material tier of this technique (0 = Mortal, 1 = Qi Condensation,
+    // 2 = Foundation, 3 = Golden Core, 4 = Nascent Soul, ...). `rank` above is
+    // the per-technique mastery rank, not a realm tier.
+    int tier{0};
+    // Optional authored overrides for rare classification exceptions.
+    std::string powerClassOverride;
+    std::string powerBandOverride;
     int rank{1};
     int maxLevel{10};
     // Primary body part performing the skill (anatomy node id).
@@ -526,6 +533,8 @@ struct InteriorContainerDefinition {
     int lockLevel{0};
     // Loot table rolled when opened; empty means no loot.
     std::string lootTableId;
+    // Optional container profile id (cache, strongbox, rack, vault, ...).
+    std::string containerProfileId;
     int gold{0};
 };
 
@@ -586,6 +595,9 @@ struct TownBuildingDefinition {
     double sellPriceModifier{0.0};
     core::Currency mealCurrency{core::Currency::Gold};
     core::Currency lodgingCurrency{core::Currency::Gold};
+    // Optional authored shop assortment profile override; empty = derive from
+    // serviceType and marketClass.
+    std::string shopProfileId;
     std::vector<std::string> stockItemIds;
     // Farm service grid size (ignored by non-farm buildings).
     int farmGridWidth{6};
@@ -649,8 +661,10 @@ struct TownNpcDefinition {
     int workStartHour{8};
     int workEndHour{20};
     std::string dialogue;
-    // Authored personality drive override (empty = derive from occupation).
+    // Optional authored personality drive override (empty = derive from occupation).
     std::string drive;
+    // Optional item budget for generated loadouts; empty = derive from role.
+    std::string itemBudgetId;
 };
 
 struct TownExchangeDefinition {
@@ -705,6 +719,8 @@ struct PopulaceRoleDefinition {
     std::unordered_map<std::string, int> combatStyleLevels;
     std::string combatAiTier{"common"};
     std::vector<std::string> dialogueLines;
+    // Optional item budget for generated background-NPC loadouts.
+    std::string itemBudgetId;
 };
 
 struct PopulaceTownOverride {
@@ -889,6 +905,9 @@ struct EnemyProfileDefinition {
     double attributeScale{1.0};
     std::vector<std::string> techniqueIds;
     std::string lootTableId;
+    // Optional item budget used for generated gear/techniques (empty = derive
+    // from kind, faction and clamped realm tier).
+    std::string itemBudgetId;
 };
 
 struct LootRollDefinition {
@@ -906,6 +925,12 @@ struct LootRollDefinition {
 struct LootTableDefinition {
     std::string id;
     std::vector<LootRollDefinition> rolls;
+    // Optional item budget for category rolls (tier/band/currency/value gates).
+    std::string itemBudgetId;
+    // Optional container profile (chest, strongbox, cache, vault, rack...).
+    std::string containerProfileId;
+    // Tier context for container/site tables (-1 = derive from caller/site).
+    int tier{-1};
 };
 
 struct HiddenSiteTemplateDefinition {

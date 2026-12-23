@@ -4,6 +4,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/ItemCatalog.h"
 
 #include <string>
 #include <vector>
@@ -18,6 +19,12 @@ public:
     const registry::TownDefinition* town(const std::string& townId) const;
     void ensureStock(core::GameState& state) const;
     bool restockIfDue(core::GameState& state) const;
+    // Explicit featured stock union persisted dynamic assortment snapshot and
+    // any existing stock keys for this building. Use this in UI, pulse,
+    // society, and production instead of reading building.stockItemIds.
+    static std::vector<std::string> stockedItemIds(
+        const core::GameState& state, const std::string& townId,
+        const registry::TownBuildingDefinition& building);
     int currentHour(const core::GameState& state) const;
     double reputationDiscount(const core::Character& character) const;
     int buyPrice(const core::Character& character, const core::ItemDefinition& item) const;
@@ -93,10 +100,16 @@ public:
 
 private:
     const core::ItemDefinition* item(const std::string& itemId) const;
+    std::vector<std::string> generateAssortment(
+        const registry::TownDefinition& town,
+        const registry::TownBuildingDefinition& building,
+        long long restockEpoch) const;
+    long long currentRestockEpoch(const core::GameState& state) const;
 
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
+    systems::ItemCatalog catalog_;
 };
 
 } // namespace terra::systems

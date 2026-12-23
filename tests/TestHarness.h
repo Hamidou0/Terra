@@ -34,6 +34,8 @@
 #include "systems/SocietyEngine.h"
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
+#include "systems/ItemCatalog.h"
+#include "systems/NpcLoadoutGenerator.h"
 #include "systems/TownWalkController.h"
 #include "systems/AnatomyOutput.h"
 #include "systems/PlacePopulation.h"

@@ -3,6 +3,7 @@
     "items": [
         {
             "id": "flame_rune",
+            "tier":  1,
             "name": "Flame Rune",
             "category": "rune",
             "description": "A rune that adds searing force to a weapon.",
@@ -16,6 +17,7 @@
         },
         {
             "id": "ward_rune",
+            "tier":  1,
             "name": "Ward Rune",
             "category": "rune",
             "description": "A rune that reinforces the soul's defenses.",
@@ -29,6 +31,7 @@
         },
         {
             "id": "spirit_ginseng",
+            "tier":  1,
             "name": "Spirit Ginseng",
             "category": "ingredient",
             "description": "A Qi-rich root used in pills.",
@@ -43,6 +46,7 @@
         },
         {
             "id": "fire_pepper",
+            "tier":  1,
             "name": "Fire Pepper",
             "category": "ingredient",
             "description": "A warming herb used in fire recipes.",
@@ -56,6 +60,7 @@
         },
         {
             "id": "moon_lotus",
+            "tier":  1,
             "name": "Moon Lotus Petal",
             "category": "ingredient",
             "description": "A cool herb valued by soul healers.",
@@ -70,6 +75,7 @@
         },
         {
             "id": "beast_bloodvine",
+            "tier":  1,
             "name": "Beast Bloodvine",
             "category": "ingredient",
             "description": "A hardy vine that strengthens tonics.",
@@ -83,6 +89,7 @@
         },
         {
             "id": "frost_dew",
+            "tier":  1,
             "name": "Frost Dew",
             "category": "ingredient",
             "description": "Condensed dew used in cooling elixirs.",
@@ -96,6 +103,7 @@
         },
         {
             "id": "iron_ore",
+            "tier":  0,
             "name": "Iron Ore",
             "category": "material",
             "description": "Common ore for tools and weapons.",
@@ -115,6 +123,7 @@
         },
         {
             "id": "copper_ore",
+            "tier":  0,
             "name": "Copper Ore",
             "category": "material",
             "description": "Soft metal used in alloys.",
@@ -134,6 +143,7 @@
         },
         {
             "id": "beast_hide",
+            "tier":  0,
             "name": "Beast Hide",
             "category": "material",
             "description": "Processed hide used for armor.",
@@ -147,6 +157,7 @@
         },
         {
             "id": "spirit_stone_shard",
+            "tier":  1,
             "name": "Spirit-Stone Shard",
             "category": "material",
             "description": "A fragment carrying faint ambient Qi.",
@@ -160,6 +171,7 @@
         },
         {
             "id": "magicite_core",
+            "tier":  1,
             "name": "Lesser Magicite Core",
             "category": "material",
             "description": "A beast core used in forging and alchemy.",
@@ -173,6 +185,7 @@
         },
         {
             "id": "ember_herb",
+            "tier":  1,
             "name": "Ember Herb",
             "category": "ingredient",
             "description": "A red-veined herb that holds a faint ember warmth.",
@@ -186,6 +199,7 @@
         },
         {
             "id": "spirit_stone_dust",
+            "tier":  1,
             "name": "Spirit Stone Dust",
             "category": "material",
             "description": "Fine dust left by shaping spirit stones.",
@@ -199,6 +213,7 @@
         },
         {
             "id": "spring_water",
+            "tier":  0,
             "name": "Spring Water",
             "category": "ingredient",
             "description": "Clean water carrying a trace of mountain Qi.",
@@ -210,6 +225,7 @@
         },
         {
             "id": "slag",
+            "tier":  0,
             "name": "Slag",
             "category": "material",
             "description": "Impure waste left after smelting.",
@@ -221,6 +237,7 @@
         },
         {
             "id": "impure_powder",
+            "tier":  0,
             "name": "Impure Powder",
             "category": "material",
             "description": "Rejected powder and contaminants.",
@@ -232,6 +249,7 @@
         },
         {
             "id": "timber",
+            "tier":  0,
             "name": "Timber",
             "category": "material",
             "description": "Cut wood for building and forging charcoal.",
@@ -242,6 +260,7 @@
         },
         {
             "id": "rice_seeds",
+            "tier":  0,
             "name": "Rice Seeds",
             "category": "material",
             "description": "Seed rice for a terraced plot.",
@@ -252,6 +271,7 @@
         },
         {
             "id": "wheat_seeds",
+            "tier":  0,
             "name": "Wheat Seeds",
             "category": "material",
             "description": "Seed wheat for a riverside plot.",
@@ -573,6 +593,7 @@
         },
         {
             "id": "swift_rune",
+            "tier":  1,
             "name": "Swift Rune",
             "category": "rune",
             "description": "A rune that sharpens footwork and quickens the strike.",
@@ -585,6 +606,7 @@
         },
         {
             "id": "focus_rune",
+            "tier":  1,
             "name": "Focus Rune",
             "category": "rune",
             "description": "A rune that thins the cost of channeling Qi.",
@@ -596,6 +618,7 @@
         },
         {
             "id": "organic_scraps",
+            "tier":  0,
             "name": "Organic Scraps",
             "category": "material",
             "description": "Blackened plant and flesh residue left by over-burned goods.",
@@ -612,6 +635,7 @@
         },
         {
             "id": "metallic_scraps",
+            "tier":  0,
             "name": "Metallic Scraps",
             "category": "material",
             "description": "Oxidized dross and warped shards from ruined metalwork.",
@@ -664,6 +688,7 @@
         },
         {
             "id": "iron_ingot",
+            "tier":  0,
             "name": "Iron Ingot",
             "category": "material",
             "description": "A clean iron ingot ready for the forge.",
@@ -680,6 +705,7 @@
         },
         {
             "id": "copper_ingot",
+            "tier":  0,
             "name": "Copper Ingot",
             "category": "material",
             "description": "A soft copper ingot for alloys and fittings.",

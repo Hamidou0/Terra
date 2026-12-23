@@ -3,6 +3,7 @@
     "lootTables":  [
                        {
                            "id":  "bandit_road",
+                           "itemBudgetId":  "loot_bandit_road",
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -37,6 +38,7 @@
                        },
                        {
                            "id":  "beast_wild",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "beast_hide",
@@ -62,6 +64,7 @@
                        },
                        {
                            "id":  "rogue_cultivator",
+                           "itemBudgetId":  "loot_rogue_cultivator",
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -97,6 +100,7 @@
                        },
                        {
                            "id":  "cave_guardian",
+                           "itemBudgetId":  "loot_cave_guardian",
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -138,6 +142,7 @@
                        },
                        {
                            "id":  "ruin_guardian",
+                           "itemBudgetId":  "loot_ruin_guardian",
                            "rolls":  [
                                          {
                                              "currency":  "spirit_stones",
@@ -171,6 +176,7 @@
                        },
                        {
                            "id":  "bandit_camp",
+                           "itemBudgetId":  "loot_bandit_camp",
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -206,6 +212,9 @@
                        },
                        {
                            "id":  "cave_chest_low",
+                           "itemBudgetId":  "chest_low",
+                           "containerProfileId":  "cave_cache_low",
+                           "tier":  0,
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -237,6 +246,9 @@
                        },
                        {
                            "id":  "ruin_chest_high",
+                           "itemBudgetId":  "chest_high",
+                           "containerProfileId":  "ruin_cache_high",
+                           "tier":  3,
                            "rolls":  [
                                          {
                                              "currency":  "spirit_stones",
@@ -274,6 +286,7 @@
                        },
                        {
                            "id":  "deer",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "venison",
@@ -293,6 +306,7 @@
                        },
                        {
                            "id":  "traveler",
+                           "itemBudgetId":  "loot_traveler",
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -310,6 +324,7 @@
                        },
                        {
                            "id":  "merchant_caravan",
+                           "itemBudgetId":  "loot_merchant_caravan",
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -331,6 +346,7 @@
                        },
                        {
                            "id":  "road_patrol",
+                           "itemBudgetId":  "town_guard",
                            "rolls":  [
                                          {
                                              "currency":  "gold",
@@ -353,6 +369,7 @@
                        },
                        {
                            "id":  "boar",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "boar_meat",
@@ -368,6 +385,7 @@
                        },
                        {
                            "id":  "hare",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "rabbit_meat",
@@ -383,6 +401,7 @@
                        },
                        {
                            "id":  "wolf",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "wolf_meat",
@@ -398,6 +417,7 @@
                        },
                        {
                            "id":  "fox",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "fox_pelt",
@@ -411,6 +431,7 @@
                        },
                        {
                            "id":  "thunder_hare",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "thunder_hare_meat",
@@ -428,6 +449,7 @@
                        },
                        {
                            "id":  "ironhide_boar",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "spirit_boar_meat",
@@ -445,6 +467,7 @@
                        },
                        {
                            "id":  "jade_pheasant",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "pheasant_meat",
@@ -460,6 +483,7 @@
                        },
                        {
                            "id":  "mist_fox",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "mist_fox_pelt",
@@ -473,6 +497,7 @@
                        },
                        {
                            "id":  "spirit_stag",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "spirit_stag_meat",
@@ -488,6 +513,7 @@
                        },
                        {
                            "id":  "stormwolf",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "stormwolf_meat",
@@ -507,6 +533,7 @@
                        },
                        {
                            "id":  "turtle",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "turtle_shell",
@@ -520,6 +547,7 @@
                        },
                        {
                            "id":  "snake",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "venom_gland",
@@ -533,6 +561,7 @@
                        },
                        {
                            "id":  "duck",
+                           "itemBudgetId":  "loot_beast_wild",
                            "rolls":  [
                                          {
                                              "itemId":  "duck_meat",
@@ -547,6 +576,7 @@
                    ,
                     {
                         "id":  "badger",
+                        "itemBudgetId":  "loot_beast_wild",
                         "rolls":  [
                             {"itemId":  "beast_hide", "chance":  0.7},
                             {"itemId":  "boar_meat", "chance":  0.6, "minQty":  1, "maxQty":  2},
@@ -555,6 +585,7 @@
                     },
                     {
                         "id":  "crag_badger",
+                        "itemBudgetId":  "loot_beast_wild",
                         "rolls":  [
                             {"itemId":  "beast_hide", "chance":  0.8, "minQty":  1, "maxQty":  2},
                             {"itemId":  "spirit_stone_shard", "chance":  0.5, "minQty":  1, "maxQty":  2},

@@ -153,6 +153,7 @@ std::vector<BackgroundNpc> PopulaceEngine::generateForTown(
             npc.realmTier = role.realmTier;
             npc.combatStyleLevels = role.combatStyleLevels;
             npc.combatAiTier = role.combatAiTier;
+            npc.itemBudgetId = role.itemBudgetId;
             npc.dialogueLines = role.dialogueLines;
             npc.paletteSeed = rng.rangeInt(0, 1000000);
 

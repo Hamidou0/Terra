@@ -3,6 +3,7 @@
     "items": [
         {
             "id": "healing_pill",
+            "tier":  1,
             "name": "Minor Healing Pill",
             "category": "pill",
             "description": "Restores a small amount of physical vitality.",
@@ -28,6 +29,7 @@
         },
         {
             "id": "qi_pill",
+            "tier":  1,
             "name": "Qi Recovery Pill",
             "category": "pill",
             "description": "Restores current Qi.",
@@ -53,6 +55,7 @@
         },
         {
             "id": "focus_pill",
+            "tier":  1,
             "name": "Clear-Mind Pill",
             "category": "pill",
             "description": "Supports concentration and study.",
@@ -66,6 +69,7 @@
         },
         {
             "id": "detox_pill",
+            "tier":  0,
             "name": "Detoxification Pill",
             "category": "pill",
             "description": "Counters common toxins.",
@@ -81,6 +85,7 @@
         },
         {
             "id": "soul_nourish_pill",
+            "tier":  1,
             "name": "Soul-Nourishing Pill",
             "category": "pill",
             "description": "A basic remedy for soul fatigue.",
@@ -96,6 +101,7 @@
         },
         {
             "id": "breakthrough_pill",
+            "tier":  1,
             "name": "Breakthrough Pill",
             "category": "pill",
             "description": "Smooths the meridians and eases the next breakthrough.",
@@ -107,6 +113,7 @@
         },
         {
             "id": "spirit_condensation_pill",
+            "tier":  2,
             "name": "Spirit-Condensation Pill",
             "category": "pill",
             "description": "Condenses stray Qi and lowers the next breakthrough's difficulty.",

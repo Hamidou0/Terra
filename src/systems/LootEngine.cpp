@@ -1,5 +1,8 @@
 #include "LootEngine.h"
 
+#include "registry/GameDataRegistry.h"
+#include "systems/ItemCatalog.h"
+
 #include <algorithm>
 
 namespace terra::systems {
@@ -25,7 +28,9 @@ core::PendingLoot LootEngine::rollLoot(
     const registry::LootTableDefinition& table,
     const std::unordered_map<std::string, core::ItemDefinition>& catalog,
     const std::string& sourceName, const std::string& sourceKind,
-    const std::string& townId, long long day, unsigned salt) {
+    const std::string& townId, long long day, unsigned salt,
+    const ItemCatalog* itemCatalog, const registry::GameDataRegistry* data,
+    const std::string& containerProfileId) {
     core::PendingLoot pile;
     pile.active = true;
     pile.sourceName = sourceName;
@@ -37,6 +42,18 @@ core::PendingLoot LootEngine::rollLoot(
     const auto nextEntryId = [&entryIndex] {
         return "loot" + std::to_string(entryIndex++);
     };
+
+    const registry::ItemBudgetDefinition* budget = nullptr;
+    if (data != nullptr) {
+        const std::string profileId = !containerProfileId.empty()
+            ? containerProfileId : table.containerProfileId;
+        if (const auto* profile = data->containerProfile(profileId);
+            profile != nullptr && !profile->itemBudgetId.empty())
+            budget = data->itemBudget(profile->itemBudgetId);
+        if (budget == nullptr && !table.itemBudgetId.empty())
+            budget = data->itemBudget(table.itemBudgetId);
+    }
+
     for (const auto& roll : table.rolls) {
         if (std::uniform_real_distribution<double>(0.0, 1.0)(rng) >= roll.chance) continue;
         if (!roll.currency.empty()) {
@@ -54,17 +71,42 @@ core::PendingLoot LootEngine::rollLoot(
         }
         std::string itemId = roll.itemId;
         if (itemId.empty()) {
-            std::vector<std::string> candidates;
-            for (const auto& [id, def] : catalog) {
-                if (def.unique) continue;
-                if (def.category != roll.category) continue;
-                if (roll.tier >= 0 && def.tier != roll.tier) continue;
-                candidates.push_back(id);
+            if (itemCatalog != nullptr) {
+                ItemPoolFilter filter;
+                if (budget != nullptr) {
+                    filter = ItemCatalog::filterFromBudget(
+                        *budget, itemCatalog->defaultGoldPerSpiritStone());
+                } else {
+                    filter.tierMin = roll.tier >= 0 ? roll.tier : 0;
+                    filter.tierMax = roll.tier >= 0 ? roll.tier : 0;
+                }
+                if (!roll.category.empty()) filter.categories = {roll.category};
+                if (roll.tier >= 0) {
+                    filter.tierMin = roll.tier;
+                    filter.tierMax = roll.tier;
+                    filter.commonBandTierCap = 12;
+                    filter.rareBandTierCap = 12;
+                    filter.materialTierCap = 12;
+                }
+                filter.requireShopEligible = true;
+                filter.excludeUnique = true;
+                filter.guaranteedIds.clear();
+                const auto picks = itemCatalog->select(filter, 1, rng());
+                if (picks.empty()) continue;
+                itemId = picks.front();
+            } else {
+                std::vector<std::string> candidates;
+                for (const auto& [id, def] : catalog) {
+                    if (def.unique) continue;
+                    if (def.category != roll.category) continue;
+                    if (roll.tier >= 0 && def.tier != roll.tier) continue;
+                    candidates.push_back(id);
+                }
+                if (candidates.empty()) continue;
+                std::sort(candidates.begin(), candidates.end());
+                itemId = candidates[std::uniform_int_distribution<std::size_t>(
+                    0, candidates.size() - 1)(rng)];
             }
-            if (candidates.empty()) continue;
-            std::sort(candidates.begin(), candidates.end());
-            itemId = candidates[std::uniform_int_distribution<std::size_t>(
-                0, candidates.size() - 1)(rng)];
         }
         const auto found = catalog.find(itemId);
         if (found == catalog.end()) continue;

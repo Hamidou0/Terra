@@ -1,5 +1,7 @@
 #include "SocietyEngine.h"
 
+#include "systems/TownEngine.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -50,7 +52,8 @@ SocietyEngine::EconomyReport SocietyEngine::advanceEconomy(
             if (candidate.id == npc.settlementId) town = &candidate;
         if (town == nullptr) continue;
         for (const auto& building : town->buildings) {
-            if (building.id != npc.workplaceId || building.stockItemIds.empty()) continue;
+            const auto stocked = TownEngine::stockedItemIds(state, town->id, building);
+            if (building.id != npc.workplaceId || stocked.empty()) continue;
             std::uint64_t hash = 1469598103934665603ull;
             for (char ch : npc.persistentId) {
                 hash ^= static_cast<unsigned char>(ch);
@@ -59,8 +62,7 @@ SocietyEngine::EconomyReport SocietyEngine::advanceEconomy(
             hash ^= static_cast<std::uint64_t>(state.world.day);
             const double roll = static_cast<double>(hash % 1000) / 1000.0;
             if (roll >= balance.society.productionChancePerWorker) break;
-            const std::string& itemId =
-                building.stockItemIds[hash % building.stockItemIds.size()];
+            const std::string& itemId = stocked[hash % stocked.size()];
             auto& stock = state.townStock[town->id][building.id + ":" + itemId];
             if (stock < balance.society.productionStockCap) {
                 ++stock;

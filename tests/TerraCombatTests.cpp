@@ -29,6 +29,10 @@ int runCombatSuite() {
     {
         auto equippedCharacter = generator.generate("human", "common_human",
             data.backgrounds().front().id, 0);
+        // Jade-Thread Robe is Qi Condensation (tier 1) gear; evaluate this
+        // requirement test at that realm so the realm-pressure gate does not
+        // shadow the magical attribute-requirement check below.
+        equippedCharacter.cultivation.realmId = "qi_condensation";
         const auto& catalog = fixture.items.items();
         const auto sword = catalog.find("iron_sword");
         const auto vest = catalog.find("cloth_vest");
@@ -4766,8 +4770,8 @@ int runCombatSuite() {
                 std::ifstream input(savedFile.path);
                 input >> savedRoot;
             }
-            check(savedRoot.value("schemaVersion", 0) == 51,
-                "saved Meridian state uses schema v51");
+            check(savedRoot.value("schemaVersion", 0) == terra::systems::SaveManager::SchemaVersion,
+                "saved state uses the current schema version");
             terra::core::GameState loaded;
             std::string loadError;
             check(terra::systems::SaveManager::load(loaded, savedFile.string(),

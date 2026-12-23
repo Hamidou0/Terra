@@ -1,5 +1,6 @@
 #include "TownPulseEngine.h"
 
+#include "systems/TownEngine.h"
 #include "systems/NpcMindEngine.h"
 
 #include "systems/CharacterGenerator.h"
@@ -459,11 +460,14 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             }
             if (day % 7 == 0) {
                 auto& stock = state.townStock[town.id];
-                for (const auto& building : town.buildings)
-                    for (const auto& itemId : building.stockItemIds) {
+                for (const auto& building : town.buildings) {
+                    const auto stocked = TownEngine::stockedItemIds(
+                        state, town.id, building);
+                    for (const auto& itemId : stocked) {
                         int& quantity = stock[stockKey(building.id, itemId)];
                         quantity = std::min(townBalance.restockQuantity * 3, quantity + 1);
                     }
+                }
                 if (currentTown)
                     messages.push_back(town.name + ": weekly market day brings extra stalls.");
             }
@@ -471,7 +475,8 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
 
         // Keeper NPCs produce stock for their own shelves on some days.
         for (const auto& building : town.buildings) {
-            if (building.stockItemIds.empty() || building.npcId.empty()) continue;
+            const auto stocked = TownEngine::stockedItemIds(state, town.id, building);
+            if (stocked.empty() || building.npcId.empty()) continue;
             std::string keeperId = building.npcId;
             if (const auto overrideIt =
                     state.serviceKeeperOverrides.find(town.id + ":" + building.id);
@@ -486,7 +491,7 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
                 continue;
             auto productionRng = rngFor(day, building.id, 9);
             bool lowStock = false;
-            for (const auto& itemId : building.stockItemIds) {
+            for (const auto& itemId : stocked) {
                 const auto stockIt = state.townStock[town.id].find(
                     stockKey(building.id, itemId));
                 if (stockIt == state.townStock[town.id].end() || stockIt->second <= 0)
@@ -495,7 +500,7 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             if (!std::bernoulli_distribution(lowStock ? 0.6 : 0.35)(productionRng))
                 continue;
             auto& stock = state.townStock[town.id];
-            for (const auto& itemId : building.stockItemIds) {
+            for (const auto& itemId : stocked) {
                 int& quantity = stock[stockKey(building.id, itemId)];
                 quantity = std::min(townBalance.restockQuantity * 3, quantity + 1);
             }
@@ -511,7 +516,9 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
             auto& stock = state.townStock[town.id];
             std::vector<std::string> soldOut;
             for (const auto& building : town.buildings) {
-                for (const auto& itemId : building.stockItemIds) {
+                const auto stocked = TownEngine::stockedItemIds(
+                    state, town.id, building);
+                for (const auto& itemId : stocked) {
                     const std::string key = stockKey(building.id, itemId);
                     const auto entry = stock.find(key);
                     if (entry == stock.end() || entry->second <= 0) continue;
@@ -612,9 +619,12 @@ std::vector<std::string> TownPulseEngine::advanceDay(core::GameState& state) con
                 const std::string& kind = pulse.activeEventKind;
                 if (kind == "merchant") {
                     auto& stock = state.townStock[town.id];
-                    for (const auto& building : town.buildings)
-                        for (const auto& itemId : building.stockItemIds)
+                    for (const auto& building : town.buildings) {
+                        const auto stocked = TownEngine::stockedItemIds(
+                            state, town.id, building);
+                        for (const auto& itemId : stocked)
                             stock[stockKey(building.id, itemId)] += 1;
+                    }
                     pulse.activeEventMessage = town.name +
                         ": a traveling merchant caravan arrived with fresh stock.";
                 } else if (kind == "epidemic") {

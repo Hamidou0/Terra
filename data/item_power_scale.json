@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "thresholds": {
+    "badBelow": -0.2876820724517809,
+    "rareFrom": 0.22314355131420976,
+    "legendaryFrom": 0.5596157879354227
+  },
+  "metricBaselines": {
+    "weapon": [4.5, 10.0, 20.5, 36.0, 60.0],
+    "armor": [10.0, 18.0, 30.0, 45.0, 68.0],
+    "tool": [1.25],
+    "pill": [10.0, 15.0, 25.0, 40.0, 60.0],
+    "technique:offense": [9.0, 14.0, 24.0, 30.0, 40.0],
+    "technique:defense": [7.0, 10.0, 13.0, 16.0, 20.0],
+    "technique:movement": [1.45, 1.6, 1.85, 2.0, 2.2],
+    "technique:training": [1.5],
+    "technique:exploration": [12.0]
+  },
+  "valueBaselines": {
+    "food": 14.0,
+    "ingredient": 8.0,
+    "material": 8.0,
+    "rune": 25.0,
+    "treasure": 25.0,
+    "manual": 20.0,
+    "currency": 1.0,
+    "mount": 500.0,
+    "pill": 10.0,
+    "armor": 60.0,
+    "weapon": 50.0,
+    "tool": 30.0,
+    "misc": 20.0
+  }
+}

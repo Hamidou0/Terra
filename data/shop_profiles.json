@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "general_store",
+      "includeCategories": ["food", "ingredient", "tool", "misc", "pill", "cauldron"],
+      "excludeCategories": ["manual", "training_manual", "material_codex", "combat_skill", "treasure", "currency"],
+      "bandWeights": {"bad": 0.2, "common": 0.65, "rare": 0.15, "legendary": 0.0},
+      "minItems": 2,
+      "maxItems": 4,
+      "maxNormalizedValue": 2500,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "market",
+      "includeCategories": ["food", "ingredient", "material", "tool", "misc", "pill", "cauldron", "treasure"],
+      "excludeCategories": ["manual", "training_manual", "material_codex", "combat_skill", "currency"],
+      "bandWeights": {"bad": 0.15, "common": 0.65, "rare": 0.2, "legendary": 0.0},
+      "minItems": 2,
+      "maxItems": 5,
+      "maxNormalizedValue": 5000,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "weaponsmith",
+      "includeCategories": ["weapon", "tool", "material"],
+      "bandWeights": {"bad": 0.15, "common": 0.6, "rare": 0.22, "legendary": 0.03},
+      "minItems": 2,
+      "maxItems": 4,
+      "maxNormalizedValue": 200000,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "armorer",
+      "includeCategories": ["armor", "tool", "material"],
+      "bandWeights": {"bad": 0.15, "common": 0.6, "rare": 0.22, "legendary": 0.03},
+      "minItems": 2,
+      "maxItems": 4,
+      "maxNormalizedValue": 200000,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "spirit_forge",
+      "includeCategories": ["weapon", "armor", "tool", "material"],
+      "bandWeights": {"bad": 0.0, "common": 0.35, "rare": 0.5, "legendary": 0.15},
+      "minItems": 3,
+      "maxItems": 5,
+      "maxNormalizedValue": 0,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "alchemist",
+      "includeCategories": ["pill", "ingredient", "material", "cauldron"],
+      "bandWeights": {"bad": 0.0, "common": 0.45, "rare": 0.4, "legendary": 0.15},
+      "minItems": 3,
+      "maxItems": 5,
+      "maxNormalizedValue": 0,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "clinic",
+      "includeCategories": ["pill", "ingredient"],
+      "bandWeights": {"bad": 0.15, "common": 0.7, "rare": 0.15, "legendary": 0.0},
+      "minItems": 2,
+      "maxItems": 3,
+      "maxNormalizedValue": 500000,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "library",
+      "includeCategories": ["manual", "training_manual", "material_codex", "combat_skill"],
+      "bandWeights": {"bad": 0.15, "common": 0.5, "rare": 0.3, "legendary": 0.05},
+      "minItems": 2,
+      "maxItems": 4,
+      "maxNormalizedValue": 0,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "method_shop",
+      "includeCategories": ["manual", "material_codex", "combat_skill"],
+      "bandWeights": {"bad": 0.0, "common": 0.4, "rare": 0.4, "legendary": 0.2},
+      "minItems": 2,
+      "maxItems": 4,
+      "maxNormalizedValue": 0,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "tavern",
+      "includeCategories": ["food", "ingredient"],
+      "bandWeights": {"bad": 0.2, "common": 0.7, "rare": 0.1, "legendary": 0.0},
+      "minItems": 1,
+      "maxItems": 2,
+      "maxNormalizedValue": 500,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "spirit_vendor",
+      "includeCategories": ["treasure", "pill", "manual", "material", "cauldron", "rune"],
+      "bandWeights": {"bad": 0.0, "common": 0.4, "rare": 0.4, "legendary": 0.2},
+      "minItems": 3,
+      "maxItems": 5,
+      "maxNormalizedValue": 0,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    },
+    {
+      "id": "spirit_market",
+      "includeCategories": ["treasure", "pill", "manual", "material", "cauldron", "rune", "food", "ingredient", "weapon", "armor", "tool"],
+      "excludeCategories": ["currency"],
+      "bandWeights": {"bad": 0.0, "common": 0.35, "rare": 0.45, "legendary": 0.2},
+      "minItems": 3,
+      "maxItems": 6,
+      "maxNormalizedValue": 0,
+      "requireShopEligible": true,
+      "includeGenerated": true,
+      "capByTownTier": true
+    }
+  ]
+}

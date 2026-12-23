@@ -448,6 +448,15 @@ struct GameState {
     int townLastRestockDay{0};
     // townId -> "buildingId:itemId" -> remaining stock.
     std::unordered_map<std::string, std::unordered_map<std::string, int>> townStock;
+    // Persisted dynamic shop assortment snapshots. Generated once per restock
+    // epoch and kept stable across load/UI opens until the next restock.
+    struct TownAssortmentState {
+        long long restockEpoch{-1};
+        long long generatedDay{-1};
+        std::vector<std::string> itemIds;
+    };
+    std::unordered_map<std::string,
+        std::unordered_map<std::string, TownAssortmentState>> townAssortments;
     // townId -> exchange reserves.
     std::unordered_map<std::string, ExchangeState> townExchange;
     // townId -> daily town-pulse state (job board postings and active event).
