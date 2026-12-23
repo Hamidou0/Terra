@@ -520,7 +520,10 @@ void CharacterCreationScreen::drawMasterEditor(app::GameSession& session) {
         std::vector<const core::ItemDefinition*> catalog;
         for (const auto& [id, item] : session.items().items()) {
             (void)id;
-            if (itemMatchesFilter(masterItemFilter_, item)) catalog.push_back(&item);
+            if (itemMatchesFilter(masterItemFilter_, item,
+                    session.itemPowerInfo(item.id) ?
+                        session.itemPowerInfo(item.id)->powerBand : std::string{}))
+                catalog.push_back(&item);
         }
         const int sortMode = masterItemFilter_.sort;
         std::sort(catalog.begin(), catalog.end(),

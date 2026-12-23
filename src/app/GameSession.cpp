@@ -7,6 +7,7 @@
 #include "systems/NpcSimulationEngine.h"
 #include "systems/NpcSocialEngine.h"
 #include "systems/OrganizationSystem.h"
+#include "systems/IngredientPool.h"
 #include "systems/SocietyEngine.h"
 #include "systems/SaveManager.h"
 #include "GameSessionInternal.h"
@@ -39,7 +40,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
       cultivation_(data, balance), combat_(balance), derived_(data, balance),
       progression_(data, balance), techniqueProgression_(data, items, balance),
       combatStyleEngine_(data, items, balance),
-      affinityProgression_(data, balance), activityEngine_(data, items, balance),
+      affinityProgression_(data, balance), activityEngine_(data, items, balance, &catalog_),
       farmSystem_(data, items, balance),
       equipmentEngine_(data, items, balance), injuryEngine_(data, balance),
       needsEngine_(balance), perceptionEngine_(data, balance),
@@ -3004,15 +3005,12 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "Unknown dish.";
                 return result;
             }
-            for (const auto& input : recipe->inputs) {
-                int owned = 0;
-                for (const auto& stack : character().inventory.stacks)
-                    if (stack.itemId == input.itemId) owned += stack.quantity;
-                if (owned < input.quantity) {
-                    result.message = "Not enough " + input.itemId + " to cook " +
-                        recipe->name + ".";
-                    return result;
-                }
+            std::string missingIngredient;
+            if (!systems::IngredientPool::hasCookingIngredients(
+                    character().inventory, items_, *recipe, &missingIngredient)) {
+                result.message = "Not enough " + missingIngredient + " to cook " +
+                    recipe->name + ".";
+                return result;
             }
             const int bonusYield = rng_.chance(cookingLevel() * 0.02) ? 1 : 0;
             const int outputQty = recipe->outputQty + bonusYield;
@@ -3022,14 +3020,10 @@ core::CommandResult GameSession::execute(const core::Command& command) {
                 result.message = "The pack cannot hold the finished dish.";
                 return result;
             }
-            for (const auto& input : recipe->inputs) {
-                const auto inputIt = items_.items().find(input.itemId);
-                if (inputIt == items_.items().end() ||
-                    !character().inventory.remove(input.itemId, input.quantity,
-                        inputIt->second.weight)) {
-                    result.message = "Could not gather the ingredients.";
-                    return result;
-                }
+            if (!systems::IngredientPool::consumeCookingIngredients(
+                    character().inventory, items_, *recipe)) {
+                result.message = "Could not gather the ingredients.";
+                return result;
             }
             advanceHours(physicalDurationHours(recipe->minutes / 60.0));
             const bool added = character().inventory.add(outputIt->second, outputQty);

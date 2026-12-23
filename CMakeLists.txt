@@ -25,6 +25,9 @@ add_library(TerraDomain STATIC
     src/systems/ActivityEngine.cpp
     src/systems/ItemPowerClassifier.cpp
     src/systems/ItemCatalog.cpp
+    src/systems/IngredientPool.cpp
+    src/systems/KitSystem.cpp
+    src/systems/GatheringResolver.cpp
     src/systems/NpcLoadoutGenerator.cpp
     src/systems/AffinityProgressionEngine.cpp
     src/systems/AncestryEngine.cpp

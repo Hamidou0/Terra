@@ -1,3 +1,4 @@
+#include "systems/GatheringResolver.h"
 #include "ActivityEngine.h"
 
 #include "BodySpeed.h"
@@ -11,10 +12,11 @@ namespace terra::systems {
 
 ActivityEngine::ActivityEngine(const registry::GameDataRegistry& data,
                                const registry::ItemRegistry& items,
-                               const config::BalanceConfig& balance)
-    : data_(data), items_(items), balance_(balance), cultivation_(data, balance),
-      progression_(data, balance), affinities_(data, balance),
-      combatStyles_(data, items, balance) {}
+                               const config::BalanceConfig& balance,
+                               const ItemCatalog* catalog)
+    : data_(data), items_(items), balance_(balance), catalog_(catalog),
+      cultivation_(data, balance), progression_(data, balance),
+      affinities_(data, balance), combatStyles_(data, items, balance) {}
 
 bool ActivityEngine::start(core::ActivityState& state, const core::Character& character,
                            core::ActivityKind kind, const std::string& targetId, int totalHours,
@@ -73,11 +75,14 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
         }
         const auto* location = data_.location(targetId.substr(0, separator));
         const std::string itemId = targetId.substr(separator + 1);
-        const bool found = location && std::any_of(location->resources.begin(),
-            location->resources.end(),
-            [&itemId](const registry::ResourceNodeDefinition& entry) {
-                return entry.itemId == itemId;
-            });
+        bool found = false;
+        if (location != nullptr) {
+            const auto resources = resolveLocationResources(*location);
+            found = std::any_of(resources.begin(), resources.end(),
+                [&itemId](const registry::ResourceNodeDefinition& entry) {
+                    return entry.itemId == itemId;
+                });
+        }
         if (!found) {
             error = "There is nothing to gather there.";
             return false;
@@ -117,6 +122,12 @@ bool ActivityEngine::start(core::ActivityState& state, const core::Character& ch
         state.totalHours = totalHours;
     }
     return true;
+}
+
+std::vector<registry::ResourceNodeDefinition> ActivityEngine::resolveLocationResources(
+        const registry::LocationDefinition& location) const {
+    if (catalog_ == nullptr) return location.resources;
+    return GatheringResolver::resourcesForLocation(location, data_, *catalog_, &balance_);
 }
 
 double ActivityEngine::jobEfficiency(const core::Character& character,
@@ -312,17 +323,22 @@ ActivityStepResult ActivityEngine::advanceHour(core::Character& character,
             : data_.location(state.targetId.substr(0, separator));
         const std::string itemId = separator == std::string::npos
             ? std::string{} : state.targetId.substr(separator + 1);
-        const registry::ResourceNodeDefinition* resource = nullptr;
-        if (location) {
-            for (const auto& entry : location->resources)
-                if (entry.itemId == itemId) resource = &entry;
+        registry::ResourceNodeDefinition resource;
+        bool foundResource = false;
+        if (location != nullptr) {
+            const auto resources = resolveLocationResources(*location);
+            for (const auto& entry : resources) {
+                if (entry.itemId != itemId) continue;
+                resource = entry;
+                foundResource = true;
+            }
         }
         const auto itemIt = items_.items().find(itemId);
-        if (!location || !resource || itemIt == items_.items().end()) {
+        if (!location || !foundResource || itemIt == items_.items().end()) {
             result.message = "There is nothing to gather there.";
             break;
         }
-        result = gatherHour(character, state, itemId, *resource,
+        result = gatherHour(character, state, itemId, resource,
                             ambientQiDensity, elementalFactor);
         break;
     }

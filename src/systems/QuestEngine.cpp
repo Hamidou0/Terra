@@ -1,6 +1,7 @@
 #include "QuestEngine.h"
 
 #include "systems/SocietyEngine.h"
+#include "systems/KitSystem.h"
 
 #include <algorithm>
 
@@ -9,7 +10,7 @@ namespace terra::systems {
 QuestEngine::QuestEngine(const registry::GameDataRegistry& data,
                          const registry::ItemRegistry& items,
                          const config::BalanceConfig& balance)
-    : data_(data), items_(items), balance_(balance) {}
+    : data_(data), items_(items), balance_(balance), catalog_(data, items, &balance) {}
 
 bool QuestEngine::prerequisitesMet(const core::GameState& state,
                                    const registry::QuestDefinition& definition,
@@ -130,6 +131,16 @@ bool QuestEngine::turnIn(core::GameState& state, const registry::QuestDefinition
         const auto itemIt = items_.items().find(rewards.itemId);
         if (itemIt != items_.items().end())
             state.character.inventory.add(itemIt->second, rewards.itemQuantity);
+    }
+    if (!rewards.kitId.empty()) {
+        const auto kitItems = KitSystem::resolveById(data_, catalog_, rewards.kitId,
+            "quest|" + definition.id + "|" + std::to_string(state.world.day) + "|" +
+                state.character.name);
+        for (const auto& itemId : kitItems) {
+            const auto itemIt = items_.items().find(itemId);
+            if (itemIt != items_.items().end())
+                state.character.inventory.add(itemIt->second, 1);
+        }
     }
     if (!rewards.organizationId.empty()) {
         for (auto& membership : state.character.society.memberships) {

@@ -302,7 +302,9 @@ void WorldScreen::drawGiftPicker(app::GameSession& session) {
         for (const auto& [itemId, quantity] : quantities) {
             const auto defIt = session.items().items().find(itemId);
             if (defIt == session.items().items().end()) continue;
-            if (!itemMatchesFilter(giftFilter_, defIt->second)) continue;
+            if (!itemMatchesFilter(giftFilter_, defIt->second,
+                    session.itemPowerInfo(itemId) ?
+                        session.itemPowerInfo(itemId)->powerBand : std::string{})) continue;
             rows.push_back({itemId, &defIt->second, quantity});
         }
     }

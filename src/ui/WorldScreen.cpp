@@ -1,3 +1,4 @@
+#include "systems/IngredientPool.h"
 #include "WorldScreen.h"
 #include "WorldScreenInternal.h"
 
@@ -58,7 +59,8 @@ bool isTradeBuilding(const registry::TownBuildingDefinition& building) {
         building.serviceType == "library" || building.serviceType == "alchemist" ||
         building.serviceType == "market" || building.serviceType == "spirit_market" ||
         building.serviceType == "spirit_forge" || building.serviceType == "method_shop" ||
-        building.serviceType == "spirit_vendor" || building.serviceType == "clinic";
+        building.serviceType == "spirit_vendor" || building.serviceType == "clinic" ||
+        building.serviceType == "tavern";
 }
 
 void dottedLine(ImDrawList* draw, ImVec2 from, ImVec2 to, ImU32 color,
@@ -885,7 +887,10 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
         for (const auto& entry : entries) {
             if (!entry.isCurrency) {
                 const auto defIt = catalog.find(entry.itemId);
-                if (defIt != catalog.end() && !itemMatchesFilter(lootFilter_, defIt->second))
+                if (defIt != catalog.end() &&
+                    !itemMatchesFilter(lootFilter_, defIt->second,
+                        session.itemPowerInfo(entry.itemId) ?
+                            session.itemPowerInfo(entry.itemId)->powerBand : std::string{}))
                     continue;
             }
             ImGui::PushID(entry.entryId.c_str());
@@ -948,7 +953,10 @@ void WorldScreen::drawLootPanel(app::GameSession& session) {
         const std::vector<core::InventoryStack> stacks = character.inventory.stacks;
         for (const auto& stack : stacks) {
             const auto found = catalog.find(stack.itemId);
-            if (found != catalog.end() && !itemMatchesFilter(packFilter_, found->second))
+            if (found != catalog.end() &&
+                !itemMatchesFilter(packFilter_, found->second,
+                    session.itemPowerInfo(stack.itemId) ?
+                        session.itemPowerInfo(stack.itemId)->powerBand : std::string{}))
                 continue;
             const std::string identifier = stack.instanceId.empty() ? stack.itemId : stack.instanceId;
             ImGui::PushID(("pack" + identifier).c_str());
@@ -1447,6 +1455,14 @@ void WorldScreen::drawBuildingServices(app::GameSession& session, app::AppScreen
     if (building.serviceType == "tavern") {
         if (ImGui::CollapsingHeader("Meal and lodging", ImGuiTreeNodeFlags_DefaultOpen))
             drawTavernMealAndLodging(session, town, building, serviceOpen);
+        if (ImGui::CollapsingHeader("Pantry and provisions", ImGuiTreeNodeFlags_DefaultOpen)) {
+            if (!serviceOpen)
+                ImGui::TextColored(tokens::Warning, "%s", serviceAvailability.c_str());
+            if (ImGui::CollapsingHeader("Buy", ImGuiTreeNodeFlags_DefaultOpen))
+                drawShopServices(session, town, building, serviceOpen, 1);
+            if (ImGui::CollapsingHeader("Sell", ImGuiTreeNodeFlags_DefaultOpen))
+                drawShopServices(session, town, building, serviceOpen, 2);
+        }
         if (ImGui::CollapsingHeader("Tavern life"))
             drawTavernLife(session, town, building);
     } else if (building.serviceType == "training_arena") {
@@ -2536,6 +2552,14 @@ void WorldScreen::drawBuildingDetail(app::GameSession& session, app::AppScreen& 
 
     if (building->serviceType == "tavern") {
         drawTavernMealAndLodging(session, town, *building, available);
+        if (ImGui::CollapsingHeader("Pantry and provisions", ImGuiTreeNodeFlags_DefaultOpen)) {
+            if (!available)
+                ImGui::TextColored(tokens::Warning, "%s", availability.c_str());
+            if (ImGui::CollapsingHeader("Buy", ImGuiTreeNodeFlags_DefaultOpen))
+                drawShopServices(session, town, *building, available, 1);
+            if (ImGui::CollapsingHeader("Sell", ImGuiTreeNodeFlags_DefaultOpen))
+                drawShopServices(session, town, *building, available, 2);
+        }
         drawTavernLife(session, town, *building);
     } else if (building->serviceType == "training_arena") {
         drawTrainingArena(session, screen, town, *building, keeper, available);
@@ -3061,7 +3085,9 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         for (const auto& itemId : candidateStockIds) {
             const auto item = session.items().items().find(itemId);
             if (item == session.items().items().end() ||
-                !itemMatchesFilter(stockFilter_, item->second)) continue;
+                !itemMatchesFilter(stockFilter_, item->second,
+                    session.itemPowerInfo(itemId) ?
+                        session.itemPowerInfo(itemId)->powerBand : std::string{})) continue;
             stockIds.push_back(itemId);
         }
         std::sort(stockIds.begin(), stockIds.end(), [&](const auto& a, const auto& b) {
@@ -3209,7 +3235,9 @@ void WorldScreen::drawShopServices(app::GameSession& session,
         if (stack.itemId == core::GoldCoinItemId) continue;
         const auto item = session.items().items().find(stack.itemId);
         if (item == session.items().items().end() ||
-            !itemMatchesFilter(sellFilter_, item->second)) continue;
+            !itemMatchesFilter(sellFilter_, item->second,
+                session.itemPowerInfo(stack.itemId) ?
+                    session.itemPowerInfo(stack.itemId)->powerBand : std::string{})) continue;
         stacks.push_back(&stack);
     }
     std::sort(stacks.begin(), stacks.end(), [&](const auto* a, const auto* b) {
@@ -3791,14 +3819,9 @@ void WorldScreen::drawTravelTab(app::GameSession& session) {
                 ImGui::EndDisabled();
                 disabledTooltip("Stop the current activity first.");
                 for (const auto& recipe : session.data().cookingRecipes()) {
-                    bool hasInputs = true;
-                    for (const auto& input : recipe.inputs) {
-                        int ownedQty = 0;
-                        for (const auto& stack : session.character().inventory.stacks)
-                            if (stack.itemId == input.itemId) ownedQty += stack.quantity;
-                        if (ownedQty < input.quantity) hasInputs = false;
-                    }
-                    if (!hasInputs) continue;
+                    if (!systems::IngredientPool::hasCookingIngredients(
+                            session.character().inventory, session.items(), recipe))
+                        continue;
                     if (ImGui::Button(("Cook " + recipe.name + " (" +
                             formatDuration(recipe.minutes / 60.0) + ")##cook" +
                             recipe.id).c_str())) {
@@ -4469,10 +4492,12 @@ void WorldScreen::drawOrganizationsTab(app::GameSession& session) {
                         ImGui::TextDisabled("Stipend %d gold/day | Shop discount %.0f%% | Training discount %.0f%%",
                             rank.dailyStipend, rank.shopDiscount * 100.0,
                             rank.trainingDiscount * 100.0);
-                        if (!rank.stockItemIds.empty()) {
+                        const auto stockIds = session.organizationStockItemIds(
+                            organization.id, rank.id);
+                        if (!stockIds.empty()) {
                             const bool isCurrentRank = isMember &&
                                 membership->rankId == rank.id;
-                            for (const auto& itemId : rank.stockItemIds) {
+                            for (const auto& itemId : stockIds) {
                                 const auto itemIt = session.items().items().find(itemId);
                                 const std::string itemName = itemIt == session.items().items().end()
                                     ? itemId : itemIt->second.name;

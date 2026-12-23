@@ -151,7 +151,7 @@ const systems::LocalArea& GameSession::localArea() const {
         "local_area|" + townId + "|" + std::to_string(x) + "|" +
             std::to_string(y) + "|" + layer, 0, 0);
     localAreaCache_ = systems::LocalAreaEngine::generate(data_, townId, x, y,
-        biomeId, layer, seed, caveBiome, peakBiome);
+        biomeId, layer, seed, caveBiome, peakBiome, &catalog_, &balance_);
     localAreaCacheKey_ = key;
     return localAreaCache_;
 }
@@ -193,7 +193,7 @@ const systems::WildernessArea& GameSession::currentWildernessArea() const {
         if (biomeId.empty() || data_.biome(biomeId) == nullptr)
             biomeId = "river_meadow";
         spec = systems::WildernessEngine::specForLocal(data_, townId, x, y,
-            biomeId, layer, caveBiome, peakBiome);
+            biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_);
     } else {
         const auto* location = currentLocation();
         if (location == nullptr) {
@@ -201,7 +201,8 @@ const systems::WildernessArea& GameSession::currentWildernessArea() const {
             return empty;
         }
         key = "wilds|" + location->id + "|" + location->townId;
-        spec = systems::WildernessEngine::specForLocation(*location, data_);
+        spec = systems::WildernessEngine::specForLocation(*location, data_,
+            &catalog_, &balance_);
     }
     if (wildernessAreaCacheKey_ == key && !wildernessAreaCache_.cells.empty())
         return wildernessAreaCache_;
@@ -425,8 +426,10 @@ bool GameSession::gatherWorldResource(const std::string& nodeId,
     const auto* location = state_.inLocalArea ? nullptr : currentLocation();
     bool handledByActivity = false;
     if (location != nullptr && found->kind != "hive") {
+        const auto locationResources =
+            activityEngine_.resolveLocationResources(*location);
         const bool configuredLocationResource = std::any_of(
-            location->resources.begin(), location->resources.end(),
+            locationResources.begin(), locationResources.end(),
             [&found](const auto& resource) { return resource.itemId == found->itemId; });
         if (configuredLocationResource) {
             core::Command command;
@@ -543,7 +546,8 @@ bool GameSession::fishAtWater(std::string& message) {
     profile.abundance = 1.0;
     profile.toolCategory = "fishing";
     if (const auto* location = currentLocation()) {
-        for (const auto& resource : location->resources) {
+        const auto resources = activityEngine_.resolveLocationResources(*location);
+        for (const auto& resource : resources) {
             if (resource.toolCategory != "fishing") continue;
             profile = resource;
             break;
@@ -1196,7 +1200,8 @@ std::vector<systems::WildBeast> GameSession::generateWildBeasts(
     systems::WildernessArea area;
     bool foundArea = false;
     if (const auto* location = data_.location(placeId); location != nullptr) {
-        const auto spec = systems::WildernessEngine::specForLocation(*location, data_);
+        const auto spec = systems::WildernessEngine::specForLocation(*location, data_,
+            &catalog_, &balance_);
         area = systems::WildernessEngine::generate(data_, spec);
         foundArea = true;
     } else if (placeId.rfind("wilds:", 0) == 0) {
@@ -1206,7 +1211,7 @@ std::vector<systems::WildBeast> GameSession::generateWildBeasts(
             const auto* location = data_.location(rest.substr(0, split));
             if (location != nullptr) {
                 const auto spec = systems::WildernessEngine::specForLocation(
-                    *location, data_);
+                    *location, data_, &catalog_, &balance_);
                 if (spec.id == placeId) {
                     area = systems::WildernessEngine::generate(data_, spec);
                     foundArea = true;
@@ -1239,7 +1244,7 @@ std::vector<systems::WildBeast> GameSession::generateWildBeasts(
                 biomeId = layer == "cave" ? "crystal_cavern"
                     : layer == "peak" ? "moonlit_summit" : "river_meadow";
             const auto spec = systems::WildernessEngine::specForLocal(data_, townId,
-                x, y, biomeId, layer, caveBiome, peakBiome);
+                x, y, biomeId, layer, caveBiome, peakBiome, &catalog_, &balance_);
             if (spec.id == placeId) {
                 area = systems::WildernessEngine::generate(data_, spec);
                 foundArea = true;

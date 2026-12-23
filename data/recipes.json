@@ -48,6 +48,17 @@
       "ingredients": [
         { "itemId": "beast_hide", "quantity": 3 }
       ]
+    },
+    {
+      "id": "spirit_herb_pill_recipe",
+      "name": "Spirit Herb Pill",
+      "category": "alchemy",
+      "outputItemId": "healing_pill",
+      "outputQuantity": 1,
+      "difficulty": 1.0,
+      "ingredients": [
+        { "tags": ["herb"], "tierMin": 1, "tierMax": 1, "quantity": 2 }
+      ]
     }
   ]
 }

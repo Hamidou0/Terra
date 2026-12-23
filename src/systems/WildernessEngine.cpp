@@ -1,3 +1,4 @@
+#include "systems/GatheringResolver.h"
 #include "WildernessEngine.h"
 
 #include <algorithm>
@@ -5,6 +6,7 @@
 #include <cstdint>
 #include <deque>
 #include <iomanip>
+#include <set>
 #include <sstream>
 
 namespace terra::systems {
@@ -223,7 +225,9 @@ std::string WildernessEngine::lairIdFor(const std::string& areaId, int ordinal) 
 
 WildernessAreaSpec WildernessEngine::specForLocation(
         const registry::LocationDefinition& location,
-        const registry::GameDataRegistry& data) {
+        const registry::GameDataRegistry& data,
+        const ItemCatalog* catalog,
+        const config::BalanceConfig* balance) {
     WildernessAreaSpec spec;
     spec.id = areaIdForLocation(location);
     spec.locationId = location.id;
@@ -264,6 +268,20 @@ WildernessAreaSpec WildernessEngine::specForLocation(
         for (const auto& itemId : biome->resources)
             spec.resources.push_back({itemId, 1.0, false});
     }
+    if (catalog != nullptr) {
+        std::set<std::string> have;
+        for (const auto& seed : spec.resources) have.insert(seed.itemId);
+        // Location pools use the location's own ambient Qi and authored
+        // explicit resources; only selected pool items not already authored
+        // are appended.
+        const auto pooled = GatheringResolver::resourcesForLocation(
+            location, data, *catalog, balance);
+        for (const auto& resource : pooled) {
+            if (!have.insert(resource.itemId).second) continue;
+            spec.resources.push_back({resource.itemId, resource.abundance,
+                                      resource.hive});
+        }
+    }
     return spec;
 }
 
@@ -271,7 +289,8 @@ WildernessAreaSpec WildernessEngine::specForLocal(
         const registry::GameDataRegistry& data, const std::string& townId,
         int worldX, int worldY, const std::string& biomeId,
         const std::string& layer, const std::string& parentCaveBiome,
-        const std::string& parentPeakBiome) {
+        const std::string& parentPeakBiome, const ItemCatalog* catalog,
+        const config::BalanceConfig* balance) {
     WildernessAreaSpec spec;
     spec.id = areaIdForLocal(townId, worldX, worldY, layer);
     spec.townId = townId;
@@ -297,6 +316,17 @@ WildernessAreaSpec WildernessEngine::specForLocal(
     if (biome != nullptr) {
         for (const auto& itemId : biome->resources)
             spec.resources.push_back({itemId, 1.0, false});
+        if (catalog != nullptr) {
+            std::set<std::string> have;
+            for (const auto& seed : spec.resources) have.insert(seed.itemId);
+            const auto pooled = GatheringResolver::resourcesForBiome(
+                *biome, data, *catalog, spec.id, layer, townId, balance);
+            for (const auto& resource : pooled) {
+                if (!have.insert(resource.itemId).second) continue;
+                spec.resources.push_back({resource.itemId, resource.abundance,
+                                          resource.hive});
+            }
+        }
     }
     return spec;
 }

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "kits": [
+    {
+      "id": "background_wanderer_kit",
+      "name": "Wanderer's Kit",
+      "fixedItemIds": [
+        "bedroll"
+      ],
+      "itemBudgetId": "kit_background_supplies",
+      "poolCount": 1,
+      "requireShopEligible": true
+    },
+    {
+      "id": "rank_sect_inner_supplies",
+      "name": "Inner Sect Supplies",
+      "fixedItemIds": [
+        "travel_ration"
+      ],
+      "itemBudgetId": "kit_rank_supplies_qc",
+      "poolCount": 2,
+      "requireShopEligible": true
+    },
+    {
+      "id": "rank_forge_supplies",
+      "name": "Forge Guild Supplies",
+      "fixedItemIds": [
+        "whetstone"
+      ],
+      "itemBudgetId": "kit_rank_supplies_qc",
+      "poolCount": 1,
+      "requireShopEligible": true
+    },
+    {
+      "id": "quest_tanner_supplies",
+      "name": "Tanner's Bundle",
+      "fixedItemIds": [
+        "salt"
+      ],
+      "itemBudgetId": "kit_quest_tanner_supplies",
+      "poolCount": 2,
+      "requireShopEligible": true
+    }
+  ]
+}

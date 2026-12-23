@@ -170,6 +170,8 @@ terra::core::ItemDefinition parseItem(const json& entry) {
         item.schematicIds = entry.at("schematicIds").get<std::vector<std::string>>();
     if (entry.contains("effectTags"))
         item.effectTags = entry.at("effectTags").get<std::vector<std::string>>();
+    if (entry.contains("ingredientTags"))
+        item.ingredientTags = entry.at("ingredientTags").get<std::vector<std::string>>();
     if (entry.contains("baseProperties"))
         item.baseProperties = entry.at("baseProperties").get<std::unordered_map<std::string, double>>();
     if (item.id.empty() || item.name.empty() || item.stackLimit <= 0 || item.weight < 0.0 || item.value < 0 ||

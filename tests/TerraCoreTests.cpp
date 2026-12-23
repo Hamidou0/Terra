@@ -5524,6 +5524,449 @@ int runCoreSuite() {
         }
     }
 
+    {
+        // Deferred plan items: gathering pools, recipe ingredient tags/pools,
+        // named kits (backgrounds, rank stores, quest rewards), and tavern
+        // dynamic pantry stock.
+        terra::systems::ItemCatalog catalog(data, fixture.items, &fixture.balance);
+        const auto bandOf = [&catalog](const std::string& itemId) {
+            const auto* info = catalog.itemInfo(itemId);
+            return info ? info->powerBand : std::string{};
+        };
+        const auto bandRank = [](const std::string& band) {
+            return terra::systems::powerBandRank(band);
+        };
+
+        // ---- Gathering resource pools ----
+        {
+            const auto* fields = data.location("green_river_fields");
+            check(fields != nullptr, "fields location exists for gathering pools");
+            if (fields != nullptr) {
+                const auto resources = terra::systems::GatheringResolver::resourcesForLocation(
+                    *fields, data, catalog, &fixture.balance);
+                check(resources.size() > fields->resources.size(),
+                    "location gathering pool appends catalog-picked resources");
+                for (const auto& authored : fields->resources) {
+                    const bool found = std::any_of(resources.begin(), resources.end(),
+                        [&authored](const auto& entry) {
+                            return entry.itemId == authored.itemId &&
+                                entry.abundance == authored.abundance;
+                        });
+                    check(found, "explicit authored resource stays in resolved list: " +
+                        authored.itemId);
+                }
+                int added = 0;
+                for (const auto& resource : resources) {
+                    const bool isAuthored = std::any_of(fields->resources.begin(),
+                        fields->resources.end(), [&resource](const auto& entry) {
+                            return entry.itemId == resource.itemId;
+                        });
+                    if (isAuthored) continue;
+                    ++added;
+                    const auto itemIt = fixture.items.items().find(resource.itemId);
+                    check(itemIt != fixture.items.items().end(),
+                        "pool resource resolves a catalog item: " + resource.itemId);
+                    if (itemIt == fixture.items.items().end()) continue;
+                    const auto& item = itemIt->second;
+                    check(item.tier == 0,
+                        "mortal fields pool yields only tier-0 resources: " + resource.itemId);
+                    check(item.currency == terra::core::Currency::Gold,
+                        "mortal fields pool yields gold goods: " + resource.itemId);
+                    check(item.category == "food" || item.category == "ingredient",
+                        "fields pool respects authored categories: " + resource.itemId);
+                    check(bandRank(bandOf(resource.itemId)) <= 1,
+                        "mortal fields pool caps band at common: " + resource.itemId);
+                    checkNear(catalog.normalizedValue(item, catalog.defaultGoldPerSpiritStone())
+                            <= 200.0 ? 1.0 : 0.0, 1.0, 1.0e-9,
+                        "fields pool respects normalized value cap: " + resource.itemId);
+                    check((resource.toolCategory == "farming" ||
+                           resource.toolCategory == "harvesting") &&
+                            resource.attribute == "insight",
+                        "pool entries carry authored gather profile: " + resource.itemId);
+                    check(resource.abundance >= 0.5 && resource.abundance <= 1.2 + 1.0e-9,
+                        "pool abundance stays in authored range: " + resource.itemId);
+                    const auto tags = terra::systems::IngredientPool::tagsForItem(item);
+                    check(std::find(tags.begin(), tags.end(), "prepared") == tags.end(),
+                        "natural gathering pool excludes prepared dishes: " + resource.itemId);
+                }
+                check(added > 0, "fields location resolves at least one pool resource");
+                const auto again = terra::systems::GatheringResolver::resourcesForLocation(
+                    *fields, data, catalog, &fixture.balance);
+                bool deterministic = again.size() == resources.size();
+                for (std::size_t i = 0; deterministic && i < resources.size(); ++i)
+                    deterministic = again[i].itemId == resources[i].itemId &&
+                        again[i].abundance == resources[i].abundance;
+                check(deterministic, "gathering pool resolution is deterministic for a location");
+            }
+
+            const auto* spring = data.location("azure_spirit_spring");
+            check(spring != nullptr, "spirit spring location exists for high-tier gathering");
+            if (spring != nullptr) {
+                const auto resources = terra::systems::GatheringResolver::resourcesForLocation(
+                    *spring, data, catalog, &fixture.balance);
+                check(resources.size() > spring->resources.size(),
+                    "high-tier spirit spring appends pool resources");
+                for (const auto& authored : spring->resources) {
+                    check(std::any_of(resources.begin(), resources.end(),
+                            [&authored](const auto& entry) {
+                                return entry.itemId == authored.itemId;
+                            }),
+                        "spirit spring explicit resource retained: " + authored.itemId);
+                }
+                for (const auto& resource : resources) {
+                    const auto itemIt = fixture.items.items().find(resource.itemId);
+                    if (itemIt == fixture.items.items().end()) continue;
+                    const bool isAuthored = std::any_of(spring->resources.begin(),
+                        spring->resources.end(), [&resource](const auto& entry) {
+                            return entry.itemId == resource.itemId;
+                        });
+                    if (isAuthored) continue;
+                    check(itemIt->second.tier <= 4,
+                        "spirit spring pool respects tier ceiling: " + resource.itemId);
+                    check(itemIt->second.category == "food" ||
+                            itemIt->second.category == "ingredient" ||
+                            itemIt->second.category == "material" ||
+                            itemIt->second.category == "treasure",
+                        "spirit spring pool respects categories: " + resource.itemId);
+                }
+            }
+
+            const auto* oldForest = data.biome("old_forest");
+            check(oldForest != nullptr, "old forest biome exists");
+            if (oldForest != nullptr) {
+                const auto specPlain = terra::systems::WildernessEngine::specForLocal(
+                    data, "green_river_town", 3, 14, "old_forest", "surface");
+                const auto specPooled = terra::systems::WildernessEngine::specForLocal(
+                    data, "green_river_town", 3, 14, "old_forest", "surface",
+                    {}, {}, &catalog, &fixture.balance);
+                check(specPooled.resources.size() > specPlain.resources.size(),
+                    "wilderness spec appends biome gathering pool seeds when catalog bound");
+                for (const auto& seed : specPlain.resources) {
+                    check(std::any_of(specPooled.resources.begin(),
+                            specPooled.resources.end(), [&seed](const auto& entry) {
+                                return entry.itemId == seed.itemId;
+                            }),
+                        "wilderness spec retains authored biome resources: " + seed.itemId);
+                }
+                const auto specPooledAgain = terra::systems::WildernessEngine::specForLocal(
+                    data, "green_river_town", 3, 14, "old_forest", "surface",
+                    {}, {}, &catalog, &fixture.balance);
+                check(specPooled.resources.size() == specPooledAgain.resources.size(),
+                    "wilderness pool seeds are deterministic");
+                for (std::size_t i = 0; i < specPooled.resources.size() &&
+                        i < specPooledAgain.resources.size(); ++i)
+                    check(specPooled.resources[i].itemId == specPooledAgain.resources[i].itemId,
+                        "wilderness pool seed identity is stable");
+            }
+
+            // Locations list pools through the catalog-bound activity engine
+            // while direct/unbound callers keep authored-only behavior.
+            const auto* forest = data.location("green_river_forest");
+            if (forest != nullptr) {
+                const auto resolved = terra::systems::GatheringResolver::resourcesForLocation(
+                    *forest, data, catalog, &fixture.balance);
+                std::string poolOnlyItem;
+                for (const auto& resource : resolved) {
+                    const bool authored = std::any_of(forest->resources.begin(),
+                        forest->resources.end(), [&resource](const auto& entry) {
+                            return entry.itemId == resource.itemId;
+                        });
+                    if (!authored) { poolOnlyItem = resource.itemId; break; }
+                }
+                check(!poolOnlyItem.empty(),
+                    "forest location exposes a pool-only resource");
+                if (!poolOnlyItem.empty()) {
+                    auto gatherer = generator.generate("human", "common_human",
+                        data.backgrounds().front().id, 88041);
+                    terra::systems::ActivityEngine boundEngine(data, fixture.items,
+                        fixture.balance, &catalog);
+                    terra::core::ActivityState gatherState;
+                    std::string startError;
+                    check(boundEngine.start(gatherState, gatherer,
+                            terra::core::ActivityKind::Gather,
+                            forest->id + "|" + poolOnlyItem, 2, startError),
+                        "catalog-bound gather activity starts on a pool resource: " + startError);
+                    terra::systems::ActivityEngine unboundEngine(data, fixture.items,
+                        fixture.balance);
+                    terra::core::ActivityState unboundState;
+                    std::string unboundError;
+                    check(!unboundEngine.start(unboundState, gatherer,
+                            terra::core::ActivityKind::Gather,
+                            forest->id + "|" + poolOnlyItem, 2, unboundError),
+                        "unbound activity engine keeps authored-only gather validation");
+                }
+            }
+        }
+
+        // ---- Recipe ingredient tags/pools ----
+        {
+            const terra::registry::RecipeDefinition* poolRecipe = nullptr;
+            for (const auto& recipe : data.recipes())
+                if (recipe.id == "spirit_herb_pill_recipe") poolRecipe = &recipe;
+            check(poolRecipe != nullptr && !poolRecipe->ingredients.empty() &&
+                    poolRecipe->ingredients.front().itemId.empty() &&
+                    std::find(poolRecipe->ingredients.front().tags.begin(),
+                        poolRecipe->ingredients.front().tags.end(), "herb") !=
+                        poolRecipe->ingredients.front().tags.end(),
+                "recipe ingredient pool selector is authored");
+            if (poolRecipe != nullptr && !poolRecipe->ingredients.empty()) {
+                const auto candidates = terra::systems::IngredientPool::candidateItems(
+                    fixture.items, poolRecipe->ingredients.front());
+                check(!candidates.empty(), "recipe herb pool resolves candidates");
+                bool includesEmber = false;
+                bool includesGinseng = false;
+                for (const auto* candidate : candidates) {
+                    check(candidate->tier == 1,
+                        "recipe herb pool respects tier range: " + candidate->id);
+                    check(terra::systems::IngredientPool::matchesItem(
+                            *candidate, poolRecipe->ingredients.front()),
+                        "recipe pool candidate matches selector: " + candidate->id);
+                    if (candidate->id == "ember_herb") includesEmber = true;
+                    if (candidate->id == "spirit_ginseng") includesGinseng = true;
+                    check(candidate->id != "frost_dew" && candidate->id != "spring_water" &&
+                            candidate->id != "mushroom" &&
+                            candidate->id != "nascent_soul_lotus",
+                        "recipe herb pool excludes liquids, tier-0 and tier-4 items: " +
+                            candidate->id);
+                }
+                check(includesEmber && includesGinseng,
+                    "recipe herb pool includes authored spirit herbs");
+            }
+            const auto* explicitRecipe = data.recipes().empty() ? nullptr :
+                &data.recipes().front();
+            if (explicitRecipe != nullptr && !explicitRecipe->ingredients.empty()) {
+                const auto& ingredient = explicitRecipe->ingredients.front();
+                check(!ingredient.itemId.empty() &&
+                        terra::systems::IngredientPool::matchesItem(
+                            fixture.items.items().at(ingredient.itemId), ingredient),
+                    "explicit recipe item ingredients remain pinned");
+            }
+
+            const auto* grill = data.cookingRecipe("cook_grilled_catch");
+            check(grill != nullptr && grill->inputs.size() == 1 &&
+                    grill->inputs.front().itemId.empty() &&
+                    std::find(grill->inputs.front().tags.begin(),
+                        grill->inputs.front().tags.end(), "fish") !=
+                        grill->inputs.front().tags.end(),
+                "cooking recipe ingredient pool selector is authored");
+            if (grill != nullptr && grill->inputs.size() == 1) {
+                const auto candidates = terra::systems::IngredientPool::candidateItems(
+                    fixture.items, grill->inputs.front());
+                bool freshFish = false;
+                bool spiritCarp = false;
+                for (const auto* candidate : candidates) {
+                    const auto tags = terra::systems::IngredientPool::tagsForItem(*candidate);
+                    check(std::find(tags.begin(), tags.end(), "fish") != tags.end(),
+                        "fish pool candidate carries fish tag: " + candidate->id);
+                    check(candidate->tier <= 1,
+                        "fish pool candidate respects tier ceiling: " + candidate->id);
+                    check(candidate->id != "cooked_fish" && candidate->id != "smoked_fish",
+                        "prepared fish does not satisfy raw fish pool: " + candidate->id);
+                    if (candidate->id == "fresh_fish") freshFish = true;
+                    if (candidate->id == "spirit_carp") spiritCarp = true;
+                }
+                check(freshFish && spiritCarp,
+                    "fish ingredient pool covers tier-0 and tier-1 raw fish");
+
+                terra::core::Inventory inventory;
+                const auto& fresh = fixture.items.items().at("fresh_fish");
+                const auto& cooked = fixture.items.items().at("cooked_fish");
+                check(inventory.add(fresh, 1) && inventory.add(cooked, 1),
+                    "pool cooking test pack holds raw and prepared fish");
+                check(terra::systems::IngredientPool::hasCookingIngredients(
+                        inventory, fixture.items, *grill),
+                    "pool recipe sees a matching raw fish in the pack");
+                check(terra::systems::IngredientPool::consumeCookingIngredients(
+                        inventory, fixture.items, *grill),
+                    "pool recipe consumes a matching raw fish");
+                check(inventory.stackFor("fresh_fish") == nullptr &&
+                        inventory.stackFor("cooked_fish") != nullptr,
+                    "pool consumption removes raw fish and leaves prepared fish");
+                std::string missing;
+                check(!terra::systems::IngredientPool::hasCookingIngredients(
+                        inventory, fixture.items, *grill, &missing) && !missing.empty(),
+                    "pool recipe reports a missing ingredient when only prepared fish remain");
+                check(!terra::systems::IngredientPool::consumeCookingIngredients(
+                        inventory, fixture.items, *grill),
+                    "pool recipe consumption fails when no candidate remains");
+            }
+        }
+
+        // ---- Named kits: backgrounds, organization rank stores, quests ----
+        {
+            const auto* backgroundKit = data.itemKit("background_wanderer_kit");
+            check(backgroundKit != nullptr &&
+                    std::find(backgroundKit->fixedItemIds.begin(),
+                        backgroundKit->fixedItemIds.end(), "bedroll") !=
+                        backgroundKit->fixedItemIds.end(),
+                "background kit is authored with a fixed item");
+            const auto kitItems = terra::systems::KitSystem::resolveById(data, catalog,
+                "background_wanderer_kit",
+                "background|wandering_orphan|human|common_human");
+            check(!kitItems.empty() &&
+                    std::find(kitItems.begin(), kitItems.end(), "bedroll") != kitItems.end(),
+                "background kit resolution keeps fixed items");
+            const auto kitItemsAgain = terra::systems::KitSystem::resolveById(data, catalog,
+                "background_wanderer_kit",
+                "background|wandering_orphan|human|common_human");
+            check(kitItems == kitItemsAgain, "background kit resolution is deterministic");
+            for (const auto& itemId : kitItems) {
+                const auto itemIt = fixture.items.items().find(itemId);
+                check(itemIt != fixture.items.items().end(),
+                    "background kit item exists: " + itemId);
+                if (itemIt == fixture.items.items().end()) continue;
+                check(itemIt->second.tier == 0,
+                    "background kit respects tier budget: " + itemId);
+            }
+            const auto wanderer = generator.generate("human", "common_human",
+                "wandering_orphan", 0);
+            check(wanderer.inventory.stackFor("bedroll") != nullptr,
+                "wandering orphan background receives its starting kit item");
+
+            const auto* rankKit = data.itemKit("rank_sect_inner_supplies");
+            check(rankKit != nullptr && !rankKit->fixedItemIds.empty(),
+                "rank stock kit is authored");
+            const auto rankItems = terra::systems::KitSystem::resolveById(data, catalog,
+                "rank_sect_inner_supplies", "rank|azure_cloud_sect|inner_disciple");
+            check(rankItems.size() >= rankKit->fixedItemIds.size(),
+                "rank kit resolves fixed and budget picks");
+            for (const auto& itemId : rankItems) {
+                const auto itemIt = fixture.items.items().find(itemId);
+                if (itemIt == fixture.items.items().end()) continue;
+                const bool fixed = std::find(rankKit->fixedItemIds.begin(),
+                    rankKit->fixedItemIds.end(), itemId) != rankKit->fixedItemIds.end();
+                check(fixed || itemIt->second.tier == 1,
+                    "rank kit budget picks respect tier-1 budget: " + itemId);
+                check(itemIt->second.category == "pill" ||
+                        itemIt->second.category == "ingredient" ||
+                        itemIt->second.category == "food" ||
+                        itemIt->second.category == "tool",
+                    "rank kit respects category budget: " + itemId);
+            }
+
+            terra::app::GameSession orgSession(data, fixture.items, fixture.balance);
+            orgSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 88042));
+            terra::core::OrganizationMembership membership;
+            membership.organizationId = "azure_cloud_sect";
+            membership.rankId = "inner_disciple";
+            orgSession.character().society.memberships.push_back(membership);
+            const auto stockIds = orgSession.organizationStockItemIds(
+                "azure_cloud_sect", "inner_disciple");
+            const auto* org = terra::systems::OrganizationSystem::findOrganization(
+                data, "azure_cloud_sect");
+            const auto* rank = org ? terra::systems::OrganizationSystem::findRank(
+                *org, "inner_disciple") : nullptr;
+            check(rank != nullptr, "inner disciple rank exists");
+            if (rank != nullptr) {
+                for (const auto& itemId : rank->stockItemIds)
+                    check(std::find(stockIds.begin(), stockIds.end(), itemId) !=
+                        stockIds.end(),
+                        "rank store keeps explicit milestone stock: " + itemId);
+                for (const auto& itemId : rankItems)
+                    check(std::find(stockIds.begin(), stockIds.end(), itemId) !=
+                        stockIds.end(),
+                        "rank store includes resolved kit stock: " + itemId);
+                check(stockIds.size() > rank->stockItemIds.size(),
+                    "rank store merges dynamic kit stock without replacing milestones");
+                std::string kitOnlyItem;
+                for (const auto& itemId : rankItems)
+                    if (std::find(rank->stockItemIds.begin(), rank->stockItemIds.end(),
+                            itemId) == rank->stockItemIds.end()) {
+                        kitOnlyItem = itemId;
+                        break;
+                    }
+                check(!kitOnlyItem.empty(),
+                    "rank kit adds at least one item outside explicit milestones");
+                if (!kitOnlyItem.empty()) {
+                    orgSession.character().goldCoins = 100000;
+                    std::string buyMessage;
+                    check(orgSession.buyOrganizationStock("azure_cloud_sect",
+                            kitOnlyItem, buyMessage),
+                        "rank store sells resolved kit stock: " + buyMessage);
+                    check(orgSession.character().inventory.stackFor(kitOnlyItem) != nullptr,
+                        "purchased rank kit item lands in the pack");
+                }
+                std::string rejectMessage;
+                check(!orgSession.buyOrganizationStock("azure_cloud_sect",
+                        "starfall_blade", rejectMessage),
+                    "rank store rejects items outside explicit and kit stock");
+            }
+
+            const auto* hideQuest = data.quest("hide_delivery");
+            check(hideQuest != nullptr &&
+                    hideQuest->rewards.kitId == "quest_tanner_supplies",
+                "quest reward pool kit is authored");
+            if (hideQuest != nullptr) {
+                terra::app::GameSession questKitSession(data, fixture.items,
+                    fixture.balance);
+                questKitSession.beginNewGame(generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 88043));
+                auto& questState = questKitSession.state();
+                questState.quests["hide_delivery"].stage = 1;
+                check(addItemToCharacter(questState.character, "beast_hide", 4),
+                    "quest turn-in hides packed");
+                std::string turnInMessage;
+                check(questKitSession.quests().turnIn(questState, *hideQuest,
+                        turnInMessage),
+                    "quest with reward kit turns in: " + turnInMessage);
+                const auto expectedKit = terra::systems::KitSystem::resolveById(
+                    data, catalog, hideQuest->rewards.kitId,
+                    "quest|hide_delivery|" +
+                        std::to_string(questState.world.day) + "|" +
+                        questState.character.name);
+                check(std::find(expectedKit.begin(), expectedKit.end(), "salt") !=
+                        expectedKit.end(),
+                    "quest reward kit resolves its fixed item");
+                for (const auto& itemId : expectedKit)
+                    check(questState.character.inventory.stackFor(itemId) != nullptr,
+                        "quest turn-in grants resolved kit item: " + itemId);
+            }
+        }
+
+        // ---- Tavern dynamic stock ----
+        {
+            terra::systems::TownEngine tavernTowns(data, fixture.items, fixture.balance);
+            auto tavernState = terra::core::GameState{};
+            tavernState.currentTownId = "green_river_town";
+            tavernState.hoursIntoDay = 12.0;
+            tavernTowns.ensureStock(tavernState);
+            const auto* greenTown = tavernTowns.town("green_river_town");
+            const auto* tavern = greenTown
+                ? tavernTowns.townBuilding(*greenTown, "green_river_tavern") : nullptr;
+            check(tavern != nullptr && tavern->serviceType == "tavern",
+                "green river tavern building exists");
+            if (tavern != nullptr) {
+                const auto& snapshot = tavernState.townAssortments
+                    ["green_river_town"][tavern->id];
+                check(snapshot.generatedDay >= 0 && !snapshot.itemIds.empty(),
+                    "tavern receives a dynamic pantry assortment");
+                const auto stocked = terra::systems::TownEngine::stockedItemIds(
+                    tavernState, "green_river_town", *tavern);
+                for (const auto& itemId : snapshot.itemIds) {
+                    const auto itemIt = fixture.items.items().find(itemId);
+                    check(itemIt != fixture.items.items().end(),
+                        "tavern pantry item exists: " + itemId);
+                    if (itemIt == fixture.items.items().end()) continue;
+                    const auto& item = itemIt->second;
+                    check(item.category == "food" || item.category == "ingredient",
+                        "tavern pantry stays food/ingredient: " + itemId);
+                    check(item.currency == terra::core::Currency::Gold,
+                        "tavern pantry stays gold-denominated: " + itemId);
+                    check(item.tier == 0,
+                        "tavern pantry respects mortal town tier cap: " + itemId);
+                    check(bandRank(bandOf(itemId)) <= 1,
+                        "tavern pantry respects mortal band cap: " + itemId);
+                    check(catalog.normalizedValue(item,
+                            catalog.defaultGoldPerSpiritStone()) <= 500.0 + 1.0e-9,
+                        "tavern pantry respects shop value cap: " + itemId);
+                    check(std::find(stocked.begin(), stocked.end(), itemId) != stocked.end(),
+                        "tavern stock helper exposes pantry items: " + itemId);
+                }
+            }
+        }
+    }
+
     return finishSuite("core");
 }
 } // namespace

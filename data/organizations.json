@@ -23,7 +23,7 @@
       "rivalOrganizationIds": ["ember_forge_guild"],
       "ranks": [
         { "id": "outer_disciple", "name": "Outer Disciple", "minimumContribution": 0, "dailyStipend": 0 },
-        { "id": "inner_disciple", "name": "Inner Disciple", "minimumContribution": 25, "minimumService": 10, "minimumReputation": 5, "promotionTaskIds": ["herb_gathering", "patrol"], "dailyStipend": 6, "shopDiscount": 0.05, "trainingDiscount": 0.05, "stockItemIds": ["healing_pill", "spirit_ginseng"] },
+        { "id": "inner_disciple", "name": "Inner Disciple", "minimumContribution": 25, "minimumService": 10, "minimumReputation": 5, "promotionTaskIds": ["herb_gathering", "patrol"], "dailyStipend": 6, "shopDiscount": 0.05, "trainingDiscount": 0.05, "stockItemIds": ["healing_pill", "spirit_ginseng"], "stockKitId": "rank_sect_inner_supplies" },
         { "id": "core_disciple", "name": "Core Disciple", "minimumContribution": 100, "minimumService": 35, "minimumReputation": 20, "minimumLoyalty": 15, "promotionTaskIds": ["lecture_attendance", "patrol"], "dailyStipend": 12, "shopDiscount": 0.10, "trainingDiscount": 0.10, "stockItemIds": ["healing_pill", "spirit_ginseng", "travel_ration"] },
         { "id": "elder", "name": "Sect Elder", "minimumContribution": 400, "minimumService": 120, "minimumReputation": 80, "minimumLoyalty": 60, "dailyStipend": 25, "shopDiscount": 0.15, "trainingDiscount": 0.15, "stockItemIds": ["healing_pill", "spirit_ginseng", "travel_ration"] }
       ],
@@ -51,7 +51,7 @@
       "rivalOrganizationIds": ["azure_cloud_sect"],
       "ranks": [
         { "id": "attendant", "name": "Forge Attendant", "minimumContribution": 0, "dailyStipend": 0 },
-        { "id": "journeyman", "name": "Journeyman Smith", "minimumContribution": 30, "minimumService": 12, "minimumReputation": 6, "promotionTaskIds": ["ore_haul", "bellows_work"], "dailyStipend": 7, "shopDiscount": 0.05, "trainingDiscount": 0.05, "stockItemIds": ["travel_ration", "healing_pill"] },
+        { "id": "journeyman", "name": "Journeyman Smith", "minimumContribution": 30, "minimumService": 12, "minimumReputation": 6, "promotionTaskIds": ["ore_haul", "bellows_work"], "dailyStipend": 7, "shopDiscount": 0.05, "trainingDiscount": 0.05, "stockItemIds": ["travel_ration", "healing_pill"], "stockKitId": "rank_forge_supplies" },
         { "id": "master_smith", "name": "Master Smith", "minimumContribution": 150, "minimumService": 50, "minimumReputation": 30, "minimumLoyalty": 20, "dailyStipend": 16, "shopDiscount": 0.12, "trainingDiscount": 0.08, "stockItemIds": ["travel_ration", "healing_pill", "spirit_ginseng"] }
       ],
       "tasks": [

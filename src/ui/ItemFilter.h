@@ -33,12 +33,16 @@ struct ItemFilterState {
     int tierMin{0};
     int tierMax{4};
     std::string rarity{"All"};
+    std::string powerBand{"All"};
     std::string element{"All"};
     int source{0}; // 0 all, 1 authored, 2 generated
     int sort{0};   // 0 name, 1 category, 2 tier, 3 value, 4 weight, 5 quantity
 };
 
-bool itemMatchesFilter(const ItemFilterState& state, const core::ItemDefinition& definition);
+// `powerBand` is the realm-relative band (bad/common/rare/legendary) from the
+// runtime classifier; pass it when state.powerBand is narrowing the list.
+bool itemMatchesFilter(const ItemFilterState& state, const core::ItemDefinition& definition,
+                       const std::string& powerBand = {});
 
 // Draws search + category/rarity/element/source combos, tier range and sort.
 void drawItemFilterBar(ItemFilterState& state,

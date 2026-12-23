@@ -109,6 +109,9 @@ struct BackgroundDefinition {
     std::unordered_map<std::string, double> attributeBonuses;
     std::vector<std::string> connections;
     std::vector<std::string> startingItemIds;
+    // Optional named kits/budgets resolved deterministically from the shared
+    // catalog. Explicit startingItemIds always remain guaranteed overrides.
+    std::vector<std::string> startingKitIds;
     std::string startingMethodId;
     std::string startingOrganizationId;
     std::string startingRankId;
@@ -329,6 +332,8 @@ struct RankDefinition {
     double shopDiscount{0.0};
     double trainingDiscount{0.0};
     std::vector<std::string> stockItemIds;
+    // Optional named kit/budget merged with explicit rank stock milestones.
+    std::string stockKitId;
 };
 
 struct OrganizationTaskDefinition {
@@ -492,6 +497,13 @@ struct FarmCropDefinition {
 struct RecipeIngredient {
     std::string itemId;
     int quantity{1};
+    // Optional ingredient pool selector (explicit itemId remains valid and
+    // takes precedence when present): all tags required, any category,
+    // inclusive tier range. -1 means unbounded.
+    std::vector<std::string> tags;
+    std::vector<std::string> categories;
+    int tierMin{-1};
+    int tierMax{-1};
 };
 
 struct RecipeDefinition {
@@ -787,6 +799,9 @@ struct LocationDefinition {
     std::string routeToTownId; // waystations: the town the road continues to
     std::vector<std::string> activities;
     std::vector<ResourceNodeDefinition> resources;
+    // Optional explicit gathering pool ids for this location; when empty the
+    // resolver matches pools by environment tags.
+    std::vector<std::string> gatherPoolIds;
 };
 
 // Fantasy biome used by the regional world map and generated local wilds.
@@ -802,6 +817,7 @@ struct BiomeDefinition {
     // Town-region weights. Zero/absent means the biome is not selected there.
     std::unordered_map<std::string, double> regionWeights;
     std::vector<std::string> resources;
+    std::vector<std::string> gatherPoolIds;
     std::vector<std::string> hazards;
     std::string caveBiome;
     std::string peakBiome;
@@ -833,6 +849,8 @@ struct QuestRewardDefinition {
     int spiritStones{0};
     std::string itemId;
     int itemQuantity{0};
+    // Optional reward kit/pool; explicit itemId stays a pinned override.
+    std::string kitId;
     std::string organizationId;
     double service{0.0};
     double reputation{0.0};
@@ -986,6 +1004,11 @@ struct AnimalDefinition {
 struct CookingIngredient {
     std::string itemId;
     int quantity{1};
+    // Optional ingredient pool selector; same semantics as RecipeIngredient.
+    std::vector<std::string> tags;
+    std::vector<std::string> categories;
+    int tierMin{-1};
+    int tierMax{-1};
 };
 
 struct CookingRecipeDefinition {

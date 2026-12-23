@@ -76,6 +76,10 @@ public:
     const std::vector<ShopProfileDefinition>& shopProfiles() const { return shopProfiles_; }
     const ShopProfileDefinition* shopProfile(const std::string& id) const;
     const ContainerProfileDefinition* containerProfile(const std::string& id) const;
+    const std::vector<GatheringPoolDefinition>& gatheringPools() const { return gatheringPools_; }
+    const GatheringPoolDefinition* gatheringPool(const std::string& id) const;
+    const std::vector<KitDefinition>& itemKits() const { return itemKits_; }
+    const KitDefinition* itemKit(const std::string& id) const;
     double averageHumanNumericValue() const { return averageHumanNumericValue_; }
 
     const AnatomyNodeDefinition* anatomyNode(const std::string& id) const;
@@ -129,6 +133,8 @@ private:
     std::vector<ItemBudgetDefinition> itemBudgets_;
     std::vector<ShopProfileDefinition> shopProfiles_;
     std::vector<ContainerProfileDefinition> containerProfiles_;
+    std::vector<GatheringPoolDefinition> gatheringPools_;
+    std::vector<KitDefinition> itemKits_;
 };
 
 } // namespace terra::registry

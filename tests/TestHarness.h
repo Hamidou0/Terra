@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "app/GameSession.h"
 #include "config/BalanceConfig.h"
@@ -35,6 +35,9 @@
 #include "systems/TechniqueProgressionEngine.h"
 #include "systems/TownEngine.h"
 #include "systems/ItemCatalog.h"
+#include "systems/IngredientPool.h"
+#include "systems/KitSystem.h"
+#include "systems/GatheringResolver.h"
 #include "systems/NpcLoadoutGenerator.h"
 #include "systems/TownWalkController.h"
 #include "systems/AnatomyOutput.h"

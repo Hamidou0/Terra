@@ -229,7 +229,9 @@ void CraftingScreen::drawMaterialPicker(app::GameSession& session) {
         const std::string shownName = displayName.empty() ? material.name : displayName;
         const auto filterItemIt = session.items().items().find(material.id);
         if (filterItemIt != session.items().items().end() &&
-            !itemMatchesFilter(materialItemFilter_, filterItemIt->second)) continue;
+            !itemMatchesFilter(materialItemFilter_, filterItemIt->second,
+                session.itemPowerInfo(material.id) ?
+                    session.itemPowerInfo(material.id)->powerBand : std::string{})) continue;
         if (filterItemIt == session.items().items().end() &&
             !selectedCategory.empty() && material.category != selectedCategory) continue;
         if (filterItemIt == session.items().items().end() &&

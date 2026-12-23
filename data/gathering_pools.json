@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "pools": [
+    {
+      "id": "fields_forage",
+      "tags": [
+        "kind:fields"
+      ],
+      "categories": [
+        "food",
+        "ingredient"
+      ],
+      "tierMin": 0,
+      "tierMax": 1,
+      "bandWeights": {
+        "bad": 0.1,
+        "common": 0.8,
+        "rare": 0.1
+      },
+      "maxNormalizedValue": 200,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.15,
+      "attribute": "insight",
+      "toolCategory": "farming",
+      "danger": 0.0
+    },
+    {
+      "id": "riverbank_forage",
+      "tags": [
+        "kind:riverbank"
+      ],
+      "categories": [
+        "food",
+        "ingredient",
+        "treasure"
+      ],
+      "tierMin": 0,
+      "tierMax": 1,
+      "bandWeights": {
+        "bad": 0.15,
+        "common": 0.7,
+        "rare": 0.15
+      },
+      "maxNormalizedValue": 220,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.4,
+      "maxAbundance": 1.1,
+      "attribute": "dexterity",
+      "toolCategory": "fishing",
+      "danger": 0.05
+    },
+    {
+      "id": "spirit_spring_gather",
+      "tags": [
+        "kind:spirit_spring"
+      ],
+      "categories": [
+        "food",
+        "ingredient",
+        "material",
+        "treasure"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.05,
+        "common": 0.55,
+        "rare": 0.3,
+        "legendary": 0.1
+      },
+      "maxNormalizedValue": 0,
+      "minItems": 2,
+      "maxItems": 3,
+      "minAbundance": 0.35,
+      "maxAbundance": 0.9,
+      "attribute": "insight",
+      "toolCategory": "fishing",
+      "danger": 0.1
+    },
+    {
+      "id": "verdant_surface_gather",
+      "tags": [
+        "family:verdant",
+        "layer:surface"
+      ],
+      "categories": [
+        "food",
+        "ingredient",
+        "material"
+      ],
+      "tierMin": 0,
+      "tierMax": 1,
+      "bandWeights": {
+        "bad": 0.15,
+        "common": 0.75,
+        "rare": 0.1
+      },
+      "maxNormalizedValue": 90,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.2,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.0
+    },
+    {
+      "id": "earth_surface_gather",
+      "tags": [
+        "family:earth",
+        "layer:surface"
+      ],
+      "categories": [
+        "material",
+        "food",
+        "ingredient"
+      ],
+      "tierMin": 0,
+      "tierMax": 1,
+      "bandWeights": {
+        "bad": 0.15,
+        "common": 0.75,
+        "rare": 0.1
+      },
+      "maxNormalizedValue": 140,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.45,
+      "maxAbundance": 1.1,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.2
+    },
+    {
+      "id": "water_surface_gather",
+      "tags": [
+        "family:water",
+        "layer:surface"
+      ],
+      "categories": [
+        "food",
+        "ingredient",
+        "treasure"
+      ],
+      "tierMin": 0,
+      "tierMax": 1,
+      "bandWeights": {
+        "bad": 0.1,
+        "common": 0.75,
+        "rare": 0.15
+      },
+      "maxNormalizedValue": 120,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.15,
+      "attribute": "dexterity",
+      "toolCategory": "fishing",
+      "danger": 0.05
+    },
+    {
+      "id": "sky_surface_gather",
+      "tags": [
+        "family:sky",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient",
+        "material",
+        "treasure"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.05,
+        "common": 0.55,
+        "rare": 0.3,
+        "legendary": 0.1
+      },
+      "maxNormalizedValue": 5000,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.35,
+      "maxAbundance": 0.9,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.15
+    },
+    {
+      "id": "volcanic_surface_gather",
+      "tags": [
+        "family:volcanic",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient",
+        "material"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.05,
+        "common": 0.55,
+        "rare": 0.3,
+        "legendary": 0.1
+      },
+      "maxNormalizedValue": 5000,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.35,
+      "maxAbundance": 0.9,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.3
+    },
+    {
+      "id": "blight_surface_gather",
+      "tags": [
+        "family:blight",
+        "layer:surface"
+      ],
+      "categories": [
+        "food",
+        "ingredient",
+        "material"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.1,
+        "common": 0.6,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 5000,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.35,
+      "maxAbundance": 0.9,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.35
+    },
+    {
+      "id": "arcane_surface_gather",
+      "tags": [
+        "family:arcane",
+        "layer:surface"
+      ],
+      "categories": [
+        "ingredient",
+        "material",
+        "treasure"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.05,
+        "common": 0.5,
+        "rare": 0.35,
+        "legendary": 0.1
+      },
+      "maxNormalizedValue": 8000,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.3,
+      "maxAbundance": 0.85,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.2
+    },
+    {
+      "id": "cave_gather",
+      "tags": [
+        "layer:cave"
+      ],
+      "categories": [
+        "food",
+        "ingredient",
+        "material"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.1,
+        "common": 0.65,
+        "rare": 0.2,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 3000,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.4,
+      "maxAbundance": 1.0,
+      "attribute": "constitution",
+      "toolCategory": "mining",
+      "danger": 0.25
+    },
+    {
+      "id": "peak_gather",
+      "tags": [
+        "layer:peak"
+      ],
+      "categories": [
+        "ingredient",
+        "material",
+        "treasure"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.05,
+        "common": 0.5,
+        "rare": 0.35,
+        "legendary": 0.1
+      },
+      "maxNormalizedValue": 8000,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.3,
+      "maxAbundance": 0.85,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.3
+    },
+    {
+      "id": "garden_harvest",
+      "tags": [
+        "kind:garden"
+      ],
+      "categories": [
+        "ingredient",
+        "food"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "bandWeights": {
+        "bad": 0.0,
+        "common": 0.7,
+        "rare": 0.25,
+        "legendary": 0.05
+      },
+      "maxNormalizedValue": 1500,
+      "minItems": 1,
+      "maxItems": 2,
+      "minAbundance": 0.5,
+      "maxAbundance": 1.1,
+      "attribute": "insight",
+      "toolCategory": "harvesting",
+      "danger": 0.0,
+      "excludedIds": [
+        "spirit_ginseng",
+        "ember_herb"
+      ]
+    }
+  ]
+}

@@ -1,9 +1,10 @@
-﻿#include "GameDataRegistry.h"
+#include "GameDataRegistry.h"
 
 #include "ItemRegistry.h"
 #include "config/BalanceConfig.h"
 #include "systems/TownLayoutEngine.h"
 #include "systems/TownMapEngine.h"
+#include "systems/IngredientPool.h"
 
 #include <algorithm>
 #include <cmath>
@@ -468,6 +469,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             background.upbringing = optionalString(item, "upbringing");
             background.connections = stringArray(item, "connections");
             background.startingItemIds = stringArray(item, "startingItemIds");
+            background.startingKitIds = stringArray(item, "startingKitIds");
             background.startingMethodId = optionalString(item, "startingMethodId");
             background.startingOrganizationId = optionalString(item, "startingOrganizationId");
             background.startingRankId = optionalString(item, "startingRankId");
@@ -907,6 +909,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 rank.shopDiscount = rankItem.value("shopDiscount", 0.0);
                 rank.trainingDiscount = rankItem.value("trainingDiscount", 0.0);
                 rank.stockItemIds = stringArray(rankItem, "stockItemIds");
+                rank.stockKitId = rankItem.value("stockKitId", std::string{});
                 organization.ranks.push_back(std::move(rank));
             }
             std::set<std::string> taskIds;
@@ -1103,9 +1106,23 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 throw std::runtime_error("Invalid recipe values: " + recipe.id);
             for (const auto& ingredient : item.at("ingredients")) {
                 RecipeIngredient parsed;
-                parsed.itemId = ingredient.at("itemId").get<std::string>();
+                parsed.itemId = ingredient.value("itemId", std::string{});
                 parsed.quantity = ingredient.value("quantity", 1);
-                if (parsed.quantity <= 0) throw std::runtime_error("Invalid recipe ingredient quantity: " + recipe.id);
+                parsed.tags = stringArray(ingredient, "tags");
+                parsed.categories = stringArray(ingredient, "categories");
+                const std::string category = ingredient.value("category", std::string{});
+                if (!category.empty()) parsed.categories.push_back(category);
+                parsed.tierMin = ingredient.value("tierMin", -1);
+                parsed.tierMax = ingredient.value("tierMax", -1);
+                if (parsed.quantity <= 0)
+                    throw std::runtime_error("Invalid recipe ingredient quantity: " + recipe.id);
+                if (parsed.itemId.empty() && parsed.tags.empty() &&
+                    parsed.categories.empty() && parsed.tierMin < 0 && parsed.tierMax < 0)
+                    throw std::runtime_error(
+                        "Recipe ingredient needs an itemId or pool selector: " + recipe.id);
+                if (parsed.tierMax >= 0 && parsed.tierMin >= 0 &&
+                    parsed.tierMin > parsed.tierMax)
+                    throw std::runtime_error("Invalid recipe ingredient tier range: " + recipe.id);
                 recipe.ingredients.push_back(std::move(parsed));
             }
             recipes.push_back(std::move(recipe));
@@ -1374,6 +1391,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     quest.rewards.spiritStones = rewards.value("spiritStones", 0);
                     quest.rewards.itemId = rewards.value("itemId", std::string{});
                     quest.rewards.itemQuantity = rewards.value("itemQuantity", 0);
+                    quest.rewards.kitId = rewards.value("kitId", std::string{});
                     quest.rewards.organizationId =
                         rewards.value("organizationId", std::string{});
                     quest.rewards.service = rewards.value("service", 0.0);
@@ -1615,8 +1633,23 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     std::clamp(item.value("hungerRateMultiplier", 1.0), 0.05, 3.0);
                 for (const auto& input : item.at("inputs")) {
                     CookingIngredient ingredient;
-                    ingredient.itemId = input.at("itemId").get<std::string>();
+                    ingredient.itemId = input.value("itemId", std::string{});
                     ingredient.quantity = std::max(1, input.value("quantity", 1));
+                    ingredient.tags = stringArray(input, "tags");
+                    ingredient.categories = stringArray(input, "categories");
+                    const std::string category = input.value("category", std::string{});
+                    if (!category.empty()) ingredient.categories.push_back(category);
+                    ingredient.tierMin = input.value("tierMin", -1);
+                    ingredient.tierMax = input.value("tierMax", -1);
+                    if (ingredient.itemId.empty() && ingredient.tags.empty() &&
+                        ingredient.categories.empty() && ingredient.tierMin < 0 &&
+                        ingredient.tierMax < 0)
+                        throw std::runtime_error(
+                            "Cooking ingredient needs an itemId or pool selector: " + recipe.id);
+                    if (ingredient.tierMax >= 0 && ingredient.tierMin >= 0 &&
+                        ingredient.tierMin > ingredient.tierMax)
+                        throw std::runtime_error("Invalid cooking ingredient tier range: " +
+                            recipe.id);
                     recipe.inputs.push_back(std::move(ingredient));
                 }
                 if (recipe.inputs.empty())
@@ -1652,6 +1685,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 location.routeToTownId = item.value("routeToTownId", std::string{});
                 location.activities = stringArray(item, "activities");
                 location.buildingId = item.value("buildingId", std::string{});
+                location.gatherPoolIds = stringArray(item, "gatherPoolIds");
                 if (item.contains("resources")) {
                     for (const auto& resourceJson : item.at("resources")) {
                         ResourceNodeDefinition resource;
@@ -1703,6 +1737,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     }
                 }
                 biome.resources = stringArray(item, "resources");
+                biome.gatherPoolIds = stringArray(item, "gatherPoolIds");
                 biome.hazards = stringArray(item, "hazards");
                 biome.caveBiome = item.value("caveBiome", std::string{});
                 biome.peakBiome = item.value("peakBiome", std::string{});
@@ -2511,6 +2546,71 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             }
         }
         {
+            json poolsJson;
+            if (readOptionalJson(dataDirectory + "/gathering_pools.json", poolsJson)) {
+                if (poolsJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in gathering_pools.json");
+                std::set<std::string> poolIds;
+                for (const auto& item : poolsJson.at("pools")) {
+                    GatheringPoolDefinition pool;
+                    pool.id = item.at("id").get<std::string>();
+                    requireUnique(poolIds, pool.id, "gathering pool");
+                    pool.tags = stringArray(item, "tags");
+                    pool.anyTags = stringArray(item, "anyTags");
+                    pool.excludedTags = stringArray(item, "excludedTags");
+                    pool.categories = stringArray(item, "categories");
+                    pool.powerClasses = stringArray(item, "powerClasses");
+                    pool.tierMin = std::max(0, item.value("tierMin", 0));
+                    pool.tierMax = std::max(pool.tierMin, item.value("tierMax", 12));
+                    if (item.contains("bandWeights"))
+                        pool.bandWeights = parseBandWeights(item.at("bandWeights"));
+                    pool.minBand = item.value("minBand", std::string{});
+                    pool.maxBand = item.value("maxBand", std::string{});
+                    if (!isPowerBandName(pool.minBand) || !isPowerBandName(pool.maxBand))
+                        throw std::runtime_error("Invalid band name in gathering pool: " + pool.id);
+                    if (!pool.minBand.empty() && !pool.maxBand.empty() &&
+                        bandNameRank(pool.minBand) > bandNameRank(pool.maxBand))
+                        throw std::runtime_error("Impossible band range in gathering pool: " +
+                            pool.id);
+                    pool.maxNormalizedValue =
+                        std::max(0.0, item.value("maxNormalizedValue", 0.0));
+                    pool.requireShopEligible = item.value("requireShopEligible", true);
+                    pool.excludeUnique = item.value("excludeUnique", true);
+                    pool.allowGenerated = item.value("allowGenerated", true);
+                    pool.minAbundance = std::max(0.01, item.value("minAbundance", 0.5));
+                    pool.maxAbundance = std::max(pool.minAbundance,
+                        item.value("maxAbundance", 1.2));
+                    pool.attribute = item.value("attribute", std::string{"insight"});
+                    pool.toolCategory = item.value("toolCategory", std::string{});
+                    pool.danger = std::clamp(item.value("danger", 0.0), 0.0, 1.0);
+                    pool.minItems = std::max(0, item.value("minItems", 1));
+                    pool.maxItems = std::max(pool.minItems, item.value("maxItems", 3));
+                    pool.featuredIds = stringArray(item, "featuredIds");
+                    pool.excludedIds = stringArray(item, "excludedIds");
+                    gatheringPools_.push_back(std::move(pool));
+                }
+            }
+        }
+        {
+            json kitsJson;
+            if (readOptionalJson(dataDirectory + "/item_kits.json", kitsJson)) {
+                if (kitsJson.value("schemaVersion", 0) != 1)
+                    throw std::runtime_error("Unsupported schemaVersion in item_kits.json");
+                std::set<std::string> kitIds;
+                for (const auto& item : kitsJson.at("kits")) {
+                    KitDefinition kit;
+                    kit.id = item.at("id").get<std::string>();
+                    requireUnique(kitIds, kit.id, "item kit");
+                    kit.name = item.value("name", kit.id);
+                    kit.fixedItemIds = stringArray(item, "fixedItemIds");
+                    kit.itemBudgetId = item.value("itemBudgetId", std::string{});
+                    kit.poolCount = std::max(0, item.value("poolCount", 0));
+                    kit.requireShopEligible = item.value("requireShopEligible", true);
+                    itemKits_.push_back(std::move(kit));
+                }
+            }
+        }
+        {
             std::set<std::string> budgetIds;
             for (const auto& budget : itemBudgets_) budgetIds.insert(budget.id);
             std::set<std::string> shopProfileIds;
@@ -2525,6 +2625,16 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 requireBudget(profile.itemBudgetId, "Shop profile " + profile.id);
             for (const auto& profile : containerProfiles_)
                 requireBudget(profile.itemBudgetId, "Container profile " + profile.id);
+            for (const auto& kit : itemKits_)
+                requireBudget(kit.itemBudgetId, "Item kit " + kit.id);
+            std::set<std::string> gatheringPoolIds;
+            for (const auto& pool : gatheringPools_) gatheringPoolIds.insert(pool.id);
+            std::set<std::string> kitIds;
+            for (const auto& kit : itemKits_) kitIds.insert(kit.id);
+            const auto requireKit = [&](const std::string& id, const std::string& owner) {
+                if (!id.empty() && !kitIds.count(id))
+                    throw std::runtime_error(owner + " references unknown item kit: " + id);
+            };
             for (const auto& table : lootTables_) {
                 requireBudget(table.itemBudgetId, "Loot table " + table.id);
                 if (!table.containerProfileId.empty() &&
@@ -2558,6 +2668,29 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                     }
                 }
             }
+            for (const auto& background : backgrounds_) {
+                for (const auto& kitId : background.startingKitIds)
+                    requireKit(kitId, "Background " + background.id);
+            }
+            for (const auto& organization : organizations_) {
+                for (const auto& rank : organization.ranks)
+                    requireKit(rank.stockKitId, "Organization rank " + organization.id +
+                        "/" + rank.id);
+            }
+            for (const auto& quest : quests_)
+                requireKit(quest.rewards.kitId, "Quest " + quest.id);
+            const auto requireGatherPool = [&](const std::string& poolId,
+                                               const std::string& owner) {
+                if (!poolId.empty() && !gatheringPoolIds.count(poolId))
+                    throw std::runtime_error(owner +
+                        " references unknown gathering pool: " + poolId);
+            };
+            for (const auto& location : locations_)
+                for (const auto& poolId : location.gatherPoolIds)
+                    requireGatherPool(poolId, "Location " + location.id);
+            for (const auto& biome : biomes_)
+                for (const auto& poolId : biome.gatherPoolIds)
+                    requireGatherPool(poolId, "Biome " + biome.id);
         }
         if (!crafting_.load(dataDirectory, error)) return false;
         return true;
@@ -2586,9 +2719,42 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             if (!items.items().contains(recipe.outputItemId))
                 throw std::runtime_error("Unknown recipe output item: " + recipe.outputItemId);
             for (const auto& ingredient : recipe.ingredients) {
-                if (!items.items().contains(ingredient.itemId))
-                    throw std::runtime_error("Unknown recipe ingredient: " + ingredient.itemId);
+                if (!ingredient.itemId.empty()) {
+                    if (!items.items().contains(ingredient.itemId))
+                        throw std::runtime_error("Unknown recipe ingredient: " +
+                            ingredient.itemId);
+                } else if (systems::IngredientPool::candidateItems(items, ingredient).empty()) {
+                    throw std::runtime_error("Recipe ingredient pool resolves no items: " +
+                        recipe.id);
+                }
             }
+        }
+        for (const auto& recipe : cookingRecipes_) {
+            for (const auto& input : recipe.inputs) {
+                if (!input.itemId.empty()) {
+                    if (!items.items().contains(input.itemId))
+                        throw std::runtime_error("Unknown cooking ingredient: " + input.itemId);
+                } else if (systems::IngredientPool::candidateItems(items, input).empty()) {
+                    throw std::runtime_error("Cooking ingredient pool resolves no items: " +
+                        recipe.id);
+                }
+            }
+        }
+        for (const auto& kit : itemKits_) {
+            for (const auto& itemId : kit.fixedItemIds)
+                if (!items.items().contains(itemId))
+                    throw std::runtime_error("Unknown item kit fixed item: " + kit.id +
+                        " -> " + itemId);
+        }
+        for (const auto& pool : gatheringPools_) {
+            for (const auto& itemId : pool.featuredIds)
+                if (!items.items().contains(itemId))
+                    throw std::runtime_error("Unknown gathering pool featured item: " +
+                        pool.id + " -> " + itemId);
+            for (const auto& itemId : pool.excludedIds)
+                if (!items.items().contains(itemId))
+                    throw std::runtime_error("Unknown gathering pool excluded item: " +
+                        pool.id + " -> " + itemId);
         }
         const std::set<std::string> equipmentSlotIds = {
             "main_hand", "off_hand", "body", "head", "accessory", "trinket",
@@ -2660,10 +2826,16 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             if (!items.items().contains(recipe.outputItemId))
                 throw std::runtime_error("Cooking recipe references unknown output item: " +
                     recipe.outputItemId);
-            for (const auto& input : recipe.inputs)
-                if (!items.items().contains(input.itemId))
-                    throw std::runtime_error("Cooking recipe references unknown input item: " +
-                        input.itemId);
+            for (const auto& input : recipe.inputs) {
+                if (!input.itemId.empty()) {
+                    if (!items.items().contains(input.itemId))
+                        throw std::runtime_error("Cooking recipe references unknown input item: " +
+                            input.itemId);
+                } else if (systems::IngredientPool::candidateItems(items, input).empty()) {
+                    throw std::runtime_error("Cooking recipe input pool resolves no items: " +
+                        recipe.id);
+                }
+            }
         }
         for (const auto& table : lootTables_) {
             for (const auto& roll : table.rolls) {
@@ -2825,6 +2997,21 @@ const ContainerProfileDefinition* GameDataRegistry::containerProfile(
     const auto found = std::find_if(containerProfiles_.begin(), containerProfiles_.end(),
         [&id](const ContainerProfileDefinition& entry) { return entry.id == id; });
     return found == containerProfiles_.end() ? nullptr : &*found;
+}
+
+const GatheringPoolDefinition* GameDataRegistry::gatheringPool(
+        const std::string& id) const {
+    if (id.empty()) return nullptr;
+    const auto found = std::find_if(gatheringPools_.begin(), gatheringPools_.end(),
+        [&id](const GatheringPoolDefinition& entry) { return entry.id == id; });
+    return found == gatheringPools_.end() ? nullptr : &*found;
+}
+
+const KitDefinition* GameDataRegistry::itemKit(const std::string& id) const {
+    if (id.empty()) return nullptr;
+    const auto found = std::find_if(itemKits_.begin(), itemKits_.end(),
+        [&id](const KitDefinition& entry) { return entry.id == id; });
+    return found == itemKits_.end() ? nullptr : &*found;
 }
 
 const QuestDefinition* GameDataRegistry::quest(const std::string& id) const {

@@ -33,6 +33,7 @@
       "attributeBonuses": { "constitution": 1.0 },
       "connections": ["roadside innkeeper"],
       "startingItemIds": ["leather_vest", "herb_knife", "iron_ore"],
+      "startingKitIds": ["background_wanderer_kit"],
       "startingMethodId": "stone_body",
       "startingOrganizationId": "",
       "startingRankId": ""

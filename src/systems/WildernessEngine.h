@@ -8,7 +8,13 @@
 #include <utility>
 #include <vector>
 
+namespace terra::config {
+struct BalanceConfig;
+}
+
 namespace terra::systems {
+
+class ItemCatalog;
 
 // One unified procedural wilderness model. Authored wilds locations and
 // generated regional local areas are both adapters over this engine; terrain
@@ -141,14 +147,20 @@ public:
                                       const std::string& itemId);
     static std::string lairIdFor(const std::string& areaId, int ordinal);
 
+    // When `catalog` is supplied, biome/location gathering pools are resolved
+    // through the shared catalog in addition to explicit authored resources.
     static WildernessAreaSpec specForLocation(
         const registry::LocationDefinition& location,
-        const registry::GameDataRegistry& data);
+        const registry::GameDataRegistry& data,
+        const ItemCatalog* catalog = nullptr,
+        const config::BalanceConfig* balance = nullptr);
     static WildernessAreaSpec specForLocal(
         const registry::GameDataRegistry& data, const std::string& townId,
         int worldX, int worldY, const std::string& biomeId,
         const std::string& layer, const std::string& parentCaveBiome = {},
-        const std::string& parentPeakBiome = {});
+        const std::string& parentPeakBiome = {},
+        const ItemCatalog* catalog = nullptr,
+        const config::BalanceConfig* balance = nullptr);
 
     static WildernessArea generate(const registry::GameDataRegistry& data,
                                    const WildernessAreaSpec& spec,

@@ -33,7 +33,8 @@ bool comboSelect(const char* label, std::string& value,
 
 } // namespace
 
-bool itemMatchesFilter(const ItemFilterState& state, const core::ItemDefinition& definition) {
+bool itemMatchesFilter(const ItemFilterState& state, const core::ItemDefinition& definition,
+                       const std::string& powerBand) {
     const std::string needle = lowered(state.search);
     if (!needle.empty() &&
         lowered(definition.name).find(needle) == std::string::npos &&
@@ -42,6 +43,7 @@ bool itemMatchesFilter(const ItemFilterState& state, const core::ItemDefinition&
     if (state.category != "All" && definition.category != state.category) return false;
     if (definition.tier < state.tierMin || definition.tier > state.tierMax) return false;
     if (state.rarity != "All" && definition.rarity != state.rarity) return false;
+    if (state.powerBand != "All" && powerBand != state.powerBand) return false;
     if (state.element != "All" && definition.elementId != state.element) return false;
     if (state.source == 1 && definition.generated) return false;
     if (state.source == 2 && !definition.generated) return false;
@@ -68,6 +70,9 @@ void drawItemFilterBar(ItemFilterState& state,
     ImGui::SameLine();
     comboSelect(("Rarity##filter" + suffix).c_str(), state.rarity,
         {"All", "common", "uncommon", "rare", "epic", "legendary"});
+    ImGui::SameLine();
+    comboSelect(("Band##filter" + suffix).c_str(), state.powerBand,
+        {"All", "bad", "common", "rare", "legendary"});
     ImGui::SameLine();
     comboSelect(("Element##filter" + suffix).c_str(), state.element,
         std::vector<std::string>(elements.begin(), elements.end()));

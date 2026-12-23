@@ -218,6 +218,27 @@
       "tierMin": 0, "tierMax": 0,
       "bandWeights": {"bad": 0.2, "common": 0.7, "rare": 0.1, "legendary": 0.0},
       "maxNormalizedValue": 400
+    },
+    {
+      "id": "kit_background_supplies",
+      "tierMin": 0, "tierMax": 0,
+      "categories": ["food", "ingredient", "tool", "misc"],
+      "bandWeights": {"bad": 0.1, "common": 0.85, "rare": 0.05},
+      "maxNormalizedValue": 120
+    },
+    {
+      "id": "kit_rank_supplies_qc",
+      "tierMin": 1, "tierMax": 1,
+      "categories": ["pill", "ingredient", "food", "tool"],
+      "bandWeights": {"common": 0.5, "rare": 0.45, "legendary": 0.05},
+      "maxNormalizedValue": 1000
+    },
+    {
+      "id": "kit_quest_tanner_supplies",
+      "tierMin": 0, "tierMax": 1,
+      "categories": ["food", "ingredient", "material", "tool"],
+      "bandWeights": {"bad": 0.05, "common": 0.75, "rare": 0.2},
+      "maxNormalizedValue": 500
     }
   ]
 }

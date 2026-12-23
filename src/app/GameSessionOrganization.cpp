@@ -2,6 +2,7 @@
 
 #include "core/Economy.h"
 #include "systems/OrganizationSystem.h"
+#include "systems/KitSystem.h"
 #include "systems/SocietyEngine.h"
 
 #include <algorithm>
@@ -65,6 +66,18 @@ bool GameSession::startOrganizationTask(const std::string& organizationId,
     return true;
 }
 
+std::vector<std::string> GameSession::organizationStockItemIds(
+        const std::string& organizationId, const std::string& rankId) const {
+    const auto* organization = systems::OrganizationSystem::findOrganization(
+        data_, organizationId);
+    if (organization == nullptr) return {};
+    const auto* rank = systems::OrganizationSystem::findRank(*organization, rankId);
+    if (rank == nullptr) return {};
+    const std::string seedKey = "rank|" + organizationId + "|" + rank->id;
+    return systems::KitSystem::mergeUnique(rank->stockItemIds,
+        systems::KitSystem::resolveById(data_, catalog_, rank->stockKitId, seedKey));
+}
+
 bool GameSession::buyOrganizationStock(const std::string& organizationId,
                                        const std::string& itemId,
                                        std::string& message) {
@@ -86,9 +99,9 @@ bool GameSession::buyOrganizationStock(const std::string& organizationId,
     }
     const auto* rank = systems::OrganizationSystem::findRank(*organization,
         member->rankId);
+    const auto stockIds = organizationStockItemIds(organizationId, member->rankId);
     if (rank == nullptr ||
-        std::find(rank->stockItemIds.begin(), rank->stockItemIds.end(), itemId) ==
-            rank->stockItemIds.end()) {
+        std::find(stockIds.begin(), stockIds.end(), itemId) == stockIds.end()) {
         message = "That item is not available at your rank.";
         return false;
     }

@@ -1,4 +1,5 @@
 #include "ItemCatalog.h"
+#include "IngredientPool.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,13 @@ bool ItemCatalog::matches(const core::ItemDefinition& item, const ItemPoolFilter
     if (!filter.combatStyles.empty() &&
         !containsId(filter.combatStyles, item.combatStyleId))
         return false;
+    if (!filter.requiredTags.empty() || !filter.excludedTags.empty()) {
+        const auto tags = IngredientPool::tagsForItem(item);
+        for (const auto& tag : filter.requiredTags)
+            if (std::find(tags.begin(), tags.end(), tag) == tags.end()) return false;
+        for (const auto& tag : filter.excludedTags)
+            if (std::find(tags.begin(), tags.end(), tag) != tags.end()) return false;
+    }
     if (!filter.powerClasses.empty()) {
         bool classMatch = false;
         for (const auto& wanted : filter.powerClasses) {
@@ -224,13 +232,30 @@ std::string ItemCatalog::coverageReport() const {
         for (const auto& id : background.startingItemIds) authored.insert(id);
     for (const auto& recipe : data_.recipes()) {
         authored.insert(recipe.outputItemId);
-        for (const auto& ingredient : recipe.ingredients)
-            authored.insert(ingredient.itemId);
+        for (const auto& ingredient : recipe.ingredients) {
+            if (!ingredient.itemId.empty()) {
+                authored.insert(ingredient.itemId);
+            } else {
+                for (const auto* candidate :
+                     IngredientPool::candidateItems(items_, ingredient))
+                    authored.insert(candidate->id);
+            }
+        }
     }
     for (const auto& recipe : data_.cookingRecipes()) {
         authored.insert(recipe.outputItemId);
-        for (const auto& input : recipe.inputs) authored.insert(input.itemId);
+        for (const auto& input : recipe.inputs) {
+            if (!input.itemId.empty()) {
+                authored.insert(input.itemId);
+            } else {
+                for (const auto* candidate :
+                     IngredientPool::candidateItems(items_, input))
+                    authored.insert(candidate->id);
+            }
+        }
     }
+    for (const auto& kit : data_.itemKits())
+        for (const auto& itemId : kit.fixedItemIds) authored.insert(itemId);
     for (const auto& quest : data_.quests()) {
         if (!quest.rewards.itemId.empty()) authored.insert(quest.rewards.itemId);
         for (const auto& objective : quest.objectives)

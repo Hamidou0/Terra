@@ -4,6 +4,7 @@
 #include "core/GameState.h"
 #include "registry/GameDataRegistry.h"
 #include "registry/ItemRegistry.h"
+#include "systems/ItemCatalog.h"
 
 #include <string>
 
@@ -46,6 +47,7 @@ private:
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
+    ItemCatalog catalog_;
 };
 
 } // namespace terra::systems

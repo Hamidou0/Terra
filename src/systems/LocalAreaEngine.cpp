@@ -100,10 +100,12 @@ LocalArea LocalAreaEngine::generate(const registry::GameDataRegistry& data,
                                     int worldY, const std::string& biomeId,
                                     const std::string& layer, std::uint64_t seed,
                                     const std::string& parentCaveBiome,
-                                    const std::string& parentPeakBiome) {
+                                    const std::string& parentPeakBiome,
+                                    const ItemCatalog* catalog,
+                                    const config::BalanceConfig* balance) {
     (void)seed; // Unified areas derive terrain from their stable area identity.
     const auto spec = WildernessEngine::specForLocal(data, townId, worldX,
-        worldY, biomeId, layer, parentCaveBiome, parentPeakBiome);
+        worldY, biomeId, layer, parentCaveBiome, parentPeakBiome, catalog, balance);
     const auto area = WildernessEngine::generate(data, spec);
     LocalArea local;
     local.id = area.id;

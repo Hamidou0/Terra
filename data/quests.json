@@ -1,4 +1,4 @@
-﻿{
+{
     "schemaVersion":  1,
     "quests":  [
                    {
@@ -307,7 +307,8 @@
                        "rewards":  {
                                        "gold":  90,
                                        "favorNpcId":  "green_river_steward",
-                                       "favor":  5
+                                       "favor":  5,
+                                       "kitId":  "quest_tanner_supplies"
                                    },
                        "repeatable":  true
                    },

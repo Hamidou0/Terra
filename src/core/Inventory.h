@@ -95,6 +95,10 @@ struct ItemDefinition {
     bool craftable{false};
     std::vector<std::string> schematicIds;
     std::vector<std::string> effectTags;
+    // Optional authored ingredient/gathering tags (e.g. fish, herb, meat).
+    // Derived category/tool tags are computed by IngredientPool and are never
+    // serialized.
+    std::vector<std::string> ingredientTags;
     std::unordered_map<std::string, double> baseProperties;
     double durationHours{0.0};
     // Template-generated catalog entries and hand-authored uniques.

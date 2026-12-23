@@ -4652,6 +4652,86 @@ int runWorldSuite() {
             "legacy save initializes dynamic shelf stock on load");
     }
 
+
+    {
+        // Deferred plan integration: catalog-driven gathering nodes and pool
+        // cooking recipes through the real GameSession command path.
+        terra::app::GameSession poolSession(data, fixture.items, fixture.balance);
+        poolSession.beginNewGame(generator.generate("human", "common_human",
+            data.backgrounds().front().id, 91234));
+        terra::core::Command goForest;
+        goForest.type = terra::core::CommandType::TravelToLocation;
+        goForest.targetId = "green_river_forest";
+        check(poolSession.execute(goForest).success,
+            "travel to forest works for catalog gathering integration");
+        const auto* forest = data.location("green_river_forest");
+        if (forest != nullptr && poolSession.hasWildernessArea()) {
+            const auto& area = poolSession.currentWildernessArea();
+            const terra::systems::WildernessResourceNode* poolNode = nullptr;
+            for (const auto& node : area.resources) {
+                if (node.hidden || node.kind == "hive") continue;
+                const bool authored = std::any_of(forest->resources.begin(),
+                    forest->resources.end(), [&node](const auto& resource) {
+                        return resource.itemId == node.itemId;
+                    });
+                if (!authored) {
+                    poolNode = &node;
+                    break;
+                }
+            }
+            check(poolNode != nullptr,
+                "GameSession wilderness area contains a pool-derived resource node");
+            if (poolNode != nullptr) {
+                poolSession.setWildsPlayerCell(poolNode->x, poolNode->y);
+                const std::string poolItemId = poolNode->itemId;
+                const std::string poolNodeId = poolNode->nodeId;
+                std::string gatherMessage;
+                check(poolSession.gatherWorldResource(poolNodeId, gatherMessage),
+                    "pool-derived world node routes through the gather activity: " +
+                        gatherMessage);
+                check(poolSession.state().activity.active &&
+                        poolSession.state().activity.kind ==
+                            terra::core::ActivityKind::Gather &&
+                        poolSession.state().activity.locationId == forest->id,
+                    "pool world gather starts the shared gather activity with origin");
+                terra::core::Command advanceGather;
+                advanceGather.type = terra::core::CommandType::AdvanceActivity;
+                advanceGather.amount = 2.0;
+                poolSession.execute(advanceGather);
+                bool gathered = false;
+                for (const auto& entry : poolSession.state().pendingLoot.entries)
+                    if (!entry.isCurrency && entry.itemId == poolItemId &&
+                        entry.quantity > 0)
+                        gathered = true;
+                check(gathered,
+                    "pool-derived world gather yields the selected item into loot: " +
+                        poolItemId);
+            }
+        }
+
+        // Pool cooking recipe through GameSession CookRecipe.
+        poolSession.state().activity = {};
+        poolSession.state().pendingLoot = {};
+        poolSession.state().currentLocationId = "green_river_forest";
+        check(addItemToCharacter(poolSession.character(), "fresh_fish", 1),
+            "pool cooking test fish packed");
+        check(addItemToCharacter(poolSession.character(), "tinderbox", 1),
+            "pool cooking test tinderbox packed");
+        std::string campMessage;
+        check(poolSession.makeCamp(campMessage), "pool cooking campfire lit");
+        poolSession.character().cookingExperience = 80.0;
+        terra::core::Command cookCatch;
+        cookCatch.type = terra::core::CommandType::CookRecipe;
+        cookCatch.targetId = "cook_grilled_catch";
+        const auto cookResult = poolSession.execute(cookCatch);
+        check(cookResult.success,
+            "pool cooking recipe executes through GameSession: " + cookResult.message);
+        check(poolSession.character().inventory.stackFor("cooked_fish") != nullptr,
+            "pool cooking recipe produces its output dish");
+        check(poolSession.character().inventory.stackFor("fresh_fish") == nullptr,
+            "pool cooking recipe consumes the matching raw fish");
+    }
+
     return finishSuite("world");
 }
 } // namespace

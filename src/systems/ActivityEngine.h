@@ -16,6 +16,8 @@
 
 namespace terra::systems {
 
+class ItemCatalog;
+
 // One item yield produced by a gather hour. Gathering never writes straight
 // into the pack: GameSession routes these into the pending loot pile so large
 // realm-scaled hauls can be taken (or left) through the loot screen.
@@ -37,7 +39,8 @@ class ActivityEngine {
 public:
     ActivityEngine(const registry::GameDataRegistry& data,
                    const registry::ItemRegistry& items,
-                   const config::BalanceConfig& balance);
+                   const config::BalanceConfig& balance,
+                   const ItemCatalog* catalog = nullptr);
 
     bool start(core::ActivityState& state, const core::Character& character,
                core::ActivityKind kind, const std::string& targetId, int totalHours,
@@ -53,6 +56,11 @@ public:
                                   const registry::ResourceNodeDefinition& resource,
                                   double ambientQiDensity = 1.0,
                                   double elementalFactor = 1.0);
+    // Location resources resolved through authored explicit entries plus
+    // catalog-driven gathering pools (requires a bound ItemCatalog).
+    std::vector<registry::ResourceNodeDefinition> resolveLocationResources(
+        const registry::LocationDefinition& location) const;
+
     // Work speed for a job: governing attribute / configured baseline, clamped.
     double jobEfficiency(const core::Character& character,
                          const registry::ActivityDefinition& activity) const;
@@ -72,6 +80,7 @@ private:
     const registry::GameDataRegistry& data_;
     const registry::ItemRegistry& items_;
     const config::BalanceConfig& balance_;
+    const ItemCatalog* catalog_{nullptr};
     CultivationEngine cultivation_;
     mutable core::SeededRng* rng_{nullptr};
     mutable core::SeededRng localRng_;

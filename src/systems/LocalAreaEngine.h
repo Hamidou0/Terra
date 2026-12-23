@@ -7,7 +7,13 @@
 #include <string>
 #include <vector>
 
+namespace terra::config {
+struct BalanceConfig;
+}
+
 namespace terra::systems {
+
+class ItemCatalog;
 
 enum class LocalCellKind {
     Grass,
@@ -93,7 +99,9 @@ public:
                               const std::string& layer,
                               std::uint64_t seed,
                               const std::string& parentCaveBiome = {},
-                              const std::string& parentPeakBiome = {});
+                              const std::string& parentPeakBiome = {},
+                              const ItemCatalog* catalog = nullptr,
+                              const config::BalanceConfig* balance = nullptr);
     static bool path(const LocalArea& area, GridPoint from, GridPoint to,
                      std::vector<GridPoint>& path);
 };

@@ -123,7 +123,10 @@ void InventoryScreen::draw(app::GameSession& session, app::AppScreen& screen,
         std::vector<const core::InventoryStack*> sortedStacks;
         for (const auto& stack : character.inventory.stacks) {
             const auto item = catalog.find(stack.itemId);
-            if (item == catalog.end() || !itemMatchesFilter(filter_, item->second)) continue;
+            if (item == catalog.end() ||
+                !itemMatchesFilter(filter_, item->second,
+                    session.itemPowerInfo(stack.itemId) ?
+                        session.itemPowerInfo(stack.itemId)->powerBand : std::string{})) continue;
             sortedStacks.push_back(&stack);
         }
         std::sort(sortedStacks.begin(), sortedStacks.end(),

@@ -23,6 +23,10 @@ struct ItemPoolFilter {
     std::vector<std::string> categories;
     std::vector<std::string> powerClasses;
     std::vector<std::string> combatStyles;
+    // Derived/authored item tags (IngredientPool::tagsForItem). Useful for
+    // natural resource pools that must exclude e.g. prepared dishes.
+    std::vector<std::string> requiredTags;
+    std::vector<std::string> excludedTags;
     std::vector<core::Currency> currencies;
     bool requireShopEligible{true};
     bool excludeUnique{true};

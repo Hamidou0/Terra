@@ -92,4 +92,47 @@ struct ContainerProfileDefinition {
     std::string sourceTierMode{"site"};
 };
 
+// Biome/location resource pool selected through the shared item catalog.
+// Environment tags are matched against biome/location tags (all required tags
+// and anyTags must match; excludedTags must not). Explicit authored resources
+// always remain as local specialties and are never replaced by the pool.
+struct GatheringPoolDefinition {
+    std::string id;
+    std::vector<std::string> tags;
+    std::vector<std::string> anyTags;
+    std::vector<std::string> excludedTags;
+    std::vector<std::string> categories;
+    std::vector<std::string> powerClasses;
+    int tierMin{0};
+    int tierMax{12};
+    std::unordered_map<std::string, double> bandWeights;
+    std::string minBand;
+    std::string maxBand;
+    double maxNormalizedValue{0.0};
+    bool requireShopEligible{true};
+    bool excludeUnique{true};
+    bool allowGenerated{true};
+    double minAbundance{0.5};
+    double maxAbundance{1.2};
+    std::string attribute{"insight"};
+    std::string toolCategory;
+    double danger{0.0};
+    int minItems{1};
+    int maxItems{3};
+    std::vector<std::string> featuredIds;
+    std::vector<std::string> excludedIds;
+};
+
+// Named kit/budget profile used by background starting kits, organization
+// rank stores, and quest reward pools. Fixed item ids stay explicit; the
+// optional budget contributes deterministic catalog picks.
+struct KitDefinition {
+    std::string id;
+    std::string name;
+    std::vector<std::string> fixedItemIds;
+    std::string itemBudgetId;
+    int poolCount{0};
+    bool requireShopEligible{true};
+};
+
 } // namespace terra::registry

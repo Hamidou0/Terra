@@ -491,6 +491,9 @@ public:
                                const std::string& taskId, std::string& message);
     bool buyOrganizationStock(const std::string& organizationId,
                               const std::string& itemId, std::string& message);
+    // Explicit rank milestones merged with any deterministic stock kit.
+    std::vector<std::string> organizationStockItemIds(
+        const std::string& organizationId, const std::string& rankId) const;
     std::string npcSocialSummary(const core::Npc& npc) const;
     // Tavern life: share a meal with a present NPC and read the daily board.
     bool shareMealWithNpc(const std::string& npcId, std::string& message);

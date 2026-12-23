@@ -183,6 +183,25 @@
                     "quantity": 2
                 }
             ]
+        },
+        {
+            "id": "cook_grilled_catch",
+            "name": "Grilled Catch",
+            "outputItemId": "cooked_fish",
+            "outputQty": 1,
+            "minutes": 15,
+            "station": "any",
+            "requiredCookingLevel": 1,
+            "buffId": "swift_meal",
+            "buffHours": 1,
+            "hungerRateMultiplier": 0.85,
+            "inputs": [
+                {
+                    "tags": ["fish"],
+                    "tierMax": 1,
+                    "quantity": 1
+                }
+            ]
         }
     ]
 }

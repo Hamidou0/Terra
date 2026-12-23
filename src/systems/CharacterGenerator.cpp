@@ -2,6 +2,7 @@
 
 #include "core/Rng.h"
 #include "systems/AnatomyOutput.h"
+#include "systems/KitSystem.h"
 #include "systems/AncestryEngine.h"
 #include "systems/CultivationEngine.h"
 
@@ -54,7 +55,7 @@ std::string gradeAtRank(const registry::GameDataRegistry& data, int rank) {
 
 CharacterGenerator::CharacterGenerator(const registry::GameDataRegistry& data, const registry::ItemRegistry& items,
                                        const config::BalanceConfig& balance)
-    : data_(data), items_(items), balance_(balance) {}
+    : data_(data), items_(items), balance_(balance), catalog_(data, items, &balance) {}
 
 core::ParentProfile CharacterGenerator::makeParent(const std::string& name, const std::string& raceId,
                                                     const std::string& subraceId) const {
@@ -422,6 +423,14 @@ core::Character CharacterGenerator::build(const core::ParentProfile* mother, con
     for (const auto& itemId : background.startingItemIds) {
         const auto item = items_.items().find(itemId);
         if (item != items_.items().end()) character.inventory.add(item->second, 1);
+    }
+    for (const auto& kitId : background.startingKitIds) {
+        const auto kitItems = KitSystem::resolveById(data_, catalog_, kitId,
+            "background|" + background.id + "|" + race.id + "|" + subrace.id);
+        for (const auto& itemId : kitItems) {
+            const auto item = items_.items().find(itemId);
+            if (item != items_.items().end()) character.inventory.add(item->second, 1);
+        }
     }
     if (const auto ration = items_.items().find("travel_ration"); ration != items_.items().end())
         character.inventory.add(ration->second, 2);
