@@ -1991,3 +1991,9 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Materials/Process top row height: 24% of available (130-220px caps) -> 42% (180-420px caps), since the minigame no longer reserves inline space; the Workbench keeps the remainder.
 - Minigame popup: fixed at 1040x700 (uiScale-scaled, shrunk only by smaller displays) via SetNextWindowSize Always, instead of the previous 720x500 Appearing size.
 - Verification: build clean, 4/4 CTest suites pass, UI smoke 11/11 exit 0.
+
+## 241. Crafting layout: tall Materials column, halved right Workbench, wider/shorter minigame popup
+
+- Minigame popup fixed size 1040x700 -> 1280x540 (wider, shorter; still display-clamped).
+- Crafting layout is now two columns: Materials runs the full height of the left half (extending into the space below the old top row), while Process plan (42% of height) and the Workbench (remainder, right half) stack on the right. The Workbench is therefore half its former width.
+- Verification: build clean, 4/4 CTest suites pass, UI smoke 11/11 exit 0.
