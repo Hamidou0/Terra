@@ -43,6 +43,9 @@ struct ItemDefinition {
     std::string elementId;
     // Combat style this weapon belongs to (sword, spear, dagger, ...).
     std::string combatStyleId;
+    // Optional weapon style profile (damage/speed factors). Empty = legacy
+    // neutral profile so pre-existing weapon stats and bands stay unchanged.
+    std::string weaponProfileId;
     double physicalDamage{0.0};
     double soulDamage{0.0};
     double physicalReductionPercent{0.0};

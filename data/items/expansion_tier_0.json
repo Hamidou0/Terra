@@ -1,0 +1,3146 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "exp_t0_weapon_00_sword",
+      "name": "Ash Blade (Mortal Common 1)",
+      "category": "weapon",
+      "description": "A tier-0 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 2.8,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 4.5,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.5
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_sword_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_01_sword",
+      "name": "Jade Blade (Mortal Legendary 2)",
+      "category": "weapon",
+      "description": "A tier-0 legendary sword weapon.",
+      "stackLimit": 1,
+      "weight": 2.8,
+      "value": 225,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 9.45,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.45
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_sword_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_02_sword",
+      "name": "Crimson Blade (Mortal Rare 3)",
+      "category": "weapon",
+      "description": "A tier-0 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 2.8,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 6.66,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 6.66
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_sword_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_03_sword",
+      "name": "Moon Blade (Mortal Legendary 4)",
+      "category": "weapon",
+      "description": "A tier-0 legendary sword weapon.",
+      "stackLimit": 1,
+      "weight": 2.8,
+      "value": 225,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 9.45,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.45
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_sword_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_04_sword",
+      "name": "Onyx Blade (Mortal Bad 5)",
+      "category": "weapon",
+      "description": "A tier-0 bad sword weapon.",
+      "stackLimit": 1,
+      "weight": 2.8,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 2.79,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 2.79
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_sword_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_05_spear",
+      "name": "Spirit Spear (Mortal Common 6)",
+      "category": "weapon",
+      "description": "A tier-0 common spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.4,
+      "value": 57,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 4.86,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.86
+      },
+      "maximumDurability": 130,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_spear_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_06_spear",
+      "name": "Silver Spear (Mortal Legendary 7)",
+      "category": "weapon",
+      "description": "A tier-0 legendary spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.4,
+      "value": 229,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 10.206,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 10.206
+      },
+      "maximumDurability": 130,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_spear_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_07_spear",
+      "name": "Frost Spear (Mortal Rare 8)",
+      "category": "weapon",
+      "description": "A tier-0 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.4,
+      "value": 114,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 7.1928,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.1928
+      },
+      "maximumDurability": 130,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_spear_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_08_spear",
+      "name": "Void Spear (Mortal Rare 9)",
+      "category": "weapon",
+      "description": "A tier-0 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.4,
+      "value": 114,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 7.1928,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.1928
+      },
+      "maximumDurability": 130,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_spear_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_09_spear",
+      "name": "Azure Spear (Mortal Bad 10)",
+      "category": "weapon",
+      "description": "A tier-0 bad spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.4,
+      "value": 29,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 3.0132,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.0132
+      },
+      "maximumDurability": 130,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_spear_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_10_dagger",
+      "name": "Wind Dagger (Mortal Rare 11)",
+      "category": "weapon",
+      "description": "A tier-0 rare dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.0,
+      "value": 106,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 4.7952,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.7952
+      },
+      "maximumDurability": 95,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_dagger_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_11_dagger",
+      "name": "Golden Dagger (Mortal Bad 12)",
+      "category": "weapon",
+      "description": "A tier-0 bad dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.0,
+      "value": 27,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 2.0088,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 2.0088
+      },
+      "maximumDurability": 95,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_dagger_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_12_dagger",
+      "name": "Stone Dagger (Mortal Legendary 13)",
+      "category": "weapon",
+      "description": "A tier-0 legendary dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.0,
+      "value": 212,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 6.804,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 6.804
+      },
+      "maximumDurability": 95,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_dagger_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_13_dagger",
+      "name": "Sun Dagger (Mortal Rare 14)",
+      "category": "weapon",
+      "description": "A tier-0 rare dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.0,
+      "value": 106,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 4.7952,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.7952
+      },
+      "maximumDurability": 95,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_dagger_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_14_dagger",
+      "name": "Thunder Dagger (Mortal Legendary 15)",
+      "category": "weapon",
+      "description": "A tier-0 legendary dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.0,
+      "value": 212,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 6.804,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 6.804
+      },
+      "maximumDurability": 95,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_dagger_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_15_saber",
+      "name": "Star Saber (Mortal Bad 16)",
+      "category": "weapon",
+      "description": "A tier-0 bad saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.3,
+      "value": 29,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 3.4038,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.4038
+      },
+      "maximumDurability": 165,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_saber_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_16_saber",
+      "name": "Iron Saber (Mortal Rare 17)",
+      "category": "weapon",
+      "description": "A tier-0 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.3,
+      "value": 117,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 8.1252,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 8.1252
+      },
+      "maximumDurability": 165,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_saber_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_17_saber",
+      "name": "Ember Saber (Mortal Rare 18)",
+      "category": "weapon",
+      "description": "A tier-0 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.3,
+      "value": 117,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 8.1252,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 8.1252
+      },
+      "maximumDurability": 165,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_saber_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_18_saber",
+      "name": "Cloud Saber (Mortal Common 19)",
+      "category": "weapon",
+      "description": "A tier-0 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.3,
+      "value": 59,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 5.49,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 5.49
+      },
+      "maximumDurability": 165,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_saber_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_19_saber",
+      "name": "Storm Saber (Mortal Legendary 20)",
+      "category": "weapon",
+      "description": "A tier-0 legendary saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.3,
+      "value": 235,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 11.529,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 11.529
+      },
+      "maximumDurability": 165,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_saber_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_20_staff",
+      "name": "Ash Staff (Mortal Common 21)",
+      "category": "weapon",
+      "description": "A tier-0 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.0,
+      "value": 55,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 3.96,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.96
+      },
+      "maximumDurability": 150,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_staff_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_21_staff",
+      "name": "Jade Staff (Mortal Bad 22)",
+      "category": "weapon",
+      "description": "A tier-0 bad staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.0,
+      "value": 27,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 2.4552,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 2.4552
+      },
+      "maximumDurability": 150,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_staff_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_22_staff",
+      "name": "Crimson Staff (Mortal Common 23)",
+      "category": "weapon",
+      "description": "A tier-0 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.0,
+      "value": 55,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 3.96,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.96
+      },
+      "maximumDurability": 150,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_staff_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_23_staff",
+      "name": "Moon Staff (Mortal Common 24)",
+      "category": "weapon",
+      "description": "A tier-0 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.0,
+      "value": 55,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 3.96,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.96
+      },
+      "maximumDurability": 150,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_staff_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_24_staff",
+      "name": "Onyx Staff (Mortal Rare 25)",
+      "category": "weapon",
+      "description": "A tier-0 rare staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.0,
+      "value": 110,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 5.8608,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 5.8608
+      },
+      "maximumDurability": 150,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_staff_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_25_halberd",
+      "name": "Spirit Halberd (Mortal Rare 26)",
+      "category": "weapon",
+      "description": "A tier-0 rare halberd weapon.",
+      "stackLimit": 1,
+      "weight": 4.6,
+      "value": 121,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 9.1908,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.1908
+      },
+      "maximumDurability": 155,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_halberd_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_26_halberd",
+      "name": "Silver Halberd (Mortal Common 27)",
+      "category": "weapon",
+      "description": "A tier-0 common halberd weapon.",
+      "stackLimit": 1,
+      "weight": 4.6,
+      "value": 61,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 6.21,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 6.21
+      },
+      "maximumDurability": 155,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_halberd_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_27_halberd",
+      "name": "Frost Halberd (Mortal Common 28)",
+      "category": "weapon",
+      "description": "A tier-0 common halberd weapon.",
+      "stackLimit": 1,
+      "weight": 4.6,
+      "value": 61,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 6.21,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 6.21
+      },
+      "maximumDurability": 155,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_halberd_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_28_halberd",
+      "name": "Void Halberd (Mortal Bad 29)",
+      "category": "weapon",
+      "description": "A tier-0 bad halberd weapon.",
+      "stackLimit": 1,
+      "weight": 4.6,
+      "value": 30,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 3.8502,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.8502
+      },
+      "maximumDurability": 155,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_halberd_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_29_halberd",
+      "name": "Azure Halberd (Mortal Rare 30)",
+      "category": "weapon",
+      "description": "A tier-0 rare halberd weapon.",
+      "stackLimit": 1,
+      "weight": 4.6,
+      "value": 121,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 9.1908,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.1908
+      },
+      "maximumDurability": 155,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_halberd_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_30_fan",
+      "name": "Wind Fan (Mortal Common 31)",
+      "category": "weapon",
+      "description": "A tier-0 common fan weapon.",
+      "stackLimit": 1,
+      "weight": 0.9,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 2.475,
+      "soulDamage": 1.575,
+      "stats": {
+        "physicalDamage": 2.475,
+        "soulDamage": 1.575
+      },
+      "maximumDurability": 80,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_fan_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t0_weapon_31_fan",
+      "name": "Golden Fan (Mortal Bad 32)",
+      "category": "weapon",
+      "description": "A tier-0 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 0.9,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 1.5345,
+      "soulDamage": 0.9765,
+      "stats": {
+        "physicalDamage": 1.5345,
+        "soulDamage": 0.9765
+      },
+      "maximumDurability": 80,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_fan_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t0_weapon_32_fan",
+      "name": "Stone Fan (Mortal Rare 33)",
+      "category": "weapon",
+      "description": "A tier-0 rare fan weapon.",
+      "stackLimit": 1,
+      "weight": 0.9,
+      "value": 111,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 3.663,
+      "soulDamage": 2.331,
+      "stats": {
+        "physicalDamage": 3.663,
+        "soulDamage": 2.331
+      },
+      "maximumDurability": 80,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_fan_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t0_weapon_33_fan",
+      "name": "Sun Fan (Mortal Rare 34)",
+      "category": "weapon",
+      "description": "A tier-0 rare fan weapon.",
+      "stackLimit": 1,
+      "weight": 0.9,
+      "value": 111,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 3.663,
+      "soulDamage": 2.331,
+      "stats": {
+        "physicalDamage": 3.663,
+        "soulDamage": 2.331
+      },
+      "maximumDurability": 80,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_fan_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t0_weapon_34_whip",
+      "name": "Thunder Whip (Mortal Legendary 35)",
+      "category": "weapon",
+      "description": "A tier-0 legendary whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.4,
+      "value": 217,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 7.749,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.749
+      },
+      "maximumDurability": 85,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_whip_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_35_whip",
+      "name": "Star Whip (Mortal Rare 36)",
+      "category": "weapon",
+      "description": "A tier-0 rare whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.4,
+      "value": 108,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 5.4612,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 5.4612
+      },
+      "maximumDurability": 85,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_whip_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_36_whip",
+      "name": "Iron Whip (Mortal Common 37)",
+      "category": "weapon",
+      "description": "A tier-0 common whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.4,
+      "value": 54,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 3.69,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.69
+      },
+      "maximumDurability": 85,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_whip_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_37_whip",
+      "name": "Ember Whip (Mortal Rare 38)",
+      "category": "weapon",
+      "description": "A tier-0 rare whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.4,
+      "value": 108,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 5.4612,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 5.4612
+      },
+      "maximumDurability": 85,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_whip_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_38_claw",
+      "name": "Cloud Claw (Mortal Common 39)",
+      "category": "weapon",
+      "description": "A tier-0 common claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 55,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 4.185,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.185
+      },
+      "maximumDurability": 105,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_claw_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_39_claw",
+      "name": "Storm Claw (Mortal Common 40)",
+      "category": "weapon",
+      "description": "A tier-0 common claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 55,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 4.185,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.185
+      },
+      "maximumDurability": 105,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_claw_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_40_claw",
+      "name": "Ash Claw (Mortal Bad 41)",
+      "category": "weapon",
+      "description": "A tier-0 bad claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 2.5947,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 2.5947
+      },
+      "maximumDurability": 105,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_claw_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_41_claw",
+      "name": "Jade Claw (Mortal Common 42)",
+      "category": "weapon",
+      "description": "A tier-0 common claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.2,
+      "value": 55,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 4.185,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.185
+      },
+      "maximumDurability": 105,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_claw_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_42_hammer",
+      "name": "Crimson Hammer (Mortal Legendary 43)",
+      "category": "weapon",
+      "description": "A tier-0 legendary hammer weapon.",
+      "stackLimit": 1,
+      "weight": 5.8,
+      "value": 250,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 14.6475,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 14.6475
+      },
+      "maximumDurability": 200,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_hammer_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_43_hammer",
+      "name": "Moon Hammer (Mortal Rare 44)",
+      "category": "weapon",
+      "description": "A tier-0 rare hammer weapon.",
+      "stackLimit": 1,
+      "weight": 5.8,
+      "value": 125,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "rare",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 10.323,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 10.323
+      },
+      "maximumDurability": 200,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_hammer_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_44_hammer",
+      "name": "Onyx Hammer (Mortal Bad 45)",
+      "category": "weapon",
+      "description": "A tier-0 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 5.8,
+      "value": 31,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 4.3245,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.3245
+      },
+      "maximumDurability": 200,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_hammer_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_45_hammer",
+      "name": "Spirit Hammer (Mortal Legendary 46)",
+      "category": "weapon",
+      "description": "A tier-0 legendary hammer weapon.",
+      "stackLimit": 1,
+      "weight": 5.8,
+      "value": 250,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 14.6475,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 14.6475
+      },
+      "maximumDurability": 200,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 2.75,
+        "dexterity": 1.5
+      },
+      "attachedSkillId": "exp_t0_hammer_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_46_twin_blades",
+      "name": "Silver Twin Blades (Mortal Common 47)",
+      "category": "weapon",
+      "description": "A tier-0 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.2,
+      "value": 54,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 3.51,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.51
+      },
+      "maximumDurability": 110,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_twin_blades_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_47_twin_blades",
+      "name": "Frost Twin Blades (Mortal Bad 48)",
+      "category": "weapon",
+      "description": "A tier-0 bad twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.2,
+      "value": 27,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 2.1762,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 2.1762
+      },
+      "maximumDurability": 110,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_twin_blades_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_48_twin_blades",
+      "name": "Void Twin Blades (Mortal Legendary 49)",
+      "category": "weapon",
+      "description": "A tier-0 legendary twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.2,
+      "value": 215,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "epic",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 7.371,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.371
+      },
+      "maximumDurability": 110,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_twin_blades_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_weapon_49_twin_blades",
+      "name": "Azure Twin Blades (Mortal Common 50)",
+      "category": "weapon",
+      "description": "A tier-0 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.2,
+      "value": 54,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 3.51,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 3.51
+      },
+      "maximumDurability": 110,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 2.75,
+        "strength": 1.5
+      },
+      "attachedSkillId": "exp_t0_twin_blades_offense",
+      "attachedFromTier": 0,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_sword_offense",
+      "name": "Blade Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Blade Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_sword_offense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_sword_defense",
+      "name": "Blade Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Blade Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_sword_defense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_spear_offense",
+      "name": "Spear Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Spear Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_spear_offense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_spear_defense",
+      "name": "Spear Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Spear Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_spear_defense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_dagger_offense",
+      "name": "Dagger Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Dagger Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_dagger_offense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_dagger_defense",
+      "name": "Dagger Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Dagger Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_dagger_defense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_saber_offense",
+      "name": "Saber Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Saber Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_saber_offense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_saber_defense",
+      "name": "Saber Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Saber Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_saber_defense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_staff_offense",
+      "name": "Staff Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Staff Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_staff_offense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_staff_defense",
+      "name": "Staff Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Staff Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_staff_defense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_halberd_offense",
+      "name": "Halberd Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Halberd Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_halberd_offense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_halberd_defense",
+      "name": "Halberd Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Halberd Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_halberd_defense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_fan_offense",
+      "name": "Fan Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Fan Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_fan_offense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_fan_defense",
+      "name": "Fan Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Fan Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_fan_defense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_whip_offense",
+      "name": "Whip Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Whip Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_whip_offense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_whip_defense",
+      "name": "Whip Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Whip Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_whip_defense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_claw_offense",
+      "name": "Claw Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Claw Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_claw_offense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_claw_defense",
+      "name": "Claw Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Claw Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_claw_defense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_hammer_offense",
+      "name": "Hammer Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Hammer Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_hammer_offense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_hammer_defense",
+      "name": "Hammer Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Hammer Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_hammer_defense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_twin_blades_offense",
+      "name": "Twin Blade Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Twin Blade Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_twin_blades_offense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_twin_blades_defense",
+      "name": "Twin Blade Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Twin Blade Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_twin_blades_defense",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_bare_fist_offense",
+      "name": "Iron Palm Art of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Iron Palm Art of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_bare_fist_offense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_bare_fist_defense",
+      "name": "Iron Palm Ward of Dawn Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Iron Palm Ward of Dawn.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_bare_fist_defense",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_free_offense_0",
+      "name": "Palm Art of Mortal 1 Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Palm Art of Mortal 1.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_free_offense_0",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_free_offense_1",
+      "name": "Fist Art of Mortal 2 Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Fist Art of Mortal 2.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_free_offense_1",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_free_offense_2",
+      "name": "Soul Art of Mortal 3 Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Soul Art of Mortal 3.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_free_offense_2",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_free_offense_3",
+      "name": "Elemental Art of Mortal 4 Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Elemental Art of Mortal 4.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_free_offense_3",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_free_offense_4",
+      "name": "Qi Art of Mortal 5 Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Qi Art of Mortal 5.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_free_offense_4",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_free_offense_5",
+      "name": "Body Art of Mortal 6 Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Body Art of Mortal 6.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_free_offense_5",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_0",
+      "name": "Cloud Step of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Cloud Step of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_0",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_1",
+      "name": "Gale Rush of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Gale Rush of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_1",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_2",
+      "name": "Shadow Trail of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Shadow Trail of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_2",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_3",
+      "name": "Thunder Step of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Thunder Step of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_3",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_4",
+      "name": "Wind Walk of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Wind Walk of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_4",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_5",
+      "name": "Star Prowl of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Star Prowl of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_5",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_6",
+      "name": "Tide Glide of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Tide Glide of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_6",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_movement_7",
+      "name": "Void Slip of Mortals Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Void Slip of Mortals.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_movement_7",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_strength_arms",
+      "name": "Grip & Curls Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Grip & Curls.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_strength_arms",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_dexterity_arms",
+      "name": "Wrist & Arm Weaving Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Wrist & Arm Weaving.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_dexterity_arms",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_strength_legs",
+      "name": "Squats Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Squats.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_strength_legs",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_dexterity_legs",
+      "name": "Footwork Steps Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Footwork Steps.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_dexterity_legs",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_strength_core",
+      "name": "Planks Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Planks.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 14,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_strength_core",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_dexterity_core",
+      "name": "Spine & Dantian Twists Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Spine & Dantian Twists.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_dexterity_core",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_strength_senses",
+      "name": "Neck Bridges Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Neck Bridges.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_strength_senses",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_dexterity_senses",
+      "name": "Balance & Head-Turn Drills Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Balance & Head-Turn Drills.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 112,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_dexterity_senses",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_strength_vitals",
+      "name": "Deep-Breath Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Deep-Breath.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_strength_vitals",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_dexterity_vitals",
+      "name": "Quick-Breath Coordination Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Quick-Breath Coordination.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_dexterity_vitals",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_strength_species",
+      "name": "Tail, Wing & Horn Drive Manual",
+      "category": "combat_skill",
+      "description": "A poor written manual for Tail, Wing & Horn Drive.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 28,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_strength_species",
+      "sourceQuality": "Poor",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_tech_manual_t0_training_dexterity_species",
+      "name": "Tail Balance & Wing Gliding Manual",
+      "category": "combat_skill",
+      "description": "A common written manual for Tail Balance & Wing Gliding.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 56,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedSkillId": "exp_t0_training_dexterity_species",
+      "sourceQuality": "Common",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_earth",
+      "name": "Mountain Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Mountain Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_earth",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_wind",
+      "name": "Gale Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Gale Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_wind",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_water",
+      "name": "Tidal Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Tidal Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_water",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_fire",
+      "name": "Ember Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Ember Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_fire",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_lightning",
+      "name": "Thunder Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Thunder Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_lightning",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_light",
+      "name": "Astral Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Astral Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_light",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_darkness",
+      "name": "Umbral Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Umbral Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_darkness",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_life",
+      "name": "Verdant Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Verdant Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_life",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_death",
+      "name": "Bone Lotus Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Bone Lotus Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_death",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_destruction",
+      "name": "Ruin Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Ruin Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_destruction",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_fate",
+      "name": "Karmic Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Karmic Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_fate",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_metal",
+      "name": "Iron Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Iron Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_metal",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_wood",
+      "name": "Root Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Root Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_wood",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_ice",
+      "name": "Frost Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Frost Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_ice",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_space",
+      "name": "Void Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Void Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_space",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_single_time",
+      "name": "Temporal Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Temporal Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_single_time",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_dual_0",
+      "name": "Tidal_Ember Fusion Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Tidal_Ember Fusion Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_dual_0",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_dual_1",
+      "name": "Root_Ember Fusion Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Root_Ember Fusion Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_dual_1",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_triple_0",
+      "name": "Void_Temporal_Ruin Unity Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Void_Temporal_Ruin Unity Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_triple_0",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_triple_1",
+      "name": "Mountain_Iron_Ember Unity Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Mountain_Iron_Ember Unity Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_triple_1",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_none_body",
+      "name": "Iron Marrow Body Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Iron Marrow Body Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_none_body",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_none_qi",
+      "name": "Azure Circulation Breath Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Azure Circulation Breath Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_none_qi",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Soul Lantern Clarity Method (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_none_soul",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t0_method_manual_t0_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Mortal) Manual",
+      "category": "manual",
+      "description": "A poor manual teaching Sword Heart Alchemy Canon (Mortal).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 52,
+      "currency": "gold",
+      "tier": 0,
+      "rarity": "common",
+      "grantedMethodId": "exp_t0_method_none_art",
+      "sourceQuality": "Poor",
+      "shopEligible": true
+    }
+  ]
+}

@@ -563,6 +563,9 @@ struct CombatStyleBalance {
 
 struct CombatBalance {
     double unarmedDamage{2.0};
+    // Maximum extra attack rounds granted by the round-speed ratio.
+    // 0 means uncapped; default 5 bounds runaway realm-gap chains.
+    int maxExtraTurns{5};
     double momentumPerPoint{0.05};
     double momentumCap{10.0};
     double momentumAttackDecay{1.0};

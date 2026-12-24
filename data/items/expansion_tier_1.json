@@ -1,0 +1,3147 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "exp_t1_weapon_00_sword",
+      "name": "Star Blade (Qi Rare 1)",
+      "category": "weapon",
+      "description": "A tier-1 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.14,
+      "value": 271,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 14.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 14.8
+      },
+      "maximumDurability": 231,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_sword_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_01_sword",
+      "name": "Iron Blade (Qi Legendary 2)",
+      "category": "weapon",
+      "description": "A tier-1 legendary sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.14,
+      "value": 542,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 21.0,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 21.0
+      },
+      "maximumDurability": 231,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_sword_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_02_sword",
+      "name": "Ember Blade (Qi Bad 3)",
+      "category": "weapon",
+      "description": "A tier-1 bad sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.14,
+      "value": 68,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 6.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 6.2
+      },
+      "maximumDurability": 231,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_sword_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_03_sword",
+      "name": "Cloud Blade (Qi Common 4)",
+      "category": "weapon",
+      "description": "A tier-1 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.14,
+      "value": 136,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 10.0,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 10.0
+      },
+      "maximumDurability": 231,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_sword_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_04_spear",
+      "name": "Storm Spear (Qi Rare 5)",
+      "category": "weapon",
+      "description": "A tier-1 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 275,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 15.984,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 15.984
+      },
+      "maximumDurability": 214,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_spear_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_05_spear",
+      "name": "Ash Spear (Qi Legendary 6)",
+      "category": "weapon",
+      "description": "A tier-1 legendary spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 551,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 22.68,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 22.68
+      },
+      "maximumDurability": 214,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_spear_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_06_spear",
+      "name": "Jade Spear (Qi Legendary 7)",
+      "category": "weapon",
+      "description": "A tier-1 legendary spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 551,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 22.68,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 22.68
+      },
+      "maximumDurability": 214,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_spear_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_07_spear",
+      "name": "Crimson Spear (Qi Rare 8)",
+      "category": "weapon",
+      "description": "A tier-1 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 275,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 15.984,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 15.984
+      },
+      "maximumDurability": 214,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_spear_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_08_dagger",
+      "name": "Moon Dagger (Qi Legendary 9)",
+      "category": "weapon",
+      "description": "A tier-1 legendary dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 512,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 15.12,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 15.12
+      },
+      "maximumDurability": 157,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_dagger_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_09_dagger",
+      "name": "Onyx Dagger (Qi Common 10)",
+      "category": "weapon",
+      "description": "A tier-1 common dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 128,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 7.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.2
+      },
+      "maximumDurability": 157,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_dagger_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_10_dagger",
+      "name": "Spirit Dagger (Qi Common 11)",
+      "category": "weapon",
+      "description": "A tier-1 common dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 128,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 7.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.2
+      },
+      "maximumDurability": 157,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_dagger_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_11_dagger",
+      "name": "Silver Dagger (Qi Bad 12)",
+      "category": "weapon",
+      "description": "A tier-1 bad dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 64,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 4.464,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.464
+      },
+      "maximumDurability": 157,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_dagger_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_12_saber",
+      "name": "Frost Saber (Qi Common 13)",
+      "category": "weapon",
+      "description": "A tier-1 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.7,
+      "value": 142,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 12.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 12.2
+      },
+      "maximumDurability": 272,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_saber_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_13_saber",
+      "name": "Void Saber (Qi Rare 14)",
+      "category": "weapon",
+      "description": "A tier-1 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.7,
+      "value": 283,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 18.056,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 18.056
+      },
+      "maximumDurability": 272,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_saber_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_14_saber",
+      "name": "Azure Saber (Qi Bad 15)",
+      "category": "weapon",
+      "description": "A tier-1 bad saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.7,
+      "value": 71,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 7.564,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.564
+      },
+      "maximumDurability": 272,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_saber_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_15_saber",
+      "name": "Wind Saber (Qi Common 16)",
+      "category": "weapon",
+      "description": "A tier-1 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.7,
+      "value": 142,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 12.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 12.2
+      },
+      "maximumDurability": 272,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_saber_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_16_saber",
+      "name": "Golden Saber (Qi Bad 17)",
+      "category": "weapon",
+      "description": "A tier-1 bad saber weapon.",
+      "stackLimit": 1,
+      "weight": 3.7,
+      "value": 71,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 7.564,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.564
+      },
+      "maximumDurability": 272,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_saber_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_17_staff",
+      "name": "Stone Staff (Qi Bad 18)",
+      "category": "weapon",
+      "description": "A tier-1 bad staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.36,
+      "value": 66,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 5.456,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 5.456
+      },
+      "maximumDurability": 248,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_staff_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_18_staff",
+      "name": "Sun Staff (Qi Common 19)",
+      "category": "weapon",
+      "description": "A tier-1 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.36,
+      "value": 132,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 8.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 8.8
+      },
+      "maximumDurability": 248,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_staff_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_19_staff",
+      "name": "Thunder Staff (Qi Rare 20)",
+      "category": "weapon",
+      "description": "A tier-1 rare staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.36,
+      "value": 265,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 13.024,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 13.024
+      },
+      "maximumDurability": 248,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_staff_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_20_staff",
+      "name": "Star Staff (Qi Bad 21)",
+      "category": "weapon",
+      "description": "A tier-1 bad staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.36,
+      "value": 66,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 5.456,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 5.456
+      },
+      "maximumDurability": 248,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_staff_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_21_staff",
+      "name": "Iron Staff (Qi Common 22)",
+      "category": "weapon",
+      "description": "A tier-1 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.36,
+      "value": 132,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 8.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 8.8
+      },
+      "maximumDurability": 248,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_staff_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_22_halberd",
+      "name": "Ember Halberd (Qi Common 23)",
+      "category": "weapon",
+      "description": "A tier-1 common halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.15,
+      "value": 146,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 13.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 13.8
+      },
+      "maximumDurability": 256,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_halberd_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_23_halberd",
+      "name": "Cloud Halberd (Qi Legendary 24)",
+      "category": "weapon",
+      "description": "A tier-1 legendary halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.15,
+      "value": 583,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 28.98,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 28.98
+      },
+      "maximumDurability": 256,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_halberd_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_24_halberd",
+      "name": "Storm Halberd (Qi Common 25)",
+      "category": "weapon",
+      "description": "A tier-1 common halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.15,
+      "value": 146,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 13.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 13.8
+      },
+      "maximumDurability": 256,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_halberd_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_25_halberd",
+      "name": "Ash Halberd (Qi Legendary 26)",
+      "category": "weapon",
+      "description": "A tier-1 legendary halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.15,
+      "value": 583,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 28.98,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 28.98
+      },
+      "maximumDurability": 256,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_halberd_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_26_halberd",
+      "name": "Jade Halberd (Qi Rare 27)",
+      "category": "weapon",
+      "description": "A tier-1 rare halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.15,
+      "value": 292,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 20.424,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 20.424
+      },
+      "maximumDurability": 256,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_halberd_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_27_fan",
+      "name": "Crimson Fan (Qi Common 28)",
+      "category": "weapon",
+      "description": "A tier-1 common fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.01,
+      "value": 134,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 5.5,
+      "soulDamage": 3.5,
+      "stats": {
+        "physicalDamage": 5.5,
+        "soulDamage": 3.5
+      },
+      "maximumDurability": 132,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_fan_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t1_weapon_28_fan",
+      "name": "Moon Fan (Qi Rare 29)",
+      "category": "weapon",
+      "description": "A tier-1 rare fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.01,
+      "value": 269,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 8.14,
+      "soulDamage": 5.18,
+      "stats": {
+        "physicalDamage": 8.14,
+        "soulDamage": 5.18
+      },
+      "maximumDurability": 132,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_fan_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t1_weapon_29_fan",
+      "name": "Onyx Fan (Qi Legendary 30)",
+      "category": "weapon",
+      "description": "A tier-1 legendary fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.01,
+      "value": 537,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 11.55,
+      "soulDamage": 7.35,
+      "stats": {
+        "physicalDamage": 11.55,
+        "soulDamage": 7.35
+      },
+      "maximumDurability": 132,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_fan_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t1_weapon_30_fan",
+      "name": "Spirit Fan (Qi Bad 31)",
+      "category": "weapon",
+      "description": "A tier-1 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.01,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 3.41,
+      "soulDamage": 2.17,
+      "stats": {
+        "physicalDamage": 3.41,
+        "soulDamage": 2.17
+      },
+      "maximumDurability": 132,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_fan_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t1_weapon_31_fan",
+      "name": "Silver Fan (Qi Common 32)",
+      "category": "weapon",
+      "description": "A tier-1 common fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.01,
+      "value": 134,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 5.5,
+      "soulDamage": 3.5,
+      "stats": {
+        "physicalDamage": 5.5,
+        "soulDamage": 3.5
+      },
+      "maximumDurability": 132,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_fan_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t1_weapon_32_whip",
+      "name": "Frost Whip (Qi Rare 33)",
+      "category": "weapon",
+      "description": "A tier-1 rare whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.57,
+      "value": 261,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 12.136,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 12.136
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_whip_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_33_whip",
+      "name": "Void Whip (Qi Rare 34)",
+      "category": "weapon",
+      "description": "A tier-1 rare whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.57,
+      "value": 261,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 12.136,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 12.136
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_whip_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_34_whip",
+      "name": "Azure Whip (Qi Legendary 35)",
+      "category": "weapon",
+      "description": "A tier-1 legendary whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.57,
+      "value": 523,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 17.22,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 17.22
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_whip_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_35_whip",
+      "name": "Wind Whip (Qi Common 36)",
+      "category": "weapon",
+      "description": "A tier-1 common whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.57,
+      "value": 131,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 8.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 8.2
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_whip_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_36_whip",
+      "name": "Golden Whip (Qi Rare 37)",
+      "category": "weapon",
+      "description": "A tier-1 rare whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.57,
+      "value": 261,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 12.136,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 12.136
+      },
+      "maximumDurability": 140,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_whip_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_37_claw",
+      "name": "Stone Claw (Qi Legendary 38)",
+      "category": "weapon",
+      "description": "A tier-1 legendary claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.34,
+      "value": 535,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 19.53,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 19.53
+      },
+      "maximumDurability": 173,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_claw_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_38_claw",
+      "name": "Sun Claw (Qi Rare 39)",
+      "category": "weapon",
+      "description": "A tier-1 rare claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.34,
+      "value": 267,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 13.764,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 13.764
+      },
+      "maximumDurability": 173,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_claw_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_39_claw",
+      "name": "Thunder Claw (Qi Rare 40)",
+      "category": "weapon",
+      "description": "A tier-1 rare claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.34,
+      "value": 267,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 13.764,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 13.764
+      },
+      "maximumDurability": 173,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_claw_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_40_claw",
+      "name": "Star Claw (Qi Rare 41)",
+      "category": "weapon",
+      "description": "A tier-1 rare claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.34,
+      "value": 267,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 13.764,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 13.764
+      },
+      "maximumDurability": 173,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_claw_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_41_claw",
+      "name": "Iron Claw (Qi Common 42)",
+      "category": "weapon",
+      "description": "A tier-1 common claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.34,
+      "value": 134,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 9.3,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.3
+      },
+      "maximumDurability": 173,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_claw_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_42_hammer",
+      "name": "Ember Hammer (Qi Legendary 43)",
+      "category": "weapon",
+      "description": "A tier-1 legendary hammer weapon.",
+      "stackLimit": 1,
+      "weight": 6.5,
+      "value": 602,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "epic",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 32.55,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 32.55
+      },
+      "maximumDurability": 330,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_hammer_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_43_hammer",
+      "name": "Cloud Hammer (Qi Bad 44)",
+      "category": "weapon",
+      "description": "A tier-1 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 6.5,
+      "value": 75,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 9.61,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.61
+      },
+      "maximumDurability": 330,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_hammer_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_44_hammer",
+      "name": "Storm Hammer (Qi Common 45)",
+      "category": "weapon",
+      "description": "A tier-1 common hammer weapon.",
+      "stackLimit": 1,
+      "weight": 6.5,
+      "value": 150,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 15.5,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 15.5
+      },
+      "maximumDurability": 330,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_hammer_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_45_hammer",
+      "name": "Ash Hammer (Qi Bad 46)",
+      "category": "weapon",
+      "description": "A tier-1 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 6.5,
+      "value": 75,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 9.61,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.61
+      },
+      "maximumDurability": 330,
+      "runeSlots": 1,
+      "requirements": {
+        "strength": 8.25,
+        "dexterity": 4.5
+      },
+      "attachedSkillId": "exp_t1_hammer_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_46_twin_blades",
+      "name": "Jade Twin Blades (Qi Common 47)",
+      "category": "weapon",
+      "description": "A tier-1 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.46,
+      "value": 130,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 7.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 7.8
+      },
+      "maximumDurability": 182,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_twin_blades_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_47_twin_blades",
+      "name": "Crimson Twin Blades (Qi Bad 48)",
+      "category": "weapon",
+      "description": "A tier-1 bad twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.46,
+      "value": 65,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 4.836,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 4.836
+      },
+      "maximumDurability": 182,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_twin_blades_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_48_twin_blades",
+      "name": "Moon Twin Blades (Qi Rare 49)",
+      "category": "weapon",
+      "description": "A tier-1 rare twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.46,
+      "value": 259,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 11.544,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 11.544
+      },
+      "maximumDurability": 182,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_twin_blades_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_weapon_49_twin_blades",
+      "name": "Onyx Twin Blades (Qi Rare 50)",
+      "category": "weapon",
+      "description": "A tier-1 rare twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.46,
+      "value": 259,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "rare",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 11.544,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 11.544
+      },
+      "maximumDurability": 182,
+      "runeSlots": 1,
+      "requirements": {
+        "dexterity": 8.25,
+        "strength": 4.5
+      },
+      "attachedSkillId": "exp_t1_twin_blades_offense",
+      "attachedFromTier": 1,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_sword_offense",
+      "name": "Blade Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Blade Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_sword_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_sword_defense",
+      "name": "Blade Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Blade Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_sword_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_spear_offense",
+      "name": "Spear Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Spear Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_spear_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_spear_defense",
+      "name": "Spear Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Spear Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_spear_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_dagger_offense",
+      "name": "Dagger Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Dagger Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_dagger_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_dagger_defense",
+      "name": "Dagger Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Dagger Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_dagger_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_saber_offense",
+      "name": "Saber Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Saber Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_saber_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_saber_defense",
+      "name": "Saber Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Saber Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_saber_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_staff_offense",
+      "name": "Staff Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Staff Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_staff_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_staff_defense",
+      "name": "Staff Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Staff Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_staff_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_halberd_offense",
+      "name": "Halberd Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Halberd Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_halberd_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_halberd_defense",
+      "name": "Halberd Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Halberd Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_halberd_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_fan_offense",
+      "name": "Fan Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Fan Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_fan_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_fan_defense",
+      "name": "Fan Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Fan Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_fan_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_whip_offense",
+      "name": "Whip Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Whip Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_whip_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_whip_defense",
+      "name": "Whip Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Whip Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_whip_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_claw_offense",
+      "name": "Claw Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Claw Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_claw_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_claw_defense",
+      "name": "Claw Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Claw Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_claw_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_hammer_offense",
+      "name": "Hammer Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Hammer Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_hammer_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_hammer_defense",
+      "name": "Hammer Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Hammer Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_hammer_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_twin_blades_offense",
+      "name": "Twin Blade Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Twin Blade Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_twin_blades_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_twin_blades_defense",
+      "name": "Twin Blade Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Twin Blade Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_twin_blades_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_bare_fist_offense",
+      "name": "Iron Palm Art of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Iron Palm Art of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_bare_fist_offense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_bare_fist_defense",
+      "name": "Iron Palm Ward of Tide Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Iron Palm Ward of Tide.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_bare_fist_defense",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_0",
+      "name": "Palm Art of Condensation 1 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Palm Art of Condensation 1.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_0",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_1",
+      "name": "Fist Art of Condensation 2 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Fist Art of Condensation 2.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_1",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_2",
+      "name": "Soul Art of Condensation 3 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Soul Art of Condensation 3.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_2",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_3",
+      "name": "Elemental Art of Condensation 4 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Elemental Art of Condensation 4.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_3",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_4",
+      "name": "Qi Art of Condensation 5 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Qi Art of Condensation 5.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_4",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_5",
+      "name": "Body Art of Condensation 6 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Body Art of Condensation 6.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_5",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_6",
+      "name": "Spirit Art of Condensation 7 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Spirit Art of Condensation 7.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_6",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_offense_7",
+      "name": "Fang Art of Condensation 8 Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Fang Art of Condensation 8.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_offense_7",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_defense_0",
+      "name": "Spirit Ward 1 of Condensation Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Spirit Ward 1 of Condensation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_defense_0",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_defense_1",
+      "name": "Spirit Ward 2 of Condensation Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Spirit Ward 2 of Condensation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_defense_1",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_free_defense_2",
+      "name": "Spirit Ward 3 of Condensation Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Spirit Ward 3 of Condensation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_free_defense_2",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_0",
+      "name": "Cloud Step of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Cloud Step of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_0",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_1",
+      "name": "Gale Rush of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Gale Rush of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_1",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_2",
+      "name": "Shadow Trail of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Shadow Trail of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_2",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_3",
+      "name": "Thunder Step of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Thunder Step of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_3",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_4",
+      "name": "Wind Walk of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Wind Walk of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_4",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_5",
+      "name": "Star Prowl of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Star Prowl of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_5",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_6",
+      "name": "Tide Glide of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Tide Glide of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_6",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_7",
+      "name": "Void Slip of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Void Slip of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_7",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_8",
+      "name": "Ember Dash of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Ember Dash of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_8",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_movement_9",
+      "name": "Frost Stride of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Frost Stride of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_movement_9",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_refined_training_0_arms",
+      "name": "Refined Arms Drill of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Refined Arms Drill of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 34,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_refined_training_0_arms",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_refined_training_1_legs",
+      "name": "Refined Legs Drill of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Refined Legs Drill of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_refined_training_1_legs",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_refined_training_2_core",
+      "name": "Refined Core Drill of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Refined Core Drill of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 135,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_refined_training_2_core",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_refined_training_3_vitals",
+      "name": "Refined Vitals Drill of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Refined Vitals Drill of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 270,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_refined_training_3_vitals",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t1_tech_manual_t1_refined_training_4_species",
+      "name": "Refined Species Drill of Qi Manual",
+      "category": "combat_skill",
+      "description": "A good written manual for Refined Species Drill of Qi.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 67,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t1_refined_training_4_species",
+      "sourceQuality": "Good",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_earth",
+      "name": "Mountain Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Mountain Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_earth",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_wind",
+      "name": "Gale Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Gale Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_wind",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_water",
+      "name": "Tidal Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Tidal Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_water",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_fire",
+      "name": "Ember Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Ember Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_fire",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_lightning",
+      "name": "Thunder Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Thunder Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_lightning",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_light",
+      "name": "Astral Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Astral Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_light",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_darkness",
+      "name": "Umbral Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Umbral Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_darkness",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_life",
+      "name": "Verdant Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Verdant Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_life",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_death",
+      "name": "Bone Lotus Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Bone Lotus Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_death",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_destruction",
+      "name": "Ruin Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Ruin Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_destruction",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_fate",
+      "name": "Karmic Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Karmic Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_fate",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_metal",
+      "name": "Iron Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Iron Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_metal",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_wood",
+      "name": "Root Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Root Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_wood",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_ice",
+      "name": "Frost Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Frost Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_ice",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_space",
+      "name": "Void Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Void Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_space",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_single_time",
+      "name": "Temporal Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Temporal Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_single_time",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_dual_0",
+      "name": "Ember_Mountain Fusion Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Ember_Mountain Fusion Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_dual_0",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_dual_1",
+      "name": "Ember_Thunder Fusion Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Ember_Thunder Fusion Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_dual_1",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_triple_0",
+      "name": "Umbral_Bone Lotus_Ruin Unity Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Umbral_Bone Lotus_Ruin Unity Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_triple_0",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_triple_1",
+      "name": "Root_Ember_Mountain Unity Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Root_Ember_Mountain Unity Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_triple_1",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_none_body",
+      "name": "Iron Marrow Body Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Iron Marrow Body Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_none_body",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_none_qi",
+      "name": "Azure Circulation Breath Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Azure Circulation Breath Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_none_qi",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Soul Lantern Clarity Method (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 125,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_none_soul",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t1_method_manual_t1_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Qi Condensation) Manual",
+      "category": "manual",
+      "description": "A common manual teaching Sword Heart Alchemy Canon (Qi Condensation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 141,
+      "currency": "spirit_stones",
+      "tier": 1,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t1_method_none_art",
+      "sourceQuality": "Common",
+      "shopEligible": true
+    }
+  ]
+}

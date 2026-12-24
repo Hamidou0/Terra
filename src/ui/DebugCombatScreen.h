@@ -67,7 +67,7 @@ private:
     core::CombatSkill skillFrom(const app::GameSession& session,
                                 const registry::TechniqueDefinition& technique) const;
     bool isOffensive(const ActionOption& option) const;
-    void buildPhase2Options();
+    void buildPhase2Options(bool allowAttackThrough);
     void resolvePhase1(app::GameSession& session, bool forceBothAI);
     void resolvePhase2(app::GameSession& session);
     void beginFleePrompt(app::GameSession& session, int runnerIndex);
@@ -110,6 +110,9 @@ private:
     int pendingFaster_{-1};
     int pendingSlower_{-1};
     int pendingRunner_{-1};
+    bool pendingSlowerAI_{false};
+    int chainAttackIndex_{1};
+    int chainAttackTotal_{1};
     ActionOption roundActionA_;
     ActionOption roundActionB_;
     std::string actionDescA_;

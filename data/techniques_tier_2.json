@@ -1,0 +1,2249 @@
+{
+  "schemaVersion": 1,
+  "techniques": [
+    {
+      "id": "exp_t2_sword_offense",
+      "name": "Blade Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 bad offensive technique.",
+      "combatStyleId": "sword",
+      "requiredStyleLevel": 5,
+      "elementId": "earth",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.05,
+      "physicalDamage": 14.6963,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "strength": 0.45
+      },
+      "strengthShare": 0.45,
+      "dexterityShare": 0.55,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "earth"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_sword_defense",
+      "name": "Blade Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 bad guard defensive technique.",
+      "combatStyleId": "sword",
+      "requiredStyleLevel": 6,
+      "elementId": "wind",
+      "defenseKind": "guard",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.05,
+      "physicalDefense": 4.7763,
+      "soulDefense": 3.1842,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.55,
+        "dexterity": 0.4
+      },
+      "strengthShare": 0.45,
+      "dexterityShare": 0.55,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "wind"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_spear_offense",
+      "name": "Spear Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 common offensive technique.",
+      "combatStyleId": "spear",
+      "requiredStyleLevel": 5,
+      "elementId": "water",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.15,
+      "physicalDamage": 23.13253,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "water"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_spear_defense",
+      "name": "Spear Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 common parry defensive technique.",
+      "combatStyleId": "spear",
+      "requiredStyleLevel": 6,
+      "elementId": "fire",
+      "defenseKind": "parry",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.15,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 9.39759,
+      "soulParry": 3.13253,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "strength": 0.4
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "fire"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_dagger_offense",
+      "name": "Dagger Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 rare offensive technique.",
+      "combatStyleId": "dagger",
+      "requiredStyleLevel": 5,
+      "elementId": "lightning",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.45,
+      "physicalDamage": 31.92809,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "strength": 0.45
+      },
+      "strengthShare": 0.3,
+      "dexterityShare": 0.7,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "lightning"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_dagger_defense",
+      "name": "Dagger Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 rare evade defensive technique.",
+      "combatStyleId": "dagger",
+      "requiredStyleLevel": 6,
+      "elementId": "light",
+      "defenseKind": "evade",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.45,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 12.10607,
+      "soulEvade": 5.18831,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.55,
+        "dexterity": 0.4
+      },
+      "strengthShare": 0.3,
+      "dexterityShare": 0.7,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "light"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_saber_offense",
+      "name": "Saber Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 legendary offensive technique.",
+      "combatStyleId": "saber",
+      "requiredStyleLevel": 5,
+      "elementId": "darkness",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 0.95,
+      "physicalDamage": 51.03797,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.6,
+      "dexterityShare": 0.4,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "darkness"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_saber_defense",
+      "name": "Saber Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 legendary guard defensive technique.",
+      "combatStyleId": "saber",
+      "requiredStyleLevel": 6,
+      "elementId": "life",
+      "defenseKind": "guard",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 0.95,
+      "physicalDefense": 16.58734,
+      "soulDefense": 11.05823,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "strength": 0.4
+      },
+      "strengthShare": 0.6,
+      "dexterityShare": 0.4,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "life"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_staff_offense",
+      "name": "Staff Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 bad offensive technique.",
+      "combatStyleId": "staff",
+      "requiredStyleLevel": 5,
+      "elementId": "death",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.0,
+      "physicalDamage": 14.88,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "death"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_staff_defense",
+      "name": "Staff Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 bad parry defensive technique.",
+      "combatStyleId": "staff",
+      "requiredStyleLevel": 6,
+      "elementId": "destruction",
+      "defenseKind": "parry",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.0,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 6.045,
+      "soulParry": 2.015,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "strength": 0.4
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "destruction"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_halberd_offense",
+      "name": "Halberd Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 common offensive technique.",
+      "combatStyleId": "halberd",
+      "requiredStyleLevel": 5,
+      "elementId": "fate",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 0.85,
+      "physicalDamage": 24.93506,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.65,
+      "dexterityShare": 0.35,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "fate"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_halberd_defense",
+      "name": "Halberd Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 common evade defensive technique.",
+      "combatStyleId": "halberd",
+      "requiredStyleLevel": 6,
+      "elementId": "metal",
+      "defenseKind": "evade",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 0.85,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 9.45455,
+      "soulEvade": 4.05195,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "strength": 0.4
+      },
+      "strengthShare": 0.65,
+      "dexterityShare": 0.35,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [
+          "metal"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_fan_offense",
+      "name": "Fan Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 rare offensive technique.",
+      "combatStyleId": "fan",
+      "requiredStyleLevel": 5,
+      "elementId": "wood",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.35,
+      "physicalDamage": 18.85999,
+      "soulDamage": 12.00181,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "strength": 0.45
+      },
+      "strengthShare": 0.25,
+      "dexterityShare": 0.75,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "wood"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_fan_defense",
+      "name": "Fan Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 rare guard defensive technique.",
+      "combatStyleId": "fan",
+      "requiredStyleLevel": 6,
+      "elementId": "ice",
+      "defenseKind": "guard",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.35,
+      "physicalDefense": 10.61517,
+      "soulDefense": 7.07678,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.55,
+        "dexterity": 0.4
+      },
+      "strengthShare": 0.25,
+      "dexterityShare": 0.75,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "ice"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_whip_offense",
+      "name": "Whip Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 legendary offensive technique.",
+      "combatStyleId": "whip",
+      "requiredStyleLevel": 5,
+      "elementId": "space",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.35,
+      "physicalDamage": 46.34483,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "strength": 0.45
+      },
+      "strengthShare": 0.35,
+      "dexterityShare": 0.65,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "space"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_whip_defense",
+      "name": "Whip Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 legendary parry defensive technique.",
+      "combatStyleId": "whip",
+      "requiredStyleLevel": 6,
+      "elementId": "time",
+      "defenseKind": "parry",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.35,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 18.82759,
+      "soulParry": 6.27586,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.55,
+        "dexterity": 0.4
+      },
+      "strengthShare": 0.35,
+      "dexterityShare": 0.65,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [
+          "time"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_claw_offense",
+      "name": "Claw Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 bad offensive technique.",
+      "combatStyleId": "claw",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.3,
+      "physicalDamage": 13.84186,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_claw_defense",
+      "name": "Claw Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 bad evade defensive technique.",
+      "combatStyleId": "claw",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.3,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 5.24837,
+      "soulEvade": 2.2493,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "strength": 0.4
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_hammer_offense",
+      "name": "Hammer Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 common offensive technique.",
+      "combatStyleId": "hammer",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 13.0,
+      "speed": 0.75,
+      "physicalDamage": 25.6,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.85,
+      "dexterityShare": 0.15,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_hammer_defense",
+      "name": "Hammer Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 common guard defensive technique.",
+      "combatStyleId": "hammer",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "guard",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 0.75,
+      "physicalDefense": 8.32,
+      "soulDefense": 5.54667,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "strength": 0.4
+      },
+      "strengthShare": 0.85,
+      "dexterityShare": 0.15,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_twin_blades_offense",
+      "name": "Twin Blade Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 rare offensive technique.",
+      "combatStyleId": "twin_blades",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.45,
+      "physicalDamage": 31.92809,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "strength": 0.45
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_twin_blades_defense",
+      "name": "Twin Blade Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 rare parry defensive technique.",
+      "combatStyleId": "twin_blades",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "parry",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.45,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 12.97079,
+      "soulParry": 4.3236,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.55,
+        "dexterity": 0.4
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "strength": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_bare_fist_offense",
+      "name": "Iron Palm Art of Peak",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 legendary offensive technique.",
+      "combatStyleId": "bare_fist",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.1,
+      "physicalDamage": 49.17073,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_bare_fist_defense",
+      "name": "Iron Palm Ward of Peak",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 legendary evade defensive technique.",
+      "combatStyleId": "bare_fist",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.1,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 18.6439,
+      "soulEvade": 7.99024,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "strength": 0.4
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_free_offense_0",
+      "name": "Palm Art of Foundation 1",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 bad offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.15,
+      "physicalDamage": 14.34217,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_offense_1",
+      "name": "Fist Art of Foundation 2",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.2,
+      "physicalDamage": 22.85714,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_offense_2",
+      "name": "Soul Art of Foundation 3",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.25,
+      "physicalDamage": 33.43059,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_offense_3",
+      "name": "Elemental Art of Foundation 4",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 legendary offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.2999999999999998,
+      "physicalDamage": 46.88372,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_offense_4",
+      "name": "Qi Art of Foundation 5",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.15,
+      "physicalDamage": 23.13253,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_offense_5",
+      "name": "Body Art of Foundation 6",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.2,
+      "physicalDamage": 33.82857,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_offense_6",
+      "name": "Spirit Art of Foundation 7",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.25,
+      "physicalDamage": 22.58824,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_offense_7",
+      "name": "Fang Art of Foundation 8",
+      "tier": 2,
+      "role": "offense",
+      "description": "Tier-2 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 3.5,
+      "staminaCost": 8.0,
+      "speed": 1.2999999999999998,
+      "physicalDamage": 33.04186,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.45
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t2_free_defense_0",
+      "name": "Spirit Ward 1 of Foundation",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 common guard defensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "defenseKind": "guard",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.1,
+      "physicalDefense": 7.60976,
+      "soulDefense": 5.07317,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "left_arm": 1.0
+      },
+      "dexterityWeights": {
+        "left_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_free_defense_1",
+      "name": "Spirit Ward 2 of Foundation",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 rare parry defensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "defenseKind": "parry",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.1,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 14.07805,
+      "soulParry": 4.69268,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "left_arm": 1.0
+      },
+      "dexterityWeights": {
+        "left_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_free_defense_2",
+      "name": "Spirit Ward 3 of Foundation",
+      "tier": 2,
+      "role": "defense",
+      "description": "Tier-2 rare evade defensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 2.3,
+      "staminaCost": 4.0,
+      "speed": 1.1,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 13.13951,
+      "soulEvade": 5.63122,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.55,
+        "constitution": 0.4
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "left_arm": 1.0
+      },
+      "dexterityWeights": {
+        "left_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 22.5,
+          "dexterity": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_0",
+      "name": "Cloud Step of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 bad movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.82,
+      "combatSpeedFactor": 1.04,
+      "combatSpeedBonus": 0.2,
+      "speed": 1.62,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_1",
+      "name": "Gale Rush of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.75,
+      "combatSpeedFactor": 1.08,
+      "combatSpeedBonus": 0.35,
+      "speed": 1.72,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_2",
+      "name": "Shadow Trail of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.7,
+      "combatSpeedFactor": 1.12,
+      "combatSpeedBonus": 0.5,
+      "speed": 1.82,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_3",
+      "name": "Thunder Step of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 legendary movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.65,
+      "combatSpeedFactor": 1.16,
+      "combatSpeedBonus": 0.65,
+      "speed": 1.92,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_4",
+      "name": "Wind Walk of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 bad movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.82,
+      "combatSpeedFactor": 1.04,
+      "combatSpeedBonus": 0.2,
+      "speed": 1.62,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_5",
+      "name": "Star Prowl of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.75,
+      "combatSpeedFactor": 1.08,
+      "combatSpeedBonus": 0.35,
+      "speed": 1.72,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_6",
+      "name": "Tide Glide of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.7,
+      "combatSpeedFactor": 1.12,
+      "combatSpeedBonus": 0.5,
+      "speed": 1.82,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_7",
+      "name": "Void Slip of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 legendary movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.65,
+      "combatSpeedFactor": 1.16,
+      "combatSpeedBonus": 0.65,
+      "speed": 1.92,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_8",
+      "name": "Ember Dash of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.75,
+      "combatSpeedFactor": 1.08,
+      "combatSpeedBonus": 0.35,
+      "speed": 1.72,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_movement_9",
+      "name": "Frost Stride of Foundation",
+      "tier": 2,
+      "role": "movement",
+      "description": "Tier-2 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.7,
+      "combatSpeedFactor": 1.12,
+      "combatSpeedBonus": 0.5,
+      "speed": 1.82,
+      "qiCost": 2.0,
+      "staminaCost": 6.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.6,
+        "qi_control": 0.25,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 22.5,
+          "qi_control": 15.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_refined_training_0_arms",
+      "name": "Refined Arms Drill of Foundation",
+      "tier": 2,
+      "role": "training",
+      "description": "Tier-2 refined strength drill focused on the arms region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 7.1145,
+        "physical_stamina": 1.2555
+      },
+      "bodyXpShares": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_refined_training_1_legs",
+      "name": "Refined Legs Drill of Foundation",
+      "tier": 2,
+      "role": "training",
+      "description": "Tier-2 refined dexterity drill focused on the legs region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 11.475,
+        "physical_stamina": 2.025
+      },
+      "bodyXpShares": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "dexterityWeights": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_refined_training_2_core",
+      "name": "Refined Core Drill of Foundation",
+      "tier": 2,
+      "role": "training",
+      "description": "Tier-2 refined constitution drill focused on the core region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "constitution": 16.983,
+        "physical_stamina": 2.997
+      },
+      "bodyXpShares": {
+        "torso": 0.21,
+        "lower_dantian": 0.21,
+        "central_dantian": 0.21,
+        "meridians": 0.21,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "dexterityWeights": {
+        "torso": 0.21,
+        "lower_dantian": 0.21,
+        "central_dantian": 0.21,
+        "meridians": 0.21,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_refined_training_3_vitals",
+      "name": "Refined Vitals Drill of Foundation",
+      "tier": 2,
+      "role": "training",
+      "description": "Tier-2 refined strength drill focused on the vitals region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 24.0975,
+        "physical_stamina": 4.2525
+      },
+      "bodyXpShares": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t2_refined_training_4_species",
+      "name": "Refined Species Drill of Foundation",
+      "tier": 2,
+      "role": "training",
+      "description": "Tier-2 refined dexterity drill focused on the species region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 11.475,
+        "physical_stamina": 2.025
+      },
+      "bodyXpShares": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "dexterityWeights": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    }
+  ]
+}

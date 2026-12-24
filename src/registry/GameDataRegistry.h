@@ -34,6 +34,8 @@ public:
     const std::vector<MethodDefinition>& methods() const { return methods_; }
     const std::vector<TechniqueDefinition>& techniques() const { return techniques_; }
     const std::vector<CombatStyleDefinition>& combatStyles() const { return combatStyles_; }
+    const std::vector<WeaponProfileDefinition>& weaponProfiles() const { return weaponProfiles_; }
+    const WeaponProfileDefinition* weaponProfile(const std::string& id) const;
     const std::vector<UtilitySkillDefinition>& utilitySkills() const { return utilitySkills_; }
     const std::vector<OrganizationDefinition>& organizations() const { return organizations_; }
     const std::vector<RelationshipStateDefinition>& relationshipStates() const { return relationshipStates_; }
@@ -107,6 +109,7 @@ private:
     std::vector<MethodDefinition> methods_;
     std::vector<TechniqueDefinition> techniques_;
     std::vector<CombatStyleDefinition> combatStyles_;
+    std::vector<WeaponProfileDefinition> weaponProfiles_;
     std::vector<UtilitySkillDefinition> utilitySkills_;
     std::vector<OrganizationDefinition> organizations_;
     std::vector<RelationshipStateDefinition> relationshipStates_;

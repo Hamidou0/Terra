@@ -1,0 +1,2165 @@
+{
+  "schemaVersion": 1,
+  "methods": [
+    {
+      "id": "exp_t4_method_single_earth",
+      "name": "Mountain Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around earth.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.3,
+        "strength": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.05,
+          "strength": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "constitution": 225.0,
+          "strength": 135.0
+        },
+        "elements": [
+          "earth"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "earth"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "earth"
+        ],
+        "opposedElements": [
+          "wind",
+          "water"
+        ],
+        "preferredTags": [
+          "earth"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_wind",
+          "exp_t4_method_single_life"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_wind",
+      "name": "Gale Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around wind.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "dexterity": 1.3833,
+        "qi_control": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "dexterity": 1.125,
+          "qi_control": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.4,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "dexterity": 248.75,
+          "qi_control": 172.5
+        },
+        "elements": [
+          "wind"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "wind"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wind"
+        ],
+        "opposedElements": [
+          "earth",
+          "water"
+        ],
+        "preferredTags": [
+          "wind"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_water",
+          "exp_t4_method_single_death"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_water",
+      "name": "Tidal Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around water.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.4667,
+        "spiritual_essence": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "qi_control": 272.5,
+          "spiritual_essence": 210.0
+        },
+        "elements": [
+          "water"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "water"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "water"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "water"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_fire",
+          "exp_t4_method_single_destruction"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_fire",
+      "name": "Ember Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around fire.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.55,
+        "qi_control": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "spiritual_essence": 1.05,
+          "qi_control": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.4,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 296.25,
+          "qi_control": 135.0
+        },
+        "elements": [
+          "fire"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "fire"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fire"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "fire"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_lightning",
+          "exp_t4_method_single_fate"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_lightning",
+      "name": "Thunder Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around lightning.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3,
+        "dexterity": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "dexterity": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "qi_control": 320.0,
+          "dexterity": 172.5
+        },
+        "elements": [
+          "lightning"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "lightning"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "lightning"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "lightning"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_light",
+          "exp_t4_method_single_metal"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_light",
+      "name": "Astral Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around light.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.3833,
+        "spiritual_essence": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.4,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 225.0,
+          "spiritual_essence": 210.0
+        },
+        "elements": [
+          "light"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "light"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "light"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "light"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_darkness",
+          "exp_t4_method_single_wood"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_darkness",
+      "name": "Umbral Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around darkness.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.4667,
+        "insight": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.05,
+          "insight": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 248.75,
+          "insight": 135.0
+        },
+        "elements": [
+          "darkness"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "darkness"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "darkness"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "darkness"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_life",
+          "exp_t4_method_single_ice"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t4_method_single_life",
+      "name": "Verdant Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around life.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.55,
+        "spiritual_essence": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.4,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "constitution": 272.5,
+          "spiritual_essence": 172.5
+        },
+        "elements": [
+          "life"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "life"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "life"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "life"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_death",
+          "exp_t4_method_single_space"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_death",
+      "name": "Bone Lotus Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around death.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.3,
+        "insight": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "spiritual_essence": 1.2,
+          "insight": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 296.25,
+          "insight": 210.0
+        },
+        "elements": [
+          "death"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "death"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "death"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "death"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_destruction",
+          "exp_t4_method_single_time"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t4_method_single_destruction",
+      "name": "Ruin Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around destruction.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "strength": 1.3833,
+        "qi_control": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "strength": 1.05,
+          "qi_control": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.4,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "strength": 320.0,
+          "qi_control": 135.0
+        },
+        "elements": [
+          "destruction"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "destruction"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "destruction"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "destruction"
+        ],
+        "opposedTags": [
+          "life"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_fate",
+          "exp_t4_method_dual_0"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_fate",
+      "name": "Karmic Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around fate.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "insight": 1.4667,
+        "divine_sense": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.125,
+          "divine_sense": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "insight": 225.0,
+          "divine_sense": 172.5
+        },
+        "elements": [
+          "fate"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "fate"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fate"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "fate"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_metal",
+          "exp_t4_method_dual_1"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_metal",
+      "name": "Iron Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around metal.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "strength": 1.55,
+        "constitution": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "strength": 1.2,
+          "constitution": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.4,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "strength": 248.75,
+          "constitution": 210.0
+        },
+        "elements": [
+          "metal"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "metal"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "metal"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "metal"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_wood",
+          "exp_t4_method_triple_0"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_wood",
+      "name": "Root Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around wood.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.3,
+        "spiritual_essence": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "constitution": 272.5,
+          "spiritual_essence": 135.0
+        },
+        "elements": [
+          "wood"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "wood"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wood"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "wood"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_ice",
+          "exp_t4_method_triple_1"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_ice",
+      "name": "Frost Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around ice.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3833,
+        "constitution": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "constitution": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.4,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "qi_control": 296.25,
+          "constitution": 172.5
+        },
+        "elements": [
+          "ice"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "ice"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "ice"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "ice"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_space",
+          "exp_t4_method_none_body"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t4_method_single_space",
+      "name": "Void Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around space.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "insight": 1.4667,
+        "qi_control": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.2,
+          "qi_control": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "insight": 320.0,
+          "qi_control": 210.0
+        },
+        "elements": [
+          "space"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "space"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "space"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "space"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_time",
+          "exp_t4_method_none_qi"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_single_time",
+      "name": "Temporal Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around time.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "insight": 1.55,
+        "divine_sense": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.05,
+          "divine_sense": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.4,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "insight": 225.0,
+          "divine_sense": 135.0
+        },
+        "elements": [
+          "time"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "time"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "time"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "time"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_dual_0",
+          "exp_t4_method_none_soul"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_dual_0",
+      "name": "Root_Bone Lotus Fusion Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around wood, death.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3,
+        "spiritual_essence": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "qi_control": 248.75,
+          "spiritual_essence": 172.5
+        },
+        "elements": [
+          "wood",
+          "death"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "wood",
+        "death"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wood",
+          "death"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "wood",
+          "death"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_dual_1",
+          "exp_t4_method_none_art"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t4_method_dual_1",
+      "name": "Astral_Ember Fusion Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around light, fire.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3833,
+        "spiritual_essence": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.4,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "qi_control": 272.5,
+          "spiritual_essence": 210.0
+        },
+        "elements": [
+          "light",
+          "fire"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "light",
+        "fire"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "light",
+          "fire"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "light",
+          "fire"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_triple_0",
+          "exp_t4_method_single_earth"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_triple_0",
+      "name": "Mountain_Iron_Ember Unity Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around earth, metal, fire.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.4667,
+        "spiritual_essence": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "qi_control": 296.25,
+          "spiritual_essence": 135.0
+        },
+        "elements": [
+          "earth",
+          "metal",
+          "fire"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "earth",
+        "metal",
+        "fire"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "earth",
+          "metal",
+          "fire"
+        ],
+        "opposedElements": [
+          "wind",
+          "water"
+        ],
+        "preferredTags": [
+          "earth",
+          "metal",
+          "fire"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_triple_1",
+          "exp_t4_method_single_wind"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_triple_1",
+      "name": "Astral_Void_Temporal Unity Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around light, space, time.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.55,
+        "spiritual_essence": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.4,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "qi_control": 320.0,
+          "spiritual_essence": 172.5
+        },
+        "elements": [
+          "light",
+          "space",
+          "time"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "light",
+        "space",
+        "time"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [
+          "light",
+          "space",
+          "time"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "light",
+          "space",
+          "time"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_none_body",
+          "exp_t4_method_single_water"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_none_body",
+      "name": "Iron Marrow Body Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around non-elemental self-refinement.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.3,
+        "strength": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.2,
+          "strength": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.1,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "constitution": 225.0,
+          "strength": 210.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "body",
+        "tempering",
+        "external",
+        "tier4"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "body",
+          "tempering",
+          "external"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_none_qi",
+          "exp_t4_method_single_fire"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_none_qi",
+      "name": "Azure Circulation Breath Method (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around non-elemental self-refinement.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3833,
+        "spiritual_essence": 1.12
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.4,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "qi_control": 248.75,
+          "spiritual_essence": 135.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "qi",
+        "breath",
+        "recovery",
+        "tier4"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "qi",
+          "breath",
+          "recovery"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_none_soul",
+          "exp_t4_method_single_lightning"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Nascent Soul)",
+      "grade": "A",
+      "description": "A tier-4 cultivation method themed around non-elemental self-refinement.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.4667,
+        "insight": 1.21
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.125,
+          "insight": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1,
+      "lifespanMultiplier": 1.09,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 272.5,
+          "insight": 172.5
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "soul",
+        "mental",
+        "insight",
+        "tier4"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "soul",
+          "mental",
+          "insight"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_none_art",
+          "exp_t4_method_single_light"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t4_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Nascent Soul)",
+      "grade": "S",
+      "description": "A tier-4 cultivation method themed around non-elemental self-refinement.",
+      "tier": 4,
+      "attributeGrowthMultipliers": {
+        "insight": 1.55,
+        "dexterity": 1.3
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.2,
+          "dexterity": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.4,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.1,
+      "requirements": {
+        "attributes": {
+          "insight": 296.25,
+          "dexterity": 210.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 7.0,
+        "minimumRealmId": "nascent_soul"
+      },
+      "tags": [
+        "weapon-heart",
+        "alchemy",
+        "formation",
+        "tier4"
+      ],
+      "effects": {
+        "affinity_training": 1.2,
+        "comprehension": 1.16
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "weapon-heart",
+          "alchemy",
+          "formation"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t4_method_single_earth",
+          "exp_t4_method_single_darkness"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.2,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    }
+  ]
+}

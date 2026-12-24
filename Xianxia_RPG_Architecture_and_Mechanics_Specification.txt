@@ -1,7 +1,7 @@
 XIANXIA RPG — ARCHITECTURE AND MECHANICS SPECIFICATION
 Consolidated working specification
 Version: Discussion consolidation with implementation review, 2026-12-06
-Latest implementation update: 2026-12-23 (save schema v55; 16,372 executed domain checks across 4 parallel suites; see final section)
+Latest implementation update: 2026-12-24 (save schema v55; 26,402 executed domain checks across 4 parallel suites; see final section)
 
 PURPOSE AND STATUS
 ==================
@@ -1064,3 +1064,92 @@ REMAINING GAPS / DEFERRED
   free-roam; audio; controller navigation.
 - Manual in-game QA for scene-specific visuals/interactions beyond the
   automated smoke renders.
+
+TIER 0-4 CONTENT AND COMBAT EXPANSION
+=====================================
+This update expands tiers 0-4 (Mortal/Body Tempering through Nascent Soul)
+with 250 weapons (50/tier), 250 techniques (50/tier), 120 methods (24/tier),
+370 manuals, 8 item templates, and eight new combat styles (Saber, Staff,
+Halberd, Fan, Whip, Claw, Hammer, Twin Blades; Bow is replaced by Twin Blades).
+Authoring data lives in flat generated catalogs merged before validation:
+`data/items/expansion_tier_0..4.json`, `data/techniques_tier_0..4.json`, and
+`data/methods_tier_0..4.json`. All new weapons/techniques enforce
+`requirementsFactor == 1.0`; new methods keep attribute requirements within
+tier expected attributes (5/15/45/135/405). Style techniques unlock at levels
+1/2 (tier 0), 3/4 (tier 1), 5/6 (tiers 2-3), and 6 (tier 4) so they are teachable within
+the trainer rank cap 6. Every new style covers all four bands and has a tier-4
+legendary showcase weapon; every tier covers all 16 elements and required
+anatomy/method coverage. The twelve tier-0 mortal training drills use plain
+conditioning names (Grip & Curls, Wrist & Arm Weaving, Squats, Footwork Steps,
+Planks, Spine & Dantian Twists, Neck Bridges, Balance & Head-Turn Drills,
+Deep-Breath, Quick-Breath Coordination, Tail, Wing & Horn Drive, Tail Balance &
+Wing Gliding) while refined tiers retain cultivator drill names; IDs, XP rates,
+and body shares are unchanged.
+
+WEAPON PROFILES, ROUND SPEED, AND EXTRA ATTACKS
+-----------------------------------------------
+`data/weapon_profiles.json` defines 11 weapon profiles with
+`damageFactor`/`speedFactor`: sword 1.00/1.00, spear 1.08/0.92, dagger
+0.72/1.35, saber 1.22/0.85, staff 0.88/0.88, halberd 1.38/0.72, fan
+0.9525/1.15, whip 0.82/1.22, claw 0.93/1.12, hammer 1.55/0.65, twin_blades
+0.78/1.30. Fan uses exact `damageFactor = 0.9525` (`0.55` physical + `1.15 x
+0.35` soul), never rounded to 0.95. Expansion weapons reference a profile;
+legacy weapons omit it and stay neutral 1.0. Profile damage factor scales
+weapon damage; profile speed factor scales round speed by effectiveness
+(neutral for broken/unusable/legacy). Round speed = base attack speed x
+weapon profile speed factor x bounded non-stacking learned movement/travel-art
+factor; momentum and per-skill speed are excluded, and `combatSpeedBonus`
+remains additive to skill speed only. The faster side receives
+`clamp(floor(fasterRoundSpeed / slowerRoundSpeed + epsilon) - 1, 0,
+maxExtraTurns)` extra attacks (default cap 5; `0` = uncapped). Combat remains
+two-phase, but every attack in the faster side's chain triggers its own Phase 2
+reaction; Attack Through is available only on the final attack. `CombatSpeedRules`
+is shared by derived stats, manual Sparring, auto-bout, Debug Combat, and
+EncounterEngine group battles; chains re-check alive/active/resource/end
+conditions between attacks and retarget after deaths. HUD and verbose logs
+show both round speeds, ratio, and pending extras.
+
+TRAINER TECHNIQUE OFFERS AND ACQUISITION
+----------------------------------------
+NPC `techniqueOffers` teach only style-less techniques; the loader rejects
+style-gated offers. Direct lessons check payment, minimum favor, and attribute
+requirements, record mastery, and grant no style XP or style rank. Style-gated
+techniques remain on style offers/unlocks and manuals. New content is wired
+through trainer and Azure stock (respecting Azure common/rare tier caps),
+libraries, auctions, existing loot pools, curated loot tables
+`exp_vault_t3_relics`/`exp_vault_t4_showcase`, and hidden sites
+`exp_azureseal_vault`/`exp_ascendant_armory`, with source-coverage audits.
+Existing towns, loot tables, templates, style records/unlocks, and power-scale
+keys are preserved additively.
+
+COMPATIBILITY, CLASSIFICATION, AND VERIFICATION
+-----------------------------------------------
+Existing 9 weapon definitions, 38 technique goldens, and 11 methods remain
+unchanged. `nascent_star_blade`/`starfall_blade` keep their stats and use
+whitelisted author-rarity `powerBandOverride` labels (`rare`/`legendary`); no
+new overrides are permitted. Legacy movement/training classification stays on
+`powerMetricVersion` default 1 with original baseline keys; expansion uses
+version 2 (`technique:movement:v2`/`technique:training:v2`). No save schema
+bump (still v55); computed power bands are never serialized; old saves, gear,
+stock, farm, and crafting state are not rerolled.
+
+VERIFICATION (2026-12-24)
+- Debug build: TerraRPG and all four test targets succeeded.
+- CTest/domain suites: Core 23,605, Combat 1,237, Cultivation 841, World 719
+  (26,402 executed checks total; all four CTest suites pass).
+- UI smoke: 11/11 stages passed (slot-1 load, all screen stages, text scales,
+  map/new-game/map reset regression, direct3d11, 378 textures).
+- Added audits and regressions: split-catalog merge/duplicate/missing-file
+  handling; per-tier weapon/technique/method counts, bands, style/element/
+  anatomy/method coverage, requirements, legacy preservation, acquisition
+  coverage and Azure caps; exact extra-turn boundaries; tier-0 drill name pinning; weapon/movement speed
+  factors; auto-bout and group chain/retargeting; direct lesson gating/no style
+  XP; fan/style matchup order; and v1/v2 classification freeze.
+
+REMAINING GAPS / DEFERRED
+- Manual UI-driven screenshot/log checks for per-attack Phase 2 prompts beyond
+  the domain chain regressions and the 11-stage UI smoke.
+- Full predictive/counter combat AI and general NPC combat AI; distant
+  free-roaming map parties beyond proximity actors/regional free-roam; audio;
+  controller navigation; manual in-game QA for scene-specific visuals.
+

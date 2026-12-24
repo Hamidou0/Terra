@@ -114,6 +114,7 @@ terra::core::ItemDefinition parseItem(const json& entry) {
     item.meridianQualityGain = entry.value("meridianQuality", 0.0);
     item.elementId = entry.value("elementId", std::string{});
     item.combatStyleId = entry.value("combatStyleId", std::string{});
+    item.weaponProfileId = entry.value("weaponProfileId", std::string{});
     item.physicalDamage = entry.value("physicalDamage", 0.0);
     item.soulDamage = entry.value("soulDamage", 0.0);
     item.physicalReductionPercent = entry.value("physicalReductionPercent", 0.0);
@@ -204,6 +205,7 @@ void expandTemplates(const json& root,
         base.templateId = tmpl.at("id").get<std::string>();
         base.category = tmpl.at("category").get<std::string>();
         base.combatStyleId = tmpl.value("combatStyleId", std::string{});
+        base.weaponProfileId = tmpl.value("weaponProfileId", std::string{});
         base.toolCategory = tmpl.value("toolCategory", std::string{});
         base.scalingAttribute = tmpl.value("scalingAttribute", std::string{});
         base.scalingPerPoint = tmpl.value("scalingPerPoint", 0.0);

@@ -1,0 +1,3147 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "exp_t2_weapon_00_sword",
+      "name": "Wind Blade (Foundation Rare 1)",
+      "category": "weapon",
+      "description": "A tier-2 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.47,
+      "value": 652,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 30.34,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 30.34
+      },
+      "maximumDurability": 322,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_sword_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_01_sword",
+      "name": "Golden Blade (Foundation Common 2)",
+      "category": "weapon",
+      "description": "A tier-2 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.47,
+      "value": 326,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 20.5,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 20.5
+      },
+      "maximumDurability": 322,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_sword_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_02_sword",
+      "name": "Stone Blade (Foundation Rare 3)",
+      "category": "weapon",
+      "description": "A tier-2 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.47,
+      "value": 652,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 30.34,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 30.34
+      },
+      "maximumDurability": 322,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_sword_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_03_sword",
+      "name": "Sun Blade (Foundation Common 4)",
+      "category": "weapon",
+      "description": "A tier-2 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.47,
+      "value": 326,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 20.5,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 20.5
+      },
+      "maximumDurability": 322,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_sword_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_04_sword",
+      "name": "Thunder Blade (Foundation Rare 5)",
+      "category": "weapon",
+      "description": "A tier-2 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.47,
+      "value": 652,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 30.34,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 30.34
+      },
+      "maximumDurability": 322,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_sword_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_05_spear",
+      "name": "Star Spear (Foundation Common 6)",
+      "category": "weapon",
+      "description": "A tier-2 common spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.22,
+      "value": 331,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 22.14,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 22.14
+      },
+      "maximumDurability": 299,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_spear_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_06_spear",
+      "name": "Iron Spear (Foundation Bad 7)",
+      "category": "weapon",
+      "description": "A tier-2 bad spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.22,
+      "value": 166,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 13.7268,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 13.7268
+      },
+      "maximumDurability": 299,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_spear_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_07_spear",
+      "name": "Ember Spear (Foundation Common 8)",
+      "category": "weapon",
+      "description": "A tier-2 common spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.22,
+      "value": 331,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 22.14,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 22.14
+      },
+      "maximumDurability": 299,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_spear_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_08_spear",
+      "name": "Cloud Spear (Foundation Rare 9)",
+      "category": "weapon",
+      "description": "A tier-2 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.22,
+      "value": 663,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 32.7672,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 32.7672
+      },
+      "maximumDurability": 299,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_spear_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_09_dagger",
+      "name": "Storm Dagger (Foundation Rare 10)",
+      "category": "weapon",
+      "description": "A tier-2 rare dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.24,
+      "value": 616,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 21.8448,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 21.8448
+      },
+      "maximumDurability": 218,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_dagger_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_10_dagger",
+      "name": "Ash Dagger (Foundation Common 11)",
+      "category": "weapon",
+      "description": "A tier-2 common dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.24,
+      "value": 308,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 14.76,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 14.76
+      },
+      "maximumDurability": 218,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_dagger_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_11_dagger",
+      "name": "Jade Dagger (Foundation Legendary 12)",
+      "category": "weapon",
+      "description": "A tier-2 legendary dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.24,
+      "value": 1232,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 30.996,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 30.996
+      },
+      "maximumDurability": 218,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_dagger_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_12_dagger",
+      "name": "Crimson Dagger (Foundation Rare 13)",
+      "category": "weapon",
+      "description": "A tier-2 rare dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.24,
+      "value": 616,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 21.8448,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 21.8448
+      },
+      "maximumDurability": 218,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_dagger_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_13_saber",
+      "name": "Moon Saber (Foundation Rare 14)",
+      "category": "weapon",
+      "description": "A tier-2 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.09,
+      "value": 681,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 37.0148,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 37.0148
+      },
+      "maximumDurability": 379,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_saber_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_14_saber",
+      "name": "Onyx Saber (Foundation Common 15)",
+      "category": "weapon",
+      "description": "A tier-2 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.09,
+      "value": 341,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 25.01,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 25.01
+      },
+      "maximumDurability": 379,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_saber_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_15_saber",
+      "name": "Spirit Saber (Foundation Rare 16)",
+      "category": "weapon",
+      "description": "A tier-2 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.09,
+      "value": 681,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 37.0148,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 37.0148
+      },
+      "maximumDurability": 379,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_saber_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_16_saber",
+      "name": "Silver Saber (Foundation Rare 17)",
+      "category": "weapon",
+      "description": "A tier-2 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.09,
+      "value": 681,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 37.0148,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 37.0148
+      },
+      "maximumDurability": 379,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_saber_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_17_staff",
+      "name": "Frost Staff (Foundation Legendary 18)",
+      "category": "weapon",
+      "description": "A tier-2 legendary staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.72,
+      "value": 1274,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 37.884,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 37.884
+      },
+      "maximumDurability": 345,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_staff_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_18_staff",
+      "name": "Void Staff (Foundation Rare 19)",
+      "category": "weapon",
+      "description": "A tier-2 rare staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.72,
+      "value": 637,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 26.6992,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 26.6992
+      },
+      "maximumDurability": 345,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_staff_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_19_staff",
+      "name": "Azure Staff (Foundation Common 20)",
+      "category": "weapon",
+      "description": "A tier-2 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.72,
+      "value": 318,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 18.04,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 18.04
+      },
+      "maximumDurability": 345,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_staff_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_20_staff",
+      "name": "Wind Staff (Foundation Legendary 21)",
+      "category": "weapon",
+      "description": "A tier-2 legendary staff weapon.",
+      "stackLimit": 1,
+      "weight": 3.72,
+      "value": 1274,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 37.884,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 37.884
+      },
+      "maximumDurability": 345,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_staff_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_21_halberd",
+      "name": "Golden Halberd (Foundation Legendary 22)",
+      "category": "weapon",
+      "description": "A tier-2 legendary halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.7,
+      "value": 1404,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 59.409,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 59.409
+      },
+      "maximumDurability": 356,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_halberd_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_22_halberd",
+      "name": "Stone Halberd (Foundation Legendary 23)",
+      "category": "weapon",
+      "description": "A tier-2 legendary halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.7,
+      "value": 1404,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 59.409,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 59.409
+      },
+      "maximumDurability": 356,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_halberd_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_23_halberd",
+      "name": "Sun Halberd (Foundation Bad 24)",
+      "category": "weapon",
+      "description": "A tier-2 bad halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.7,
+      "value": 176,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 17.5398,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 17.5398
+      },
+      "maximumDurability": 356,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_halberd_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_24_halberd",
+      "name": "Thunder Halberd (Foundation Common 25)",
+      "category": "weapon",
+      "description": "A tier-2 common halberd weapon.",
+      "stackLimit": 1,
+      "weight": 5.7,
+      "value": 351,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 28.29,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 28.29
+      },
+      "maximumDurability": 356,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_halberd_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_25_fan",
+      "name": "Star Fan (Foundation Rare 26)",
+      "category": "weapon",
+      "description": "A tier-2 rare fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 646,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 16.687,
+      "soulDamage": 10.619,
+      "stats": {
+        "physicalDamage": 16.687,
+        "soulDamage": 10.619
+      },
+      "maximumDurability": 184,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_fan_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t2_weapon_26_fan",
+      "name": "Iron Fan (Foundation Legendary 27)",
+      "category": "weapon",
+      "description": "A tier-2 legendary fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 1293,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 23.6775,
+      "soulDamage": 15.0675,
+      "stats": {
+        "physicalDamage": 23.6775,
+        "soulDamage": 15.0675
+      },
+      "maximumDurability": 184,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_fan_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t2_weapon_27_fan",
+      "name": "Ember Fan (Foundation Bad 28)",
+      "category": "weapon",
+      "description": "A tier-2 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 6.9905,
+      "soulDamage": 4.4485,
+      "stats": {
+        "physicalDamage": 6.9905,
+        "soulDamage": 4.4485
+      },
+      "maximumDurability": 184,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_fan_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t2_weapon_28_fan",
+      "name": "Cloud Fan (Foundation Common 29)",
+      "category": "weapon",
+      "description": "A tier-2 common fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 323,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 11.275,
+      "soulDamage": 7.175,
+      "stats": {
+        "physicalDamage": 11.275,
+        "soulDamage": 7.175
+      },
+      "maximumDurability": 184,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_fan_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t2_weapon_29_fan",
+      "name": "Storm Fan (Foundation Bad 30)",
+      "category": "weapon",
+      "description": "A tier-2 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.12,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 6.9905,
+      "soulDamage": 4.4485,
+      "stats": {
+        "physicalDamage": 6.9905,
+        "soulDamage": 4.4485
+      },
+      "maximumDurability": 184,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_fan_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t2_weapon_30_whip",
+      "name": "Ash Whip (Foundation Legendary 31)",
+      "category": "weapon",
+      "description": "A tier-2 legendary whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.74,
+      "value": 1258,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 35.301,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 35.301
+      },
+      "maximumDurability": 195,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_whip_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_31_whip",
+      "name": "Jade Whip (Foundation Bad 32)",
+      "category": "weapon",
+      "description": "A tier-2 bad whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.74,
+      "value": 157,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 10.4222,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 10.4222
+      },
+      "maximumDurability": 195,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_whip_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_32_whip",
+      "name": "Crimson Whip (Foundation Rare 33)",
+      "category": "weapon",
+      "description": "A tier-2 rare whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.74,
+      "value": 629,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 24.8788,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 24.8788
+      },
+      "maximumDurability": 195,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_whip_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_33_whip",
+      "name": "Moon Whip (Foundation Common 34)",
+      "category": "weapon",
+      "description": "A tier-2 common whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.74,
+      "value": 315,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 16.81,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 16.81
+      },
+      "maximumDurability": 195,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_whip_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_34_whip",
+      "name": "Onyx Whip (Foundation Legendary 35)",
+      "category": "weapon",
+      "description": "A tier-2 legendary whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.74,
+      "value": 1258,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 35.301,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 35.301
+      },
+      "maximumDurability": 195,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_whip_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_35_claw",
+      "name": "Spirit Claw (Foundation Bad 36)",
+      "category": "weapon",
+      "description": "A tier-2 bad claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.49,
+      "value": 161,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 11.8203,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 11.8203
+      },
+      "maximumDurability": 241,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_claw_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_36_claw",
+      "name": "Silver Claw (Foundation Rare 37)",
+      "category": "weapon",
+      "description": "A tier-2 rare claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.49,
+      "value": 643,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 28.2162,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 28.2162
+      },
+      "maximumDurability": 241,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_claw_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_37_claw",
+      "name": "Frost Claw (Foundation Legendary 38)",
+      "category": "weapon",
+      "description": "A tier-2 legendary claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.49,
+      "value": 1287,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 40.0365,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 40.0365
+      },
+      "maximumDurability": 241,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_claw_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_38_claw",
+      "name": "Void Claw (Foundation Bad 39)",
+      "category": "weapon",
+      "description": "A tier-2 bad claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.49,
+      "value": 161,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 11.8203,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 11.8203
+      },
+      "maximumDurability": 241,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_claw_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_39_claw",
+      "name": "Azure Claw (Foundation Common 40)",
+      "category": "weapon",
+      "description": "A tier-2 common claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.49,
+      "value": 322,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 19.065,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 19.065
+      },
+      "maximumDurability": 241,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_claw_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_40_hammer",
+      "name": "Wind Hammer (Foundation Common 41)",
+      "category": "weapon",
+      "description": "A tier-2 common hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.19,
+      "value": 362,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 31.775,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 31.775
+      },
+      "maximumDurability": 460,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_hammer_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_41_hammer",
+      "name": "Golden Hammer (Foundation Bad 42)",
+      "category": "weapon",
+      "description": "A tier-2 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.19,
+      "value": 181,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 19.7005,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 19.7005
+      },
+      "maximumDurability": 460,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_hammer_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_42_hammer",
+      "name": "Stone Hammer (Foundation Legendary 43)",
+      "category": "weapon",
+      "description": "A tier-2 legendary hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.19,
+      "value": 1449,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "epic",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 66.7275,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 66.7275
+      },
+      "maximumDurability": 460,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_hammer_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_43_hammer",
+      "name": "Sun Hammer (Foundation Rare 44)",
+      "category": "weapon",
+      "description": "A tier-2 rare hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.19,
+      "value": 724,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 47.027,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 47.027
+      },
+      "maximumDurability": 460,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_hammer_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_44_hammer",
+      "name": "Thunder Hammer (Foundation Bad 45)",
+      "category": "weapon",
+      "description": "A tier-2 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.19,
+      "value": 181,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 19.7005,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 19.7005
+      },
+      "maximumDurability": 460,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 24.75,
+        "dexterity": 13.5
+      },
+      "attachedSkillId": "exp_t2_hammer_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_45_twin_blades",
+      "name": "Star Twin Blades (Foundation Common 46)",
+      "category": "weapon",
+      "description": "A tier-2 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.73,
+      "value": 312,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 15.99,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 15.99
+      },
+      "maximumDurability": 253,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_twin_blades_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_46_twin_blades",
+      "name": "Iron Twin Blades (Foundation Bad 47)",
+      "category": "weapon",
+      "description": "A tier-2 bad twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.73,
+      "value": 156,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 9.9138,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 9.9138
+      },
+      "maximumDurability": 253,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_twin_blades_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_47_twin_blades",
+      "name": "Ember Twin Blades (Foundation Rare 48)",
+      "category": "weapon",
+      "description": "A tier-2 rare twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.73,
+      "value": 624,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "rare",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 23.6652,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 23.6652
+      },
+      "maximumDurability": 253,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_twin_blades_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_48_twin_blades",
+      "name": "Cloud Twin Blades (Foundation Common 49)",
+      "category": "weapon",
+      "description": "A tier-2 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.73,
+      "value": 312,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 15.99,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 15.99
+      },
+      "maximumDurability": 253,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_twin_blades_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_weapon_49_twin_blades",
+      "name": "Storm Twin Blades (Foundation Common 50)",
+      "category": "weapon",
+      "description": "A tier-2 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.73,
+      "value": 312,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 15.99,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 15.99
+      },
+      "maximumDurability": 253,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 24.75,
+        "strength": 13.5
+      },
+      "attachedSkillId": "exp_t2_twin_blades_offense",
+      "attachedFromTier": 2,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_sword_offense",
+      "name": "Blade Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Blade Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_sword_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_sword_defense",
+      "name": "Blade Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Blade Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_sword_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_spear_offense",
+      "name": "Spear Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Spear Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_spear_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_spear_defense",
+      "name": "Spear Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Spear Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_spear_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_dagger_offense",
+      "name": "Dagger Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Dagger Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_dagger_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_dagger_defense",
+      "name": "Dagger Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Dagger Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_dagger_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_saber_offense",
+      "name": "Saber Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Saber Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_saber_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_saber_defense",
+      "name": "Saber Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Saber Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_saber_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_staff_offense",
+      "name": "Staff Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Staff Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_staff_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_staff_defense",
+      "name": "Staff Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Staff Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_staff_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_halberd_offense",
+      "name": "Halberd Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Halberd Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_halberd_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_halberd_defense",
+      "name": "Halberd Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Halberd Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_halberd_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_fan_offense",
+      "name": "Fan Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Fan Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_fan_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_fan_defense",
+      "name": "Fan Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Fan Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_fan_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_whip_offense",
+      "name": "Whip Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Whip Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_whip_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_whip_defense",
+      "name": "Whip Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Whip Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_whip_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_claw_offense",
+      "name": "Claw Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Claw Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_claw_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_claw_defense",
+      "name": "Claw Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Claw Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_claw_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_hammer_offense",
+      "name": "Hammer Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Hammer Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_hammer_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_hammer_defense",
+      "name": "Hammer Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Hammer Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_hammer_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_twin_blades_offense",
+      "name": "Twin Blade Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Twin Blade Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_twin_blades_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_twin_blades_defense",
+      "name": "Twin Blade Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Twin Blade Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_twin_blades_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_bare_fist_offense",
+      "name": "Iron Palm Art of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Iron Palm Art of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_bare_fist_offense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_bare_fist_defense",
+      "name": "Iron Palm Ward of Peak Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Iron Palm Ward of Peak.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_bare_fist_defense",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_0",
+      "name": "Palm Art of Foundation 1 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Palm Art of Foundation 1.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_0",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_1",
+      "name": "Fist Art of Foundation 2 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Fist Art of Foundation 2.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_1",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_2",
+      "name": "Soul Art of Foundation 3 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Soul Art of Foundation 3.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_2",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_3",
+      "name": "Elemental Art of Foundation 4 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Elemental Art of Foundation 4.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_3",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_4",
+      "name": "Qi Art of Foundation 5 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Qi Art of Foundation 5.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_4",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_5",
+      "name": "Body Art of Foundation 6 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Body Art of Foundation 6.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_5",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_6",
+      "name": "Spirit Art of Foundation 7 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Spirit Art of Foundation 7.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_6",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_offense_7",
+      "name": "Fang Art of Foundation 8 Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Fang Art of Foundation 8.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_offense_7",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_defense_0",
+      "name": "Spirit Ward 1 of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Spirit Ward 1 of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_defense_0",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_defense_1",
+      "name": "Spirit Ward 2 of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Spirit Ward 2 of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_defense_1",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_free_defense_2",
+      "name": "Spirit Ward 3 of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Spirit Ward 3 of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_free_defense_2",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_0",
+      "name": "Cloud Step of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Cloud Step of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_0",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_1",
+      "name": "Gale Rush of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Gale Rush of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_1",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_2",
+      "name": "Shadow Trail of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Shadow Trail of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_2",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_3",
+      "name": "Thunder Step of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Thunder Step of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_3",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_4",
+      "name": "Wind Walk of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Wind Walk of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_4",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_5",
+      "name": "Star Prowl of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Star Prowl of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_5",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_6",
+      "name": "Tide Glide of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Tide Glide of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_6",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_7",
+      "name": "Void Slip of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Void Slip of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_7",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_8",
+      "name": "Ember Dash of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Ember Dash of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_8",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_movement_9",
+      "name": "Frost Stride of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Frost Stride of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_movement_9",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_refined_training_0_arms",
+      "name": "Refined Arms Drill of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Refined Arms Drill of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 81,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_refined_training_0_arms",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_refined_training_1_legs",
+      "name": "Refined Legs Drill of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Refined Legs Drill of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_refined_training_1_legs",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_refined_training_2_core",
+      "name": "Refined Core Drill of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Refined Core Drill of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 325,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_refined_training_2_core",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_refined_training_3_vitals",
+      "name": "Refined Vitals Drill of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Refined Vitals Drill of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 650,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_refined_training_3_vitals",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t2_tech_manual_t2_refined_training_4_species",
+      "name": "Refined Species Drill of Foundation Manual",
+      "category": "combat_skill",
+      "description": "A excellent written manual for Refined Species Drill of Foundation.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 162,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedSkillId": "exp_t2_refined_training_4_species",
+      "sourceQuality": "Excellent",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_earth",
+      "name": "Mountain Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Mountain Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_earth",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_wind",
+      "name": "Gale Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Gale Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_wind",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_water",
+      "name": "Tidal Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Tidal Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_water",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_fire",
+      "name": "Ember Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Ember Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_fire",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_lightning",
+      "name": "Thunder Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Thunder Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_lightning",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_light",
+      "name": "Astral Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Astral Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_light",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_darkness",
+      "name": "Umbral Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Umbral Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_darkness",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_life",
+      "name": "Verdant Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Verdant Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_life",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_death",
+      "name": "Bone Lotus Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Bone Lotus Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_death",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_destruction",
+      "name": "Ruin Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Ruin Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_destruction",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_fate",
+      "name": "Karmic Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Karmic Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_fate",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_metal",
+      "name": "Iron Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Iron Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_metal",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_wood",
+      "name": "Root Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Root Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_wood",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_ice",
+      "name": "Frost Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Frost Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_ice",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_space",
+      "name": "Void Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Void Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_space",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_single_time",
+      "name": "Temporal Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Temporal Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_single_time",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_dual_0",
+      "name": "Gale_Thunder Fusion Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Gale_Thunder Fusion Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_dual_0",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_dual_1",
+      "name": "Tidal_Gale Fusion Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Tidal_Gale Fusion Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_dual_1",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_triple_0",
+      "name": "Astral_Thunder_Gale Unity Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Astral_Thunder_Gale Unity Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_triple_0",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_triple_1",
+      "name": "Tidal_Gale_Frost Unity Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Tidal_Gale_Frost Unity Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_triple_1",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_none_body",
+      "name": "Iron Marrow Body Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Iron Marrow Body Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_none_body",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_none_qi",
+      "name": "Azure Circulation Breath Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Azure Circulation Breath Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_none_qi",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Soul Lantern Clarity Method (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_none_soul",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t2_method_manual_t2_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Foundation) Manual",
+      "category": "manual",
+      "description": "A good manual teaching Sword Heart Alchemy Canon (Foundation).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 339,
+      "currency": "spirit_stones",
+      "tier": 2,
+      "rarity": "uncommon",
+      "grantedMethodId": "exp_t2_method_none_art",
+      "sourceQuality": "Good",
+      "shopEligible": true
+    }
+  ]
+}

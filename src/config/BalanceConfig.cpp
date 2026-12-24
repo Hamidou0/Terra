@@ -762,6 +762,9 @@ bool BalanceConfig::load(const std::string& path, std::string& error) {
 
         const auto& combatJson = section(root, "combat");
         combat.unarmedDamage = read(combatJson, "unarmedDamage", combat.unarmedDamage);
+        combat.maxExtraTurns = readInt(combatJson, "maxExtraTurns", combat.maxExtraTurns);
+        if (combat.maxExtraTurns < 0)
+            throw std::runtime_error("combat.maxExtraTurns cannot be negative");
         combat.momentumPerPoint = read(combatJson, "momentumPerPoint", combat.momentumPerPoint);
         combat.momentumCap = read(combatJson, "momentumCap", combat.momentumCap);
         combat.momentumAttackDecay = read(combatJson, "momentumAttackDecay", combat.momentumAttackDecay);

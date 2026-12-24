@@ -204,6 +204,7 @@
                       "value":  18000,
                       "tier":  4,
                       "rarity":  "rare",
+                      "powerBandOverride":  "rare",
                       "combatStyleId":  "sword",
                       "stats":  {
                                     "physicalDamage":  40
@@ -268,6 +269,7 @@
                       "value":  18000,
                       "tier":  4,
                       "rarity":  "legendary",
+                      "powerBandOverride":  "legendary",
                       "unique":  true,
                       "shopEligible":  false,
                       "combatStyleId":  "sword",

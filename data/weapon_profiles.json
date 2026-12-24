@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "sword",
+      "combatStyleId": "sword",
+      "damageFactor": 1.0,
+      "speedFactor": 1.0
+    },
+    {
+      "id": "spear",
+      "combatStyleId": "spear",
+      "damageFactor": 1.08,
+      "speedFactor": 0.92
+    },
+    {
+      "id": "dagger",
+      "combatStyleId": "dagger",
+      "damageFactor": 0.72,
+      "speedFactor": 1.35
+    },
+    {
+      "id": "saber",
+      "combatStyleId": "saber",
+      "damageFactor": 1.22,
+      "speedFactor": 0.85
+    },
+    {
+      "id": "staff",
+      "combatStyleId": "staff",
+      "damageFactor": 0.88,
+      "speedFactor": 0.88
+    },
+    {
+      "id": "halberd",
+      "combatStyleId": "halberd",
+      "damageFactor": 1.38,
+      "speedFactor": 0.72
+    },
+    {
+      "id": "fan",
+      "combatStyleId": "fan",
+      "damageFactor": 0.9525,
+      "speedFactor": 1.15
+    },
+    {
+      "id": "whip",
+      "combatStyleId": "whip",
+      "damageFactor": 0.82,
+      "speedFactor": 1.22
+    },
+    {
+      "id": "claw",
+      "combatStyleId": "claw",
+      "damageFactor": 0.93,
+      "speedFactor": 1.12
+    },
+    {
+      "id": "hammer",
+      "combatStyleId": "hammer",
+      "damageFactor": 1.55,
+      "speedFactor": 0.65
+    },
+    {
+      "id": "twin_blades",
+      "combatStyleId": "twin_blades",
+      "damageFactor": 0.78,
+      "speedFactor": 1.3
+    }
+  ]
+}

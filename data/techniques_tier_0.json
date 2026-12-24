@@ -1,0 +1,2190 @@
+{
+  "schemaVersion": 1,
+  "techniques": [
+    {
+      "id": "exp_t0_sword_offense",
+      "name": "Blade Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 bad offensive technique.",
+      "combatStyleId": "sword",
+      "requiredStyleLevel": 1,
+      "elementId": "earth",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 1.05,
+      "physicalDamage": 5.51111,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "strength": 0.25
+      },
+      "strengthShare": 0.45,
+      "dexterityShare": 0.55,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "earth"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_sword_defense",
+      "name": "Blade Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 bad guard defensive technique.",
+      "combatStyleId": "sword",
+      "requiredStyleLevel": 2,
+      "elementId": "wind",
+      "defenseKind": "guard",
+      "qiCost": 0.0,
+      "staminaCost": 1.0,
+      "speed": 1.05,
+      "physicalDefense": 2.57185,
+      "soulDefense": 1.71457,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.35,
+        "dexterity": 0.2
+      },
+      "strengthShare": 0.45,
+      "dexterityShare": 0.55,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "wind"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_spear_offense",
+      "name": "Spear Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 common offensive technique.",
+      "combatStyleId": "spear",
+      "requiredStyleLevel": 1,
+      "elementId": "water",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 1.15,
+      "physicalDamage": 8.6747,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "water"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_spear_defense",
+      "name": "Spear Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 common parry defensive technique.",
+      "combatStyleId": "spear",
+      "requiredStyleLevel": 2,
+      "elementId": "fire",
+      "defenseKind": "parry",
+      "qiCost": 0.0,
+      "staminaCost": 1.0,
+      "speed": 1.15,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 5.06024,
+      "soulParry": 1.68675,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.35,
+        "strength": 0.2
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "fire"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_dagger_offense",
+      "name": "Dagger Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 rare offensive technique.",
+      "combatStyleId": "dagger",
+      "requiredStyleLevel": 1,
+      "elementId": "lightning",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.45,
+      "physicalDamage": 11.97303,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "strength": 0.25
+      },
+      "strengthShare": 0.3,
+      "dexterityShare": 0.7,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "lightning"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_dagger_defense",
+      "name": "Dagger Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 rare evade defensive technique.",
+      "combatStyleId": "dagger",
+      "requiredStyleLevel": 2,
+      "elementId": "light",
+      "defenseKind": "evade",
+      "qiCost": 0.3,
+      "staminaCost": 1.0,
+      "speed": 1.45,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 6.51865,
+      "soulEvade": 2.79371,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.35,
+        "dexterity": 0.2
+      },
+      "strengthShare": 0.3,
+      "dexterityShare": 0.7,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "light"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_saber_offense",
+      "name": "Saber Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 legendary offensive technique.",
+      "combatStyleId": "saber",
+      "requiredStyleLevel": 1,
+      "elementId": "darkness",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 0.95,
+      "physicalDamage": 19.13924,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.6,
+      "dexterityShare": 0.4,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "darkness"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_saber_defense",
+      "name": "Saber Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 legendary guard defensive technique.",
+      "combatStyleId": "saber",
+      "requiredStyleLevel": 2,
+      "elementId": "life",
+      "defenseKind": "guard",
+      "qiCost": 0.3,
+      "staminaCost": 1.0,
+      "speed": 0.95,
+      "physicalDefense": 8.93165,
+      "soulDefense": 5.95443,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.35,
+        "strength": 0.2
+      },
+      "strengthShare": 0.6,
+      "dexterityShare": 0.4,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "life"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_staff_offense",
+      "name": "Staff Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 bad offensive technique.",
+      "combatStyleId": "staff",
+      "requiredStyleLevel": 1,
+      "elementId": "death",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 1.0,
+      "physicalDamage": 5.58,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "death"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_staff_defense",
+      "name": "Staff Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 bad parry defensive technique.",
+      "combatStyleId": "staff",
+      "requiredStyleLevel": 2,
+      "elementId": "destruction",
+      "defenseKind": "parry",
+      "qiCost": 0.0,
+      "staminaCost": 1.0,
+      "speed": 1.0,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 3.255,
+      "soulParry": 1.085,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.35,
+        "strength": 0.2
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "destruction"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_halberd_offense",
+      "name": "Halberd Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 common offensive technique.",
+      "combatStyleId": "halberd",
+      "requiredStyleLevel": 1,
+      "elementId": "fate",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 0.85,
+      "physicalDamage": 9.35065,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.65,
+      "dexterityShare": 0.35,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "fate"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_halberd_defense",
+      "name": "Halberd Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 common evade defensive technique.",
+      "combatStyleId": "halberd",
+      "requiredStyleLevel": 2,
+      "elementId": "metal",
+      "defenseKind": "evade",
+      "qiCost": 0.0,
+      "staminaCost": 1.0,
+      "speed": 0.85,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 5.09091,
+      "soulEvade": 2.18182,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.35,
+        "strength": 0.2
+      },
+      "strengthShare": 0.65,
+      "dexterityShare": 0.35,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [
+          "metal"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_fan_offense",
+      "name": "Fan Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 rare offensive technique.",
+      "combatStyleId": "fan",
+      "requiredStyleLevel": 1,
+      "elementId": "wood",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.35,
+      "physicalDamage": 7.0725,
+      "soulDamage": 4.50068,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "strength": 0.25
+      },
+      "strengthShare": 0.25,
+      "dexterityShare": 0.75,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "wood"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_fan_defense",
+      "name": "Fan Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 rare guard defensive technique.",
+      "combatStyleId": "fan",
+      "requiredStyleLevel": 2,
+      "elementId": "ice",
+      "defenseKind": "guard",
+      "qiCost": 0.3,
+      "staminaCost": 1.0,
+      "speed": 1.35,
+      "physicalDefense": 5.71586,
+      "soulDefense": 3.81057,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.35,
+        "dexterity": 0.2
+      },
+      "strengthShare": 0.25,
+      "dexterityShare": 0.75,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "ice"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_whip_offense",
+      "name": "Whip Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 legendary offensive technique.",
+      "combatStyleId": "whip",
+      "requiredStyleLevel": 1,
+      "elementId": "space",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.35,
+      "physicalDamage": 17.37931,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "strength": 0.25
+      },
+      "strengthShare": 0.35,
+      "dexterityShare": 0.65,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "space"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_whip_defense",
+      "name": "Whip Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 legendary parry defensive technique.",
+      "combatStyleId": "whip",
+      "requiredStyleLevel": 2,
+      "elementId": "time",
+      "defenseKind": "parry",
+      "qiCost": 0.3,
+      "staminaCost": 1.0,
+      "speed": 1.35,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 10.13793,
+      "soulParry": 3.37931,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.35,
+        "dexterity": 0.2
+      },
+      "strengthShare": 0.35,
+      "dexterityShare": 0.65,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [
+          "time"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_claw_offense",
+      "name": "Claw Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 bad offensive technique.",
+      "combatStyleId": "claw",
+      "requiredStyleLevel": 1,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 1.3,
+      "physicalDamage": 5.1907,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_claw_defense",
+      "name": "Claw Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 common evade defensive technique.",
+      "combatStyleId": "claw",
+      "requiredStyleLevel": 2,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 0.0,
+      "staminaCost": 1.0,
+      "speed": 1.3,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 4.55814,
+      "soulEvade": 1.95349,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.35,
+        "strength": 0.2
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_hammer_offense",
+      "name": "Hammer Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 common offensive technique.",
+      "combatStyleId": "hammer",
+      "requiredStyleLevel": 1,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 7.0,
+      "speed": 0.75,
+      "physicalDamage": 9.6,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.85,
+      "dexterityShare": 0.15,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_hammer_defense",
+      "name": "Hammer Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 rare guard defensive technique.",
+      "combatStyleId": "hammer",
+      "requiredStyleLevel": 2,
+      "elementId": "",
+      "defenseKind": "guard",
+      "qiCost": 0.3,
+      "staminaCost": 1.0,
+      "speed": 0.75,
+      "physicalDefense": 6.6304,
+      "soulDefense": 4.42027,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.35,
+        "strength": 0.2
+      },
+      "strengthShare": 0.85,
+      "dexterityShare": 0.15,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_twin_blades_offense",
+      "name": "Twin Blade Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 rare offensive technique.",
+      "combatStyleId": "twin_blades",
+      "requiredStyleLevel": 1,
+      "elementId": "",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.45,
+      "physicalDamage": 11.97303,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "strength": 0.25
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_twin_blades_defense",
+      "name": "Twin Blade Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 common parry defensive technique.",
+      "combatStyleId": "twin_blades",
+      "requiredStyleLevel": 2,
+      "elementId": "",
+      "defenseKind": "parry",
+      "qiCost": 0.0,
+      "staminaCost": 1.0,
+      "speed": 1.45,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 4.7191,
+      "soulParry": 1.57303,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.35,
+        "dexterity": 0.2
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "strength": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_bare_fist_offense",
+      "name": "Iron Palm Art of Dawn",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 legendary offensive technique.",
+      "combatStyleId": "bare_fist",
+      "requiredStyleLevel": 1,
+      "elementId": "",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.1,
+      "physicalDamage": 18.43902,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_bare_fist_defense",
+      "name": "Iron Palm Ward of Dawn",
+      "tier": 0,
+      "role": "defense",
+      "description": "Tier-0 rare evade defensive technique.",
+      "combatStyleId": "bare_fist",
+      "requiredStyleLevel": 2,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 0.3,
+      "staminaCost": 1.0,
+      "speed": 1.1,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 7.07512,
+      "soulEvade": 3.0322,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.35,
+        "strength": 0.2
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_free_offense_0",
+      "name": "Palm Art of Mortal 1",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 bad offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 1.15,
+      "physicalDamage": 5.37831,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_free_offense_1",
+      "name": "Fist Art of Mortal 2",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 1.2,
+      "physicalDamage": 8.57143,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_free_offense_2",
+      "name": "Soul Art of Mortal 3",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.25,
+      "physicalDamage": 12.53647,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_free_offense_3",
+      "name": "Elemental Art of Mortal 4",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 legendary offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.2999999999999998,
+      "physicalDamage": 17.5814,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_free_offense_4",
+      "name": "Qi Art of Mortal 5",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 0.0,
+      "staminaCost": 2.0,
+      "speed": 1.15,
+      "physicalDamage": 8.6747,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_free_offense_5",
+      "name": "Body Art of Mortal 6",
+      "tier": 0,
+      "role": "offense",
+      "description": "Tier-0 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 0.5,
+      "staminaCost": 2.0,
+      "speed": 1.2,
+      "physicalDamage": 12.68571,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.4,
+        "dexterity": 0.25
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 2.5,
+          "dexterity": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t0_movement_0",
+      "name": "Cloud Step of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 bad movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.88,
+      "combatSpeedFactor": 1.02,
+      "combatSpeedBonus": 0.1,
+      "speed": 1.5,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_movement_1",
+      "name": "Gale Rush of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.84,
+      "combatSpeedFactor": 1.04,
+      "combatSpeedBonus": 0.25,
+      "speed": 1.6,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_movement_2",
+      "name": "Shadow Trail of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.81,
+      "combatSpeedFactor": 1.06,
+      "combatSpeedBonus": 0.4,
+      "speed": 1.7,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_movement_3",
+      "name": "Thunder Step of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 legendary movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.78,
+      "combatSpeedFactor": 1.08,
+      "combatSpeedBonus": 0.55,
+      "speed": 1.8,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_movement_4",
+      "name": "Wind Walk of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 bad movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.88,
+      "combatSpeedFactor": 1.02,
+      "combatSpeedBonus": 0.1,
+      "speed": 1.5,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_movement_5",
+      "name": "Star Prowl of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.84,
+      "combatSpeedFactor": 1.04,
+      "combatSpeedBonus": 0.25,
+      "speed": 1.6,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_movement_6",
+      "name": "Tide Glide of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.81,
+      "combatSpeedFactor": 1.06,
+      "combatSpeedBonus": 0.4,
+      "speed": 1.7,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_movement_7",
+      "name": "Void Slip of Mortals",
+      "tier": 0,
+      "role": "movement",
+      "description": "Tier-0 legendary movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.78,
+      "combatSpeedFactor": 1.08,
+      "combatSpeedBonus": 0.55,
+      "speed": 1.8,
+      "qiCost": 0.4,
+      "staminaCost": 2.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.4,
+        "qi_control": 0.15,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 2.5,
+          "qi_control": 1.75
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_strength_arms",
+      "name": "Grip & Curls",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal strength drill, Grip & Curls; targets left_arm, right_arm.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7905,
+        "physical_stamina": 0.1395
+      },
+      "bodyXpShares": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_dexterity_arms",
+      "name": "Wrist & Arm Weaving",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal dexterity drill, Wrist & Arm Weaving; targets left_arm, right_arm.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 1.275,
+        "physical_stamina": 0.225
+      },
+      "bodyXpShares": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "dexterityWeights": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_strength_legs",
+      "name": "Squats",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal strength drill, Squats; targets left_leg, right_leg.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 1.887,
+        "physical_stamina": 0.333
+      },
+      "bodyXpShares": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "strengthWeights": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_dexterity_legs",
+      "name": "Footwork Steps",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal dexterity drill, Footwork Steps; targets left_leg, right_leg.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 2.6775,
+        "physical_stamina": 0.4725
+      },
+      "bodyXpShares": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "dexterityWeights": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_strength_core",
+      "name": "Planks",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal strength drill, Planks; targets torso, lower_dantian, central_dantian.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.7905,
+        "physical_stamina": 0.1395
+      },
+      "bodyXpShares": {
+        "torso": 0.28,
+        "lower_dantian": 0.28,
+        "central_dantian": 0.28,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "strengthWeights": {
+        "torso": 0.28,
+        "lower_dantian": 0.28,
+        "central_dantian": 0.28,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_dexterity_core",
+      "name": "Spine & Dantian Twists",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal dexterity drill, Spine & Dantian Twists; targets torso, lower_dantian, central_dantian.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 1.275,
+        "physical_stamina": 0.225
+      },
+      "bodyXpShares": {
+        "torso": 0.28,
+        "lower_dantian": 0.28,
+        "central_dantian": 0.28,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "dexterityWeights": {
+        "torso": 0.28,
+        "lower_dantian": 0.28,
+        "central_dantian": 0.28,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_strength_senses",
+      "name": "Neck Bridges",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal strength drill, Neck Bridges; targets head, eyes, ears.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 1.887,
+        "physical_stamina": 0.333
+      },
+      "bodyXpShares": {
+        "head": 0.28,
+        "eyes": 0.28,
+        "ears": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "head": 0.28,
+        "eyes": 0.28,
+        "ears": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_dexterity_senses",
+      "name": "Balance & Head-Turn Drills",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal dexterity drill, Balance & Head-Turn Drills; targets head, eyes, ears.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 2.6775,
+        "physical_stamina": 0.4725
+      },
+      "bodyXpShares": {
+        "head": 0.28,
+        "eyes": 0.28,
+        "ears": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "dexterityWeights": {
+        "head": 0.28,
+        "eyes": 0.28,
+        "ears": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_strength_vitals",
+      "name": "Deep-Breath",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal strength drill, Deep-Breath; targets heart, lungs.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 1.275,
+        "physical_stamina": 0.225
+      },
+      "bodyXpShares": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_dexterity_vitals",
+      "name": "Quick-Breath Coordination",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal dexterity drill, Quick-Breath Coordination; targets heart, lungs.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 1.887,
+        "physical_stamina": 0.333
+      },
+      "bodyXpShares": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "dexterityWeights": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_strength_species",
+      "name": "Tail, Wing & Horn Drive",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal strength drill, Tail, Wing & Horn Drive; targets tail, wings, horns.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 1.275,
+        "physical_stamina": 0.225
+      },
+      "bodyXpShares": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t0_training_dexterity_species",
+      "name": "Tail Balance & Wing Gliding",
+      "tier": 0,
+      "role": "training",
+      "description": "Mortal dexterity drill, Tail Balance & Wing Gliding; targets tail, wings, horns.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 1.887,
+        "physical_stamina": 0.333
+      },
+      "bodyXpShares": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "dexterityWeights": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    }
+  ]
+}

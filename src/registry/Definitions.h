@@ -176,6 +176,8 @@ struct MethodDefinition {
     std::string name;
     std::string grade;
     std::string description;
+    // Optional content tier metadata (0-12); registry-only, not persisted.
+    int tier{0};
     std::unordered_map<std::string, double> attributeGrowthMultipliers;
     // v4 gain multipliers: XP awards to named global attributes and named
     // body parts (soul parts validated/stored; applied from the soul phase).
@@ -250,6 +252,12 @@ struct TechniqueDefinition {
     // divineSenseCost is spent from the pool per combat use / travel leg.
     double travelSpeedFactor{1.0};
     double combatSpeedBonus{};
+    // Bounded multiplier applied to combatant round speed when this is the
+    // best usable movement art. 1.0 = no round-speed change.
+    double combatSpeedFactor{1.0};
+    // Classifier metric version: 1 keeps pre-expansion movement/training
+    // formulas and baselines; 2 uses the tiered expansion rules.
+    int powerMetricVersion{1};
     double divineSenseCost{};
     // Exploration actions (explicit scan/divine-sense path). World detection
     // channels are reserved for future visual/auditory/soul reveal.
@@ -430,6 +438,13 @@ struct CombatStyleDefinition {
     CombatStyleBonusPerLevel bonusPerLevel;
     std::vector<CombatStyleLevelDefinition> levels;
     std::vector<CombatStyleUnlockDefinition> unlocks;
+};
+
+struct WeaponProfileDefinition {
+    std::string id;
+    std::string combatStyleId;
+    double damageFactor{1.0};
+    double speedFactor{1.0};
 };
 
 struct ActivityDefinition {
@@ -655,6 +670,15 @@ struct MethodOfferDefinition {
     int minimumFavor{0};
 };
 
+// Direct teaching offer for a style-less technique. Style-gated techniques
+// remain exclusively on the existing combatStyleOffers path.
+struct TechniqueOfferDefinition {
+    std::string techniqueId;
+    int price{0};
+    core::Currency currency{core::Currency::Gold};
+    int minimumFavor{0};
+};
+
 struct TownNpcDefinition {
     std::string id;
     std::string name;
@@ -673,6 +697,8 @@ struct TownNpcDefinition {
     std::vector<std::string> offeredActivityIds;
     // Cultivation methods this NPC will teach for favor and payment.
     std::vector<MethodOfferDefinition> methodOffers;
+    // Style-less techniques this NPC teaches directly for favor and payment.
+    std::vector<TechniqueOfferDefinition> techniqueOffers;
     std::string buildingId;
     std::string homeId;
     int workStartHour{8};

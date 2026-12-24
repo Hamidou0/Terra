@@ -1,5 +1,6 @@
 #include "DerivedStatsEngine.h"
 
+#include "CombatSpeedRules.h"
 #include "CultivationEngine.h"
 #include "systems/AnatomyOutput.h"
 
@@ -264,7 +265,9 @@ core::Combatant DerivedStatsEngine::makeCombatant(core::Character& character, co
     combatant.soulDefense = derived.soulDefense;
     combatant.strength = attribute(character, "strength");
     combatant.dexterity = attribute(character, "dexterity");
-    combatant.speed = derived.attackSpeed;
+    const auto speed = CombatSpeedRules::evaluate(character, data_, items_, balance_,
+                                                  derived.attackSpeed);
+    combatant.speed = speed.roundSpeed;
     combatant.maximumPhysicalStamina = derived.physicalStamina;
     // Start from the persistent out-of-combat stamina pool when initialized.
     combatant.physicalStamina = character.currentPhysicalStamina >= 0.0

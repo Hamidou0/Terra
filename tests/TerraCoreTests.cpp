@@ -1289,7 +1289,8 @@ int runCoreSuite() {
                 (void)id;
                 if (def.generated) ++generatedNow;
             }
-            check(generatedNow == 231, "generated catalog grew by the appended tiers");
+            check(generatedNow == 351,
+                "generated catalog includes the 8 expansion style templates (231 + 120)");
             const auto goldenSword = fixture.items.items().find("gen_sword_t2_ember_1");
             check(goldenSword != fixture.items.items().end() &&
                     goldenSword->second.physicalDamage >= 15.0 &&
@@ -6546,6 +6547,682 @@ int runCoreSuite() {
                         "tavern stock helper exposes pantry items: " + itemId);
                 }
             }
+        }
+    }
+
+
+    // ---------------------------------------------------------------------
+    // Tier 0-4 content expansion audits: weapons, techniques, training,
+    // methods, world wiring, source coverage, and split-catalog validation.
+    // ---------------------------------------------------------------------
+    {
+        terra::systems::ItemPowerClassifier classifier(data, fixture.items);
+        const auto expectedAttributeFor = [&data](int tier) {
+            const auto* materialTier = data.crafting().materialTier(tier);
+            return materialTier ? materialTier->expectedAttribute : 0.0;
+        };
+        const auto bandRankOf = [](const std::string& band) {
+            return terra::systems::powerBandRank(band);
+        };
+        const std::map<std::string, std::pair<double, double>> expectedProfiles = {
+            {"sword", {1.0, 1.0}}, {"spear", {1.08, 0.92}}, {"dagger", {0.72, 1.35}},
+            {"saber", {1.22, 0.85}}, {"staff", {0.88, 0.88}}, {"halberd", {1.38, 0.72}},
+            {"fan", {0.9525, 1.15}}, {"whip", {0.82, 1.22}}, {"claw", {0.93, 1.12}},
+            {"hammer", {1.55, 0.65}}, {"twin_blades", {0.78, 1.30}}
+        };
+        check(data.weaponProfiles().size() == 11, "eleven weapon profiles are loaded");
+        for (const auto& [styleId, factors] : expectedProfiles) {
+            const auto* profile = data.weaponProfile(styleId);
+            check(profile != nullptr && profile->combatStyleId == styleId &&
+                    std::abs(profile->damageFactor - factors.first) <= 1.0e-9 &&
+                    std::abs(profile->speedFactor - factors.second) <= 1.0e-9,
+                "weapon profile factors match the style table: " + styleId);
+        }
+        check(data.weaponProfile("fan") != nullptr &&
+                data.weaponProfile("fan")->damageFactor == 0.9525,
+            "fan profile uses exact 0.9525 damage factor");
+        check(data.techniques().size() == 288,
+            "technique catalog merges 38 legacy + 250 tier 0-4 techniques");
+        check(data.methods().size() == 131,
+            "method catalog merges 11 legacy + 120 tier 0-4 methods");
+
+        const auto* legacyStarforged = fixture.items.items().count("nascent_star_blade")
+            ? &fixture.items.items().at("nascent_star_blade") : nullptr;
+        const auto* legacyStarfall = fixture.items.items().count("starfall_blade")
+            ? &fixture.items.items().at("starfall_blade") : nullptr;
+        check(legacyStarforged != nullptr && legacyStarforged->physicalDamage == 40.0 &&
+                legacyStarforged->powerBandOverride == "rare" &&
+                legacyStarforged->weaponProfileId.empty(),
+            "legacy nascent_star_blade keeps stats with author-rarity override label");
+        check(legacyStarfall != nullptr && legacyStarfall->physicalDamage == 26.0 &&
+                legacyStarfall->powerBandOverride == "legendary" &&
+                legacyStarfall->weaponProfileId.empty(),
+            "legacy starfall_blade keeps stats with author-rarity override label");
+        const auto* ironSword = fixture.items.items().count("iron_sword")
+            ? &fixture.items.items().at("iron_sword") : nullptr;
+        check(ironSword != nullptr && ironSword->physicalDamage == 7.0 &&
+                ironSword->weaponProfileId.empty(),
+            "legacy iron_sword keeps stats and neutral profile");
+
+        const auto& newStyles = std::set<std::string>{
+            "saber", "staff", "halberd", "fan", "whip", "claw", "hammer", "twin_blades"};
+        const auto& allElements = data.elements();
+        std::map<int, int> expansionWeaponsPerTier;
+        std::map<int, std::map<std::string, int>> expansionWeaponBandsPerTier;
+        std::map<std::string, std::set<std::string>> weaponBandsByStyleAllTiers;
+        std::map<std::string, std::set<std::string>> newStyleTier4Legendary;
+        int expansionWeaponCount = 0;
+        for (const auto& [id, item] : fixture.items.items()) {
+            if (id.rfind("exp_", 0) != 0 || item.category != "weapon") continue;
+            ++expansionWeaponCount;
+            ++expansionWeaponsPerTier[item.tier];
+            check(item.tier >= 0 && item.tier <= 4, "expansion weapon tier in range: " + id);
+            const auto* profile = data.weaponProfile(item.weaponProfileId);
+            check(profile != nullptr && !item.weaponProfileId.empty() &&
+                    profile->combatStyleId == item.combatStyleId,
+                "expansion weapon has matching profile: " + id);
+            check(item.powerBandOverride.empty(), "expansion weapon has no band override: " + id);
+            check(item.runeSlots >= 1 && item.runeSlots <= 2,
+                "expansion weapon rune slots stay 1-2: " + id);
+            if (item.combatStyleId == "fan" && item.tier == 1)
+                check(item.runeSlots == 2, "fan reaches 2 rune slots early: " + id);
+            const double expectedAttr = expectedAttributeFor(item.tier);
+            for (const auto& [attributeId, required] : item.attributeRequirements) {
+                (void)attributeId;
+                check(required <= expectedAttr + 1.0e-9,
+                    "expansion weapon requirement within tier expected attribute: " + id);
+            }
+            const auto* info = classifier.itemInfo(id);
+            check(info != nullptr && info->valid && !info->overridden,
+                "expansion weapon classifies without override: " + id);
+            if (info != nullptr) {
+                ++expansionWeaponBandsPerTier[item.tier][info->computedBand];
+                weaponBandsByStyleAllTiers[item.combatStyleId].insert(info->computedBand);
+                if (item.tier == 4 && info->computedBand == "legendary" &&
+                    newStyles.contains(item.combatStyleId))
+                    newStyleTier4Legendary[item.combatStyleId].insert(id);
+            }
+            if (item.combatStyleId == "fan") {
+                check(item.soulDamage > 0.0 && item.physicalDamage > 0.0 &&
+                        std::abs(item.soulDamage / item.physicalDamage - (0.35 / 0.55)) < 0.02,
+                    "fan weapon keeps 0.55 physical / 0.35 soul split: " + id);
+            }
+        }
+        check(expansionWeaponCount == 250, "250 expansion weapons are present");
+        for (int tier = 0; tier < 5; ++tier) {
+            check(expansionWeaponsPerTier[tier] == 50,
+                "50 expansion weapons per tier: tier " + std::to_string(tier));
+            const auto& bands = expansionWeaponBandsPerTier[tier];
+            check(bands.at("bad") == 10 && bands.at("common") == 15 &&
+                    bands.at("rare") == 15 && bands.at("legendary") == 10,
+                "expansion weapon band counts 10/15/15/10: tier " + std::to_string(tier));
+        }
+        for (const auto& [styleId, profile] : expectedProfiles) {
+            (void)profile;
+            check(weaponBandsByStyleAllTiers[styleId].size() == 4,
+                "every weapon style covers all four bands over the pass: " + styleId);
+        }
+        for (const auto& styleId : newStyles) {
+            check(!newStyleTier4Legendary[styleId].empty(),
+                "new style has a tier-4 legendary showcase weapon: " + styleId);
+        }
+
+        struct RoleBandCounts { int total{0}; std::map<std::string, int> bands; };
+        std::map<int, std::map<std::string, RoleBandCounts>> techniqueRoleBands;
+        std::map<int, std::map<std::string, int>> defenseKindCounts;
+        std::map<int, std::set<std::string>> elementsPerTier;
+        std::map<int, std::map<std::string, std::set<std::string>>> styleRolesPerTier;
+        std::set<std::string> expansionTechniqueIds;
+        int expansionTechniqueCount = 0;
+        for (const auto& technique : data.techniques()) {
+            if (technique.id.rfind("exp_", 0) != 0) continue;
+            ++expansionTechniqueCount;
+            expansionTechniqueIds.insert(technique.id);
+            check(technique.tier >= 0 && technique.tier <= 4,
+                "expansion technique tier in range: " + technique.id);
+            check(technique.powerMetricVersion == 2,
+                "expansion technique uses power metric version 2: " + technique.id);
+            check(technique.powerBandOverride.empty(),
+                "expansion technique has no band override: " + technique.id);
+            const double expectedAttr = expectedAttributeFor(technique.tier);
+            for (const auto& [attributeId, required] : technique.requirements.attributes) {
+                (void)attributeId;
+                check(required <= expectedAttr + 1.0e-9,
+                    "expansion technique requirement within tier expected attribute: " + technique.id);
+            }
+            check(!technique.attributeXpPerHour.empty(),
+                "expansion technique has attribute XP rates: " + technique.id);
+            const auto* info = classifier.techniqueInfo(technique.id);
+            check(info != nullptr && info->valid && !info->overridden,
+                "expansion technique classifies without override: " + technique.id);
+            if (info == nullptr) continue;
+            auto& roleBucket = techniqueRoleBands[technique.tier][technique.role];
+            ++roleBucket.total;
+            ++roleBucket.bands[info->computedBand];
+            if (technique.role == "defense") {
+                ++defenseKindCounts[technique.tier][technique.defenseKind];
+                check(technique.defenseKind == "guard" || technique.defenseKind == "parry" ||
+                        technique.defenseKind == "evade",
+                    "defense technique uses a known kind: " + technique.id);
+            }
+            if (technique.role != "training") {
+                if (!technique.elementId.empty())
+                    elementsPerTier[technique.tier].insert(technique.elementId);
+                if (!technique.combatStyleId.empty()) {
+                    styleRolesPerTier[technique.tier][technique.combatStyleId].insert(technique.role);
+                    const auto* style = data.combatStyle(technique.combatStyleId);
+                    bool unlocked = false;
+                    if (style != nullptr) {
+                        for (const auto& unlock : style->unlocks)
+                            if (unlock.techniqueId == technique.id &&
+                                unlock.level == technique.requiredStyleLevel)
+                                unlocked = true;
+                    }
+                    check(unlocked, "style technique has matching style unlock level: " + technique.id);
+                    check(technique.requiredStyleLevel >= 1 && technique.requiredStyleLevel <= 6,
+                        "style technique is teachable within trainer rank 6: " + technique.id);
+                }
+            }
+        }
+        check(expansionTechniqueCount == 250, "250 expansion techniques are present");
+        using BandMap = std::map<std::string, int>;
+        const auto expectBands = [&](const std::string& label, const RoleBandCounts& got,
+                                     int total, BandMap expected) {
+            bool same = got.total == total && got.bands.size() == expected.size();
+            for (const auto& [band, count] : expected)
+                same = same && got.bands.contains(band) && got.bands.at(band) == count;
+            check(same, label);
+        };
+        for (int tier = 0; tier < 5; ++tier) {
+            const auto& roles = techniqueRoleBands[tier];
+            if (tier == 0) {
+                expectBands("tier-0 offense role/band counts", roles.at("offense"), 18,
+                    {{"bad", 4}, {"common", 5}, {"rare", 5}, {"legendary", 4}});
+                expectBands("tier-0 defense role/band counts", roles.at("defense"), 12,
+                    {{"bad", 2}, {"common", 4}, {"rare", 4}, {"legendary", 2}});
+                expectBands("tier-0 movement role/band counts", roles.at("movement"), 8,
+                    {{"bad", 2}, {"common", 2}, {"rare", 2}, {"legendary", 2}});
+                expectBands("tier-0 training role/band counts", roles.at("training"), 12,
+                    {{"bad", 2}, {"common", 4}, {"rare", 4}, {"legendary", 2}});
+            } else {
+                expectBands("tier offense role/band counts: " + std::to_string(tier),
+                    roles.at("offense"), 20,
+                    {{"bad", 4}, {"common", 6}, {"rare", 6}, {"legendary", 4}});
+                expectBands("tier defense role/band counts: " + std::to_string(tier),
+                    roles.at("defense"), 15,
+                    {{"bad", 3}, {"common", 4}, {"rare", 5}, {"legendary", 3}});
+                expectBands("tier movement role/band counts: " + std::to_string(tier),
+                    roles.at("movement"), 10,
+                    {{"bad", 2}, {"common", 3}, {"rare", 3}, {"legendary", 2}});
+                expectBands("tier training role/band counts: " + std::to_string(tier),
+                    roles.at("training"), 5,
+                    {{"bad", 1}, {"common", 2}, {"rare", 1}, {"legendary", 1}});
+            }
+            const int expectedKind = tier == 0 ? 4 : 5;
+            check(defenseKindCounts[tier]["guard"] == expectedKind &&
+                    defenseKindCounts[tier]["parry"] == expectedKind &&
+                    defenseKindCounts[tier]["evade"] == expectedKind,
+                "defense kind split matches the tier matrix: tier " + std::to_string(tier));
+            check(elementsPerTier[tier].size() == allElements.size(),
+                "all 16 elements appear in non-training techniques: tier " + std::to_string(tier));
+            for (const auto& element : allElements) {
+                check(elementsPerTier[tier].contains(element.id),
+                    "element covered in tier " + std::to_string(tier) + ": " + element.id);
+            }
+            for (const auto& [styleId, factors] : expectedProfiles) {
+                (void)factors;
+                const auto& rolesForStyle = styleRolesPerTier[tier][styleId];
+                check(rolesForStyle.contains("offense") && rolesForStyle.contains("defense"),
+                    "weapon style has offense and defense technique in tier " +
+                        std::to_string(tier) + ": " + styleId);
+            }
+            const auto& bareRoles = styleRolesPerTier[tier]["bare_fist"];
+            check(bareRoles.contains("offense") && bareRoles.contains("defense"),
+                "bare_fist has offense and defense technique in tier " + std::to_string(tier));
+        }
+
+        // Training coverage: every physical node is primary in both a strength
+        // and a dexterity tier-0 drill; refined tiers cover all categories.
+        {
+            const std::vector<std::string> physicalNodes = {
+                "head", "eyes", "ears", "left_arm", "right_arm", "torso",
+                "lower_dantian", "central_dantian", "left_leg", "right_leg",
+                "heart", "lungs", "tail", "wings", "horns"};
+            std::vector<const terra::registry::TechniqueDefinition*> tier0Drills;
+            const std::map<std::string, std::string> expectedTier0DrillNames = {
+                {"exp_t0_training_strength_arms", "Grip & Curls"},
+                {"exp_t0_training_dexterity_arms", "Wrist & Arm Weaving"},
+                {"exp_t0_training_strength_legs", "Squats"},
+                {"exp_t0_training_dexterity_legs", "Footwork Steps"},
+                {"exp_t0_training_strength_core", "Planks"},
+                {"exp_t0_training_dexterity_core", "Spine & Dantian Twists"},
+                {"exp_t0_training_strength_senses", "Neck Bridges"},
+                {"exp_t0_training_dexterity_senses", "Balance & Head-Turn Drills"},
+                {"exp_t0_training_strength_vitals", "Deep-Breath"},
+                {"exp_t0_training_dexterity_vitals", "Quick-Breath Coordination"},
+                {"exp_t0_training_strength_species", "Tail, Wing & Horn Drive"},
+                {"exp_t0_training_dexterity_species", "Tail Balance & Wing Gliding"}};
+            for (const auto& technique : data.techniques()) {
+                if (technique.id.rfind("exp_", 0) != 0 || technique.role != "training") continue;
+                if (technique.tier == 0) {
+                    tier0Drills.push_back(&technique);
+                    const auto expectedName = expectedTier0DrillNames.find(technique.id);
+                    check(expectedName != expectedTier0DrillNames.end() &&
+                            technique.name == expectedName->second,
+                        "tier-0 mortal drill uses table name: " + technique.id);
+                    double shareSum = 0.0;
+                    for (const auto& [nodeId, share] : technique.bodyXpShares) {
+                        (void)nodeId;
+                        shareSum += share;
+                    }
+                    check(std::abs(shareSum - 1.0) <= 1.0e-3,
+                        "tier-0 drill body XP shares sum to 1: " + technique.id);
+                    const auto strengthIt = technique.attributeXpPerHour.find("strength");
+                    const auto dexterityIt = technique.attributeXpPerHour.find("dexterity");
+                    const double strengthRate = strengthIt == technique.attributeXpPerHour.end()
+                        ? 0.0 : strengthIt->second;
+                    const double dexterityRate = dexterityIt == technique.attributeXpPerHour.end()
+                        ? 0.0 : dexterityIt->second;
+                    check((strengthRate > 0.0) != (dexterityRate > 0.0),
+                        "tier-0 drill has one dominant strength/dexterity rate: " + technique.id);
+                } else {
+                    check(technique.tier >= 1 && technique.tier <= 4,
+                        "refined drill tier in range: " + technique.id);
+                }
+            }
+            check(tier0Drills.size() == 12, "tier 0 has 12 new training drills");
+            for (const auto& nodeId : physicalNodes) {
+                bool strengthPrimary = false;
+                bool dexterityPrimary = false;
+                for (const auto* drill : tier0Drills) {
+                    const auto share = drill->bodyXpShares.find(nodeId);
+                    if (share == drill->bodyXpShares.end() || share->second < 0.20) continue;
+                    const auto strengthIt = drill->attributeXpPerHour.find("strength");
+                    const auto dexterityIt = drill->attributeXpPerHour.find("dexterity");
+                    const double strengthRate = strengthIt == drill->attributeXpPerHour.end()
+                        ? 0.0 : strengthIt->second;
+                    const double dexterityRate = dexterityIt == drill->attributeXpPerHour.end()
+                        ? 0.0 : dexterityIt->second;
+                    if (strengthRate > dexterityRate) strengthPrimary = true;
+                    if (dexterityRate > strengthRate) dexterityPrimary = true;
+                }
+                check(strengthPrimary && dexterityPrimary,
+                    "tier-0 training covers physical node in both strength and dexterity drills: " +
+                        nodeId);
+            }
+            for (int tier = 1; tier <= 4; ++tier) {
+                int count = 0;
+                bool strengthDrill = false, dexterityDrill = false, vitalsDrill = false;
+                bool coreMeridianDrill = false, speciesDrill = false;
+                for (const auto& technique : data.techniques()) {
+                    if (technique.id.rfind("exp_", 0) != 0 || technique.role != "training" ||
+                        technique.tier != tier) continue;
+                    ++count;
+                    const bool hasStrength = technique.attributeXpPerHour.contains("strength");
+                    const bool hasDexterity = technique.attributeXpPerHour.contains("dexterity");
+                    strengthDrill = strengthDrill || hasStrength;
+                    dexterityDrill = dexterityDrill || hasDexterity;
+                    vitalsDrill = vitalsDrill ||
+                        (technique.bodyXpShares.contains("heart") &&
+                         technique.bodyXpShares.contains("lungs"));
+                    coreMeridianDrill = coreMeridianDrill ||
+                        (technique.bodyXpShares.contains("torso") &&
+                         technique.bodyXpShares.contains("lower_dantian") &&
+                         technique.bodyXpShares.contains("central_dantian") &&
+                         technique.bodyXpShares.contains("meridians"));
+                    speciesDrill = speciesDrill ||
+                        (technique.bodyXpShares.contains("tail") &&
+                         technique.bodyXpShares.contains("wings") &&
+                         technique.bodyXpShares.contains("horns"));
+                }
+                check(count == 5, "refined tier has 5 training drills: tier " + std::to_string(tier));
+                check(strengthDrill && dexterityDrill && vitalsDrill && coreMeridianDrill &&
+                        speciesDrill,
+                    "refined training covers strength/dexterity/vitals/core-meridian/species: tier " +
+                        std::to_string(tier));
+            }
+        }
+
+        // Method matrix, gates, coverage, compatibility, and manual coverage.
+        {
+            const std::map<int, std::string> expectedRealm = {
+                {0, ""}, {1, "qi_condensation"}, {2, "foundation_establishment"},
+                {3, "core_formation"}, {4, "nascent_soul"}};
+            const std::set<std::string> expectedElements = {
+                "earth", "wind", "water", "fire", "lightning", "light", "darkness",
+                "life", "death", "destruction", "fate", "metal", "wood", "ice",
+                "space", "time"};
+            std::set<std::string> allAnatomyNodeIds;
+            for (const auto& node : data.anatomyNodes()) allAnatomyNodeIds.insert(node.id);
+            const double growthLo[5] = {1.05, 1.15, 1.20, 1.25, 1.30};
+            const double growthHi[5] = {1.20, 1.30, 1.35, 1.45, 1.55};
+            const double secondaryLo[5] = {1.02, 1.05, 1.08, 1.10, 1.12};
+            const double secondaryHi[5] = {1.10, 1.18, 1.20, 1.25, 1.30};
+            const double qiLo[5] = {0.90, 0.95, 1.00, 1.05, 1.10};
+            const double qiHi[5] = {1.05, 1.12, 1.20, 1.30, 1.40};
+            const double primaryReqMin[5] = {3.0, 8.0, 25.0, 75.0, 225.0};
+            const double primaryReqMax[5] = {4.0, 12.0, 35.0, 105.0, 320.0};
+            const double secondaryReqMin[5] = {2.0, 5.0, 15.0, 45.0, 135.0};
+            const double secondaryReqMax[5] = {3.0, 8.0, 22.0, 70.0, 210.0};
+            const std::map<int, std::set<std::string>> allowedGrades = {
+                {0, {"D", "C"}}, {1, {"C", "B"}}, {2, {"B"}},
+                {3, {"B", "A"}}, {4, {"A", "S"}}};
+            std::map<int, std::set<std::string>> coveredNodesPerTier;
+            int expansionMethodCount = 0;
+            for (const auto& method : data.methods()) {
+                if (method.id.rfind("exp_", 0) != 0) continue;
+                ++expansionMethodCount;
+                check(method.tier >= 0 && method.tier <= 4,
+                    "expansion method tier in range: " + method.id);
+                const int tier = method.tier;
+                check(method.requirements.minimumRealmId == expectedRealm.at(tier),
+                    "method realm gate matches tier: " + method.id);
+                check(allowedGrades.at(tier).contains(method.grade),
+                    "method grade within tier allowance: " + method.id);
+                check(method.requirements.attributes.size() == 2,
+                    "method lists primary and secondary attribute requirements: " + method.id);
+                for (const auto& [attributeId, required] : method.requirements.attributes) {
+                    (void)attributeId;
+                    check(required >= secondaryReqMin[tier] - 1.0e-9 &&
+                            required <= primaryReqMax[tier] + 1.0e-9 &&
+                            required <= expectedAttributeFor(tier) + 1.0e-9,
+                        "method attribute requirement within tier range: " + method.id);
+                }
+                if (tier == 0) {
+                    check(method.requirements.minimumRootGrade.empty() &&
+                            method.requirements.minimumRootValue == 0.0,
+                        "tier-0 method has no root gate: " + method.id);
+                } else if (tier == 1) {
+                    check(method.requirements.minimumRootGrade.empty() &&
+                            method.requirements.minimumRootValue >= 1.0 &&
+                            method.requirements.minimumRootValue <= 2.0,
+                        "tier-1 method requires root value 1-2: " + method.id);
+                } else if (tier == 2) {
+                    check(method.requirements.minimumRootGrade == "C" &&
+                            method.requirements.minimumRootValue >= 3.0 &&
+                            method.requirements.minimumRootValue <= 4.0,
+                        "tier-2 method requires C root value 3+: " + method.id);
+                } else if (tier == 3) {
+                    check(method.requirements.minimumRootGrade == "B" &&
+                            method.requirements.minimumRootValue >= 5.0 &&
+                            method.requirements.minimumRootValue <= 6.0,
+                        "tier-3 method requires B root value 5+: " + method.id);
+                } else {
+                    check((method.requirements.minimumRootGrade == "B" ||
+                            method.requirements.minimumRootGrade == "A") &&
+                            method.requirements.minimumRootValue >= 6.0 &&
+                            method.requirements.minimumRootValue <= 8.0,
+                        "tier-4 method requires B/A root value 6-8: " + method.id);
+                }
+                for (const auto& [attributeId, multiplier] : method.attributeGrowthMultipliers) {
+                    (void)attributeId;
+                    check(multiplier >= secondaryLo[tier] - 1.0e-9 &&
+                            multiplier <= growthHi[tier] + 1.0e-9,
+                        "method attribute growth within tier range: " + method.id);
+                }
+                check(method.qiCapacityMultiplier >= qiLo[tier] - 1.0e-9 &&
+                        method.qiCapacityMultiplier <= qiHi[tier] + 1.0e-9 &&
+                        method.qiRecoveryMultiplier >= qiLo[tier] - 1.0e-9 &&
+                        method.qiRecoveryMultiplier <= qiHi[tier] + 1.0e-9,
+                    "method Qi cap/recovery multipliers within tier range: " + method.id);
+                check(method.lifespanMultiplier >= 1.0 && method.lifespanMultiplier <= 1.20,
+                    "method lifespan multiplier valid: " + method.id);
+                bool hasPrimaryBody = false;
+                for (const auto& [nodeId, multiplier] : method.gainMultipliers.bodyParts) {
+                    coveredNodesPerTier[tier].insert(nodeId);
+                    check(multiplier >= 1.05 - 1.0e-9 && multiplier <= 1.35 + 1.0e-9,
+                        "method body part gain in 1.05-1.35: " + method.id + "/" + nodeId);
+                    if (multiplier >= 1.15 - 1.0e-9) hasPrimaryBody = true;
+                }
+                check(hasPrimaryBody, "method has at least one primary body gain: " + method.id);
+                for (const auto& [nodeId, multiplier] : method.gainMultipliers.soulParts) {
+                    coveredNodesPerTier[tier].insert(nodeId);
+                    check(multiplier >= 1.10 - 1.0e-9 && multiplier <= 1.30 + 1.0e-9,
+                        "method soul part gain in 1.10-1.30: " + method.id + "/" + nodeId);
+                }
+                for (const auto& [attributeId, multiplier] : method.gainMultipliers.globalAttributes) {
+                    (void)attributeId;
+                    check(multiplier >= 1.05 - 1.0e-9 && multiplier <= 1.20 + 1.0e-9,
+                        "method global attribute gain in 1.05-1.20: " + method.id);
+                }
+                check(!method.complementaryMethodIds.empty(),
+                    "method lists complementary methods: " + method.id);
+                for (const auto& partnerId : method.complementaryMethodIds) {
+                    const auto* partner = data.method(partnerId);
+                    check(partner != nullptr && partner->tier == method.tier,
+                        "method complementary partner is same-tier and valid: " +
+                            method.id + " -> " + partnerId);
+                }
+                check(!method.biomeMultipliers.empty() && !method.layerMultipliers.empty() &&
+                        !method.timeMultipliers.empty(),
+                    "method has environment affinities: " + method.id);
+                check(method.sunlightAffinity >= -1.0 && method.sunlightAffinity <= 1.0 &&
+                        method.yangAffinity >= -1.0 && method.yangAffinity <= 1.0 &&
+                        method.yinAffinity >= -1.0 && method.yinAffinity <= 1.0,
+                    "method sunlight/yin-yang affinities bounded: " + method.id);
+                check(!method.tags.empty() && !method.preferredTags.empty() &&
+                        !method.opposedTags.empty(),
+                    "method tags and compatibility tags present: " + method.id);
+            }
+            check(expansionMethodCount == 120, "120 expansion methods are present");
+            for (int tier = 0; tier < 5; ++tier) {
+                int single = 0, dual = 0, triple = 0, none = 0;
+                std::set<std::string> singleElements;
+                int bodyRole = 0, qiRole = 0, soulRole = 0, artRole = 0;
+                for (const auto& method : data.methods()) {
+                    if (method.id.rfind("exp_", 0) != 0 || method.tier != tier) continue;
+                    const auto& elements = method.requirements.elements;
+                    if (elements.size() == 1) {
+                        ++single;
+                        singleElements.insert(elements.front());
+                    } else if (elements.size() == 2) {
+                        ++dual;
+                    } else if (elements.size() == 3) {
+                        ++triple;
+                    } else if (elements.empty()) {
+                        ++none;
+                        if (method.id.find("_none_body") != std::string::npos) ++bodyRole;
+                        if (method.id.find("_none_qi") != std::string::npos) ++qiRole;
+                        if (method.id.find("_none_soul") != std::string::npos) ++soulRole;
+                        if (method.id.find("_none_art") != std::string::npos) ++artRole;
+                    }
+                }
+                check(single == 16 && dual == 2 && triple == 2 && none == 4,
+                    "method tier matrix 16/2/2/4: tier " + std::to_string(tier));
+                check(singleElements == expectedElements,
+                    "method tier covers each of the 16 elements once: tier " + std::to_string(tier));
+                check(bodyRole == 1 && qiRole == 1 && soulRole == 1 && artRole == 1,
+                    "non-elemental methods cover body/qi/soul/art roles: tier " +
+                        std::to_string(tier));
+                check(coveredNodesPerTier[tier] == allAnatomyNodeIds,
+                    "methods collectively cover every anatomy/soul/meridian node: tier " +
+                        std::to_string(tier));
+            }
+        }
+
+        // Acquisition wiring and source coverage for every new content entry.
+        {
+            std::set<std::string> sourcedItems;
+            std::map<std::string, std::set<std::string>> styleOfferCosts;
+            std::set<std::string> styleOfferStyles;
+            std::set<std::string> offeredTechniqueIds;
+            for (const auto& town : data.towns()) {
+                for (const auto& building : town.buildings)
+                    for (const auto& itemId : building.stockItemIds)
+                        sourcedItems.insert(itemId);
+                for (const auto& npc : town.npcs) {
+                    for (const auto& offer : npc.combatStyleOffers) {
+                        styleOfferStyles.insert(offer.styleId);
+                        if (offer.maximumRank >= 6) {
+                            for (const auto& [techniqueId, cost] : offer.techniqueLessonCosts) {
+                                (void)cost;
+                                styleOfferCosts[offer.styleId].insert(techniqueId);
+                            }
+                        }
+                    }
+                    for (const auto& offer : npc.techniqueOffers) {
+                        const auto* technique = data.technique(offer.techniqueId);
+                        check(technique != nullptr && technique->combatStyleId.empty(),
+                            "NPC techniqueOffers entry is an existing style-less technique: " +
+                                offer.techniqueId);
+                        offeredTechniqueIds.insert(offer.techniqueId);
+                    }
+                }
+            }
+            for (const auto& table : data.lootTables())
+                for (const auto& roll : table.rolls)
+                    if (!roll.itemId.empty()) sourcedItems.insert(roll.itemId);
+
+            std::set<std::string> techniqueManualTargets;
+            std::set<std::string> methodManualTargets;
+            int techniqueManualCount = 0;
+            int methodManualCount = 0;
+            for (const auto& [id, item] : fixture.items.items()) {
+                if (id.rfind("exp_", 0) != 0) continue;
+                check(sourcedItems.contains(id), "expansion item has an acquisition source: " + id);
+                if (item.category == "combat_skill" && !item.grantedSkillId.empty()) {
+                    ++techniqueManualCount;
+                    techniqueManualTargets.insert(item.grantedSkillId);
+                }
+                if (item.category == "manual" && !item.grantedMethodId.empty()) {
+                    ++methodManualCount;
+                    methodManualTargets.insert(item.grantedMethodId);
+                }
+            }
+            check(techniqueManualCount == 250 && techniqueManualTargets == expansionTechniqueIds,
+                "every expansion technique has a matching manual item");
+            std::set<std::string> expansionMethodIds;
+            for (const auto& method : data.methods())
+                if (method.id.rfind("exp_", 0) == 0) expansionMethodIds.insert(method.id);
+            check(methodManualCount == 120 && methodManualTargets == expansionMethodIds,
+                "every expansion method has a matching manual item");
+            for (const auto& styleId : newStyles) {
+                check(styleOfferStyles.contains(styleId),
+                    "new style has at least one trainer offer: " + styleId);
+                for (const auto& technique : data.techniques()) {
+                    if (technique.id.rfind("exp_", 0) == 0 && technique.combatStyleId == styleId)
+                        check(styleOfferCosts[styleId].contains(technique.id),
+                            "rank-6 trainer teaches every new style technique: " +
+                                styleId + "/" + technique.id);
+                }
+            }
+            int styleLessTrainingOrMovement = 0;
+            for (const auto& technique : data.techniques()) {
+                if (technique.id.rfind("exp_", 0) != 0 || !technique.combatStyleId.empty())
+                    continue;
+                if (technique.role != "training" && technique.role != "movement") continue;
+                ++styleLessTrainingOrMovement;
+                check(offeredTechniqueIds.contains(technique.id),
+                    "style-less training/movement has a direct trainer offer: " + technique.id);
+            }
+            check(styleLessTrainingOrMovement > 0 && !offeredTechniqueIds.empty(),
+                "generic style-less techniqueOffers are wired");
+            check(data.hiddenSite("exp_azureseal_vault") != nullptr &&
+                    data.hiddenSite("exp_ascendant_armory") != nullptr,
+                "curated high-tier hidden sites are registered");
+            const auto* showcase = data.lootTable("exp_vault_t4_showcase");
+            check(showcase != nullptr, "tier-4 showcase reward table exists");
+            if (showcase != nullptr) {
+                std::set<std::string> showcaseStyles;
+                for (const auto& roll : showcase->rolls) {
+                    const auto found = fixture.items.items().find(roll.itemId);
+                    if (found == fixture.items.items().end() ||
+                        found->second.category != "weapon" ||
+                        found->second.tier != 4) continue;
+                    const auto* info = classifier.itemInfo(roll.itemId);
+                    if (info != nullptr && info->computedBand == "legendary")
+                        showcaseStyles.insert(found->second.combatStyleId);
+                }
+                for (const auto& styleId : newStyles)
+                    check(showcaseStyles.contains(styleId),
+                        "tier-4 showcase table includes legendary weapon for new style: " + styleId);
+            }
+            std::set<std::string> ordinaryAzureStock;
+            std::set<std::string> azureAuctionStock;
+            for (const auto& town : data.towns()) {
+                if (town.id != "azure_cloud_city") continue;
+                for (const auto& building : town.buildings) {
+                    if (building.id == "azure_general" ||
+                        building.id == "azure_spirit_market") {
+                        for (const auto& itemId : building.stockItemIds)
+                            ordinaryAzureStock.insert(itemId);
+                    }
+                    if (building.id == "azure_auction") {
+                        for (const auto& itemId : building.stockItemIds)
+                            azureAuctionStock.insert(itemId);
+                    }
+                }
+            }
+            for (const auto& [id, item] : fixture.items.items()) {
+                if (id.rfind("exp_", 0) != 0 || item.category != "weapon" || item.tier < 3)
+                    continue;
+                const auto* info = classifier.itemInfo(id);
+                if (info == nullptr) continue;
+                const int rank = bandRankOf(info->computedBand);
+                if (rank > 1) continue;
+                check(!ordinaryAzureStock.contains(id),
+                    "tier 3-4 bad/common weapon stays out of ordinary shop stock: " + id);
+                check(azureAuctionStock.contains(id) || sourcedItems.contains(id),
+                    "tier 3-4 bad/common weapon exists in authored auction/reward pools: " + id);
+            }
+        }
+
+        // Split-catalog loader behavior: valid copy, style-gated offer
+        // rejection, duplicate-ID rejection, and missing companion tolerance.
+        {
+            TempDir registryDir("terra_expansion_registry");
+            const auto copiedData = registryDir.path / "data";
+            std::filesystem::copy(std::filesystem::path(TERRA_DATA_DIR), copiedData,
+                std::filesystem::copy_options::recursive |
+                    std::filesystem::copy_options::overwrite_existing);
+            terra::registry::GameDataRegistry copiedRegistry;
+            std::string loadError;
+            check(copiedRegistry.load(copiedData.string(), loadError),
+                "copied split registry loads: " + loadError);
+
+            const auto townsPath = copiedData / "towns.json";
+            json townsRoot;
+            check(readJsonFile(townsPath, townsRoot, loadError),
+                "copied towns fixture reads: " + loadError);
+            json originalTowns = townsRoot;
+            for (auto& town : townsRoot["towns"])
+                if (town.value("id", std::string{}) == "green_river_town")
+                    for (auto& npc : town["npcs"])
+                        if (npc.value("id", std::string{}) == "green_river_trainer")
+                            npc["techniqueOffers"].push_back({{"techniqueId", "iron_strike"},
+                                {"price", 10}, {"currency", "gold"}, {"minimumFavor", 0}});
+            check(writeJsonFile(townsPath, townsRoot, loadError),
+                "mutated towns fixture writes: " + loadError);
+            terra::registry::GameDataRegistry badOfferRegistry;
+            std::string badOfferError;
+            check(!badOfferRegistry.load(copiedData.string(), badOfferError) &&
+                    badOfferError.find("style-gated") != std::string::npos,
+                "loader rejects style-gated techniqueOffers: " + badOfferError);
+            check(writeJsonFile(townsPath, originalTowns, loadError),
+                "towns fixture restored: " + loadError);
+
+            const auto techniquesPath = copiedData / "techniques_tier_0.json";
+            json techniquesRoot;
+            check(readJsonFile(techniquesPath, techniquesRoot, loadError),
+                "copied tier-0 technique fixture reads: " + loadError);
+            json duplicateTechnique = techniquesRoot["techniques"].front();
+            techniquesRoot["techniques"].push_back(duplicateTechnique);
+            check(writeJsonFile(techniquesPath, techniquesRoot, loadError),
+                "duplicate technique fixture writes: " + loadError);
+            terra::registry::GameDataRegistry duplicateRegistry;
+            std::string duplicateError;
+            check(!duplicateRegistry.load(copiedData.string(), duplicateError) &&
+                    duplicateError.find("Duplicate") != std::string::npos,
+                "loader rejects duplicate technique IDs across merged files: " + duplicateError);
+            std::filesystem::copy_file(std::filesystem::path(TERRA_DATA_DIR) / "techniques_tier_0.json",
+                techniquesPath, std::filesystem::copy_options::overwrite_existing);
+
+            const auto removedTier4 = copiedData / "methods_tier_4.json";
+            std::filesystem::remove(removedTier4);
+            terra::registry::GameDataRegistry partialRegistry;
+            std::string partialError;
+            check(partialRegistry.load(copiedData.string(), partialError),
+                "missing optional companion method file is tolerated: " + partialError);
         }
     }
 

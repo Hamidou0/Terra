@@ -6,26 +6,147 @@
       "name": "Bare Fist",
       "category": "unarmed",
       "description": "Close-range body mechanics, footwork, and conditioning. Applies while the main hand is empty.",
-      "trainingXpPerHour": { "strength": 0.6, "dexterity": 0.5, "constitution": 0.4 },
-      "bonusPerLevel": { "damage": 0.014, "speed": 0.003, "physicalDefense": 0.012, "soulDefense": 0.008, "staminaCostReduction": 0.010, "qiCostReduction": 0.006 },
+      "trainingXpPerHour": {
+        "strength": 0.6,
+        "dexterity": 0.5,
+        "constitution": 0.4
+      },
+      "bonusPerLevel": {
+        "damage": 0.014,
+        "speed": 0.003,
+        "physicalDefense": 0.012,
+        "soulDefense": 0.008,
+        "staminaCostReduction": 0.01,
+        "qiCostReduction": 0.006
+      },
       "levels": [
-        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
-        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
-        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
-        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
-        { "level": 4, "name": "Adept", "experienceRequired": 560 },
-        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
-        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
-        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
-        { "level": 8, "name": "Master", "experienceRequired": 4100 },
-        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
-        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
       ],
       "unlocks": [
-        { "level": 1, "techniqueId": "basic_parry", "learnCost": 8 },
-        { "level": 1, "techniqueId": "basic_evade", "learnCost": 8 },
-        { "level": 2, "techniqueId": "iron_fist", "learnCost": 15 },
-        { "level": 4, "techniqueId": "flowing_counter", "learnCost": 35 }
+        {
+          "level": 1,
+          "techniqueId": "basic_parry",
+          "learnCost": 8
+        },
+        {
+          "level": 1,
+          "techniqueId": "basic_evade",
+          "learnCost": 8
+        },
+        {
+          "level": 2,
+          "techniqueId": "iron_fist",
+          "learnCost": 15
+        },
+        {
+          "level": 4,
+          "techniqueId": "flowing_counter",
+          "learnCost": 35
+        },
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_bare_fist_offense",
+          "learnCost": 46
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_bare_fist_defense",
+          "learnCost": 36
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_bare_fist_offense",
+          "learnCost": 76
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_bare_fist_defense",
+          "learnCost": 78
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_bare_fist_offense",
+          "learnCost": 106
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_bare_fist_defense",
+          "learnCost": 108
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_bare_fist_offense",
+          "learnCost": 136
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_bare_fist_defense",
+          "learnCost": 138
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_bare_fist_offense",
+          "learnCost": 166
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_bare_fist_defense",
+          "learnCost": 168
+        }
       ]
     },
     {
@@ -33,24 +154,137 @@
       "name": "Sword Dao",
       "category": "weapon",
       "description": "Balanced cutting, guarding, and blade control. Applies while a sword is equipped.",
-      "trainingXpPerHour": { "strength": 0.6, "dexterity": 0.7, "insight": 0.2 },
-      "bonusPerLevel": { "damage": 0.017, "speed": 0.004, "physicalDefense": 0.010, "soulDefense": 0.008, "staminaCostReduction": 0.009, "qiCostReduction": 0.006 },
+      "trainingXpPerHour": {
+        "strength": 0.6,
+        "dexterity": 0.7,
+        "insight": 0.2
+      },
+      "bonusPerLevel": {
+        "damage": 0.017,
+        "speed": 0.004,
+        "physicalDefense": 0.01,
+        "soulDefense": 0.008,
+        "staminaCostReduction": 0.009,
+        "qiCostReduction": 0.006
+      },
       "levels": [
-        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
-        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
-        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
-        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
-        { "level": 4, "name": "Adept", "experienceRequired": 560 },
-        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
-        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
-        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
-        { "level": 8, "name": "Master", "experienceRequired": 4100 },
-        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
-        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
       ],
       "unlocks": [
-        { "level": 2, "techniqueId": "sword_cleave", "learnCost": 20 },
-        { "level": 4, "techniqueId": "sword_guard", "learnCost": 40 }
+        {
+          "level": 2,
+          "techniqueId": "sword_cleave",
+          "learnCost": 20
+        },
+        {
+          "level": 4,
+          "techniqueId": "sword_guard",
+          "learnCost": 40
+        },
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_sword_offense",
+          "learnCost": 10
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_sword_defense",
+          "learnCost": 12
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_sword_offense",
+          "learnCost": 40
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_sword_defense",
+          "learnCost": 42
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_sword_offense",
+          "learnCost": 70
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_sword_defense",
+          "learnCost": 72
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_sword_offense",
+          "learnCost": 100
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_sword_defense",
+          "learnCost": 102
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_sword_offense",
+          "learnCost": 130
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_sword_defense",
+          "learnCost": 132
+        }
       ]
     },
     {
@@ -58,24 +292,137 @@
       "name": "Spear Arts",
       "category": "weapon",
       "description": "Reach, thrusting power, and line control. Applies while a spear is equipped.",
-      "trainingXpPerHour": { "strength": 0.7, "dexterity": 0.6, "constitution": 0.3 },
-      "bonusPerLevel": { "damage": 0.015, "speed": 0.005, "physicalDefense": 0.009, "soulDefense": 0.007, "staminaCostReduction": 0.011, "qiCostReduction": 0.006 },
+      "trainingXpPerHour": {
+        "strength": 0.7,
+        "dexterity": 0.6,
+        "constitution": 0.3
+      },
+      "bonusPerLevel": {
+        "damage": 0.015,
+        "speed": 0.005,
+        "physicalDefense": 0.009,
+        "soulDefense": 0.007,
+        "staminaCostReduction": 0.011,
+        "qiCostReduction": 0.006
+      },
       "levels": [
-        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
-        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
-        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
-        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
-        { "level": 4, "name": "Adept", "experienceRequired": 560 },
-        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
-        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
-        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
-        { "level": 8, "name": "Master", "experienceRequired": 4100 },
-        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
-        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
       ],
       "unlocks": [
-        { "level": 2, "techniqueId": "spear_sweep", "learnCost": 20 },
-        { "level": 4, "techniqueId": "piercing_dragon", "learnCost": 40 }
+        {
+          "level": 2,
+          "techniqueId": "spear_sweep",
+          "learnCost": 20
+        },
+        {
+          "level": 4,
+          "techniqueId": "piercing_dragon",
+          "learnCost": 40
+        },
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_spear_offense",
+          "learnCost": 22
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_spear_defense",
+          "learnCost": 24
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_spear_offense",
+          "learnCost": 52
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_spear_defense",
+          "learnCost": 54
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_spear_offense",
+          "learnCost": 82
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_spear_defense",
+          "learnCost": 84
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_spear_offense",
+          "learnCost": 112
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_spear_defense",
+          "learnCost": 114
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_spear_offense",
+          "learnCost": 142
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_spear_defense",
+          "learnCost": 144
+        }
       ]
     },
     {
@@ -83,24 +430,137 @@
       "name": "Dagger Craft",
       "category": "weapon",
       "description": "Fast entries, feints, and precise openings. Applies while a dagger is equipped.",
-      "trainingXpPerHour": { "dexterity": 0.8, "insight": 0.3, "strength": 0.2 },
-      "bonusPerLevel": { "damage": 0.013, "speed": 0.007, "physicalDefense": 0.007, "soulDefense": 0.007, "staminaCostReduction": 0.008, "qiCostReduction": 0.006 },
+      "trainingXpPerHour": {
+        "dexterity": 0.8,
+        "insight": 0.3,
+        "strength": 0.2
+      },
+      "bonusPerLevel": {
+        "damage": 0.013,
+        "speed": 0.007,
+        "physicalDefense": 0.007,
+        "soulDefense": 0.007,
+        "staminaCostReduction": 0.008,
+        "qiCostReduction": 0.006
+      },
       "levels": [
-        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
-        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
-        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
-        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
-        { "level": 4, "name": "Adept", "experienceRequired": 560 },
-        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
-        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
-        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
-        { "level": 8, "name": "Master", "experienceRequired": 4100 },
-        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
-        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
       ],
       "unlocks": [
-        { "level": 2, "techniqueId": "dagger_feint", "learnCost": 20 },
-        { "level": 4, "techniqueId": "shadow_execution", "learnCost": 40 }
+        {
+          "level": 2,
+          "techniqueId": "dagger_feint",
+          "learnCost": 20
+        },
+        {
+          "level": 4,
+          "techniqueId": "shadow_execution",
+          "learnCost": 40
+        },
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_dagger_offense",
+          "learnCost": 34
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_dagger_defense",
+          "learnCost": 36
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_dagger_offense",
+          "learnCost": 64
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_dagger_defense",
+          "learnCost": 66
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_dagger_offense",
+          "learnCost": 94
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_dagger_defense",
+          "learnCost": 96
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_dagger_offense",
+          "learnCost": 124
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_dagger_defense",
+          "learnCost": 126
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_dagger_offense",
+          "learnCost": 154
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_dagger_defense",
+          "learnCost": 156
+        }
       ]
     },
     {
@@ -109,25 +569,88 @@
       "category": "elemental",
       "elementId": "fire",
       "description": "Controlled fire Qi, explosive release, and searing follow-through. Applies to fire techniques.",
-      "trainingXpPerHour": { "spiritual_essence": 0.4, "qi_control": 0.7, "insight": 0.3 },
+      "trainingXpPerHour": {
+        "spiritual_essence": 0.4,
+        "qi_control": 0.7,
+        "insight": 0.3
+      },
       "affinityXpPerHour": 1.0,
-      "bonusPerLevel": { "damage": 0.018, "speed": 0.003, "physicalDefense": 0.006, "soulDefense": 0.010, "staminaCostReduction": 0.008, "qiCostReduction": 0.010 },
+      "bonusPerLevel": {
+        "damage": 0.018,
+        "speed": 0.003,
+        "physicalDefense": 0.006,
+        "soulDefense": 0.01,
+        "staminaCostReduction": 0.008,
+        "qiCostReduction": 0.01
+      },
       "levels": [
-        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
-        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
-        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
-        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
-        { "level": 4, "name": "Adept", "experienceRequired": 560 },
-        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
-        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
-        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
-        { "level": 8, "name": "Master", "experienceRequired": 4100 },
-        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
-        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
       ],
       "unlocks": [
-        { "level": 2, "techniqueId": "fire_serpent_palm", "learnCost": 25 },
-        { "level": 4, "techniqueId": "blazing_soul", "learnCost": 45 }
+        {
+          "level": 2,
+          "techniqueId": "fire_serpent_palm",
+          "learnCost": 25
+        },
+        {
+          "level": 4,
+          "techniqueId": "blazing_soul",
+          "learnCost": 45
+        }
       ]
     },
     {
@@ -136,25 +659,87 @@
       "category": "elemental",
       "elementId": "water",
       "description": "Yielding redirection, sustained defense, and tidal pressure. Applies to water techniques.",
-      "trainingXpPerHour": { "qi_control": 0.7, "insight": 0.4 },
+      "trainingXpPerHour": {
+        "qi_control": 0.7,
+        "insight": 0.4
+      },
       "affinityXpPerHour": 1.0,
-      "bonusPerLevel": { "damage": 0.012, "speed": 0.004, "physicalDefense": 0.009, "soulDefense": 0.014, "staminaCostReduction": 0.008, "qiCostReduction": 0.012 },
+      "bonusPerLevel": {
+        "damage": 0.012,
+        "speed": 0.004,
+        "physicalDefense": 0.009,
+        "soulDefense": 0.014,
+        "staminaCostReduction": 0.008,
+        "qiCostReduction": 0.012
+      },
       "levels": [
-        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
-        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
-        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
-        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
-        { "level": 4, "name": "Adept", "experienceRequired": 560 },
-        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
-        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
-        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
-        { "level": 8, "name": "Master", "experienceRequired": 4100 },
-        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
-        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
       ],
       "unlocks": [
-        { "level": 2, "techniqueId": "flowing_water_guard", "learnCost": 25 },
-        { "level": 4, "techniqueId": "tidal_redirection", "learnCost": 45 }
+        {
+          "level": 2,
+          "techniqueId": "flowing_water_guard",
+          "learnCost": 25
+        },
+        {
+          "level": 4,
+          "techniqueId": "tidal_redirection",
+          "learnCost": 45
+        }
       ]
     },
     {
@@ -163,25 +748,1111 @@
       "category": "elemental",
       "elementId": "lightning",
       "description": "Explosive acceleration, piercing discharge, and punishing tempo. Applies to lightning techniques.",
-      "trainingXpPerHour": { "qi_control": 0.7, "spiritual_essence": 0.5 },
+      "trainingXpPerHour": {
+        "qi_control": 0.7,
+        "spiritual_essence": 0.5
+      },
       "affinityXpPerHour": 1.0,
-      "bonusPerLevel": { "damage": 0.016, "speed": 0.006, "physicalDefense": 0.007, "soulDefense": 0.009, "staminaCostReduction": 0.009, "qiCostReduction": 0.010 },
+      "bonusPerLevel": {
+        "damage": 0.016,
+        "speed": 0.006,
+        "physicalDefense": 0.007,
+        "soulDefense": 0.009,
+        "staminaCostReduction": 0.009,
+        "qiCostReduction": 0.01
+      },
       "levels": [
-        { "level": 0, "name": "Untrained", "experienceRequired": 0 },
-        { "level": 1, "name": "Familiar", "experienceRequired": 40 },
-        { "level": 2, "name": "Initiate", "experienceRequired": 120 },
-        { "level": 3, "name": "Practiced", "experienceRequired": 280 },
-        { "level": 4, "name": "Adept", "experienceRequired": 560 },
-        { "level": 5, "name": "Skilled", "experienceRequired": 1000 },
-        { "level": 6, "name": "Expert", "experienceRequired": 1700 },
-        { "level": 7, "name": "Renowned", "experienceRequired": 2700 },
-        { "level": 8, "name": "Master", "experienceRequired": 4100 },
-        { "level": 9, "name": "Grandmaster", "experienceRequired": 6000 },
-        { "level": 10, "name": "Transcendent", "experienceRequired": 8500 }
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
       ],
       "unlocks": [
-        { "level": 2, "techniqueId": "thunder_step", "learnCost": 25 },
-        { "level": 4, "techniqueId": "heavenly_lance", "learnCost": 45 }
+        {
+          "level": 2,
+          "techniqueId": "thunder_step",
+          "learnCost": 25
+        },
+        {
+          "level": 4,
+          "techniqueId": "heavenly_lance",
+          "learnCost": 45
+        }
+      ]
+    },
+    {
+      "id": "saber",
+      "name": "Saber Arts",
+      "category": "weapon",
+      "description": "Heavy cleaving strikes and bleeding pressure. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "strength": 0.8,
+        "dexterity": 0.5,
+        "constitution": 0.2
+      },
+      "bonusPerLevel": {
+        "damage": 0.018,
+        "speed": 0.002,
+        "physicalDefense": 0.009,
+        "soulDefense": 0.006,
+        "staminaCostReduction": 0.008,
+        "qiCostReduction": 0.005
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_saber_offense",
+          "learnCost": 46
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_saber_defense",
+          "learnCost": 48
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_saber_offense",
+          "learnCost": 76
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_saber_defense",
+          "learnCost": 78
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_saber_offense",
+          "learnCost": 106
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_saber_defense",
+          "learnCost": 108
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_saber_offense",
+          "learnCost": 136
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_saber_defense",
+          "learnCost": 138
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_saber_offense",
+          "learnCost": 166
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_saber_defense",
+          "learnCost": 168
+        }
+      ]
+    },
+    {
+      "id": "staff",
+      "name": "Staff Arts",
+      "category": "weapon",
+      "description": "Defensive control, sweeps, and strong guards. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "strength": 0.6,
+        "dexterity": 0.55,
+        "constitution": 0.4
+      },
+      "bonusPerLevel": {
+        "damage": 0.013,
+        "speed": 0.003,
+        "physicalDefense": 0.014,
+        "soulDefense": 0.01,
+        "staminaCostReduction": 0.012,
+        "qiCostReduction": 0.008
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_staff_offense",
+          "learnCost": 10
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_staff_defense",
+          "learnCost": 12
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_staff_offense",
+          "learnCost": 40
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_staff_defense",
+          "learnCost": 42
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_staff_offense",
+          "learnCost": 70
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_staff_defense",
+          "learnCost": 72
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_staff_offense",
+          "learnCost": 100
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_staff_defense",
+          "learnCost": 102
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_staff_offense",
+          "learnCost": 130
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_staff_defense",
+          "learnCost": 132
+        }
+      ]
+    },
+    {
+      "id": "halberd",
+      "name": "Halberd Arts",
+      "category": "weapon",
+      "description": "Heavy polearm cleaves and staggering thrusts. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.4,
+        "constitution": 0.3
+      },
+      "bonusPerLevel": {
+        "damage": 0.02,
+        "speed": 0.001,
+        "physicalDefense": 0.008,
+        "soulDefense": 0.005,
+        "staminaCostReduction": 0.006,
+        "qiCostReduction": 0.004
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_halberd_offense",
+          "learnCost": 22
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_halberd_defense",
+          "learnCost": 24
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_halberd_offense",
+          "learnCost": 52
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_halberd_defense",
+          "learnCost": 54
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_halberd_offense",
+          "learnCost": 82
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_halberd_defense",
+          "learnCost": 84
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_halberd_offense",
+          "learnCost": 112
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_halberd_defense",
+          "learnCost": 114
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_halberd_offense",
+          "learnCost": 142
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_halberd_defense",
+          "learnCost": 144
+        }
+      ]
+    },
+    {
+      "id": "fan",
+      "name": "Fan Arts",
+      "category": "weapon",
+      "description": "Hybrid physical and soul arts, evasion, and Qi finesse. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "dexterity": 0.65,
+        "insight": 0.4,
+        "spiritual_essence": 0.35
+      },
+      "bonusPerLevel": {
+        "damage": 0.011,
+        "speed": 0.006,
+        "physicalDefense": 0.008,
+        "soulDefense": 0.013,
+        "staminaCostReduction": 0.008,
+        "qiCostReduction": 0.012
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_fan_offense",
+          "learnCost": 34
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_fan_defense",
+          "learnCost": 36
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_fan_offense",
+          "learnCost": 64
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_fan_defense",
+          "learnCost": 66
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_fan_offense",
+          "learnCost": 94
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_fan_defense",
+          "learnCost": 96
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_fan_offense",
+          "learnCost": 124
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_fan_defense",
+          "learnCost": 126
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_fan_offense",
+          "learnCost": 154
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_fan_defense",
+          "learnCost": 156
+        }
+      ]
+    },
+    {
+      "id": "whip",
+      "name": "Whip Arts",
+      "category": "weapon",
+      "description": "Fast control, bleeding lashes, and evasive footwork. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "dexterity": 0.8,
+        "insight": 0.3,
+        "strength": 0.25
+      },
+      "bonusPerLevel": {
+        "damage": 0.013,
+        "speed": 0.006,
+        "physicalDefense": 0.007,
+        "soulDefense": 0.007,
+        "staminaCostReduction": 0.008,
+        "qiCostReduction": 0.006
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_whip_offense",
+          "learnCost": 46
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_whip_defense",
+          "learnCost": 48
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_whip_offense",
+          "learnCost": 76
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_whip_defense",
+          "learnCost": 78
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_whip_offense",
+          "learnCost": 106
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_whip_defense",
+          "learnCost": 108
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_whip_offense",
+          "learnCost": 136
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_whip_defense",
+          "learnCost": 138
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_whip_offense",
+          "learnCost": 166
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_whip_defense",
+          "learnCost": 168
+        }
+      ]
+    },
+    {
+      "id": "claw",
+      "name": "Claw Arts",
+      "category": "weapon",
+      "description": "Rending claw strikes with relentless pressure. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "strength": 0.6,
+        "dexterity": 0.75,
+        "constitution": 0.25
+      },
+      "bonusPerLevel": {
+        "damage": 0.014,
+        "speed": 0.005,
+        "physicalDefense": 0.009,
+        "soulDefense": 0.006,
+        "staminaCostReduction": 0.009,
+        "qiCostReduction": 0.005
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_claw_offense",
+          "learnCost": 10
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_claw_defense",
+          "learnCost": 24
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_claw_offense",
+          "learnCost": 40
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_claw_defense",
+          "learnCost": 42
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_claw_offense",
+          "learnCost": 70
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_claw_defense",
+          "learnCost": 72
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_claw_offense",
+          "learnCost": 100
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_claw_defense",
+          "learnCost": 102
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_claw_offense",
+          "learnCost": 130
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_claw_defense",
+          "learnCost": 132
+        }
+      ]
+    },
+    {
+      "id": "hammer",
+      "name": "Hammer Arts",
+      "category": "weapon",
+      "description": "Devastating physical blows, guard-breaking, and slowness. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "strength": 0.9,
+        "constitution": 0.5,
+        "dexterity": 0.25
+      },
+      "bonusPerLevel": {
+        "damage": 0.021,
+        "speed": 0.0015,
+        "physicalDefense": 0.012,
+        "soulDefense": 0.008,
+        "staminaCostReduction": 0.005,
+        "qiCostReduction": 0.004
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_hammer_offense",
+          "learnCost": 22
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_hammer_defense",
+          "learnCost": 36
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_hammer_offense",
+          "learnCost": 52
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_hammer_defense",
+          "learnCost": 54
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_hammer_offense",
+          "learnCost": 82
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_hammer_defense",
+          "learnCost": 84
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_hammer_offense",
+          "learnCost": 112
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_hammer_defense",
+          "learnCost": 114
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_hammer_offense",
+          "learnCost": 142
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_hammer_defense",
+          "learnCost": 144
+        }
+      ]
+    },
+    {
+      "id": "twin_blades",
+      "name": "Twin Blade Arts",
+      "category": "weapon",
+      "description": "Paired blades, rapid multi-strikes, and evasions. Applies while a matching weapon is equipped.",
+      "trainingXpPerHour": {
+        "dexterity": 0.8,
+        "strength": 0.4,
+        "insight": 0.2
+      },
+      "bonusPerLevel": {
+        "damage": 0.012,
+        "speed": 0.007,
+        "physicalDefense": 0.008,
+        "soulDefense": 0.007,
+        "staminaCostReduction": 0.008,
+        "qiCostReduction": 0.006
+      },
+      "levels": [
+        {
+          "level": 0,
+          "name": "Untrained",
+          "experienceRequired": 0
+        },
+        {
+          "level": 1,
+          "name": "Familiar",
+          "experienceRequired": 40
+        },
+        {
+          "level": 2,
+          "name": "Initiate",
+          "experienceRequired": 120
+        },
+        {
+          "level": 3,
+          "name": "Practiced",
+          "experienceRequired": 280
+        },
+        {
+          "level": 4,
+          "name": "Adept",
+          "experienceRequired": 560
+        },
+        {
+          "level": 5,
+          "name": "Skilled",
+          "experienceRequired": 1000
+        },
+        {
+          "level": 6,
+          "name": "Expert",
+          "experienceRequired": 1700
+        },
+        {
+          "level": 7,
+          "name": "Renowned",
+          "experienceRequired": 2700
+        },
+        {
+          "level": 8,
+          "name": "Master",
+          "experienceRequired": 4100
+        },
+        {
+          "level": 9,
+          "name": "Grandmaster",
+          "experienceRequired": 6000
+        },
+        {
+          "level": 10,
+          "name": "Transcendent",
+          "experienceRequired": 8500
+        }
+      ],
+      "unlocks": [
+        {
+          "level": 1,
+          "techniqueId": "exp_t0_twin_blades_offense",
+          "learnCost": 34
+        },
+        {
+          "level": 2,
+          "techniqueId": "exp_t0_twin_blades_defense",
+          "learnCost": 24
+        },
+        {
+          "level": 3,
+          "techniqueId": "exp_t1_twin_blades_offense",
+          "learnCost": 64
+        },
+        {
+          "level": 4,
+          "techniqueId": "exp_t1_twin_blades_defense",
+          "learnCost": 66
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t2_twin_blades_offense",
+          "learnCost": 94
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t2_twin_blades_defense",
+          "learnCost": 96
+        },
+        {
+          "level": 5,
+          "techniqueId": "exp_t3_twin_blades_offense",
+          "learnCost": 124
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t3_twin_blades_defense",
+          "learnCost": 126
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_twin_blades_offense",
+          "learnCost": 154
+        },
+        {
+          "level": 6,
+          "techniqueId": "exp_t4_twin_blades_defense",
+          "learnCost": 156
+        }
       ]
     }
   ]

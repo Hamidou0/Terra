@@ -1,0 +1,2249 @@
+{
+  "schemaVersion": 1,
+  "techniques": [
+    {
+      "id": "exp_t3_sword_offense",
+      "name": "Blade Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 bad offensive technique.",
+      "combatStyleId": "sword",
+      "requiredStyleLevel": 5,
+      "elementId": "earth",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.05,
+      "physicalDamage": 18.37037,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.85,
+        "strength": 0.55
+      },
+      "strengthShare": 0.45,
+      "dexterityShare": 0.55,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "earth"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_sword_defense",
+      "name": "Blade Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 bad guard defensive technique.",
+      "combatStyleId": "sword",
+      "requiredStyleLevel": 6,
+      "elementId": "wind",
+      "defenseKind": "guard",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.05,
+      "physicalDefense": 5.87852,
+      "soulDefense": 3.91901,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.65,
+        "dexterity": 0.5
+      },
+      "strengthShare": 0.45,
+      "dexterityShare": 0.55,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "wind"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_spear_offense",
+      "name": "Spear Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 common offensive technique.",
+      "combatStyleId": "spear",
+      "requiredStyleLevel": 5,
+      "elementId": "water",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.15,
+      "physicalDamage": 28.91566,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "water"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_spear_defense",
+      "name": "Spear Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 common parry defensive technique.",
+      "combatStyleId": "spear",
+      "requiredStyleLevel": 6,
+      "elementId": "fire",
+      "defenseKind": "parry",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.15,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 11.56627,
+      "soulParry": 3.85542,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "strength": 0.5
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "fire"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_dagger_offense",
+      "name": "Dagger Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 rare offensive technique.",
+      "combatStyleId": "dagger",
+      "requiredStyleLevel": 5,
+      "elementId": "lightning",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.45,
+      "physicalDamage": 39.91011,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.85,
+        "strength": 0.55
+      },
+      "strengthShare": 0.3,
+      "dexterityShare": 0.7,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "lightning"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_dagger_defense",
+      "name": "Dagger Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 rare evade defensive technique.",
+      "combatStyleId": "dagger",
+      "requiredStyleLevel": 6,
+      "elementId": "light",
+      "defenseKind": "evade",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.45,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 14.89978,
+      "soulEvade": 6.38562,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.65,
+        "dexterity": 0.5
+      },
+      "strengthShare": 0.3,
+      "dexterityShare": 0.7,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "light"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_saber_offense",
+      "name": "Saber Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 legendary offensive technique.",
+      "combatStyleId": "saber",
+      "requiredStyleLevel": 5,
+      "elementId": "darkness",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 0.95,
+      "physicalDamage": 63.79747,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.6,
+      "dexterityShare": 0.4,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "darkness"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_saber_defense",
+      "name": "Saber Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 legendary guard defensive technique.",
+      "combatStyleId": "saber",
+      "requiredStyleLevel": 6,
+      "elementId": "life",
+      "defenseKind": "guard",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 0.95,
+      "physicalDefense": 20.41519,
+      "soulDefense": 13.61013,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "strength": 0.5
+      },
+      "strengthShare": 0.6,
+      "dexterityShare": 0.4,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "life"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_staff_offense",
+      "name": "Staff Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 bad offensive technique.",
+      "combatStyleId": "staff",
+      "requiredStyleLevel": 5,
+      "elementId": "death",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.0,
+      "physicalDamage": 18.6,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "death"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_staff_defense",
+      "name": "Staff Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 bad parry defensive technique.",
+      "combatStyleId": "staff",
+      "requiredStyleLevel": 6,
+      "elementId": "destruction",
+      "defenseKind": "parry",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.0,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 7.44,
+      "soulParry": 2.48,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "strength": 0.5
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "destruction"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_halberd_offense",
+      "name": "Halberd Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 common offensive technique.",
+      "combatStyleId": "halberd",
+      "requiredStyleLevel": 5,
+      "elementId": "fate",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 0.85,
+      "physicalDamage": 31.16883,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.65,
+      "dexterityShare": 0.35,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "fate"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_halberd_defense",
+      "name": "Halberd Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 common evade defensive technique.",
+      "combatStyleId": "halberd",
+      "requiredStyleLevel": 6,
+      "elementId": "metal",
+      "defenseKind": "evade",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 0.85,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 11.63636,
+      "soulEvade": 4.98701,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "strength": 0.5
+      },
+      "strengthShare": 0.65,
+      "dexterityShare": 0.35,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [
+          "metal"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_fan_offense",
+      "name": "Fan Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 rare offensive technique.",
+      "combatStyleId": "fan",
+      "requiredStyleLevel": 5,
+      "elementId": "wood",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.35,
+      "physicalDamage": 23.57498,
+      "soulDamage": 15.00226,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.85,
+        "strength": 0.55
+      },
+      "strengthShare": 0.25,
+      "dexterityShare": 0.75,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "wood"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_fan_defense",
+      "name": "Fan Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 rare guard defensive technique.",
+      "combatStyleId": "fan",
+      "requiredStyleLevel": 6,
+      "elementId": "ice",
+      "defenseKind": "guard",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.35,
+      "physicalDefense": 13.06483,
+      "soulDefense": 8.70989,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.65,
+        "dexterity": 0.5
+      },
+      "strengthShare": 0.25,
+      "dexterityShare": 0.75,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "ice"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_whip_offense",
+      "name": "Whip Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 legendary offensive technique.",
+      "combatStyleId": "whip",
+      "requiredStyleLevel": 5,
+      "elementId": "space",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.35,
+      "physicalDamage": 57.93103,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.85,
+        "strength": 0.55
+      },
+      "strengthShare": 0.35,
+      "dexterityShare": 0.65,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "space"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_whip_defense",
+      "name": "Whip Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 legendary parry defensive technique.",
+      "combatStyleId": "whip",
+      "requiredStyleLevel": 6,
+      "elementId": "time",
+      "defenseKind": "parry",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.35,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 23.17241,
+      "soulParry": 7.72414,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.65,
+        "dexterity": 0.5
+      },
+      "strengthShare": 0.35,
+      "dexterityShare": 0.65,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [
+          "time"
+        ],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_claw_offense",
+      "name": "Claw Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 bad offensive technique.",
+      "combatStyleId": "claw",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.3,
+      "physicalDamage": 17.30233,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_claw_defense",
+      "name": "Claw Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 bad evade defensive technique.",
+      "combatStyleId": "claw",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.3,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 6.45953,
+      "soulEvade": 2.76837,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "strength": 0.5
+      },
+      "strengthShare": 0.55,
+      "dexterityShare": 0.45,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_hammer_offense",
+      "name": "Hammer Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 common offensive technique.",
+      "combatStyleId": "hammer",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 16.0,
+      "speed": 0.75,
+      "physicalDamage": 32.0,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.85,
+      "dexterityShare": 0.15,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_hammer_defense",
+      "name": "Hammer Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 common guard defensive technique.",
+      "combatStyleId": "hammer",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "guard",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 0.75,
+      "physicalDefense": 10.24,
+      "soulDefense": 6.82667,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "strength": 0.5
+      },
+      "strengthShare": 0.85,
+      "dexterityShare": 0.15,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_twin_blades_offense",
+      "name": "Twin Blade Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 rare offensive technique.",
+      "combatStyleId": "twin_blades",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.45,
+      "physicalDamage": 39.91011,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.85,
+        "strength": 0.55
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_twin_blades_defense",
+      "name": "Twin Blade Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 rare parry defensive technique.",
+      "combatStyleId": "twin_blades",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "parry",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.45,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 15.96404,
+      "soulParry": 5.32135,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.65,
+        "dexterity": 0.5
+      },
+      "strengthShare": 0.4,
+      "dexterityShare": 0.6,
+      "strengthWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "dexterityWeights": {
+        "right_arm": 0.5,
+        "left_arm": 0.5
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "strength": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_bare_fist_offense",
+      "name": "Iron Palm Art of Core",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 legendary offensive technique.",
+      "combatStyleId": "bare_fist",
+      "requiredStyleLevel": 5,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.1,
+      "physicalDamage": 61.46341,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_bare_fist_defense",
+      "name": "Iron Palm Ward of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 legendary evade defensive technique.",
+      "combatStyleId": "bare_fist",
+      "requiredStyleLevel": 6,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.1,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 22.94634,
+      "soulEvade": 9.83415,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "strength": 0.5
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_free_offense_0",
+      "name": "Palm Art of Core 1",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 bad offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.15,
+      "physicalDamage": 17.92771,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_offense_1",
+      "name": "Fist Art of Core 2",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.2,
+      "physicalDamage": 28.57143,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_offense_2",
+      "name": "Soul Art of Core 3",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.25,
+      "physicalDamage": 41.78824,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_offense_3",
+      "name": "Elemental Art of Core 4",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 legendary offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.2999999999999998,
+      "physicalDamage": 58.60465,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_offense_4",
+      "name": "Qi Art of Core 5",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.15,
+      "physicalDamage": 28.91566,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_offense_5",
+      "name": "Body Art of Core 6",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.2,
+      "physicalDamage": 42.28571,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_offense_6",
+      "name": "Spirit Art of Core 7",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 common offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.25,
+      "physicalDamage": 28.23529,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_offense_7",
+      "name": "Fang Art of Core 8",
+      "tier": 3,
+      "role": "offense",
+      "description": "Tier-3 rare offensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "qiCost": 5.0,
+      "staminaCost": 11.0,
+      "speed": 1.2999999999999998,
+      "physicalDamage": 41.30233,
+      "soulDamage": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 0.85,
+        "dexterity": 0.55
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "right_arm": 1.0
+      },
+      "dexterityWeights": {
+        "right_arm": 1.0
+      },
+      "combatAnatomy": [
+        "right_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "strength": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "right_arm",
+      "powerMetricVersion": 2,
+      "requiresFreeHand": false
+    },
+    {
+      "id": "exp_t3_free_defense_0",
+      "name": "Spirit Ward 1 of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 common guard defensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "defenseKind": "guard",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.1,
+      "physicalDefense": 9.36585,
+      "soulDefense": 6.2439,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "constitution": 0.5
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "left_arm": 1.0
+      },
+      "dexterityWeights": {
+        "left_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_free_defense_1",
+      "name": "Spirit Ward 2 of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 rare parry defensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "defenseKind": "parry",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.1,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 17.32683,
+      "soulParry": 5.77561,
+      "physicalEvade": 0.0,
+      "soulEvade": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "constitution": 0.5
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "left_arm": 1.0
+      },
+      "dexterityWeights": {
+        "left_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_free_defense_2",
+      "name": "Spirit Ward 3 of Core",
+      "tier": 3,
+      "role": "defense",
+      "description": "Tier-3 rare evade defensive technique.",
+      "combatStyleId": "",
+      "requiredStyleLevel": 0,
+      "elementId": "",
+      "defenseKind": "evade",
+      "qiCost": 3.3,
+      "staminaCost": 5.5,
+      "speed": 1.1,
+      "physicalDefense": 0.0,
+      "soulDefense": 0.0,
+      "physicalParry": 0.0,
+      "soulParry": 0.0,
+      "physicalEvade": 16.17171,
+      "soulEvade": 6.93073,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.65,
+        "constitution": 0.5
+      },
+      "strengthShare": 0.5,
+      "dexterityShare": 0.5,
+      "strengthWeights": {
+        "left_arm": 1.0
+      },
+      "dexterityWeights": {
+        "left_arm": 1.0
+      },
+      "visualShare": 0.0,
+      "auditoryShare": 0.0,
+      "combatAnatomy": [
+        "left_arm"
+      ],
+      "requirements": {
+        "attributes": {
+          "constitution": 67.5,
+          "dexterity": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_arm",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_0",
+      "name": "Cloud Step of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 bad movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.78,
+      "combatSpeedFactor": 1.05,
+      "combatSpeedBonus": 0.25,
+      "speed": 1.68,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_1",
+      "name": "Gale Rush of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.7,
+      "combatSpeedFactor": 1.1,
+      "combatSpeedBonus": 0.4,
+      "speed": 1.78,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_2",
+      "name": "Shadow Trail of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.64,
+      "combatSpeedFactor": 1.15,
+      "combatSpeedBonus": 0.55,
+      "speed": 1.88,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_3",
+      "name": "Thunder Step of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 legendary movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.58,
+      "combatSpeedFactor": 1.2,
+      "combatSpeedBonus": 0.7,
+      "speed": 1.98,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_4",
+      "name": "Wind Walk of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 bad movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.78,
+      "combatSpeedFactor": 1.05,
+      "combatSpeedBonus": 0.25,
+      "speed": 1.68,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_5",
+      "name": "Star Prowl of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.7,
+      "combatSpeedFactor": 1.1,
+      "combatSpeedBonus": 0.4,
+      "speed": 1.78,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_6",
+      "name": "Tide Glide of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.64,
+      "combatSpeedFactor": 1.15,
+      "combatSpeedBonus": 0.55,
+      "speed": 1.88,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_7",
+      "name": "Void Slip of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 legendary movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.58,
+      "combatSpeedFactor": 1.2,
+      "combatSpeedBonus": 0.7,
+      "speed": 1.98,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_8",
+      "name": "Ember Dash of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 common movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.7,
+      "combatSpeedFactor": 1.1,
+      "combatSpeedBonus": 0.4,
+      "speed": 1.78,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_movement_9",
+      "name": "Frost Stride of the Core",
+      "tier": 3,
+      "role": "movement",
+      "description": "Tier-3 rare movement art; faster travel and round speed.",
+      "combatStyleId": "",
+      "elementId": "",
+      "travelCapable": true,
+      "travelSpeedFactor": 0.64,
+      "combatSpeedFactor": 1.15,
+      "combatSpeedBonus": 0.55,
+      "speed": 1.88,
+      "qiCost": 2.8,
+      "staminaCost": 8.0,
+      "divineSenseCost": 0.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 0.7,
+        "qi_control": 0.3,
+        "physical_stamina": 0.15
+      },
+      "bodyXpShares": {
+        "left_leg": 0.5,
+        "right_leg": 0.5
+      },
+      "combatAnatomy": [
+        "left_leg",
+        "right_leg"
+      ],
+      "requirements": {
+        "attributes": {
+          "dexterity": 67.5,
+          "qi_control": 47.25
+        },
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "left_leg",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_refined_training_0_arms",
+      "name": "Refined Arms Drill of Core",
+      "tier": 3,
+      "role": "training",
+      "description": "Tier-3 refined strength drill focused on the arms region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 21.3435,
+        "physical_stamina": 3.7665
+      },
+      "bodyXpShares": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "left_arm": 0.42,
+        "right_arm": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_refined_training_1_legs",
+      "name": "Refined Legs Drill of Core",
+      "tier": 3,
+      "role": "training",
+      "description": "Tier-3 refined dexterity drill focused on the legs region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 34.425,
+        "physical_stamina": 6.075
+      },
+      "bodyXpShares": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "dexterityWeights": {
+        "left_leg": 0.42,
+        "right_leg": 0.42,
+        "torso": 0.08,
+        "head": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_refined_training_2_core",
+      "name": "Refined Core Drill of Core",
+      "tier": 3,
+      "role": "training",
+      "description": "Tier-3 refined constitution drill focused on the core region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "constitution": 50.949,
+        "physical_stamina": 8.991
+      },
+      "bodyXpShares": {
+        "torso": 0.21,
+        "lower_dantian": 0.21,
+        "central_dantian": 0.21,
+        "meridians": 0.21,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "dexterityWeights": {
+        "torso": 0.21,
+        "lower_dantian": 0.21,
+        "central_dantian": 0.21,
+        "meridians": 0.21,
+        "left_leg": 0.08,
+        "right_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_refined_training_3_vitals",
+      "name": "Refined Vitals Drill of Core",
+      "tier": 3,
+      "role": "training",
+      "description": "Tier-3 refined strength drill focused on the vitals region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "strength": 72.2925,
+        "physical_stamina": 12.7575
+      },
+      "bodyXpShares": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "strengthWeights": {
+        "heart": 0.42,
+        "lungs": 0.42,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    },
+    {
+      "id": "exp_t3_refined_training_4_species",
+      "name": "Refined Species Drill of Core",
+      "tier": 3,
+      "role": "training",
+      "description": "Tier-3 refined dexterity drill focused on the species region.",
+      "combatStyleId": "",
+      "qiCost": 0.0,
+      "staminaCost": 0.0,
+      "speed": 1.0,
+      "rank": 1,
+      "maxLevel": 10,
+      "attributeXpPerHour": {
+        "dexterity": 34.425,
+        "physical_stamina": 6.075
+      },
+      "bodyXpShares": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "dexterityWeights": {
+        "tail": 0.28,
+        "wings": 0.28,
+        "horns": 0.28,
+        "torso": 0.08,
+        "left_leg": 0.08
+      },
+      "requirements": {
+        "attributes": {},
+        "elements": [],
+        "anatomy": []
+      },
+      "actuationNode": "torso",
+      "powerMetricVersion": 2
+    }
+  ]
+}

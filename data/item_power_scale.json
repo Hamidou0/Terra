@@ -13,7 +13,9 @@
     "technique:offense": [9.0, 14.0, 24.0, 30.0, 40.0],
     "technique:defense": [7.0, 10.0, 13.0, 16.0, 20.0],
     "technique:movement": [1.45, 1.6, 1.85, 2.0, 2.2],
+    "technique:movement:v2": [0.36, 0.5, 0.68, 0.86, 1.05],
     "technique:training": [1.5],
+    "technique:training:v2": [1.5, 4.5, 13.5, 40.5, 121.5],
     "technique:exploration": [12.0]
   },
   "valueBaselines": {

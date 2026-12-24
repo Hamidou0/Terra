@@ -31,6 +31,9 @@ struct DerivedStats {
 class DerivedStatsEngine {
 public:
     DerivedStatsEngine(const registry::GameDataRegistry& data, const config::BalanceConfig& balance);
+    // Optional item catalog so makeCombatant can apply weapon and movement
+    // round-speed multipliers. Without it, combatant.speed stays base speed.
+    void bindItems(const registry::ItemRegistry* items) { items_ = items; }
 
     DerivedStats compute(const core::Character& character) const;
     core::Combatant makeCombatant(core::Character& character, const std::string& name) const;
@@ -42,6 +45,7 @@ public:
 private:
     const registry::GameDataRegistry& data_;
     const config::BalanceConfig& balance_;
+    const registry::ItemRegistry* items_{nullptr};
 };
 
 } // namespace terra::systems

@@ -237,10 +237,15 @@ PowerInfo ItemPowerClassifier::evaluateItem(const core::ItemDefinition& item) co
     double metric = 0.0;
 
     if (item.category == "weapon") {
-        const double damage = std::max(0.0, item.physicalDamage) +
+        double damage = std::max(0.0, item.physicalDamage) +
             std::max(0.0, item.soulDamage) * 1.15;
         if (damage > 0.0) {
-            metric = damage * reqFactor;
+            double damageFactor = 1.0;
+            if (!item.weaponProfileId.empty()) {
+                if (const auto* profile = data_.weaponProfile(item.weaponProfileId))
+                    damageFactor = std::max(1.0e-6, profile->damageFactor);
+            }
+            metric = (damage / damageFactor) * reqFactor;
         } else {
             valueBased = true;
         }
@@ -332,9 +337,16 @@ PowerInfo ItemPowerClassifier::evaluateTechnique(
                   std::max(0.0, technique.physicalEvade) +
                   std::max(0.0, technique.soulEvade)) * speedFactor;
     } else if (technique.role == "movement") {
-        const double factor = technique.travelSpeedFactor > 0.0
-            ? technique.travelSpeedFactor : 1.0;
-        metric = (1.0 / std::max(0.05, factor)) * speedFactor;
+        if (technique.powerMetricVersion >= 2) {
+            const double travelGain =
+                (1.0 / std::max(0.25, technique.travelSpeedFactor)) - 1.0;
+            const double roundGain = std::max(0.0, technique.combatSpeedFactor - 1.0);
+            metric = travelGain + 5.0 * roundGain;
+        } else {
+            const double factor = technique.travelSpeedFactor > 0.0
+                ? technique.travelSpeedFactor : 1.0;
+            metric = (1.0 / std::max(0.05, factor)) * speedFactor;
+        }
     } else if (technique.role == "training") {
         for (const auto& [attributeId, rate] : technique.attributeXpPerHour) {
             (void)attributeId;
@@ -347,7 +359,11 @@ PowerInfo ItemPowerClassifier::evaluateTechnique(
     if (metric <= 0.0) metric = 1.0;
     info.metric = metric * reqFactor;
     bool resolved = false;
-    info.baseline = baselineFor(info.powerFamily, info.powerClass, info.realmTier,
+    std::string baselineClass = info.powerClass;
+    if (technique.powerMetricVersion >= 2 &&
+        (technique.role == "movement" || technique.role == "training"))
+        baselineClass += ":v2";
+    info.baseline = baselineFor(info.powerFamily, baselineClass, info.realmTier,
                                 false, resolved);
     if (!resolved) info.baseline = 1.0;
     return finalize(std::move(info), technique.powerBandOverride);

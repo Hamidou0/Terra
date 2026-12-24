@@ -1,5 +1,7 @@
 #include "TestHarness.h"
 
+#include "systems/CombatSpeedRules.h"
+
 namespace terra::tests {
 namespace {
 int runCombatSuite() {
@@ -1445,7 +1447,8 @@ int runCombatSuite() {
                 (void)id;
                 if (def.generated) ++generatedV3;
             }
-            check(generatedV3 == 231, "field tool templates add 32 generated items");
+            check(generatedV3 == 351,
+                "field tool and expansion style templates add 351 generated items");
             check(fixture.items.items().contains("gen_fishing_rod_t3_reed_1") &&
                     fixture.items.items().contains("gen_lantern_t2_spirit_1") &&
                     fixture.items.items().contains("gen_butchery_knife_t1_field_1"),
@@ -3501,6 +3504,9 @@ int runCombatSuite() {
         json snapshot = json::array();
         for (const auto& technique : data.techniques()) {
             if (addedTechniques.contains(technique.id)) continue;
+            // Expansion techniques are pinned by their own tiered audits; this
+            // fixture is literal parity for the original legacy set only.
+            if (technique.id.rfind("exp_", 0) == 0) continue;
             const auto skill = goldenProg.combatSkill(snapshotCharacter, technique);
             json bonuses = json::object();
             for (const auto& [nodeId, bonus] : skill.targetingBonuses)
@@ -4835,6 +4841,451 @@ int runCombatSuite() {
         }
     }
 
+
+
+    // ---------------------------------------------------------------------
+    // Tier 0-4 combat speed, extra-attack chains, direct technique lessons,
+    // and style matchup audits.
+    // ---------------------------------------------------------------------
+    {
+        // Exact extra-turn boundaries and cap behavior.
+        using terra::systems::CombatSpeedRules;
+        check(CombatSpeedRules::extraTurnsForSpeeds(1.99, 1.0, 5) == 0,
+            "1.99x speed ratio grants no extra attack");
+        check(CombatSpeedRules::extraTurnsForSpeeds(2.00, 1.0, 5) == 1,
+            "2.00x speed ratio grants one extra attack");
+        check(CombatSpeedRules::extraTurnsForSpeeds(2.99, 1.0, 5) == 1,
+            "2.99x speed ratio grants one extra attack");
+        check(CombatSpeedRules::extraTurnsForSpeeds(3.00, 1.0, 5) == 2,
+            "3.00x speed ratio grants two extra attacks");
+        check(CombatSpeedRules::extraTurnsForSpeeds(4.00, 1.0, 5) == 3,
+            "4.00x speed ratio grants three extra attacks");
+        check(CombatSpeedRules::extraTurnsForSpeeds(10.0, 1.0, 5) == 5,
+            "extra attacks are capped at maxExtraTurns 5");
+        check(CombatSpeedRules::extraTurnsForSpeeds(10.0, 1.0, 0) == 9,
+            "maxExtraTurns 0 is uncapped");
+        check(CombatSpeedRules::extraTurnsForSpeeds(5.0, 5.0, 5) == 0,
+            "equal speed grants no extra attacks");
+        check(CombatSpeedRules::extraTurnsForSpeeds(4.0, 5.0, 5) == 0,
+            "slower side grants no extra attacks");
+
+        // Weapon and movement round-speed multipliers.
+        auto speedCharacter = generator.generate("human", "common_human",
+            data.backgrounds().front().id, 88011);
+        speedCharacter.cultivation.realmId = "mortal_body_tempering";
+        speedCharacter.needs.conditionAttributeMultiplier = 1.0;
+        speedCharacter.needs.hunger = 0.0;
+        speedCharacter.needs.physicalFatigue = 100.0;
+                speedCharacter.needs.mentalFatigue = 100.0;
+        for (auto& [nodeId, node] : speedCharacter.anatomy.nodes) {
+            (void)nodeId;
+            node.integrity = node.maximumIntegrity;
+            if (!node.soulNode) {
+                node.strengthOutput = 1000.0;
+                node.dexterityOutput = 1000.0;
+            }
+        }
+        const auto findWeapon = [&](int tier, const std::string& styleId) -> const terra::core::ItemDefinition* {
+            for (const auto& [id, item] : fixture.items.items()) {
+                if (id.rfind("exp_", 0) != 0 || item.category != "weapon" ||
+                    item.tier != tier || item.combatStyleId != styleId) continue;
+                return &item;
+            }
+            return nullptr;
+        };
+        const auto* tier0Dagger = findWeapon(0, "dagger");
+        const auto* tier1Dagger = findWeapon(1, "dagger");
+        const auto* tier4Hammer = findWeapon(4, "hammer");
+        check(tier0Dagger != nullptr && tier1Dagger != nullptr && tier4Hammer != nullptr,
+            "speed test weapons exist");
+        const auto equipTestWeapon = [&](terra::core::Character& character,
+                                        const terra::core::ItemDefinition& item) {
+            character.inventory.equipmentSlots.clear();
+            character.inventory.equipmentSlots.erase("main_hand");
+            character.inventory.add(item, 1);
+            auto& stack = character.inventory.stacks.back();
+            stack.durability = item.maximumDurability;
+            character.inventory.equipmentSlots["main_hand"] = stack.instanceId;
+            return &stack;
+        };
+        if (tier0Dagger != nullptr && tier1Dagger != nullptr && tier4Hammer != nullptr) {
+            auto* stack = equipTestWeapon(speedCharacter, *tier0Dagger);
+            check(std::abs(CombatSpeedRules::weaponSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.35) <= 1.0e-9,
+                "full-effectiveness dagger multiplies round speed by 1.35");
+            stack->durability = 0;
+            check(std::abs(CombatSpeedRules::weaponSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.0) <= 1.0e-9,
+                "broken dagger falls back to neutral 1.0 speed factor");
+            speedCharacter.inventory.equipmentSlots.clear();
+            check(std::abs(CombatSpeedRules::weaponSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.0) <= 1.0e-9,
+                "unarmed falls back to neutral 1.0 speed factor");
+
+            // Legacy weapons without a profile stay neutral.
+            const auto& legacySword = fixture.items.items().at("iron_sword");
+            equipTestWeapon(speedCharacter, legacySword);
+            check(std::abs(CombatSpeedRules::weaponSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.0) <= 1.0e-9,
+                "legacy weapon without profile keeps neutral 1.0 speed factor");
+
+            // Higher-realm weapon at one-third effectiveness applies one-third
+            // of its speed deviation.
+            speedCharacter.cultivation.realmId = "mortal_body_tempering";
+            equipTestWeapon(speedCharacter, *tier1Dagger);
+            terra::systems::EquipmentEngine equipment(data, fixture.items, fixture.balance);
+            const auto reducedEval = equipment.evaluate(speedCharacter, *tier1Dagger);
+            check(reducedEval.effectiveness == terra::systems::EquipmentEffectiveness::Reduced,
+                "higher-realm dagger is reduced to one-third effectiveness");
+            const double expectedReduced = 1.0 + (1.35 - 1.0) * reducedEval.multiplier;
+            const double reducedFactor = CombatSpeedRules::weaponSpeedFactor(speedCharacter,
+                data, &fixture.items, fixture.balance);
+            checkNear(reducedFactor, expectedReduced, 1.0e-9,
+                "reduced weapon applies one-third of its speed deviation");
+
+            speedCharacter.cultivation.realmId = "mortal_body_tempering";
+            equipTestWeapon(speedCharacter, *tier4Hammer);
+            check(std::abs(CombatSpeedRules::weaponSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.0) <= 1.0e-9,
+                "unusable over-realm weapon falls back to neutral speed factor");
+
+            // Movement arts provide a bounded non-stacking multiplier.
+            speedCharacter.inventory.equipmentSlots.clear();
+            check(std::abs(CombatSpeedRules::movementRoundSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.0) <= 1.0e-9,
+                "no learned movement art leaves movement factor at 1.0");
+            speedCharacter.learnedCombatSkills.push_back("exp_t0_movement_0");
+            check(std::abs(CombatSpeedRules::movementRoundSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.02) <= 1.0e-9,
+                "movement art 0 applies its 1.02 round-speed factor");
+            speedCharacter.learnedCombatSkills.push_back("exp_t0_movement_3");
+            check(std::abs(CombatSpeedRules::movementRoundSpeedFactor(speedCharacter, data,
+                    &fixture.items, fixture.balance) - 1.08) <= 1.0e-9,
+                "best learned movement art applies without stacking");
+            const auto movementBreakdown = CombatSpeedRules::evaluate(speedCharacter, data,
+                &fixture.items, fixture.balance, 10.0);
+            checkNear(movementBreakdown.movementFactor, 1.08, 1.0e-9,
+                "round speed breakdown exposes best movement factor");
+            checkNear(movementBreakdown.roundSpeed, 10.0 * 1.08, 1.0e-9,
+                "round speed multiplies base by movement factor only (no flat combatSpeedBonus)");
+
+            // Weapon and movement factors combine multiplicatively.
+            equipTestWeapon(speedCharacter, *tier0Dagger);
+            speedCharacter.cultivation.realmId = "mortal_body_tempering";
+            const auto combined = CombatSpeedRules::evaluate(speedCharacter, data,
+                &fixture.items, fixture.balance, 10.0);
+            checkNear(combined.weaponFactor, 1.35, 1.0e-9,
+                "combined breakdown exposes full dagger weapon factor");
+            checkNear(combined.movementFactor, 1.08, 1.0e-9,
+                "combined breakdown exposes best movement factor");
+            checkNear(combined.roundSpeed, 10.0 * 1.35 * 1.08, 1.0e-9,
+                "weapon and movement multipliers combine multiplicatively");
+
+            terra::systems::DerivedStatsEngine boundDerived(data, fixture.balance);
+            boundDerived.bindItems(&fixture.items);
+            const double baseSpeed = boundDerived.compute(speedCharacter).attackSpeed;
+            const auto boundCombatant = boundDerived.makeCombatant(speedCharacter, "Bound");
+            checkNear(boundCombatant.speed, baseSpeed * 1.35 * 1.08, 1.0e-9,
+                "DerivedStatsEngine makeCombatant applies bound weapon x movement round speed");
+            terra::systems::DerivedStatsEngine unboundDerived(data, fixture.balance);
+            const auto unboundCombatant = unboundDerived.makeCombatant(speedCharacter, "Unbound");
+            checkNear(unboundCombatant.speed, baseSpeed * 1.08, 1.0e-9,
+                "DerivedStatsEngine without item binding drops weapon factor but keeps movement factor");
+        }
+
+        // Auto-bout speed chain: a faster player resolves extra attacks each
+        // round and finishes a durable opponent in fewer rounds.
+        {
+            auto configureBoutCharacter = [](terra::core::Character& character,
+                                             double strength, double dexterity,
+                                             double visual, double auditory,
+                                             double healthScale, bool noDefense) {
+                character.needs.conditionAttributeMultiplier = 1.0;
+                character.needs.hunger = 0.0;
+                character.needs.physicalFatigue = 100.0;
+                character.needs.mentalFatigue = 100.0;
+                character.attributes["insight"].value = 1.0;
+                for (auto& [nodeId, node] : character.anatomy.nodes) {
+                    (void)nodeId;
+                    node.maximumIntegrity *= healthScale;
+                    node.integrity = node.maximumIntegrity;
+                    if (noDefense) node.defenseAllocation = 0.0;
+                    if (!node.soulNode) {
+                        node.strengthOutput = strength;
+                        node.dexterityOutput = dexterity;
+                        node.visualOutput = visual;
+                        node.auditoryOutput = auditory;
+                    }
+                }
+            };
+            auto runBoutRounds = [&](double playerStrength, double playerDexterity,
+                                     int& outRounds, bool& outWon) {
+                terra::app::GameSession bout(data, fixture.items, fixture.balance);
+                auto playerCharacter = generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 88021);
+                configureBoutCharacter(playerCharacter, playerStrength, playerDexterity,
+                    5.0, 5.0, 3.0, false);
+                playerCharacter.learnedCombatSkills.clear();
+                bout.beginNewGame(std::move(playerCharacter));
+                bout.character().needs.conditionAttributeMultiplier = 1.0;
+                bout.character().needs.hunger = 0.0;
+                bout.character().needs.physicalFatigue = 100.0;
+                                bout.character().needs.mentalFatigue = 100.0;
+                auto opponent = generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 88022);
+                configureBoutCharacter(opponent, 0.5, 2.0, 2.0, 2.0, 1.0, true);
+                opponent.learnedCombatSkills.clear();
+                opponent.name = "Chain Dummy";
+                outRounds = 0;
+                outWon = bout.runAutoBout(opponent, outRounds);
+            };
+            int fastRounds = 0;
+            int slowRounds = 0;
+            bool fastWon = false;
+            bool slowWon = false;
+            runBoutRounds(4.0, 40.0, fastRounds, fastWon);
+            runBoutRounds(25.0, 2.0, slowRounds, slowWon);
+            check(fastWon && slowWon,
+                "auto-bout chain test wins at both fast and baseline speeds (won " +
+                    std::string(fastWon ? "1" : "0") + "/" + (slowWon ? "1" : "0") +
+                    ", rounds " + std::to_string(fastRounds) + "/" +
+                    std::to_string(slowRounds) + ")");
+            check(fastRounds > 0 && slowRounds > 0 && fastRounds < slowRounds,
+                "auto-bout faster side finishes in fewer rounds via extra attacks (fast " +
+                    std::to_string(fastRounds) + ", slow " + std::to_string(slowRounds) + ")");
+        }
+
+        // Group encounter chain: faster unit gets multiple attacks per round,
+        // and retargets after its current target dies between attacks.
+        {
+            terra::systems::EncounterEngine encounter(data, fixture.items, fixture.balance);
+            const auto configureEncounterUnit = [](terra::core::Character& character,
+                                                   double strength, double dexterity,
+                                                   double healthScale, bool noDefense) {
+                character.needs.conditionAttributeMultiplier = 1.0;
+                character.needs.hunger = 0.0;
+                character.needs.physicalFatigue = 100.0;
+                character.needs.mentalFatigue = 100.0;
+                character.attributes["insight"].value = 1.0;
+                for (auto& [nodeId, node] : character.anatomy.nodes) {
+                    (void)nodeId;
+                    node.maximumIntegrity *= healthScale;
+                    node.integrity = node.maximumIntegrity;
+                    if (noDefense) node.defenseAllocation = 0.0;
+                    if (!node.soulNode) {
+                        node.strengthOutput = strength;
+                        node.dexterityOutput = dexterity;
+                        node.visualOutput = 1.0;
+                        node.auditoryOutput = 1.0;
+                    }
+                }
+            };
+            auto runEncounter = [&](double playerDexterity, double enemyConstitution,
+                                    double enemyStrength, int enemyCount,
+                                    const std::string& secondName,
+                                    terra::systems::EncounterOutcome& out) {
+                auto playerCharacter = generator.generate("human", "common_human",
+                    data.backgrounds().front().id, 88031);
+                configureEncounterUnit(playerCharacter, 5.0, playerDexterity, 3.0, false);
+                playerCharacter.name = "Fast Player";
+                terra::systems::EncounterSetup setup;
+                setup.archetype = "bandit";
+                setup.lethal = true;
+                setup.terrainModifier = 1.0;
+                setup.seed = 88032;
+                for (int i = 0; i < enemyCount; ++i) {
+                    terra::systems::EncounterUnitInput enemy;
+                    enemy.character = generator.generate("human", "common_human",
+                        data.backgrounds().front().id, 88033 + i);
+                    configureEncounterUnit(enemy.character, enemyStrength, 1.0,
+                        enemyConstitution, true);
+                    enemy.character.name = i == 0 ? "First Target" : secondName;
+                    enemy.archetype = "bandit";
+                    setup.enemies.push_back(std::move(enemy));
+                }
+                out = encounter.resolve(playerCharacter, setup);
+            };
+            const auto countStrikes = [](const terra::systems::EncounterOutcome& outcome,
+                                         const std::string& attacker) {
+                int count = 0;
+                for (const auto& line : outcome.log)
+                    if (line.rfind(attacker + " strikes ", 0) == 0) ++count;
+                return count;
+            };
+            terra::systems::EncounterOutcome fastOutcome;
+            terra::systems::EncounterOutcome slowOutcome;
+            runEncounter(40.0, 400.0, 0.1, 1, "Unused", fastOutcome);
+            runEncounter(1.0, 400.0, 0.1, 1, "Unused", slowOutcome);
+            check(fastOutcome.rounds == 40 && slowOutcome.rounds == 40,
+                "group chain test reaches the round cap for both durable targets");
+            const int fastStrikes = countStrikes(fastOutcome, "Fast Player");
+            const int slowStrikes = countStrikes(slowOutcome, "Fast Player");
+            check(fastStrikes > slowStrikes * 2 && slowStrikes >= 30,
+                "group battle faster unit resolves extra attacks each round (fast " +
+                    std::to_string(fastStrikes) + ", slow " + std::to_string(slowStrikes) + ")");
+
+            terra::systems::EncounterOutcome retargetOutcome;
+            runEncounter(50.0, 0.35, 0.1, 2, "Second Target", retargetOutcome);
+            bool hitFirst = false;
+            bool hitSecond = false;
+            for (const auto& line : retargetOutcome.log) {
+                if (line.rfind("Fast Player strikes First Target", 0) == 0) hitFirst = true;
+                if (line.rfind("Fast Player strikes Second Target", 0) == 0) hitSecond = true;
+            }
+            check(hitFirst && hitSecond,
+                "group chain re-targets to the next living enemy after target death");
+        }
+
+        // Direct style-less technique offers: cost/favor checks, no style XP,
+        // and rejection of style-gated techniques through the direct path.
+        {
+            terra::app::GameSession lessonSession(data, fixture.items, fixture.balance);
+            lessonSession.beginNewGame(generator.generate("human", "common_human",
+                data.backgrounds().front().id, 88041));
+            lessonSession.state().hoursIntoDay = 10.0;
+            for (auto& npc : lessonSession.state().world.npcs) {
+                if (!npc.workplaceId.empty()) npc.currentLocationId = npc.workplaceId;
+                npc.workStartHour = 0;
+                npc.workEndHour = 24;
+            }
+            const terra::registry::TownNpcDefinition* greenTrainer = nullptr;
+            for (const auto& town : data.towns())
+                for (const auto& npc : town.npcs)
+                    if (npc.id == "green_river_trainer") greenTrainer = &npc;
+            check(greenTrainer != nullptr && !greenTrainer->techniqueOffers.empty(),
+                "green river trainer has direct style-less technique offers");
+            const std::string directTrainingId = "exp_t0_training_strength_arms";
+            const auto* directTechnique = data.technique(directTrainingId);
+            check(directTechnique != nullptr && directTechnique->combatStyleId.empty(),
+                "direct lesson target is a style-less training drill");
+            lessonSession.character().goldCoins = 0;
+            terra::core::Command lesson;
+            lesson.type = terra::core::CommandType::LearnCombatTechnique;
+            lesson.targetId = directTrainingId;
+            lesson.actorId = "green_river_trainer";
+            lesson.buildingId = "green_river_arena";
+            lesson.locationId = "green_river_town";
+            const auto brokeLesson = lessonSession.execute(lesson);
+            check(!brokeLesson.success &&
+                    brokeLesson.message.find("gold") != std::string::npos,
+                "direct lesson requires payment");
+            lessonSession.character().goldCoins = 1000;
+            const double saberXpBefore = lessonSession.combatStyles().experienceFor(
+                lessonSession.character(), "saber");
+            const int saberLevelBefore = lessonSession.combatStyles().levelFor(
+                lessonSession.character(), "saber");
+            const auto paidLesson = lessonSession.execute(lesson);
+            check(paidLesson.success, "direct lesson succeeds with payment: " + paidLesson.message);
+            check(std::find(lessonSession.character().learnedCombatSkills.begin(),
+                    lessonSession.character().learnedCombatSkills.end(), directTrainingId) !=
+                    lessonSession.character().learnedCombatSkills.end(),
+                "direct lesson adds the technique to learned combat skills");
+            check(lessonSession.character().techniqueMastery.contains(directTrainingId),
+                "direct lesson records technique mastery");
+            check(lessonSession.combatStyles().levelFor(lessonSession.character(), "saber") ==
+                        saberLevelBefore &&
+                    std::abs(lessonSession.combatStyles().experienceFor(
+                        lessonSession.character(), "saber") - saberXpBefore) <= 1.0e-9,
+                "direct lesson grants no style XP or rank");
+
+            terra::core::Command unoffered = lesson;
+            unoffered.targetId = "exp_t1_movement_0";
+            unoffered.locationId = "green_river_town";
+            const auto rejectedUnfunded = lessonSession.execute(unoffered);
+            check(!rejectedUnfunded.success &&
+                    rejectedUnfunded.message.find("does not offer") != std::string::npos,
+                "direct lesson rejects techniques the trainer does not offer");
+
+            // Azure trainer offer requires favor and spirit stones.
+            lessonSession.state().currentTownId = "azure_cloud_city";
+            for (auto& npc : lessonSession.state().world.npcs)
+                if (npc.persistentId == "azure_weapon_master") {
+                    npc.settlementId = "azure_cloud_city";
+                    npc.currentLocationId = npc.workplaceId;
+                }
+            lessonSession.state().npcFavor["azure_weapon_master"] = 0;
+            lessonSession.character().spiritStones = 10000;
+            terra::core::Command azureLesson;
+            azureLesson.type = terra::core::CommandType::LearnCombatTechnique;
+            azureLesson.targetId = "exp_t1_refined_training_0_arms";
+            azureLesson.actorId = "azure_weapon_master";
+            azureLesson.buildingId = "azure_weapon_hall";
+            azureLesson.locationId = "azure_cloud_city";
+            const auto favorFail = lessonSession.execute(azureLesson);
+            check(!favorFail.success &&
+                    favorFail.message.find("favor") != std::string::npos,
+                "direct lesson enforces minimum favor");
+            lessonSession.state().npcFavor["azure_weapon_master"] = 100;
+            const auto favorOk = lessonSession.execute(azureLesson);
+            check(favorOk.success, "direct lesson succeeds after favor is earned: " +
+                favorOk.message);
+            check(lessonSession.combatStyles().levelFor(lessonSession.character(), "staff") == 0 &&
+                    lessonSession.combatStyles().levelFor(lessonSession.character(), "saber") == 0,
+                "higher-tier direct movement lesson grants no style rank");
+
+            terra::core::Command styleGated = lesson;
+            styleGated.targetId = "sword_cleave";
+            styleGated.actorId = "green_river_trainer";
+            styleGated.locationId = "green_river_town";
+            const auto styleGatedRejected = lessonSession.execute(styleGated);
+            check(!styleGatedRejected.success,
+                "style-gated technique cannot be learned through direct style-less offer path");
+        }
+
+        // Same-band style matchup audit at tier 0 (legendary) and tier 4 (rare).
+        {
+            terra::systems::ItemPowerClassifier styleClassifier(data, fixture.items);
+            const auto findByBand = [&](int tier, const std::string& styleId,
+                                        const std::string& band)
+                -> const terra::core::ItemDefinition* {
+                for (const auto& [id, item] : fixture.items.items()) {
+                    if (id.rfind("exp_", 0) != 0 || item.category != "weapon" ||
+                        item.tier != tier || item.combatStyleId != styleId) continue;
+                    const auto* info = styleClassifier.itemInfo(id);
+                    if (info != nullptr && info->computedBand == band) return &item;
+                }
+                return nullptr;
+            };
+            for (const auto& [tier, band] : std::vector<std::pair<int, std::string>>{
+                    {0, "legendary"}, {4, "rare"}}) {
+                const auto* sword = findByBand(tier, "sword", band);
+                const auto* dagger = findByBand(tier, "dagger", band);
+                const auto* hammer = findByBand(tier, "hammer", band);
+                check(sword != nullptr && dagger != nullptr && hammer != nullptr,
+                    "style matchup sample weapons exist at tier " + std::to_string(tier));
+                if (sword == nullptr || dagger == nullptr || hammer == nullptr) continue;
+                check(hammer->physicalDamage > sword->physicalDamage &&
+                        sword->physicalDamage > dagger->physicalDamage,
+                    "same-band raw damage order hammer > sword > dagger at tier " +
+                        std::to_string(tier));
+                const auto* swordProfile = data.weaponProfile("sword");
+                const auto* daggerProfile = data.weaponProfile("dagger");
+                const auto* hammerProfile = data.weaponProfile("hammer");
+                check(swordProfile != nullptr && daggerProfile != nullptr &&
+                        hammerProfile != nullptr &&
+                        hammerProfile->speedFactor < swordProfile->speedFactor &&
+                        swordProfile->speedFactor < daggerProfile->speedFactor,
+                    "style speed order hammer < sword < dagger");
+                const auto* swordInfo = styleClassifier.itemInfo(sword->id);
+                const auto* daggerInfo = styleClassifier.itemInfo(dagger->id);
+                const auto* hammerInfo = styleClassifier.itemInfo(hammer->id);
+                check(swordInfo != nullptr && daggerInfo != nullptr && hammerInfo != nullptr &&
+                        swordInfo->computedBand == band && daggerInfo->computedBand == band &&
+                        hammerInfo->computedBand == band,
+                    "same-band style matchup normalizes to the intended band at tier " +
+                        std::to_string(tier));
+            }
+            // Legacy movement/training classification stays on v1 defaults.
+            for (const char* legacyId : {"push_ups", "running", "cloud_stride"}) {
+                const auto* legacyTechnique = data.technique(legacyId);
+                check(legacyTechnique != nullptr &&
+                        legacyTechnique->powerMetricVersion == 1 &&
+                        legacyTechnique->combatSpeedFactor == 1.0,
+                    "legacy movement/training technique stays on v1 defaults: " +
+                        std::string(legacyId));
+            }
+        }
+    }
 
     return finishSuite("combat");
 }

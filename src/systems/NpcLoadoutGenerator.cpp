@@ -333,6 +333,11 @@ NpcLoadout NpcLoadoutGenerator::generate(const core::Character& actor,
             if (!requirementsMet(actor, *technique) &&
                 technique->role != "defense" && technique->role != "movement")
                 continue;
+            if (const auto* info = catalog_.techniqueInfo(techniqueId)) {
+                if (!itemAllowed(*info, budget)) continue;
+                if (budget.bandWeights.empty() || bandWeight(*info, budget) <= 0.0)
+                    continue;
+            }
             loadout.techniqueIds.push_back(techniqueId);
             selectedTechniques.insert(techniqueId);
             if (!budget.guaranteedBand.empty() && budget.guaranteedSlots > 0) {

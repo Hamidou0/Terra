@@ -39,6 +39,24 @@ void requireSchema(const json& root, const std::string& file) {
         throw std::runtime_error("Unsupported or missing schemaVersion in " + file + " (expected 1)");
 }
 
+json mergeTierCatalog(const std::string& dataDirectory, const std::string& baseFile,
+                      const std::string& partPrefix, const std::string& rootKey) {
+    json merged = readJson(dataDirectory + "/" + baseFile);
+    requireSchema(merged, baseFile);
+    if (!merged.contains(rootKey) || !merged.at(rootKey).is_array())
+        throw std::runtime_error("Missing array '" + rootKey + "' in " + baseFile);
+    for (int tier = 0; tier <= 12; ++tier) {
+        const std::string fileName = partPrefix + std::to_string(tier) + ".json";
+        json part;
+        if (!readOptionalJson(dataDirectory + "/" + fileName, part)) continue;
+        requireSchema(part, fileName);
+        if (!part.contains(rootKey) || !part.at(rootKey).is_array())
+            throw std::runtime_error("Missing array '" + rootKey + "' in " + fileName);
+        for (const auto& entry : part.at(rootKey)) merged[rootKey].push_back(entry);
+    }
+    return merged;
+}
+
 void requireUnique(std::set<std::string>& ids, const std::string& id, const std::string& kind) {
     if (id.empty()) throw std::runtime_error(kind + " has an empty id");
     if (!ids.insert(id).second) throw std::runtime_error("Duplicate " + kind + " id: " + id);
@@ -94,9 +112,13 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         const auto backgroundsJson = readJson(dataDirectory + "/backgrounds.json");
         const auto rootJson = readJson(dataDirectory + "/spiritual_root.json");
         const auto realmsJson = readJson(dataDirectory + "/realms.json");
-        const auto methodsJson = readJson(dataDirectory + "/methods.json");
+        const auto methodsJson = mergeTierCatalog(dataDirectory, "methods.json", "methods_tier_", "methods");
         const auto combatStylesJson = readJson(dataDirectory + "/combat_styles.json");
-        const auto techniquesJson = readJson(dataDirectory + "/techniques.json");
+        const auto techniquesJson =
+            mergeTierCatalog(dataDirectory, "techniques.json", "techniques_tier_", "techniques");
+        json weaponProfilesJson;
+        const bool hasWeaponProfiles =
+            readOptionalJson(dataDirectory + "/weapon_profiles.json", weaponProfilesJson);
         const auto utilityJson = readJson(dataDirectory + "/utility_skills.json");
         const auto organizationsJson = readJson(dataDirectory + "/organizations.json");
         const auto activitiesJson = readJson(dataDirectory + "/activities.json");
@@ -129,6 +151,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         requireSchema(methodsJson, "methods.json");
         requireSchema(combatStylesJson, "combat_styles.json");
         requireSchema(techniquesJson, "techniques.json");
+        if (hasWeaponProfiles) requireSchema(weaponProfilesJson, "weapon_profiles.json");
         requireSchema(utilityJson, "utility_skills.json");
         requireSchema(organizationsJson, "organizations.json");
         requireSchema(activitiesJson, "activities.json");
@@ -331,6 +354,27 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         }
         if (combatStyles.empty())
             throw std::runtime_error("Combat style registry is empty");
+
+        std::vector<WeaponProfileDefinition> weaponProfiles;
+        if (hasWeaponProfiles) {
+            if (!weaponProfilesJson.contains("profiles") ||
+                !weaponProfilesJson.at("profiles").is_array())
+                throw std::runtime_error("weapon_profiles.json must contain a profiles array");
+            std::set<std::string> profileIds;
+            for (const auto& item : weaponProfilesJson.at("profiles")) {
+                WeaponProfileDefinition profile;
+                profile.id = item.at("id").get<std::string>();
+                requireUnique(profileIds, profile.id, "weapon profile");
+                profile.combatStyleId = item.at("combatStyleId").get<std::string>();
+                requireKnown(combatStyleIds, profile.combatStyleId, "weapon profile combat style");
+                profile.damageFactor = item.value("damageFactor", 1.0);
+                profile.speedFactor = item.value("speedFactor", 1.0);
+                if (!std::isfinite(profile.damageFactor) || profile.damageFactor <= 0.0 ||
+                    !std::isfinite(profile.speedFactor) || profile.speedFactor <= 0.0)
+                    throw std::runtime_error("Weapon profile factors must be positive: " + profile.id);
+                weaponProfiles.push_back(std::move(profile));
+            }
+        }
 
         std::vector<AnatomyNodeDefinition> anatomyNodes;
         std::set<std::string> anatomyNodeIds;
@@ -589,6 +633,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             method.name = item.at("name").get<std::string>();
             method.grade = item.at("grade").get<std::string>();
             method.description = item.at("description").get<std::string>();
+            method.tier = optionalInt(item, "tier", 0);
+            if (method.tier < 0 || method.tier > 12)
+                throw std::runtime_error("Method tier must be between 0 and 12: " + method.id);
             for (const auto& [attributeId, multiplier] : item.at("attributeGrowthMultipliers").items()) {
                 requireKnown(attributeIds, attributeId, "attribute");
                 if (multiplier.get<double>() < 0.0)
@@ -735,6 +782,11 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                                          technique.id);
             technique.travelSpeedFactor = optionalDouble(item, "travelSpeedFactor", 1.0);
             technique.combatSpeedBonus = optionalDouble(item, "combatSpeedBonus", 0.0);
+            technique.combatSpeedFactor = optionalDouble(item, "combatSpeedFactor", 1.0);
+            technique.powerMetricVersion = optionalInt(item, "powerMetricVersion", 1);
+            if (technique.powerMetricVersion != 1 && technique.powerMetricVersion != 2)
+                throw std::runtime_error("Technique powerMetricVersion must be 1 or 2: " +
+                                         technique.id);
             technique.divineSenseCost = optionalDouble(item, "divineSenseCost", 0.0);
             technique.explorationKind = optionalString(item, "explorationKind");
             technique.scanRadius = optionalDouble(item, "scanRadius", 0.0);
@@ -820,7 +872,9 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
             if (technique.qiCost < 0.0 || technique.staminaCost < 0.0 || technique.speed <= 0.0 ||
                 technique.rank < 1 || technique.maxLevel < 1 ||
                 technique.travelSpeedFactor <= 0.0 || technique.travelSpeedFactor > 1.0 ||
-                technique.combatSpeedBonus < 0.0 || technique.divineSenseCost < 0.0)
+                technique.combatSpeedBonus < 0.0 || technique.divineSenseCost < 0.0 ||
+                !std::isfinite(technique.combatSpeedFactor) ||
+                technique.combatSpeedFactor < 1.0 || technique.combatSpeedFactor > 5.0)
                 throw std::runtime_error("Invalid technique values: " + technique.id);
             if (technique.role == "training" &&
                 (technique.physicalDamage > 0.0 || technique.soulDamage > 0.0 ||
@@ -1343,6 +1397,17 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                             offerJson.value("currency", std::string{"gold"}));
                         offer.minimumFavor = std::max(0, offerJson.value("minimumFavor", 0));
                         npc.methodOffers.push_back(std::move(offer));
+                    }
+                }
+                if (npcJson.contains("techniqueOffers")) {
+                    for (const auto& offerJson : npcJson.at("techniqueOffers")) {
+                        TechniqueOfferDefinition offer;
+                        offer.techniqueId = offerJson.at("techniqueId").get<std::string>();
+                        offer.price = std::max(0, offerJson.value("price", 0));
+                        offer.currency = core::currencyFromId(
+                            offerJson.value("currency", std::string{"gold"}));
+                        offer.minimumFavor = std::max(0, offerJson.value("minimumFavor", 0));
+                        npc.techniqueOffers.push_back(std::move(offer));
                     }
                 }
                 npc.buildingId = npcJson.value("buildingId", std::string{});
@@ -1983,6 +2048,23 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
                 }
                 for (const auto& offer : npc.methodOffers)
                     requireKnown(methodIds, offer.methodId, "NPC method offer");
+                std::set<std::string> offeredTechniqueIds;
+                for (const auto& offer : npc.techniqueOffers) {
+                    const auto offered = std::find_if(techniques.begin(), techniques.end(),
+                        [&offer](const auto& entry) { return entry.id == offer.techniqueId; });
+                    if (offered == techniques.end())
+                        throw std::runtime_error("NPC technique offer references unknown technique: " +
+                                                 npc.id + " / " + offer.techniqueId);
+                    if (!offered->combatStyleId.empty())
+                        throw std::runtime_error("NPC technique offer cannot teach style-gated technique: " +
+                                                 npc.id + " / " + offer.techniqueId);
+                    if (!offeredTechniqueIds.insert(offer.techniqueId).second)
+                        throw std::runtime_error("NPC has duplicate technique offer: " +
+                                                 npc.id + " / " + offer.techniqueId);
+                    if (offer.price < 0 || offer.minimumFavor < 0)
+                        throw std::runtime_error("NPC technique offer values cannot be negative: " +
+                                                 npc.id + " / " + offer.techniqueId);
+                }
             }
             if (personalCultivatorJobs > tier->maxPersonalCultivatorJobs)
                 throw std::runtime_error("Too many personal cultivator jobs in town: " + town.id);
@@ -1996,6 +2078,7 @@ bool GameDataRegistry::load(const std::string& dataDirectory, std::string& error
         methods_ = std::move(methods);
         techniques_ = std::move(techniques);
         combatStyles_ = std::move(combatStyles);
+        weaponProfiles_ = std::move(weaponProfiles);
         utilitySkills_ = std::move(utilitySkills);
         organizations_ = std::move(organizations);
         relationshipStates_ = std::move(relationshipStates);
@@ -2952,6 +3035,17 @@ bool GameDataRegistry::validateItemReferences(const ItemRegistry& items, std::st
             requireKnown(knownAttributes, item.scalingAttribute, "item scaling attribute");
             requireKnown(knownElements, item.elementId, "item element");
             requireKnown(knownStyles, item.combatStyleId, "item combat style");
+            if (!item.weaponProfileId.empty()) {
+                const auto* profile = weaponProfile(item.weaponProfileId);
+                if (!profile)
+                    throw std::runtime_error("Item references unknown weapon profile: " +
+                                             item.id + " -> " + item.weaponProfileId);
+                if (item.category != "weapon")
+                    throw std::runtime_error("Non-weapon item references weapon profile: " + item.id);
+                if (!item.combatStyleId.empty() && item.combatStyleId != profile->combatStyleId)
+                    throw std::runtime_error("Weapon profile style does not match item style: " +
+                                             item.id + " / " + item.weaponProfileId);
+            }
             // Every item owns a usable fire profile; transformed results must
             // resolve to a real item after the full catalog is assembled.
             if (item.fireResultItemId.empty() ||
@@ -3139,6 +3233,12 @@ const CombatStyleDefinition* GameDataRegistry::combatStyle(const std::string& id
     const auto found = std::find_if(combatStyles_.begin(), combatStyles_.end(),
         [&id](const auto& style) { return style.id == id; });
     return found == combatStyles_.end() ? nullptr : &*found;
+}
+
+const WeaponProfileDefinition* GameDataRegistry::weaponProfile(const std::string& id) const {
+    const auto found = std::find_if(weaponProfiles_.begin(), weaponProfiles_.end(),
+        [&id](const auto& profile) { return profile.id == id; });
+    return found == weaponProfiles_.end() ? nullptr : &*found;
 }
 
 const TownTierDefinition* GameDataRegistry::townTier(const std::string& id) const {

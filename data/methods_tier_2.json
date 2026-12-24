@@ -1,0 +1,2165 @@
+{
+  "schemaVersion": 1,
+  "methods": [
+    {
+      "id": "exp_t2_method_single_earth",
+      "name": "Mountain Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around earth.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.2,
+        "strength": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.05,
+          "strength": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "constitution": 25.0,
+          "strength": 15.0
+        },
+        "elements": [
+          "earth"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "earth"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "earth"
+        ],
+        "opposedElements": [
+          "wind",
+          "water"
+        ],
+        "preferredTags": [
+          "earth"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_wind",
+          "exp_t2_method_single_life"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_wind",
+      "name": "Gale Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around wind.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "dexterity": 1.25,
+        "qi_control": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "dexterity": 1.125,
+          "qi_control": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0667,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "dexterity": 27.5,
+          "qi_control": 18.5
+        },
+        "elements": [
+          "wind"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "wind"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wind"
+        ],
+        "opposedElements": [
+          "earth",
+          "water"
+        ],
+        "preferredTags": [
+          "wind"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_water",
+          "exp_t2_method_single_death"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_water",
+      "name": "Tidal Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around water.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3,
+        "spiritual_essence": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "qi_control": 30.0,
+          "spiritual_essence": 22.0
+        },
+        "elements": [
+          "water"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "water"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "water"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "water"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_fire",
+          "exp_t2_method_single_destruction"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_fire",
+      "name": "Ember Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around fire.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.35,
+        "qi_control": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "spiritual_essence": 1.05,
+          "qi_control": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.0667,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 32.5,
+          "qi_control": 15.0
+        },
+        "elements": [
+          "fire"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "fire"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fire"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "fire"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_lightning",
+          "exp_t2_method_single_fate"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_lightning",
+      "name": "Thunder Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around lightning.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.2,
+        "dexterity": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "dexterity": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "qi_control": 35.0,
+          "dexterity": 18.5
+        },
+        "elements": [
+          "lightning"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "lightning"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "lightning"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "lightning"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_light",
+          "exp_t2_method_single_metal"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_light",
+      "name": "Astral Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around light.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.25,
+        "spiritual_essence": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.0667,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 25.0,
+          "spiritual_essence": 22.0
+        },
+        "elements": [
+          "light"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "light"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "light"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "light"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_darkness",
+          "exp_t2_method_single_wood"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_darkness",
+      "name": "Umbral Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around darkness.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.3,
+        "insight": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.05,
+          "insight": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 27.5,
+          "insight": 15.0
+        },
+        "elements": [
+          "darkness"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "darkness"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "darkness"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "darkness"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_life",
+          "exp_t2_method_single_ice"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t2_method_single_life",
+      "name": "Verdant Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around life.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.35,
+        "spiritual_essence": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.0667,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "constitution": 30.0,
+          "spiritual_essence": 18.5
+        },
+        "elements": [
+          "life"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "life"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "life"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "life"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_death",
+          "exp_t2_method_single_space"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_death",
+      "name": "Bone Lotus Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around death.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.2,
+        "insight": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "spiritual_essence": 1.2,
+          "insight": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.0,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 32.5,
+          "insight": 22.0
+        },
+        "elements": [
+          "death"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "death"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "death"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "death"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_destruction",
+          "exp_t2_method_single_time"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t2_method_single_destruction",
+      "name": "Ruin Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around destruction.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "strength": 1.25,
+        "qi_control": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "strength": 1.05,
+          "qi_control": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0667,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "strength": 35.0,
+          "qi_control": 15.0
+        },
+        "elements": [
+          "destruction"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "destruction"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "destruction"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "destruction"
+        ],
+        "opposedTags": [
+          "life"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_fate",
+          "exp_t2_method_dual_0"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_fate",
+      "name": "Karmic Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around fate.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "insight": 1.3,
+        "divine_sense": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.125,
+          "divine_sense": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "insight": 25.0,
+          "divine_sense": 18.5
+        },
+        "elements": [
+          "fate"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "fate"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fate"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "fate"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_metal",
+          "exp_t2_method_dual_1"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_metal",
+      "name": "Iron Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around metal.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "strength": 1.35,
+        "constitution": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "strength": 1.2,
+          "constitution": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.0667,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "strength": 27.5,
+          "constitution": 22.0
+        },
+        "elements": [
+          "metal"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "metal"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "metal"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "metal"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_wood",
+          "exp_t2_method_triple_0"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_wood",
+      "name": "Root Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around wood.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.2,
+        "spiritual_essence": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "constitution": 30.0,
+          "spiritual_essence": 15.0
+        },
+        "elements": [
+          "wood"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "wood"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wood"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "wood"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_ice",
+          "exp_t2_method_triple_1"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_ice",
+      "name": "Frost Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around ice.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.25,
+        "constitution": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "constitution": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0667,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "qi_control": 32.5,
+          "constitution": 18.5
+        },
+        "elements": [
+          "ice"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "ice"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "ice"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "ice"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_space",
+          "exp_t2_method_none_body"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t2_method_single_space",
+      "name": "Void Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around space.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "insight": 1.3,
+        "qi_control": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.2,
+          "qi_control": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "insight": 35.0,
+          "qi_control": 22.0
+        },
+        "elements": [
+          "space"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "space"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "space"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "space"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_time",
+          "exp_t2_method_none_qi"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_single_time",
+      "name": "Temporal Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around time.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "insight": 1.35,
+        "divine_sense": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.05,
+          "divine_sense": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.0667,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "insight": 25.0,
+          "divine_sense": 15.0
+        },
+        "elements": [
+          "time"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "time"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "time"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "time"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_dual_0",
+          "exp_t2_method_none_soul"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_dual_0",
+      "name": "Gale_Thunder Fusion Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around wind, lightning.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.2,
+        "spiritual_essence": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "qi_control": 27.5,
+          "spiritual_essence": 18.5
+        },
+        "elements": [
+          "wind",
+          "lightning"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "wind",
+        "lightning"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wind",
+          "lightning"
+        ],
+        "opposedElements": [
+          "earth",
+          "water"
+        ],
+        "preferredTags": [
+          "wind",
+          "lightning"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_dual_1",
+          "exp_t2_method_none_art"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_dual_1",
+      "name": "Tidal_Gale Fusion Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around water, wind.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.25,
+        "spiritual_essence": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.0667,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "qi_control": 30.0,
+          "spiritual_essence": 22.0
+        },
+        "elements": [
+          "water",
+          "wind"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "water",
+        "wind"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "water",
+          "wind"
+        ],
+        "opposedElements": [
+          "earth",
+          "fire"
+        ],
+        "preferredTags": [
+          "water",
+          "wind"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_triple_0",
+          "exp_t2_method_single_earth"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_triple_0",
+      "name": "Astral_Thunder_Gale Unity Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around light, lightning, wind.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3,
+        "spiritual_essence": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "qi_control": 32.5,
+          "spiritual_essence": 15.0
+        },
+        "elements": [
+          "light",
+          "lightning",
+          "wind"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "light",
+        "lightning",
+        "wind"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "light",
+          "lightning",
+          "wind"
+        ],
+        "opposedElements": [
+          "earth",
+          "water"
+        ],
+        "preferredTags": [
+          "light",
+          "lightning",
+          "wind"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_triple_1",
+          "exp_t2_method_single_wind"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_triple_1",
+      "name": "Tidal_Gale_Frost Unity Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around water, wind, ice.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.35,
+        "spiritual_essence": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.0667,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "qi_control": 35.0,
+          "spiritual_essence": 18.5
+        },
+        "elements": [
+          "water",
+          "wind",
+          "ice"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "water",
+        "wind",
+        "ice"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [
+          "water",
+          "wind",
+          "ice"
+        ],
+        "opposedElements": [
+          "earth",
+          "fire"
+        ],
+        "preferredTags": [
+          "water",
+          "wind",
+          "ice"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_none_body",
+          "exp_t2_method_single_water"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t2_method_none_body",
+      "name": "Iron Marrow Body Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around non-elemental self-refinement.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.2,
+        "strength": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.2,
+          "strength": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.0,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "constitution": 25.0,
+          "strength": 22.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "body",
+        "tempering",
+        "external",
+        "tier2"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "body",
+          "tempering",
+          "external"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_none_qi",
+          "exp_t2_method_single_fire"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_none_qi",
+      "name": "Azure Circulation Breath Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around non-elemental self-refinement.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.25,
+        "spiritual_essence": 1.08
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.0667,
+      "qiRecoveryMultiplier": 1.2,
+      "lifespanMultiplier": 1.04,
+      "requirements": {
+        "attributes": {
+          "qi_control": 27.5,
+          "spiritual_essence": 15.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "qi",
+        "breath",
+        "recovery",
+        "tier2"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "qi",
+          "breath",
+          "recovery"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_none_soul",
+          "exp_t2_method_single_lightning"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around non-elemental self-refinement.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.3,
+        "insight": 1.14
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.125,
+          "insight": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.0,
+      "lifespanMultiplier": 1.05,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 30.0,
+          "insight": 18.5
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "soul",
+        "mental",
+        "insight",
+        "tier2"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "soul",
+          "mental",
+          "insight"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_none_art",
+          "exp_t2_method_single_light"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t2_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Foundation)",
+      "grade": "B",
+      "description": "A tier-2 cultivation method themed around non-elemental self-refinement.",
+      "tier": 2,
+      "attributeGrowthMultipliers": {
+        "insight": 1.35,
+        "dexterity": 1.2
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.2,
+          "dexterity": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.2,
+      "qiRecoveryMultiplier": 1.0667,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "insight": 32.5,
+          "dexterity": 22.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "C",
+        "minimumRootValue": 3.0,
+        "minimumRealmId": "foundation_establishment"
+      },
+      "tags": [
+        "weapon-heart",
+        "alchemy",
+        "formation",
+        "tier2"
+      ],
+      "effects": {
+        "affinity_training": 1.1,
+        "comprehension": 1.08
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "weapon-heart",
+          "alchemy",
+          "formation"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t2_method_single_earth",
+          "exp_t2_method_single_darkness"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.1,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    }
+  ]
+}

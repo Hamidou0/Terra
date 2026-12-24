@@ -1,0 +1,2165 @@
+{
+  "schemaVersion": 1,
+  "methods": [
+    {
+      "id": "exp_t3_method_single_earth",
+      "name": "Mountain Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around earth.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.25,
+        "strength": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.05,
+          "strength": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.2167,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "constitution": 75.0,
+          "strength": 45.0
+        },
+        "elements": [
+          "earth"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "earth"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "earth"
+        ],
+        "opposedElements": [
+          "wind",
+          "water"
+        ],
+        "preferredTags": [
+          "earth"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_wind",
+          "exp_t3_method_single_life"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_wind",
+      "name": "Gale Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around wind.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "dexterity": 1.3167,
+        "qi_control": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "dexterity": 1.125,
+          "qi_control": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "dexterity": 82.5,
+          "qi_control": 57.5
+        },
+        "elements": [
+          "wind"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "wind"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wind"
+        ],
+        "opposedElements": [
+          "earth",
+          "water"
+        ],
+        "preferredTags": [
+          "wind"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_water",
+          "exp_t3_method_single_death"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_water",
+      "name": "Tidal Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around water.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3833,
+        "spiritual_essence": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.2167,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "qi_control": 90.0,
+          "spiritual_essence": 70.0
+        },
+        "elements": [
+          "water"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "water"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "water"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "water"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_fire",
+          "exp_t3_method_single_destruction"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_fire",
+      "name": "Ember Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around fire.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.45,
+        "qi_control": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "spiritual_essence": 1.05,
+          "qi_control": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 97.5,
+          "qi_control": 45.0
+        },
+        "elements": [
+          "fire"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "fire"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fire"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "fire"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_lightning",
+          "exp_t3_method_single_fate"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_lightning",
+      "name": "Thunder Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around lightning.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.25,
+        "dexterity": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "dexterity": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.2167,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "qi_control": 105.0,
+          "dexterity": 57.5
+        },
+        "elements": [
+          "lightning"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "lightning"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "lightning"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "lightning"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_light",
+          "exp_t3_method_single_metal"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_light",
+      "name": "Astral Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around light.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.3167,
+        "spiritual_essence": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 75.0,
+          "spiritual_essence": 70.0
+        },
+        "elements": [
+          "light"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "light"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "light"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "light"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_darkness",
+          "exp_t3_method_single_wood"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": 0.15,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_darkness",
+      "name": "Umbral Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around darkness.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.3833,
+        "insight": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.05,
+          "insight": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2167,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 82.5,
+          "insight": 45.0
+        },
+        "elements": [
+          "darkness"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "darkness"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "darkness"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "darkness"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_life",
+          "exp_t3_method_single_ice"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t3_method_single_life",
+      "name": "Verdant Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around life.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.45,
+        "spiritual_essence": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "constitution": 90.0,
+          "spiritual_essence": 57.5
+        },
+        "elements": [
+          "life"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "life"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "life"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "life"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_death",
+          "exp_t3_method_single_space"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_death",
+      "name": "Bone Lotus Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around death.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "spiritual_essence": 1.25,
+        "insight": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "spiritual_essence": 1.2,
+          "insight": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.2167,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "spiritual_essence": 97.5,
+          "insight": 70.0
+        },
+        "elements": [
+          "death"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "death"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "death"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "death"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_destruction",
+          "exp_t3_method_single_time"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t3_method_single_destruction",
+      "name": "Ruin Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around destruction.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "strength": 1.3167,
+        "qi_control": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "strength": 1.05,
+          "qi_control": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "strength": 105.0,
+          "qi_control": 45.0
+        },
+        "elements": [
+          "destruction"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "destruction"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "destruction"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "destruction"
+        ],
+        "opposedTags": [
+          "life"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_fate",
+          "exp_t3_method_dual_0"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_fate",
+      "name": "Karmic Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around fate.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "insight": 1.3833,
+        "divine_sense": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.125,
+          "divine_sense": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2167,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "insight": 75.0,
+          "divine_sense": 57.5
+        },
+        "elements": [
+          "fate"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "fate"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fate"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "fate"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_metal",
+          "exp_t3_method_dual_1"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_metal",
+      "name": "Iron Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around metal.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "strength": 1.45,
+        "constitution": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "strength": 1.2,
+          "constitution": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "strength": 82.5,
+          "constitution": 70.0
+        },
+        "elements": [
+          "metal"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "metal"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "metal"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "metal"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_wood",
+          "exp_t3_method_triple_0"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_wood",
+      "name": "Root Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around wood.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.25,
+        "spiritual_essence": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.2167,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "constitution": 90.0,
+          "spiritual_essence": 45.0
+        },
+        "elements": [
+          "wood"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "wood"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "wood"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "wood"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_ice",
+          "exp_t3_method_triple_1"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_ice",
+      "name": "Frost Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around ice.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3167,
+        "constitution": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "constitution": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "qi_control": 97.5,
+          "constitution": 57.5
+        },
+        "elements": [
+          "ice"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "ice"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "ice"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "ice"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_space",
+          "exp_t3_method_none_body"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t3_method_single_space",
+      "name": "Void Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around space.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "insight": 1.3833,
+        "qi_control": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.2,
+          "qi_control": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.2167,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "insight": 105.0,
+          "qi_control": 70.0
+        },
+        "elements": [
+          "space"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "space"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "space"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "space"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_time",
+          "exp_t3_method_none_qi"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_single_time",
+      "name": "Temporal Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around time.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "insight": 1.45,
+        "divine_sense": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.05,
+          "divine_sense": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "insight": 75.0,
+          "divine_sense": 45.0
+        },
+        "elements": [
+          "time"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "time"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "time"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "time"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_dual_0",
+          "exp_t3_method_none_soul"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_dual_0",
+      "name": "Frost_Gale Fusion Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around ice, wind.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.25,
+        "spiritual_essence": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.2167,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "qi_control": 82.5,
+          "spiritual_essence": 57.5
+        },
+        "elements": [
+          "ice",
+          "wind"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "ice",
+        "wind"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "ice",
+          "wind"
+        ],
+        "opposedElements": [
+          "earth",
+          "water"
+        ],
+        "preferredTags": [
+          "ice",
+          "wind"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_dual_1",
+          "exp_t3_method_none_art"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.15
+      }
+    },
+    {
+      "id": "exp_t3_method_dual_1",
+      "name": "Mountain_Gale Fusion Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around earth, wind.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3167,
+        "spiritual_essence": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.2,
+          "spiritual_essence": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "qi_control": 90.0,
+          "spiritual_essence": 70.0
+        },
+        "elements": [
+          "earth",
+          "wind"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "earth",
+        "wind"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "earth",
+          "wind"
+        ],
+        "opposedElements": [
+          "water",
+          "fire"
+        ],
+        "preferredTags": [
+          "earth",
+          "wind"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_triple_0",
+          "exp_t3_method_single_earth"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_triple_0",
+      "name": "Verdant_Root_Tidal Unity Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around life, wood, water.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3833,
+        "spiritual_essence": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "left_arm": 1.15,
+          "right_arm": 1.25,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2167,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "qi_control": 97.5,
+          "spiritual_essence": 45.0
+        },
+        "elements": [
+          "life",
+          "wood",
+          "water"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "life",
+        "wood",
+        "water"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "life",
+          "wood",
+          "water"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "life",
+          "wood",
+          "water"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_triple_1",
+          "exp_t3_method_single_wind"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.15,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_triple_1",
+      "name": "Karmic_Temporal_Void Unity Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around fate, time, space.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.45,
+        "spiritual_essence": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.125,
+          "spiritual_essence": 1.2
+        },
+        "bodyParts": {
+          "left_leg": 1.25,
+          "right_leg": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "qi_control": 105.0,
+          "spiritual_essence": 57.5
+        },
+        "elements": [
+          "fate",
+          "time",
+          "space"
+        ],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "fate",
+        "time",
+        "space"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [
+          "fate",
+          "time",
+          "space"
+        ],
+        "opposedElements": [
+          "earth",
+          "wind"
+        ],
+        "preferredTags": [
+          "fate",
+          "time",
+          "space"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_none_body",
+          "exp_t3_method_single_water"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 1.1,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_none_body",
+      "name": "Iron Marrow Body Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around non-elemental self-refinement.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "constitution": 1.25,
+        "strength": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "constitution": 1.2,
+          "strength": 1.05
+        },
+        "bodyParts": {
+          "torso": 1.35,
+          "lower_dantian": 1.15,
+          "central_dantian": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.05,
+      "qiRecoveryMultiplier": 1.2167,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "constitution": 75.0,
+          "strength": 70.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "body",
+        "tempering",
+        "external",
+        "tier3"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "body",
+          "tempering",
+          "external"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_none_qi",
+          "exp_t3_method_single_fire"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_none_qi",
+      "name": "Azure Circulation Breath Method (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around non-elemental self-refinement.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "qi_control": 1.3167,
+        "spiritual_essence": 1.1
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "qi_control": 1.05,
+          "spiritual_essence": 1.125
+        },
+        "bodyParts": {
+          "head": 1.15,
+          "eyes": 1.25,
+          "ears": 1.35,
+          "meridians": 1.05
+        },
+        "soulParts": {
+          "soul_sea": 1.1,
+          "third_eye": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.1333,
+      "qiRecoveryMultiplier": 1.3,
+      "lifespanMultiplier": 1.06,
+      "requirements": {
+        "attributes": {
+          "qi_control": 82.5,
+          "spiritual_essence": 45.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "qi",
+        "breath",
+        "recovery",
+        "tier3"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "qi",
+          "breath",
+          "recovery"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_none_soul",
+          "exp_t3_method_single_lightning"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Golden Core)",
+      "grade": "B",
+      "description": "A tier-3 cultivation method themed around non-elemental self-refinement.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "divine_sense": 1.3833,
+        "insight": 1.175
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "divine_sense": 1.125,
+          "insight": 1.2
+        },
+        "bodyParts": {
+          "heart": 1.25,
+          "lungs": 1.35,
+          "meridians": 1.1
+        },
+        "soulParts": {
+          "soul_sea": 1.2
+        }
+      },
+      "qiCapacityMultiplier": 1.2167,
+      "qiRecoveryMultiplier": 1.05,
+      "lifespanMultiplier": 1.07,
+      "requirements": {
+        "attributes": {
+          "divine_sense": 90.0,
+          "insight": 57.5
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "soul",
+        "mental",
+        "insight",
+        "tier3"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "soul",
+          "mental",
+          "insight"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_none_art",
+          "exp_t3_method_single_light"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    },
+    {
+      "id": "exp_t3_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Golden Core)",
+      "grade": "A",
+      "description": "A tier-3 cultivation method themed around non-elemental self-refinement.",
+      "tier": 3,
+      "attributeGrowthMultipliers": {
+        "insight": 1.45,
+        "dexterity": 1.25
+      },
+      "gainMultipliers": {
+        "globalAttributes": {
+          "insight": 1.2,
+          "dexterity": 1.05
+        },
+        "bodyParts": {
+          "tail": 1.35,
+          "wings": 1.15,
+          "horns": 1.25,
+          "meridians": 1.15
+        },
+        "soulParts": {
+          "soul_sea": 1.3
+        }
+      },
+      "qiCapacityMultiplier": 1.3,
+      "qiRecoveryMultiplier": 1.1333,
+      "lifespanMultiplier": 1.08,
+      "requirements": {
+        "attributes": {
+          "insight": 97.5,
+          "dexterity": 70.0
+        },
+        "elements": [],
+        "anatomy": [],
+        "minimumRootGrade": "B",
+        "minimumRootValue": 5.0,
+        "minimumRealmId": "core_formation"
+      },
+      "tags": [
+        "weapon-heart",
+        "alchemy",
+        "formation",
+        "tier3"
+      ],
+      "effects": {
+        "affinity_training": 1.15,
+        "comprehension": 1.12
+      },
+      "compatibility": {
+        "preferredElements": [],
+        "opposedElements": [
+          "death",
+          "destruction"
+        ],
+        "preferredTags": [
+          "weapon-heart",
+          "alchemy",
+          "formation"
+        ],
+        "opposedTags": [
+          "destruction"
+        ],
+        "complementaryMethods": [
+          "exp_t3_method_single_earth",
+          "exp_t3_method_single_darkness"
+        ]
+      },
+      "environment": {
+        "terrain": {
+          "mirror_lake": 1.1,
+          "old_forest": 1.1,
+          "mountain_pass": 1.15
+        },
+        "layers": {
+          "peak": 1.1,
+          "cave": 1.0
+        },
+        "time": {
+          "dawn": 1.1,
+          "day": 1.0,
+          "night": 1.05
+        },
+        "qiSensitivity": 1.15,
+        "elementSensitivity": 0.9,
+        "sunlightAffinity": -0.05,
+        "yangAffinity": 0.0,
+        "yinAffinity": 0.0
+      }
+    }
+  ]
+}

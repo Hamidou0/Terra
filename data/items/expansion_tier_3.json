@@ -1,0 +1,3146 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "exp_t3_weapon_00_sword",
+      "name": "Spirit Blade (Core Common 1)",
+      "category": "weapon",
+      "description": "A tier-3 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 786,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 36.0,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 36.0
+      },
+      "maximumDurability": 413,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_sword_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_01_sword",
+      "name": "Silver Blade (Core Rare 2)",
+      "category": "weapon",
+      "description": "A tier-3 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 1572,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 53.28,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 53.28
+      },
+      "maximumDurability": 413,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_sword_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_02_sword",
+      "name": "Frost Blade (Core Common 3)",
+      "category": "weapon",
+      "description": "A tier-3 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 786,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 36.0,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 36.0
+      },
+      "maximumDurability": 413,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_sword_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_03_sword",
+      "name": "Void Blade (Core Common 4)",
+      "category": "weapon",
+      "description": "A tier-3 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 786,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 36.0,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 36.0
+      },
+      "maximumDurability": 413,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_sword_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_04_sword",
+      "name": "Azure Blade (Core Legendary 5)",
+      "category": "weapon",
+      "description": "A tier-3 legendary sword weapon.",
+      "stackLimit": 1,
+      "weight": 3.81,
+      "value": 3143,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 75.6,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 75.6
+      },
+      "maximumDurability": 413,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_sword_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_05_spear",
+      "name": "Wind Spear (Core Common 6)",
+      "category": "weapon",
+      "description": "A tier-3 common spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.62,
+      "value": 798,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 38.88,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 38.88
+      },
+      "maximumDurability": 384,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_spear_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_06_spear",
+      "name": "Golden Spear (Core Rare 7)",
+      "category": "weapon",
+      "description": "A tier-3 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.62,
+      "value": 1597,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 57.5424,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 57.5424
+      },
+      "maximumDurability": 384,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_spear_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_07_spear",
+      "name": "Stone Spear (Core Bad 8)",
+      "category": "weapon",
+      "description": "A tier-3 bad spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.62,
+      "value": 399,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 24.1056,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 24.1056
+      },
+      "maximumDurability": 384,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_spear_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_08_spear",
+      "name": "Sun Spear (Core Rare 9)",
+      "category": "weapon",
+      "description": "A tier-3 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.62,
+      "value": 1597,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 57.5424,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 57.5424
+      },
+      "maximumDurability": 384,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_spear_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_09_spear",
+      "name": "Thunder Spear (Core Bad 10)",
+      "category": "weapon",
+      "description": "A tier-3 bad spear weapon.",
+      "stackLimit": 1,
+      "weight": 4.62,
+      "value": 399,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 24.1056,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 24.1056
+      },
+      "maximumDurability": 384,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_spear_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_10_dagger",
+      "name": "Star Dagger (Core Common 11)",
+      "category": "weapon",
+      "description": "A tier-3 common dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.36,
+      "value": 742,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 25.92,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 25.92
+      },
+      "maximumDurability": 280,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_dagger_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_11_dagger",
+      "name": "Iron Dagger (Core Rare 12)",
+      "category": "weapon",
+      "description": "A tier-3 rare dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.36,
+      "value": 1484,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 38.3616,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 38.3616
+      },
+      "maximumDurability": 280,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_dagger_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_12_dagger",
+      "name": "Ember Dagger (Core Bad 13)",
+      "category": "weapon",
+      "description": "A tier-3 bad dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.36,
+      "value": 371,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 16.0704,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 16.0704
+      },
+      "maximumDurability": 280,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_dagger_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_13_dagger",
+      "name": "Cloud Dagger (Core Bad 14)",
+      "category": "weapon",
+      "description": "A tier-3 bad dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.36,
+      "value": 371,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 16.0704,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 16.0704
+      },
+      "maximumDurability": 280,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_dagger_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_14_dagger",
+      "name": "Storm Dagger (Core Bad 15)",
+      "category": "weapon",
+      "description": "A tier-3 bad dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.36,
+      "value": 371,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 16.0704,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 16.0704
+      },
+      "maximumDurability": 280,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_dagger_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_15_saber",
+      "name": "Ash Saber (Core Common 16)",
+      "category": "weapon",
+      "description": "A tier-3 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.49,
+      "value": 820,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 43.92,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 43.92
+      },
+      "maximumDurability": 487,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_saber_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_16_saber",
+      "name": "Jade Saber (Core Common 17)",
+      "category": "weapon",
+      "description": "A tier-3 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.49,
+      "value": 820,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 43.92,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 43.92
+      },
+      "maximumDurability": 487,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_saber_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_17_saber",
+      "name": "Crimson Saber (Core Common 18)",
+      "category": "weapon",
+      "description": "A tier-3 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.49,
+      "value": 820,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 43.92,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 43.92
+      },
+      "maximumDurability": 487,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_saber_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_18_saber",
+      "name": "Moon Saber (Core Legendary 19)",
+      "category": "weapon",
+      "description": "A tier-3 legendary saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.49,
+      "value": 3282,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 92.232,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 92.232
+      },
+      "maximumDurability": 487,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_saber_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_19_saber",
+      "name": "Onyx Saber (Core Rare 20)",
+      "category": "weapon",
+      "description": "A tier-3 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.49,
+      "value": 1641,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 65.0016,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 65.0016
+      },
+      "maximumDurability": 487,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_saber_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_20_staff",
+      "name": "Spirit Staff (Core Rare 21)",
+      "category": "weapon",
+      "description": "A tier-3 rare staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.08,
+      "value": 1534,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 46.8864,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 46.8864
+      },
+      "maximumDurability": 442,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_staff_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_21_staff",
+      "name": "Silver Staff (Core Common 22)",
+      "category": "weapon",
+      "description": "A tier-3 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.08,
+      "value": 767,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 31.68,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 31.68
+      },
+      "maximumDurability": 442,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_staff_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_22_staff",
+      "name": "Frost Staff (Core Common 23)",
+      "category": "weapon",
+      "description": "A tier-3 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.08,
+      "value": 767,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 31.68,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 31.68
+      },
+      "maximumDurability": 442,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_staff_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_23_staff",
+      "name": "Void Staff (Core Common 24)",
+      "category": "weapon",
+      "description": "A tier-3 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.08,
+      "value": 767,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 31.68,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 31.68
+      },
+      "maximumDurability": 442,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_staff_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_24_halberd",
+      "name": "Azure Halberd (Core Legendary 25)",
+      "category": "weapon",
+      "description": "A tier-3 legendary halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.26,
+      "value": 3382,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 104.328,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 104.328
+      },
+      "maximumDurability": 457,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_halberd_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_25_halberd",
+      "name": "Wind Halberd (Core Rare 26)",
+      "category": "weapon",
+      "description": "A tier-3 rare halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.26,
+      "value": 1691,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 73.5264,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 73.5264
+      },
+      "maximumDurability": 457,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_halberd_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_26_halberd",
+      "name": "Golden Halberd (Core Rare 27)",
+      "category": "weapon",
+      "description": "A tier-3 rare halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.26,
+      "value": 1691,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 73.5264,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 73.5264
+      },
+      "maximumDurability": 457,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_halberd_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_27_halberd",
+      "name": "Stone Halberd (Core Rare 28)",
+      "category": "weapon",
+      "description": "A tier-3 rare halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.26,
+      "value": 1691,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 73.5264,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 73.5264
+      },
+      "maximumDurability": 457,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_halberd_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_28_fan",
+      "name": "Sun Fan (Core Rare 29)",
+      "category": "weapon",
+      "description": "A tier-3 rare fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.22,
+      "value": 1557,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 29.304,
+      "soulDamage": 18.648,
+      "stats": {
+        "physicalDamage": 29.304,
+        "soulDamage": 18.648
+      },
+      "maximumDurability": 236,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_fan_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t3_weapon_29_fan",
+      "name": "Thunder Fan (Core Legendary 30)",
+      "category": "weapon",
+      "description": "A tier-3 legendary fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.22,
+      "value": 3113,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 41.58,
+      "soulDamage": 26.46,
+      "stats": {
+        "physicalDamage": 41.58,
+        "soulDamage": 26.46
+      },
+      "maximumDurability": 236,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_fan_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t3_weapon_30_fan",
+      "name": "Star Fan (Core Legendary 31)",
+      "category": "weapon",
+      "description": "A tier-3 legendary fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.22,
+      "value": 3113,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 41.58,
+      "soulDamage": 26.46,
+      "stats": {
+        "physicalDamage": 41.58,
+        "soulDamage": 26.46
+      },
+      "maximumDurability": 236,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_fan_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t3_weapon_31_fan",
+      "name": "Iron Fan (Core Bad 32)",
+      "category": "weapon",
+      "description": "A tier-3 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.22,
+      "value": 389,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 12.276,
+      "soulDamage": 7.812,
+      "stats": {
+        "physicalDamage": 12.276,
+        "soulDamage": 7.812
+      },
+      "maximumDurability": 236,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_fan_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t3_weapon_32_whip",
+      "name": "Ember Whip (Core Common 33)",
+      "category": "weapon",
+      "description": "A tier-3 common whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.9,
+      "value": 758,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 29.52,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 29.52
+      },
+      "maximumDurability": 251,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_whip_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_33_whip",
+      "name": "Cloud Whip (Core Rare 34)",
+      "category": "weapon",
+      "description": "A tier-3 rare whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.9,
+      "value": 1515,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 43.6896,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 43.6896
+      },
+      "maximumDurability": 251,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_whip_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_34_whip",
+      "name": "Storm Whip (Core Legendary 35)",
+      "category": "weapon",
+      "description": "A tier-3 legendary whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.9,
+      "value": 3030,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 61.992,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 61.992
+      },
+      "maximumDurability": 251,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_whip_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_35_whip",
+      "name": "Ash Whip (Core Bad 36)",
+      "category": "weapon",
+      "description": "A tier-3 bad whip weapon.",
+      "stackLimit": 1,
+      "weight": 1.9,
+      "value": 379,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 18.3024,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 18.3024
+      },
+      "maximumDurability": 251,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_whip_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_36_claw",
+      "name": "Jade Claw (Core Legendary 37)",
+      "category": "weapon",
+      "description": "A tier-3 legendary claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.63,
+      "value": 3099,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 70.308,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 70.308
+      },
+      "maximumDurability": 310,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_claw_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_37_claw",
+      "name": "Crimson Claw (Core Legendary 38)",
+      "category": "weapon",
+      "description": "A tier-3 legendary claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.63,
+      "value": 3099,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 70.308,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 70.308
+      },
+      "maximumDurability": 310,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_claw_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_38_claw",
+      "name": "Moon Claw (Core Legendary 39)",
+      "category": "weapon",
+      "description": "A tier-3 legendary claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.63,
+      "value": 3099,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 70.308,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 70.308
+      },
+      "maximumDurability": 310,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_claw_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_39_claw",
+      "name": "Onyx Claw (Core Rare 40)",
+      "category": "weapon",
+      "description": "A tier-3 rare claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.63,
+      "value": 1550,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 49.5504,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 49.5504
+      },
+      "maximumDurability": 310,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_claw_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_40_hammer",
+      "name": "Spirit Hammer (Core Legendary 41)",
+      "category": "weapon",
+      "description": "A tier-3 legendary hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.89,
+      "value": 3489,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "epic",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 117.18,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 117.18
+      },
+      "maximumDurability": 590,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_hammer_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_41_hammer",
+      "name": "Silver Hammer (Core Rare 42)",
+      "category": "weapon",
+      "description": "A tier-3 rare hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.89,
+      "value": 1745,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 82.584,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 82.584
+      },
+      "maximumDurability": 590,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_hammer_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_42_hammer",
+      "name": "Frost Hammer (Core Rare 43)",
+      "category": "weapon",
+      "description": "A tier-3 rare hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.89,
+      "value": 1745,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 82.584,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 82.584
+      },
+      "maximumDurability": 590,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_hammer_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_43_hammer",
+      "name": "Void Hammer (Core Bad 44)",
+      "category": "weapon",
+      "description": "A tier-3 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.89,
+      "value": 436,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 34.596,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 34.596
+      },
+      "maximumDurability": 590,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_hammer_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_44_hammer",
+      "name": "Azure Hammer (Core Bad 45)",
+      "category": "weapon",
+      "description": "A tier-3 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 7.89,
+      "value": 436,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 34.596,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 34.596
+      },
+      "maximumDurability": 590,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 74.25,
+        "dexterity": 40.5
+      },
+      "attachedSkillId": "exp_t3_hammer_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_45_twin_blades",
+      "name": "Wind Twin Blades (Core Common 46)",
+      "category": "weapon",
+      "description": "A tier-3 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.99,
+      "value": 751,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 28.08,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 28.08
+      },
+      "maximumDurability": 324,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_twin_blades_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_46_twin_blades",
+      "name": "Golden Twin Blades (Core Common 47)",
+      "category": "weapon",
+      "description": "A tier-3 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.99,
+      "value": 751,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 28.08,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 28.08
+      },
+      "maximumDurability": 324,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_twin_blades_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_47_twin_blades",
+      "name": "Stone Twin Blades (Core Common 48)",
+      "category": "weapon",
+      "description": "A tier-3 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.99,
+      "value": 751,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "uncommon",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 28.08,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 28.08
+      },
+      "maximumDurability": 324,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_twin_blades_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_48_twin_blades",
+      "name": "Sun Twin Blades (Core Bad 49)",
+      "category": "weapon",
+      "description": "A tier-3 bad twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.99,
+      "value": 376,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "common",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 17.4096,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 17.4096
+      },
+      "maximumDurability": 324,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_twin_blades_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_weapon_49_twin_blades",
+      "name": "Thunder Twin Blades (Core Rare 50)",
+      "category": "weapon",
+      "description": "A tier-3 rare twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 2.99,
+      "value": 1502,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 41.5584,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 41.5584
+      },
+      "maximumDurability": 324,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 74.25,
+        "strength": 40.5
+      },
+      "attachedSkillId": "exp_t3_twin_blades_offense",
+      "attachedFromTier": 3,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_sword_offense",
+      "name": "Blade Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Blade Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_sword_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_sword_defense",
+      "name": "Blade Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Blade Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_sword_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_spear_offense",
+      "name": "Spear Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spear Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_spear_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_spear_defense",
+      "name": "Spear Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spear Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_spear_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_dagger_offense",
+      "name": "Dagger Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Dagger Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_dagger_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_dagger_defense",
+      "name": "Dagger Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Dagger Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_dagger_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_saber_offense",
+      "name": "Saber Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Saber Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_saber_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_saber_defense",
+      "name": "Saber Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Saber Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_saber_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_staff_offense",
+      "name": "Staff Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Staff Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_staff_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_staff_defense",
+      "name": "Staff Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Staff Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_staff_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_halberd_offense",
+      "name": "Halberd Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Halberd Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_halberd_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_halberd_defense",
+      "name": "Halberd Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Halberd Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_halberd_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_fan_offense",
+      "name": "Fan Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fan Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_fan_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_fan_defense",
+      "name": "Fan Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fan Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_fan_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_whip_offense",
+      "name": "Whip Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Whip Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_whip_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_whip_defense",
+      "name": "Whip Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Whip Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_whip_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_claw_offense",
+      "name": "Claw Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Claw Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_claw_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_claw_defense",
+      "name": "Claw Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Claw Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_claw_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_hammer_offense",
+      "name": "Hammer Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Hammer Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_hammer_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_hammer_defense",
+      "name": "Hammer Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Hammer Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_hammer_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_twin_blades_offense",
+      "name": "Twin Blade Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Twin Blade Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_twin_blades_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_twin_blades_defense",
+      "name": "Twin Blade Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Twin Blade Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_twin_blades_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_bare_fist_offense",
+      "name": "Iron Palm Art of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Iron Palm Art of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_bare_fist_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_bare_fist_defense",
+      "name": "Iron Palm Ward of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Iron Palm Ward of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_bare_fist_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_0",
+      "name": "Palm Art of Core 1 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Palm Art of Core 1.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_1",
+      "name": "Fist Art of Core 2 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fist Art of Core 2.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_2",
+      "name": "Soul Art of Core 3 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Soul Art of Core 3.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_2",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_3",
+      "name": "Elemental Art of Core 4 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Elemental Art of Core 4.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_3",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_4",
+      "name": "Qi Art of Core 5 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Qi Art of Core 5.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_4",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_5",
+      "name": "Body Art of Core 6 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Body Art of Core 6.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_5",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_6",
+      "name": "Spirit Art of Core 7 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Art of Core 7.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_6",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_offense_7",
+      "name": "Fang Art of Core 8 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fang Art of Core 8.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_offense_7",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_defense_0",
+      "name": "Spirit Ward 1 of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Ward 1 of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_defense_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_defense_1",
+      "name": "Spirit Ward 2 of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Ward 2 of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_defense_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_free_defense_2",
+      "name": "Spirit Ward 3 of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Ward 3 of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_free_defense_2",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_0",
+      "name": "Cloud Step of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Cloud Step of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_1",
+      "name": "Gale Rush of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Gale Rush of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_2",
+      "name": "Shadow Trail of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Shadow Trail of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_2",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_3",
+      "name": "Thunder Step of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Thunder Step of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_3",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_4",
+      "name": "Wind Walk of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Wind Walk of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_4",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_5",
+      "name": "Star Prowl of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Star Prowl of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_5",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_6",
+      "name": "Tide Glide of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Tide Glide of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_6",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_7",
+      "name": "Void Slip of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Void Slip of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_7",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_8",
+      "name": "Ember Dash of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Ember Dash of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_8",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_movement_9",
+      "name": "Frost Stride of the Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Frost Stride of the Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_movement_9",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_refined_training_0_arms",
+      "name": "Refined Arms Drill of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Arms Drill of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 196,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_refined_training_0_arms",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_refined_training_1_legs",
+      "name": "Refined Legs Drill of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Legs Drill of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_refined_training_1_legs",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_refined_training_2_core",
+      "name": "Refined Core Drill of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Core Drill of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 782,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_refined_training_2_core",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_refined_training_3_vitals",
+      "name": "Refined Vitals Drill of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Vitals Drill of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1565,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_refined_training_3_vitals",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t3_tech_manual_t3_refined_training_4_species",
+      "name": "Refined Species Drill of Core Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Species Drill of Core.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 391,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t3_refined_training_4_species",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_earth",
+      "name": "Mountain Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Mountain Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_earth",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_wind",
+      "name": "Gale Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Gale Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_wind",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_water",
+      "name": "Tidal Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Tidal Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_water",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_fire",
+      "name": "Ember Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Ember Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_fire",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_lightning",
+      "name": "Thunder Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Thunder Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_lightning",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_light",
+      "name": "Astral Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Astral Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_light",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_darkness",
+      "name": "Umbral Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Umbral Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_darkness",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_life",
+      "name": "Verdant Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Verdant Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_life",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_death",
+      "name": "Bone Lotus Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Bone Lotus Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_death",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_destruction",
+      "name": "Ruin Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Ruin Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_destruction",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_fate",
+      "name": "Karmic Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Karmic Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_fate",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_metal",
+      "name": "Iron Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Iron Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_metal",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_wood",
+      "name": "Root Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Root Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_wood",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_ice",
+      "name": "Frost Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Frost Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_ice",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_space",
+      "name": "Void Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Void Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_space",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_single_time",
+      "name": "Temporal Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Temporal Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_single_time",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_dual_0",
+      "name": "Frost_Gale Fusion Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Frost_Gale Fusion Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_dual_0",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_dual_1",
+      "name": "Mountain_Gale Fusion Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Mountain_Gale Fusion Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_dual_1",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_triple_0",
+      "name": "Verdant_Root_Tidal Unity Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Verdant_Root_Tidal Unity Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_triple_0",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_triple_1",
+      "name": "Karmic_Temporal_Void Unity Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Karmic_Temporal_Void Unity Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_triple_1",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_none_body",
+      "name": "Iron Marrow Body Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Iron Marrow Body Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_none_body",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_none_qi",
+      "name": "Azure Circulation Breath Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Azure Circulation Breath Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_none_qi",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Soul Lantern Clarity Method (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_none_soul",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t3_method_manual_t3_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Golden Core) Manual",
+      "category": "manual",
+      "description": "A excellent manual teaching Sword Heart Alchemy Canon (Golden Core).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 817,
+      "currency": "spirit_stones",
+      "tier": 3,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t3_method_none_art",
+      "sourceQuality": "Excellent",
+      "shopEligible": true
+    }
+  ]
+}

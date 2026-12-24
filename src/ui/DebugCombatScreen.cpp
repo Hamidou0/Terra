@@ -7,6 +7,7 @@
 #include "systems/AnatomyOutput.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
+#include "systems/CombatSpeedRules.h"
 
 #include <imgui.h>
 #include <algorithm>
@@ -140,13 +141,16 @@ void DebugCombatScreen::resetFighters(app::GameSession& session) {
     round_ = 1;
     phase_ = Phase::Phase1;
     pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;
+    pendingSlowerAI_ = false;
+    chainAttackIndex_ = chainAttackTotal_ = 1;
     encounterOver_ = false;
     scrollLog_ = true;
     logLines_.clear();
     pendingVerbose_.clear();
     log("=== Combat sandbox initialized ===", false, true);
     log("Phase 1: each fighter selects Attack, Defend, or Flee, with separate attack and defense "
-        "technique picks. If both attack, the slower fighter gets a Phase 2 reaction prompt.");
+        "technique picks. If both attack, the faster side's chain prompts a separate Phase 2 "
+        "reaction for every attack.");
 }
 
 void DebugCombatScreen::rebuildTargetLists() {
@@ -438,10 +442,12 @@ void DebugCombatScreen::drawFighterPanel(const app::GameSession& session, const 
     ImGui::PopID();
 }
 
-void DebugCombatScreen::buildPhase2Options() {
+void DebugCombatScreen::buildPhase2Options(bool allowAttackThrough) {
     phase2Options_.clear();
-    phase2Options_.push_back({"Attack Through", ActionKind::Reaction,
-        core::CombatAction::AttackThrough, nullptr});
+    if (allowAttackThrough) {
+        phase2Options_.push_back({"Attack Through", ActionKind::Reaction,
+            core::CombatAction::AttackThrough, nullptr});
+    }
     phase2Options_.push_back({"Endure", ActionKind::Reaction, core::CombatAction::Endure, nullptr});
     phase2Options_.push_back({"Evade", ActionKind::Reaction, core::CombatAction::Evade, nullptr});
     phase2Options_.push_back({"Parry", ActionKind::Reaction, core::CombatAction::Parry, nullptr});
@@ -460,7 +466,13 @@ void DebugCombatScreen::drawPhase2Panel(app::GameSession& session) {
     const auto& faster = pendingFaster_ == 0 ? fighterA_ : fighterB_;
     ImGui::Separator();
     ImGui::TextColored(tokens::Gold500,
-        "Phase 2 — %s must react to %s's pending strike.", slower.name.c_str(), faster.name.c_str());
+        "Phase 2 — %s must react to %s's pending strike (strike %d of %d).",
+        slower.name.c_str(), faster.name.c_str(), chainAttackIndex_, chainAttackTotal_);
+    if (chainAttackTotal_ > 1) {
+        ImGui::TextDisabled(chainAttackIndex_ >= chainAttackTotal_
+            ? "Final strike: Attack Through is available."
+            : "Attack Through is only available on the final strike.");
+    }
     std::vector<const char*> labels;
     for (const auto& option : phase2Options_) labels.push_back(option.label.c_str());
     phase2Index_ = std::clamp(phase2Index_, 0, static_cast<int>(phase2Options_.size()) - 1);
@@ -692,8 +704,19 @@ void DebugCombatScreen::resolveAttackVersusDefense(app::GameSession& session, in
     const auto& attack = attackerIndex == 0 ? roundActionA_ : roundActionB_;
     const auto& defense = defenderIndex == 0 ? roundActionA_ : roundActionB_;
 
-    const core::CombatResult result = executeAttack(session, attacker, defender, attack, &defense, 1.0);
-    const std::string attackerResult = attackOutcome(result);
+    const int extraTurns = systems::CombatSpeedRules::extraTurnsForSpeeds(
+        attacker.speed, defender.speed, session.balance().combat.maxExtraTurns);
+    core::CombatResult result;
+    int resolvedAttacks = 0;
+    for (int attackIndex = 0; attackIndex < 1 + extraTurns; ++attackIndex) {
+        if (!attacker.alive || !defender.alive) break;
+        result = executeAttack(session, attacker, defender, attack, &defense, 1.0);
+        ++resolvedAttacks;
+        if (looksLikeFailure(result.message)) break;
+    }
+    if (resolvedAttacks <= 0) result = {"No attack.", 0, 0, false, false, false};
+    const std::string attackerResult = attackOutcome(result) +
+        (resolvedAttacks > 1 ? " (x" + std::to_string(resolvedAttacks) + ")" : "");
     const bool usedDefenseTechnique = defense.kind == ActionKind::DefensiveTechnique &&
         defense.technique;
     const std::string defenderResult = usedDefenseTechnique
@@ -804,6 +827,21 @@ void DebugCombatScreen::resolvePhase1(app::GameSession& session, bool forceBothA
         logLines_.clear();
         pendingVerbose_.clear();
     }
+    if (session.state().verboseCombatLog) {
+        const double fasterSpeed = std::max(fighterA_.speed, fighterB_.speed);
+        const double slowerSpeed = std::max(0.01, std::min(fighterA_.speed, fighterB_.speed));
+        const int aExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            fighterA_.speed, fighterB_.speed, session.balance().combat.maxExtraTurns);
+        const int bExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            fighterB_.speed, fighterA_.speed, session.balance().combat.maxExtraTurns);
+        logVerboseBlock("Speed: " + fighterA_.name + " " + fixed(fighterA_.speed) +
+            " | " + fighterB_.name + " " + fixed(fighterB_.speed) +
+            "\nRatio: " + fixed(fasterSpeed / slowerSpeed) + "x (cap " +
+            std::to_string(session.balance().combat.maxExtraTurns) + ", 0 = uncapped)" +
+            "\nPending extra attacks: " + fighterA_.name + " " +
+            std::to_string(aExtra) + " | " + fighterB_.name + " " +
+            std::to_string(bExtra));
+    }
 
     roundActionA_ = (forceBothAI || aiA_) ? aiAction(session, fighterA_) : actionFor(0);
     roundActionB_ = (forceBothAI || aiB_) ? aiAction(session, fighterB_) : actionFor(1);
@@ -845,12 +883,27 @@ void DebugCombatScreen::resolvePhase1(app::GameSession& session, bool forceBothA
         const double speedA = actionSpeed(roundActionA_, fighterA_);
         const double speedB = actionSpeed(roundActionB_, fighterB_);
         pendingFaster_ = speedA >= speedB ? 0 : 1;
+        // Extra attacks belong to the faster side by round speed (weapon and
+        // movement multipliers only). At 2x+ that side leads the chain.
+        const int roundFaster = fighterA_.speed >= fighterB_.speed ? 0 : 1;
+        const int extraTurns = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            roundFaster == 0 ? fighterA_.speed : fighterB_.speed,
+            roundFaster == 0 ? fighterB_.speed : fighterA_.speed,
+            session.balance().combat.maxExtraTurns);
+        if (extraTurns > 0 && roundFaster != pendingFaster_) pendingFaster_ = roundFaster;
         pendingSlower_ = 1 - pendingFaster_;
+        chainAttackTotal_ = 1 + extraTurns;
+        chainAttackIndex_ = 1;
         phase_ = Phase::Phase2;
-        buildPhase2Options();
+        buildPhase2Options(chainAttackIndex_ >= chainAttackTotal_);
         actionResultA_ = "strike pending";
         actionResultB_ = "strike pending";
         const bool slowerIsAI = forceBothAI || (pendingSlower_ == 0 ? aiA_ : aiB_);
+        pendingSlowerAI_ = slowerIsAI;
+        if (session.state().verboseCombatLog && extraTurns > 0) {
+            logVerboseBlock("Speed chain: " + std::to_string(chainAttackTotal_) +
+                " attacks; each attack gets its own Phase 2 reaction (Attack Through on the final attack only).");
+        }
         if (slowerIsAI) resolvePhase2(session);
         return;
     }
@@ -871,7 +924,12 @@ void DebugCombatScreen::resolvePhase1(app::GameSession& session, bool forceBothA
 void DebugCombatScreen::resolvePhase2(app::GameSession& session) {
     if (phase_ != Phase::Phase2 || pendingFaster_ < 0 || pendingSlower_ < 0) return;
     phase2Index_ = std::clamp(phase2Index_, 0, static_cast<int>(phase2Options_.size()) - 1);
-    const ActionOption reaction = phase2Options_[static_cast<std::size_t>(phase2Index_)];
+    ActionOption reaction = pendingSlowerAI_
+        ? phase2Options_.front() : phase2Options_[static_cast<std::size_t>(phase2Index_)];
+    const bool finalAttack = chainAttackIndex_ >= chainAttackTotal_;
+    if (!finalAttack && reaction.reaction == core::CombatAction::AttackThrough) {
+        reaction = {"Endure", ActionKind::Reaction, core::CombatAction::Endure, nullptr};
+    }
 
     auto& faster = pendingFaster_ == 0 ? fighterA_ : fighterB_;
     auto& slower = pendingSlower_ == 0 ? fighterA_ : fighterB_;
@@ -880,6 +938,25 @@ void DebugCombatScreen::resolvePhase2(app::GameSession& session) {
     const auto setResult = [&](int fighterIndex, const std::string& text) {
         if (fighterIndex == 0) actionResultA_ = text;
         else actionResultB_ = text;
+    };
+    const auto advanceOrFinish = [&](const core::CombatResult* lastResult) {
+        if (!fighterA_.alive || !fighterB_.alive) {
+            finishExchange(session);
+            return;
+        }
+        if (lastResult && looksLikeFailure(lastResult->message)) {
+            finishExchange(session);
+            return;
+        }
+        if (chainAttackIndex_ < chainAttackTotal_) {
+            ++chainAttackIndex_;
+            actionResultA_ = "strike pending";
+            actionResultB_ = "strike pending";
+            buildPhase2Options(chainAttackIndex_ >= chainAttackTotal_);
+            if (pendingSlowerAI_) resolvePhase2(session);
+            return;
+        }
+        finishExchange(session);
     };
 
     if (reaction.kind == ActionKind::Flee) {
@@ -923,7 +1000,7 @@ void DebugCombatScreen::resolvePhase2(app::GameSession& session) {
         setResult(pendingSlower_, incoming.succeeded ? "endured without damage" : "endured");
     }
 
-    finishExchange(session);
+    advanceOrFinish(&incoming);
 }
 
 void DebugCombatScreen::logExchangeState(app::GameSession& session) {
@@ -1010,6 +1087,8 @@ void DebugCombatScreen::finishExchange(app::GameSession& session) {
     ++round_;
     phase_ = Phase::Phase1;
     pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;
+    pendingSlowerAI_ = false;
+    chainAttackIndex_ = chainAttackTotal_ = 1;
     scrollToBottom();
 }
 
@@ -1044,6 +1123,8 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
         encounterOver_ = false;
         phase_ = Phase::Phase1;
         pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;
+        pendingSlowerAI_ = false;
+        chainAttackIndex_ = chainAttackTotal_ = 1;
     }
     ImGui::SameLine();
     ImGui::Checkbox("Show raw post-mitigation damage", &showRawDamage_);
@@ -1067,6 +1148,20 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     initiativeBar("##debug-initiative", round_, phaseLabel, pendingFaster_,
         {nameA_, fighterA_.speed, fighterA_.momentum},
         {nameB_, fighterB_.speed, fighterB_.momentum});
+    {
+        const double fasterSpeed = std::max(fighterA_.speed, fighterB_.speed);
+        const double slowerSpeed = std::max(0.01, std::min(fighterA_.speed, fighterB_.speed));
+        const int aExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            fighterA_.speed, fighterB_.speed, session.balance().combat.maxExtraTurns);
+        const int bExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            fighterB_.speed, fighterA_.speed, session.balance().combat.maxExtraTurns);
+        ImGui::TextDisabled("Round speed: A %.2f | B %.2f | ratio %.2fx | extra attacks: A %d / B %d",
+            fighterA_.speed, fighterB_.speed, fasterSpeed / slowerSpeed, aExtra, bExtra);
+        if (phase_ == Phase::Phase2 && chainAttackTotal_ > 1) {
+            ImGui::TextDisabled("Pending chain: strike %d of %d (Attack Through only on final strike).",
+                chainAttackIndex_, chainAttackTotal_);
+        }
+    }
 
     const float arenaHeight = std::max(320.0f, ImGui::GetContentRegionAvail().y - 2.0f);
     beginSplitPane(combatSplit_, arenaHeight, 420.0f, 320.0f);
@@ -1074,9 +1169,9 @@ void DebugCombatScreen::draw(app::GameSession& session, app::AppScreen& screen) 
     beginPanel("debug-combat-action-body", "Actions", ImVec2(0.0f, 0.0f), true);
 
     ImGui::TextWrapped("Phase 1 locks in Attack, Defend, or Flee, with separate attack and defense technique "
-                       "picks. If both attack, the faster strike is pending and the slower fighter gets a Phase 2 "
-                       "reaction prompt. Reactions never counterattack; Attack Through takes the hit and then "
-                       "attempts the Phase 1 attack with stagger scaling.");
+                       "picks. If both attack, the faster side's chain resolves one strike at a time; every "
+                       "strike prompts a Phase 2 reaction. Attack Through is offered only on the final strike, "
+                       "takes that hit, then attempts the Phase 1 attack with stagger scaling.");
     ImGui::Text("Round %d - %s", round_, phaseLabel);
 
     if (!targetIdsA_.empty() && !targetIdsB_.empty()) {

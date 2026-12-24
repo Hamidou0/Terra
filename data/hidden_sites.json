@@ -5,7 +5,11 @@
       "id": "wild_cave",
       "name": "Wild Cave",
       "kind": "cave",
-      "parentKinds": ["forest", "cliffside", "fields"],
+      "parentKinds": [
+        "forest",
+        "cliffside",
+        "fields"
+      ],
       "minTier": 0,
       "maxTier": 1,
       "depthMin": 2,
@@ -20,7 +24,11 @@
       "id": "old_ruin",
       "name": "Old Ruin",
       "kind": "ruin",
-      "parentKinds": ["peak", "spirit_spring", "cliffside"],
+      "parentKinds": [
+        "peak",
+        "spirit_spring",
+        "cliffside"
+      ],
       "minTier": 2,
       "maxTier": 4,
       "depthMin": 3,
@@ -35,7 +43,11 @@
       "id": "bandit_camp_site",
       "name": "Bandit Camp",
       "kind": "camp",
-      "parentKinds": ["forest", "fields", "cliffside"],
+      "parentKinds": [
+        "forest",
+        "fields",
+        "cliffside"
+      ],
       "minTier": 0,
       "maxTier": 2,
       "depthMin": 1,
@@ -45,6 +57,44 @@
       "chestTableId": "cave_chest_low",
       "ancientChance": 0.0,
       "respawnDays": 30
+    },
+    {
+      "id": "exp_azureseal_vault",
+      "name": "Azure-Sealed Weapon Vault",
+      "kind": "ruin",
+      "parentKinds": [
+        "peak",
+        "spirit_spring",
+        "cliffside"
+      ],
+      "minTier": 3,
+      "maxTier": 4,
+      "depthMin": 3,
+      "depthMax": 5,
+      "guardianProfileId": "ruin_guardian",
+      "lootTableId": "ruin_guardian",
+      "chestTableId": "exp_vault_t3_relics",
+      "ancientChance": 0.2,
+      "respawnDays": 28
+    },
+    {
+      "id": "exp_ascendant_armory",
+      "name": "Ascendant Armory",
+      "kind": "ruin",
+      "parentKinds": [
+        "peak",
+        "spirit_spring",
+        "cliffside"
+      ],
+      "minTier": 4,
+      "maxTier": 4,
+      "depthMin": 4,
+      "depthMax": 6,
+      "guardianProfileId": "ruin_guardian",
+      "lootTableId": "ruin_guardian",
+      "chestTableId": "exp_vault_t4_showcase",
+      "ancientChance": 0.25,
+      "respawnDays": 35
     }
   ]
 }

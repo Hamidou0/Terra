@@ -70,7 +70,7 @@ private:
     ActionOption actionFor(int fighterIndex) const;
     ActionOption aiAction(app::GameSession& session, const core::Combatant& fighter) const;
     void awardStyleXp(app::GameSession& session);
-    void buildPhase2Options();
+    void buildPhase2Options(bool allowAttackThrough);
     void drawPhase2Panel(app::GameSession& session);
     void drawFleePanel(app::GameSession& session);
     void resolvePhase1(app::GameSession& session);
@@ -134,6 +134,10 @@ private:
     int pendingFaster_{-1};
     int pendingSlower_{-1};
     int pendingRunner_{-1};
+    // Both-attack chain: each attack triggers a Phase 2 reaction; Attack
+    // Through is offered only when chainAttackIndex_ == chainAttackTotal_.
+    int chainAttackIndex_{1};
+    int chainAttackTotal_{1};
     ActionOption roundActionPlayer_;
     ActionOption roundActionOpponent_;
     std::string actionDescPlayer_;

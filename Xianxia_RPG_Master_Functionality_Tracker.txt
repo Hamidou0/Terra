@@ -1,7 +1,7 @@
 ﻿XIANXIA RPG â€” MASTER FUNCTIONALITY TRACKER
 Implementation checklist and interaction ledger
 Version: Discussion consolidation with implementation review, 2026-12-12
-Latest implementation update: 2026-12-23 (save schema v55; 16,372 executed checks across 4 parallel CTest suites; UI smoke 11/11)
+Latest implementation update: 2026-12-24 (save schema v55; 26,402 executed checks across 4 parallel CTest suites; UI smoke 11/11)
 
 PURPOSE
 =======
@@ -573,3 +573,36 @@ PERSISTENCE AND VERIFICATION
 [x] Save v55: migrateV54ToV55 and additive serialization for property income ledgers, stall auto-supply settings, and organization politics; legacy gear/stock/farms/crafting/instances load unchanged; computed bands never serialized.
 [x] Tests: Core 13,888, Combat 924, Cultivation 841, World 719 (16,372 executed checks total); all four CTest suites pass; 11/11 UI smoke stages pass. Added World regressions for pond irrigation, property-storage harvest, quantity storage, stall supply, facility ledger, group battles, will sibling consequences, org intrigue, autonomous intents, pathAcross, isometric projection, v54->v55 migration, and v55 field roundtrip.
 [~] Remaining gaps: full predictive/counter combat AI and general NPC combat AI; distant free-roaming map parties beyond proximity actors/regional free-roam; audio; controller navigation; manual in-game QA for scene-specific visuals/interactions.
+
+STATUS UPDATE (2026-12-24, tier 0-4 content and combat expansion)
+================================================================
+Latest integrated build (branch isometric-v4, save schema remains v55):
+tier 0-4 expansion adding 250 weapons (50/tier), 250 techniques (50/tier),
+120 methods (24/tier), 370 manuals, 8 item templates, and eight new combat
+styles (Saber, Staff, Halberd, Fan, Whip, Claw, Hammer, Twin Blades; Twin
+Blades replaces Bow). Content is authored in flat split catalogs
+`data/items/expansion_tier_0..4.json`, `data/techniques_tier_0..4.json`,
+and `data/methods_tier_0..4.json`, merged before validation with duplicate and
+cross-reference rejection and optional missing-file tolerance. The twelve tier-0 mortal training drills use plain conditioning names from the
+body-part table (Grip & Curls, Squats, Planks, Deep-Breath, Neck Bridges, etc.)
+with IDs/shares/rates unchanged and manuals inheriting the names. All new
+weapons/techniques enforce `requirementsFactor == 1.0`; new methods keep
+attribute requirements within tier expected attributes 5/15/45/135/405; every
+style covers all four bands with a tier-4 legendary showcase weapon.
+
+COMBAT SPEED AND CHAINS
+[x] `data/weapon_profiles.json` defines 11 profiles (damageFactor/speedFactor): sword 1.00/1.00, spear 1.08/0.92, dagger 0.72/1.35, saber 1.22/0.85, staff 0.88/0.88, halberd 1.38/0.72, fan 0.9525/1.15, whip 0.82/1.22, claw 0.93/1.12, hammer 1.55/0.65, twin_blades 0.78/1.30. Fan exact `0.9525` = 0.55 physical + 1.15 x 0.35 soul (not 0.95).
+[x] Round speed = base attack speed x weapon profile speed factor (effectiveness-scaled; neutral for legacy/broken/unusable) x bounded non-stacking movement/travel-art factor; momentum and per-skill speed excluded; `combatSpeedBonus` additive to skill speed only.
+[x] Extra turns = `clamp(floor(fasterRoundSpeed / slowerRoundSpeed + epsilon) - 1, 0, maxExtraTurns)`; default cap 5, `0` uncapped. Shared `CombatSpeedRules` wired through derived stats, Sparring, auto-bout, group EncounterEngine, and Debug Combat.
+[x] Two-phase combat resolves every faster-chain attack with its own Phase 2 reaction; Attack Through only on the final attack. Auto-bout/group chains re-check resources/end conditions between attacks and retarget after deaths. HUD and verbose output show round speeds, ratio, and pending extras.
+
+DIRECT LESSONS AND ACQUISITION
+[x] Trainer `techniqueOffers` teach style-less techniques only; loader rejects style-gated offers. Direct `LearnCombatTechnique` checks gold/spirit-stone payment, minimum favor, and requirements, records mastery, and grants no style XP/rank; World trainer panel lists offers, cost, favor, and known state.
+[x] New content wired through trainer style offers/levels (tiers 0-4 use 1/2, 3/4, 5/6, 5/6, 6; all teachable within trainer rank 6), Azure stock/auction (respecting common/rare tier caps), libraries, existing loot pools, curated `exp_vault_t3_relics`/`exp_vault_t4_showcase`, hidden sites `exp_azureseal_vault`/`exp_ascendant_armory`, and 8 item templates; source-coverage audits pass.
+
+LEGACY PRESERVATION AND VERIFICATION
+[x] Existing 9 weapons, 38 technique goldens, 11 methods, towns, loot/templates, combat style fields/unlocks, and item power-scale keys preserved additively. `nascent_star_blade`/`starfall_blade` keep stats with whitelisted author-rarity `powerBandOverride` labels (`rare`/`legendary`); no new overrides.
+[x] Legacy movement/training classification stays on `powerMetricVersion` default 1 baselines; expansion uses v2 (`technique:movement:v2`/`technique:training:v2`). Save schema remains v55 (no bump); computed bands never serialized; old saves/stock/farm/crafting not rerolled.
+[x] Verification: Debug build of TerraRPG and all test targets succeeded; Core 23,605, Combat 1,237, Cultivation 841, World 719 (26,402 executed checks total); all four CTest suites pass; UI smoke 11/11 stages pass (direct3d11, 378 textures). Added catalog/content audits, tier-0 drill name pinning, split-loader mutation tests, extra-turn boundary/weapon/movement/chain/direct-offer/fan/matchup/v1-freeze regressions.
+[~] Remaining gaps: full predictive/counter combat AI and general NPC combat AI; distant free-roaming parties beyond proximity actors/regional free-roam; audio; controller navigation; manual UI-driven checks for per-attack Phase 2 prompts beyond domain chain regressions and 11-stage smoke; manual in-game QA for scene-specific visuals.
+

@@ -1,5 +1,6 @@
 #include "EncounterEngine.h"
 
+#include "CombatSpeedRules.h"
 #include "systems/CombatEngine.h"
 #include "systems/DerivedStatsEngine.h"
 
@@ -92,6 +93,7 @@ EncounterOutcome EncounterEngine::resolve(core::Character& player,
     const bool sparring = setup.archetype == "sparring";
     const bool nonLethal = !setup.lethal || sparring;
     DerivedStatsEngine derived(data_, balance_);
+    derived.bindItems(&items_);
     CombatEngine combat(balance_);
     core::SeededRng rng(setup.seed);
     combat.bindRng(&rng);
@@ -303,26 +305,38 @@ EncounterOutcome EncounterEngine::resolve(core::Character& player,
             const double base = (3.0 + actor.combatant.strength * 0.70 +
                 weaponBonus(items_, actor.character)) * formation *
                 std::max(0.25, actor.damageMultiplier) * std::max(0.25, setup.terrainModifier);
-            const double before = target->combatant.physicalHp;
-            const auto result = combat.resolveAttack(actor.combatant, target->combatant,
-                core::CombatAction::Endure, base, 0.0, 1.0, "");
-            const double dealt = std::max(0.0, before - target->combatant.physicalHp);
-            if (target->player) outcome.totalPlayerDamage += dealt;
-            outcome.log.push_back(actor.character.name + " strikes " +
-                target->character.name + " for " + std::to_string(static_cast<int>(dealt)) +
-                ".");
-            if (!target->ally) triggerPhases(*target);
-            applyDeath(*target, actor.ally);
-            if (unitActive(*target)) checkMorale(*target);
-            // Check end conditions after every action.
-            if (aliveCount(false) == 0) { outcome.playerWon = true; stop = true; break; }
-            if (!units.empty() && !unitActive(units.front())) {
-                if (units.front().dead) outcome.playerDied = true;
-                if (!nonLethal || units.front().dead) outcome.playerWon = false;
-                else outcome.nonLethalYield = true;
-                stop = true;
-                break;
+            // The faster actor gets a chain of extra attacks against its
+            // current target. Re-pick the target and re-check every end
+            // condition between individual attacks.
+            const int extraTurns = CombatSpeedRules::extraTurnsForSpeeds(
+                actor.combatant.speed, target->combatant.speed,
+                balance_.combat.maxExtraTurns);
+            for (int attackIndex = 0; attackIndex < 1 + extraTurns; ++attackIndex) {
+                if (!unitActive(actor)) break;
+                if (target == nullptr || !unitActive(*target)) target = pickTarget(actor);
+                if (target == nullptr) break;
+                const double before = target->combatant.physicalHp;
+                const auto result = combat.resolveAttack(actor.combatant, target->combatant,
+                    core::CombatAction::Endure, base, 0.0, 1.0, "");
+                const double dealt = std::max(0.0, before - target->combatant.physicalHp);
+                if (target->player) outcome.totalPlayerDamage += dealt;
+                outcome.log.push_back(actor.character.name + " strikes " +
+                    target->character.name + " for " + std::to_string(static_cast<int>(dealt)) +
+                    ".");
+                if (!target->ally) triggerPhases(*target);
+                applyDeath(*target, actor.ally);
+                if (unitActive(*target)) checkMorale(*target);
+                // Check end conditions after every attack.
+                if (aliveCount(false) == 0) { outcome.playerWon = true; stop = true; break; }
+                if (!units.empty() && !unitActive(units.front())) {
+                    if (units.front().dead) outcome.playerDied = true;
+                    if (!nonLethal || units.front().dead) outcome.playerWon = false;
+                    else outcome.nonLethalYield = true;
+                    stop = true;
+                    break;
+                }
             }
+            if (stop) break;
         }
         if (stop) break;
         // Per-round resource recovery from the shared combat engine.

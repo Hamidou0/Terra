@@ -488,6 +488,7 @@
     },
     "combat": {
         "unarmedDamage": 2.0,
+        "maxExtraTurns": 5,
         "momentumPerPoint": 0.05,
         "momentumCap": 10.0,
         "momentumAttackDecay": 1.0,

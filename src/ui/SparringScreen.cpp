@@ -8,6 +8,7 @@
 #include "systems/AnatomyOutput.h"
 #include "systems/AttributeProgressionEngine.h"
 #include "systems/CombatAIEngine.h"
+#include "systems/CombatSpeedRules.h"
 #include "systems/IntentReadEngine.h"
 
 #include <imgui.h>
@@ -351,11 +352,12 @@ void SparringScreen::reset(app::GameSession& session) {
     encounterOver_ = false;
     phase_ = Phase::Phase1;
     pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;
+    chainAttackIndex_ = chainAttackTotal_ = 1;
     intentHintRound_ = -1;
     ++round_;
     log("=== Round 1 ===", false, true);
     log("Phase 1: choose Attack, Defend, or Flee, with separate attack and defense techniques. If both "
-        "attack, the slower fighter reacts in Phase 2.");
+        "attack, the faster side's chain prompts a separate Phase 2 reaction for every attack.");
 }
 
 const core::Character* SparringScreen::characterFor(const core::Combatant& fighter) const {
@@ -419,10 +421,12 @@ SparringScreen::ActionOption SparringScreen::aiAction(app::GameSession& session,
     return attacks.front();
 }
 
-void SparringScreen::buildPhase2Options() {
+void SparringScreen::buildPhase2Options(bool allowAttackThrough) {
     phase2Options_.clear();
-    phase2Options_.push_back({"Attack Through", ActionKind::Reaction,
-        core::CombatAction::AttackThrough, nullptr});
+    if (allowAttackThrough) {
+        phase2Options_.push_back({"Attack Through", ActionKind::Reaction,
+            core::CombatAction::AttackThrough, nullptr});
+    }
     phase2Options_.push_back({"Endure", ActionKind::Reaction, core::CombatAction::Endure, nullptr});
     phase2Options_.push_back({"Evade", ActionKind::Reaction, core::CombatAction::Evade, nullptr});
     phase2Options_.push_back({"Parry", ActionKind::Reaction, core::CombatAction::Parry, nullptr});
@@ -756,6 +760,22 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
         pendingVerbose_.clear();
         log("=== Round " + std::to_string(round_) + " ===", false, true);
     }
+    if (session.state().verboseCombatLog) {
+        const double fasterSpeed = std::max(player_.speed, opponent_.speed);
+        const double slowerSpeed = std::max(0.01, std::min(player_.speed, opponent_.speed));
+        const double ratio = fasterSpeed / slowerSpeed;
+        const int playerExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            player_.speed, opponent_.speed, session.balance().combat.maxExtraTurns);
+        const int opponentExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            opponent_.speed, player_.speed, session.balance().combat.maxExtraTurns);
+        logVerboseBlock("Speed: " + player_.name + " " + fixed(player_.speed) +
+            " | " + opponent_.name + " " + fixed(opponent_.speed) +
+            "\nRatio: " + fixed(ratio) + "x (cap " +
+            std::to_string(session.balance().combat.maxExtraTurns) + ", 0 = uncapped)" +
+            "\nPending extra attacks: " + player_.name + " " +
+            std::to_string(playerExtra) + " | " + opponent_.name + " " +
+            std::to_string(opponentExtra));
+    }
 
     roundActionPlayer_ = actionFor(0);
     if (roundActionPlayer_.unavailable) {
@@ -817,11 +837,26 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
         const double speedPlayer = actionSpeed(roundActionPlayer_, player_);
         const double speedOpponent = actionSpeed(roundActionOpponent_, opponent_);
         pendingFaster_ = speedPlayer >= speedOpponent ? 0 : 1;
+        // Extra attack rounds belong to the side with the higher round speed
+        // (weapon/movement multipliers only). At 2x+ that side leads the chain.
+        const int roundFaster = player_.speed >= opponent_.speed ? 0 : 1;
+        const int extraTurns = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            roundFaster == 0 ? player_.speed : opponent_.speed,
+            roundFaster == 0 ? opponent_.speed : player_.speed,
+            session.balance().combat.maxExtraTurns);
+        if (extraTurns > 0 && roundFaster != pendingFaster_) pendingFaster_ = roundFaster;
         pendingSlower_ = 1 - pendingFaster_;
+        chainAttackTotal_ = 1 + extraTurns;
+        chainAttackIndex_ = 1;
         phase_ = Phase::Phase2;
-        buildPhase2Options();
+        buildPhase2Options(chainAttackIndex_ >= chainAttackTotal_);
+        phase2Index_ = 0;
         actionResultPlayer_ = "strike pending";
         actionResultOpponent_ = "strike pending";
+        if (session.state().verboseCombatLog && extraTurns > 0) {
+            logVerboseBlock("Speed chain: " + std::to_string(chainAttackTotal_) +
+                " attacks; each attack gets its own Phase 2 reaction (Attack Through on the final attack only).");
+        }
         if (pendingSlower_ == 1) resolvePhase2(session);
         return;
     }
@@ -832,8 +867,19 @@ void SparringScreen::resolvePhase1(app::GameSession& session) {
         auto& defender = playerIsAttacker ? opponent_ : player_;
         const auto& attack = playerIsAttacker ? roundActionPlayer_ : roundActionOpponent_;
         const auto& defense = playerIsAttacker ? roundActionOpponent_ : roundActionPlayer_;
-        const core::CombatResult result = executeAttack(session, attacker, defender, attack, &defense, 1.0);
-        const std::string attackerResult = attackOutcome(result);
+        const int attackerExtraTurns = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            attacker.speed, defender.speed, session.balance().combat.maxExtraTurns);
+        core::CombatResult result;
+        int resolvedAttacks = 0;
+        for (int i = 0; i < 1 + attackerExtraTurns; ++i) {
+            if (!attacker.alive || !defender.alive) break;
+            result = executeAttack(session, attacker, defender, attack, &defense, 1.0);
+            ++resolvedAttacks;
+            if (looksLikeFailure(result.message)) break;
+        }
+        if (resolvedAttacks <= 0) result = {"No attack.", 0, 0, false, false, false};
+        const std::string attackerResult = attackOutcome(result) +
+            (resolvedAttacks > 1 ? " (x" + std::to_string(resolvedAttacks) + ")" : "");
         const bool usedDefenseTechnique = defense.kind == ActionKind::DefensiveTechnique &&
             defense.technique;
         const std::string defenderResult = usedDefenseTechnique
@@ -862,6 +908,10 @@ void SparringScreen::resolvePhase2(app::GameSession& session) {
     phase2Index_ = std::clamp(phase2Index_, 0, static_cast<int>(phase2Options_.size()) - 1);
     ActionOption reaction = pendingSlower_ == 1
         ? phase2Options_.front() : phase2Options_[static_cast<std::size_t>(phase2Index_)];
+    const bool finalAttack = chainAttackIndex_ >= chainAttackTotal_;
+    if (!finalAttack && reaction.reaction == core::CombatAction::AttackThrough) {
+        reaction = {"Endure", ActionKind::Reaction, core::CombatAction::Endure, nullptr};
+    }
 
     auto& faster = pendingFaster_ == 0 ? player_ : opponent_;
     auto& slower = pendingSlower_ == 0 ? player_ : opponent_;
@@ -870,6 +920,26 @@ void SparringScreen::resolvePhase2(app::GameSession& session) {
     const auto setResult = [&](int fighterIndex, const std::string& text) {
         if (fighterIndex == 0) actionResultPlayer_ = text;
         else actionResultOpponent_ = text;
+    };
+    const auto advanceOrFinish = [&](const core::CombatResult* lastResult) {
+        if (!player_.alive || !opponent_.alive) {
+            finishExchange(session);
+            return;
+        }
+        if (lastResult && looksLikeFailure(lastResult->message)) {
+            finishExchange(session);
+            return;
+        }
+        if (chainAttackIndex_ < chainAttackTotal_) {
+            ++chainAttackIndex_;
+            actionResultPlayer_ = "strike pending";
+            actionResultOpponent_ = "strike pending";
+            buildPhase2Options(chainAttackIndex_ >= chainAttackTotal_);
+            phase2Index_ = 0;
+            if (pendingSlower_ == 1) resolvePhase2(session);
+            return;
+        }
+        finishExchange(session);
     };
 
     if (reaction.kind == ActionKind::Flee) {
@@ -913,7 +983,7 @@ void SparringScreen::resolvePhase2(app::GameSession& session) {
         setResult(pendingSlower_, incoming.succeeded ? "endured without damage" : "endured");
     }
 
-    finishExchange(session);
+    advanceOrFinish(&incoming);
 }
 
 void SparringScreen::logExchangeState(app::GameSession& session) {
@@ -1040,6 +1110,7 @@ void SparringScreen::finishExchange(app::GameSession& session) {
     ++round_;
     phase_ = Phase::Phase1;
     pendingFaster_ = pendingSlower_ = pendingRunner_ = -1;
+    chainAttackIndex_ = chainAttackTotal_ = 1;
     log("=== Round " + std::to_string(round_) + " ===", false, true);
     scrollLog_ = true;
 }
@@ -1050,7 +1121,13 @@ void SparringScreen::drawPhase2Panel(app::GameSession& session) {
     const auto& faster = pendingFaster_ == 0 ? player_ : opponent_;
     ImGui::Separator();
     ImGui::TextColored(tokens::Gold500,
-        "Phase 2 — %s must react to %s's pending strike.", slower.name.c_str(), faster.name.c_str());
+        "Phase 2 — %s must react to %s's pending strike (strike %d of %d).",
+        slower.name.c_str(), faster.name.c_str(), chainAttackIndex_, chainAttackTotal_);
+    if (chainAttackTotal_ > 1) {
+        ImGui::TextDisabled(chainAttackIndex_ >= chainAttackTotal_
+            ? "Final strike: Attack Through is available."
+            : "Attack Through is only available on the final strike.");
+    }
     std::vector<const char*> labels;
     for (const auto& option : phase2Options_) labels.push_back(option.label.c_str());
     phase2Index_ = std::clamp(phase2Index_, 0, static_cast<int>(phase2Options_.size()) - 1);
@@ -1475,6 +1552,22 @@ void SparringScreen::draw(app::GameSession& session, app::AppScreen& screen) {
             }
         }
         ImGui::EndTable();
+    }
+    {
+        const double fasterSpeed = std::max(player_.speed, opponent_.speed);
+        const double slowerSpeed = std::max(0.01, std::min(player_.speed, opponent_.speed));
+        const int playerExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            player_.speed, opponent_.speed, session.balance().combat.maxExtraTurns);
+        const int opponentExtra = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            opponent_.speed, player_.speed, session.balance().combat.maxExtraTurns);
+        ImGui::TextDisabled("Round speed: you %.2f | opponent %.2f | ratio %.2fx | "
+            "extra attacks: you %d / opponent %d",
+            player_.speed, opponent_.speed, fasterSpeed / slowerSpeed,
+            playerExtra, opponentExtra);
+        if (phase_ == Phase::Phase2 && chainAttackTotal_ > 1) {
+            ImGui::TextDisabled("Pending chain: strike %d of %d (Attack Through only on final strike).",
+                chainAttackIndex_, chainAttackTotal_);
+        }
     }
     drawCombatFeedback();
 

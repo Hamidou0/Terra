@@ -1,0 +1,3148 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "exp_t4_weapon_00_sword",
+      "name": "Ash Blade (Nascent Bad 1)",
+      "category": "weapon",
+      "description": "A tier-4 bad sword weapon.",
+      "stackLimit": 1,
+      "weight": 4.14,
+      "value": 946,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 37.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 37.2
+      },
+      "maximumDurability": 504,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_sword_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_01_sword",
+      "name": "Jade Blade (Nascent Rare 2)",
+      "category": "weapon",
+      "description": "A tier-4 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 4.14,
+      "value": 3782,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 88.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 88.8
+      },
+      "maximumDurability": 504,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_sword_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_02_sword",
+      "name": "Crimson Blade (Nascent Rare 3)",
+      "category": "weapon",
+      "description": "A tier-4 rare sword weapon.",
+      "stackLimit": 1,
+      "weight": 4.14,
+      "value": 3782,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 88.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 88.8
+      },
+      "maximumDurability": 504,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_sword_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_03_sword",
+      "name": "Moon Blade (Nascent Common 4)",
+      "category": "weapon",
+      "description": "A tier-4 common sword weapon.",
+      "stackLimit": 1,
+      "weight": 4.14,
+      "value": 1891,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "sword",
+      "weaponProfileId": "sword",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 60.0,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 60.0
+      },
+      "maximumDurability": 504,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_sword_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_04_spear",
+      "name": "Onyx Spear (Nascent Rare 5)",
+      "category": "weapon",
+      "description": "A tier-4 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 5.03,
+      "value": 3843,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 95.904,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 95.904
+      },
+      "maximumDurability": 468,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_spear_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_05_spear",
+      "name": "Spirit Spear (Nascent Rare 6)",
+      "category": "weapon",
+      "description": "A tier-4 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 5.03,
+      "value": 3843,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 95.904,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 95.904
+      },
+      "maximumDurability": 468,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_spear_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_06_spear",
+      "name": "Silver Spear (Nascent Common 7)",
+      "category": "weapon",
+      "description": "A tier-4 common spear weapon.",
+      "stackLimit": 1,
+      "weight": 5.03,
+      "value": 1921,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 64.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 64.8
+      },
+      "maximumDurability": 468,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_spear_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_07_spear",
+      "name": "Frost Spear (Nascent Rare 8)",
+      "category": "weapon",
+      "description": "A tier-4 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 5.03,
+      "value": 3843,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 95.904,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 95.904
+      },
+      "maximumDurability": 468,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_spear_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_08_spear",
+      "name": "Void Spear (Nascent Rare 9)",
+      "category": "weapon",
+      "description": "A tier-4 rare spear weapon.",
+      "stackLimit": 1,
+      "weight": 5.03,
+      "value": 3843,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "spear",
+      "weaponProfileId": "spear",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 95.904,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 95.904
+      },
+      "maximumDurability": 468,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_spear_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_09_dagger",
+      "name": "Azure Dagger (Nascent Rare 10)",
+      "category": "weapon",
+      "description": "A tier-4 rare dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.48,
+      "value": 3570,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 63.936,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 63.936
+      },
+      "maximumDurability": 342,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_dagger_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_10_dagger",
+      "name": "Wind Dagger (Nascent Common 11)",
+      "category": "weapon",
+      "description": "A tier-4 common dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.48,
+      "value": 1785,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 43.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 43.2
+      },
+      "maximumDurability": 342,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_dagger_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_11_dagger",
+      "name": "Golden Dagger (Nascent Common 12)",
+      "category": "weapon",
+      "description": "A tier-4 common dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.48,
+      "value": 1785,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 43.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 43.2
+      },
+      "maximumDurability": 342,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_dagger_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_12_dagger",
+      "name": "Stone Dagger (Nascent Bad 13)",
+      "category": "weapon",
+      "description": "A tier-4 bad dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.48,
+      "value": 893,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 26.784,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 26.784
+      },
+      "maximumDurability": 342,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_dagger_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_13_dagger",
+      "name": "Sun Dagger (Nascent Common 14)",
+      "category": "weapon",
+      "description": "A tier-4 common dagger weapon.",
+      "stackLimit": 1,
+      "weight": 1.48,
+      "value": 1785,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "dagger",
+      "weaponProfileId": "dagger",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 43.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 43.2
+      },
+      "maximumDurability": 342,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_dagger_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_14_saber",
+      "name": "Thunder Saber (Nascent Common 15)",
+      "category": "weapon",
+      "description": "A tier-4 common saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.88,
+      "value": 1974,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 73.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 73.2
+      },
+      "maximumDurability": 594,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_saber_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_15_saber",
+      "name": "Star Saber (Nascent Legendary 16)",
+      "category": "weapon",
+      "description": "A tier-4 legendary saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.88,
+      "value": 7897,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 153.72,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 153.72
+      },
+      "maximumDurability": 594,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_saber_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_16_saber",
+      "name": "Iron Saber (Nascent Rare 17)",
+      "category": "weapon",
+      "description": "A tier-4 rare saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.88,
+      "value": 3949,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 108.336,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 108.336
+      },
+      "maximumDurability": 594,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_saber_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_17_saber",
+      "name": "Ember Saber (Nascent Bad 18)",
+      "category": "weapon",
+      "description": "A tier-4 bad saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.88,
+      "value": 987,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 45.384,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 45.384
+      },
+      "maximumDurability": 594,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_saber_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_18_saber",
+      "name": "Cloud Saber (Nascent Bad 19)",
+      "category": "weapon",
+      "description": "A tier-4 bad saber weapon.",
+      "stackLimit": 1,
+      "weight": 4.88,
+      "value": 987,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "saber",
+      "weaponProfileId": "saber",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 45.384,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 45.384
+      },
+      "maximumDurability": 594,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_saber_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_19_staff",
+      "name": "Storm Staff (Nascent Common 20)",
+      "category": "weapon",
+      "description": "A tier-4 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.44,
+      "value": 1846,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 52.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 52.8
+      },
+      "maximumDurability": 540,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_staff_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_20_staff",
+      "name": "Ash Staff (Nascent Legendary 21)",
+      "category": "weapon",
+      "description": "A tier-4 legendary staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.44,
+      "value": 7383,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 110.88,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 110.88
+      },
+      "maximumDurability": 540,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_staff_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_21_staff",
+      "name": "Jade Staff (Nascent Common 22)",
+      "category": "weapon",
+      "description": "A tier-4 common staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.44,
+      "value": 1846,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 52.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 52.8
+      },
+      "maximumDurability": 540,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_staff_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_22_staff",
+      "name": "Crimson Staff (Nascent Rare 23)",
+      "category": "weapon",
+      "description": "A tier-4 rare staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.44,
+      "value": 3691,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 78.144,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 78.144
+      },
+      "maximumDurability": 540,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_staff_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_23_staff",
+      "name": "Moon Staff (Nascent Bad 24)",
+      "category": "weapon",
+      "description": "A tier-4 bad staff weapon.",
+      "stackLimit": 1,
+      "weight": 4.44,
+      "value": 923,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "staff",
+      "weaponProfileId": "staff",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 32.736,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 32.736
+      },
+      "maximumDurability": 540,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_staff_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_24_halberd",
+      "name": "Onyx Halberd (Nascent Legendary 25)",
+      "category": "weapon",
+      "description": "A tier-4 legendary halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.81,
+      "value": 8139,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 173.88,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 173.88
+      },
+      "maximumDurability": 558,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_halberd_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_25_halberd",
+      "name": "Spirit Halberd (Nascent Legendary 26)",
+      "category": "weapon",
+      "description": "A tier-4 legendary halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.81,
+      "value": 8139,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 173.88,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 173.88
+      },
+      "maximumDurability": 558,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_halberd_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_26_halberd",
+      "name": "Silver Halberd (Nascent Bad 27)",
+      "category": "weapon",
+      "description": "A tier-4 bad halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.81,
+      "value": 1017,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 51.336,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 51.336
+      },
+      "maximumDurability": 558,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_halberd_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_27_halberd",
+      "name": "Frost Halberd (Nascent Common 28)",
+      "category": "weapon",
+      "description": "A tier-4 common halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.81,
+      "value": 2035,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 82.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 82.8
+      },
+      "maximumDurability": 558,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_halberd_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_28_halberd",
+      "name": "Void Halberd (Nascent Common 29)",
+      "category": "weapon",
+      "description": "A tier-4 common halberd weapon.",
+      "stackLimit": 1,
+      "weight": 6.81,
+      "value": 2035,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "halberd",
+      "weaponProfileId": "halberd",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 82.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 82.8
+      },
+      "maximumDurability": 558,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_halberd_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_29_fan",
+      "name": "Azure Fan (Nascent Legendary 30)",
+      "category": "weapon",
+      "description": "A tier-4 legendary fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.33,
+      "value": 7493,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 69.3,
+      "soulDamage": 44.1,
+      "stats": {
+        "physicalDamage": 69.3,
+        "soulDamage": 44.1
+      },
+      "maximumDurability": 288,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_fan_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t4_weapon_30_fan",
+      "name": "Wind Fan (Nascent Bad 31)",
+      "category": "weapon",
+      "description": "A tier-4 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.33,
+      "value": 937,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 20.46,
+      "soulDamage": 13.02,
+      "stats": {
+        "physicalDamage": 20.46,
+        "soulDamage": 13.02
+      },
+      "maximumDurability": 288,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_fan_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t4_weapon_31_fan",
+      "name": "Golden Fan (Nascent Bad 32)",
+      "category": "weapon",
+      "description": "A tier-4 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.33,
+      "value": 937,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 20.46,
+      "soulDamage": 13.02,
+      "stats": {
+        "physicalDamage": 20.46,
+        "soulDamage": 13.02
+      },
+      "maximumDurability": 288,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_fan_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t4_weapon_32_fan",
+      "name": "Stone Fan (Nascent Rare 33)",
+      "category": "weapon",
+      "description": "A tier-4 rare fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.33,
+      "value": 3746,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 48.84,
+      "soulDamage": 31.08,
+      "stats": {
+        "physicalDamage": 48.84,
+        "soulDamage": 31.08
+      },
+      "maximumDurability": 288,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_fan_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t4_weapon_33_fan",
+      "name": "Sun Fan (Nascent Bad 34)",
+      "category": "weapon",
+      "description": "A tier-4 bad fan weapon.",
+      "stackLimit": 1,
+      "weight": 1.33,
+      "value": 937,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "fan",
+      "weaponProfileId": "fan",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 20.46,
+      "soulDamage": 13.02,
+      "stats": {
+        "physicalDamage": 20.46,
+        "soulDamage": 13.02
+      },
+      "maximumDurability": 288,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_fan_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false,
+      "magical": true
+    },
+    {
+      "id": "exp_t4_weapon_34_whip",
+      "name": "Thunder Whip (Nascent Common 35)",
+      "category": "weapon",
+      "description": "A tier-4 common whip weapon.",
+      "stackLimit": 1,
+      "weight": 2.07,
+      "value": 1823,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 49.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 49.2
+      },
+      "maximumDurability": 306,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_whip_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_35_whip",
+      "name": "Star Whip (Nascent Legendary 36)",
+      "category": "weapon",
+      "description": "A tier-4 legendary whip weapon.",
+      "stackLimit": 1,
+      "weight": 2.07,
+      "value": 7292,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 103.32,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 103.32
+      },
+      "maximumDurability": 306,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_whip_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_36_whip",
+      "name": "Iron Whip (Nascent Common 37)",
+      "category": "weapon",
+      "description": "A tier-4 common whip weapon.",
+      "stackLimit": 1,
+      "weight": 2.07,
+      "value": 1823,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 49.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 49.2
+      },
+      "maximumDurability": 306,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_whip_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_37_whip",
+      "name": "Ember Whip (Nascent Common 38)",
+      "category": "weapon",
+      "description": "A tier-4 common whip weapon.",
+      "stackLimit": 1,
+      "weight": 2.07,
+      "value": 1823,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "whip",
+      "weaponProfileId": "whip",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 49.2,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 49.2
+      },
+      "maximumDurability": 306,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_whip_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_38_claw",
+      "name": "Cloud Claw (Nascent Legendary 39)",
+      "category": "weapon",
+      "description": "A tier-4 legendary claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.78,
+      "value": 7459,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 117.18,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 117.18
+      },
+      "maximumDurability": 378,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_claw_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_39_claw",
+      "name": "Storm Claw (Nascent Common 40)",
+      "category": "weapon",
+      "description": "A tier-4 common claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.78,
+      "value": 1865,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 55.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 55.8
+      },
+      "maximumDurability": 378,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_claw_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_40_claw",
+      "name": "Ash Claw (Nascent Rare 41)",
+      "category": "weapon",
+      "description": "A tier-4 rare claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.78,
+      "value": 3729,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 82.584,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 82.584
+      },
+      "maximumDurability": 378,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_claw_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_41_claw",
+      "name": "Jade Claw (Nascent Rare 42)",
+      "category": "weapon",
+      "description": "A tier-4 rare claw weapon.",
+      "stackLimit": 1,
+      "weight": 1.78,
+      "value": 3729,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "claw",
+      "weaponProfileId": "claw",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "right_arm"
+      ],
+      "twoHanded": false,
+      "physicalDamage": 82.584,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 82.584
+      },
+      "maximumDurability": 378,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_claw_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_42_hammer",
+      "name": "Crimson Hammer (Nascent Rare 43)",
+      "category": "weapon",
+      "description": "A tier-4 rare hammer weapon.",
+      "stackLimit": 1,
+      "weight": 8.58,
+      "value": 4198,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 137.64,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 137.64
+      },
+      "maximumDurability": 720,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_hammer_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_43_hammer",
+      "name": "Moon Hammer (Nascent Legendary 44)",
+      "category": "weapon",
+      "description": "A tier-4 legendary hammer weapon.",
+      "stackLimit": 1,
+      "weight": 8.58,
+      "value": 8397,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 195.3,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 195.3
+      },
+      "maximumDurability": 720,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_hammer_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_44_hammer",
+      "name": "Onyx Hammer (Nascent Bad 45)",
+      "category": "weapon",
+      "description": "A tier-4 bad hammer weapon.",
+      "stackLimit": 1,
+      "weight": 8.58,
+      "value": 1050,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "common",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 57.66,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 57.66
+      },
+      "maximumDurability": 720,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_hammer_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_45_hammer",
+      "name": "Spirit Hammer (Nascent Legendary 46)",
+      "category": "weapon",
+      "description": "A tier-4 legendary hammer weapon.",
+      "stackLimit": 1,
+      "weight": 8.58,
+      "value": 8397,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "hammer",
+      "weaponProfileId": "hammer",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 195.3,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 195.3
+      },
+      "maximumDurability": 720,
+      "runeSlots": 2,
+      "requirements": {
+        "strength": 222.75,
+        "dexterity": 121.5
+      },
+      "attachedSkillId": "exp_t4_hammer_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "strength",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_46_twin_blades",
+      "name": "Silver Twin Blades (Nascent Rare 47)",
+      "category": "weapon",
+      "description": "A tier-4 rare twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 3.26,
+      "value": 3616,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 69.264,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 69.264
+      },
+      "maximumDurability": 396,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_twin_blades_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_47_twin_blades",
+      "name": "Frost Twin Blades (Nascent Common 48)",
+      "category": "weapon",
+      "description": "A tier-4 common twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 3.26,
+      "value": 1808,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "uncommon",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 46.8,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 46.8
+      },
+      "maximumDurability": 396,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_twin_blades_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_48_twin_blades",
+      "name": "Void Twin Blades (Nascent Legendary 49)",
+      "category": "weapon",
+      "description": "A tier-4 legendary twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 3.26,
+      "value": 7232,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "legendary",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 98.28,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 98.28
+      },
+      "maximumDurability": 396,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_twin_blades_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_weapon_49_twin_blades",
+      "name": "Azure Twin Blades (Nascent Rare 50)",
+      "category": "weapon",
+      "description": "A tier-4 rare twin blades weapon.",
+      "stackLimit": 1,
+      "weight": 3.26,
+      "value": 3616,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "combatStyleId": "twin_blades",
+      "weaponProfileId": "twin_blades",
+      "equipmentSlots": [
+        "main_hand"
+      ],
+      "requiredAnatomy": [
+        "left_arm",
+        "right_arm"
+      ],
+      "twoHanded": true,
+      "physicalDamage": 69.264,
+      "soulDamage": 0.0,
+      "stats": {
+        "physicalDamage": 69.264
+      },
+      "maximumDurability": 396,
+      "runeSlots": 2,
+      "requirements": {
+        "dexterity": 222.75,
+        "strength": 121.5
+      },
+      "attachedSkillId": "exp_t4_twin_blades_offense",
+      "attachedFromTier": 4,
+      "scalingAttribute": "dexterity",
+      "scalingPerPoint": 0.04,
+      "craftable": false,
+      "shopEligible": true,
+      "unique": false
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_sword_offense",
+      "name": "Blade Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Blade Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_sword_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_sword_defense",
+      "name": "Blade Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Blade Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_sword_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_spear_offense",
+      "name": "Spear Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spear Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_spear_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_spear_defense",
+      "name": "Spear Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spear Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_spear_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_dagger_offense",
+      "name": "Dagger Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Dagger Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_dagger_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_dagger_defense",
+      "name": "Dagger Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Dagger Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_dagger_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_saber_offense",
+      "name": "Saber Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Saber Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_saber_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_saber_defense",
+      "name": "Saber Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Saber Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_saber_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_staff_offense",
+      "name": "Staff Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Staff Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_staff_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_staff_defense",
+      "name": "Staff Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Staff Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_staff_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_halberd_offense",
+      "name": "Halberd Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Halberd Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_halberd_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_halberd_defense",
+      "name": "Halberd Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Halberd Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_halberd_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_fan_offense",
+      "name": "Fan Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fan Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_fan_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_fan_defense",
+      "name": "Fan Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fan Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_fan_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_whip_offense",
+      "name": "Whip Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Whip Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_whip_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_whip_defense",
+      "name": "Whip Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Whip Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_whip_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_claw_offense",
+      "name": "Claw Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Claw Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_claw_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_claw_defense",
+      "name": "Claw Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Claw Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_claw_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_hammer_offense",
+      "name": "Hammer Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Hammer Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_hammer_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_hammer_defense",
+      "name": "Hammer Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Hammer Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_hammer_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_twin_blades_offense",
+      "name": "Twin Blade Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Twin Blade Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_twin_blades_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_twin_blades_defense",
+      "name": "Twin Blade Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Twin Blade Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_twin_blades_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_bare_fist_offense",
+      "name": "Iron Palm Art of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Iron Palm Art of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_bare_fist_offense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_bare_fist_defense",
+      "name": "Iron Palm Ward of Soul Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Iron Palm Ward of Soul.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_bare_fist_defense",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_0",
+      "name": "Palm Art of Nascent 1 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Palm Art of Nascent 1.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_1",
+      "name": "Fist Art of Nascent 2 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fist Art of Nascent 2.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_2",
+      "name": "Soul Art of Nascent 3 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Soul Art of Nascent 3.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_2",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_3",
+      "name": "Elemental Art of Nascent 4 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Elemental Art of Nascent 4.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_3",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_4",
+      "name": "Qi Art of Nascent 5 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Qi Art of Nascent 5.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_4",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_5",
+      "name": "Body Art of Nascent 6 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Body Art of Nascent 6.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_5",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_6",
+      "name": "Spirit Art of Nascent 7 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Art of Nascent 7.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_6",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_offense_7",
+      "name": "Fang Art of Nascent 8 Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Fang Art of Nascent 8.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_offense_7",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "offense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_defense_0",
+      "name": "Spirit Ward 1 of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Ward 1 of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_defense_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_defense_1",
+      "name": "Spirit Ward 2 of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Ward 2 of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_defense_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_free_defense_2",
+      "name": "Spirit Ward 3 of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Spirit Ward 3 of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_free_defense_2",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "defense"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_0",
+      "name": "Cloud Step of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Cloud Step of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_1",
+      "name": "Gale Rush of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Gale Rush of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_2",
+      "name": "Shadow Trail of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Shadow Trail of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_2",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_3",
+      "name": "Thunder Step of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Thunder Step of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_3",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_4",
+      "name": "Wind Walk of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Wind Walk of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_4",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_5",
+      "name": "Star Prowl of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Star Prowl of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_5",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_6",
+      "name": "Tide Glide of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Tide Glide of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_6",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_7",
+      "name": "Void Slip of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Void Slip of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_7",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_8",
+      "name": "Ember Dash of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Ember Dash of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_8",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_movement_9",
+      "name": "Frost Stride of the Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Frost Stride of the Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_movement_9",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "movement"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_refined_training_0_arms",
+      "name": "Refined Arms Drill of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Arms Drill of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 471,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_refined_training_0_arms",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_refined_training_1_legs",
+      "name": "Refined Legs Drill of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Legs Drill of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_refined_training_1_legs",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_refined_training_2_core",
+      "name": "Refined Core Drill of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Core Drill of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1883,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_refined_training_2_core",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_refined_training_3_vitals",
+      "name": "Refined Vitals Drill of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Vitals Drill of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 3765,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_refined_training_3_vitals",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t4_tech_manual_t4_refined_training_4_species",
+      "name": "Refined Species Drill of Nascent Manual",
+      "category": "combat_skill",
+      "description": "A profound written manual for Refined Species Drill of Nascent.",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 941,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedSkillId": "exp_t4_refined_training_4_species",
+      "sourceQuality": "Profound",
+      "shopEligible": true,
+      "skillRole": "training"
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_earth",
+      "name": "Mountain Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Mountain Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_earth",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_wind",
+      "name": "Gale Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Gale Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_wind",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_water",
+      "name": "Tidal Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Tidal Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_water",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_fire",
+      "name": "Ember Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Ember Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_fire",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_lightning",
+      "name": "Thunder Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Thunder Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_lightning",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_light",
+      "name": "Astral Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Astral Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_light",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_darkness",
+      "name": "Umbral Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Umbral Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_darkness",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_life",
+      "name": "Verdant Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Verdant Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_life",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_death",
+      "name": "Bone Lotus Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Bone Lotus Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_death",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_destruction",
+      "name": "Ruin Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Ruin Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_destruction",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_fate",
+      "name": "Karmic Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Karmic Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_fate",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_metal",
+      "name": "Iron Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Iron Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_metal",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_wood",
+      "name": "Root Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Root Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_wood",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_ice",
+      "name": "Frost Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Frost Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_ice",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_space",
+      "name": "Void Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Void Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_space",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_single_time",
+      "name": "Temporal Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Temporal Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_single_time",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_dual_0",
+      "name": "Root_Bone Lotus Fusion Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Root_Bone Lotus Fusion Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_dual_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_dual_1",
+      "name": "Astral_Ember Fusion Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Astral_Ember Fusion Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_dual_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_triple_0",
+      "name": "Mountain_Iron_Ember Unity Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Mountain_Iron_Ember Unity Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_triple_0",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_triple_1",
+      "name": "Astral_Void_Temporal Unity Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Astral_Void_Temporal Unity Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_triple_1",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_none_body",
+      "name": "Iron Marrow Body Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Iron Marrow Body Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_none_body",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_none_qi",
+      "name": "Azure Circulation Breath Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Azure Circulation Breath Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_none_qi",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_none_soul",
+      "name": "Soul Lantern Clarity Method (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Soul Lantern Clarity Method (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 1967,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_none_soul",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    },
+    {
+      "id": "exp_t4_method_manual_t4_method_none_art",
+      "name": "Sword Heart Alchemy Canon (Nascent Soul) Manual",
+      "category": "manual",
+      "description": "A profound manual teaching Sword Heart Alchemy Canon (Nascent Soul).",
+      "stackLimit": 1,
+      "weight": 0.2,
+      "value": 2421,
+      "currency": "spirit_stones",
+      "tier": 4,
+      "rarity": "rare",
+      "grantedMethodId": "exp_t4_method_none_art",
+      "sourceQuality": "Profound",
+      "shopEligible": true
+    }
+  ]
+}
