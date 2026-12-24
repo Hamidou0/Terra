@@ -1985,3 +1985,9 @@ Completes the remaining Part 2 items of the Physical Towns + Autonomous Society 
 - Split `drawMinigame` into `drawMinigameControls` (compact Workbench status/Start button/required attributes/always-visible outcome), `startMinigame` (challenge computation moved verbatim, now also opens the popup), `drawMinigamePopup` (shared `beginModal` helper, ~720x500 scaled/clamped), and the original `drawMinigame` body (alchemy canvas + forging phases) rendered inside the popup.
 - Dismissal: closing the popup during an active attempt reopens it (attempt is never stranded behind disabled Craft/Preview buttons); completion leaves the result visible with a Return to workbench button. `resetMinigame()` closes the popup so signature changes (materials/plan/domain) cancel cleanly. Failure material loss still fires exactly once at the existing transitions.
 - No engine/command/save changes. Verification: build clean, 4/4 CTest suites pass, UI smoke 11/11 exit 0.
+
+## 240. Larger crafting top panels and fixed-size minigame popup
+
+- Materials/Process top row height: 24% of available (130-220px caps) -> 42% (180-420px caps), since the minigame no longer reserves inline space; the Workbench keeps the remainder.
+- Minigame popup: fixed at 1040x700 (uiScale-scaled, shrunk only by smaller displays) via SetNextWindowSize Always, instead of the previous 720x500 Appearing size.
+- Verification: build clean, 4/4 CTest suites pass, UI smoke 11/11 exit 0.

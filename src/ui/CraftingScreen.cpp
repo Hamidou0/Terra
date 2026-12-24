@@ -660,9 +660,12 @@ void CraftingScreen::drawMinigameControls(app::GameSession& session) {
 void CraftingScreen::drawMinigamePopup(app::GameSession& session) {
     if (!minigamePopupOpen_) return;
     const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
+    // Fixed-size panel: it opens at the same large dimensions every time
+    // (shrunk only when the display itself is too small to fit them).
     const ImVec2 modalSize(
-        std::clamp(720.0f * uiScale(), 320.0f, std::max(280.0f, displaySize.x - 40.0f)),
-        std::clamp(500.0f * uiScale(), 320.0f, std::max(280.0f, displaySize.y - 40.0f)));
+        std::min(1040.0f * uiScale(), std::max(280.0f, displaySize.x - 40.0f)),
+        std::min(700.0f * uiScale(), std::max(280.0f, displaySize.y - 40.0f)));
+    ImGui::SetNextWindowSize(modalSize, ImGuiCond_Always);
     if (!beginModal("Crafting minigame##modal", minigamePopupOpen_, modalSize)) {
         if (minigameActive_) minigamePopupOpen_ = true;
         return;
@@ -1146,8 +1149,11 @@ void CraftingScreen::draw(app::GameSession& session, app::AppScreen& screen) {
     }
     ImGui::Separator();
     const ImVec2 availableSize = ImGui::GetContentRegionAvail();
-    const float topHeight = std::clamp(availableSize.y * 0.24f,
-        130.0f * uiScale(), 220.0f * uiScale());
+    // The minigame no longer reserves space in this panel (it runs in a
+    // popup), so the top row takes the larger share; the workbench keeps
+    // the rest.
+    const float topHeight = std::clamp(availableSize.y * 0.42f,
+        180.0f * uiScale(), 420.0f * uiScale());
     // Strict 1x2 top row: materials and process plan share one row, then the
     // workbench spans the full width beneath both.
     if (ImGui::BeginTable("crafting-top", 2, ImGuiTableFlags_SizingStretchSame)) {
