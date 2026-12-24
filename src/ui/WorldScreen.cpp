@@ -3227,6 +3227,45 @@ void WorldScreen::drawTrainingArena(app::GameSession& session, app::AppScreen& s
     ImGui::TextDisabled("Once a month; winner takes the purse.");
 
     const auto* trainerDefinition = session.towns().townNpc(town, trainer->persistentId);
+    if (trainerDefinition && !trainerDefinition->techniqueOffers.empty()) {
+        ImGui::Separator();
+        ImGui::Text("Direct technique lessons");
+        const auto& learner = session.character();
+        for (const auto& offer : trainerDefinition->techniqueOffers) {
+            const auto* technique = session.data().technique(offer.techniqueId);
+            if (!technique) continue;
+            const bool known = std::find(learner.learnedCombatSkills.begin(),
+                learner.learnedCombatSkills.end(), technique->id) !=
+                learner.learnedCombatSkills.end();
+            ImGui::PushID((std::string{"offer_"} + offer.techniqueId).c_str());
+            if (known) {
+                ImGui::TextColored(tokens::Success, "%s - learned", technique->name.c_str());
+            } else {
+                ImGui::Text("%s - %s%s", technique->name.c_str(),
+                    core::formatCurrency({offer.price, offer.currency}).c_str(),
+                    offer.minimumFavor > 0
+                        ? (" | favor " + std::to_string(offer.minimumFavor)).c_str()
+                        : "");
+                ImGui::SameLine();
+                const bool canLearn = available && working &&
+                    !session.state().activity.active;
+                ImGui::BeginDisabled(!canLearn);
+                if (ImGui::SmallButton("Learn")) {
+                    core::Command command;
+                    command.type = core::CommandType::LearnCombatTechnique;
+                    command.targetId = technique->id;
+                    command.actorId = trainer->persistentId;
+                    command.buildingId = building.id;
+                    command.locationId = session.state().currentTownId;
+                    const auto result = session.execute(command);
+                    session.setStatus(result.message);
+                }
+                ImGui::EndDisabled();
+                disabledTooltip("The trainer is unavailable or away, or you are busy.");
+            }
+            ImGui::PopID();
+        }
+    }
     std::vector<std::string> styleIds;
     if (trainerDefinition) {
         for (const auto& offer : trainerDefinition->combatStyleOffers)
@@ -3674,6 +3713,10 @@ void WorldScreen::drawShopServices(app::GameSession& session,
             IM_ARRAYSIZE(sortModes));
         stockFilter_.sort = stockSort_;
         saveItemFilter(session.state(), "shop_buy", stockFilter_);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(100.0f);
+        ImGui::InputInt("Buy amount", &buyAmount_);
+        buyAmount_ = std::clamp(buyAmount_, 1, 999);
         std::vector<std::string> stockIds;
         for (const auto& itemId : candidateStockIds) {
             const auto item = session.items().items().find(itemId);
@@ -3792,16 +3835,30 @@ void WorldScreen::drawShopServices(app::GameSession& session,
                 ImGui::TableNextColumn();
                 ImGui::Text("%d", remaining);
                 ImGui::TableNextColumn();
-                const bool canBuy = available && remaining > 0;
-                const char* buyReason = !available ? "The keeper is unavailable right now."
-                    : remaining <= 0 ? "Sold out." : nullptr;
-                if (actionButton(("Buy##" + building.id + itemId).c_str(),
+                int bulkPrice = -1;
+                const int affordableBuy = session.towns().buyAffordableQuantity(state,
+                    town.id, character, item->second, building.id, buyAmount_, bulkPrice);
+                const bool canBuy = available && affordableBuy > 0;
+                std::string buyReasonStorage;
+                const char* buyReason = nullptr;
+                if (!available) buyReason = "The keeper is unavailable right now.";
+                else if (remaining <= 0) buyReason = "Sold out.";
+                else if (affordableBuy <= 0) {
+                    buyReasonStorage = "Not enough " +
+                        std::string(core::currencyName(item->second.currency)) + ".";
+                    buyReason = buyReasonStorage.c_str();
+                }
+                const std::string buyLabel = affordableBuy > 1
+                    ? "Buy x" + std::to_string(affordableBuy) + "##" + building.id + itemId
+                    : "Buy##" + building.id + itemId;
+                if (actionButton(buyLabel.c_str(),
                         ActionVariant::Primary, ImVec2(0.0f, 0.0f), canBuy, buyReason)) {
                     core::Command command;
                     command.type = core::CommandType::BuyItem;
                     command.locationId = town.id;
                     command.buildingId = building.id;
                     command.targetId = itemId;
+                    command.amount = static_cast<double>(affordableBuy);
                     session.setStatus(session.execute(command).message);
                 }
             }

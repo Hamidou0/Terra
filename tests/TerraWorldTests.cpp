@@ -2396,6 +2396,83 @@ int runWorldSuite() {
                         fixture.balance.town.restockQuantity,
                         fixture.balance.town.restockQuantity),
                     "low stock raises the purchase price");
+
+                // Bulk buys: price matches one-at-a-time scarcity pricing,
+                // stock and gold move once, and the lot is atomic.
+                {
+                    std::string bulkMessage;
+                    const int restockQuantity = fixture.balance.town.restockQuantity;
+                    const int stockAvailable = townState.townStock[town.id]
+                        [town.buildings.front().id + ":" + itemId];
+                    const int bulkCount = std::min(3, stockAvailable);
+                    check(bulkCount >= 2, "town stock supports a multi-unit buy test");
+                    const int expectedBulk = towns.buyBulkQuote(townState, town.id,
+                        townState.character, item->second, town.buildings.front().id,
+                        bulkCount);
+                    const int goldBeforeBulk = townState.character.goldCoins;
+                    check(towns.buy(townState, town.id, town.buildings.front().id, itemId,
+                            bulkCount, bulkMessage),
+                        "bulk buy succeeds: " + bulkMessage);
+                    check(townState.character.goldCoins == goldBeforeBulk - expectedBulk,
+                        "bulk buy charges the summed per-unit scarcity price");
+                    check(townState.townStock[town.id]
+                            [town.buildings.front().id + ":" + itemId] ==
+                        stockAvailable - bulkCount, "bulk buy deducts the full quantity");
+                    int owned = 0;
+                    for (const auto& stack : townState.character.inventory.stacks)
+                        if (stack.itemId == itemId) owned += stack.quantity;
+                    check(owned >= bulkCount, "bulk buy adds every unit to the pack");
+
+                    // Affordable-quantity helper: stock- and purse-bound.
+                    int quotedTotal = -2;
+                    const int affordable = towns.buyAffordableQuantity(townState, town.id,
+                        townState.character, item->second, town.buildings.front().id,
+                        bulkCount + 5, quotedTotal);
+                    const int stockAfter = townState.townStock[town.id]
+                        [town.buildings.front().id + ":" + itemId];
+                    check(affordable == std::min(bulkCount + 5, stockAfter),
+                        "affordable quantity is bounded by stock");
+                    check(quotedTotal == towns.buyBulkQuote(townState, town.id,
+                            townState.character, item->second,
+                            town.buildings.front().id, affordable),
+                        "affordable quantity quote matches the bulk quote");
+                    const int poorGold = townState.character.goldCoins;
+                    townState.character.goldCoins = 0;
+                    int poorTotal = -2;
+                    check(towns.buyAffordableQuantity(townState, town.id,
+                            townState.character, item->second,
+                            town.buildings.front().id, 5, poorTotal) == 0 &&
+                            poorTotal == -1,
+                        "an empty purse affords nothing");
+                    check(!towns.buy(townState, town.id, town.buildings.front().id, itemId,
+                            2, bulkMessage),
+                        "bulk buy fails atomically when gold is short");
+                    check(townState.townStock[town.id]
+                            [town.buildings.front().id + ":" + itemId] == stockAfter,
+                        "a failed bulk buy leaves stock untouched");
+                    townState.character.goldCoins = poorGold;
+
+                    // Over-stock and overweight lots fail without charging.
+                    const int goldBeforeOver = townState.character.goldCoins;
+                    check(!towns.buy(townState, town.id, town.buildings.front().id, itemId,
+                            stockAfter + 1, bulkMessage),
+                        "bulk buy beyond stock fails");
+                    check(townState.character.goldCoins == goldBeforeOver,
+                        "an over-stock bulk buy does not charge gold");
+                    const double weightBefore = townState.character.inventory.carriedWeight;
+                    const double savedMaxWeight =
+                        townState.character.inventory.maximumWeight;
+                    townState.character.inventory.maximumWeight =
+                        weightBefore + item->second.weight * 0.5;
+                    check(!towns.buy(townState, town.id, town.buildings.front().id, itemId,
+                            2, bulkMessage),
+                        "bulk buy fails when the pack cannot hold the lot");
+                    check(townState.character.goldCoins == goldBeforeOver &&
+                            townState.townStock[town.id]
+                                [town.buildings.front().id + ":" + itemId] == stockAfter,
+                        "an overweight bulk buy charges nothing and keeps stock");
+                    townState.character.inventory.maximumWeight = savedMaxWeight;
+                }
             }
         }
     }
@@ -4653,6 +4730,34 @@ int runWorldSuite() {
         for (const auto& stack : marketSession.character().inventory.stacks)
             if (stack.itemId == "egg" && stack.quantity > 0) eggInPack = true;
         check(eggInPack, "market-bought food enters the pack");
+
+        // Bulk buys flow through the BuyItem command amount.
+        {
+            const int eggsBefore = [&] {
+                int total = 0;
+                for (const auto& stack : marketSession.character().inventory.stacks)
+                    if (stack.itemId == "egg") total += stack.quantity;
+                return total;
+            }();
+            const int eggStockBefore = marketSession.state().townStock["green_river_town"]
+                ["green_river_market:egg"];
+            terra::core::Command buyEggsBulk;
+            buyEggsBulk.type = terra::core::CommandType::BuyItem;
+            buyEggsBulk.locationId = "green_river_town";
+            buyEggsBulk.buildingId = "green_river_market";
+            buyEggsBulk.targetId = "egg";
+            buyEggsBulk.amount = 2.0;
+            const auto bulkPurchase = marketSession.execute(buyEggsBulk);
+            check(bulkPurchase.success && eggStockBefore >= 2,
+                "session bulk buy completes: " + bulkPurchase.message);
+            int eggsAfter = 0;
+            for (const auto& stack : marketSession.character().inventory.stacks)
+                if (stack.itemId == "egg") eggsAfter += stack.quantity;
+            check(eggsAfter == eggsBefore + 2 &&
+                    marketSession.state().townStock["green_river_town"]
+                        ["green_river_market:egg"] == eggStockBefore - 2,
+                "session bulk buy moves two units between shelf and pack");
+        }
 
         // A fresh run clears transient property/cache state and advances the
         // generation used by UI session caches.

@@ -2,6 +2,7 @@
 
 #include "systems/AnatomyOutput.h"
 #include "systems/BodySpeed.h"
+#include "systems/CombatSpeedRules.h"
 #include "systems/InformationEngine.h"
 #include "systems/LootEngine.h"
 #include "systems/NpcSimulationEngine.h"
@@ -76,6 +77,7 @@ GameSession::GameSession(const registry::GameDataRegistry& data, const registry:
     equipmentEngine_.bindCraftingState(&state_.crafting);
     rng_.state = state_.rngState;
     cultivation_.bindRng(&rng_);
+    derived_.bindItems(&items_);
     combat_.bindRng(&rng_);
     techniqueProgression_.bindRng(&rng_);
     activityEngine_.bindRng(&rng_);
@@ -1413,6 +1415,53 @@ core::CommandResult GameSession::execute(const core::Command& command) {
             std::string styleReason;
             if (!combatStyleEngine_.canLearnTechnique(character(), *technique, styleReason)) {
                 result.message = styleReason;
+                return result;
+            }
+            if (technique->combatStyleId.empty()) {
+                const auto* npcDefinition = townEngine_.townNpc(*town, command.actorId);
+                const auto offer = npcDefinition
+                    ? std::find_if(npcDefinition->techniqueOffers.begin(),
+                          npcDefinition->techniqueOffers.end(),
+                          [&technique](const registry::TechniqueOfferDefinition& entry) {
+                              return entry.techniqueId == technique->id;
+                          })
+                    : std::vector<registry::TechniqueOfferDefinition>::const_iterator{};
+                if (!npcDefinition || offer == npcDefinition->techniqueOffers.end()) {
+                    result.message = npc->character.name + " does not offer that technique.";
+                    return result;
+                }
+                if (!technique->requirements.attributes.empty()) {
+                    for (const auto& [attributeId, required] : technique->requirements.attributes) {
+                        if (effectiveAttribute(character(), attributeId) + 1.0e-9 < required) {
+                            result.message = "Your attributes do not meet the technique's requirements.";
+                            return result;
+                        }
+                    }
+                }
+                const int favor = state_.npcFavor[command.actorId];
+                if (favor < offer->minimumFavor) {
+                    result.message = npc->character.name +
+                        " does not know you well enough to teach that technique (favor " +
+                        std::to_string(favor) + "/" + std::to_string(offer->minimumFavor) + ").";
+                    return result;
+                }
+                if (!core::pay(character(), {offer->price, offer->currency})) {
+                    result.message = "You need " + std::to_string(offer->price) + " " +
+                        std::string(core::currencyName(offer->currency)) + " for that lesson.";
+                    return result;
+                }
+                state_.npcFavor[command.actorId] += balance_.town.favorPerLesson;
+                character().learnedCombatSkills.push_back(technique->id);
+                core::TechniqueMasteryState mastery;
+                mastery.techniqueId = technique->id;
+                mastery.rank = std::max(1, technique->rank);
+                character().techniqueMastery.emplace(technique->id, std::move(mastery));
+                result.success = true;
+                result.message = "Learned " + technique->name + " from " + npc->character.name +
+                    (offer->price > 0 || offer->minimumFavor > 0
+                        ? " for " + core::formatCurrency({offer->price, offer->currency}) + "."
+                        : ".");
+                recordEvent(core::DomainEventType::Training, result.message);
                 return result;
             }
             if (technique->combatStyleId.empty()) {
@@ -5069,8 +5118,9 @@ core::CommandResult GameSession::execute(const core::Command& command) {
         }
         case core::CommandType::BuyItem: {
             std::string message;
+            const int quantity = std::max(1, static_cast<int>(command.amount));
             result.success = townEngine_.buy(state_, command.locationId, command.buildingId,
-                command.targetId, message);
+                command.targetId, quantity, message);
             result.message = message;
             if (result.success) {
                 if (const auto* material = data_.crafting().material(command.targetId))
@@ -9498,19 +9548,9 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
     core::Character playerCopy = character();
     auto playerCombatant = derived_.makeCombatant(playerCopy, playerCopy.name);
     auto opponentCombatant = derived_.makeCombatant(opponentCharacter, opponentCharacter.name);
-    // Movement arts add their speed bonus to initiative in auto-bouts too.
-    const auto movementBonus = [this](const core::Character& owner) {
-        double bonus = 0.0;
-        for (const auto& skillId : owner.learnedCombatSkills) {
-            const auto resolved = techniqueProgression_.resolveTechnique(owner, skillId);
-            if (!resolved || resolved->combatSpeedBonus <= 0.0) continue;
-            if (!techniqueProgression_.skillAvailability(owner, *resolved).usable) continue;
-            bonus = std::max(bonus, resolved->combatSpeedBonus);
-        }
-        return bonus;
-    };
-    playerCombatant.speed += movementBonus(playerCopy);
-    opponentCombatant.speed += movementBonus(opponentCharacter);
+    // Round speed already includes weapon/movement multipliers from
+    // DerivedStatsEngine::makeCombatant. Movement arts no longer add a flat
+    // bonus to initiative; momentum and skill speed stay out of the ratio.
     const auto bestSkill = [this](const core::Character& owner,
                                   const core::Combatant& combatant) {
         std::optional<core::CombatSkill> best;
@@ -9641,19 +9681,26 @@ bool GameSession::runAutoBout(core::Character& opponentCharacter, int& rounds) {
             --owner.cultivation.pendingActionLockTurns;
             return true;
         };
+        const int extraTurns = systems::CombatSpeedRules::extraTurnsForSpeeds(
+            first.speed, second.speed, balance_.combat.maxExtraTurns);
+        const int attackChain = 1 + extraTurns;
         if (!lockedOut(firstOwner)) {
-            if (const auto skill = bestSkill(firstOwner, first)) {
-                core::CombatAction reaction = core::CombatAction::Endure;
-                std::optional<core::CombatSkill> reactionSkill;
-                chooseReaction(secondOwner, second, first, *skill, reaction, reactionSkill);
-                if (reaction == core::CombatAction::Endure)
-                    combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
-                else
-                    combat_.useOffensiveSkillWithReaction(first, second, *skill, reaction,
-                        reactionSkill ? &*reactionSkill : nullptr);
+            for (int attackIndex = 0; attackIndex < attackChain; ++attackIndex) {
+                if (defeated(first) || defeated(second)) break;
+                if (const auto skill = bestSkill(firstOwner, first)) {
+                    core::CombatAction reaction = core::CombatAction::Endure;
+                    std::optional<core::CombatSkill> reactionSkill;
+                    chooseReaction(secondOwner, second, first, *skill, reaction, reactionSkill);
+                    if (reaction == core::CombatAction::Endure)
+                        combat_.useOffensiveSkill(first, second, *skill, core::CombatAction::Endure);
+                    else
+                        combat_.useOffensiveSkillWithReaction(first, second, *skill, reaction,
+                            reactionSkill ? &*reactionSkill : nullptr);
+                }
+                if (defeated(second) || defeated(first)) break;
             }
         }
-        if (defeated(second)) break;
+        if (defeated(second) || defeated(first)) break;
         if (!lockedOut(secondOwner)) {
             if (const auto skill = bestSkill(secondOwner, second)) {
                 core::CombatAction reaction = core::CombatAction::Endure;

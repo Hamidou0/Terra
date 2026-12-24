@@ -78,6 +78,22 @@ public:
     bool npcWorking(const core::GameState& state, const core::Npc& npc) const;
     bool buy(core::GameState& state, const std::string& townId, const std::string& buildingId,
              const std::string& itemId, std::string& message) const;
+    // Multi-unit variants: price recomputed per unit as stock depletes and
+    // the whole lot is atomic (no partial buys).
+    bool buy(core::GameState& state, const std::string& townId, const std::string& buildingId,
+             const std::string& itemId, int quantity, std::string& message) const;
+    // Total price of `quantity` units of an item currently in stock (scarcity
+    // pricing applied per unit as shelves empty). -1 when unavailable.
+    int buyBulkQuote(const core::GameState& state, const std::string& townId,
+                     const core::Character& character, const core::ItemDefinition& item,
+                     const std::string& buildingId, int quantity) const;
+    // Largest count up to `wanted` the character can both find in stock and
+    // pay for (0 when stock is empty or nothing is affordable). The chosen
+    // count's total price is written to `totalPrice` (-1 when zero).
+    int buyAffordableQuantity(const core::GameState& state, const std::string& townId,
+                              const core::Character& character,
+                              const core::ItemDefinition& item, const std::string& buildingId,
+                              int wanted, int& totalPrice) const;
     bool sell(core::Character& character, const std::string& itemId, int quantity,
               std::string& message) const;
     bool sell(core::GameState& state, const std::string& townId, const std::string& buildingId,

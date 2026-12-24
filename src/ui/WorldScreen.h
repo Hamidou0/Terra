@@ -152,6 +152,7 @@ private:
     int storageAmount_{1};
     std::unordered_map<std::string, int> lootTakeAmounts_;
     std::unordered_map<std::string, int> lootDropAmounts_;
+    int buyAmount_{1};
     int sellAmount_{1};
     bool giftPickerOpen_{false};
     bool travelMapCentered_{false};

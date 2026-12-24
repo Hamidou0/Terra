@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <set>
 
 namespace terra::systems {
@@ -668,9 +669,68 @@ bool TownEngine::serviceAvailable(const core::GameState& state, const registry::
     return true;
 }
 
+int TownEngine::buyBulkQuote(const core::GameState& state, const std::string& townId,
+                             const core::Character& character,
+                             const core::ItemDefinition& item, const std::string& buildingId,
+                             int quantity) const {
+    if (quantity <= 0) return -1;
+    const auto stockTown = state.townStock.find(townId);
+    if (stockTown == state.townStock.end()) return -1;
+    const auto stock = stockTown->second.find(stockKey(buildingId, item.id));
+    if (stock == stockTown->second.end() || stock->second < quantity) return -1;
+    // Each unit is priced against the shelf level it would leave behind, so a
+    // bulk buy matches buying one at a time.
+    long long total = 0;
+    for (int taken = 0; taken < quantity; ++taken) {
+        const auto unit = buyPriceQuote(state, townId, character, item,
+            stock->second - taken, balance_.town.restockQuantity);
+        total += unit.amount;
+        if (total > std::numeric_limits<int>::max()) return -1;
+    }
+    return static_cast<int>(total);
+}
+
+int TownEngine::buyAffordableQuantity(const core::GameState& state, const std::string& townId,
+                                      const core::Character& character,
+                                      const core::ItemDefinition& item,
+                                      const std::string& buildingId, int wanted,
+                                      int& totalPrice) const {
+    totalPrice = -1;
+    if (wanted <= 0) return 0;
+    const auto stockTown = state.townStock.find(townId);
+    if (stockTown == state.townStock.end()) return 0;
+    const auto stockIt = stockTown->second.find(stockKey(buildingId, item.id));
+    if (stockIt == stockTown->second.end() || stockIt->second <= 0) return 0;
+    const int cap = std::min(wanted, stockIt->second);
+    const int purseAmount = core::purse(character, item.currency);
+    // Unit prices are non-decreasing as the shelf empties, so the affordable
+    // count is found by accumulating unit quotes until the purse runs out.
+    long long running = 0;
+    int affordable = 0;
+    for (int taken = 0; taken < cap; ++taken) {
+        const auto unit = buyPriceQuote(state, townId, character, item,
+            stockIt->second - taken, balance_.town.restockQuantity);
+        if (running + unit.amount > purseAmount) break;
+        running += unit.amount;
+        affordable = taken + 1;
+    }
+    if (affordable > 0) totalPrice = static_cast<int>(running);
+    return affordable;
+}
+
 bool TownEngine::buy(core::GameState& state, const std::string& townId,
                      const std::string& buildingId, const std::string& itemId,
                      std::string& message) const {
+    return buy(state, townId, buildingId, itemId, 1, message);
+}
+
+bool TownEngine::buy(core::GameState& state, const std::string& townId,
+                     const std::string& buildingId, const std::string& itemId, int quantity,
+                     std::string& message) const {
+    if (quantity <= 0) {
+        message = "Choose a positive quantity.";
+        return false;
+    }
     const auto* townDefinition = town(townId);
     if (!townDefinition) {
         message = "Unknown town.";
@@ -707,24 +767,34 @@ bool TownEngine::buy(core::GameState& state, const std::string& townId,
     ensureStock(state);
     const std::string key = stockKey(buildingId, itemId);
     int& available = state.townStock[townId][key];
-    if (available <= 0) {
+    if (available < quantity) {
+        message = quantity == 1 ? definition->name + " is out of stock."
+            : "Only " + std::to_string(available) + "x " + definition->name + " in stock.";
+        return false;
+    }
+    const int totalPrice = buyBulkQuote(state, townId, state.character, *definition,
+        buildingId, quantity);
+    if (totalPrice < 0) {
         message = definition->name + " is out of stock.";
         return false;
     }
-    const auto price = buyPriceQuote(state, townId, state.character, *definition, available,
-        balance_.town.restockQuantity);
-    if (!core::pay(state.character, {price.amount, price.currency})) {
+    core::Price price{totalPrice, definition->currency};
+    const core::CurrencyAmount total{totalPrice, definition->currency};
+    if (!core::pay(state.character, total)) {
         message = "Not enough " + std::string(core::currencyName(price.currency)) + ".";
         return false;
     }
-    if (!state.character.inventory.add(*definition, 1)) {
-        core::credit(state.character, {price.amount, price.currency});
-        message = "The pack cannot hold " + definition->name + ".";
+    if (!state.character.inventory.add(*definition, quantity)) {
+        core::credit(state.character, total);
+        message = "The pack cannot hold " +
+            (quantity > 1 ? std::to_string(quantity) + "x " : std::string{}) +
+            definition->name + ".";
         return false;
     }
-    --available;
-    MarketEngine::recordPlayerTrade(state, townId, *definition, 1, true);
-    message = "Bought " + definition->name + " for " + core::formatPrice(price) + ".";
+    available -= quantity;
+    MarketEngine::recordPlayerTrade(state, townId, *definition, quantity, true);
+    message = "Bought " + (quantity > 1 ? std::to_string(quantity) + "x " : std::string{}) +
+        definition->name + " for " + core::formatPrice(price) + ".";
     return true;
 }
 
