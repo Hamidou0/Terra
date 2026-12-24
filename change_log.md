@@ -1,7 +1,13 @@
 # Terra - Latest Change Log
 
-_Last updated: 2026-12-24 (isometric-v4: tier 0-4 content and combat expansion; branch isometric-v4)_
+_Last updated: 2026-12-24 (isometric-v4: crafting minigames in a modal popup, workbench space reclaimed; branch isometric-v4)_
 _BRANCH: `isometric-v4` - Save schema: **v55** (no bump) - Tests: **4/4 CTest suites passed, UI smoke 11/11 passed (core: 23,605, combat: 1,237, cultivation: 841, world: 719 = 26,402 checks)**_
+
+## Crafting minigames moved to a modal popup
+
+- **Workbench space reclaimed:** the fixed 210px inline minigame child (`craft-minigame`) is gone from `CraftingScreen::drawMinigame`. The Workbench now shows compact minigame controls (status, challenge text, Start button, required attributes) and the result/diagnostics area uses the freed height.
+- **Modal popup:** starting the alchemy focus or forging (smelt/hammer/quench/rune-channel) minigame opens a centered modal via the shared `beginModal` helper, sized ~720×500 (scaled, clamped to the display). The existing canvas, phase logic, scoring, and material-loss-on-failure behavior moved verbatim into `drawMinigamePopup()`/`drawMinigame()`.
+- **Dismissal-safe:** an in-progress attempt cannot be abandoned — if the popup is dismissed (e.g. Escape), it reopens while `minigameActive_` while the Workbench shows an "Open minigame" affordance. On completion the popup stays on the result with a **Return to workbench** button; outcome text remains in the compact controls. `resetMinigame()` also closes the popup, so recipe/material/plan/domain changes cancel cleanly. Failure still consumes materials exactly once at the existing transition points. No engine, command, or save changes.
 
 ## Isometric v4: tier 0-4 content and combat expansion
 

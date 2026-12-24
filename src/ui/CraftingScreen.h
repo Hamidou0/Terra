@@ -19,6 +19,9 @@ private:
     void drawMaterialPicker(app::GameSession& session);
     void drawProcessPlanner(app::GameSession& session, bool revealTargets);
     void drawMinigame(app::GameSession& session);
+    void drawMinigameControls(app::GameSession& session);
+    void drawMinigamePopup(app::GameSession& session);
+    void startMinigame(app::GameSession& session);
     void drawResult(app::GameSession& session);
     void resetMinigame();
     void loseMinigameMaterials(app::GameSession& session);
@@ -39,6 +42,7 @@ private:
     bool minigameActive_{false};
     bool minigameReady_{false};
     bool minigameFailed_{false};
+    bool minigamePopupOpen_{false};
     int minigamePhase_{0};
     double minigameTime_{0.0};
     double focusTime_{0.0};
